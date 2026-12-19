@@ -33,10 +33,17 @@ fmt:
 fmt-check:
 	swift format lint --strict --recursive $(SWIFT_SOURCES)
 
-# For a SwiftLint rule broken in Sources or Tests. --strict makes a warning
-# fail as an error does.
+# For a SwiftLint rule broken in the Swift sources (--strict makes a warning
+# fail as an error does), a shellcheck finding in a script, and a mistake in
+# a workflow, which includes a shellcheck finding in a `run:` block.
+# actionlint reads .github/actionlint.yaml. Each tool runs even when one
+# before it fails, so one finding does not hide another.
 lint:
-	swiftlint lint --strict --quiet
+	@status=0; \
+	swiftlint lint --strict --quiet || status=1; \
+	shellcheck -f gcc scripts/*.sh || status=1; \
+	actionlint -shellcheck=shellcheck || status=1; \
+	exit $$status
 
 # For a compiler warning in a library target, which Package.swift makes an
 # error. The test targets compile in `make test`.
