@@ -15,10 +15,12 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 
 # The tracked files and the untracked ones git does not ignore, as they are in
-# the working tree.
+# the working tree, in a repository of their own: actionlint finds the
+# workflows and its configuration from the repository's root.
 copy_tree() {
 	mkdir -p "$1"
 	(cd "$root" && git ls-files -z --cached --others --exclude-standard | tar --null -T - -cf -) | tar -xf - -C "$1"
+	git -C "$1" init -q
 }
 
 failed=0
@@ -35,8 +37,10 @@ fi
 # creates if need be, in a copy of its own, and expects `make <check>` to fail
 # naming the file. A Swift file new to App/Operand would not be compiled until
 # the project is regenerated, so the app's planted lines go in its one file.
+plants=0
 expect_refused() {
-	dir="$scratch/$1"
+	plants=$((plants + 1))
+	dir="$scratch/$plants-$1"
 	copy_tree "$dir"
 	printf '%s\n' "$3" >> "$dir/$2"
 	if make -C "$dir" -s "$1" > "$dir.log" 2>&1; then
@@ -54,6 +58,13 @@ expect_refused() {
 expect_refused fmt-check Sources/ExpressionCore/Planted.swift 'public let   planted=1'
 
 expect_refused lint Sources/ExpressionCore/Planted.swift 'public func planted() -> String { ("" as Any) as! String }'
+
+expect_refused lint .github/workflows/planted.yml 'on: push
+jobs:
+  planted:
+    runs-on: xcode-99
+    steps:
+      - run: "true"'
 
 expect_refused build Sources/ExpressionCore/Planted.swift 'public func planted() {
     let unused = 1

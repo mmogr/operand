@@ -9,11 +9,12 @@ Requires Xcode 27.1 and Swift 6.4.
 
 ```sh
 make bootstrap   # the Homebrew tools the checks need
-make ci          # every check
+make ci          # everything CI requires
 ```
 
-`make ci` runs, in order: `make fmt-check`, `make lint`, `make build`,
-`make build-app`, `make test`, `make selftest`. Run it before you push.
+`make ci` runs what CI runs: `make toolchain`, `make fmt-check`,
+`make lint`, `make build`, `make build-app`, `make test`, `make selftest`,
+in that order. Run it before you push.
 
 The app target is generated from `App/project.yml` by xcodegen
 (`make project`) and committed.
@@ -24,7 +25,7 @@ The app target is generated from `App/project.yml` by xcodegen
 Sources/ExpressionCore/   the first module of the table in docs/spec.md
 App/                      the xcodegen spec, the generated project, one @main file
 docs/adr/                 decisions, each with a kill criterion that names a reading
-scripts/                  the scripts `make ci` runs
+scripts/                  the checks CI runs; `make ci` runs the same ones
 ```
 
 Dependencies run one way, down the table in [docs/spec.md](docs/spec.md#modules).
@@ -53,13 +54,14 @@ A module is added by the change that first needs it.
 | Rule | Check |
 | --- | --- |
 | Formatting | `make fmt-check` |
-| Lint, warnings as errors | `make lint` |
+| Lint, warnings as errors; workflows | `make lint` |
 
 An exception to a lint sits on the one item it covers, with its reason.
 
 ## Toolchains and dependencies
 
-- The Xcode version is pinned in `.xcode-version`.
+- The Xcode version is pinned in `.xcode-version` and CI selects exactly
+  that.
 - `Package.resolved` is committed.
 - Generated files are committed.
 
@@ -97,10 +99,20 @@ of the one below it, and the bottom one on `main`.
 - Keep the stack one line: a pull request has at most one on top of it.
 - Fix a pull request in the middle by amending its commit, then
   `gh stack rebase --upstack` and `gh stack push`.
-- Merge with squash, from the highest pull request to land:
-  `gh stack merge <number> --squash`.
+- Merge once every pull request to land is green, with squash, from the
+  highest of them: `gh stack merge <number> --squash`.
 - Never pass `--delete-branch` to `gh pr merge` when another pull request
   is based on that branch.
+
+## CI
+
+- A workflow defaults to `permissions: contents: read` and widens per job.
+- Runner images are named, never `-latest`. Every job has a timeout.
+- A concurrency group cancels a superseded run on a pull request, and never
+  a run on `main`.
+- A third-party action is pinned to a full commit SHA.
+- One aggregate job, **CI Success**, fails unless every other job
+  succeeded or was skipped.
 
 ## Decisions
 

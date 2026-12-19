@@ -1,0 +1,19 @@
+# Every job in ci.yml runs this after the checkout, so no job builds or checks
+# with the image's default Xcode, which belongs to one image version.
+name: Pinned Xcode
+description: Selects the Xcode named in .xcode-version and fails unless it is the build ADR 0007 pins.
+runs:
+  using: composite
+  steps:
+    - name: Select the Xcode named in .xcode-version
+      shell: bash
+      run: |
+        app="/Applications/Xcode_$(tr -d '[:space:]' < .xcode-version).app"
+        if [ ! -d "$app" ]; then
+          echo "::error::$app is not on this runner image"
+          exit 1
+        fi
+        echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
+    - name: Check the Xcode version and build
+      shell: bash
+      run: make toolchain

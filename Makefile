@@ -3,7 +3,7 @@
 
 SWIFT_SOURCES := Package.swift Sources Tests App/Operand
 
-.PHONY: bootstrap project fmt fmt-check lint build build-app test selftest ci
+.PHONY: bootstrap project toolchain fmt fmt-check lint build build-app test selftest ci
 
 # The Homebrew tools the Makefile needs, from the Brewfile.
 bootstrap:
@@ -13,6 +13,12 @@ bootstrap:
 project:
 	cd App && xcodegen generate --quiet
 
+# For a build made with an Xcode other than the one ADR 0007 pins: the
+# selected Xcode must read the version in .xcode-version and the build the
+# script holds. CI selects that Xcode first.
+toolchain:
+	scripts/check_xcode.sh
+
 fmt:
 	swift format format --in-place --recursive $(SWIFT_SOURCES)
 
@@ -21,10 +27,13 @@ fmt:
 fmt-check:
 	swift format lint --strict --recursive $(SWIFT_SOURCES)
 
-# For a SwiftLint rule broken in Sources or Tests. --strict makes a warning
-# fail as an error does.
+# For a SwiftLint rule broken in the Swift sources, a mistake in a workflow,
+# and a job CI Success does not wait for. --strict makes a SwiftLint warning
+# fail as an error does. actionlint reads .github/actionlint.yaml.
 lint:
 	swiftlint lint --strict --quiet
+	actionlint
+	scripts/check_ci_success_needs.sh
 
 # For a compiler warning, which Package.swift makes an error in every target.
 build:
@@ -55,4 +64,4 @@ selftest:
 	done; \
 	[ "$$found" = 1 ] || { echo 'selftest: no scripts/*_selftest.sh, so no check was tested' >&2; exit 1; }
 
-ci: fmt-check lint build build-app test selftest
+ci: toolchain fmt-check lint build build-app test selftest
