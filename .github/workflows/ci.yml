@@ -1,9 +1,9 @@
 # Written by `make workflow` from scripts/render_workflow.py; `make lint`
 # fails when this file differs from what that writes.
 # A job for each leg of `make ci` after `make toolchain`, so a failure names
-# its leg, each first selecting the pinned Xcode and running `make
-# toolchain`; and CI Success, which fails unless every other job succeeded
-# or was skipped.
+# its leg, each first selecting the pinned Xcode, installing the pinned
+# tools and running `make toolchain`; and CI Success, which fails unless
+# every other job succeeded or was skipped.
 name: CI
 
 on:
@@ -45,8 +45,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/toolchain
-      - name: Install the tools in the Brewfile
-        run: make bootstrap
       - name: Lint Swift, scripts and workflows
         run: make lint
   build:
@@ -91,8 +89,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/toolchain
-      - name: Install the tools in the Brewfile
-        run: make bootstrap
       - name: Plant a violation for each check
         run: make selftest
   # Without `if: always()` this job is skipped when a job it needs fails, and

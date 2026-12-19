@@ -43,6 +43,13 @@ struct FixtureApp: App {
 }
 APP
 
+# A copy of the installed tools, cloned where the file system allows, so
+# nothing run in the fixture can change the tree's own.
+if [ -d "$root/.build/tools" ]; then
+	mkdir -p "$fixture/.build"
+	cp -Rc "$root/.build/tools" "$fixture/.build/tools" 2> /dev/null || cp -R "$root/.build/tools" "$fixture/.build/tools"
+fi
+
 # A repository of its own, so each plant is undone by a reset.
 git -C "$fixture" init -q
 git -C "$fixture" add -A

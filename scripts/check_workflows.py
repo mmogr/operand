@@ -28,12 +28,13 @@ In ci.yml, which runs the legs of `make ci`:
 
 - `make toolchain` must be the first leg of `ci:`, and every job must check
   out the commit and run the toolchain action first, so no job builds with
-  another Xcode. The action must select the Xcode and run `make toolchain`,
+  another Xcode or tool. The action must select the Xcode, run
+  `make bootstrap` and then `make toolchain`,
   and its `run:` blocks must pass shellcheck, which actionlint does not run
   on an action.
 - Every other leg of `ci:` must have exactly one job that runs it, and a job
-  must run one leg (and may run `make bootstrap`), so a leg cannot be left
-  out of CI. A `run:` that runs make must be `make <target>` and nothing
+  must run one leg, so a leg cannot be left out of CI. A `run:` that runs
+  make must be `make <target>` and nothing
   else, so no shell around it can swallow its failure.
 - A job-level `if:` on a leg can skip it, which CI Success counts as a pass.
 - CI Success must run with `if: always()`, need every other job, and give
@@ -211,7 +212,7 @@ def check_ci(root, path, workflow):
             continue
         if "if" in job:
             problem(path, "job %s has a job-level if:, which can skip a leg" % job_id)
-        targets = [t for t in make_targets(path, job_id, job) if t != "bootstrap"]
+        targets = make_targets(path, job_id, job)
         if len(targets) != 1:
             problem(path, "job %s runs %d legs of make ci, not one: %s" % (job_id, len(targets), targets))
         for target in targets:
@@ -277,9 +278,9 @@ def check_action(root, path, action):
             if found.returncode != 0 and not found.stdout:
                 problem(path, "shellcheck failed on step %d" % number)
     if path == TOOLCHAIN_ACTION[2:] + "/action.yml":
-        wanted = ["scripts/select_xcode.sh", "make toolchain"]
+        wanted = ["scripts/select_xcode.sh", "make bootstrap", "make toolchain"]
         if [r for r in runs_seen if r in wanted] != wanted:
-            problem(path, "the toolchain action does not run scripts/select_xcode.sh and then make toolchain")
+            problem(path, "the toolchain action does not run scripts/select_xcode.sh, make bootstrap and make toolchain")
 
 
 def main(root):

@@ -17,23 +17,22 @@ IMAGE = "xcode-27"
 AGGREGATE = ("ci-success", "CI Success", 10)
 CI_PATH = os.path.join(".github", "workflows", "ci.yml")
 ACTION_PATH = os.path.join(".github", "actions", "toolchain", "action.yml")
-BOOTSTRAP = ("Install the tools in the Brewfile", "make bootstrap")
 
 # Each leg's job: its id, its name, its timeout in minutes, and its steps
-# after the checkout and the toolchain action, as (name, command). Lint and
-# Self-test install the linters; the gates self-test runs `make lint`.
+# after the checkout and the toolchain action, as (name, command).
 JOBS = {
     "fmt-check": ("format", "Format", 15, [("Check formatting", "make fmt-check")]),
-    "lint": ("lint", "Lint", 20, [BOOTSTRAP, ("Lint Swift, scripts and workflows", "make lint")]),
+    "lint": ("lint", "Lint", 20, [("Lint Swift, scripts and workflows", "make lint")]),
     "build": ("build", "Build", 20, [("Build the package with warnings as errors", "make build")]),
     "build-app": ("build-app", "Build App", 30, [("Build the app for the iOS Simulator", "make build-app")]),
     "test": ("test", "Test", 20, [("Run the tests", "make test")]),
-    "selftest": ("selftest", "Self-test", 30, [BOOTSTRAP, ("Plant a violation for each check", "make selftest")]),
+    "selftest": ("selftest", "Self-test", 30, [("Plant a violation for each check", "make selftest")]),
 }
 
 ACTION_STEPS = [
     ("Select the Xcode named in .xcode-version", "scripts/select_xcode.sh"),
-    ("Check the Xcode version and build", "make toolchain"),
+    ("Install the tools tools.lock pins", "make bootstrap"),
+    ("Check the Xcode and the tools", "make toolchain"),
 ]
 
 
@@ -75,9 +74,9 @@ def render_ci(prerequisites):
         "# Written by `make workflow` from scripts/render_workflow.py; `make lint`",
         "# fails when this file differs from what that writes.",
         "# A job for each leg of `make ci` after `make toolchain`, so a failure names",
-        "# its leg, each first selecting the pinned Xcode and running `make",
-        "# toolchain`; and CI Success, which fails unless every other job succeeded",
-        "# or was skipped.",
+        "# its leg, each first selecting the pinned Xcode, installing the pinned",
+        "# tools and running `make toolchain`; and CI Success, which fails unless",
+        "# every other job succeeded or was skipped.",
         "name: CI",
         "",
         "on:",
@@ -143,7 +142,7 @@ def render_action():
         "# Written by `make workflow` from scripts/render_workflow.py; `make lint`",
         "# fails when this file differs from what that writes.",
         "name: Toolchain",
-        "description: Selects the Xcode named in .xcode-version, then runs make toolchain.",
+        "description: Selects the Xcode named in .xcode-version, installs the pinned tools, then runs make toolchain.",
         "runs:",
         "  using: composite",
         "  steps:",
