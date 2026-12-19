@@ -3,7 +3,7 @@
 
 SWIFT_SOURCES := Package.swift Sources Tests App/Operand
 
-.PHONY: bootstrap project toolchain fmt fmt-check lint build build-app test selftest ci
+.PHONY: bootstrap project workflow toolchain fmt fmt-check lint build build-app test selftest ci
 
 # The Homebrew tools the Makefile needs, from the Brewfile.
 bootstrap:
@@ -25,6 +25,11 @@ project:
 toolchain:
 	scripts/check_xcode.sh
 
+# Writes .github/workflows/ci.yml and the toolchain action from the legs of
+# `ci`; both are committed, and `make lint` fails when either differs.
+workflow:
+	xcrun python3 -I scripts/render_workflow.py
+
 fmt:
 	swift format format --in-place --recursive $(SWIFT_SOURCES)
 
@@ -35,14 +40,16 @@ fmt-check:
 
 # For a SwiftLint rule broken in the Swift sources (--strict makes a warning
 # fail as an error does), a shellcheck finding in a script, and a mistake in
-# a workflow, which includes a shellcheck finding in a `run:` block.
-# actionlint reads .github/actionlint.yaml. Each tool runs even when one
-# before it fails, so one finding does not hide another.
+# a workflow, which includes a shellcheck finding in a `run:` block, and a
+# workflow that breaks the rules scripts/check_workflows.py holds.
+# actionlint reads .github/actionlint.yaml. Each runs even when one before
+# it fails, so one finding does not hide another.
 lint:
 	@status=0; \
 	swiftlint lint --strict --quiet || status=1; \
-	shellcheck -f gcc scripts/*.sh || status=1; \
+	shellcheck -x -f gcc scripts/*.sh || status=1; \
 	actionlint -shellcheck=shellcheck || status=1; \
+	scripts/check_workflows.sh || status=1; \
 	exit $$status
 
 # For a compiler warning in a library target, which Package.swift makes an
