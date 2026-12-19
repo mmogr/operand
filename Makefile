@@ -1,13 +1,23 @@
 # `make ci` runs every check, in order. Each check below says what failure it
 # exists for.
 
-SWIFT_SOURCES := Package.swift Sources Tests
+SWIFT_SOURCES := Package.swift Sources Tests App/Operand
 
-.PHONY: bootstrap fmt fmt-check lint build test selftest ci
+.PHONY: bootstrap project fmt fmt-check lint build build-app test selftest ci
 
-# The Homebrew tools the checks need, from the Brewfile.
+# The Homebrew tools the Makefile needs, from the Brewfile.
 bootstrap:
 	brew bundle install
+
+# Writes App/Operand.xcodeproj from App/project.yml; the project is committed.
+# xcodegen names the package's entry in the project after the last component
+# of the package's path, which would be the name of the folder the
+# repository is cloned into. The spec is read through a link named Operand,
+# so the project is the same in every clone.
+project:
+	mkdir -p .build/project
+	ln -sfn ../.. .build/project/Operand
+	xcodegen generate --quiet --spec .build/project/Operand/App/project.yml
 
 fmt:
 	swift format format --in-place --recursive $(SWIFT_SOURCES)
@@ -26,6 +36,14 @@ lint:
 # error. The test targets compile in `make test`.
 build:
 	swift build
+
+# For a compiler warning in the app target, which App/project.yml makes an
+# error, and for an app target that does not build for the simulator. Its
+# DerivedData is kept under .build, so a copy of the tree builds in a folder
+# of its own.
+build-app:
+	xcodebuild build -project App/Operand.xcodeproj -scheme Operand -configuration Debug \
+		-destination 'generic/platform=iOS Simulator' -derivedDataPath .build/xcode -quiet
 
 # For a test that fails, and for a compiler warning in a test target.
 test:
@@ -47,4 +65,4 @@ selftest:
 	done; \
 	[ "$$found" = 1 ] || { echo 'selftest: no scripts/*_selftest.sh, so no check was tested' >&2; exit 1; }
 
-ci: fmt-check lint build test selftest
+ci: fmt-check lint build build-app test selftest

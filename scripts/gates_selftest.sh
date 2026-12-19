@@ -6,7 +6,8 @@
 #
 # The checks run on a fixture: a copy of the working tree in which every Swift
 # file under Sources and Tests is replaced by one file that declares a
-# constant. The configuration, the Makefile and the scripts are the tree's
+# constant, and the app's one file by an app that shows an empty window. The
+# configuration, the Makefile and the scripts are the tree's
 # own, and what is wrong in the tree's Swift cannot reach a plant, so a
 # violation fails its own check's job and not this one too. Each plant adds
 # lines to the fixture, runs one `make` target through the Makefile, and
@@ -30,6 +31,20 @@ find "$fixture/Sources" "$fixture/Tests" -name '*.swift' -exec rm {} +
 while read -r folder; do
 	printf 'let fixture = 0\n' > "$folder/Fixture.swift"
 done < "$scratch/folders"
+
+# The project lists the app's file by name, so the app keeps its file name.
+cat > "$fixture/App/Operand/OperandApp.swift" <<'APP'
+import SwiftUI
+
+@main
+struct FixtureApp: App {
+    var body: some Scene {
+        WindowGroup {
+            Color.clear
+        }
+    }
+}
+APP
 
 # A repository of its own, so each plant is undone by a reset.
 git -C "$fixture" init -q
@@ -66,13 +81,23 @@ plant() {
 
 plant fmt-check 'Planted\.swift.*Spacing' Sources/ExpressionCore/Planted.swift 'let   planted=1'
 plant fmt-check 'Planted\.swift.*Spacing' Tests/ExpressionCoreTests/Planted.swift 'let   planted=1'
+plant fmt-check 'Planted\.swift.*Spacing' App/Operand/Planted.swift 'let   planted=1'
 
 # A TODO is a warning, which only --strict fails.
 plant lint 'Planted\.swift.*\(todo\)' Sources/ExpressionCore/Planted.swift '// TODO: planted'
 plant lint 'Planted\.swift.*\(todo\)' Tests/ExpressionCoreTests/Planted.swift '// TODO: planted'
+plant lint 'Planted\.swift.*\(todo\)' App/Operand/Planted.swift '// TODO: planted'
 
 plant build "Planted\.swift.*error: initialization of immutable value 'unused' was never used" \
 	Sources/ExpressionCore/Planted.swift 'func planted() {
+    let unused = 1
+}'
+
+# A Swift file new to App/Operand is not compiled until the project is
+# regenerated, so the app's plant goes in its one file.
+plant build-app "OperandApp\.swift.*error: initialization of immutable value 'unused' was never used" \
+	App/Operand/OperandApp.swift '
+func planted() {
     let unused = 1
 }'
 
