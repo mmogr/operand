@@ -58,6 +58,7 @@ A module is added by the change that first needs it.
 | Formatting | `make fmt-check` |
 | Lint, warnings as errors; workflows | `make lint` |
 | Shell scripts pass shellcheck | `make lint` |
+| Workflows keep the CI rules below | `scripts/check_workflows.sh`, in `make lint` |
 | A check refuses the violation it exists for | `make selftest` |
 
 An exception to a lint sits on the one item it covers, with its reason.
@@ -106,6 +107,22 @@ of the one below it, and the bottom one on `main`.
   highest of them: `gh stack merge <number> --squash`.
 - Never pass `--delete-branch` to `gh pr merge` when another pull request
   is based on that branch.
+
+## CI
+
+- A workflow defaults to `permissions: contents: read` and widens per job.
+- Runner images are named, never `-latest`. Every job has a timeout.
+- A concurrency group cancels a superseded run on a pull request, and never
+  a run on `main`.
+- A third-party action is pinned to a full commit SHA.
+- No job or step continues on error, and no leg's job has a job-level
+  `if:`.
+- Every job in `ci.yml` checks out the commit and runs the toolchain action
+  first. `ci.yml` and the toolchain action carry only the keys and triggers
+  `scripts/check_workflows.py` allows, so no step is skipped, tests another
+  commit, or runs a leg in another environment.
+- One aggregate job, **CI Success**, needs every other job and fails unless
+  each succeeded or was skipped.
 
 ## Decisions
 
