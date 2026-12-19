@@ -3,6 +3,7 @@
 included:
   - Sources
   - Tests
+  - App/Operand
 excluded:
   - .build
 

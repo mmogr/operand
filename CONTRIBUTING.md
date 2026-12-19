@@ -13,12 +13,16 @@ make ci          # every check
 ```
 
 `make ci` runs, in order: `make fmt-check`, `make lint`, `make build`,
-`make test`, `make selftest`. Run it before you push.
+`make build-app`, `make test`, `make selftest`. Run it before you push.
+
+The app target is generated from `App/project.yml` by xcodegen
+(`make project`) and committed.
 
 ## Layout
 
 ```
 Sources/ExpressionCore/   the first module of the table in docs/spec.md
+App/                      the xcodegen spec, the generated project, one @main file
 docs/adr/                 decisions, each with a kill criterion that names a reading
 scripts/                  the scripts `make ci` runs
 ```
@@ -57,6 +61,7 @@ An exception to a lint sits on the one item it covers, with its reason.
 
 - The Xcode version is pinned in `.xcode-version`.
 - `Package.resolved` is committed.
+- Generated files are committed.
 
 ## Comments and prose
 

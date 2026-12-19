@@ -1,0 +1,40 @@
+# xcodegen spec for the one thin app target. Everything else lives in the
+# package at the repository root. Regenerate with `make project`.
+name: Operand
+options:
+  bundleIdPrefix: com.mattogrady
+  deploymentTarget:
+    iOS: "27.1"
+  xcodeVersion: "27.1"
+  createIntermediateGroups: true
+packages:
+  Operand:
+    path: ..
+targets:
+  Operand:
+    type: application
+    platform: iOS
+    sources:
+      - path: Operand
+    dependencies:
+      - package: Operand
+        product: ExpressionCore
+    # A shared scheme, committed with the project, so `xcodebuild -scheme
+    # Operand` finds it on a fresh clone.
+    scheme: {}
+    configFiles:
+      Debug: ../Config/Version.xcconfig
+      Release: ../Config/Version.xcconfig
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mattogrady.operand
+        PRODUCT_NAME: Operand
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+        CODE_SIGN_STYLE: Automatic
