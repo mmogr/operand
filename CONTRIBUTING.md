@@ -8,7 +8,7 @@ it is, and [docs/spec.md](docs/spec.md) says what it is to do.
 Requires Xcode 27.1 and Swift 6.4.
 
 ```sh
-make bootstrap   # the Homebrew tools the checks need
+make bootstrap   # the tools the checks need, at their pinned versions
 make ci          # everything CI requires
 ```
 
@@ -55,6 +55,7 @@ A module is added by the change that first needs it.
 | Rule | Check |
 | --- | --- |
 | The Xcode is the version and build ADR 0007 pins | `make toolchain` |
+| Each tool is the version `tools.lock` pins | `make toolchain` |
 | Formatting | `make fmt-check` |
 | Lint, warnings as errors; workflows | `make lint` |
 | Shell scripts pass shellcheck | `make lint` |
@@ -67,6 +68,12 @@ An exception to a lint sits on the one item it covers, with its reason.
 
 - The Xcode version is pinned in `.xcode-version` and CI selects exactly
   that.
+- The tools the checks run are pinned in `tools.lock`, each by its exact
+  version and the SHA-256 of the release archive it is installed from.
+  `make bootstrap` installs exactly those into `.build/tools`, on a Mac and
+  on the runner alike, and refuses an archive whose checksum differs.
+  `scripts/pin_tool.sh <tool> <version>` is the one writer of a tool's
+  line, and a checksum of zeros is refused.
 - Generated files are committed.
 
 ## Comments and prose

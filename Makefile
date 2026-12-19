@@ -3,11 +3,17 @@
 
 SWIFT_SOURCES := Package.swift Sources Tests App/Operand
 
+# The tools tools.lock pins, as `make bootstrap` installs them. Each is run by
+# its path here, so a missing tool fails the check that needs it rather than
+# another copy on PATH running in its place.
+export TOOLS_DIR := .build/tools
+TOOLS := $(TOOLS_DIR)/bin
+
 .PHONY: bootstrap project toolchain fmt fmt-check lint build build-app test selftest ci
 
-# The Homebrew tools the Makefile needs, from the Brewfile.
+# Installs each tool at the version and checksum tools.lock pins.
 bootstrap:
-	brew bundle install
+	scripts/install_tools.sh
 
 # Writes App/Operand.xcodeproj from App/project.yml; the project is committed.
 # xcodegen names the package's entry in the project after the last component
@@ -17,13 +23,17 @@ bootstrap:
 project:
 	mkdir -p .build/project
 	ln -sfn ../.. .build/project/Operand
-	xcodegen generate --quiet --spec .build/project/Operand/App/project.yml
+	$(TOOLS)/xcodegen generate --quiet --spec .build/project/Operand/App/project.yml
 
-# For a build made with an Xcode other than the one ADR 0007 pins: the
-# selected Xcode must read the version .xcode-version names and the build
-# scripts/check_xcode.sh holds.
+# For a build made with an Xcode other than the one ADR 0007 pins, or a check
+# run with a tool other than the one tools.lock pins. The selected Xcode must
+# read the version .xcode-version names and the build scripts/check_xcode.sh
+# holds, and each tool the version tools.lock pins. Each version is printed.
 toolchain:
-	scripts/check_xcode.sh
+	@status=0; \
+	scripts/check_xcode.sh || status=1; \
+	scripts/check_tools.sh || status=1; \
+	exit $$status
 
 fmt:
 	swift format format --in-place --recursive $(SWIFT_SOURCES)
@@ -41,10 +51,10 @@ fmt-check:
 # it fails, so one finding does not hide another.
 lint:
 	@status=0; \
-	swiftlint lint --strict --quiet || status=1; \
-	shellcheck -f gcc scripts/*.sh || status=1; \
-	actionlint -shellcheck=shellcheck || status=1; \
-	scripts/check_workflows.sh || status=1; \
+	$(TOOLS)/swiftlint lint --strict --quiet || status=1; \
+	$(TOOLS)/shellcheck -x -f gcc scripts/*.sh || status=1; \
+	$(TOOLS)/actionlint -shellcheck=$(TOOLS)/shellcheck || status=1; \
+	SHELLCHECK=$(TOOLS)/shellcheck scripts/check_workflows.sh || status=1; \
 	exit $$status
 
 # For a compiler warning in a library target, which Package.swift makes an
