@@ -58,6 +58,8 @@ A module is added by the change that first needs it.
 | Formatting | `make fmt-check` |
 | Lint, warnings as errors; workflows | `make lint` |
 | Shell scripts pass shellcheck | `make lint` |
+| `ci.yml` and the toolchain action are what `make workflow` writes | `scripts/check_workflows.sh`, in `make lint` |
+| Workflows keep the CI rules below | `scripts/check_workflows.sh`, in `make lint` |
 | A check refuses the violation it exists for | `make selftest` |
 
 An exception to a lint sits on the one item it covers, with its reason.
@@ -106,6 +108,30 @@ of the one below it, and the bottom one on `main`.
   highest of them: `gh stack merge <number> --squash`.
 - Never pass `--delete-branch` to `gh pr merge` when another pull request
   is based on that branch.
+
+## CI
+
+- `.github/workflows/ci.yml` and the toolchain action are generated.
+  `make workflow` writes them from the legs of `ci`, as make resolves them,
+  and `make lint` fails when either differs from what
+  `scripts/render_workflow.py` writes. A job, a step or a name changes there,
+  not in the files. Each job checks out the commit, runs the toolchain
+  action, and runs its leg; CI Success runs the verdict.
+- In every workflow: top-level permissions are exactly
+  `permissions: contents: read`, and a job may widen its own. Every job runs
+  on a named image from the list in `scripts/check_workflows.py`, never
+  `-latest`, and has a timeout. An action from outside the repository is
+  pinned to a full commit SHA. No job or step continues on error. No job but
+  `ci.yml`'s verdict job is named `CI Success`.
+- A workflow that runs on a push or a pull request has a concurrency group
+  named for the workflow, which cancels a superseded run on a pull request
+  and never a run on `main`.
+- One aggregate job, **CI Success**, needs every other job and fails unless
+  each succeeded or was skipped. A run cancelled because a newer one
+  superseded it reports a failed CI Success; if that is the latest on a
+  head, re-run it.
+- These checks stop a workflow from drifting by accident. They do not stop
+  a change made to get past them; review does.
 
 ## Decisions
 

@@ -1,0 +1,173 @@
+"""Writes .github/workflows/ci.yml and .github/actions/toolchain/action.yml.
+
+Both are generated from the legs of `make ci`, as make itself resolves them,
+and from JOBS, which says the job each leg runs in. `make workflow` writes
+them, and scripts/check_workflows.py fails when either differs byte for byte
+from what this writes, so a step, a key, a job or a name added to them by
+hand fails `make lint`. A leg with no entry in JOBS cannot be rendered.
+"""
+
+import os
+import re
+import subprocess
+import sys
+
+CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1"
+IMAGE = "xcode-27"
+AGGREGATE = ("ci-success", "CI Success", 10)
+CI_PATH = os.path.join(".github", "workflows", "ci.yml")
+ACTION_PATH = os.path.join(".github", "actions", "toolchain", "action.yml")
+BOOTSTRAP = ("Install the tools in the Brewfile", "make bootstrap")
+
+# Each leg's job: its id, its name, its timeout in minutes, and its steps
+# after the checkout and the toolchain action, as (name, command). Lint and
+# Self-test install the linters; the gates self-test runs `make lint`.
+JOBS = {
+    "fmt-check": ("format", "Format", 15, [("Check formatting", "make fmt-check")]),
+    "lint": ("lint", "Lint", 20, [BOOTSTRAP, ("Lint Swift, scripts and workflows", "make lint")]),
+    "build": ("build", "Build", 20, [("Build the package with warnings as errors", "make build")]),
+    "build-app": ("build-app", "Build App", 30, [("Build the app for the iOS Simulator", "make build-app")]),
+    "test": ("test", "Test", 20, [("Run the tests", "make test")]),
+    "selftest": ("selftest", "Self-test", 30, [BOOTSTRAP, ("Plant a violation for each check", "make selftest")]),
+}
+
+ACTION_STEPS = [
+    ("Select the Xcode named in .xcode-version", "scripts/select_xcode.sh"),
+    ("Check the Xcode version and build", "make toolchain"),
+]
+
+
+class RenderError(Exception):
+    pass
+
+
+def legs(root):
+    """The prerequisites of `ci`, from make's own database of the Makefile."""
+    env = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEFILES")}
+    found = subprocess.run(
+        ["make", "-C", root, "-pq", "-r", "-R"], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        universal_newlines=True, env=env)
+    lines, files = [], False
+    for line in found.stdout.splitlines():
+        if line.startswith("# Files"):
+            files = True
+        elif files and re.match(r"^ci:( |$)", line):
+            lines.append(line)
+    if len(lines) != 1:
+        raise RenderError("make resolves %d ci targets, not one: %s" % (len(lines), found.stderr.strip()))
+    return lines[0][3:].split()
+
+
+def problems(prerequisites):
+    """What stops the legs being rendered as they stand."""
+    found = []
+    if not prerequisites or prerequisites[0] != "toolchain":
+        found.append("make toolchain is not the first leg of ci:")
+    missing = [leg for leg in prerequisites if leg != "toolchain" and leg not in JOBS]
+    if missing:
+        found.append("no job in scripts/render_workflow.py for the legs %s" % missing)
+    return found
+
+
+def render_ci(prerequisites):
+    """ci.yml for the legs JOBS describes, in the order make gives them."""
+    out = [
+        "# Written by `make workflow` from scripts/render_workflow.py; `make lint`",
+        "# fails when this file differs from what that writes.",
+        "# A job for each leg of `make ci` after `make toolchain`, so a failure names",
+        "# its leg, each first selecting the pinned Xcode and running `make",
+        "# toolchain`; and CI Success, which fails unless every other job succeeded",
+        "# or was skipped.",
+        "name: CI",
+        "",
+        "on:",
+        "  push:",
+        "    branches: [main]",
+        "  # No branch filter, so a pull request based on another pull request's",
+        "  # branch runs too.",
+        "  pull_request:",
+        "",
+        "concurrency:",
+        "  # On main each commit is a group of its own, so a merge never cancels the",
+        "  # run of the merge before it. On a pull request a newer push cancels the",
+        "  # run it supersedes, which tests a commit that will not be merged. The",
+        "  # workflow's name keeps another workflow's runs out of the group.",
+        "  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}",
+        "  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}",
+        "",
+        "permissions:",
+        "  contents: read",
+        "",
+        "jobs:",
+    ]
+
+    def head(job_id, name, timeout):
+        return [
+            "  %s:" % job_id,
+            "    name: %s" % name,
+            "    runs-on: %s" % IMAGE,
+            "    timeout-minutes: %d" % timeout,
+            "    steps:",
+            "      - uses: %s" % CHECKOUT,
+            "        with:",
+            "          persist-credentials: false",
+            "      - uses: ./.github/actions/toolchain",
+        ]
+
+    ids = []
+    for leg in [leg for leg in prerequisites if leg in JOBS]:
+        job_id, name, timeout, steps = JOBS[leg]
+        ids.append(job_id)
+        out += head(job_id, name, timeout)
+        for step_name, command in steps:
+            out += ["      - name: %s" % step_name, "        run: %s" % command]
+    job_id, name, timeout = AGGREGATE
+    out += [
+        "  # Without `if: always()` this job is skipped when a job it needs fails, and",
+        "  # a skipped job counts as passing where it is a required check.",
+    ]
+    lines = head(job_id, name, timeout)
+    lines[1:2] = ["    name: %s" % name, "    if: always()", "    needs:"] + ["      - %s" % i for i in ids]
+    out += lines
+    out += [
+        "      - name: Every other job succeeded or was skipped",
+        "        env:",
+        "          NEEDS: ${{ toJSON(needs) }}",
+        "        run: scripts/ci_verdict.sh",
+    ]
+    return "\n".join(out) + "\n"
+
+
+def render_action():
+    out = [
+        "# Written by `make workflow` from scripts/render_workflow.py; `make lint`",
+        "# fails when this file differs from what that writes.",
+        "name: Toolchain",
+        "description: Selects the Xcode named in .xcode-version, then runs make toolchain.",
+        "runs:",
+        "  using: composite",
+        "  steps:",
+    ]
+    for name, command in ACTION_STEPS:
+        out += ["    - name: %s" % name, "      shell: bash", "      run: %s" % command]
+    return "\n".join(out) + "\n"
+
+
+def rendered(root):
+    """Each generated file's path under <root> and its content, and what stops
+    the legs being rendered as they stand."""
+    prerequisites = legs(root)
+    return {CI_PATH: render_ci(prerequisites), ACTION_PATH: render_action()}, problems(prerequisites)
+
+
+if __name__ == "__main__":
+    root = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
+    try:
+        files, found = rendered(root)
+    except RenderError as error:
+        sys.exit("render_workflow: %s" % error)
+    if found:
+        sys.exit("render_workflow: %s" % "; ".join(found))
+    for path, content in files.items():
+        with open(os.path.join(root, path), "w", encoding="utf-8") as handle:
+            handle.write(content)
