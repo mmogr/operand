@@ -36,8 +36,10 @@ edit $ci '^      - uses: \./\.github/actions/toolchain\n' ''
 judge lint "$rule.*does not run \./\.github/actions/toolchain" "a job without the toolchain action"
 edit $ci '^      - uses: actions/checkout@.*\n        with:\n          persist-credentials: false\n' ''
 judge lint "$rule.*does not check out the commit" "a job without the checkout"
-edit $action '^    - name: Check the Xcode version and build\n      shell: bash\n      run: make toolchain\n' ''
+edit $action '^    - name: .*\n      shell: bash\n      run: make toolchain\n' ''
 judge lint "$rule.*action\.yml: the toolchain action does not run" "the toolchain action without make toolchain"
+edit $action '^    - name: .*\n      shell: bash\n      run: make bootstrap\n' ''
+judge lint "$rule.*action\.yml: the toolchain action does not run" "the toolchain action without make bootstrap"
 # The edit is the literal text $1, for shellcheck to find unquoted.
 # shellcheck disable=SC2016
 edit $action '^      run: scripts/select_xcode\.sh$' '      run: echo $1 \&\& scripts/select_xcode.sh'
@@ -86,7 +88,7 @@ plant lint "$rule.*cannot read '\? planted' as a key" $ci '  ? planted'
 # harmless its keys, makes them differ from what the renderer writes.
 # The plant is literal text, for the workflow or make to read.
 # shellcheck disable=SC2016
-edit $action '^(    - name: Check the Xcode version and build)$' '    - name: Planted\n      shell: bash\n      run: echo MAKEFLAGS=-n >> "$GITHUB_ENV"\n\1'
+edit $action '^(    - name: .*\n      shell: bash\n      run: make toolchain)$' '    - name: Planted\n      shell: bash\n      run: echo MAKEFLAGS=-n >> "$GITHUB_ENV"\n\1'
 judge lint "$rule\.github/actions/toolchain/action\.yml: differs" "a step in the action that writes MAKEFLAGS to GITHUB_ENV"
 # The plant is literal text, for the workflow or make to read.
 # shellcheck disable=SC2016
