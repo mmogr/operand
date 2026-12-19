@@ -8,6 +8,8 @@ let strict: [SwiftSetting] = [.treatAllWarnings(as: .error)]
 let package = Package(
     name: "Operand",
     platforms: [.iOS("27.1")],
+    // The app target depends on this product.
+    products: [.library(name: "ExpressionCore", targets: ["ExpressionCore"])],
     targets: [
         .target(name: "ExpressionCore", swiftSettings: strict),
         .testTarget(name: "ExpressionCoreTests", dependencies: ["ExpressionCore"], swiftSettings: strict),
