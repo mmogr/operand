@@ -46,6 +46,13 @@ struct FixtureApp: App {
 }
 APP
 
+# A copy of the installed tools, cloned where the file system allows, so
+# nothing run in the fixture can change the tree's own.
+if [ -d "$root/.build/tools" ]; then
+	mkdir -p "$fixture/.build"
+	cp -Rc "$root/.build/tools" "$fixture/.build/tools" 2> /dev/null || cp -R "$root/.build/tools" "$fixture/.build/tools"
+fi
+
 # A repository of its own, so each plant is undone by a reset.
 git -C "$fixture" init -q
 git -C "$fixture" add -A
@@ -138,6 +145,57 @@ plant toolchain 'reads version none, build none' bin/xcodebuild '#!/bin/sh'
 # no Xcode reads.
 plant toolchain 'xcode-version names version 27\.19' .xcode-version '9'
 
+# The tools tools.lock pins: another version, a checksum of zeros, a tool
+# that is not installed, and an archive whose checksum differs. No plant
+# downloads anything.
+edit tools.lock '^swiftlint [0-9.]+ ' 'swiftlint 0.0.1 '
+judge toolchain 'check_tools: swiftlint reads [0-9.]+, and tools\.lock pins 0\.0\.1' "swiftlint pinned at another version"
+for target in toolchain bootstrap; do
+	edit tools.lock '^(shellcheck [0-9.]+ )[0-9a-f]{64}$' '\g<1>0000000000000000000000000000000000000000000000000000000000000000'
+	judge $target 'checksum for shellcheck is zeros' "a checksum of zeros, through make $target"
+done
+edit Makefile '^export TOOLS_DIR := \.build/tools$' 'export TOOLS_DIR := planted-tools'
+judge toolchain 'check_tools: swiftlint is not installed' "a tool that is not installed, through make toolchain"
+for expected in 'bin/swiftlint: (No such file|not found)' 'bin/shellcheck: (No such file|not found)' \
+	'bin/actionlint: (No such file|not found)' 'check_workflows: .*shellcheck could not run'; do
+	edit Makefile '^export TOOLS_DIR := \.build/tools$' 'export TOOLS_DIR := planted-tools'
+	judge lint "$expected" "no installed tools, through make lint, for $expected"
+done
+edit Makefile '^export TOOLS_DIR := \.build/tools$' 'export TOOLS_DIR := planted-tools'
+judge project 'bin/xcodegen: (No such file|not found)' "a tool that is not installed, through make project"
+# A shellcheck first on PATH that finds nothing: the pinned one must still
+# find each planted finding, so no check runs shellcheck from PATH.
+silent_shellcheck() {
+	mkdir -p "$fixture/bin"
+	printf '#!/bin/sh\nexit 0\n' > "$fixture/bin/shellcheck"
+	chmod +x "$fixture/bin/shellcheck"
+}
+# The plants are the literal text $1, for shellcheck to find unquoted.
+# shellcheck disable=SC2016
+{
+	silent_shellcheck
+	plant lint 'planted\.sh.*SC2086' scripts/planted.sh '#!/bin/sh
+echo $1'
+	silent_shellcheck
+	plant lint 'planted\.yml.*SC2086' .github/workflows/planted.yml 'on: push
+jobs:
+  planted:
+    runs-on: xcode-27
+    steps:
+      - run: echo $1'
+	silent_shellcheck
+	edit .github/actions/toolchain/action.yml '^      run: scripts/select_xcode\.sh$' '      run: echo $1 \&\& scripts/select_xcode.sh'
+	judge lint 'action\.yml: step 1: .*SC2086' "an unquoted argument in the toolchain action, with a silent shellcheck on PATH"
+}
+edit Makefile '^export TOOLS_DIR := \.build/tools$' 'export TOOLS_DIR := planted-tools'
+mkdir -p "$fixture/planted-tools/archives"
+# shellcheck source=scripts/tools.sh
+. "$root/scripts/tools.sh"
+tools_pins | while read -r tool version _; do
+	echo planted > "$fixture/planted-tools/archives/$tool-$version-$(basename "$(tool_url "$tool" "$version")")"
+done
+judge bootstrap 'install_tools: .* has checksum [0-9a-f]{64}, and tools\.lock pins' "an archive whose checksum differs"
+
 plant fmt-check 'Planted\.swift.*Spacing' Sources/ExpressionCore/Planted.swift 'let   planted=1'
 plant fmt-check 'Planted\.swift.*Spacing' Tests/ExpressionCoreTests/Planted.swift 'let   planted=1'
 plant fmt-check 'Planted\.swift.*Spacing' App/Operand/Planted.swift 'let   planted=1'
@@ -215,7 +273,7 @@ edit $ci '^      - uses: \./\.github/actions/toolchain\n' ''
 judge lint "$rule.*does not run \./\.github/actions/toolchain" "a job without the toolchain action"
 edit $ci '^      - uses: actions/checkout@.*\n        with:\n          persist-credentials: false\n' ''
 judge lint "$rule.*does not check out the commit" "a job without the checkout"
-edit $action '^    - name: Check the Xcode version and build\n      shell: bash\n      run: make toolchain\n' ''
+edit $action '^      run: make toolchain\n' ''
 judge lint "$rule.*action\.yml: the toolchain action does not run" "the toolchain action without make toolchain"
 # The edit is the literal text $1, for shellcheck to find unquoted.
 # shellcheck disable=SC2016

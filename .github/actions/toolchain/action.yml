@@ -1,11 +1,14 @@
 name: Toolchain
-description: Selects the Xcode named in .xcode-version, then runs make toolchain.
+description: Selects the Xcode named in .xcode-version, installs the pinned tools, then runs make toolchain.
 runs:
   using: composite
   steps:
     - name: Select the Xcode named in .xcode-version
       shell: bash
       run: scripts/select_xcode.sh
-    - name: Check the Xcode version and build
+    - name: Install the tools tools.lock pins
+      shell: bash
+      run: make bootstrap
+    - name: Check the Xcode and the tools
       shell: bash
       run: make toolchain
