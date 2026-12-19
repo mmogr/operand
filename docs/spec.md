@@ -1,0 +1,248 @@
+# What the app is
+
+A calculator for iPhone that works the way a Casio ClassPad II does: maths is
+written as maths, in two dimensions, by touching templates and slots, and
+the answer is exact first. It is built for iPhone Duo, whose closed, open and
+half-folded poses each suit a different kind of work, and it runs on any
+iPhone and iPad. It is free and open source, it opens no network connection,
+and it collects nothing.
+
+This file says what the app is to do. [what-is-true-today.md](what-is-true-today.md)
+says what it does, claim by claim, each with the test that keeps it true. A
+sentence moves from this file's future tense to that file when the change
+that makes it true lands.
+
+## Principles
+
+1. **Power appears on selection.** A command is offered only when the thing
+   it acts on is selected. Nothing is found by hunting through a menu of
+   commands.
+2. **Maths looks like maths.** Expressions are built from templates and
+   slots. No command is typed as text: there is no `solve(…)` to spell.
+3. **One live worksheet.** Lines, variables and graphs are one document that
+   recalculates when a line above changes. There are no separate modes and
+   no grid of apps.
+4. **Exact first.** A result is exact where it can be. A decimal is asked
+   for, and an approximate result is marked ≈.
+5. **Never wait.** The interface opens at once and never blocks on the
+   engine. A calculation that takes time shows that it is working and can be
+   cancelled.
+6. **Trust over reach.** A missing answer is acceptable. A wrong one is not.
+   A result the engine cannot check is not shown as an answer.
+
+## Editor
+
+- An expression is a tree. A template (fraction, power, root, integral, sum,
+  product, limit, derivative, absolute value, brackets, matrix) is a node
+  with slots, and an empty slot is drawn as a box.
+- A tap puts the cursor in a slot. A second tap in the same place selects
+  the node around it, and each further tap widens the selection by one
+  level. The path from the selection to the root is shown as breadcrumb
+  chips, and a tap on a chip selects that level.
+- A template inserted over a selection wraps it: with `x + 1` selected, the
+  fraction key makes it the numerator.
+- The next-slot key moves through a template's slots in reading order, and
+  leaves the template after its last slot.
+- Backspace at the start of a slot removes the template and keeps what its
+  slots held.
+- An expression is read aloud as maths by VoiceOver.
+
+## Keypad
+
+The keypad is the same in every pose and on every device. It has three parts:
+
+- a **context row**, which shows what fits the cursor or the selection: slot
+  suggestions, breadcrumb chips, operation badges, or a result's other forms;
+- a **template row**, with a pages key that turns to further templates;
+- a fixed **grid of six columns**. Its first layer holds the digits and the
+  four operations, fraction, power, root, π, `x`, `y`, `=`, `:=`, the
+  next-slot key, `ans` and `EXE`.
+
+The keys, their layers and their actions are one table in the source. The
+keypad view draws that table and holds no key of its own.
+
+## Maths
+
+- **Select, then act.** With a node selected, the context row shows the
+  operations that apply to it as badges: "Solve for x" on an equation,
+  "Determinant" and "Eigenvalues" on a square matrix, "Plot" on anything in
+  one variable. A tap on a badge adds a new line holding the result; it
+  never rewrites the line it acted on.
+- **The operation list** is one table: each operation's name, what it
+  applies to, its arguments, the engine command it becomes, and a worked
+  example. The badges, the help entries and the tests are all drawn from it.
+- **First operations:** simplify, expand, factor, solve, differentiate,
+  integrate, limit, sum, product, series, substitute, approximate; and on
+  matrices, determinant, inverse, transpose, eigenvalues and row reduction.
+- **Results.** A tap on a result turns it through its forms (exact, decimal,
+  and others where they exist, such as a mixed number or a factored form).
+  There is no global exact or decimal switch.
+- **Angles** are radians. The degree key marks a number as degrees.
+- **Whole numbers and fractions** are worked natively and at once, without
+  the engine. Everything symbolic goes to the engine.
+- **Checked results.** A solution is substituted back, and an antiderivative
+  is differentiated and compared, before either is shown. A result that
+  fails its check is not shown, and the line says so in a sentence.
+- **Errors are sentences.** No engine trace reaches the screen.
+- **Help** for an operation is its worked example, shown as the app would
+  show it. The same example runs as a test.
+
+## The engine
+
+One symbolic engine sits behind one interface. The engine loads in the
+background after the interface is on screen, a request can be cancelled, and
+a newer request for the same line supersedes an older one. The interface
+carries expression trees in both directions; no user text is ever parsed by
+the engine as code. See [ADR 0002](adr/0002-one-symbolic-engine-behind-one-interface.md)
+and the [log of the engine trial](adr/log-0003.md).
+
+## Worksheet
+
+- A worksheet is an ordered list of lines in sections. A line holds an
+  expression, the result, and, if a badge made it, the operation and the
+  line it came from.
+- `:=` defines a variable. A name has one definition in a section; a second
+  is an error on its own line, and the first stands. A section divider
+  starts the names afresh.
+- A change to a line recalculates the lines that depend on it. A line whose
+  inputs failed says which input, and shows no stale value.
+- Undo and redo cover every change, and a slider drag is one step.
+- The Variables panel lists each section's names and values.
+- A matrix is built by touch: a grid of slots with keys that add and remove
+  a row or a column.
+- The worksheet is saved as it changes and is on screen at the next launch
+  before the engine has loaded.
+
+## Graph
+
+- "Plot" on a line, or a drag of the line onto the graph, plots it.
+- A name in the plotted expression that has no definition becomes a slider.
+- Roots, turning points and intersections are marked. A marked point can be
+  dragged back to the worksheet, where it becomes a line holding its exact
+  coordinates when the engine can give them.
+- Pan, pinch to zoom, and trace along a curve by touch.
+- Curves are sampled natively in floating point so a slider drag redraws
+  every frame. See [ADR 0006](adr/0006-curves-are-sampled-natively.md).
+
+## Layout
+
+The layout follows two size classes and the system's own containers, never a
+named pose. See [ADR 0005](adr/0005-layout-follows-size-classes-and-system-containers.md).
+What that gives in each pose:
+
+| Pose | What it is for | Picture |
+| --- | --- | --- |
+| Closed | A quick calculation with one hand | [closed.png](design/closed.png) |
+| Open, portrait | A long worksheet, typed with two thumbs | [open-portrait.png](design/open-portrait.png) |
+| Half folded on a desk | The worksheet, or the graph, on the upright half and the keypad on the flat half | [half-folded.png](design/half-folded.png) |
+| Open, landscape | Worksheet and graph side by side | [open-landscape.png](design/open-landscape.png) |
+| Open, portrait, later | A notebook with Python cells | [notebook.png](design/notebook.png) |
+
+- There is no tab bar. The toolbar holds Graph, Variables and Undo, and the
+  system puts it where it puts every app's toolbar: along the right edge
+  when the phone is closed or open in landscape, and across the top or
+  bottom when it is open in portrait.
+- Nothing interactive sits on the fold. Scrolling content runs across it.
+- The same layout serves an ordinary iPhone (compact width) and an iPad
+  (regular width).
+
+The pictures are a guide to arrangement and look, not a pixel specification.
+The look: graphite `#14161A` behind, amber `#FFB547` for the selection and
+the one accent, Inter for the interface and STIX Two for maths.
+
+## Intelligence
+
+All of it runs on the device, and the features are absent, without a
+message, where the device has no model. A language model reads and words;
+it never computes. See [ADR 0004](adr/0004-a-language-model-reads-and-never-computes.md).
+
+- **Say what you want.** A request in plain words ("the area under this
+  from 0 to 2") becomes an operation on the selection or a new expression.
+  What was understood is shown as ordinary, editable maths before anything
+  is worked out, and the engine works it out.
+- **Siri and Shortcuts** can ask the app to calculate, solve and plot,
+  through App Intents.
+- **Explain the steps.** Where the engine can give the steps it took, each
+  is shown as maths with a sentence beside it. The model words a step the
+  engine gave; it never supplies one. Where the engine has no steps, the
+  badge is not offered.
+
+## After the first release
+
+In this order:
+
+1. **Python cells and the notebook layout.** A cell runs Python in the
+   embedded interpreter, reads the worksheet's variables, and can be
+   cancelled.
+2. **Tables and statistics.** A table edited by touch, one- and
+   two-variable statistics as badges on a column, regression, scatter plots,
+   histograms and box plots, and the common distributions.
+3. **3D graphs.** Surfaces `z = f(x, y)` and parametric surfaces, turned by
+   touch, with sliders.
+4. **Geometry.** Points, lines, circles and polygons built by touch, with
+   tools offered on selection, exact measurements, and a link in both
+   directions between an object and its equation.
+5. **Check my working from a photo.** A photographed page becomes lines of
+   maths, each shown beside the part of the photo it was read from; the
+   engine checks each line against the one before and marks the first that
+   does not follow. Built only if a reading trial passes.
+6. **The outer display as a second view**, if the system allows an app to
+   draw there while the phone is open.
+
+## What it will not do
+
+Separate modes or a grid of apps; a typed command language; BASIC; RPN; an
+exam mode; accounts; a subscription; analytics; advertising; any AI that
+runs off the device; a mirrored keypad.
+
+## Modules
+
+Dependencies run one way, down this list. A module imports only modules
+above it. `scripts/check_boundaries.sh` holds each rule.
+
+| Module | Holds | May import |
+| --- | --- | --- |
+| `ExpressionCore` | The tree, slots, cursor, selection, edits, exact arithmetic on whole numbers and fractions, the floating-point evaluator, the spoken form | Foundation only |
+| `MathLayout` | A tree and font metrics in, positioned boxes out; hit testing | `ExpressionCore` |
+| `Operations` | The operation list | `ExpressionCore` |
+| `EngineInterface` | The engine protocol, a request, a result, the engine's state | `ExpressionCore`, `Operations` |
+| `Worksheet` | Lines, sections, variables, recalculation, undo, the saved format | the four above |
+| `Plotting` | Sampling, the window, marked points | `ExpressionCore`, `EngineInterface` |
+| `SymPyEngine` | The embedded interpreter. The only module that links Python | `EngineInterface` and above |
+| `Intelligence` | Requests in words, steps in words. The only module that imports a model framework | `EngineInterface`, `Operations`, `ExpressionCore` |
+| `Keypad` | The key table and the view that draws it | SwiftUI, `ExpressionCore`, `Operations` |
+| `Editor` | The expression view, the cursor, selection by touch | SwiftUI, `MathLayout` and above |
+| `Graph` | The graph view | SwiftUI, `Plotting` and above |
+| `AppUI` | The worksheet view, the layout, the composition of everything | everything above |
+| the app target | One Swift file with `@main` | `AppUI` |
+
+The first six import no UI framework, so they build and test from the
+command line. A module is added by the change that first needs it, not
+before.
+
+## One source of truth
+
+| For | It is |
+| --- | --- |
+| What an expression is | `ExpressionCore`'s tree. The layout, the engine, the saved file and the spoken form are all derived from it |
+| What can be done | The operation list. Badges, help, intents and tests are drawn from it |
+| What can be typed | The key table |
+| Where things go | One layout type in `AppUI` |
+| How a tree crosses to the engine | One encoding, with one set of fixtures that both the Swift tests and the Python tests read |
+
+## Speed
+
+These are proposed marks. Each becomes a test or a named reading in the
+issue that builds the thing it measures, and is confirmed or moved there
+against the first measurement on a phone.
+
+| What | Proposed mark |
+| --- | --- |
+| The worksheet is on screen and the keypad answers | Before the engine has loaded, at every launch |
+| A key press draws | Within one frame |
+| Whole-number and fraction arithmetic | Within one frame, with no engine |
+| A slider drag redraws the curve | Every frame |
+| A calculation still running | Shows that it is working after 300 ms, with Cancel |
+| Cancel | The engine is free for the next request within 200 ms |
+
+The marks for the engine itself are in the [log of the engine trial](adr/log-0003.md).

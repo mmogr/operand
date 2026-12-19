@@ -1,0 +1,23 @@
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+.DS_Store
+coverage.lcov
+test-results*.xml
+/docs/site/
+/build/
+
+# Local AI/assistant tooling: never tracked. These directories are scratch
+# space for coding assistants (session state, worktrees, handoff notes). They
+# are machine-local and must not enter history.
+.claude/
+.cursor/
+.aider*
+.continue/
+.codeium/
+.github/copilot-instructions.md
+CLAUDE.md
+AGENTS.md
