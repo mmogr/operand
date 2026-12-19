@@ -105,6 +105,24 @@ plant fmt-check 'Planted\.swift.*Spacing' App/Operand/Planted.swift 'let   plant
 plant lint 'Planted\.swift.*\(todo\)' Sources/ExpressionCore/Planted.swift '// TODO: planted'
 plant lint 'Planted\.swift.*\(todo\)' Tests/ExpressionCoreTests/Planted.swift '// TODO: planted'
 plant lint 'Planted\.swift.*\(todo\)' App/Operand/Planted.swift '// TODO: planted'
+# The plant is the literal text $1, for shellcheck to find unquoted.
+# shellcheck disable=SC2016
+plant lint 'planted\.sh.*SC2086' scripts/planted.sh '#!/bin/sh
+echo $1'
+plant lint 'planted\.yml.*label "xcode-99" is unknown' .github/workflows/planted.yml 'on: push
+jobs:
+  planted:
+    runs-on: xcode-99
+    steps:
+      - run: "true"'
+# The plant is the literal text $1, for shellcheck to find unquoted.
+# shellcheck disable=SC2016
+plant lint 'planted\.yml.*SC2086' .github/workflows/planted.yml 'on: push
+jobs:
+  planted:
+    runs-on: xcode-27
+    steps:
+      - run: echo $1'
 
 plant build "Planted\.swift.*error: initialization of immutable value 'unused' was never used" \
 	Sources/ExpressionCore/Planted.swift 'func planted() {

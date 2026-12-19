@@ -9,12 +9,13 @@ Requires Xcode 27.1 and Swift 6.4.
 
 ```sh
 make bootstrap   # the Homebrew tools the checks need
-make ci          # every check
+make ci          # everything CI requires
 ```
 
 `make ci` runs, in order: `make toolchain`, `make fmt-check`, `make lint`,
 `make build`, `make build-app`, `make test`, `make selftest`. Run it before
-you push.
+you push. CI runs the same legs: a job for each leg after `make toolchain`,
+and `make toolchain` first in every job.
 
 The app target is generated from `App/project.yml` by xcodegen
 (`make project`) and committed.
@@ -25,7 +26,7 @@ The app target is generated from `App/project.yml` by xcodegen
 Sources/ExpressionCore/   the first module of the table in docs/spec.md
 App/                      the xcodegen spec, the generated project, one @main file
 docs/adr/                 decisions, each with a kill criterion that names a reading
-scripts/                  the scripts `make ci` runs
+scripts/                  the checks, their self-tests, and CI Success's verdict
 ```
 
 Dependencies run one way, down the table in [docs/spec.md](docs/spec.md#modules).
@@ -55,14 +56,16 @@ A module is added by the change that first needs it.
 | --- | --- |
 | The Xcode is the version and build ADR 0007 pins | `make toolchain` |
 | Formatting | `make fmt-check` |
-| Lint, warnings as errors | `make lint` |
+| Lint, warnings as errors; workflows | `make lint` |
+| Shell scripts pass shellcheck | `make lint` |
 | A check refuses the violation it exists for | `make selftest` |
 
 An exception to a lint sits on the one item it covers, with its reason.
 
 ## Toolchains and dependencies
 
-- The Xcode version is pinned in `.xcode-version`.
+- The Xcode version is pinned in `.xcode-version` and CI selects exactly
+  that.
 - Generated files are committed.
 
 ## Comments and prose
@@ -99,8 +102,8 @@ of the one below it, and the bottom one on `main`.
 - Keep the stack one line: a pull request has at most one on top of it.
 - Fix a pull request in the middle by amending its commit, then
   `gh stack rebase --upstack` and `gh stack push`.
-- Merge with squash, from the highest pull request to land:
-  `gh stack merge <number> --squash`.
+- Merge once every pull request to land is green, with squash, from the
+  highest of them: `gh stack merge <number> --squash`.
 - Never pass `--delete-branch` to `gh pr merge` when another pull request
   is based on that branch.
 

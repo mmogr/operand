@@ -1,0 +1,120 @@
+# Runs the legs of `make ci`: a job for each leg after `make toolchain`, so a
+# failure names its leg, each first selecting the pinned Xcode and running
+# `make toolchain`; and CI Success, which fails unless every other job
+# succeeded or was skipped.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  # No branch filter, so a pull request based on another pull request's
+  # branch runs too.
+  pull_request:
+
+concurrency:
+  # On main each commit is a group of its own, so a merge never cancels the
+  # run of the merge before it. On a pull request a newer push cancels the
+  # run it supersedes, which tests a commit that will not be merged. The
+  # workflow's name keeps another workflow's runs out of the group.
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: Format
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - name: Check formatting
+        run: make fmt-check
+  lint:
+    name: Lint
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - name: Install the tools in the Brewfile
+        run: make bootstrap
+      - name: Lint Swift, scripts and workflows
+        run: make lint
+  build:
+    name: Build
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - name: Build the package with warnings as errors
+        run: make build
+  build-app:
+    name: Build App
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - name: Build the app for the iOS Simulator
+        run: make build-app
+  test:
+    name: Test
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - name: Run the tests
+        run: make test
+  selftest:
+    name: Self-test
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      # The gates self-test runs `make lint` on its plants, so it needs the
+      # linters.
+      - name: Install the tools in the Brewfile
+        run: make bootstrap
+      - name: Plant a violation for each check
+        run: make selftest
+  # Without `if: always()` this job is skipped when a job it needs fails, and
+  # a skipped job counts as passing where it is a required check.
+  ci-success:
+    name: CI Success
+    if: always()
+    needs:
+      - format
+      - lint
+      - build
+      - build-app
+      - test
+      - selftest
+    runs-on: xcode-27
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - name: Every other job succeeded or was skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: scripts/ci_verdict.sh
