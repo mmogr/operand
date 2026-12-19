@@ -35,14 +35,16 @@ fmt-check:
 
 # For a SwiftLint rule broken in the Swift sources (--strict makes a warning
 # fail as an error does), a shellcheck finding in a script, and a mistake in
-# a workflow, which includes a shellcheck finding in a `run:` block.
-# actionlint reads .github/actionlint.yaml. Each tool runs even when one
-# before it fails, so one finding does not hide another.
+# a workflow, which includes a shellcheck finding in a `run:` block, and a
+# workflow that breaks the rules scripts/check_workflows.py holds.
+# actionlint reads .github/actionlint.yaml. Each runs even when one before
+# it fails, so one finding does not hide another.
 lint:
 	@status=0; \
 	swiftlint lint --strict --quiet || status=1; \
 	shellcheck -f gcc scripts/*.sh || status=1; \
 	actionlint -shellcheck=shellcheck || status=1; \
+	scripts/check_workflows.sh || status=1; \
 	exit $$status
 
 # For a compiler warning in a library target, which Package.swift makes an

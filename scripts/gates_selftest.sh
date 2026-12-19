@@ -55,15 +55,11 @@ git -C "$fixture" -c user.name=selftest -c user.email=selftest@invalid -c commit
 failed=0
 esc=$(printf '\033')
 
-# plant <target> <expected> <file> <lines>: appends <lines> to <file> in the
-# fixture and expects `make <target>` to fail with a line matching the
-# extended regular expression <expected>. A file planted under bin/ is made
-# executable, and bin/ comes first on PATH, so a plant can stand in for a
-# tool.
-plant() {
-	mkdir -p "$fixture/$(dirname "$3")"
-	printf '%s\n' "$4" >> "$fixture/$3"
-	case "$3" in bin/*) chmod +x "$fixture/$3" ;; esac
+# judge <target> <expected> <what>: expects `make <target>` to fail on the
+# fixture with a line matching the extended regular expression <expected>,
+# then resets the fixture. bin/ in the fixture comes first on PATH, so a plant
+# can stand in for a tool.
+judge() {
 	status=0
 	PATH="$fixture/bin:$PATH" make -C "$fixture" -s "$1" > "$scratch/raw" 2>&1 || status=$?
 	# The compiler colours its diagnostics even into a file; the colour
@@ -81,6 +77,28 @@ plant() {
 	fi
 	git -C "$fixture" reset -q --hard
 	git -C "$fixture" clean -fdq
+}
+
+# plant <target> <expected> <file> <lines>: appends <lines> to <file>, which
+# is made executable if it is under bin/, and judges.
+plant() {
+	mkdir -p "$fixture/$(dirname "$3")"
+	printf '%s\n' "$4" >> "$fixture/$3"
+	case "$3" in bin/*) chmod +x "$fixture/$3" ;; esac
+	judge "$1" "$2" "$3"
+}
+
+# edit <file> <pattern> <replacement>: replaces the first match of the Python
+# regular expression <pattern>, in multiline mode, in <file>. An edit that
+# matches nothing fails, so a plant cannot go stale unnoticed.
+edit() {
+	xcrun python3 -I -c 'import re, sys
+path, pattern, replacement = sys.argv[1:]
+text = open(path).read()
+edited = re.sub(pattern, replacement, text, count=1, flags=re.M)
+if edited == text:
+    sys.exit("gates_selftest: %s matches nothing in %s" % (pattern, path))
+open(path, "w").write(edited)' "$fixture/$1" "$2" "$3" || failed=1
 }
 
 plant toolchain 'reads version 27\.1, build 0X000' bin/xcodebuild '#!/bin/sh
@@ -146,5 +164,58 @@ plant test 'Test planted\(\) recorded an issue at Planted\.swift' Tests/Expressi
 @Test func planted() {
     Issue.record("planted")
 }'
+
+# The rules scripts/check_workflows.py holds, each broken once in the
+# fixture's own workflow, action or Makefile.
+ci=.github/workflows/ci.yml
+action=.github/actions/toolchain/action.yml
+rule='check_workflows: '
+edit $ci '^permissions:\n  contents: read$' 'permissions: write-all'
+judge lint "$rule.*top-level permissions" "permissions: write-all"
+edit $ci '^    runs-on: xcode-27$' '    runs-on: macos-latest'
+judge lint "$rule.*runs-on macos-latest" "runs-on: macos-latest"
+edit $ci '^    timeout-minutes: [0-9]+\n' ''
+judge lint "$rule.*has no timeout-minutes" "a job with no timeout-minutes"
+edit $ci 'actions/checkout@[0-9a-f]{40}' 'actions/checkout@v7'
+judge lint "$rule.*actions/checkout@v7, which is not pinned" "actions/checkout@v7"
+edit $ci '^  cancel-in-progress: .*$' '  cancel-in-progress: true'
+judge lint "$rule.*concurrency must be" "cancel-in-progress: true"
+edit $ci '^  pull_request:$' '  pull_request:\n    branches: [main]'
+judge lint "$rule.*pull_request trigger has a filter" "a branch filter on pull_request"
+edit $ci '^    timeout-minutes: ([0-9]+)$' '    timeout-minutes: \1\n    continue-on-error: true'
+judge lint "$rule.*job [a-z-]+ has continue-on-error" "continue-on-error on a job"
+edit $ci '^(      - name: Run the tests)$' '\1\n        continue-on-error: true'
+judge lint "$rule.*step [0-9]+ of job test has continue-on-error" "continue-on-error on a step"
+edit $ci '^(    name: Test)$' '\1\n    if: false'
+judge lint "$rule.*job test has a job-level if" "a job-level if: on a leg"
+edit $ci '^      - uses: \./\.github/actions/toolchain\n' ''
+judge lint "$rule.*does not run \./\.github/actions/toolchain" "a job without the toolchain action"
+edit $ci '^      - uses: actions/checkout@.*\n        with:\n          persist-credentials: false\n' ''
+judge lint "$rule.*does not check out the commit" "a job without the checkout"
+edit $action '^    - name: Check the Xcode version and build\n      shell: bash\n      run: make toolchain\n' ''
+judge lint "$rule.*action\.yml: the toolchain action does not run" "the toolchain action without make toolchain"
+# The edit is the literal text $1, for shellcheck to find unquoted.
+# shellcheck disable=SC2016
+edit $action '^      run: scripts/select_xcode\.sh$' '      run: echo $1 \&\& scripts/select_xcode.sh'
+judge lint "$rule.*action\.yml: step 1: .*SC2086" "an unquoted argument in the toolchain action"
+edit Makefile '^ci: toolchain ' 'ci: '
+judge lint "$rule.*make toolchain is not the first leg" "make toolchain taken out of ci:"
+edit $ci '^  test:\n(?:(?:    .*)?\n)*' ''
+edit $ci '^      - test\n' ''
+judge lint "$rule.*make test, a leg of ci:, is run by 0 jobs" "the test job taken out with its need"
+edit $ci '^    if: always\(\)\n' ''
+judge lint "$rule.*ci-success has no if: always\(\)" "CI Success without if: always()"
+edit $ci '^      - test\n' ''
+judge lint "$rule.*ci-success does not need test" "test taken out of CI Success's needs"
+edit $ci '^        run: make test$' '        run: make test || true'
+judge lint "$rule.*runs 'make test \|\| true', not make <target> alone" "a leg's failure swallowed by its shell"
+edit $ci 'run: scripts/ci_verdict\.sh' 'run: "true"'
+judge lint "$rule.*does not run scripts/ci_verdict\.sh" "CI Success without the verdict"
+for key in '  planted: # a comment' '  "planted":' '  planted :'; do
+	printf '%s\n    runs-on: xcode-27\n' "$key" >> "$fixture/$ci"
+	judge lint "$rule.*ci-success does not need planted" "a job written as $key"
+done
+plant lint "$rule.*cannot read" $ci '  planted: &anchor'
+plant lint "$rule.*cannot read '\? planted' as a key" $ci '  ? planted'
 
 exit "$failed"
