@@ -1,0 +1,117 @@
+# Contributing to Operand
+
+How the app is built, tested and laid out. The [README](README.md) says what
+it is, and [docs/spec.md](docs/spec.md) says what it is to do.
+
+## Building and testing
+
+Requires Xcode 27.1 and Swift 6.4.
+
+```sh
+make bootstrap   # the Homebrew tools the checks need
+make ci          # every check
+```
+
+`make ci` runs, in order: `make fmt-check`, `make lint`, `make build`,
+`make test`, `make selftest`. Run it before you push.
+
+## Layout
+
+```
+Sources/ExpressionCore/   the first module of the table in docs/spec.md
+docs/adr/                 decisions, each with a kill criterion that names a reading
+scripts/                  the scripts `make ci` runs
+```
+
+Dependencies run one way, down the table in [docs/spec.md](docs/spec.md#modules).
+A module is added by the change that first needs it.
+
+## Architecture
+
+- **Layers depend in one direction.** The views are thin: a view draws
+  state and sends an action, and holds no rule about maths, variables or
+  layout.
+- **A file holds one concept.** Logic is extracted on its second use, not
+  its first. No option, protocol or generic is added for a need that does
+  not exist yet. Internal APIs carry no compatibility promise: change the
+  API and fix the callers.
+- **Time and randomness are arguments.** Nothing in a module without a UI
+  reads the clock or draws a random number; both are passed in, so the same
+  input gives the same output in a test.
+- **One source of truth.** Each thing in the table in
+  [docs/spec.md](docs/spec.md#one-source-of-truth) has one definition.
+- **A rule that matters is a check that fails the build**, not a sentence
+  here. A change that adds a rule adds its check, and the script's header
+  says what failure it exists for.
+
+## The rules and their checks
+
+| Rule | Check |
+| --- | --- |
+| Formatting | `make fmt-check` |
+| Lint, warnings as errors | `make lint` |
+| A check refuses the violation it exists for | `make selftest` |
+
+An exception to a lint sits on the one item it covers, with its reason.
+
+## Comments and prose
+
+- A code comment says what is true now and why. A comment on a check, a
+  workflow or a config line says what it is for, and may cite the incident
+  behind it.
+- Plain declarative prose, Australian spelling, no emoji, no marketing.
+
+## Commits, branches and pull requests
+
+- A commit subject is a sentence saying what the system now does, because
+  it becomes the changelog line:
+  `feat(core): a template wraps the selection it is inserted over`.
+- Types: `feat`, `fix`, `docs`, `test`, `ci`, `chore`, `refactor`, `perf`.
+  Scopes: `core`, `engine`, `ui`, `app`, `docs`, `ci`, `scripts`, `tests`,
+  `deps`.
+- A branch is named `type(scope)/kebab-summary`.
+- One concern per pull request, squash-merged, with the squash title and
+  message written out.
+- A pull request's body says what the system now does, how it is kept
+  true and what was not checked, then `Closes #N`.
+- Issues are filed through the form.
+
+### Stacked pull requests
+
+A change that splits into several concerns goes up as a stack: one pull
+request per concern, one commit per pull request, each based on the branch
+of the one below it, and the bottom one on `main`.
+
+- Join the chain into a GitHub stack when its pull requests are opened:
+  `gh stack submit`, or `gh stack link <bottom> … <top>` for pull requests
+  that already exist.
+- Keep the stack one line: a pull request has at most one on top of it.
+- Fix a pull request in the middle by amending its commit, then
+  `gh stack rebase --upstack` and `gh stack push`.
+- Merge with squash, from the highest pull request to land:
+  `gh stack merge <number> --squash`.
+- Never pass `--delete-branch` to `gh pr merge` when another pull request
+  is based on that branch.
+
+## Decisions
+
+`docs/adr/NNNN-kebab-title.md`, numbered in order and never renumbered.
+
+- A header block: `Status`, `Date`, `Depends on`, `Supersedes`,
+  `Superseded by`.
+- State the scope of the evidence, and cite the reproducer.
+- A kill criterion names a reading that exists: a test, a script, a
+  command, with where it is taken from.
+- Record zeros with their denominators.
+- An accepted ADR keeps the text it was accepted with, and changes by a
+  dated amendment.
+- An open arc keeps a log, `docs/adr/log-NNNN.md`, and its ADR is written
+  from the log when the arc closes.
+
+## House rules
+
+- Every sentence in the README is true, and where a claim can be tested a
+  test keeps it.
+- A result on screen came from the engine or from the native arithmetic,
+  never from a language model.
+- Nothing a person types, plots or photographs leaves the device.
