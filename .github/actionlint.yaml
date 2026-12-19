@@ -1,0 +1,6 @@
+# xcode-27 is a GitHub-hosted runner label (ADR 0007), which actionlint
+# 1.7.12 does not know and rejects. Listing it here is actionlint's documented
+# way to accept a label it does not know.
+self-hosted-runner:
+  labels:
+    - xcode-27

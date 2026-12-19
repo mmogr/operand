@@ -1,6 +1,6 @@
 # ADR 0007: The app builds with Xcode 27.1 for iOS 27.1, on the `xcode-27` runner
 
-- **Status:** Proposed. Accepted by the change that lands the CI workflow, which selects the Xcode named in `.xcode-version` on `xcode-27`.
+- **Status:** Accepted.
 - **Date:** 2026-12-20
 - **Depends on:** [ADR 0005](0005-layout-follows-size-classes-and-system-containers.md)
 - **Supersedes:** nothing

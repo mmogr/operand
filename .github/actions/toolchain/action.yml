@@ -1,0 +1,11 @@
+name: Toolchain
+description: Selects the Xcode named in .xcode-version, then runs make toolchain.
+runs:
+  using: composite
+  steps:
+    - name: Select the Xcode named in .xcode-version
+      shell: bash
+      run: scripts/select_xcode.sh
+    - name: Check the Xcode version and build
+      shell: bash
+      run: make toolchain
