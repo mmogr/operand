@@ -82,8 +82,11 @@ test:
 # For a check that passes what it exists to refuse. Every scripts/*_selftest.sh
 # plants violations and fails unless each check refuses its plant, printing a
 # line for each. A self-test that prints nothing planted nothing, and a run
-# that finds no self-test has checked nothing; both fail.
+# that finds no self-test has checked nothing; both fail. The loop's own
+# self-test runs first, outside the loop, because a loop that ignored a
+# failure would ignore that one's too; the loop runs it again with the rest.
 selftest:
+	@scripts/selftest_loop_selftest.sh
 	@found=0; \
 	for t in scripts/*_selftest.sh; do \
 		[ -e "$$t" ] || continue; \

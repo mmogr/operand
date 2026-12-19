@@ -63,6 +63,7 @@ A module is added by the change that first needs it.
 | `ci.yml` and the toolchain action are what `make workflow` writes | `scripts/check_workflows.sh`, in `make lint` |
 | Workflows keep the CI rules below | `scripts/check_workflows.sh`, in `make lint` |
 | A check refuses the violation it exists for | `make selftest` |
+| `make selftest` fails on a failing, silent or missing self-test | `scripts/selftest_loop_selftest.sh`, in `make selftest` |
 
 An exception to a lint sits on the one item it covers, with its reason.
 
