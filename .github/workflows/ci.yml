@@ -95,7 +95,6 @@ jobs:
   # a skipped job counts as passing where it is a required check.
   ci-success:
     name: CI Success
-    if: always()
     needs:
       - format
       - lint
