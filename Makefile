@@ -3,7 +3,7 @@
 
 SWIFT_SOURCES := Package.swift Sources Tests App/Operand
 
-.PHONY: bootstrap project fmt fmt-check lint build build-app test selftest ci
+.PHONY: bootstrap project toolchain fmt fmt-check lint build build-app test selftest ci
 
 # The Homebrew tools the Makefile needs, from the Brewfile.
 bootstrap:
@@ -18,6 +18,12 @@ project:
 	mkdir -p .build/project
 	ln -sfn ../.. .build/project/Operand
 	xcodegen generate --quiet --spec .build/project/Operand/App/project.yml
+
+# For a build made with an Xcode other than the one ADR 0007 pins: the
+# selected Xcode must read the version .xcode-version names and the build
+# scripts/check_xcode.sh holds.
+toolchain:
+	scripts/check_xcode.sh
 
 fmt:
 	swift format format --in-place --recursive $(SWIFT_SOURCES)
@@ -65,4 +71,4 @@ selftest:
 	done; \
 	[ "$$found" = 1 ] || { echo 'selftest: no scripts/*_selftest.sh, so no check was tested' >&2; exit 1; }
 
-ci: fmt-check lint build build-app test selftest
+ci: toolchain fmt-check lint build build-app test selftest

@@ -57,11 +57,15 @@ esc=$(printf '\033')
 
 # plant <target> <expected> <file> <lines>: appends <lines> to <file> in the
 # fixture and expects `make <target>` to fail with a line matching the
-# extended regular expression <expected>.
+# extended regular expression <expected>. A file planted under bin/ is made
+# executable, and bin/ comes first on PATH, so a plant can stand in for a
+# tool.
 plant() {
+	mkdir -p "$fixture/$(dirname "$3")"
 	printf '%s\n' "$4" >> "$fixture/$3"
+	case "$3" in bin/*) chmod +x "$fixture/$3" ;; esac
 	status=0
-	make -C "$fixture" -s "$1" > "$scratch/raw" 2>&1 || status=$?
+	PATH="$fixture/bin:$PATH" make -C "$fixture" -s "$1" > "$scratch/raw" 2>&1 || status=$?
 	# The compiler colours its diagnostics even into a file; the colour
 	# codes are taken out so a diagnostic matches as text.
 	sed "s/$esc\[[0-9;]*m//g" "$scratch/raw" > "$scratch/log"
@@ -78,6 +82,20 @@ plant() {
 	git -C "$fixture" reset -q --hard
 	git -C "$fixture" clean -fdq
 }
+
+plant toolchain 'reads version 27\.1, build 0X000' bin/xcodebuild '#!/bin/sh
+echo "Xcode 27.1"
+echo "Build version 0X000"'
+plant toolchain 'reads version 27\.9, build 27A9275' bin/xcodebuild '#!/bin/sh
+echo "Xcode 27.9"
+echo "Build version 27A9275"'
+plant toolchain 'reads version 27\.10, build 27A9275' bin/xcodebuild '#!/bin/sh
+echo "Xcode 27.10"
+echo "Build version 27A9275"'
+plant toolchain 'reads version none, build none' bin/xcodebuild '#!/bin/sh'
+# The version is read from .xcode-version: a digit added there is a version
+# no Xcode reads.
+plant toolchain 'xcode-version names version 27\.19' .xcode-version '9'
 
 plant fmt-check 'Planted\.swift.*Spacing' Sources/ExpressionCore/Planted.swift 'let   planted=1'
 plant fmt-check 'Planted\.swift.*Spacing' Tests/ExpressionCoreTests/Planted.swift 'let   planted=1'
