@@ -12,8 +12,9 @@ make bootstrap   # the Homebrew tools the checks need
 make ci          # every check
 ```
 
-`make ci` runs, in order: `make fmt-check`, `make lint`, `make build`,
-`make build-app`, `make test`, `make selftest`. Run it before you push.
+`make ci` runs, in order: `make toolchain`, `make fmt-check`, `make lint`,
+`make build`, `make build-app`, `make test`, `make selftest`. Run it before
+you push.
 
 The app target is generated from `App/project.yml` by xcodegen
 (`make project`) and committed.
@@ -52,6 +53,7 @@ A module is added by the change that first needs it.
 
 | Rule | Check |
 | --- | --- |
+| The Xcode is the version and build ADR 0007 pins | `make toolchain` |
 | Formatting | `make fmt-check` |
 | Lint, warnings as errors | `make lint` |
 | A check refuses the violation it exists for | `make selftest` |
@@ -60,6 +62,7 @@ An exception to a lint sits on the one item it covers, with its reason.
 
 ## Toolchains and dependencies
 
+- The Xcode version is pinned in `.xcode-version`.
 - Generated files are committed.
 
 ## Comments and prose
