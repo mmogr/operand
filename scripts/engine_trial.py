@@ -7,79 +7,133 @@ simulator or a paired iPhone; TEAM is the identifier of the team to sign
 with, which a phone needs and a simulator does not. Both are read from the
 environment, where make puts a setting given on its command line.
 
+Each part is printed as it is taken, so one launch that fails costs its own
+readings and no others. It exits non-zero when a reading is missing or an
+answer is wrong, and lists them last.
+
 A simulator runs on the Mac's processor, so its figures are not readings of
 the trial, and its report judges no mark.
 """
 
+import json
 import os
-import statistics
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import engine_device  # noqa: E402
+import engine_report  # noqa: E402
 
-READY_MARK = 3.0
-LAUNCHES = 10
-
-
-def size(folder):
-    return sum(os.path.getsize(os.path.join(at, name)) for at, _, names in os.walk(folder) for name in names
-               if not os.path.islink(os.path.join(at, name)))
+REQUESTS = 27
+# Launches that give nothing, one after another, before the rest are given up.
+GIVE_UP_AFTER = 3
 
 
-def mark(passed, conditions):
-    if conditions["simulator"]:
-        return "not judged: a simulator"
-    return "meets it" if passed else "MISSES IT"
+def say(lines):
+    print("\n".join(lines), end="\n\n", flush=True)
 
 
-def conditions_report(conditions, app):
-    if not conditions["release"]:
-        raise engine_device.Failure("the app is not a Release build")
-    yield "Engine trial on %s%s, iOS %s, in a Release build" % (
-        "a simulator of " if conditions["simulator"] else "", conditions["device"],
-        conditions["system"].removeprefix("Version "))
-    yield "CPython %s, SymPy %s, mpmath %s" % (
-        conditions["python"].split()[0], conditions["sympy"], conditions["mpmath"])
-    yield "Low power mode %s; thermal state %s" % (
-        "ON" if conditions["lowPower"] else "off", ("nominal", "fair", "SERIOUS", "CRITICAL")[conditions["thermalState"]])
-    if conditions["simulator"]:
-        yield "A simulator's figures are the Mac's, not readings of the trial."
-    parts = [size(os.path.join(app, part)) / 1e6 for part in ("Frameworks", "python")]
-    yield "The engine is %.1f MB of the %.1f MB app as built: %.1f MB of frameworks, %.1f MB of Python" % (
-        sum(parts), size(app) / 1e6, parts[0], parts[1])
+def pick(found, key):
+    return next((record for record in found if key in record), None)
 
 
-def ready_report(launches):
-    first, conditions = launches[0][0], launches[0][0]
-    times = [launch[0]["fromLaunch"] for launch in launches]
-    signposts = [launch[0]["signpost"] for launch in launches]
-    yield "Launch to engine ready, over %d launches, from the start of the process:" % len(launches)
-    yield "  median %.2f s, slowest %.2f s; the first after the install %.2f s" % (
-        statistics.median(times), max(times), first["fromLaunch"])
-    yield "  mark: 3 s or less, judged on the slowest: %s" % mark(max(times) <= READY_MARK, conditions)
-    yield "  the `Engine ready` signpost interval alone: median %.2f s, slowest %.2f s" % (
-        statistics.median(signposts), max(signposts))
+class Trial:
+    """The launches made, and what they left missing or wrong."""
 
+    def __init__(self, device, app, names):
+        self.device, self.app, self.names = device, app, names
+        self.launches, self.silent, self.given_up = 0, 0, None
+        self.readies, self.missing, self.wrong = [], [], []
 
-def memory_report(launches):
-    idle = [launch[1]["footprint"] / 1e6 for launch in launches]
-    yield "Memory with the engine loaded and idle for 2 s: median %.1f MB, most %.1f MB" % (
-        statistics.median(idle), max(idle))
+    def launch(self, arguments, timeout):
+        """The records of one launch, and why any of them are missing."""
+        self.launches += 1
+        if self.given_up:
+            return [], "not tried, as %s" % self.given_up
+        found, problem = engine_device.launch(self.device, arguments, timeout)
+        self.silent = 0 if found else self.silent + 1
+        if problem == engine_device.STAYED_LOCKED:
+            self.given_up = problem
+        elif self.silent == GIVE_UP_AFTER:
+            self.given_up = "the %d launches before gave nothing" % GIVE_UP_AFTER
+        ready = pick(found, "fromLaunch")
+        if ready:
+            if not self.readies:
+                say(engine_report.conditions_report(ready, self.app))
+            if not ready["release"]:
+                raise engine_device.Failure("the app is not a Release build")
+            self.readies.append(ready)
+        return found, problem or "its record did not come"
+
+    def cold(self):
+        """A request is cold only as the first of its process, so each has a
+        launch of its own."""
+        times, first, last = [], None, None
+        for index, name in enumerate(self.names):
+            found, problem = self.launch(["cold", str(index)], 120)
+            if index == 0:
+                print("Cold, milliseconds for each request as the first of a launch of its own:", flush=True)
+            first, last = first or pick(found, "fromLaunch"), pick(found, "ended")
+            record = pick(found, "cold")
+            if record is None or record["name"] != name:
+                self.missing.append("cold, %s: %s" % (name, problem))
+                print("  missing  %s" % name, flush=True)
+                continue
+            times.append(record["cold"])
+            print(engine_report.cold_line(record), flush=True)
+            if not record["correct"]:
+                self.wrong.append("cold, %s" % name)
+        say((["Cold: " + engine_report.milliseconds(times)] if times else []) + [engine_report.thermal(first, last)])
+
+    def warm(self):
+        found, problem = self.launch(["warm"], 900)
+        warm = [record for record in found if "cleared" in record]
+        came = {record["name"] for record in warm}
+        self.missing += ["warm, %s: %s" % (name, problem) for name in self.names if name not in came]
+        self.wrong += ["warm, %s" % record["name"] for record in warm if not record["correct"]]
+        thermal = engine_report.thermal(pick(found, "fromLaunch"), pick(found, "ended"))
+        if self.readies:
+            say([*engine_report.warm_report(self.readies[0], warm, len(self.names), not self.wrong), thermal])
+        written, sampling = pick(found, "writtenFirst"), pick(found, "evaluated")
+        if written and sampling:
+            say([*engine_report.sampling_report(written, sampling), thermal])
+            if not engine_report.sample_is_right(sampling):
+                self.wrong.append("the points of sin(a*x)")
+        else:
+            self.missing.append("the points of sin(a*x): %s" % problem)
+        memory = [record for record in found if "footprint" in record]
+        if len(memory) == 2:
+            say(engine_report.memory_report(*memory))
+        else:
+            self.missing.append("memory: %s" % problem)
+
+    def finish(self):
+        if self.readies:
+            say(engine_report.ready_report(self.readies[0], self.readies, self.launches, not self.wrong))
+        for title, entries in (("Missing:", self.missing), ("WRONG:", self.wrong)):
+            if entries:
+                say([title] + ["  " + entry for entry in entries])
+        if self.missing or self.wrong:
+            raise engine_device.Failure("%d readings are missing and %d answers are wrong"
+                                        % (len(self.missing), len(self.wrong)))
 
 
 def main():
+    with open("fixtures/trial.json", encoding="utf-8") as handle:
+        names = [request["name"] for request in json.load(handle)["requests"]]
+    if len(names) != REQUESTS:
+        raise engine_device.Failure("fixtures/trial.json holds %d requests, and the log lists %d"
+                                    % (len(names), REQUESTS))
     device = engine_device.find(os.environ.get("DEVICE"), os.environ.get("TEAM"))
     app = engine_device.build(device)
     device.open()
     try:
         device.install(app)
-        launches = [engine_device.records(device, ["ready"], 120) for _ in range(LAUNCHES)]
+        trial = Trial(device, app, names)
+        trial.cold()
+        trial.warm()
+        trial.finish()
     finally:
         device.close()
-        print(file=sys.stderr)
-    for part in (conditions_report(launches[0][0], app), ready_report(launches), memory_report(launches)):
-        print("\n".join(part), end="\n\n")
 
 
 if __name__ == "__main__":

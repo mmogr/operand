@@ -38,6 +38,7 @@ not what `make project` writes.
 Sources/ExpressionCore/   the first module of the table in docs/spec.md
 App/                      the xcodegen spec, the generated project, one @main file
 Trial/                    the engine trial: a scratch app of its own that embeds CPython
+fixtures/                 data a check or a reading runs on: the engine trial's requests
 docs/adr/                 decisions, each with a kill criterion that names a reading
 scripts/                  the checks, their self-tests, and CI Success's verdict
 ```
