@@ -1,0 +1,48 @@
+# xcodegen spec for the engine trial: a scratch app that embeds CPython and
+# imports SymPy. It is a project of its own, apart from App/project.yml, so
+# nothing of it is built into the shipped app. Regenerate with `make project`.
+name: EngineTrial
+options:
+  deploymentTarget:
+    iOS: "27.1"
+targets:
+  EngineTrial:
+    type: application
+    platform: iOS
+    sources:
+      - path: EngineTrial
+    dependencies:
+      # Fetched by `make engine-bootstrap` at the version python.lock pins;
+      # not committed.
+      - framework: ../.build/engine/python/Python.xcframework
+        embed: true
+        codeSign: true
+    postBuildScripts:
+      - name: Install the Python standard library and SymPy
+        script: '"$PROJECT_DIR/../scripts/embed_python.sh"'
+        basedOnDependencyAnalysis: false
+    scheme: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mattogrady.operand-trial
+        PRODUCT_NAME: EngineTrial
+        MARKETING_VERSION: 0.0.0
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "6.0"
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+        GCC_TREAT_WARNINGS_AS_ERRORS: YES
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_OBJC_BRIDGING_HEADER: EngineTrial/EngineTrial-Bridging-Header.h
+        # The framework's headers include each other in quotes, which this
+        # warning, an error here, refuses in a framework header.
+        CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER: NO
+        # The build phase copies the standard library from .build/engine,
+        # outside the files the sandbox lets a script read.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        # The framework's build script copies one architecture's half of the
+        # standard library, so a build holds one architecture: arm64, the
+        # phone's and the Mac's and the runner's.
+        ARCHS: arm64

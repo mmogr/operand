@@ -1,11 +1,12 @@
 #!/bin/sh
 # Sourced by a self-test after it sets `selftest` to its own name. It builds
 # the fixture the checks run on: a copy of the working tree in which every
-# Swift file under Sources and Tests is replaced by one file that declares a
-# constant, and the app's one file by an app that shows an empty window. The
-# configuration, the Makefile and the scripts are the tree's own, and what is
-# wrong in the tree's Swift cannot reach a plant, so a violation fails its own
-# check's job and not a self-test's too. Each plant changes the fixture, runs
+# Swift file under Sources, Tests and Trial is replaced by one file that
+# declares a constant, and the app's one file by an app that shows an empty
+# window. The configuration, the Makefile and the scripts are the tree's
+# own, and what is wrong in the tree's Swift cannot reach a plant, so a
+# violation fails its own check's job and not a self-test's too. Each plant
+# changes the fixture, runs
 # one `make` target through the Makefile, and expects it to fail with a line
 # naming the plant and the finding the plant exists to raise. The fixture is
 # then reset, and the next plant reuses its build. `finish` ends the
@@ -22,9 +23,9 @@ mkdir -p "$fixture"
 # The tracked files and the untracked ones git does not ignore.
 (cd "$root" && git ls-files -z --cached --others --exclude-standard | tar --null -T - -cf -) | tar -xf - -C "$fixture"
 
-# One Swift file in each folder of Sources and Tests that held any.
-find "$fixture/Sources" "$fixture/Tests" -name '*.swift' -exec dirname {} \; | sort -u > "$scratch/folders"
-find "$fixture/Sources" "$fixture/Tests" -name '*.swift' -exec rm {} +
+# One Swift file in each folder of Sources, Tests and Trial that held any.
+find "$fixture/Sources" "$fixture/Tests" "$fixture/Trial" -name '*.swift' -exec dirname {} \; | sort -u > "$scratch/folders"
+find "$fixture/Sources" "$fixture/Tests" "$fixture/Trial" -name '*.swift' -exec rm {} +
 while read -r folder; do
 	printf 'let fixture = 0\n' > "$folder/Fixture.swift"
 done < "$scratch/folders"

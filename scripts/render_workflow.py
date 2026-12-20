@@ -26,6 +26,7 @@ JOBS = {
     "lint": ("lint", "Lint", 20, [("Lint Swift, scripts and workflows", "make lint")]),
     "build": ("build", "Build", 20, [("Build the package with warnings as errors", "make build")]),
     "build-app": ("build-app", "Build App", 30, [("Build the app for the iOS Simulator", "make build-app")]),
+    "build-trial": ("build-trial", "Build Trial", 30, [("Build the engine trial for the iOS Simulator", "make build-trial")]),
     "test": ("test", "Test", 20, [("Run the tests", "make test")]),
     "selftest": ("selftest", "Self-test", 30, [("Plant a violation for each check", "make selftest")]),
 }

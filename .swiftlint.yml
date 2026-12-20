@@ -4,6 +4,7 @@ included:
   - Sources
   - Tests
   - App/Operand
+  - Trial/EngineTrial
 excluded:
   - .build
 

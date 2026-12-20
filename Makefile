@@ -1,7 +1,7 @@
 # `make ci` runs every check, in order. Each check below says what failure it
 # exists for.
 
-SWIFT_SOURCES := Package.swift Sources Tests App/Operand
+SWIFT_SOURCES := Package.swift Sources Tests App/Operand Trial/EngineTrial
 
 # The tools tools.lock pins, as `make bootstrap` installs them. Each is run by
 # its path here, so a missing tool fails the check that needs it rather than
@@ -9,13 +9,19 @@ SWIFT_SOURCES := Package.swift Sources Tests App/Operand
 export TOOLS_DIR := .build/tools
 TOOLS := $(TOOLS_DIR)/bin
 
-.PHONY: bootstrap project workflow toolchain fmt fmt-check lint build build-app test selftest ci
+.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint build build-app build-trial test selftest ci
 
 # Installs each tool at the version and checksum tools.lock pins.
 bootstrap:
 	scripts/install_tools.sh
 
-# Writes App/Operand.xcodeproj from App/project.yml; the project is committed.
+# Installs the interpreter, SymPy and mpmath the engine trial is built from,
+# each at the version and checksum python.lock pins, into .build/engine.
+engine-bootstrap:
+	scripts/install_python.sh
+
+# Writes App/Operand.xcodeproj from App/project.yml, and
+# Trial/EngineTrial.xcodeproj from Trial/project.yml; both are committed.
 # xcodegen names the package's entry in the project after the last component
 # of the package's path, which would be the name of the folder the
 # repository is cloned into. The spec is read through a link named Operand,
@@ -24,6 +30,7 @@ project:
 	mkdir -p .build/project
 	ln -sfn ../.. .build/project/Operand
 	$(TOOLS)/xcodegen generate --quiet --spec .build/project/Operand/App/project.yml
+	$(TOOLS)/xcodegen generate --quiet --spec Trial/project.yml
 
 # For a build made with an Xcode other than the one ADR 0007 pins, or a check
 # run with a tool other than the one tools.lock pins. The selected Xcode must
@@ -51,7 +58,10 @@ fmt-check:
 # For a SwiftLint rule broken in the Swift sources (--strict makes a warning
 # fail as an error does), a shellcheck finding in a script, and a mistake in
 # a workflow, which includes a shellcheck finding in a `run:` block, and a
-# workflow that breaks the rules scripts/check_workflows.py holds.
+# workflow that breaks the rules scripts/check_workflows.py holds, and an
+# engine trial that the app's project reaches, that shares the app's bundle
+# identifier, or that lets a warning pass; scripts/check_trial.py says what it
+# holds and what it does not see.
 # actionlint reads .github/actionlint.yaml. Each runs even when one before
 # it fails, so one finding does not hide another.
 lint:
@@ -60,6 +70,7 @@ lint:
 	$(TOOLS)/shellcheck -x -f gcc scripts/*.sh || status=1; \
 	$(TOOLS)/actionlint -shellcheck=$(TOOLS)/shellcheck || status=1; \
 	SHELLCHECK=$(TOOLS)/shellcheck scripts/check_workflows.sh || status=1; \
+	scripts/check_trial.sh || status=1; \
 	exit $$status
 
 # For a compiler warning in a library target, which Package.swift makes an
@@ -74,6 +85,15 @@ build:
 build-app:
 	xcodebuild build -project App/Operand.xcodeproj -scheme Operand -configuration Debug \
 		-destination 'generic/platform=iOS Simulator' -derivedDataPath .build/xcode -quiet
+
+# For an engine trial that does not build for the simulator with the
+# interpreter, SymPy and mpmath python.lock pins. It installs them first, which
+# downloads them on the first run. scripts/check_trial.sh, in `make lint`,
+# holds that the trial's project makes a Swift compiler warning an error, and
+# that this target names engine-bootstrap.
+build-trial: engine-bootstrap
+	xcodebuild build -project Trial/EngineTrial.xcodeproj -scheme EngineTrial -configuration Debug \
+		-destination 'generic/platform=iOS Simulator' -derivedDataPath .build/xcode-trial -quiet
 
 # For a test that fails, and for a compiler warning in a test target.
 test:
@@ -98,4 +118,4 @@ selftest:
 	done; \
 	[ "$$found" = 1 ] || { echo 'selftest: no scripts/*_selftest.sh, so no check was tested' >&2; exit 1; }
 
-ci: toolchain fmt-check lint build build-app test selftest
+ci: toolchain fmt-check lint build build-app build-trial test selftest

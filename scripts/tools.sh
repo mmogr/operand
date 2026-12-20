@@ -2,10 +2,11 @@
 # What the tool scripts know about each tool in tools.lock: where its release
 # archive is, where its binary sits in the archive, and how to read the
 # version a binary reports. Sourced by install_tools.sh, pin_tool.sh and
-# check_tools.sh. The lock reader and the line writer take the lock and the
-# function that knows its names as arguments, so another lock can be pinned
-# the same way. The archives are the macOS arm64 builds, the architecture of
-# the development Mac and of the xcode-27 runner.
+# check_tools.sh, and through scripts/python.sh by the engine's scripts. The
+# lock reader and the line writer take the lock and the function that knows
+# its names as arguments, so python.lock is pinned the same way. The archives
+# are the macOS arm64 builds, the architecture of the development Mac and of
+# the xcode-27 runner.
 
 tools_root=$(cd "$(dirname "$0")/.." && pwd)
 tools_lock="$tools_root/tools.lock"
@@ -98,8 +99,8 @@ tools_pins() {
 # pins_write <file> <url> <line>: writes <line> in place of the line in
 # <file> for the same name, or after the last line if there is none, through
 # <file>.new, which is read back with tools_pins and <url> before it is moved
-# into place. The caller removes <file>.new on exit. Used by pin_tool.sh once
-# it holds a verified archive.
+# into place. The caller removes <file>.new on exit. Used by pin_tool.sh and
+# pin_python.sh, each once it holds a verified archive.
 pins_write() {
 	awk -v line="$3" '
 		BEGIN { split(line, part, " ") }

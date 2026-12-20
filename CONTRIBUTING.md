@@ -13,18 +13,23 @@ make ci          # everything CI requires
 ```
 
 `make ci` runs, in order: `make toolchain`, `make fmt-check`, `make lint`,
-`make build`, `make build-app`, `make test`, `make selftest`. Run it before
-you push. CI runs the same legs: a job for each leg after `make toolchain`,
-and `make toolchain` first in every job.
+`make build`, `make build-app`, `make build-trial`, `make test`,
+`make selftest`. Run it before you push. CI runs the same legs: a job for
+each leg after `make toolchain`, and `make toolchain` first in every job.
+`make build-trial` runs `make engine-bootstrap` first, which downloads the
+engine trial's interpreter, SymPy and mpmath the first time.
 
 The app target is generated from `App/project.yml` by xcodegen
-(`make project`) and committed.
+(`make project`) and committed. So is the engine trial, from
+`Trial/project.yml`. Nothing yet checks that either committed project is
+what `make project` writes from its spec (issue #11).
 
 ## Layout
 
 ```
 Sources/ExpressionCore/   the first module of the table in docs/spec.md
 App/                      the xcodegen spec, the generated project, one @main file
+Trial/                    the engine trial: a scratch app of its own that embeds CPython
 docs/adr/                 decisions, each with a kill criterion that names a reading
 scripts/                  the checks, their self-tests, and CI Success's verdict
 ```
@@ -57,6 +62,9 @@ A module is added by the change that first needs it.
 | The Xcode is the version and build ADR 0007 pins | `make toolchain` |
 | Each tool is the version and archive `tools.lock` pins | `make toolchain` |
 | A pin is written only from a verified archive | `scripts/pin_tool_selftest.sh`, in `make selftest` |
+| The engine trial is built from the archives `python.lock` pins | `make engine-bootstrap`, in `make build-trial` |
+| A pin in `python.lock` is written only from a verified archive | `scripts/pin_python_selftest.sh`, in `make selftest` |
+| The app's spec, its project, `Package.swift` and `Config/` do not name the trial or its interpreter; the bundle identifiers in the two specs and projects are readable and the trial's are not the app's; every configuration of the trial's target makes a warning an error; `build-trial` installs the interpreter first. `scripts/check_trial.py` lists what it does not see | `scripts/check_trial.sh`, in `make lint` |
 | Formatting | `make fmt-check` |
 | Lint, warnings as errors; workflows | `make lint` |
 | Shell scripts pass shellcheck | `make lint` |
@@ -84,7 +92,22 @@ An exception to a lint sits on the one item it covers, with its reason.
   tool's line. It writes the line only once it has the archive and has
   found the tool in it. A tool joins `tools.lock` in the change that adds
   it, with its licence, and a checksum of zeros is refused.
-- Generated files are committed.
+- The engine trial is built from the archives pinned in `python.lock`, in
+  the same form: python.org's iOS XCframework of CPython, and the wheels of
+  SymPy and mpmath. `make engine-bootstrap` installs them into
+  `.build/engine`, which is not committed. It verifies each checksum before
+  it unpacks the archive, installs nothing from a download that failed or
+  whose checksum differs, and leaves out CPython's testbed, the standard
+  library's test suite, and its `_socket` and `_ssl` modules, failing if
+  any of those is not where it expects it. `python.lock` gives each
+  archive's own licence; the other projects' code built into the
+  interpreter's modules, and its licences, are listed in
+  [docs/python-licences.md](docs/python-licences.md).
+  `scripts/pin_python.sh <name> <version> [licence]` is the one writer of
+  those lines, as `scripts/pin_tool.sh` is of `tools.lock`'s, and a
+  checksum of zeros is refused.
+- Generated files are committed. The workflow and the toolchain action are
+  checked against what writes them; the two Xcode projects are not yet.
 
 ## Comments and prose
 
