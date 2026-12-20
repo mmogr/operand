@@ -69,6 +69,7 @@ enum Trial {
     private static func warm() async throws(Interpreter.Failure) {
         try? await Task.sleep(for: .seconds(2))
         report(Memory.read())
+        try await answer("bytecode")
         let count = try await EngineThread.shared.run { () throws(Interpreter.Failure) in
             try Interpreter.trialText("count")
         }

@@ -116,7 +116,7 @@ edit $project '^(\t\t\t\tSWIFT_TREAT_WARNINGS_AS_ERRORS =) YES;$' '\1 NO;'
 judge check-trial "${reach}the (Debug|Release) configuration of the EngineTrial target .* does not set SWIFT_TREAT_WARNINGS_AS_ERRORS" "warnings as errors off in a configuration of the trial's target that sets no identifier"
 edit $project '^\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = .*;\n' ''
 judge check-trial "${reach}the (Debug|Release) configuration of the EngineTrial target .* sets no bundle identifier" "a configuration of the trial's target with no identifier"
-edit Makefile '^build-trial: engine-bootstrap$' 'build-trial:'
+edit Makefile '^build-trial: engine-bootstrap ' 'build-trial: '
 judge check-trial "${reach}the Makefile's build-trial: line does not name engine-bootstrap" "engine-bootstrap taken out of build-trial's prerequisites"
 
 # Through make lint: this check runs, and runs after another that fails.

@@ -24,6 +24,12 @@ bootstrap:
 engine-bootstrap:
 	scripts/install_python.sh
 
+# Compiles those to bytecode with the pinned interpreter itself, so the trial
+# does not compile what it imports on every launch.
+.PHONY: engine-bytecode
+engine-bytecode: engine-bootstrap
+	scripts/engine_bytecode.sh
+
 # Writes App/Operand.xcodeproj from App/project.yml, and
 # Trial/EngineTrial.xcodeproj from Trial/project.yml; both are committed.
 # xcodegen names the package's entry in the project after the last component
@@ -153,7 +159,7 @@ build-app:
 # downloads them on the first run. scripts/check_trial.sh, in `make lint`,
 # holds that the trial's project makes a Swift compiler warning an error, and
 # that this target names engine-bootstrap.
-build-trial: engine-bootstrap
+build-trial: engine-bootstrap engine-bytecode
 	xcodebuild build -project Trial/EngineTrial.xcodeproj -scheme EngineTrial -configuration Release \
 		-destination 'generic/platform=iOS Simulator' -derivedDataPath .build/xcode-trial -quiet
 
@@ -164,7 +170,7 @@ build-trial: engine-bootstrap
 #   make engine-trial DEVICE='iPhone Duo'
 #   make engine-trial DEVICE=<name or identifier> TEAM=<identifier>
 .PHONY: engine-trial
-engine-trial: engine-bootstrap
+engine-trial: engine-bytecode
 	@xcrun python3 -I -B scripts/engine_trial.py
 
 # For a test that fails, and for a compiler warning in a test target.

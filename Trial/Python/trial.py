@@ -1,7 +1,7 @@
 """The engine trial's requests, run by SymPy: each is a tree and an
 operation, read as data from fixtures/trial.json, with the answer it must
 give. The build phase puts both files in the app's site-packages, and the
-app calls `count`, `cold`, `warm`, `written` and `sample`.
+app calls `count`, `bytecode`, `cold`, `warm`, `written` and `sample`.
 
 A tree is a whole number, a symbol's name, or a list of a head and its
 children: `["pow", ["add", "x", 1], 10]`. A head not in HEADS, or an
@@ -24,6 +24,7 @@ import os
 import statistics
 import sys
 from array import array
+from importlib.util import MAGIC_NUMBER
 from time import perf_counter
 
 import sympy
@@ -157,6 +158,22 @@ def clear_caches():
 
 def count():
     return str(len(REQUESTS))
+
+
+def bytecode():
+    """How many of the modules loaded from a source file have bytecode beside
+    it that this interpreter takes without reading the source. A launch
+    compiles the rest."""
+    specs = [module.__spec__ for module in list(sys.modules.values()) if getattr(module, "__spec__", None)]
+    cached = [spec.cached for spec in specs if spec.origin and spec.origin.endswith(".py")]
+    compiled = 0
+    for path in cached:
+        if path and os.path.exists(path):
+            with open(path, "rb") as handle:
+                # The interpreter's magic number, then the flags: 1 is a hash
+                # that is not to be checked.
+                compiled += handle.read(8) == MAGIC_NUMBER + b"\1\0\0\0"
+    return json.dumps({"modules": len(cached), "compiled": compiled})
 
 
 def cold(index):
