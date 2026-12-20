@@ -168,6 +168,11 @@ refuses some valid Swift too, among it a file that holds:
   own, replaces it. SwiftLint's `unused_declaration` rule was tried in its
   place, and with the build logs Swift 6.4's package build writes it analysed
   no file and passed.
+- Dependabot proposes updates to the Swift packages and the GitHub Actions
+  once a week, each kind in one pull request. `tools.lock` and `python.lock`
+  are moved by hand, with the scripts above. A pull request that moves
+  `actions/checkout` fails `make lint` until `CHECKOUT` in
+  `scripts/render_workflow.py` is moved to match and `make workflow` is run.
 - Generated files are committed, and a check fails when one is not what
   writes it: `make lint` for the workflow and the toolchain action, and
   `make enforce` for the two Xcode projects.
