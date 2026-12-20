@@ -9,7 +9,7 @@ struct EngineTrialApp: App {
         WindowGroup {
             Text(line)
                 .padding()
-                .task { line = await Interpreter.start() }
+                .task { line = await Engine.start() }
         }
     }
 }
