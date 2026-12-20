@@ -4,8 +4,9 @@ Each rule exists for a failure:
 
 - Top-level permissions other than `contents: read` give every job a token
   that can write.
-- A `runs-on` that is not a named image from IMAGES, such as a `-latest`
-  label, moves to another image without a change here.
+- A `runs-on` that is not a named image, from CI_IMAGES in ci.yml and from
+  IMAGES in any other workflow, such as a `-latest` label, moves to another
+  image without a change here.
 - A job with no `timeout-minutes` can hold a runner for six hours.
 - A `uses:` outside the repository that is not a 40-character commit SHA
   runs whatever its tag points at today.
@@ -19,6 +20,9 @@ Each rule exists for a failure:
   is an expression, could stand in for the required check. Triggers and
   `runs-on` are read whether written as a word, a list or a mapping, so no
   way of writing them skips a rule.
+
+scripts/workflow_trust.py adds the rules that keep a pull request's code and
+text away from a token that can write.
 
 ci.yml and the toolchain action must be byte for byte what
 scripts/render_workflow.py writes from the legs make resolves for `ci`, so no
@@ -57,9 +61,14 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import render_workflow  # noqa: E402
+import workflow_trust  # noqa: E402
 import yaml_subset  # noqa: E402
 
-IMAGES = {"xcode-27"}
+# ci.yml's jobs build, on the image ADR 0007 names. Every other workflow
+# builds nothing, and runs on ubuntu-24.04, whose runners do not queue behind
+# the builds.
+CI_IMAGES = {"xcode-27"}
+IMAGES = {"ubuntu-24.04"}
 SHA_PIN = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$")
 CHECKOUT = re.compile(r"^actions/checkout@[0-9a-f]{40}$")
 TOOLCHAIN_ACTION = "./.github/actions/toolchain"
@@ -123,13 +132,16 @@ def check_workflow(path, workflow, is_ci):
     if not isinstance(jobs, dict) or not jobs:
         problem(path, "no jobs")
         return
+    for found in workflow_trust.problems(triggers, jobs):
+        problem(path, found)
     for job_id, job in jobs.items():
         if not isinstance(job, dict):
             problem(path, "job %s is not a mapping" % job_id)
             continue
         runs_on = job.get("runs-on")
-        if not (isinstance(runs_on, str) and runs_on in IMAGES):
-            problem(path, "job %s runs-on %r, which is not one of the named images %s" % (job_id, runs_on, sorted(IMAGES)))
+        images = CI_IMAGES if is_ci else IMAGES
+        if not (isinstance(runs_on, str) and runs_on in images):
+            problem(path, "job %s runs-on %r, which is not one of the named images %s" % (job_id, runs_on, sorted(images)))
         name = job.get("name", job_id)
         if not isinstance(name, str) or "${{" in name:
             problem(path, "job %s has a name that is not plain text: %r" % (job_id, name))
@@ -249,6 +261,8 @@ def check_action(root, path, action):
     check_keys(path, "runs", runs, {"using", "steps"})
     if runs.get("using") != "composite":
         problem(path, "the action is not a composite action")
+    for found in workflow_trust.action_problems(action):
+        problem(path, found)
     runs_seen = []
     shellcheck = os.environ.get("SHELLCHECK", "shellcheck")
     for number, step in enumerate(steps_of(runs), 1):
