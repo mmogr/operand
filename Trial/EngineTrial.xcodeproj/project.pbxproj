@@ -10,8 +10,11 @@
 		0F75FFE179AF8C49DBCCE008 /* EngineThread.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8B6403633E50A482A44BA71 /* EngineThread.swift */; };
 		2DA1E86A413AB9ADFB5B551A /* Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16BF30780D6D628707149693 /* Engine.swift */; };
 		36A3B1D08F9E858440259B4F /* Python.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 169CACE5D4B85C211E948586 /* Python.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		5081E9C0D795B1271B3C72D3 /* Memory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E15BC33F09BC20CDC0FBC95 /* Memory.swift */; };
 		5D2746CD3B04EEE25443688B /* Python.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 169CACE5D4B85C211E948586 /* Python.xcframework */; };
+		950321704AB6025E44A4F3AE /* EngineReady.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6002545B0AB179503808A8CD /* EngineReady.swift */; };
 		A648F0A641F87EA504FBAC3D /* Interpreter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77F4D5C18862D7068DB1D817 /* Interpreter.swift */; };
+		BFC457076D188E9E2E2554FA /* Trial.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E3CAEE406DCB3B373F2A5B /* Trial.swift */; };
 		E42EC10529BD34CDBE41FE57 /* EngineTrialApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 850AFF623BC26CD59C12E46A /* EngineTrialApp.swift */; };
 /* End PBXBuildFile section */
 
@@ -30,12 +33,15 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		14E3CAEE406DCB3B373F2A5B /* Trial.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Trial.swift; sourceTree = "<group>"; };
 		169CACE5D4B85C211E948586 /* Python.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Python.xcframework; path = ../.build/engine/python/Python.xcframework; sourceTree = "<group>"; };
 		16BF30780D6D628707149693 /* Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine.swift; sourceTree = "<group>"; };
 		2C14930787FA99D56B557B32 /* EngineTrial.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = EngineTrial.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6002545B0AB179503808A8CD /* EngineReady.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineReady.swift; sourceTree = "<group>"; };
 		77F4D5C18862D7068DB1D817 /* Interpreter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Interpreter.swift; sourceTree = "<group>"; };
 		850AFF623BC26CD59C12E46A /* EngineTrialApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineTrialApp.swift; sourceTree = "<group>"; };
 		8DFE3B8D5E5B9139B5D1AEB5 /* EngineTrial-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "EngineTrial-Bridging-Header.h"; sourceTree = "<group>"; };
+		8E15BC33F09BC20CDC0FBC95 /* Memory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Memory.swift; sourceTree = "<group>"; };
 		E8B6403633E50A482A44BA71 /* EngineThread.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineThread.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -72,10 +78,13 @@
 			isa = PBXGroup;
 			children = (
 				16BF30780D6D628707149693 /* Engine.swift */,
+				6002545B0AB179503808A8CD /* EngineReady.swift */,
 				E8B6403633E50A482A44BA71 /* EngineThread.swift */,
 				8DFE3B8D5E5B9139B5D1AEB5 /* EngineTrial-Bridging-Header.h */,
 				850AFF623BC26CD59C12E46A /* EngineTrialApp.swift */,
 				77F4D5C18862D7068DB1D817 /* Interpreter.swift */,
+				8E15BC33F09BC20CDC0FBC95 /* Memory.swift */,
+				14E3CAEE406DCB3B373F2A5B /* Trial.swift */,
 			);
 			path = EngineTrial;
 			sourceTree = "<group>";
@@ -172,9 +181,12 @@
 			buildActionMask = 2147483647;
 			files = (
 				2DA1E86A413AB9ADFB5B551A /* Engine.swift in Sources */,
+				950321704AB6025E44A4F3AE /* EngineReady.swift in Sources */,
 				0F75FFE179AF8C49DBCCE008 /* EngineThread.swift in Sources */,
 				E42EC10529BD34CDBE41FE57 /* EngineTrialApp.swift in Sources */,
 				A648F0A641F87EA504FBAC3D /* Interpreter.swift in Sources */,
+				5081E9C0D795B1271B3C72D3 /* Memory.swift in Sources */,
+				BFC457076D188E9E2E2554FA /* Trial.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

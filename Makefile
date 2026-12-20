@@ -143,14 +143,25 @@ build-app:
 	xcodebuild build -project App/Operand.xcodeproj -scheme Operand -configuration Debug \
 		-destination 'generic/platform=iOS Simulator' -derivedDataPath .build/xcode -quiet
 
-# For an engine trial that does not build for the simulator with the
-# interpreter, SymPy and mpmath python.lock pins. It installs them first, which
+# For an engine trial that does not build for the simulator, in Release as its
+# readings are taken, with the interpreter, SymPy and mpmath python.lock pins.
+# It installs them first, which
 # downloads them on the first run. scripts/check_trial.sh, in `make lint`,
 # holds that the trial's project makes a Swift compiler warning an error, and
 # that this target names engine-bootstrap.
 build-trial: engine-bootstrap
-	xcodebuild build -project Trial/EngineTrial.xcodeproj -scheme EngineTrial -configuration Debug \
+	xcodebuild build -project Trial/EngineTrial.xcodeproj -scheme EngineTrial -configuration Release \
 		-destination 'generic/platform=iOS Simulator' -derivedDataPath .build/xcode-trial -quiet
+
+# Not a check: the engine trial's readings, which docs/adr/log-0003.md waits
+# on, printed beside their marks. Builds the trial in Release for the device
+# DEVICE names, a simulator or a paired iPhone, and for a phone signs it with
+# the team TEAM identifies, as in
+#   make engine-trial DEVICE='iPhone Duo'
+#   make engine-trial DEVICE=<name or identifier> TEAM=<identifier>
+.PHONY: engine-trial
+engine-trial: engine-bootstrap
+	@xcrun python3 -I -B scripts/engine_trial.py
 
 # For a test that fails, and for a compiler warning in a test target.
 test:

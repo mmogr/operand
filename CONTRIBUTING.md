@@ -22,6 +22,11 @@ the same legs: a job for each leg after `make toolchain`, and
 `make engine-bootstrap` first, which downloads the engine trial's
 interpreter, SymPy and mpmath the first time.
 
+`make engine-trial DEVICE=<name>` is not a check. It takes the engine
+trial's readings on a simulator or a paired iPhone and prints them beside
+the marks in [docs/adr/log-0003.md](docs/adr/log-0003.md). A phone also needs
+`TEAM=<identifier>`, the team to sign with, which goes in no tracked file.
+
 The app target is generated from `App/project.yml` by xcodegen
 (`make project`) and committed. So is the engine trial, from
 `Trial/project.yml`. `make enforce` fails when either committed project is
