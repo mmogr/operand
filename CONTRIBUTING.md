@@ -86,6 +86,10 @@ seen.
 
 An exception to a lint sits on the one item it covers, with its reason.
 
+`make lint` runs SwiftLint, shellcheck and actionlint, then
+`make check-workflows` and `make check-trial`, and runs every one even when
+one before it fails.
+
 `make enforce` runs the checks on the source, each a target of its own, such
 as `make check-reads`, and runs every one even when one before it fails.
 They read the files git lists, tracked or untracked and not ignored. A file
