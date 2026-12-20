@@ -1,7 +1,9 @@
-# Runs the legs of `make ci`: a job for each leg after `make toolchain`, so a
-# failure names its leg, each first selecting the pinned Xcode and running
-# `make toolchain`; and CI Success, which fails unless every other job
-# succeeded or was skipped.
+# Written by `make workflow` from scripts/render_workflow.py; `make lint`
+# fails when this file differs from what that writes.
+# A job for each leg of `make ci` after `make toolchain`, so a failure names
+# its leg, each first selecting the pinned Xcode and running `make
+# toolchain`; and CI Success, which fails unless every other job succeeded
+# or was skipped.
 name: CI
 
 on:
@@ -89,8 +91,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/toolchain
-      # The gates self-test runs `make lint` on its plants, so it needs the
-      # linters.
       - name: Install the tools in the Brewfile
         run: make bootstrap
       - name: Plant a violation for each check

@@ -1,3 +1,5 @@
+# Written by `make workflow` from scripts/render_workflow.py; `make lint`
+# fails when this file differs from what that writes.
 name: Toolchain
 description: Selects the Xcode named in .xcode-version, then runs make toolchain.
 runs:
