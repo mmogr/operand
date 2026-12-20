@@ -13,7 +13,12 @@ file's lines:
   hollow view the compiler parses differently from the file itself.
 
 parse() refuses a file that is not UTF-8 or holds a carriage return; what
-else is read and refused is in scripts/swift_lexer.py.
+else is read and refused is in scripts/swift_lexer.py. `make enforce` runs
+check-reads, which fails each file the reader refuses, before the other
+checks, and gives them READS_CHECKED=1: with it, report() leaves a refusal
+unsaid, so each is reported once, and left() says how many files were not
+read, for a check's closing line. Without it, as when a check is
+run alone, a refusal is that check's own failure.
 """
 
 import os
@@ -83,3 +88,30 @@ def parse(path, name):
     reader = Reader(name, text)
     reader.code(0)
     return Source(text, reader)
+
+
+LEFT = set()  # the files refused and left to check-reads
+
+
+def report(problems, check, refusal):
+    """Adds a refusal to <problems> for <check>, unless check-reads has
+    reported it."""
+    if os.environ.get("READS_CHECKED") != "1":
+        problems.append("%s: %s" % (check, refusal))
+    else:
+        LEFT.add(refusal.split(":", 1)[0])
+
+
+def left():
+    """How many files were left to check-reads, to end a closing line."""
+    return "; %d not read here, left to check-reads" % len(LEFT) if LEFT else ""
+
+
+def load(root, path, problems, check):
+    """The Swift file at <path> under <root>, read, or None where it is
+    refused, with the refusal reported for <check>."""
+    try:
+        return parse(os.path.join(root, path), path)
+    except SwiftSourceError as error:
+        report(problems, check, str(error))
+        return None

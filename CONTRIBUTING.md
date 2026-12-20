@@ -35,7 +35,10 @@ scripts/                  the checks, their self-tests, and CI Success's verdict
 ```
 
 Dependencies run one way, down the table in [docs/spec.md](docs/spec.md#modules).
-A module is added by the change that first needs it.
+A module is added by the change that first needs it, with its row in
+`scripts/check_boundaries.sh`. The check reads imports: a dependency
+declared in `Package.swift` or `App/project.yml` and never imported is not
+seen.
 
 ## Architecture
 
@@ -68,6 +71,9 @@ A module is added by the change that first needs it.
 | Formatting | `make fmt-check` |
 | Lint, warnings as errors; workflows | `make lint` |
 | Shell scripts pass shellcheck | `make lint` |
+| A module imports only what its row of the module table allows. `Trial/` is outside the table; `scripts/check_trial.py` holds it apart from the app | `scripts/check_boundaries.sh`, in `make enforce` |
+| Outside `Trial/`, only `SymPyEngine` imports Python; only `Intelligence` imports a model framework | `scripts/check_boundaries.sh`, in `make enforce` |
+| The app target holds one Swift file, and every file in the folders the package and the app compile is Swift | `scripts/check_boundaries.sh`, in `make enforce` |
 | No source check takes code for a comment or a literal, or misreads an import | `scripts/check_swift_reads.sh`, in `make enforce` |
 | `ci.yml` and the toolchain action are what `make workflow` writes | `scripts/check_workflows.sh`, in `make lint` |
 | Workflows keep the CI rules below | `scripts/check_workflows.sh`, in `make lint` |
@@ -76,11 +82,12 @@ A module is added by the change that first needs it.
 
 An exception to a lint sits on the one item it covers, with its reason.
 
-`make enforce` runs the checks on the source. They read the files git lists,
-tracked or untracked and not ignored. A file git ignores, a repository
-inside the tree and what a link leads to are not read. `make check-reads`
-reads every Swift file among them, the tests' and the engine trial's
-included.
+`make enforce` runs the checks on the source, each a target of its own, such
+as `make check-reads`, and runs every one even when one before it fails.
+They read the files git lists, tracked or untracked and not ignored. A file
+git ignores, a repository inside the tree and what a link leads to are not
+read. `make check-reads` reads every Swift file among them, the tests' and
+the engine trial's included.
 
 The checks on Swift stand on one reader, `scripts/swift_source.py`.
 `make check-reads` fails a file in which it takes code for a comment or a
