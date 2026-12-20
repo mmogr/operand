@@ -24,6 +24,7 @@ ACTION_PATH = os.path.join(".github", "actions", "toolchain", "action.yml")
 JOBS = {
     "fmt-check": ("format", "Format", 15, [("Check formatting", "make fmt-check")]),
     "lint": ("lint", "Lint", 20, [("Lint Swift, scripts and workflows", "make lint")]),
+    "enforce": ("enforce", "Enforce", 10, [("Check the rules the source is held to", "make enforce")]),
     "build": ("build", "Build", 20, [("Build the package with warnings as errors", "make build")]),
     "build-app": ("build-app", "Build App", 30, [("Build the app for the iOS Simulator", "make build-app")]),
     "build-trial": ("build-trial", "Build Trial", 30, [("Build the engine trial for the iOS Simulator", "make build-trial")]),

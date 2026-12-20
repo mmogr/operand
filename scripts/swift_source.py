@@ -1,0 +1,85 @@
+"""Reads Swift source for the checks that look in it for an import or a name.
+
+One pass over a file finds every comment, every literal (a string or a
+regular expression) and every identifier in backticks. Each view keeps the
+file's lines:
+
+- code(): comments and literals blanked, so a name in either is not code;
+  the code of an interpolation, \\( ... ) or \\#( ... ), is kept. A name in
+  backticks that is a plain identifier, other than `import`, loses its
+  backticks; any other keeps them around underscores.
+- hollow(): comments and the text inside literals blanked, delimiters and
+  interpolations kept. scripts/check_swift_reads.sh fails a file whose
+  hollow view the compiler parses differently from the file itself.
+
+parse() refuses a file that is not UTF-8 or holds a carriage return; what
+else is read and refused is in scripts/swift_lexer.py.
+"""
+
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from swift_lexer import Reader, SwiftSourceError  # noqa: E402,F401
+
+PLAIN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+
+
+class Source:
+    """A Swift file as the reader found it."""
+
+    def __init__(self, text, reader):
+        self.text, self.reader = text, reader
+
+    def _blank(self, spans, fill=lambda char: " "):
+        out = list(self.text)
+        for start, end in spans:
+            for k in range(start, end):
+                if out[k] != "\n":
+                    out[k] = fill(out[k])
+        return out
+
+    def code(self):
+        out = self._blank(self.reader.comments + self.reader.literals)
+        for start, end in self.reader.names:
+            inner = self.text[start + 1 : end - 1]
+            if PLAIN.match(inner) and inner != "import":
+                out[start] = out[end - 1] = " "
+            else:
+                out[start + 1 : end - 1] = "_" * (end - start - 2)
+        return "".join(out).split("\n")
+
+    def hollow(self):
+        """The hollow view. Each replaced character becomes as many bytes as
+        it takes in UTF-8, so the compiler's byte offsets are the file's. A
+        comment becomes spaces; a string's text x, with its white space kept,
+        so a string the parser reads, as in @available(renamed:), still
+        reads; a regular expression's x throughout, so it stays one."""
+        out = self._blank(self.reader.comments, lambda char: " " * len(char.encode("utf-8")))
+        for start, end, kind in self.reader.contents:
+            for k in range(start, end):
+                if out[k] != "\n" and (kind == "regex" or not out[k].isspace()):
+                    out[k] = "x" * len(out[k].encode("utf-8"))
+        return "".join(out)
+
+    def regexes(self):
+        """The text of each regular expression literal, delimiters included."""
+        return [self.text[start:end] for start, end in self.reader.regexes]
+
+
+def parse(path, name):
+    """The Swift file at <path>, read. <name> is how a refusal names it."""
+    try:
+        with open(path, "rb") as handle:
+            text = handle.read().decode("utf-8")
+    except OSError as error:
+        raise SwiftSourceError("%s: cannot be read: %s" % (name, error.strerror))
+    except UnicodeDecodeError:
+        raise SwiftSourceError("%s: not UTF-8" % name)
+    if "\r" in text:
+        raise SwiftSourceError("%s:%d: a carriage return, which this reader does not read"
+                               % (name, text.count("\n", 0, text.index("\r")) + 1))
+    reader = Reader(name, text)
+    reader.code(0)
+    return Source(text, reader)

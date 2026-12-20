@@ -47,6 +47,17 @@ jobs:
       - uses: ./.github/actions/toolchain
       - name: Lint Swift, scripts and workflows
         run: make lint
+  enforce:
+    name: Enforce
+    runs-on: xcode-27
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - name: Check the rules the source is held to
+        run: make enforce
   build:
     name: Build
     runs-on: xcode-27
@@ -110,6 +121,7 @@ jobs:
     needs:
       - format
       - lint
+      - enforce
       - build
       - build-app
       - build-trial

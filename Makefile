@@ -9,7 +9,7 @@ SWIFT_SOURCES := Package.swift Sources Tests App/Operand Trial/EngineTrial
 export TOOLS_DIR := .build/tools
 TOOLS := $(TOOLS_DIR)/bin
 
-.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint build build-app build-trial test selftest ci
+.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint enforce check-reads build build-app build-trial test selftest ci
 
 # Installs each tool at the version and checksum tools.lock pins.
 bootstrap:
@@ -73,6 +73,15 @@ lint:
 	scripts/check_trial.sh || status=1; \
 	exit $$status
 
+# For source that breaks a rule it is held to. Each check is a target of its
+# own.
+enforce:
+	@$(MAKE) --no-print-directory check-reads
+
+# For a Swift file the checks would read other than as the compiler does.
+check-reads:
+	@scripts/check_swift_reads.sh
+
 # For a compiler warning in a library target, which Package.swift makes an
 # error. The test targets compile in `make test`.
 build:
@@ -118,4 +127,4 @@ selftest:
 	done; \
 	[ "$$found" = 1 ] || { echo 'selftest: no scripts/*_selftest.sh, so no check was tested' >&2; exit 1; }
 
-ci: toolchain fmt-check lint build build-app build-trial test selftest
+ci: toolchain fmt-check lint enforce build build-app build-trial test selftest
