@@ -9,6 +9,7 @@ coverage.lcov
 test-results*.xml
 /docs/site/
 /build/
+__pycache__/
 
 # Local AI/assistant tooling: never tracked. These directories are scratch
 # space for coding assistants (session state, worktrees, handoff notes). They

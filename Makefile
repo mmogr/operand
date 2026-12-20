@@ -9,7 +9,11 @@ SWIFT_SOURCES := Package.swift Sources Tests App/Operand Trial/EngineTrial
 export TOOLS_DIR := .build/tools
 TOOLS := $(TOOLS_DIR)/bin
 
-.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint enforce check-reads check-boundaries check-network check-print check-clock check-size build build-app build-trial test selftest ci
+# The scripts' Python writes no bytecode beside them, so none can be committed;
+# .gitignore leaves out what Python run another way writes.
+export PYTHONDONTWRITEBYTECODE := 1
+
+.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint check-workflows check-trial enforce check-reads check-boundaries check-network check-print check-clock check-size build build-app build-trial test selftest ci
 
 # Installs each tool at the version and checksum tools.lock pins.
 bootstrap:
@@ -56,22 +60,28 @@ fmt-check:
 	swift format lint --strict --recursive $(SWIFT_SOURCES)
 
 # For a SwiftLint rule broken in the Swift sources (--strict makes a warning
-# fail as an error does), a shellcheck finding in a script, and a mistake in
-# a workflow, which includes a shellcheck finding in a `run:` block, and a
-# workflow that breaks the rules scripts/check_workflows.py holds, and an
-# engine trial that the app's project reaches, that shares the app's bundle
-# identifier, or that lets a warning pass; scripts/check_trial.py says what it
-# holds and what it does not see.
-# actionlint reads .github/actionlint.yaml. Each runs even when one before
-# it fails, so one finding does not hide another.
+# fail as an error does), a shellcheck finding in a script, a mistake in a
+# workflow, which includes a shellcheck finding in a `run:` block, and what
+# check-workflows and check-trial refuse. actionlint reads
+# .github/actionlint.yaml. Each runs even when one before it fails, so one
+# finding does not hide another.
 lint:
 	@status=0; \
 	$(TOOLS)/swiftlint lint --strict --quiet || status=1; \
 	$(TOOLS)/shellcheck -x -f gcc scripts/*.sh || status=1; \
 	$(TOOLS)/actionlint -shellcheck=$(TOOLS)/shellcheck || status=1; \
-	SHELLCHECK=$(TOOLS)/shellcheck scripts/check_workflows.sh || status=1; \
-	scripts/check_trial.sh || status=1; \
+	for check in check-workflows check-trial; do $(MAKE) --no-print-directory $$check || status=1; done; \
 	exit $$status
+
+# For a workflow that breaks the rules scripts/check_workflows.py holds.
+check-workflows:
+	@SHELLCHECK=$(TOOLS)/shellcheck scripts/check_workflows.sh
+
+# For an engine trial that the app's project reaches, that shares the app's
+# bundle identifier, or that lets a warning pass; scripts/check_trial.py says
+# what it holds and what it does not see.
+check-trial:
+	@scripts/check_trial.sh
 
 # For source that breaks a rule it is held to. Each check is a target of its
 # own and runs even when one before it fails. check-reads runs first and fails
