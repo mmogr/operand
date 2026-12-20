@@ -8,7 +8,7 @@ it is, and [docs/spec.md](docs/spec.md) says what it is to do.
 Requires Xcode 27.1 and Swift 6.4.
 
 ```sh
-make bootstrap   # the Homebrew tools the checks need
+make bootstrap   # the tools the checks need, at their pinned versions
 make ci          # everything CI requires
 ```
 
@@ -55,6 +55,8 @@ A module is added by the change that first needs it.
 | Rule | Check |
 | --- | --- |
 | The Xcode is the version and build ADR 0007 pins | `make toolchain` |
+| Each tool is the version and archive `tools.lock` pins | `make toolchain` |
+| A pin is written only from a verified archive | `scripts/pin_tool_selftest.sh`, in `make selftest` |
 | Formatting | `make fmt-check` |
 | Lint, warnings as errors; workflows | `make lint` |
 | Shell scripts pass shellcheck | `make lint` |
@@ -68,6 +70,19 @@ An exception to a lint sits on the one item it covers, with its reason.
 
 - The Xcode version is pinned in `.xcode-version` and CI selects exactly
   that.
+- The tools the checks run are pinned in `tools.lock`: each tool, its
+  exact version, the SHA-256 of the release archive it is installed from,
+  and its licence. They are run as programs and are not shipped in the
+  app. `make bootstrap` installs exactly those into `.build/tools`, on a
+  Mac and on the runner alike, and installs nothing from a download that
+  failed or whose checksum differs.
+  `make toolchain` fails when a tool reports another version or was
+  installed from an archive with another checksum, and when `tools.lock`
+  and the list in `scripts/tools.sh` differ.
+- `scripts/pin_tool.sh <tool> <version> [licence]` is the one writer of a
+  tool's line. It writes the line only once it has the archive and has
+  found the tool in it. A tool joins `tools.lock` in the change that adds
+  it, with its licence, and a checksum of zeros is refused.
 - Generated files are committed.
 
 ## Comments and prose
