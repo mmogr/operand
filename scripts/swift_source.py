@@ -29,6 +29,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from swift_lexer import Reader, SwiftSourceError  # noqa: E402,F401
 
 PLAIN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+# A next line that goes on with the pattern of a switch's case.
+CONTINUES = re.compile(r"\s*(?:[:.?!=<>&|^~+*/%-]|(?:where|is|as|in)(?!\w))")
 
 
 class Source:
@@ -115,3 +117,50 @@ def load(root, path, problems, check):
     except SwiftSourceError as error:
         report(problems, check, str(error))
         return None
+
+
+def declared(text, start):
+    """Whether the name at <start> of a code view is declared there rather
+    than used: a function's name, any name in an enum's `case` list, on one
+    line or several, a parameter's outer name, or an argument's label. A name
+    in the pattern of a switch, or of an `if case`, is used."""
+    before = text[:start]
+    if re.search(r"(?<![\w.`])func\s+\Z", before):
+        return True
+    if re.match(r"\w+(\s+\w+)?\s*:", text[start:]) and re.search(r"\((?:[^(){}\[\]]*,)?\s*\Z", unnested(before)):
+        return True
+    return in_enum_case(text, start)
+
+
+def unnested(text):
+    """<text> without what its balanced brackets hold."""
+    while True:
+        text, count = re.subn(r"\([^()\[\]]*\)|\[[^()\[\]]*\]", "", text)
+        if not count:
+            return text
+
+
+def in_enum_case(text, start):
+    """Whether the name at <start> is in an enum's `case` list: the `case`
+    starts a statement, only other names of the list come between, and the
+    statement ends without the : of a switch's case or the { of an `if`'s."""
+    cases = list(re.finditer(r"(?<![\w.`])case\s", text[:start]))
+    if not cases:
+        return False
+    lead = re.sub(r"(?:(?:indirect|@\w+(?:\([^()]*\))?)\s+)*\Z", "", text[: cases[-1].start()])
+    last = lead.rstrip()[-1:]
+    if last not in ("", "{", "}", ";") and ("\n" not in lead[len(lead.rstrip()):] or last == ","):
+        return False
+    names = unnested(text[cases[-1].end() : start])
+    if names.strip() and not names.rstrip().endswith(",") or re.search(r"[(){}\[\]:;]|[^\s,][ \t]*\n", names):
+        return False
+    depth = 0
+    for k in range(start, len(text)):
+        depth += {"(": 1, "[": 1, ")": -1, "]": -1}.get(text[k], 0)
+        if depth < 0 or depth == 0 and text[k] in ":{":
+            return False
+        if depth == 0 and text[k] in "};":
+            return True
+        if depth == 0 and text[k] == "\n" and not text[start:k].rstrip().endswith(","):
+            return not CONTINUES.match(text, k)
+    return True

@@ -74,6 +74,7 @@ seen.
 | A module imports only what its row of the module table allows. `Trial/` is outside the table; `scripts/check_trial.py` holds it apart from the app | `scripts/check_boundaries.sh`, in `make enforce` |
 | Outside `Trial/`, only `SymPyEngine` imports Python; only `Intelligence` imports a model framework | `scripts/check_boundaries.sh`, in `make enforce` |
 | The app target holds one Swift file, and every file in the folders the package and the app compile is Swift | `scripts/check_boundaries.sh`, in `make enforce` |
+| Swift under `Sources` and `App`, and Python in `bridge/`, use none of the network APIs [ADR 0001](docs/adr/0001-the-app-opens-no-network-connection.md) lists | `scripts/check_no_network.sh`, in `make enforce` |
 | No source check takes code for a comment or a literal, or misreads an import | `scripts/check_swift_reads.sh`, in `make enforce` |
 | `ci.yml` and the toolchain action are what `make workflow` writes | `scripts/check_workflows.sh`, in `make lint` |
 | Workflows keep the CI rules below | `scripts/check_workflows.sh`, in `make lint` |
@@ -87,7 +88,8 @@ as `make check-reads`, and runs every one even when one before it fails.
 They read the files git lists, tracked or untracked and not ignored. A file
 git ignores, a repository inside the tree and what a link leads to are not
 read. `make check-reads` reads every Swift file among them, the tests' and
-the engine trial's included.
+the engine trial's included. `make check-network` reads only the source that
+ships: `Sources`, `App` and `bridge/`.
 
 The checks on Swift stand on one reader, `scripts/swift_source.py`.
 `make check-reads` fails a file in which it takes code for a comment or a
