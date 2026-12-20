@@ -1,0 +1,249 @@
+"""For an engine trial that could be built into the shipped app, taken for
+it, let a compiler warning pass, or be built without its interpreter.
+
+The trial is a project of its own, Trial/EngineTrial.xcodeproj, generated
+from Trial/project.yml. This fails when:
+
+- App/project.yml, Package.swift, a file under Config, or any file of
+  App/Operand.xcodeproj, each as git tracks or would track it, names, in any
+  case and as a whole word or path component, `trial` or `EngineTrial` (the
+  trial's folder, target and project), `Python.xcframework` or
+  `.build/engine`, so the app's project cannot list a file, a target or a
+  project of the trial, or the interpreter the trial embeds, by those names;
+- a key in either spec is quoted, or a line of a build-settings block in
+  either project is not a bare-word key set to a value (or an item of a list
+  value), so no key is written with an escape or a condition there;
+- PRODUCT_BUNDLE_IDENTIFIER or SWIFT_TREAT_WARNINGS_AS_ERRORS is named on a
+  line of a spec or a project that is not the plain setting of it, or at all
+  in a file under Config;
+- a bundle identifier cannot be read as one: each PRODUCT_BUNDLE_IDENTIFIER
+  in the two specs (exactly one line in each, its value read as YAML reads
+  it, so quotes and a comment are taken off) and in every build
+  configuration of the two projects that sets one (unquoted) must be
+  dot-separated words of letters, digits and hyphens, so an empty one or one
+  built from a variable such as `$(APP)` is refused;
+- any of the trial's identifiers equals any of the app's, compared without
+  regard to case;
+- the trial's spec does not set SWIFT_TREAT_WARNINGS_AS_ERRORS to YES, or a
+  build configuration of the trial's target does not set both a bundle
+  identifier and SWIFT_TREAT_WARNINGS_AS_ERRORS = YES, which `make
+  build-trial` relies on for a compiler warning to fail it;
+- the Makefile's `build-trial:` line does not name engine-bootstrap among its
+  prerequisites, so the trial would build with whatever is in .build/engine.
+
+Not seen: a file of the trial copied into the app's folder under another
+name; the interpreter reached by a path that names none of the words, or
+names one written another way (a doubled slash, a variable inside it);
+a literal CFBundleIdentifier in an Info.plist the trial's target is given;
+an xcconfig outside Config that the trial's target is given, which can set
+either setting; a setting passed on the xcodebuild line of `build-trial`
+in the Makefile, such as the identifier or SWIFT_TREAT_WARNINGS_AS_ERRORS=NO;
+and a project that differs from its spec in anything else, since nothing
+holds either project against its spec.
+"""
+
+import os
+import re
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import yaml_subset  # noqa: E402
+
+IDENTIFIER = re.compile(r"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
+REACH = ("trial", "enginetrial", "python.xcframework", ".build/engine")
+KEYS = ("PRODUCT_BUNDLE_IDENTIFIER", "SWIFT_TREAT_WARNINGS_AS_ERRORS")
+PLAIN = {
+    "spec": r"^ *%s:( |$)",
+    "project": r"^\t+%s = [^;]*;$",
+}
+QUOTED_KEY = re.compile(r"""^\s*(?:- +)?(?:"(?:[^"\\]|\\.)*"|'[^']*')\s*:""")
+SETTING = re.compile(r"^\t{4}[A-Za-z0-9_]+ = (.*)$")
+LIST_ITEM = re.compile(r'^\t{5}(?:"(?:[^"\\]|\\.)*"|[A-Za-z0-9_$().@/=-]+),?$')
+TARGET_LIST = re.compile(
+    r'^\t\t\w+ /\* Build configuration list for PBXNativeTarget "EngineTrial" \*/ = \{\n'
+    r"\t\t\tisa = XCConfigurationList;\n\t\t\tbuildConfigurations = \(\n(.*?)\n\t\t\t\);", re.M | re.S)
+problems = []
+texts = {}
+
+
+def problem(message):
+    if "check_trial: " + message not in problems:
+        problems.append("check_trial: " + message)
+
+
+def read(root, relative):
+    if relative not in texts:
+        try:
+            with open(os.path.join(root, relative), encoding="utf-8") as handle:
+                texts[relative] = handle.read()
+        except (OSError, UnicodeDecodeError) as error:
+            problem("cannot read %s: %s" % (relative, error))
+            texts[relative] = None
+    return texts[relative]
+
+
+def plain_only(root, relative, kind):
+    """Refuses a line of <relative> that names one of KEYS in any form but
+    the plain one for its kind, or at all when <kind> is None; and in a
+    spec, a quoted key."""
+    for number, line in enumerate((read(root, relative) or "").splitlines(), 1):
+        if kind == "spec" and QUOTED_KEY.match(line):
+            problem("%s:%d has a quoted key, which this check does not read: %s" % (relative, number, line.strip()))
+        for key in KEYS:
+            if key in line and (kind is None or not re.match(PLAIN[kind] % key, line)):
+                problem("%s:%d sets %s in a form this check does not read: %s" % (relative, number, key, line.strip()))
+
+
+def bare_settings(root, relative):
+    """Refuses a line of a build-settings block of the project <relative>
+    that is not a bare-word key set to a value, or an item of a list."""
+    text = read(root, relative) or ""
+    for match in re.finditer(r"buildSettings = \{\n(.*?)\n\t\t\t\};", text, re.S):
+        first = text.count("\n", 0, match.start(1)) + 1
+        in_list = False
+        for offset, line in enumerate(match.group(1).split("\n")):
+            setting = SETTING.match(line)
+            if in_list and line == "\t\t\t\t);":
+                in_list = False
+            elif in_list and LIST_ITEM.match(line):
+                continue
+            elif not in_list and setting and setting.group(1) == "(":
+                in_list = True
+            elif not in_list and setting and setting.group(1).endswith(";"):
+                continue
+            else:
+                problem("%s:%d is not a bare build setting, which this check reads: %s" % (relative, first + offset, line.strip()))
+
+
+def listed(root, folder):
+    """The files under <folder> that git tracks or would track, so a file
+    git ignores, such as Xcode's own state under xcuserdata, is not read."""
+    found = subprocess.run(
+        ["git", "-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", folder],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if found.returncode != 0:
+        problem("git cannot list %s: %s" % (folder, found.stderr.decode("utf-8", "replace").strip()))
+        return []
+    return sorted({name for name in found.stdout.decode("utf-8").split("\0") if name})
+
+
+def spec_value(root, relative, key):
+    """The one value of <key> in the spec <relative>, read as YAML reads a
+    scalar, or None after a problem."""
+    text = read(root, relative)
+    if text is None:
+        return None
+    found = [(n, line) for n, line in enumerate(text.splitlines(), 1) if re.match(r"^ *%s:( |$)" % key, line)]
+    if len(found) != 1:
+        problem("%s sets %s on %d lines, not one" % (relative, key, len(found)))
+        return None
+    number, line = found[0]
+    try:
+        value = yaml_subset.scalar(relative, number, line.split(":", 1)[1])
+    except yaml_subset.YamlError as error:
+        problem(str(error))
+        return None
+    return value if isinstance(value, str) else ""
+
+
+def project_identifiers(root, relative):
+    """Each bundle identifier a build-settings block of the project file
+    <relative> sets, unquoted, as (its line, the identifier)."""
+    text = read(root, relative)
+    if text is None:
+        return []
+    found = []
+    for match in re.finditer(r"buildSettings = \{(.*?)\n\t\t\t\};", text, re.S):
+        ids = re.findall(r"^\t+PRODUCT_BUNDLE_IDENTIFIER = (.*);$", match.group(1), re.M)
+        line = text.count("\n", 0, match.start()) + 1
+        if len(ids) > 1:
+            problem("the build settings at line %d of %s set PRODUCT_BUNDLE_IDENTIFIER %d times" % (line, relative, len(ids)))
+        for value in ids[:1]:
+            found.append((line, value[1:-1] if len(value) >= 2 and value[0] == value[-1] == '"' else value))
+    if not found:
+        problem("no build settings in %s set a bundle identifier" % relative)
+    return found
+
+
+def check_target_configurations(root, relative):
+    """Asks each build configuration of the EngineTrial target for a bundle
+    identifier and SWIFT_TREAT_WARNINGS_AS_ERRORS = YES, each set plainly."""
+    text = read(root, relative) or ""
+    listing = TARGET_LIST.search(text)
+    ids = re.findall(r"^\t\t\t\t(\w+) /\*", listing.group(1), re.M) if listing else []
+    if not ids:
+        problem("cannot find the build configurations of the EngineTrial target in %s" % relative)
+    for config in ids:
+        found = re.search(
+            r"^\t\t%s /\* ([^*]*) \*/ = \{\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = \{(.*?)\n\t\t\t\};"
+            % config, text, re.M | re.S)
+        body = found.group(2) if found else ""
+        name = found.group(1) if found else config
+        if not re.search(r"^\t{4}PRODUCT_BUNDLE_IDENTIFIER = [^;]+;$", body, re.M):
+            problem("the %s configuration of the EngineTrial target in %s sets no bundle identifier" % (name, relative))
+        if not re.search(r"^\t{4}SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;$", body, re.M):
+            problem("the %s configuration of the EngineTrial target in %s does not set SWIFT_TREAT_WARNINGS_AS_ERRORS = YES"
+                    % (name, relative))
+
+
+def identifiers(root, spec, project):
+    """Every bundle identifier the spec and the project give, each checked to
+    be one, as (where, identifier)."""
+    found = []
+    value = spec_value(root, spec, "PRODUCT_BUNDLE_IDENTIFIER")
+    if value is not None:
+        found.append((spec, value))
+    for line, value in project_identifiers(root, project):
+        found.append(("line %d of %s" % (line, project), value))
+    for where, value in found:
+        if not IDENTIFIER.match(value):
+            problem("%s sets the bundle identifier %r, which is not one" % (where, value))
+    return [(where, value) for where, value in found if IDENTIFIER.match(value)]
+
+
+def main(root):
+    app_spec, app_project = "App/project.yml", "App/Operand.xcodeproj/project.pbxproj"
+    trial_spec, trial_project = "Trial/project.yml", "Trial/EngineTrial.xcodeproj/project.pbxproj"
+    app_files = listed(root, "App/Operand.xcodeproj")
+    config_files = listed(root, "Config")
+    if app_project not in app_files:
+        problem("git lists no %s" % app_project)
+    words = [re.compile(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(word)) for word in REACH]
+    for relative in [app_spec, "Package.swift"] + config_files + app_files:
+        for number, line in enumerate((read(root, relative) or "").splitlines(), 1):
+            for word, pattern in zip(REACH, words):
+                if pattern.search(line.lower()):
+                    problem("%s:%d names %s: %s" % (relative, number, word, line.strip()))
+
+    for relative in (app_spec, trial_spec):
+        plain_only(root, relative, "spec")
+    for relative in (app_project, trial_project):
+        plain_only(root, relative, "project")
+        bare_settings(root, relative)
+    for relative in config_files:
+        plain_only(root, relative, None)
+
+    app = identifiers(root, app_spec, app_project)
+    trial = identifiers(root, trial_spec, trial_project)
+    for where, value in trial:
+        for app_where, app_value in app:
+            if value.lower() == app_value.lower():
+                problem("%s gives the trial %s, the app's bundle identifier in %s" % (where, value, app_where))
+
+    if spec_value(root, trial_spec, "SWIFT_TREAT_WARNINGS_AS_ERRORS") not in (None, "YES"):
+        problem("%s does not set SWIFT_TREAT_WARNINGS_AS_ERRORS to YES" % trial_spec)
+    check_target_configurations(root, trial_project)
+
+    makefile = read(root, "Makefile")
+    rules = re.findall(r"^build-trial:(.*)$", makefile or "", re.M)
+    if len(rules) != 1 or "engine-bootstrap" not in rules[0].split():
+        problem("the Makefile's build-trial: line does not name engine-bootstrap among its prerequisites")
+
+    for line in problems:
+        print(line, file=sys.stderr)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")))

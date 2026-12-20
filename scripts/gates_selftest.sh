@@ -13,11 +13,13 @@ selftest=gates_selftest
 plant fmt-check 'Planted\.swift.*Spacing' Sources/ExpressionCore/Planted.swift 'let   planted=1'
 plant fmt-check 'Planted\.swift.*Spacing' Tests/ExpressionCoreTests/Planted.swift 'let   planted=1'
 plant fmt-check 'Planted\.swift.*Spacing' App/Operand/Planted.swift 'let   planted=1'
+plant fmt-check 'Planted\.swift.*Spacing' Trial/EngineTrial/Planted.swift 'let   planted=1'
 
 # A TODO is a warning, which only --strict fails.
 plant lint 'Planted\.swift.*\(todo\)' Sources/ExpressionCore/Planted.swift '// TODO: planted'
 plant lint 'Planted\.swift.*\(todo\)' Tests/ExpressionCoreTests/Planted.swift '// TODO: planted'
 plant lint 'Planted\.swift.*\(todo\)' App/Operand/Planted.swift '// TODO: planted'
+plant lint 'Planted\.swift.*\(todo\)' Trial/EngineTrial/Planted.swift '// TODO: planted'
 # The plant is the literal text $1, for shellcheck to find unquoted.
 # shellcheck disable=SC2016
 plant lint 'planted\.sh.*SC2086' scripts/planted.sh '#!/bin/sh
