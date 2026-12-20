@@ -102,6 +102,17 @@ jobs:
       - uses: ./.github/actions/toolchain
       - name: Run the tests
         run: make test
+  unused:
+    name: Unused Code
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - name: Look for code nothing uses
+        run: make unused
   selftest:
     name: Self-test
     runs-on: xcode-27
@@ -126,6 +137,7 @@ jobs:
       - build-app
       - build-trial
       - test
+      - unused
       - selftest
     runs-on: xcode-27
     timeout-minutes: 10

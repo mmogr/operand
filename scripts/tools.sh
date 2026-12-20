@@ -16,7 +16,7 @@ tools_lock="$tools_root/tools.lock"
 # Makefile is one of them; a tool run another way is not seen.
 # The scripts that source this read it.
 # shellcheck disable=SC2034
-tools_known="actionlint shellcheck swiftlint xcodegen"
+tools_known="actionlint periphery shellcheck swiftlint xcodegen"
 
 # tool_download <url> <file>: fails on an HTTP error or an empty download.
 # curl 8.14.1 exits 0 on an HTTP error when it is given --retry, so it is
@@ -40,6 +40,7 @@ tool_unpack() {
 tool_url() {
 	case "$1" in
 	actionlint) echo "https://github.com/rhysd/actionlint/releases/download/v$2/actionlint_$2_darwin_arm64.tar.gz" ;;
+	periphery) echo "https://github.com/peripheryapp/periphery/releases/download/$2/periphery-$2.zip" ;;
 	shellcheck) echo "https://github.com/koalaman/shellcheck/releases/download/v$2/shellcheck-v$2.darwin.aarch64.tar.gz" ;;
 	swiftlint) echo "https://github.com/realm/SwiftLint/releases/download/$2/portable_swiftlint.zip" ;;
 	xcodegen) echo "https://github.com/yonaskolb/XcodeGen/releases/download/$2/xcodegen.zip" ;;
@@ -51,6 +52,7 @@ tool_url() {
 tool_binary() {
 	case "$1" in
 	actionlint) echo actionlint ;;
+	periphery) echo periphery ;;
 	shellcheck) echo "shellcheck-v$2/shellcheck" ;;
 	swiftlint) echo swiftlint ;;
 	xcodegen) echo xcodegen/bin/xcodegen ;;
@@ -62,6 +64,7 @@ tool_binary() {
 tool_version() {
 	case "$1" in
 	actionlint) "$2" -version | sed -n 1p ;;
+	periphery) "$2" version ;;
 	shellcheck) "$2" --version | sed -n 's/^version: //p' ;;
 	swiftlint) "$2" version ;;
 	xcodegen) "$2" --version | sed -n 's/^Version: //p' ;;

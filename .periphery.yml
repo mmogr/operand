@@ -1,0 +1,26 @@
+# What `make unused` asks of periphery. scripts/check_unused.sh builds the
+# index stores it reads and asks for --strict. Public declarations are not
+# retained: the app and the tests are scanned with the package, so one that
+# neither uses is unused. An exception is a comment on the one declaration it
+# covers, `// periphery:ignore - <reason>`, and one that covers a declaration
+# in use is itself reported, which is periphery's default.
+#
+# periphery's repository is archived and 3.8.0 is its last release: its
+# author made the project commercial. It reads the index the pinned Xcode
+# writes; an Xcode whose index it cannot read means replacing it, by a tool
+# that reads the same index, or by an equal check of our own.
+
+# Findings name files by their path in the tree.
+relative_results: true
+# periphery asks GitHub for its latest release unless told not to; tools.lock
+# pins the one that runs.
+disable_update_check: true
+# A test reaches an internal declaration through `@testable import`, so a
+# public one that only a test uses would read as public for nothing; a module
+# is built and tested before the app calls it.
+disable_redundant_public_analysis: true
+# The encoder the compiler writes for an Encodable type reads its properties,
+# and the index does not show that.
+retain_encodable_properties: true
+# A view only a preview shows is in use while it is being designed.
+retain_swift_ui_previews: true

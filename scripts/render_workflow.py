@@ -29,6 +29,7 @@ JOBS = {
     "build-app": ("build-app", "Build App", 30, [("Build the app for the iOS Simulator", "make build-app")]),
     "build-trial": ("build-trial", "Build Trial", 30, [("Build the engine trial for the iOS Simulator", "make build-trial")]),
     "test": ("test", "Test", 20, [("Run the tests", "make test")]),
+    "unused": ("unused", "Unused Code", 20, [("Look for code nothing uses", "make unused")]),
     "selftest": ("selftest", "Self-test", 30, [("Plant a violation for each check", "make selftest")]),
 }
 
