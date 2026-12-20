@@ -1,0 +1,45 @@
+# Keeps the release pull request: on each push to main, release-please reads
+# the conventional commit subjects since the last release, works out the next
+# version, and opens or updates one pull request that writes it, with the
+# changelog, as release-please-config.json says. When that pull request is
+# merged, the run that follows tags the version and makes the GitHub release.
+#
+# It needs the repository setting "Allow GitHub Actions to create and approve
+# pull requests", without which the run fails at opening the pull request.
+#
+# The pull request is opened and updated with this run's own token. GitHub
+# creates the CI run for it waiting for approval, so CI Success and Lint,
+# which main requires, report once someone with write access chooses
+# "Approve workflows to run" on it, after its last update.
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  # On main each commit is a group of its own, as in ci.yml, so a run is never
+  # cancelled; each reads main as it finds it.
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    name: Release Please
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # A branch, a tag and a release; the pull request; and its labels.
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      # Apache-2.0.
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          token: ${{ github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

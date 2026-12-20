@@ -84,6 +84,7 @@ seen.
 | The two Xcode projects are what `make project` writes | `scripts/check_project_is_current.sh`, in `make enforce` |
 | Every claim in `docs/what-is-true-today.md`, and every marker there and in the README, names a test that exists or a check `make enforce` runs | `scripts/check_readme_claims.sh`, in `make enforce` |
 | `docs/adr/README.md` lists every decision and log by its title | `scripts/check_adr_index.sh`, in `make enforce` |
+| The app's version is the last one released, on the line release-please rewrites | `scripts/check_version.sh`, in `make enforce` |
 | No source check takes code for a comment or a literal, or misreads an import | `scripts/check_swift_reads.sh`, in `make enforce` |
 | `ci.yml` and the toolchain action are what `make workflow` writes | `scripts/check_workflows.sh`, in `make lint` |
 | A job that can write runs nothing of a pull request; `scripts/workflow_trust.py` lists the rules and what it does not see | `scripts/check_workflows.sh`, in `make lint` |
@@ -265,6 +266,29 @@ of the one below it, and the bottom one on `main`.
   dated amendment.
 - An open arc keeps a log, `docs/adr/log-NNNN.md`, and its ADR is written
   from the log when the arc closes.
+
+## Releases
+
+Versions come from [release-please](https://github.com/googleapis/release-please).
+The conventional commit subjects on `main` since the last release accumulate
+in one release pull request, titled `chore(app): release <version>`, which
+carries the next version, the changelog and `Config/Version.xcconfig`. A
+`feat` raises the minor version and a `fix` the patch; before 1.0.0 a
+breaking change raises the minor too. Merging the
+pull request tags the version and makes the GitHub release. That pull request
+and `CHANGELOG.md` are never edited by hand.
+
+The workflow needs the repository setting "Allow GitHub Actions to create and
+approve pull requests". It opens and updates the pull request with its own
+token, and GitHub creates the CI run for it waiting for approval. Before
+merging, someone with write access chooses "Approve workflows to run" on it,
+and the required checks report. A later push to `main` updates it, and its
+new run waits again.
+
+release-please reads each commit's message, which a squash merge here makes
+the pull request's title alone. It is set to ignore a `BEGIN_COMMIT_OVERRIDE`
+section in a merged pull request's body, which its author could edit after
+the merge to rewrite the changelog and the version.
 
 ## House rules
 
