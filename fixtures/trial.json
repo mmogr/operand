@@ -121,5 +121,15 @@
      "arguments": [100],
      "match": "form",
      "answer": 93326215443944152681699238856266700490715968264381621468592963895217599993229915608941463976156518286253697920827223758251185210916864000000000000000000000000}
+  ],
+  "afterCancel": [
+    {"name": "integrate atan(sqrt x)", "operation": "integrate",
+     "arguments": [["atan", ["sqrt", "x"]], "x"],
+     "match": "value",
+     "answer": ["add", ["mul", ["add", "x", 1], ["atan", ["sqrt", "x"]]], ["mul", -1, ["sqrt", "x"]]]},
+    {"name": "integrate J0(x) from 0 to infinity", "operation": "integrate",
+     "arguments": [["besselj", 0, "x"], ["tuple", "x", 0, ["constant", "infinity"]]],
+     "match": "value",
+     "answer": 1}
   ]
 }

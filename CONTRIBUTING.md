@@ -27,6 +27,10 @@ interpreter, SymPy and mpmath the first time, and then
 trial's readings on a simulator or a paired iPhone and prints them beside
 the marks in [docs/adr/log-0003.md](docs/adr/log-0003.md). A phone also needs
 `TEAM=<identifier>`, the team to sign with, which goes in no tracked file.
+`make engine-cancels` is not a check either, as it takes some minutes: it
+cancels requests at random in fresh processes of the trial's interpreter on
+the Mac, and fails when a later answer is spoilt. Run it after a change to
+`Trial/Python`, or to a version in `python.lock`.
 
 The app target is generated from `App/project.yml` by xcodegen
 (`make project`) and committed. So is the engine trial, from

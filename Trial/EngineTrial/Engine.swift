@@ -15,6 +15,8 @@ enum Engine {
                 try Interpreter.start()
                 // Loads the trial's own module, as the app's engine would its own.
                 _ = try Interpreter.trialText("count")
+                // What a cancelled request is undone to.
+                _ = try Interpreter.trialText("record")
                 return EngineReady.end()
             }
             let line = "sympy \(try Interpreter.version(of: "sympy")) imported"

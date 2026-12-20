@@ -44,9 +44,14 @@ enum Trial {
                 try await cold()
             case "warm":
                 try await warm()
+            case "cancel":
+                try await cancel()
+            case "first":
+                try await first()
             default:
                 throw Interpreter.Failure(message: "no such argument: \(mode)")
             }
+            try await answer("recording")
             report(Ended(ended: ProcessInfo.processInfo.thermalState.rawValue))
         } catch {
             report(Failed(failed: error.message))
@@ -58,10 +63,48 @@ enum Trial {
     /// One request, by its place in fixtures/trial.json: the first this
     /// process gives the engine.
     private static func cold() async throws(Interpreter.Failure) {
-        guard let index = CommandLine.arguments.dropFirst(2).first.flatMap({ Int($0) }) else {
-            throw Interpreter.Failure(message: "cold takes a request's number")
+        try await answer("cold", try number(2))
+    }
+
+    /// The whole number the app was given as its argument at `place`.
+    private static func number(_ place: Int) throws(Interpreter.Failure) -> Int {
+        guard let number = CommandLine.arguments.dropFirst(place).first.flatMap({ Int($0) }) else {
+            throw Interpreter.Failure(message: "a whole number is missing from the arguments")
         }
-        try await answer("cold", index)
+        return number
+    }
+
+    /// Cancels the request the argument names, the first this process gives
+    /// the engine, as many microseconds into it as the next argument says;
+    /// then asks for the one the last argument names.
+    private static func first() async throws(Interpreter.Failure) {
+        let trial = CancelTrial(slowest: try number(2), probe: try number(4))
+        let delay = Double(try number(3)) / 1e6
+        report(
+            try await EngineThread("Cancel").run { () throws(Interpreter.Failure) in
+                try trial.firstUse(after: delay)
+            })
+    }
+
+    /// Each way of cancelling, on the request the argument names, the slowest
+    /// of the warm runs, and on work that does not end; then every request
+    /// once more, in the interpreter those cancels leave.
+    private static func cancel() async throws(Interpreter.Failure) {
+        let slowest = try number(2)
+        let count = try await count()
+        try await EngineThread("Cancel").run { () throws(Interpreter.Failure) in
+            try CancelTrial(slowest: slowest, probe: count).run { report($0) }
+        }
+        for index in 0..<count {
+            try await answer("cold", index)
+        }
+    }
+
+    private static func count() async throws(Interpreter.Failure) -> Int {
+        let count = try await EngineThread.shared.run { () throws(Interpreter.Failure) in
+            try Interpreter.trialText("count")
+        }
+        return Int(count) ?? 0
     }
 
     /// The memory of the idle engine, then every request warm, then the
@@ -70,10 +113,7 @@ enum Trial {
         try? await Task.sleep(for: .seconds(2))
         report(Memory.read())
         try await answer("bytecode")
-        let count = try await EngineThread.shared.run { () throws(Interpreter.Failure) in
-            try Interpreter.trialText("count")
-        }
-        for index in 0..<(Int(count) ?? 0) {
+        for index in 0..<(try await count()) {
             try await answer("warm", index)
         }
         // Before the points, so that its first time is the first.
