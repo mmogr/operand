@@ -9,7 +9,7 @@ SWIFT_SOURCES := Package.swift Sources Tests App/Operand Trial/EngineTrial
 export TOOLS_DIR := .build/tools
 TOOLS := $(TOOLS_DIR)/bin
 
-.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint enforce check-reads check-boundaries check-network build build-app build-trial test selftest ci
+.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint enforce check-reads check-boundaries check-network check-print build build-app build-trial test selftest ci
 
 # Installs each tool at the version and checksum tools.lock pins.
 bootstrap:
@@ -77,7 +77,7 @@ lint:
 # own and runs even when one before it fails. check-reads runs first and fails
 # each Swift file the checks cannot read; the rest are told so with
 # READS_CHECKED=1 and leave it to check-reads, so it is reported once.
-CHECKS := check-boundaries check-network
+CHECKS := check-boundaries check-network check-print
 enforce:
 	@status=0; \
 	$(MAKE) --no-print-directory check-reads || status=1; \
@@ -95,6 +95,10 @@ check-boundaries:
 # For source that opens a network connection, which ADR 0001 rules out.
 check-network:
 	@scripts/check_no_network.sh
+
+# For a print left in the shipped code.
+check-print:
+	@scripts/check_no_print.sh
 
 # For a compiler warning in a library target, which Package.swift makes an
 # error. The test targets compile in `make test`.
