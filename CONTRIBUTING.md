@@ -21,8 +21,8 @@ downloads the engine trial's interpreter, SymPy and mpmath the first time.
 
 The app target is generated from `App/project.yml` by xcodegen
 (`make project`) and committed. So is the engine trial, from
-`Trial/project.yml`. Nothing yet checks that either committed project is
-what `make project` writes from its spec (issue #11).
+`Trial/project.yml`. `make enforce` fails when either committed project is
+not what `make project` writes.
 
 ## Layout
 
@@ -78,6 +78,7 @@ seen.
 | No free or `Swift.` `print` or `debugPrint` in `Sources` or `App` | `scripts/check_no_print.sh`, in `make enforce` |
 | A Swift file under `Sources` or `App` that imports neither SwiftUI nor UIKit reads no clock and draws no random number, in the forms the script lists | `scripts/check_time_is_an_argument.sh`, in `make enforce` |
 | A Swift file holds at most 250 lines of code and 400 lines in all, comments not counted as code | `scripts/check_file_size.sh`, in `make enforce` |
+| The two Xcode projects are what `make project` writes | `scripts/check_project_is_current.sh`, in `make enforce` |
 | No source check takes code for a comment or a literal, or misreads an import | `scripts/check_swift_reads.sh`, in `make enforce` |
 | `ci.yml` and the toolchain action are what `make workflow` writes | `scripts/check_workflows.sh`, in `make lint` |
 | Workflows keep the CI rules below | `scripts/check_workflows.sh`, in `make lint` |
@@ -90,8 +91,9 @@ An exception to a lint sits on the one item it covers, with its reason.
 `make check-workflows` and `make check-trial`, and runs every one even when
 one before it fails.
 
-`make enforce` runs the checks on the source, each a target of its own, such
-as `make check-reads`, and runs every one even when one before it fails.
+`make enforce` runs the checks on the source and the projects, each a target
+of its own, such as `make check-reads`, and runs every one even when one
+before it fails.
 They read the files git lists, tracked or untracked and not ignored. A file
 git ignores, a repository inside the tree and what a link leads to are not
 read. `make check-reads` and `make check-size` read every Swift file among
@@ -150,8 +152,9 @@ refuses some valid Swift too, among it a file that holds:
   `scripts/pin_python.sh <name> <version> [licence]` is the one writer of
   those lines, as `scripts/pin_tool.sh` is of `tools.lock`'s, and a
   checksum of zeros is refused.
-- Generated files are committed. The workflow and the toolchain action are
-  checked against what writes them; the two Xcode projects are not yet.
+- Generated files are committed, and a check fails when one is not what
+  writes it: `make lint` for the workflow and the toolchain action, and
+  `make enforce` for the two Xcode projects.
 
 ## Comments and prose
 
