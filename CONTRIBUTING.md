@@ -82,6 +82,8 @@ seen.
 | The two Xcode projects are what `make project` writes | `scripts/check_project_is_current.sh`, in `make enforce` |
 | No source check takes code for a comment or a literal, or misreads an import | `scripts/check_swift_reads.sh`, in `make enforce` |
 | `ci.yml` and the toolchain action are what `make workflow` writes | `scripts/check_workflows.sh`, in `make lint` |
+| A job that can write runs nothing of a pull request; `scripts/workflow_trust.py` lists the rules and what it does not see | `scripts/check_workflows.sh`, in `make lint` |
+| An issue or a pull request is given only labels the issue form lists, or `needs-triage`; every file has a component | `scripts/labels_selftest.sh`, in `make selftest` |
 | Workflows keep the CI rules below | `scripts/check_workflows.sh`, in `make lint` |
 | No unused code in the package, its tests or the app; code only a test uses is used, and `Trial/` is not scanned | `scripts/check_unused.sh`, in `make unused` |
 | A check refuses the violation it exists for | `make selftest` |
@@ -187,7 +189,11 @@ refuses some valid Swift too, among it a file that holds:
   message written out.
 - A pull request's body says what the system now does, how it is kept
   true and what was not checked, then `Closes #N`.
-- Issues are filed through the form.
+- Issues are filed through the form, which labels them by component and kind;
+  one that names no component is labelled `needs-triage`. A pull request is
+  labelled by the paths it touches, from the table in
+  `scripts/label_pull_request.py`, and its Label Pull Request check fails
+  while it carries no component label. That check is not a required one.
 
 ### Stacked pull requests
 
@@ -216,10 +222,17 @@ of the one below it, and the bottom one on `main`.
   action, and runs its leg; CI Success runs the verdict.
 - In every workflow: top-level permissions are exactly
   `permissions: contents: read`, and a job may widen its own. Every job runs
-  on a named image from the list in `scripts/check_workflows.py`, never
-  `-latest`, and has a timeout. An action from outside the repository is
+  on a named image, never `-latest`: `xcode-27` in `ci.yml`, and
+  `ubuntu-24.04` in every other workflow, which builds nothing. Every job has
+  a timeout. An action from outside the repository is
   pinned to a full commit SHA. No job or step continues on error. No job but
   `ci.yml`'s verdict job is named `CI Success`.
+- A job that can write, or that runs on `pull_request_target`, `issues`,
+  `issue_comment` or `workflow_run`, uses only the actions
+  `scripts/workflow_trust.py` lists, checks out only the commit its event
+  runs on, and runs only the scripts it lists. No `run:`, in a workflow or
+  an action of the repository, holds an expression: text from an issue or a
+  pull request is never part of a command.
 - A workflow that runs on a push or a pull request has a concurrency group
   named for the workflow, which cancels a superseded run on a pull request
   and never a run on `main`.

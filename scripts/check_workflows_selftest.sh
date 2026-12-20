@@ -226,6 +226,19 @@ jobs:
       - # see: |
           uses: actions/checkout@v7
           continue-on-error: true'
+plant check-workflows "$rule.*planted\.yml: job planted runs-on 'xcode-27', which is not one of the named images \['ubuntu-24\.04'\]" $second 'on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  planted:
+    runs-on: xcode-27
+    timeout-minutes: 5
+    steps:
+      - run: "true"'
+# ci.yml rendered for another image, as `make workflow` would write it.
+edit scripts/render_workflow.py '^IMAGE = "xcode-27"$' 'IMAGE = "ubuntu-24.04"'
+make -C "$fixture" -s workflow
+judge check-workflows "$rule.*ci\.yml: job format runs-on 'ubuntu-24\.04', which is not one of the named images \['xcode-27'\]" "ci.yml rendered for ubuntu-24.04"
 printf 'on: push\nname: \377\n' > "$fixture/$second"
 judge check-workflows "$rule\.github/workflows/planted\.yml: not UTF-8" "a workflow that is not UTF-8"
 
