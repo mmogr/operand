@@ -13,11 +13,11 @@ make ci          # everything CI requires
 ```
 
 `make ci` runs, in order: `make toolchain`, `make fmt-check`, `make lint`,
-`make build`, `make build-app`, `make build-trial`, `make test`,
-`make selftest`. Run it before you push. CI runs the same legs: a job for
-each leg after `make toolchain`, and `make toolchain` first in every job.
-`make build-trial` runs `make engine-bootstrap` first, which downloads the
-engine trial's interpreter, SymPy and mpmath the first time.
+`make enforce`, `make build`, `make build-app`, `make build-trial`,
+`make test`, `make selftest`. Run it before you push. CI runs the same legs:
+a job for each leg after `make toolchain`, and `make toolchain` first in
+every job. `make build-trial` runs `make engine-bootstrap` first, which
+downloads the engine trial's interpreter, SymPy and mpmath the first time.
 
 The app target is generated from `App/project.yml` by xcodegen
 (`make project`) and committed. So is the engine trial, from
@@ -68,12 +68,39 @@ A module is added by the change that first needs it.
 | Formatting | `make fmt-check` |
 | Lint, warnings as errors; workflows | `make lint` |
 | Shell scripts pass shellcheck | `make lint` |
+| No source check takes code for a comment or a literal, or misreads an import | `scripts/check_swift_reads.sh`, in `make enforce` |
 | `ci.yml` and the toolchain action are what `make workflow` writes | `scripts/check_workflows.sh`, in `make lint` |
 | Workflows keep the CI rules below | `scripts/check_workflows.sh`, in `make lint` |
 | A check refuses the violation it exists for | `make selftest` |
 | `make selftest` fails on a failing, silent or missing self-test | `scripts/selftest_loop_selftest.sh`, in `make selftest` |
 
 An exception to a lint sits on the one item it covers, with its reason.
+
+`make enforce` runs the checks on the source. They read the files git lists,
+tracked or untracked and not ignored. A file git ignores, a repository
+inside the tree and what a link leads to are not read. `make check-reads`
+reads every Swift file among them, the tests' and the engine trial's
+included.
+
+The checks on Swift stand on one reader, `scripts/swift_source.py`.
+`make check-reads` fails a file in which it takes code for a comment or a
+literal, or reads the imports other than as the compiler's parser does. It
+refuses some valid Swift too, among it a file that holds:
+
+- an import in a form `scripts/swift_imports.py` does not list: two
+  statements on one line, an attribute other than `@testable`,
+  `@preconcurrency` and `@_implementationOnly`, a module path on the next
+  line, a module name in backticks that is not a plain identifier, or
+  `@_exported`;
+- a parameter whose outer name is `import`;
+- `#if` branches that do not parse together as Swift, such as text for a
+  later compiler under `#if compiler(>=...)`, or an `#error` over several
+  lines in one;
+- a `/` the reader takes for the start of a regular expression and the
+  compiler for an operator, or the other way round: an unspaced division of
+  a name that ends in an emoji or is `each`, `some` or `any`, or the
+  operator passed twice on a line, as in `g(/, g(/, a))`;
+- a carriage return.
 
 ## Toolchains and dependencies
 

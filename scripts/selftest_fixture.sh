@@ -1,15 +1,17 @@
 #!/bin/sh
 # Sourced by a self-test after it sets `selftest` to its own name. It builds
 # the fixture the checks run on: a copy of the working tree in which every
-# Swift file under Sources, Tests and Trial is replaced by one file that
-# declares a constant, and the app's one file by an app that shows an empty
-# window. The configuration, the Makefile and the scripts are the tree's
-# own, and what is wrong in the tree's Swift cannot reach a plant, so a
-# violation fails its own check's job and not a self-test's too. Each plant
-# changes the fixture, runs
-# one `make` target through the Makefile, and expects it to fail with a line
-# naming the plant and the finding the plant exists to raise. The fixture is
-# then reset, and the next plant reuses its build. `finish` ends the
+# Swift file but Package.swift is replaced: by one file that declares a
+# constant in each folder of Sources, Tests and Trial that held any, and by the
+# app's one file, an app that shows an empty window. The configuration, the
+# Makefile and the scripts are the tree's own, and what is wrong inside a
+# Swift file of the tree cannot reach a plant, so a violation fails its own
+# check's job and not a self-test's too. A plant changes the fixture, runs one
+# `make` target through the Makefile, and expects it to fail with a line
+# naming the plant and the finding it exists to raise, or, for a form outside
+# the check's rule, to pass. `judge` and `plant` run the target once for each
+# plant; `expect` and `refuses` plant many files and run it once. The fixture
+# is then reset, and the next plant reuses its build. `finish` ends the
 # self-test with its verdict.
 
 : "${selftest:?set selftest to the name of the self-test before sourcing this}"
@@ -25,7 +27,7 @@ mkdir -p "$fixture"
 
 # One Swift file in each folder of Sources, Tests and Trial that held any.
 find "$fixture/Sources" "$fixture/Tests" "$fixture/Trial" -name '*.swift' -exec dirname {} \; | sort -u > "$scratch/folders"
-find "$fixture/Sources" "$fixture/Tests" "$fixture/Trial" -name '*.swift' -exec rm {} +
+find "$fixture" -name '*.swift' ! -path "$fixture/Package.swift" -exec rm {} +
 while read -r folder; do
 	printf 'let fixture = 0\n' > "$folder/Fixture.swift"
 done < "$scratch/folders"
@@ -86,6 +88,10 @@ judge() {
 	else
 		echo "make $1 refuses $3"
 	fi
+	reset_fixture
+}
+
+reset_fixture() {
 	git -C "$fixture" reset -q --hard
 	git -C "$fixture" clean -fdq
 }
@@ -103,8 +109,30 @@ judge_stale() {
 		echo "$selftest: the plant for $3 matches nothing in the tree, and make $1 does not refuse it" >&2
 		failed=1
 	fi
-	git -C "$fixture" reset -q --hard
-	git -C "$fixture" clean -fdq
+	reset_fixture
+}
+
+# passes <target> <what> <file> <lines>: appends <lines> to <file> and
+# expects `make <target>` to pass, for a form the check reads as outside its
+# rule. If it fails, and fails as well on the fixture without the plant, the
+# tree holds a violation that the check's own job fails on, and this does not
+# fail too.
+passes() {
+	mkdir -p "$fixture/$(dirname "$3")"
+	printf '%s\n' "$4" >> "$fixture/$3"
+	if PATH="$fixture/bin:$PATH" make -C "$fixture" -s "$1" > "$scratch/log" 2>&1; then
+		echo "make $1 passes $2"
+	else
+		reset_fixture
+		if PATH="$fixture/bin:$PATH" make -C "$fixture" -s "$1" > /dev/null 2>&1; then
+			echo "$selftest: make $1 failed on $2, which is outside its rule:" >&2
+			cat "$scratch/log" >&2
+			failed=1
+		else
+			echo "make $1 fails before $2 is planted, on what the tree already holds"
+		fi
+	fi
+	reset_fixture
 }
 
 # plant <target> <expected> <file> <lines>: appends <lines> to <file>, which
@@ -114,6 +142,44 @@ plant() {
 	printf '%s\n' "$4" >> "$fixture/$3"
 	case "$3" in bin/*) chmod +x "$fixture/$3" ;; esac
 	judge "$1" "$2" "$3"
+}
+
+# expect <file> <finding> <lines>: appends <lines> to <file> in the fixture
+# and notes that the next `refuses` must print a line holding "<file>:" and
+# matching the extended regular expression <finding>.
+expect() {
+	mkdir -p "$fixture/$(dirname "$1")"
+	printf '%s\n' "$3" >> "$fixture/$1"
+	printf '%s\t%s\n' "$1" "$2" >> "$scratch/expected"
+}
+
+# refuses <target>: runs `make <target>` once on the fixture and expects it to
+# fail with a line for every file `expect` noted, then resets the fixture.
+refuses() {
+	if [ "$stale" = 1 ]; then
+		echo "$selftest: an edit before \`refuses $1\` matched nothing" >&2
+		stale=0
+		failed=1
+	fi
+	status=0
+	PATH="$fixture/bin:$PATH" make -C "$fixture" -s "$1" > "$scratch/raw" 2>&1 || status=$?
+	sed "s/$esc\[[0-9;]*m//g" "$scratch/raw" > "$scratch/log"
+	if [ "$status" = 0 ]; then
+		echo "$selftest: make $1 passed the files planted, each of which it exists to refuse:" >&2
+		cut -f1 "$scratch/expected" >&2
+		failed=1
+	fi
+	while IFS="$(printf '\t')" read -r file finding; do
+		if grep -F -- "$file:" "$scratch/log" | grep -Eq -- "$finding"; then
+			echo "make $1 refuses $file$finding"
+		elif [ "$status" != 0 ]; then
+			echo "$selftest: make $1 has no line naming $file and matching $finding" >&2
+			grep -F -- "$file:" "$scratch/log" >&2 || true
+			failed=1
+		fi
+	done < "$scratch/expected"
+	rm "$scratch/expected"
+	reset_fixture
 }
 
 # edit <file> <pattern> <replacement>: replaces the first match of the Python
