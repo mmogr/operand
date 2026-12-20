@@ -8,6 +8,13 @@ included:
 excluded:
   - .build
 
+# The size of a Swift file is scripts/check_file_size.sh's rule, in `make
+# enforce`: at most 250 lines of code and 400 in all. SwiftLint's own limits,
+# 400 lines and 250 lines of code in a type, would fail the same file twice.
+disabled_rules:
+  - file_length
+  - type_body_length
+
 opt_in_rules:
   - array_init
   - closure_spacing

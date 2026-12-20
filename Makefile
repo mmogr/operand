@@ -9,7 +9,7 @@ SWIFT_SOURCES := Package.swift Sources Tests App/Operand Trial/EngineTrial
 export TOOLS_DIR := .build/tools
 TOOLS := $(TOOLS_DIR)/bin
 
-.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint enforce check-reads check-boundaries check-network check-print check-clock build build-app build-trial test selftest ci
+.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint enforce check-reads check-boundaries check-network check-print check-clock check-size build build-app build-trial test selftest ci
 
 # Installs each tool at the version and checksum tools.lock pins.
 bootstrap:
@@ -77,7 +77,7 @@ lint:
 # own and runs even when one before it fails. check-reads runs first and fails
 # each Swift file the checks cannot read; the rest are told so with
 # READS_CHECKED=1 and leave it to check-reads, so it is reported once.
-CHECKS := check-boundaries check-network check-print check-clock
+CHECKS := check-boundaries check-network check-print check-clock check-size
 enforce:
 	@status=0; \
 	$(MAKE) --no-print-directory check-reads || status=1; \
@@ -103,6 +103,10 @@ check-print:
 # For a clock read or a random draw outside a view.
 check-clock:
 	@scripts/check_time_is_an_argument.sh
+
+# For a Swift file over 250 lines of code or 400 in all.
+check-size:
+	@scripts/check_file_size.sh
 
 # For a compiler warning in a library target, which Package.swift makes an
 # error. The test targets compile in `make test`.

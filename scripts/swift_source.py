@@ -8,6 +8,7 @@ file's lines:
   the code of an interpolation, \\( ... ) or \\#( ... ), is kept. A name in
   backticks that is a plain identifier, other than `import`, loses its
   backticks; any other keeps them around underscores.
+- uncommented(): comments alone blanked, for counting lines of code.
 - hollow(): comments and the text inside literals blanked, delimiters and
   interpolations kept. scripts/check_swift_reads.sh fails a file whose
   hollow view the compiler parses differently from the file itself.
@@ -56,6 +57,9 @@ class Source:
             else:
                 out[start + 1 : end - 1] = "_" * (end - start - 2)
         return "".join(out).split("\n")
+
+    def uncommented(self):
+        return "".join(self._blank(self.reader.comments)).split("\n")
 
     def hollow(self):
         """The hollow view. Each replaced character becomes as many bytes as
