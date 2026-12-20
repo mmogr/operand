@@ -36,10 +36,10 @@ name; the interpreter reached by a path that names none of the words, or
 names one written another way (a doubled slash, a variable inside it);
 a literal CFBundleIdentifier in an Info.plist the trial's target is given;
 an xcconfig outside Config that the trial's target is given, which can set
-either setting; a setting passed on the xcodebuild line of `build-trial`
-in the Makefile, such as the identifier or SWIFT_TREAT_WARNINGS_AS_ERRORS=NO;
-and a project that differs from its spec in anything else, since nothing
-holds either project against its spec.
+either setting; and a setting passed on the xcodebuild line of `build-trial`
+in the Makefile, such as the identifier or SWIFT_TREAT_WARNINGS_AS_ERRORS=NO.
+That each project is what `make project` writes from its spec is
+scripts/check_project_is_current.sh's to hold.
 """
 
 import os

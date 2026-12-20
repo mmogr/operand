@@ -53,6 +53,10 @@ if [ -d "$root/.build/tools" ]; then
 	cp -Rc "$root/.build/tools" "$fixture/.build/tools" 2> /dev/null || cp -R "$root/.build/tools" "$fixture/.build/tools"
 fi
 
+# The projects list the trial's Swift files by name, so they are written again
+# for the fixture's. Where that fails, they stay as they are in the tree.
+make -C "$fixture" -s project > /dev/null 2>&1 || true
+
 # A repository of its own, so each plant is undone by a reset.
 git -C "$fixture" init -q
 git -C "$fixture" add -A
