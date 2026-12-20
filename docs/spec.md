@@ -214,7 +214,7 @@ above it. `scripts/check_boundaries.sh` holds each rule.
 | `Editor` | The expression view, the cursor, selection by touch | SwiftUI, `MathLayout` and above |
 | `Graph` | The graph view | SwiftUI, `Plotting` and above |
 | `AppUI` | The worksheet view, the layout, the composition of everything | everything above |
-| the app target | One Swift file with `@main` | `AppUI` |
+| the app target | One Swift file with `@main` | SwiftUI, `AppUI` |
 
 The first six import no UI framework, so they build and test from the
 command line. A module is added by the change that first needs it, not

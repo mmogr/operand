@@ -5,7 +5,8 @@
 # git lists (scripts/tree.py) fails here, once, when:
 #
 # - the reader refuses it, or refuses one of its import lines
-#   (scripts/swift_imports.py);
+#   (scripts/swift_imports.py); the other checks pass over such a file when
+#   `make enforce` runs them after this one, and fail on it when run alone;
 # - the compiler cannot parse it, or has not parsed it within TIMEOUT seconds,
 #   since a parse that hangs would otherwise hold the job until its own limit;
 #   or it parses its hollow view, in which the reader has blanked every

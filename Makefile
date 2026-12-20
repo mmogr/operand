@@ -9,7 +9,7 @@ SWIFT_SOURCES := Package.swift Sources Tests App/Operand Trial/EngineTrial
 export TOOLS_DIR := .build/tools
 TOOLS := $(TOOLS_DIR)/bin
 
-.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint enforce check-reads build build-app build-trial test selftest ci
+.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint enforce check-reads check-boundaries build build-app build-trial test selftest ci
 
 # Installs each tool at the version and checksum tools.lock pins.
 bootstrap:
@@ -74,13 +74,23 @@ lint:
 	exit $$status
 
 # For source that breaks a rule it is held to. Each check is a target of its
-# own.
+# own and runs even when one before it fails. check-reads runs first and fails
+# each Swift file the checks cannot read; the rest are told so with
+# READS_CHECKED=1 and leave it to check-reads, so it is reported once.
+CHECKS := check-boundaries
 enforce:
-	@$(MAKE) --no-print-directory check-reads
+	@status=0; \
+	$(MAKE) --no-print-directory check-reads || status=1; \
+	for check in $(CHECKS); do READS_CHECKED=1 $(MAKE) --no-print-directory $$check || status=1; done; \
+	exit $$status
 
 # For a Swift file the checks would read other than as the compiler does.
 check-reads:
 	@scripts/check_swift_reads.sh
+
+# For an import a module may not make, and for code outside the module table.
+check-boundaries:
+	@scripts/check_boundaries.sh
 
 # For a compiler warning in a library target, which Package.swift makes an
 # error. The test targets compile in `make test`.

@@ -122,7 +122,8 @@ edit scripts/swift_imports.py 'found.append\(\(number, match.group\("module"\)\)
 expect "$hidden" ': the reader finds the imports \[\(1, .Planted.\)\] and the compiler' 'import Foundation'
 refuses check-reads
 
-# Through make enforce, a file the reader refuses is reported once.
+# Through make enforce, a file the reader refuses is reported once, and every
+# other check that reads it says it was left unread.
 printf '/* planted\n' > "$fixture/$hidden"
 if make -C "$fixture" -s enforce > "$scratch/log" 2>&1; then
 	echo "$selftest: make enforce passed a file the reader refuses" >&2
@@ -131,8 +132,11 @@ elif [ "$(grep -cF "$hidden" "$scratch/log")" != 1 ]; then
 	echo "$selftest: make enforce did not report $hidden once:" >&2
 	cat "$scratch/log" >&2
 	failed=1
+elif grep '^check_.* Swift files' "$scratch/log" | grep -v '; 1 not read here, left to check-reads$' >&2; then
+	echo "$selftest: a check in make enforce does not say it left $hidden unread" >&2
+	failed=1
 else
-	echo "make enforce reports a file the reader refuses once"
+	echo "make enforce reports a file the reader refuses once, and no other check counts it"
 fi
 reset_fixture
 
