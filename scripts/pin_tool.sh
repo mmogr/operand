@@ -29,11 +29,5 @@ binary=$(tool_binary "$tool" "$version")
 [ -x "$scratch/unpacked/$binary" ] || { echo "pin_tool: $url holds no $binary" >&2; exit 1; }
 sha256=$(shasum -a 256 "$archive" | cut -d' ' -f1)
 
-awk -v tool="$tool" -v line="$tool $version $sha256 $licence" '
-	$1 == tool { print line; found = 1; next }
-	{ print }
-	END { if (!found) print line }
-' "$tools_lock" > "$tools_lock.new"
-tools_pins "$tools_lock.new" > /dev/null
-mv "$tools_lock.new" "$tools_lock"
+pins_write "$tools_lock" tool_url "$tool $version $sha256 $licence"
 echo "pin_tool: $tool $version $sha256 $licence"
