@@ -14,10 +14,11 @@ make ci          # everything CI requires
 
 `make ci` runs, in order: `make toolchain`, `make fmt-check`, `make lint`,
 `make enforce`, `make build`, `make build-app`, `make build-trial`,
-`make test`, `make selftest`. Run it before you push. CI runs the same legs:
-a job for each leg after `make toolchain`, and `make toolchain` first in
-every job. `make build-trial` runs `make engine-bootstrap` first, which
-downloads the engine trial's interpreter, SymPy and mpmath the first time.
+`make test`, `make unused`, `make selftest`. Run it before you push. CI runs
+the same legs: a job for each leg after `make toolchain`, and
+`make toolchain` first in every job. `make build-trial` runs
+`make engine-bootstrap` first, which downloads the engine trial's
+interpreter, SymPy and mpmath the first time.
 
 The app target is generated from `App/project.yml` by xcodegen
 (`make project`) and committed. So is the engine trial, from
@@ -82,10 +83,13 @@ seen.
 | No source check takes code for a comment or a literal, or misreads an import | `scripts/check_swift_reads.sh`, in `make enforce` |
 | `ci.yml` and the toolchain action are what `make workflow` writes | `scripts/check_workflows.sh`, in `make lint` |
 | Workflows keep the CI rules below | `scripts/check_workflows.sh`, in `make lint` |
+| No unused code in the package, its tests or the app; code only a test uses is used, and `Trial/` is not scanned | `scripts/check_unused.sh`, in `make unused` |
 | A check refuses the violation it exists for | `make selftest` |
 | `make selftest` fails on a failing, silent or missing self-test | `scripts/selftest_loop_selftest.sh`, in `make selftest` |
 
-An exception to a lint sits on the one item it covers, with its reason.
+An exception to a lint sits on the one item it covers, with its reason. For
+`make unused` it is the comment `// periphery:ignore - <reason>`, and one over
+code that is used fails.
 
 `make lint` runs SwiftLint, shellcheck and actionlint, then
 `make check-workflows` and `make check-trial`, and runs every one even when
@@ -152,6 +156,13 @@ refuses some valid Swift too, among it a file that holds:
   `scripts/pin_python.sh <name> <version> [licence]` is the one writer of
   those lines, as `scripts/pin_tool.sh` is of `tools.lock`'s, and a
   checksum of zeros is refused.
+- periphery, which `make unused` runs, gets no further releases: its
+  repository is archived at 3.8.0, and its author made the project
+  commercial. It reads the index the pinned Xcode writes. If an Xcode's index
+  is one it cannot read, a tool that reads the same index, or a check of our
+  own, replaces it. SwiftLint's `unused_declaration` rule was tried in its
+  place, and with the build logs Swift 6.4's package build writes it analysed
+  no file and passed.
 - Generated files are committed, and a check fails when one is not what
   writes it: `make lint` for the workflow and the toolchain action, and
   `make enforce` for the two Xcode projects.

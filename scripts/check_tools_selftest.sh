@@ -20,13 +20,13 @@ edit tools.lock '^(swiftlint [0-9.]+ [0-9a-f]{64}) [A-Za-z0-9.-]+$' '\1'
 judge toolchain 'cannot read the line for swiftlint' "a pin with no licence"
 edit tools.lock '^swiftlint .*\n' ''
 judge toolchain 'check_tools: scripts/tools.sh lists swiftlint, and tools\.lock pins no version of it' "a pin taken out of tools.lock"
-edit scripts/tools.sh '^tools_known="actionlint shellcheck swiftlint xcodegen"$' 'tools_known="actionlint shellcheck xcodegen"'
+edit scripts/tools.sh '^(tools_known=".*) swiftlint' '\1'
 judge toolchain 'check_tools: swiftlint is pinned or run by the Makefile, and scripts/tools.sh does not list it' "a tool taken out of the list"
 # The plant is the Makefile's literal text $(TOOLS).
 # shellcheck disable=SC2016
-plant toolchain 'check_tools: periphery is pinned or run by the Makefile' Makefile '
+plant toolchain 'check_tools: planted is pinned or run by the Makefile' Makefile '
 planted:
-	$(TOOLS)/periphery scan'
+	$(TOOLS)/planted scan'
 
 # A missing tool fails each target that runs it.
 edit Makefile '^export TOOLS_DIR := \.build/tools$' 'export TOOLS_DIR := planted-tools'

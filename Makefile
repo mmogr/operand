@@ -13,7 +13,7 @@ TOOLS := $(TOOLS_DIR)/bin
 # .gitignore leaves out what Python run another way writes.
 export PYTHONDONTWRITEBYTECODE := 1
 
-.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint check-workflows check-trial enforce check-reads check-boundaries check-network check-print check-clock check-size check-project build build-app build-trial test selftest ci
+.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint check-workflows check-trial enforce check-reads check-boundaries check-network check-print check-clock check-size check-project build build-app build-trial test unused selftest ci
 
 # Installs each tool at the version and checksum tools.lock pins.
 bootstrap:
@@ -148,6 +148,11 @@ build-trial: engine-bootstrap
 test:
 	swift test
 
+# For Swift in the package, its tests or the app that nothing uses. It builds
+# both afresh, for the index periphery reads.
+unused:
+	@scripts/check_unused.sh
+
 # For a check that passes what it exists to refuse. Every scripts/*_selftest.sh
 # plants violations and fails unless each check refuses its plant, printing a
 # line for each. A self-test that prints nothing planted nothing, and a run
@@ -167,4 +172,4 @@ selftest:
 	done; \
 	[ "$$found" = 1 ] || { echo 'selftest: no scripts/*_selftest.sh, so no check was tested' >&2; exit 1; }
 
-ci: toolchain fmt-check lint enforce build build-app build-trial test selftest
+ci: toolchain fmt-check lint enforce build build-app build-trial test unused selftest
