@@ -9,8 +9,7 @@
 /// The first group are the things typed in a row. The tree holds one minus
 /// whether it subtracts or negates, and holds `equals` and `defines` (`:=`)
 /// as nodes of the row like any operator: what each means follows from
-/// where it stands, which is a reading of the row, and nothing in this
-/// module reads a row.
+/// where it stands, which is a reading of the row (`ExpressionTree.read()`).
 public enum NodeKind: Hashable, Sendable {
     case digit(Digit)
     case decimalPoint

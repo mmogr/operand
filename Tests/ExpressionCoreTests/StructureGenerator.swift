@@ -1,0 +1,110 @@
+@testable import ExpressionCore
+
+/// Structures drawn from a seeded generator, with every head the tree can
+/// hold, nested, numbers of every sign and size, and the forms the engine
+/// writes, such as `["mul",-1,x]` and `["add",x,-1]`.
+struct StructureGenerator {
+    private var random: SeededGenerator
+
+    init(seed: UInt64) {
+        random = SeededGenerator(seed: seed)
+    }
+
+    private mutating func pick<T>(_ items: [T]) -> T {
+        items.randomElement(using: &random)!
+    }
+
+    private mutating func number() -> WholeNumber {
+        let length = pick([1, 1, 1, 2, 3, 20, 160])
+        let digits = (0..<length).map { index in String(Int.random(in: index == 0 ? 1...9 : 0...9, using: &random)) }
+        return WholeNumber(digits: pick([digits.joined(), "1", "0"]), isNegative: Bool.random(using: &random))!
+    }
+
+    private mutating func leaf() -> Structure {
+        switch Int.random(in: 0..<6, using: &random) {
+        case 0, 1: .whole(number())
+        case 2: .decimal(number(), scale: pick([0, 1, 2, 5]))
+        case 3: .constant(pick(Constant.allCases))
+        case 4: .minusOne
+        default: .name(Name(pick(["x", "y", "k", "θ", "ab", "Ω"]))!)
+        }
+    }
+
+    /// Two factors that reading refuses, or reads otherwise, when written
+    /// side by side with nothing between: a name before brackets, a number
+    /// after a name or a factorial, a sign after a factor, and −1 before a
+    /// number.
+    private mutating func adjacent(depth: Int) -> [Structure] {
+        let name = Structure.name(Name("x")!)
+        let bracketed = pick([
+            Structure.operation(.add, [name, .whole(number())]), .operation(.mul, [.whole(number()), name]),
+            .operation(.tuple, [name, .whole(number())]), .operation(.factorial, [.operation(.add, [name, name])]),
+        ])
+        let pairs: [[Structure]] = [
+            [name, bracketed], [name, .whole(number())], [.operation(.factorial, [name]), .whole(number())],
+            [name, .minusOne], [.minusOne, .whole(number())], [.minusOne, .minusOne, name],
+            [name, .operation(.pow, [.whole(number()), name])],
+            [.whole(number()), .operation(.div, [.whole(number()), .whole(number())])],
+            [.operation(.factorial, [.operation(.factorial, [name])]), name],
+            [.minusOne, .operation(.factorial, [.whole(number())])],
+            [name, .operation(.factorial, [.operation(.pow, [.decimal(number(), scale: 1), name])])],
+            [name, .operation(.pow, [.operation(.pow, [.whole(number()), name]), name])],
+            [.whole(number()), .operation(.pow, [.operation(.div, [.whole(number()), .whole(number())]), name])],
+            [expression(depth: depth - 1), .decimal(number(), scale: 1)],
+        ]
+        return pick(pairs)
+    }
+
+    private mutating func variable() -> Structure {
+        .name(Name(pick(["x", "k", "t"]))!)
+    }
+
+    private mutating func children(_ count: ClosedRange<Int>, depth: Int) -> [Structure] {
+        (0..<Int.random(in: count, using: &random)).map { _ in expression(depth: depth - 1) }
+    }
+
+    /// The line: an expression, an equation or a definition.
+    mutating func line(depth: Int = 4) -> Structure {
+        switch Int.random(in: 0..<10, using: &random) {
+        case 0: return .operation(.equation, [expression(depth: depth), expression(depth: depth)])
+        case 1:
+            let head = pick([Structure.name(Name("a")!), .function(Name("f")!, [variable()])])
+            return .operation(.define, [head, expression(depth: depth)])
+        default: return expression(depth: depth)
+        }
+    }
+
+    // One case per head; the lint counts each case as a branch.
+    // swiftlint:disable:next cyclomatic_complexity
+    mutating func expression(depth: Int) -> Structure {
+        guard depth > 0, Int.random(in: 0..<4, using: &random) > 0 else { return leaf() }
+        switch Int.random(in: 0..<17, using: &random) {
+        case 0, 1: return .operation(.add, children(2...4, depth: depth))
+        case 2, 3: return .operation(.mul, children(2...4, depth: depth))
+        case 15:
+            return .operation(
+                .tuple,
+                children(2...3, depth: depth).map { item in
+                    Bool.random(using: &random) ? item : .operation(.equation, [item, leaf()])
+                })
+        case 16: return .operation(.mul, adjacent(depth: depth))
+        case 4: return .operation(.div, children(2...2, depth: depth))
+        case 5: return .operation(.pow, children(2...2, depth: depth))
+        case 6: return .operation(.sqrt, children(1...1, depth: depth))
+        case 7: return .operation(.root, children(2...2, depth: depth))
+        case 8: return .operation(.abs, children(1...1, depth: depth))
+        case 9: return .operation(.factorial, children(1...1, depth: depth))
+        case 10: return .function(Name(pick(["sin", "ln", "besselj"]))!, children(1...2, depth: depth))
+        case 11:
+            let bounds = Bool.random(using: &random) ? children(2...2, depth: depth) : []
+            return .operation(.integral, [expression(depth: depth - 1), variable()] + bounds)
+        case 12:
+            let (body, lower, upper) = (
+                expression(depth: depth - 1), expression(depth: depth - 1), expression(depth: depth - 1)
+            )
+            return .operation(pick([Head.sum, .product]), [body, variable(), lower, upper])
+        case 13: return .operation(.limit, [expression(depth: depth - 1), variable(), expression(depth: depth - 1)])
+        default: return .operation(.derivative, [expression(depth: depth - 1), variable()])
+        }
+    }
+}

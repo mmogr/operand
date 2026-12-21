@@ -5,8 +5,8 @@
 /// node of its own in that row, and a template, such as a fraction, is a
 /// node whose slots hold rows in turn. Which digits make one number, where a
 /// multiplication is implied, whether a minus negates or subtracts, and what
-/// an `=` or a `:=` joins are a reading of the row, not part of the tree,
-/// and nothing in this module reads a row. A row like `1 +`, part way
+/// an `=` or a `:=` joins are a reading of the row, not part of the tree:
+/// `read()` gives them, by the rules of `ReadingRule`. A row like `1 +`, part way
 /// through being typed, is a tree like any other. So an operator is one node
 /// whatever it joins, and each node in a row is one thing that was typed.
 ///

@@ -1,6 +1,6 @@
 # ADR 0008: An expression is held as it was typed; its structure is read from it
 
-- **Status:** Proposed. Accepted by the change that lands the reading of a row, issue #89.
+- **Status:** Accepted, by the change that lands the reading of a row, issue #89.
 - **Date:** 2026-12-21
 - **Depends on:** [ADR 0002](0002-one-symbolic-engine-behind-one-interface.md)
 - **Supersedes:** nothing
@@ -92,10 +92,23 @@ the form is a new version, and a reader goes on reading every earlier one.
 
 ## Evidence and its scope
 
-No measurement. The argument above is the whole of it. The editing tree, its
-cursor and its encoded form exist, and `TrialExpressionTests` builds every
-expression of the trial's 27 requests as a tree, except the matrices, which
-wait for the matrix kind (issue #76). Nothing reads a row yet.
+At acceptance, both readings of the kill criterion are zero, on a Mac:
+
+- `ReadingTests` reads the 333 rows of `fixtures/reading.tsv`, a case of
+  every rule of `ReadingRule` and every refusal, the 64 rows a person types
+  for the engine trial's requests, and 124 rows typed key by key with the
+  meaning a reader expects written down before they were read; none reads
+  to anything other than what the fixture states beside it. Those 124 rows
+  make the first count measure meaning, and not only that reading and
+  writing agree with each other.
+- `ReadingRoundTripTests` writes 4,000 generated structures as trees and
+  reads them back, and prints the count; none reads back otherwise.
+
+The matrices of four trial requests wait for the matrix kind (issue #76),
+and the reading refuses one row of the trial as typed, the sum's answer
+`n(n + 1)(2n + 1)/6`, since a name before brackets could be a function
+applied; written from the engine's structure, the same answer has a `×`
+after the `n` and reads back.
 
 ## Kill criterion
 
