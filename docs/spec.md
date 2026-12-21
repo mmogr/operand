@@ -212,7 +212,7 @@ above it. `scripts/check_boundaries.sh` holds each rule.
 | `SymPyEngine` | The embedded interpreter. The only module that links Python | `EngineInterface` and above |
 | `Intelligence` | Requests in words, steps in words. The only module that imports a model framework | `EngineInterface`, `Operations`, `ExpressionCore` |
 | `Keypad` | The key table and the view that draws it | SwiftUI, `ExpressionCore`, `Operations` |
-| `Editor` | The expression view, the cursor, selection by touch | SwiftUI, `MathLayout` and above |
+| `Editor` | The expression view, the cursor, selection by touch | SwiftUI, Core Text, `MathLayout` and above |
 | `Graph` | The graph view | SwiftUI, `Plotting` and above |
 | `AppUI` | The worksheet view, the layout, the composition of everything | everything above |
 | the app target | One Swift file with `@main` | SwiftUI, `AppUI` |

@@ -80,3 +80,15 @@ without failing `scripts/check_no_network.sh`. The reading is that script's
 exit status on the change that builds the feature. An exemption is a new
 ADR that names the one host, what is sent to it, and why nothing on the
 device can do the job.
+
+## Amendment, 2026-12-21
+
+The folders the package compiles hold one kind of file besides Swift: data a
+target copies into its bundle unchanged. The first is the editor's maths
+font, `Sources/Editor/Resources/STIXTwoMath-Regular.otf`, with its licence,
+`OFL.txt` beside it. A font is read by Core Text and runs no code of its own.
+`scripts/check_boundaries.sh` allows each such file by its path, in its
+`RESOURCES`, and fails on any other file that is not Swift. The editor loads
+the font from its bundle's file URL with
+`CTFontManagerCreateFontDescriptorsFromURL`, not with a call that also takes
+a remote URL.

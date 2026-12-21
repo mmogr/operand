@@ -169,6 +169,24 @@ in the README, that names a test that does not exist or a check that
   <!-- test: MathLayoutTests.thePlaceAfterASumAndAfterItsBodyAreABandApart -->
   <!-- test: MathLayoutTests.placesPiledAtOneEdgeAreToldApart -->
 
+## Editor
+
+- STIX Two Math 2.13 b171 is bundled with its licence. Its MATH table is
+  read once into the constants layout takes, and its glyphs' advances and
+  ink, the mathematical italic forms for the letters of names, into the
+  metrics value, which holds every glyph layout sets.
+  <!-- test: EditorTests.theFontIsTheReleaseCommitted -->
+  <!-- test: EditorTests.everyConstantIsTheFontsOwn -->
+  <!-- test: EditorTests.everyGlyphTheLayoutSetsIsInTheTables -->
+  <!-- test: EditorTests.anItalicLetterIsTheMathematicalItalicGlyph -->
+- An expression is drawn from its layout: glyphs on their baselines,
+  fraction and radical rules, radical signs, brackets and bars stretched to
+  what they hold, big operators in their display form, and the boxes of
+  empty slots, all inside the view's frame.
+  <!-- test: EditorTests.aBigOperatorIsItsDisplayForm -->
+  <!-- test: EditorTests.eachDrawingsInkIsInsideItsFrame -->
+  <!-- test: EditorTests.eachViewRenders -->
+
 ## Keypad
 
 - The keys, their places in the six-column grid or on a page of the

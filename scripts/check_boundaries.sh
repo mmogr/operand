@@ -28,7 +28,9 @@
 # - Every file under Sources, Tests and App/Operand, the folders the package
 #   and the app compile, is Swift, because this check does not read what another
 #   language includes or imports. A kind of file a target needs, such as an
-#   asset catalogue, joins ALLOWED in the change that needs it.
+#   asset catalogue, joins ALLOWED in the change that needs it. A file that
+#   is data and not code joins RESOURCES by its path, as the editor's maths
+#   font and its licence do (ADR 0001, amended 2026-12-21).
 #
 # The files are those scripts/tree.py lists. Swift is read by
 # scripts/swift_source.py and its imports by scripts/swift_imports.py. The
@@ -55,6 +57,10 @@ MODULES = [
     ("ExpressionCore", "Sources/ExpressionCore", ["Foundation"]),
     ("MathLayout", "Sources/MathLayout", ["ExpressionCore"]),
     ("Keypad", "Sources/Keypad", ["SwiftUI", "ExpressionCore", "Operations"]),
+    # The editor reads its bundled maths font with Core Text, which SwiftUI
+    # does not expose: the glyphs' outlines and metrics and the font's MATH
+    # table; Foundation gives the bundle the font is in.
+    ("Editor", "Sources/Editor", ["SwiftUI", "CoreText", "Foundation", "MathLayout", "ExpressionCore"]),
     ("the app target", "App/Operand", ["SwiftUI"]),
 ]
 APP = "App/Operand"
@@ -63,6 +69,8 @@ ONLY = {"Python": "SymPyEngine", "PythonKit": "SymPyEngine",
 EXCLUDED = "Trial"
 COMPILED = ("Sources/", "Tests/", APP + "/")
 ALLOWED = (".swift",)
+# Each file a target copies into its bundle as data, by its path.
+RESOURCES = {"Sources/Editor/Resources/STIXTwoMath-Regular.otf", "Sources/Editor/Resources/OFL.txt"}
 
 problems = []
 
@@ -100,7 +108,7 @@ for path in tree.files(root, "check_boundaries"):
     if path.startswith(EXCLUDED + "/"):
         excluded += 1
         continue
-    if path.startswith(COMPILED) and not path.endswith(ALLOWED):
+    if path.startswith(COMPILED) and not path.endswith(ALLOWED) and path not in RESOURCES:
         problem("%s: not Swift, and this check does not read what it includes or imports" % path)
     if not path.endswith(".swift") or path == "Package.swift":
         continue

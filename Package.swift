@@ -19,6 +19,11 @@ let package = Package(
         .testTarget(name: "MathLayoutTests", dependencies: ["MathLayout", "ExpressionCore"], swiftSettings: strict),
         .target(name: "Keypad", dependencies: ["ExpressionCore"], swiftSettings: strict),
         .testTarget(name: "KeypadTests", dependencies: ["Keypad", "ExpressionCore"], swiftSettings: strict),
+        .target(
+            name: "Editor", dependencies: ["MathLayout", "ExpressionCore"],
+            resources: [.copy("Resources/STIXTwoMath-Regular.otf"), .copy("Resources/OFL.txt")], swiftSettings: strict),
+        .testTarget(
+            name: "EditorTests", dependencies: ["Editor", "MathLayout", "ExpressionCore"], swiftSettings: strict),
     ],
     swiftLanguageModes: [.v6]
 )
