@@ -19,6 +19,17 @@ let package = Package(
         .testTarget(name: "MathLayoutTests", dependencies: ["MathLayout", "ExpressionCore"], swiftSettings: strict),
         .target(name: "Operations", dependencies: ["ExpressionCore"], swiftSettings: strict),
         .testTarget(name: "OperationsTests", dependencies: ["Operations", "ExpressionCore"], swiftSettings: strict),
+        .target(name: "EngineInterface", dependencies: ["Operations", "ExpressionCore"], swiftSettings: strict),
+        .testTarget(
+            name: "EngineInterfaceTests",
+            dependencies: ["EngineInterface", "TestSupport", "Operations", "ExpressionCore"],
+            swiftSettings: strict),
+        // What the tests share, such as the scripted engine. Only a test
+        // target depends on it.
+        .target(
+            name: "TestSupport", dependencies: ["EngineInterface", "Operations", "ExpressionCore"],
+            path: "Tests/TestSupport",
+            swiftSettings: strict),
         .target(name: "Keypad", dependencies: ["ExpressionCore"], swiftSettings: strict),
         .testTarget(name: "KeypadTests", dependencies: ["Keypad", "ExpressionCore"], swiftSettings: strict),
         .target(

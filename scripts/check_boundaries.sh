@@ -7,6 +7,9 @@
 #   Tests/<module>Tests, may import its module, Testing, and what its module
 #   may. Otherwise a module reaches a module below it, or a UI framework
 #   reaches a module that is to build and test without one.
+# - Only a test target imports a module of test support, such as the
+#   scripted engine in Tests/TestSupport, and a module's row may not allow
+#   one. Otherwise code that ships is built on a fake.
 # - Only SymPyEngine imports Python or PythonKit, and only Intelligence
 #   imports a model framework, FoundationModels or CoreML, whatever a row
 #   allows: a row that allows one elsewhere fails as well. Otherwise the
@@ -57,6 +60,7 @@ MODULES = [
     ("ExpressionCore", "Sources/ExpressionCore", ["Foundation"]),
     ("MathLayout", "Sources/MathLayout", ["ExpressionCore"]),
     ("Operations", "Sources/Operations", ["ExpressionCore"]),
+    ("EngineInterface", "Sources/EngineInterface", ["ExpressionCore", "Operations"]),
     ("Keypad", "Sources/Keypad", ["SwiftUI", "ExpressionCore", "Operations"]),
     # The editor reads its bundled maths font with Core Text, which SwiftUI
     # does not expose: the glyphs' outlines and metrics and the font's MATH
@@ -64,6 +68,11 @@ MODULES = [
     ("Editor", "Sources/Editor", ["SwiftUI", "CoreText", "Foundation", "MathLayout", "ExpressionCore"]),
     ("AppUI", "Sources/AppUI", ["SwiftUI", "ExpressionCore", "MathLayout", "Keypad", "Editor"]),
     ("the app target", "App/Operand", ["SwiftUI", "AppUI"]),
+]
+# The modules of test support: what the tests share, each with its folder and
+# what it may import. Every test target may import each of them.
+SUPPORT = [
+    ("TestSupport", "Tests/TestSupport", ["ExpressionCore", "Operations", "EngineInterface"]),
 ]
 APP = "App/Operand"
 ONLY = {"Python": "SymPyEngine", "PythonKit": "SymPyEngine",
@@ -88,17 +97,20 @@ def folders(parent):
     return sorted(parent + "/" + f for f in os.listdir(path) if os.path.isdir(os.path.join(path, f)))
 
 
+support = {module for module, _, _ in SUPPORT}
 rows = []
-for module, folder, allowed in MODULES:
+for module, folder, allowed in MODULES + SUPPORT:
     if not os.path.isdir(os.path.join(root, folder)):
         problem("the table names %s for %s, which does not exist; a row lands with its module's folder"
                 % (folder, module))
     for name in allowed:
         if name in ONLY and ONLY[name] != module:
             problem("the row for %s allows %s, which only %s may import" % (module, name, ONLY[name]))
+        if name in support:
+            problem("the row for %s allows %s, which only a test target may import" % (module, name))
     rows.append((module, folder, set(allowed)))
     if folder.startswith("Sources/"):
-        rows.append((module + "Tests", "Tests/%sTests" % module, set(allowed) | {module, "Testing"}))
+        rows.append((module + "Tests", "Tests/%sTests" % module, set(allowed) | {module, "Testing"} | support))
 row_folders = {folder for _, folder, _ in rows}
 for folder in folders("Sources") + folders("Tests"):
     if folder not in row_folders:
