@@ -27,6 +27,7 @@ PATHS = [
     ("Sources/ExpressionCore/", "core"),
     ("Sources/MathLayout/", "core"),
     ("Sources/Keypad/", "ui"),
+    ("Sources/Editor/", "ui"),
     ("App/", "app"),
     ("Config/", "app"),
     ("Trial/", "engine"),

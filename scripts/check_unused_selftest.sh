@@ -106,11 +106,13 @@ stand_in() {
 	chmod +x "$fixture/bin/$1"
 }
 stand_in swift
-judge unused "check_unused: $core: the build wrote no index of ExpressionCore," "a build of the package that writes no index"
+# The check names the first module folder, in the order of their names, that
+# the build wrote no index of; any module will do.
+judge unused 'check_unused: Sources/[A-Za-z]+: the build wrote no index of [A-Za-z]+,' "a build of the package that writes no index"
 stand_in xcodebuild
 judge unused 'check_unused: App/Operand: the build wrote no index of Operand,' "a build of the app that writes no index"
 # The tests left out of the build of the package.
 edit scripts/check_unused.sh ' --build-tests' ''
-judge unused "check_unused: $tests: the build wrote no index of ExpressionCoreTests," "a build of the package without its tests"
+judge unused 'check_unused: Tests/[A-Za-z]+Tests: the build wrote no index of [A-Za-z]+Tests,' "a build of the package without its tests"
 
 finish

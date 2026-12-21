@@ -43,6 +43,7 @@ not what `make project` writes.
 Sources/ExpressionCore/   the first module of the table in docs/spec.md
 Sources/MathLayout/       the second: a tree and font metrics in, positioned boxes out
 Sources/Keypad/           the key table, the keys' places and actions
+Sources/Editor/           the expression view, and the maths font it draws with, in Resources
 App/                      the xcodegen spec, the generated project, one @main file
 Trial/                    the engine trial: a scratch app of its own that embeds CPython
 fixtures/                 data a check or a test reads: the engine trial's requests, and expression trees in their encoded form
@@ -89,7 +90,7 @@ seen.
 | Shell scripts pass shellcheck | `make lint` |
 | A module imports only what its row of the module table allows. `Trial/` is outside the table; `scripts/check_trial.py` holds it apart from the app | `scripts/check_boundaries.sh`, in `make enforce` |
 | Outside `Trial/`, only `SymPyEngine` imports Python; only `Intelligence` imports a model framework | `scripts/check_boundaries.sh`, in `make enforce` |
-| The app target holds one Swift file, and every file in the folders the package and the app compile is Swift | `scripts/check_boundaries.sh`, in `make enforce` |
+| The app target holds one Swift file, and every file in the folders the package and the app compile is Swift, but the data files the check lists by path | `scripts/check_boundaries.sh`, in `make enforce` |
 | Swift under `Sources` and `App`, and Python in `bridge/`, use none of the network APIs [ADR 0001](docs/adr/0001-the-app-opens-no-network-connection.md) lists | `scripts/check_no_network.sh`, in `make enforce` |
 | No free or `Swift.` `print` or `debugPrint` in `Sources` or `App` | `scripts/check_no_print.sh`, in `make enforce` |
 | A Swift file under `Sources` or `App` that imports neither SwiftUI nor UIKit reads no clock and draws no random number, in the forms the script lists | `scripts/check_time_is_an_argument.sh`, in `make enforce` |
@@ -176,6 +177,16 @@ refuses some valid Swift too, among it a file that holds:
   `scripts/pin_python.sh <name> <version> [licence]` is the one writer of
   those lines, as `scripts/pin_tool.sh` is of `tools.lock`'s, and a
   checksum of zeros is refused.
+- The editor's maths font is STIX Two Math 2.13 b171, the last release of
+  STIX Two with built fonts, committed at
+  `Sources/Editor/Resources/STIXTwoMath-Regular.otf` (838,652 bytes,
+  SHA-256 `3a5f3f26f40d5698b3c62dd085d48d6663696a3f80825aab8b553d5097518e8c`)
+  from `fonts/static_otf` at the tag `v2.13b171` of
+  github.com/stipub/stixfonts, with that tag's `OFL.txt`, the SIL Open Font
+  License 1.1, beside it. The licence lets the font be bundled with the app
+  unchanged with its licence, and the font is small, so it is committed
+  rather than downloaded by `make bootstrap`; `EditorTests` holds its
+  version. A newer font is a change of its own.
 - periphery, which `make unused` runs, gets no further releases: its
   repository is archived at 3.8.0, and its author made the project
   commercial. It reads the index the pinned Xcode writes. If an Xcode's index

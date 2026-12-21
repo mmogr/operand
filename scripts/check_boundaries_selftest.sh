@@ -53,6 +53,9 @@ expect App/Trial/Planted.swift ': in no module' 'let planted = 0'
 for file in $dir/planted.cxx $dir/planted.h $dir/planted.metal Tests/ExpressionCoreTests/planted.c App/Operand/planted.m; do
 	expect "$file" ': not Swift' 'void planted(void) {}'
 done
+# A data file is allowed by its path alone, not by its kind or its folder.
+expect Sources/Editor/Resources/Planted.otf ': not Swift' 'planted'
+expect $dir/OFL.txt ': not Swift' 'planted'
 refuses check-boundaries
 
 # The folders against the table, both ways, and the app's one file.

@@ -1,0 +1,115 @@
+import CoreText
+import MathLayout
+import SwiftUI
+
+/// A layout as paths in points, at a font size: what the expression view
+/// fills and strokes, worked out apart from the view so a test can read it.
+///
+/// Glyphs are the font's outlines, set on their baselines. A big operator
+/// is its display form. A bracket or a bar is its ordinary glyph stretched
+/// to its frame's height, not a variant or an assembly the font also holds.
+/// A radical sign is drawn as a stroke the radical's rule thickness wide,
+/// filling its frame and meeting the rule. An empty slot is the outline of
+/// its box.
+struct Drawing {
+    /// What is filled: glyphs, rules and radical signs.
+    private(set) var ink = Path()
+    /// What is stroked, `outlineWidth` wide: the boxes of empty slots.
+    private(set) var outlines = Path()
+    let outlineWidth: Double
+    let size: CGSize
+
+    init(_ layout: MathLayout.Layout, font: MathFont, fontSize: Double) {
+        let frame = layout.boxes.first?.frame ?? Rect(left: 0, top: 0, width: 0, height: 0)
+        size = CGSize(width: frame.width * fontSize, height: frame.height * fontSize)
+        outlineWidth = max(1, font.table.constants.fractionRuleThickness * fontSize)
+        for piece in layout.pieces {
+            add(piece, font: font, fontSize: fontSize)
+        }
+    }
+
+    private mutating func add(_ piece: Piece, font: MathFont, fontSize: Double) {
+        let frame = CGRect(
+            x: piece.frame.left * fontSize, y: piece.frame.top * fontSize, width: piece.frame.width * fontSize,
+            height: piece.frame.height * fontSize)
+        let scale = piece.size * fontSize / font.unitsPerEm
+        switch piece.kind {
+        case .text(let text, let style):
+            var pen = frame.minX
+            for character in text {
+                if let glyph = font.glyph(character, style) {
+                    let transform = CGAffineTransform(
+                        a: scale, b: 0, c: 0, d: -scale, tx: pen, ty: piece.baseline * fontSize)
+                    glyphPath(font, glyph, transform) { ink.addPath(Path($0)) }
+                }
+                pen += font.metrics.measure(character, style).advance * piece.size * fontSize
+            }
+        case .rule: ink.addRect(frame)
+        case .radicalSign:
+            ink.addPath(Self.radical(in: frame, width: font.table.constants.radicalRuleThickness * fontSize))
+        case .delimiter(let delimiter): stretch(font, delimiter, into: frame, scale: scale)
+        case .largeOperator(let sign):
+            if let glyph = font.displayGlyphs[sign] {
+                let transform = CGAffineTransform(
+                    a: scale, b: 0, c: 0, d: -scale, tx: frame.minX, ty: piece.baseline * fontSize)
+                glyphPath(font, glyph, transform) { ink.addPath(Path($0)) }
+            }
+        case .emptySlot:
+            outlines.addRoundedRect(
+                in: frame.insetBy(dx: outlineWidth / 2, dy: outlineWidth / 2),
+                cornerSize: CGSize(width: outlineWidth, height: outlineWidth))
+        }
+    }
+
+    /// The bracket or bar's glyph at its natural width, its ink stretched
+    /// to the frame's height.
+    private mutating func stretch(_ font: MathFont, _ delimiter: Delimiter, into frame: CGRect, scale: Double) {
+        guard let glyph = font.glyph(delimiter.glyphCharacter, .upright) else { return }
+        glyphPath(font, glyph, .identity) { outline in
+            let ink = outline.boundingBox
+            guard ink.height > 0 else { return }
+            let vertical = frame.height / ink.height
+            let transform = CGAffineTransform(
+                a: scale, b: 0, c: 0, d: -vertical, tx: frame.minX, ty: frame.minY + ink.maxY * vertical)
+            self.ink.addPath(Path(outline), transform: transform)
+        }
+    }
+
+    /// A radical sign filling `frame`: a short rise, a long stroke down to
+    /// the foot, and a stroke up to the frame's top right, `width` wide and
+    /// joined round, so no corner reaches out of the frame.
+    static func radical(in frame: CGRect, width: Double) -> Path {
+        var stroke = Path()
+        stroke.move(to: CGPoint(x: frame.minX + frame.width * 0.05, y: frame.minY + frame.height * 0.62))
+        stroke.addLine(to: CGPoint(x: frame.minX + frame.width * 0.25, y: frame.minY + frame.height * 0.55))
+        stroke.addLine(to: CGPoint(x: frame.minX + frame.width * 0.5, y: frame.maxY - width / 2))
+        stroke.addLine(to: CGPoint(x: frame.maxX, y: frame.minY + width / 2))
+        return stroke.strokedPath(StrokeStyle(lineWidth: width, lineJoin: .round))
+    }
+
+    /// Calls `use` with the outline of `glyph`, transformed, if it has one.
+    private func glyphPath(
+        _ font: MathFont, _ glyph: CGGlyph, _ transform: CGAffineTransform, _ use: (CGPath) -> Void
+    ) {
+        var transform = transform
+        if let outline = CTFontCreatePathForGlyph(font.font, glyph, &transform) { use(outline) }
+    }
+}
+
+extension Delimiter {
+    /// The character the delimiter's glyph is drawn from.
+    var glyphCharacter: Character {
+        switch self {
+        case .open: "("
+        case .close: ")"
+        case .bar: "|"
+        }
+    }
+}
+
+extension FontMetrics {
+    /// The metrics of `character` in `style`, as layout measured it.
+    func measure(_ character: Character, _ style: GlyphStyle) -> GlyphMetrics {
+        (style == .italic ? italic : upright)[character] ?? fallback
+    }
+}
