@@ -73,7 +73,7 @@ rm -r "$fixture/App"
 judge check-print "${c}App does not exist" "no App folder"
 rm -r "$fixture/Sources"
 judge check-print "${c}Sources does not exist" "no Sources folder"
-rm "$fixture/$dir/Fixture.swift"
+rm "$fixture"/Sources/*/Fixture.swift
 judge check-print "${c}git lists no Swift file under Sources" "no Swift file under Sources"
 rm "$fixture/$app"
 judge check-print "${c}git lists no Swift file under App" "no Swift file under App"
