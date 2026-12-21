@@ -49,6 +49,7 @@ Sources/ExpressionCore/   the first module of the table in docs/spec.md
 Sources/MathLayout/       the second: a tree and font metrics in, positioned boxes out
 Sources/Operations/       the operation table: what can be done to a selection
 Sources/EngineInterface/  the engine protocol, the queue requests go through, and their encoded form
+Sources/EngineHost/       the engine over an interpreter it is given: loading, requests and their replies, cancelling
 Sources/Worksheet/        lines in sections, each worked out again after every change; no UI
 Sources/Keypad/           the key table, the keys' places and actions
 Sources/Editor/           the expression view, and the maths font it draws with, in Resources

@@ -48,6 +48,7 @@
 {"name":"too-large","reply":{"version":1,"failed":"too-large"}},
 {"name":"arguments-do-not-fit","reply":{"version":1,"failed":"arguments-do-not-fit"}},
 {"name":"engine-did-not-load","reply":{"version":1,"failed":"engine-did-not-load"}},
+{"name":"engine-busy","reply":{"version":1,"failed":"engine-busy"}},
 {"name":"no-solution","reply":{"version":1,"failed":"no-solution"}},
 {"name":"every-number","reply":{"version":1,"failed":"every-number"}},
 {"name":"cannot-solve","reply":{"version":1,"failed":"cannot-solve"}},

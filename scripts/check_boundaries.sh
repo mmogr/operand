@@ -62,6 +62,9 @@ MODULES = [
     ("MathLayout", "Sources/MathLayout", ["ExpressionCore"]),
     ("Operations", "Sources/Operations", ["ExpressionCore"]),
     ("EngineInterface", "Sources/EngineInterface", ["ExpressionCore", "Operations"]),
+    # The engine over an interpreter it is given: os gives the lock an
+    # interrupt is sent under and the signpost of the engine's loading.
+    ("EngineHost", "Sources/EngineHost", ["os", "EngineInterface", "Operations", "ExpressionCore"]),
     ("Worksheet", "Sources/Worksheet", ["ExpressionCore", "MathLayout", "Operations", "EngineInterface"]),
     ("Keypad", "Sources/Keypad", ["SwiftUI", "ExpressionCore", "Operations"]),
     # The editor reads its bundled maths font with Core Text, which SwiftUI

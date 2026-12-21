@@ -25,6 +25,11 @@ let package = Package(
             name: "EngineInterfaceTests",
             dependencies: ["EngineInterface", "TestSupport", "Operations", "ExpressionCore"],
             swiftSettings: strict),
+        .target(
+            name: "EngineHost", dependencies: ["EngineInterface"], swiftSettings: strict),
+        .testTarget(
+            name: "EngineHostTests", dependencies: ["EngineHost", "TestSupport", "EngineInterface"],
+            swiftSettings: strict),
         // What the tests share, such as the scripted engine. Only a test
         // target depends on it.
         .target(

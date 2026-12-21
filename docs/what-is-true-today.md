@@ -367,6 +367,38 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineInterfaceTests.everyRequestAndReplyDecodesAndEncodesAgainUnchanged -->
   <!-- test: EngineInterfaceTests.everyKeyOfTheTableOfSentencesIsAReplyThatDecodesAndEncodesAgainUnchanged -->
 
+- The engine runs over an interpreter that holds the bridge, each request
+  and reply crossing in the encoded form. It loads once, when it is told to
+  or at the first request, as a signpost interval named `Engine ready`, and
+  its state is seen at each change. It sends one call at a time, whoever
+  asks: a request made while it loads, or while another's call runs, waits,
+  and one cancelled before it is sent sends nothing. With a scripted
+  interpreter standing in for CPython, it keeps the same contract as the
+  scripted engine.
+  <!-- test: EngineHostTests.everyExampleGivesItsResult -->
+  <!-- test: EngineHostTests.itLoadsOnceAndItsStateIsSeenAtEachChange -->
+  <!-- test: EngineHostTests.aRequestCancelledWhileTheEngineLoadsSendsNothing -->
+  <!-- test: EngineHostTests.aRequestCancelledBeforeItIsSentSendsNothing -->
+  <!-- test: EngineHostTests.itSendsOneCallAtATimeWhoeverCallsIt -->
+- A request cancelled or superseded while its call runs is interrupted,
+  again on each tick of the engine's clock for as long as the call runs,
+  less often once a limit has passed, and the interpreter is settled and its
+  state put back before the next request is sent. A reply that comes after
+  the cancel is not given. From the limit until that call ends, requests
+  waiting and new ones fail at once with "The engine is still stopping a
+  calculation. Try again shortly."
+  <!-- test: EngineHostTests.aCancelledCallIsInterruptedThenSettledAndRestoredAndTheNextIsUntouched -->
+  <!-- test: EngineHostTests.anInterruptIsSentAgainOnEachTickUntilOneLands -->
+  <!-- test: EngineHostTests.aCallThatNeverStopsIsInterruptedUntilItEndsAndTheEngineIsBusyMeanwhile -->
+  <!-- test: EngineHostTests.aSupersededCallIsInterruptedAndRestoredBeforeTheNewerIsSent -->
+- What the interpreter gives that is not a reply in the encoded form, a
+  call that fails, and a failure the bridge names by a key the table does
+  not have, are said as "The engine could not do this."; an engine whose
+  state cannot be put back says so for every request after.
+  <!-- test: EngineHostTests.aFailureTheBridgeNamesIsItsSentenceAndAnyOtherReplyIsTheGeneralOne -->
+  <!-- test: EngineHostTests.aCallThatFailsOrIsInterruptedWithNoCancelIsRestoredAndSaidAsTheGeneralSentence -->
+  <!-- test: EngineHostTests.anEngineWhoseStateCannotBeRestoredSaysSoForEveryRequestAfter -->
+  <!-- test: EngineHostTests.aRequestWaitingWhenTheStateCannotBeRestoredIsNotSent -->
 - The engine's Python, `bridge/`, builds a request's tree into SymPy's
   objects node by node, and reads no string as an expression or as code.
   <!-- gate: scripts/check_bridge.sh -->
