@@ -204,6 +204,9 @@ in the README, that names a test that does not exist or a check that
   too, unless a refusal met before it, from left to right, is the answer.
   <!-- test: ExpressionCoreTests.aStructureWithAnythingElseNeedsTheEngine -->
   <!-- test: ExpressionCoreTests.eachRowWorksOutAsTheTableSays -->
+- A working out can be stopped by its caller between one step and the
+  next, and is then refused as stopped.
+  <!-- test: ExpressionCoreTests.aWorkingOutIsStoppedBetweenOneStepAndTheNextWhenItsCallerAsks -->
 - An exact answer is written as a whole number or a quotient, and as a
   tree reads back to the same number.
   <!-- test: ExpressionCoreTests.anAnswerWrittenAsATreeReadsBackAsTheSameNumber -->
@@ -391,11 +394,13 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aRemovedSectionsLinesJoinTheSectionBeforeOrTheOneAfterIfItWasFirst -->
   <!-- test: WorksheetTests.aChangeToWhatIsNotThereIsRefused -->
   <!-- test: WorksheetTests.aWorksheetHoldsAtMostAThousandLinesAndAHundredSections -->
-- After every change each line is worked out again from its expression. A
-  line typed is worked out by the native arithmetic where it can be, and
-  otherwise waits for the engine, asked to simplify it, with no value
-  shown, but an equation, a list, a tuple, a matrix, or one name or
-  constant, asks nothing and is shown as typed; a line an operation made waits for the
+- After every change each line is read again from its expression, and
+  nothing is worked out in the change itself, so no change costs more
+  than reading the worksheet. A line typed waits, with no value shown,
+  until the recalculation works it out, by the native arithmetic where it
+  is of its shape and otherwise by the engine, asked to simplify it; an
+  equation, a list, a tuple, a matrix, or one name or constant, asks
+  nothing and is shown as typed. A line an operation made waits for the
   engine, asked for that operation. A line that does not read, a division by zero and a number
   too large each say so in a sentence.
   <!-- test: WorksheetTests.anOperationLineIsNotWorkedOutNativelyAndATypedLineIsOnlyWhenItCanBe -->
@@ -403,6 +408,7 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.eachRefusalOfTheNativeArithmeticIsSaidInASentence -->
   <!-- test: WorksheetTests.anAngleInDegreesGoesToTheEngineAsItWasRead -->
   <!-- test: WorksheetTests.anEquationAListATupleAMatrixOrALoneNameOrConstantAsksNothingAndIsShownAsTyped -->
+  <!-- test: WorksheetTests.everyOperationAsAnOriginAsksTheEngineForThatOperationInOrder -->
 - A line typed as `name := expression` gives the name the line's value
   for the lines below it in its section; a use above it, and a name no line
   defines, is left as a name, and a new section starts with no names. A
@@ -414,6 +420,8 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.onceTheFirstDefinitionIsRemovedTheSecondStands -->
   <!-- test: WorksheetTests.aNewSectionStartsWithNoNames -->
   <!-- test: WorksheetTests.aChangeToADefinitionReachesEveryLineThatUsesItThroughOthers -->
+  <!-- test: WorksheetTests.aDefinitionMovedAboveItsUseGivesItAValueAndMovedBackLeavesItAName -->
+  <!-- test: WorksheetTests.aDefinitionPartWayThroughBeingTypedDefinesNothing -->
 - A line that uses a name whose definition has no value yet waits, with no
   value shown; one whose definition failed says which name, and shows no
   value. A definition in terms of itself, directly or through others, is
@@ -433,6 +441,8 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aDefinedNameIsRefusedAsTheVariableOfADerivativeAnIntegralOrAnOperation -->
   <!-- test: WorksheetTests.aValueThatWouldTakeALinePastTheBoundsIsRefused -->
   <!-- test: WorksheetTests.aValueThatHoldsANameDefinedOnlyBelowItIsRefusedWhereItIsUsed -->
+  <!-- test: WorksheetTests.anEnginesValueThatHoldsANameDefinedBelowIsRefusedWhereItIsUsed -->
+  <!-- test: WorksheetTests.aValueIsCapturedThroughNestedTemplatesByAnyVariableAroundIt -->
 - The lines that wait for the engine are asked in reading order, each
   line through the engine queue as its own owner, and a reply is taken in
   only while the line still waits for what it asked; the lines below are
@@ -440,16 +450,20 @@ in the README, that names a test that does not exist or a check that
   dependants in order. A line changed while the engine works supersedes
   what it asked, a removed line's request is cancelled, and a reply to a
   request no line waits for is set aside; one that ends with no reply
-  while its line waits is asked again. A line of the native arithmetic's
-  shape that waits, as after a reply or a reading, is worked out by it off
-  the caller's thread, and is never asked of the engine. A line answered natively is
-  never asked, and a change asks nothing again of a line it does not reach.
+  while its line waits is asked again. A line typed of the native
+  arithmetic's shape is worked out by it on a task of its own, stopped
+  between steps once the line changes, and is never asked of the engine.
+  Requests reach the queue in the order they were started, and a follow
+  does its bookkeeping without waiting, so two at once leave no stale
+  request. A change asks nothing again of a line it does not reach.
   <!-- test: WorksheetTests.aChainOfThreeIsWorkedOutInOrderEachLineOnceTheLineAboveHasItsValue -->
   <!-- test: WorksheetTests.aFailedMiddleLineSaysSoAndTheLineBelowItSaysWhichInputFailed -->
   <!-- test: WorksheetTests.aLineChangedWhileTheEngineWorksSupersedesWhatItAskedAndShowsNoEarlierValue -->
   <!-- test: WorksheetTests.aRemovedLineHasItsRequestCancelledAndALateReplyIsSetAside -->
   <!-- test: WorksheetTests.aRequestThatEndsWithNoReplyWhileItsLineWaitsIsAskedAgain -->
   <!-- test: WorksheetTests.aWaitingLineOfTheNativeShapeIsWorkedOutNativelyAndNeverAskedOfTheEngine -->
+  <!-- test: WorksheetTests.overlappingFollowsLeaveNoStaleRequestAndTheLatestIsAnswered -->
+  <!-- test: WorksheetTests.aLongNativeWorkingOutIsStoppedOnceItsLineChanges -->
   <!-- test: WorksheetTests.whatTheNativeArithmeticAnswersIsNeverAskedAndAChangeElsewhereAsksNothingAgain -->
 - Every change can be undone and redone, over whole worksheet values. A
   change that leaves the worksheet as it was makes no step, and changes
@@ -467,6 +481,8 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.undoGivesBackResultsAsTheyWereWithoutAskingTheEngineAgain -->
   <!-- test: WorksheetTests.aLineThatWasWaitingWhenItsStateWasLeftIsAskedAgainOnUndo -->
   <!-- test: WorksheetTests.noIdentityIsGivenAgainAfterAnUndo -->
+  <!-- test: WorksheetTests.undoWhileTheEngineWorksCancelsWhatTheLineAskedAndGivesBackItsAnswer -->
+  <!-- test: WorksheetTests.aDragWithTheEnginesAnswersInBetweenIsStillOneStep -->
 - A worksheet is saved in one form, UTF-8 JSON in one spelling with its
   version, which `SavedForm.swift` documents: each line's tree in the
   tree's own encoded form, read back by the tree's reader, and each answer

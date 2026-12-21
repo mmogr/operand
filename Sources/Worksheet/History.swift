@@ -41,12 +41,15 @@ public struct History: Hashable, Sendable {
     /// undone are let go.
     public func applying(_ change: Change, gesture: Gesture? = nil) throws(ChangeRefusal) -> History {
         let changed = try present.applying(change)
-        guard changed != present else { return self }
+        guard !changed.holdsTheSame(as: present) else { return self }
         var history = self
         history.future = []
         if let gesture, gesture == self.gesture, let before = past.last {
             history.present = changed
-            if changed == before {
+            if changed.holdsTheSame(as: before) {
+                // Back where the gesture began: that worksheet, with the
+                // answers it had.
+                history.present = before.countingFrom(changed.nextIdentity)
                 history.past.removeLast()
                 history.gesture = nil
             }
@@ -105,6 +108,18 @@ public struct Gesture: Hashable, Sendable {
 }
 
 extension Worksheet {
+    /// Whether the two worksheets hold the same sections and lines, whatever
+    /// each line's state: what a change can make different.
+    fileprivate func holdsTheSame(as other: Worksheet) -> Bool {
+        nextIdentity == other.nextIdentity
+            && sections.elementsEqual(other.sections) { mine, theirs in
+                mine.id == theirs.id && mine.title == theirs.title
+                    && mine.lines.elementsEqual(theirs.lines) {
+                        $0.id == $1.id && $0.expression == $1.expression && $0.origin == $1.origin
+                    }
+            }
+    }
+
     /// The worksheet, counting its identities on from `next` if that is
     /// higher than its own count.
     fileprivate func countingFrom(_ next: Int) -> Worksheet {

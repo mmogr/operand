@@ -8,8 +8,8 @@ import Worksheet
 /// one step, and results given back as they were.
 @Suite(.timeLimit(.minutes(1)))
 struct UndoTests {
-    @Test func everyKindOfChangeIsUndoneAndRedone() throws {
-        let start = try Worksheet().typing("1", #"["define","x",2]"#, #"["add","x",1]"#)
+    @Test func everyKindOfChangeIsUndoneAndRedone() async throws {
+        let start = try await Worksheet().typing("1", #"["define","x",2]"#, #"["add","x",1]"#)
             .applying(.insertSection(title: "B", index: 1)).typing("4")
         let ids = start.lines.map(\.id)
         let (first, second) = (start.sections[0].id, start.sections[1].id)
@@ -38,22 +38,22 @@ struct UndoTests {
         }
     }
 
-    @Test func fiftyChangesWithOneGestureAreUndoneInOneStep() throws {
-        let typed = try Worksheet().typing(#"["define","x",0]"#, #"["mul","x",2]"#)
+    @Test func fiftyChangesWithOneGestureAreUndoneInOneStep() async throws {
+        let typed = try await Worksheet().typing(#"["define","x",0]"#, #"["mul","x",2]"#)
         var history = History(typed)
         let drag = Gesture(1)
         for value in 1...50 {
             history = try history.applying(
                 .editLine(typed.lines[0].id, try Typed.tree(#"["define","x",\#(value)]"#)), gesture: drag)
         }
-        #expect(history.present.lines[1].state == (try VariableTests.number(#"["mul",50,2]"#)))
+        #expect(await history.present.settled.lines[1].state == (try VariableTests.number(#"["mul",50,2]"#)))
         let undone = try #require(history.undone())
         #expect(undone.present.sections == typed.sections)
         #expect(!undone.canUndo)
     }
 
-    @Test func onlyChangesWithTheSameGestureOneAfterAnotherShareAStep() throws {
-        let typed = try Worksheet().typing("1")
+    @Test func onlyChangesWithTheSameGestureOneAfterAnotherShareAStep() async throws {
+        let typed = try await Worksheet().typing("1")
         let id = typed.lines[0].id
         var history = History(typed)
         for (value, gesture) in [(2, 1), (3, 1), (4, 2), (5, 1), (6, nil), (7, nil)] {
@@ -73,8 +73,8 @@ struct UndoTests {
         #expect(try #require(again.undone()).present.sections == typed.sections)
     }
 
-    @Test func aDragThatEndsWhereItBeganMakesNoStep() throws {
-        let typed = try Worksheet().typing("1")
+    @Test func aDragThatEndsWhereItBeganMakesNoStep() async throws {
+        let typed = try await Worksheet().typing("1")
         let id = typed.lines[0].id
         let history = try History(typed).applying(.editLine(id, try Typed.tree("2")), gesture: Gesture(1))
             .applying(.editLine(id, try Typed.tree("1")), gesture: Gesture(1))
@@ -82,8 +82,8 @@ struct UndoTests {
         #expect(try History(typed).applying(.editLine(id, try Typed.tree("1"))) == History(typed))
     }
 
-    @Test func aChangeAfterAnUndoLetsTheStepsUndoneGoAndARefusedChangeMakesNoStep() throws {
-        let typed = try Worksheet().typing("1")
+    @Test func aChangeAfterAnUndoLetsTheStepsUndoneGoAndARefusedChangeMakesNoStep() async throws {
+        let typed = try await Worksheet().typing("1")
         let id = typed.lines[0].id
         let history = try History(typed).applying(.editLine(id, try Typed.tree("2")))
         let branched = try #require(history.undone()).applying(.editLine(id, try Typed.tree("3")))
@@ -91,8 +91,8 @@ struct UndoTests {
         #expect(throws: ChangeRefusal.noSuchLine(LineID(99))) { try branched.applying(.removeLine(LineID(99))) }
     }
 
-    @Test func atMostTwoHundredStepsAreKept() throws {
-        let typed = try Worksheet().typing("0")
+    @Test func atMostTwoHundredStepsAreKept() async throws {
+        let typed = try await Worksheet().typing("0")
         var history = History(typed)
         for value in 1...250 {
             history = try history.applying(.editLine(typed.lines[0].id, try Typed.tree("\(value)")))
@@ -113,7 +113,7 @@ struct UndoTests {
             three: .result(try RecalculationTests.result(#"["sqrt",3]"#)),
         ])
         let recalculation = Recalculation(EngineQueue(engine))
-        let typed = try Worksheet().typing(#"["define","a",["sqrt",2]]"#, #"["add","a",1]"#)
+        let typed = try await Worksheet().typing(#"["define","a",["sqrt",2]]"#, #"["add","a",1]"#)
         let first = await Settling.settle(History(typed), recalculation)
         let id = typed.lines[0].id
         let changed = try first.applying(.editLine(id, try Typed.tree(#"["define","a",["sqrt",3]]"#)))
@@ -136,7 +136,7 @@ struct UndoTests {
         let two = try RecalculationTests.ask(#"["sqrt",2]"#)
         let engine = ScriptedEngine(script: [two: .held(.result(try RecalculationTests.result(#"["sqrt",2]"#)))])
         let recalculation = Recalculation(EngineQueue(engine))
-        let typed = try Worksheet().typing(#"["define","a",["sqrt",2]]"#)
+        let typed = try await Worksheet().typing(#"["define","a",["sqrt",2]]"#)
         let asked = await recalculation.follow(typed)
         let history = try History(typed).applying(.removeLine(typed.lines[0].id))
         #expect(await recalculation.follow(history.present).isEmpty)
@@ -154,8 +154,8 @@ struct UndoTests {
         #expect(answered.canRedo && answered.canUndo == undone.canUndo)
     }
 
-    @Test func noIdentityIsGivenAgainAfterAnUndo() throws {
-        let typed = try Worksheet().typing("1")
+    @Test func noIdentityIsGivenAgainAfterAnUndo() async throws {
+        let typed = try await Worksheet().typing("1")
         let section = typed.sections[0].id
         let inserted = try History(typed).applying(
             .insertLine(try Typed.tree("2"), origin: nil, section: section, index: 1))

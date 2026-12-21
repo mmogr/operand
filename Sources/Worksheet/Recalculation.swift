@@ -2,30 +2,38 @@ import EngineInterface
 import ExpressionCore
 
 /// Works out what each line of a worksheet waits for: by the native
-/// arithmetic, off the caller's thread, where the line is of its shape, and
-/// otherwise by asking the engine through its queue.
+/// arithmetic, on a task of its own, where the line is of its shape and a
+/// line typed; otherwise by asking the engine through its queue.
 ///
-/// Whoever holds the worksheet calls `follow(_:)` after every change, awaits
-/// each request it starts with `answer(to:)`, and follows again after taking
-/// each answer in with `Worksheet.answering(_:_:with:)`, which works out the
-/// lines below that waited for it; following again starts those. So a
+/// Whoever holds the worksheet calls `follow(_:)` after every change and
+/// after every answer, whether `Worksheet.answering(_:_:with:)` took it in
+/// or set it aside, and awaits each piece of work it starts with
+/// `answer(to:)`. Taking an answer in makes the lines below that waited
+/// for it wait on their own questions, which following again starts. So a
 /// change is worked out down its dependants in order, each line started
 /// once what it uses has its value.
 ///
-/// Each line is its own owner in the engine's queue (`RequestOwner`), so a
-/// line asked something new supersedes what it asked before, and the engine
-/// stops that request before it takes the next. A line that no longer
-/// waits, removed or answered or changed, has its request cancelled. An
-/// answer that comes anyway is set aside by `answering`, which takes only
-/// the answer to what a line waits for now. A request that ends with no
-/// answer while its line still waits for it, as when the task awaiting it
-/// is cancelled, is forgotten, so the line is started again the next time
-/// the worksheet is followed.
+/// `follow(_:)` does its bookkeeping without waiting, so two calls never
+/// interleave: the later one is what each line was last started on. A line
+/// started on something new has what it was started on before cancelled,
+/// and is its own owner in the engine's queue (`RequestOwner`), so its
+/// newer request supersedes the older and the engine stops that before it
+/// takes the next. Requests reach the queue in the order they were
+/// started. Native working out stops between one step and the next once
+/// it is cancelled. An answer that comes anyway is set aside by
+/// `answering`, which takes only the answer to what a line waits for now,
+/// and following again starts what the line does wait for. Work that ends
+/// with no answer while its line still waits for it, as when the task
+/// awaiting it is cancelled, is forgotten, so the line is started again the
+/// next time the worksheet is followed.
 public actor Recalculation {
     private let queue: EngineQueue
     /// What each line was last started on, while it waits for that.
     private var asked: [LineID: Asked] = [:]
     private var tickets = 0
+    /// The latest request put to the queue, which the next waits for, so
+    /// requests reach the queue in the order they were started.
+    private var lastSubmitted: Task<Calculation, Never>?
 
     public init(_ queue: EngineQueue) {
         self.queue = queue
@@ -33,22 +41,23 @@ public actor Recalculation {
 
     /// Starts on what each line of `worksheet` waits for that it has not
     /// been started on, in reading order, and cancels what each other line
-    /// was started on. Gives the requests it started.
-    public func follow(_ worksheet: Worksheet) async -> [Asked] {
+    /// was started on. Gives the work it started.
+    public func follow(_ worksheet: Worksheet) -> [Asked] {
         let asking = worksheet.asking
         let waits = Dictionary(uniqueKeysWithValues: asking.map { ($0.line, $0.request) })
         for (line, earlier) in asked where waits[line] != earlier.request {
             earlier.work.cancel()
             asked[line] = nil
         }
+        let typed = Set(worksheet.sections.flatMap(\.lines).filter { $0.origin == nil }.map(\.id))
         var made: [Asked] = []
         for (line, request) in asking where asked[line] == nil {
             let work: Asked.Work
-            if request.operation == .simplify, request.arguments.isEmpty, request.expression.isNativeShaped {
+            if typed.contains(line), request.isNative {
                 let queue = queue
-                work = .native(Task { await Self.native(request, line, queue) })
+                work = .native(Task.detached { await Self.native(request, line, queue) })
             } else {
-                work = .engine(await queue.submit(request, for: RequestOwner(line.value)))
+                work = .engine(submit(request, for: line))
             }
             tickets += 1
             let new = Asked(line: line, request: request, work: work, ticket: tickets)
@@ -59,37 +68,43 @@ public actor Recalculation {
     }
 
     /// The answer to `asked`, or `nil` if it was cancelled or superseded
-    /// before it had one. A request that ends with no answer is forgotten,
-    /// unless the line has since been started on something else.
+    /// before it had one. Work that ends with no answer is forgotten, unless
+    /// the line has since been started on something else.
     public func answer(to asked: Asked) async -> Answer? {
         let answer = await asked.answer
         if answer == nil, self.asked[asked.line]?.ticket == asked.ticket { self.asked[asked.line] = nil }
         return answer
     }
 
-    /// The native arithmetic's answer to `request`, worked out on a task of
-    /// its own; or the engine's, when the native arithmetic leaves it to the
-    /// engine, as for a power whose exponent is not whole.
+    /// Puts `request` to the queue for `line`, once every request started
+    /// before it has been put.
+    private func submit(_ request: EngineRequest, for line: LineID) -> Task<Calculation, Never> {
+        let (queue, previous) = (queue, lastSubmitted)
+        let submitted = Task {
+            _ = await previous?.value
+            return await queue.submit(request, for: RequestOwner(line.value))
+        }
+        lastSubmitted = submitted
+        return submitted
+    }
+
+    /// The native arithmetic's answer to `request`, worked out on this
+    /// task and stopped between steps once it is cancelled; or the engine's,
+    /// when the native arithmetic leaves it to the engine, as for a power
+    /// whose exponent is not whole. `nil` once cancelled.
     private static func native(_ request: EngineRequest, _ line: LineID, _ queue: EngineQueue) async -> Answer? {
-        let working = Task.detached { () -> Answer? in
-            do throws(ArithmeticRefusal) {
-                return .number(try request.expression.exactValue())
-            } catch .divisionByZero {
-                return .divisionByZero
-            } catch .tooLarge {
-                return .tooLarge
-            } catch {
-                return nil
-            }
+        do throws(ArithmeticRefusal) {
+            return .number(try request.expression.exactValue(stoppingWhen: { Task.isCancelled }))
+        } catch .divisionByZero {
+            return .divisionByZero
+        } catch .tooLarge {
+            return .tooLarge
+        } catch .needsEngine {
+            guard !Task.isCancelled else { return nil }
+            return await Asked.answer(of: await queue.submit(request, for: RequestOwner(line.value)))
+        } catch {
+            return nil
         }
-        let worked = await withTaskCancellationHandler {
-            await working.value
-        } onCancel: {
-            working.cancel()
-        }
-        guard !Task.isCancelled else { return nil }
-        if let worked { return worked }
-        return await Asked.answer(of: await queue.submit(request, for: RequestOwner(line.value)))
     }
 }
 
@@ -104,12 +119,13 @@ public struct Asked: Sendable {
 
     enum Work: Sendable {
         case native(Task<Answer?, Never>)
-        case engine(Calculation)
+        /// The request, once it is put to the queue.
+        case engine(Task<Calculation, Never>)
 
         func cancel() {
             switch self {
             case .native(let task): task.cancel()
-            case .engine(let calculation): calculation.cancel()
+            case .engine(let submitted): Task { await submitted.value.cancel() }
             }
         }
     }
@@ -125,7 +141,7 @@ public struct Asked: Sendable {
                 } onCancel: {
                     task.cancel()
                 }
-            case .engine(let calculation): return await Self.answer(of: calculation)
+            case .engine(let submitted): return await Self.answer(of: await submitted.value)
             }
         }
     }

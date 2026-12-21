@@ -2,7 +2,8 @@ import EngineInterface
 import ExpressionCore
 import TestSupport
 import Testing
-import Worksheet
+
+@testable import Worksheet
 
 /// A change is worked out down the lines that depend on it, through the
 /// engine protocol, against the scripted engine; a newer request for a line
@@ -25,7 +26,7 @@ struct RecalculationTests {
             third: .result(try Self.result(#"["add",2,["mul",2,["sqrt",2]]]"#)),
         ])
         let recalculation = Recalculation(EngineQueue(engine))
-        let typed = try Worksheet().typing(Self.chain[0], Self.chain[1], Self.chain[2])
+        let typed = try await Worksheet().typing(Self.chain[0], Self.chain[1], Self.chain[2])
         #expect(
             typed.lines.map(\.state) == [
                 .waiting(first), .waitingForInput(try VariableTests.name("a")),
@@ -57,7 +58,7 @@ struct RecalculationTests {
             two: .held(.result(try Self.result(#"["sqrt",2]"#))), three: .result(try Self.result(#"["sqrt",3]"#)),
         ])
         let recalculation = Recalculation(EngineQueue(engine))
-        let typed = try Worksheet().typing(Self.chain[0])
+        let typed = try await Worksheet().typing(Self.chain[0])
         let first = await recalculation.follow(typed)
         await engine.wait(for: .began(two))
         let edited = try typed.applying(.editLine(typed.lines[0].id, try Typed.tree(#"["define","a",["sqrt",3]]"#)))
@@ -78,7 +79,7 @@ struct RecalculationTests {
         let two = try Self.ask(#"["sqrt",2]"#)
         let engine = ScriptedEngine(script: [two: .heldPastCancel(.result(try Self.result(#"["sqrt",2]"#)))])
         let recalculation = Recalculation(EngineQueue(engine))
-        let typed = try Worksheet().typing(Self.chain[0], "1")
+        let typed = try await Worksheet().typing(Self.chain[0], "1")
         let asked = await recalculation.follow(typed)
         await engine.wait(for: .began(two))
         let removed = try typed.applying(.removeLine(typed.lines[0].id))
@@ -92,7 +93,7 @@ struct RecalculationTests {
         let two = try Self.ask(#"["sqrt",2]"#)
         let engine = ScriptedEngine(script: [two: .held(.result(try Self.result(#"["sqrt",2]"#)))])
         let recalculation = Recalculation(EngineQueue(engine))
-        let typed = try Worksheet().typing(Self.chain[0])
+        let typed = try await Worksheet().typing(Self.chain[0])
         let asked = await recalculation.follow(typed)
         await engine.wait(for: .began(two))
         let awaiting = Task { await recalculation.answer(to: asked[0]) }
@@ -109,7 +110,7 @@ struct RecalculationTests {
         let four = try Self.ask(#"["sqrt",4]"#)
         let engine = ScriptedEngine(script: [four: .result(try Self.result("2"))])
         let recalculation = Recalculation(EngineQueue(engine))
-        let typed = try Worksheet().typing(#"["define","a",["sqrt",4]]"#, #"["add","a",["div",1,2]]"#)
+        let typed = try await Worksheet().typing(#"["define","a",["sqrt",4]]"#, #"["add","a",["div",1,2]]"#)
         let settled = await Self.settle(typed, recalculation)
         #expect(settled.lines[1].state == (try VariableTests.number(#"["add",2,["div",1,2]]"#)))
         #expect(await engine.events == [.began(four), .ended(four)])
@@ -122,9 +123,14 @@ struct RecalculationTests {
             try Worksheet().typing(#"["add",["div",1,2],["div",1,3]]"#, Self.chain[0], "7"), recalculation)
         #expect(await engine.events == [.began(try Self.ask(#"["sqrt",2]"#)), .ended(try Self.ask(#"["sqrt",2]"#))])
         let edited = try settled.applying(.editLine(settled.lines[2].id, try Typed.tree("8")))
-        #expect(edited.asking.isEmpty)
-        #expect(await recalculation.follow(edited).isEmpty)
-        #expect(edited.lines[1].state == settled.lines[1].state)
+        #expect(edited.asking.map(\.line) == [settled.lines[2].id])
+        let started = await recalculation.follow(edited)
+        #expect(started.map(\.request.isNative) == [true])
+        let answer = try #require(await recalculation.answer(to: started[0]))
+        let again = edited.answering(started[0].line, started[0].request, with: answer)
+        #expect(again.lines[2].state == (try VariableTests.number("8")))
+        #expect(again.lines[1].state == settled.lines[1].state)
+        #expect(await engine.events.count == 2)
     }
 
     /// What a line typed as `expression`, its names replaced, asks.

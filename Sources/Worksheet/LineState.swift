@@ -5,8 +5,9 @@ import ExpressionCore
 public enum LineState: Hashable, Sendable {
     /// The line holds nothing, so there is nothing to work out.
     case empty
-    /// The line is to be worked out by the engine, which is asked
-    /// `request`. It shows no value meanwhile.
+    /// The line waits for `request` to be worked out, by the native
+    /// arithmetic or the engine (`Recalculation`). It shows no value
+    /// meanwhile.
     case waiting(EngineRequest)
     /// The line typed is an equation, a list, a tuple, a matrix, or one name
     /// or constant: it asks nothing, and is shown as it was typed.

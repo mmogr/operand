@@ -91,6 +91,26 @@ struct ExactArithmeticTests {
 
     /// An answer written as a tree, as an engine's result is, reads back as
     /// a structure that works out to the same number.
+    @Test func aWorkingOutIsStoppedBetweenOneStepAndTheNextWhenItsCallerAsks() throws {
+        let sum = Structure.operation(
+            .add,
+            (2...50).map {
+                .operation(.div, [.whole(WholeNumber(digits: "1")!), .whole(WholeNumber(digits: "\($0)")!)])
+            })
+        var asked = 0
+        #expect(throws: ArithmeticRefusal.stopped) {
+            try sum.exactValue(stoppingWhen: {
+                asked += 1
+                return asked > 10
+            })
+        }
+        #expect(asked == 11)
+        #expect(try sum.exactValue(stoppingWhen: { false }) == (try sum.exactValue()))
+        #expect(throws: ArithmeticRefusal.needsEngine) {
+            try Structure.constant(.pi).exactValue(stoppingWhen: { true })
+        }
+    }
+
     @Test func anAnswerWrittenAsATreeReadsBackAsTheSameNumber() throws {
         for (row, expected) in Self.cases where !expected.hasPrefix("needs") && !expected.hasPrefix("too") {
             guard expected != "divisionByZero" else { continue }

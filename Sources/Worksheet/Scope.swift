@@ -15,16 +15,9 @@ import ExpressionCore
 /// uses, is refused, and so is a function's definition, which is not worked
 /// out yet.
 struct Scope {
-    /// Whether the native arithmetic is run, or a line it would answer
-    /// waits.
-    let computing: Bool
     private var definitions: [Name: Definition] = [:]
     /// The value of each definition that has one.
     private var values: [Name: Substitution.Value] = [:]
-
-    init(computing: Bool) {
-        self.computing = computing
-    }
 
     /// What a definition gives the lines below it.
     private struct Definition {
@@ -80,7 +73,7 @@ struct Scope {
         var substitution = Substitution(values: values, defined: Set(definitions.keys))
         do throws(LineError) {
             let asked = try substitution.apply(to: question)
-            return (line.working(asked, computing: computing), asked)
+            return (line.working(asked), asked)
         } catch {
             return (.refused(error), nil)
         }

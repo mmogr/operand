@@ -9,7 +9,7 @@ import Testing
 /// refused whole with a sentence, in time bounded by its bytes, never
 /// trapping and never read as something close to it.
 struct SavedFormRefusalTests {
-    @Test func aNewerVersionIsRefusedWithASentenceBeforeAnythingElseInItIsRead() throws {
+    @Test func aNewerVersionIsRefusedWithASentenceBeforeAnythingElseInItIsRead() async throws {
         let bytes = SavedExample.bytes(#"{"version":2,"anything":[}"#)
         let copy = bytes
         #expect(throws: SavedFormRefusal.newerVersion(2)) { try Worksheet(saved: bytes) }
@@ -19,14 +19,14 @@ struct SavedFormRefusalTests {
                 == "This worksheet was saved by a newer version of the app, so it is not opened.")
     }
 
-    @Test func everyShorterPrefixOfTheFixtureIsRefused() throws {
+    @Test func everyShorterPrefixOfTheFixtureIsRefused() async throws {
         let committed = try SavedExample.committed()
         for count in 0..<committed.count {
             #expect(throws: SavedFormRefusal.self, "\(count)") { try Worksheet(saved: Array(committed.prefix(count))) }
         }
     }
 
-    @Test func aFileOverTheBoundIsRefusedBeforeItIsRead() throws {
+    @Test func aFileOverTheBoundIsRefusedBeforeItIsRead() async throws {
         // The bound is checked first, so not even the version is read.
         for version in ["1", "2", "planted"] {
             let bytes =
@@ -37,8 +37,8 @@ struct SavedFormRefusalTests {
         #expect(SavedFormRefusal.tooManyBytes(0).sentence == "This worksheet is too large to save or open.")
     }
 
-    @Test func anotherVersionSpellingOrIdentityIsRefusedByName() throws {
-        let saved = SavedExample.text(try Worksheet().typing("1").saved())
+    @Test func anotherVersionSpellingOrIdentityIsRefusedByName() async throws {
+        let saved = SavedExample.text(try await Worksheet().typing("1").saved())
         let tree = #"{"version":1,"root":[{"id":1,"kind":"digit","digit":1}]}"#
         #expect(
             saved == #"{"version":1,"next":3,"sections":[{"id":1,"title":"","lines":[{"id":2,"tree":"# + tree + "}]}]}")
@@ -74,8 +74,8 @@ struct SavedFormRefusalTests {
         #expect(SavedExample.text(try titled.saved()).contains(#""title":"a \"b\" \\ c""#))
     }
 
-    @Test func anOriginOfAnotherOperationSourceOrCountOfArgumentsIsRefused() throws {
-        let saved = SavedExample.text(try Worksheet().typing("1").saved())
+    @Test func anOriginOfAnotherOperationSourceOrCountOfArgumentsIsRefused() async throws {
+        let saved = SavedExample.text(try await Worksheet().typing("1").saved())
         let refused = [
             saved.replacing(
                 "]}}]}]}", with: #"]},"origin":{"operation":"planted","arguments":[],"source":2}}]}]}"#),
@@ -95,8 +95,8 @@ struct SavedFormRefusalTests {
         #expect(SavedExample.refusal(SavedExample.bytes(origin)) == "read")
     }
 
-    @Test func anOriginWithMoreArgumentsThanItsOperationTakesIsRefusedWithoutReadingThem() throws {
-        let saved = SavedExample.text(try Worksheet().typing("1").saved())
+    @Test func anOriginWithMoreArgumentsThanItsOperationTakesIsRefusedWithoutReadingThem() async throws {
+        let saved = SavedExample.text(try await Worksheet().typing("1").saved())
         let start = SavedExample.bytes(
             saved.replacing("]}}]}]}", with: #"]},"origin":{"operation":"expand","arguments":["#))
         let many = Array(repeating: SavedExample.bytes("1,"), count: 2_000_000).joined()
@@ -108,7 +108,7 @@ struct SavedFormRefusalTests {
         #expect(elapsed < .seconds(1))
     }
 
-    @Test func aWorksheetAtTheBoundsIsSavedAndReadAndOnePastThemIsRefused() throws {
+    @Test func aWorksheetAtTheBoundsIsSavedAndReadAndOnePastThemIsRefused() async throws {
         var worksheet = Worksheet()
         worksheet.sections = (1...Worksheet.maximumSections).map { Section(id: SectionID($0), title: "", lines: []) }
         worksheet.sections[0].lines = (0..<Worksheet.maximumLines).map {
@@ -127,7 +127,7 @@ struct SavedFormRefusalTests {
         #expect(throws: SavedFormRefusal.self) { try Worksheet(saved: try sections.saved()) }
     }
 
-    @Test func aWorksheetPastTheBytesItMayTakeIsNotSaved() throws {
+    @Test func aWorksheetPastTheBytesItMayTakeIsNotSaved() async throws {
         let digits = try ExpressionTree(
             root: Slot((1...ExpressionTree.maximumNodes).map { Node(id: NodeID($0), kind: .digit(Digit(1)!)) }))
         var worksheet = Worksheet()
@@ -137,7 +137,7 @@ struct SavedFormRefusalTests {
         #expect(throws: SavedFormRefusal.self) { try worksheet.saved() }
     }
 
-    @Test func aHostileFileNeverTraps() throws {
+    @Test func aHostileFileNeverTraps() async throws {
         // A tree nested past JSON's own limit, and one nested past the tree's
         // depth bound in templates, are each refused on a phone's small stack.
         let line = SavedExample.bytes(#"{"version":1,"next":3,"sections":[{"id":1,"title":"","lines":[{"id":2,"tree":"#)
@@ -155,7 +155,7 @@ struct SavedFormRefusalTests {
             let file = line + tree + end
             #expect(SmallStack.run { SavedExample.refusal(file) == "tree" })
         }
-        let saved = SavedExample.text(try SavedExample.worksheet().saved())
+        let saved = SavedExample.text(try await SavedExample.worksheet().saved())
         let answer = saved.replacing(
             #"{"asked":["sqrt",2]"#,
             with: #"{"asked":"# + String(repeating: "[", count: 50_000) + String(repeating: "]", count: 50_000))
