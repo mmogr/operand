@@ -60,3 +60,20 @@ in the README, that names a test that does not exist or a check that
   <!-- test: ExpressionCoreTests.eachRowOfTheTableReachesItsPlace -->
 - No move takes the cursor to a place that is not in the tree.
   <!-- test: ExpressionCoreTests.everyMoveReachesAPlaceAndAMoveThatMovedIsUndoneByItsOpposite -->
+- A digit, a decimal point, a name, a constant or an operator is inserted
+  at the cursor, and a template with its slots empty and the cursor in its
+  first slot.
+  <!-- test: ExpressionCoreTests.eachRowOfTheTableGivesItsTreeAndCursor -->
+- A template inserted over a selection holds it in the slot its kind names
+  for a selection, and the cursor moves to the template's first empty slot,
+  or past the template when none is empty.
+  <!-- test: ExpressionCoreTests.eachRowOfTheTableGivesItsTreeAndCursor -->
+- A template inserted over the operand before the cursor, as the power key
+  does, holds the run of digits and decimal points ending there, or else the
+  name, constant, template or factorial before it, so `12` to a power is
+  `12` to that power.
+  <!-- test: ExpressionCoreTests.eachCaseOfTheRuleTakesItsOperand -->
+- Every edit gives a well-formed tree within the bounds and a cursor that
+  names a place in it, or is refused by name.
+  <!-- test: ExpressionCoreTests.everyEditGivesAWellFormedTreeAPlaceAndLeavesOtherNodesAsTheyWere -->
+  <!-- test: ExpressionCoreTests.anEditThatCannotBeMadeIsRefusedByName -->
