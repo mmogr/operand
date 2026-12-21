@@ -26,6 +26,7 @@ import labels  # noqa: E402
 PATHS = [
     ("Sources/ExpressionCore/", "core"),
     ("Sources/MathLayout/", "core"),
+    ("Sources/Operations/", "core"),
     ("Sources/Keypad/", "ui"),
     ("Sources/Editor/", "ui"),
     ("Sources/AppUI/", "ui"),

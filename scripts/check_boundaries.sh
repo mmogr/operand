@@ -56,6 +56,7 @@ import tree  # noqa: E402
 MODULES = [
     ("ExpressionCore", "Sources/ExpressionCore", ["Foundation"]),
     ("MathLayout", "Sources/MathLayout", ["ExpressionCore"]),
+    ("Operations", "Sources/Operations", ["ExpressionCore"]),
     ("Keypad", "Sources/Keypad", ["SwiftUI", "ExpressionCore", "Operations"]),
     # The editor reads its bundled maths font with Core Text, which SwiftUI
     # does not expose: the glyphs' outlines and metrics and the font's MATH
