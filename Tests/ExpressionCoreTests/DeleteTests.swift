@@ -40,7 +40,7 @@ struct DeleteTests {
         // At the start of the line, nothing.
         Row("|", "|", .nothingBefore), Row("|1+2", "|1+2", .nothingBefore),
         // A selection goes, and its slot stays.
-        Row("1+{2*3}+4", "1+|+4", .changed), Row("@frac({x+1};2)", "@frac(|;2)", .changed),
+        Row("1+{2*3}+4", "1|+4", .changed), Row("@frac({x+1};2)", "@frac(|;2)", .changed),
         Row("{@frac(1;2)}", "|", .changed),
         Row("1{}2", "|2", .changed),
     ]

@@ -35,6 +35,11 @@
 ///
 /// Over a selection, backspace removes the run and leaves its slot, empty
 /// if the run was all of it: a slot a template must have is never removed.
+/// A run that is a term of a sum, as `ExpressionTree.path(from:)` names
+/// it, goes with the operator joining it to the term before it, or for a
+/// first term with the `+` after it, so `2x − 3y = 8` less `3y` is
+/// `2x = 8`; a `−` after a first term stays as the next term's sign, so
+/// `3 − x` less `3` is `−x`, and `x − −3` less `x` is `3`.
 ///
 /// Every key inserts what it says wherever the cursor is, since the tree
 /// holds what was typed and reading a row decides what it means: a digit

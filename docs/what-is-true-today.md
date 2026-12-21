@@ -111,6 +111,11 @@ in the README, that names a test that does not exist or a check that
   never cut short.
   <!-- test: ExpressionCoreTests.everyGeneratedStructureReadsBackAsItWasWritten -->
   <!-- test: ExpressionCoreTests.aStructureTooLargeForATreeIsRefusedAndNeverCutShort -->
+- A selection widens one level at a time, through the number, term, side
+  and item of its row, the whole slot and the template that holds it, up
+  to the line, and every level of its path has a short name.
+  <!-- test: ExpressionCoreTests.fromXInAnIntegralOfAFractionWideningGivesXThenTheNumeratorThenTheFractionThenTheIntegral -->
+  <!-- test: ExpressionCoreTests.everyLevelHoldsTheOneBeforeItAndTheLastIsTheLine -->
 
 ## Layout
 
