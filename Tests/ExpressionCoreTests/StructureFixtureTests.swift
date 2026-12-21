@@ -112,6 +112,7 @@ struct StructureFixtureTests {
         "a derivative": 0x98EE_4A0A_6E2D_6FB3,
         "a name in Greek": 0xA21D_EE14_CA0F_9BB0,
         "a function of two arguments": 0x00A4_3E7C_5C78_BEE2,
+        "an angle in degrees": 0x6455_440C_6FB5_AF88,
     ]
 
     @Test func noCaseOfTheFixtureChangesWithinItsVersion() throws {

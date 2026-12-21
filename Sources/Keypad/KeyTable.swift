@@ -10,7 +10,8 @@ import ExpressionCore
 /// the cursor into its template (`Edit.insertTemplateOverOperand`), so `x`
 /// then power gives `x` to a power; every other template key inserts its
 /// template empty, or wraps the selection. The template row's pages hold
-/// the other templates, and its last column is the pages key.
+/// the other templates and the degree key, which marks the number before
+/// the cursor as degrees, and its last column is the pages key.
 public enum KeyTable {
     public static let keys: [Key] = grid + templates
 
@@ -84,5 +85,6 @@ public enum KeyTable {
             function("sin", page(1, 4)),
             function("cos", page(2, 0)), function("tan", page(2, 1)), function("ln", page(2, 2)),
             function("log", page(2, 3)),
+            key("°", "degrees", page(2, 4), edit(.insert(.degree))),
         ] + (0..<pageCount).map { key("⊞", "more templates", page($0, 5), .keypad(.nextPage)) }
 }

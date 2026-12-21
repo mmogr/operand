@@ -37,7 +37,7 @@ struct TreeGenerator {
     /// kind as a branch.
     private mutating func node(depth: Int, _ trees: Trees) -> Node {  // swiftlint:disable:this cyclomatic_complexity
         guard depth > 0, below(3) == 0 else {
-            let atoms = Array("0123456789.xyπ∞+-*/=!,")
+            let atoms = Array("0123456789.xyπ∞+-*/=!°,")
             return trees.node(Trees.kind(atoms[below(atoms.count)]))
         }
         let inner = depth - 1

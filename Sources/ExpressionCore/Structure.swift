@@ -38,6 +38,9 @@ public enum Head: String, Hashable, Sendable, CaseIterable {
     case root
     case abs
     case factorial
+    /// A number, as an angle in degrees. Its form for the engine is the
+    /// number times π/180 (`Structure.inRadians`).
+    case degrees
     /// A left side and a right side.
     case equation = "eq"
     /// What is defined, a name or a function and its parameters, and what
@@ -64,7 +67,7 @@ public enum Head: String, Hashable, Sendable, CaseIterable {
         switch self {
         case .add, .mul, .list, .tuple: 2...Int.max
         case .div, .pow, .root, .equation, .define, .derivative: 2...2
-        case .sqrt, .abs, .factorial: 1...1
+        case .sqrt, .abs, .factorial, .degrees: 1...1
         case .integral: 2...4
         case .sum, .product: 4...4
         case .limit: 3...3

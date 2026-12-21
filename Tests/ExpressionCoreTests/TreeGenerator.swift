@@ -61,6 +61,7 @@ struct TreeGenerator {
         case .equals: return .equals
         case .defines: return .defines
         case .factorial: return .factorial
+        case .degree: return .degree
         case .comma: return .comma
         case .fraction: return .fraction(numerator: slot(depth: depth), denominator: slot(depth: depth))
         case .power: return .power(base: slot(depth: depth), exponent: slot(depth: depth))
@@ -101,7 +102,7 @@ extension KindTag {
     fileprivate var isAtom: Bool {
         switch self {
         case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .factorial,
-            .comma:
+            .degree, .comma:
             true
         case .fraction, .power, .root, .function, .absoluteValue, .brackets, .integral, .sum, .product, .limit,
             .derivative, .matrix:

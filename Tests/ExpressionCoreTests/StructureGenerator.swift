@@ -51,8 +51,18 @@ struct StructureGenerator {
             [name, .operation(.pow, [.operation(.pow, [.whole(number()), name]), name])],
             [.whole(number()), .operation(.pow, [.operation(.div, [.whole(number()), .whole(number())]), name])],
             [expression(depth: depth - 1), .decimal(number(), scale: 1)],
+            [angle(), name], [.whole(number()), angle()], [angle(), .whole(number())], [name, angle()],
+            [angle(), .operation(.div, [.whole(number()), .whole(number())])], [.minusOne, angle()],
+            [angle(), angle()],
         ]
         return pick(pairs)
+    }
+
+    /// A number with no sign, as an angle in degrees: the one thing a
+    /// degree mark is written on.
+    private mutating func angle() -> Structure {
+        let size = WholeNumber(digits: number().digits)!
+        return .operation(.degrees, [Bool.random(using: &random) ? .whole(size) : .decimal(size, scale: 1)])
     }
 
     private mutating func variable() -> Structure {
@@ -78,7 +88,7 @@ struct StructureGenerator {
     // swiftlint:disable:next cyclomatic_complexity
     mutating func expression(depth: Int) -> Structure {
         guard depth > 0, Int.random(in: 0..<4, using: &random) > 0 else { return leaf() }
-        switch Int.random(in: 0..<18, using: &random) {
+        switch Int.random(in: 0..<19, using: &random) {
         case 0, 1: return .operation(.add, children(2...4, depth: depth))
         case 2, 3: return .operation(.mul, children(2...4, depth: depth))
         case 15:
@@ -112,6 +122,7 @@ struct StructureGenerator {
                 expression(depth: depth - 1), expression(depth: depth - 1), expression(depth: depth - 1)
             )
             return .operation(pick([Head.sum, .product]), [body, variable(), lower, upper])
+        case 18: return angle()
         case 13: return .operation(.limit, [expression(depth: depth - 1), variable(), expression(depth: depth - 1)])
         default: return .operation(.derivative, [expression(depth: depth - 1), variable()])
         }

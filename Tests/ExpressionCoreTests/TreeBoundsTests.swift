@@ -75,7 +75,7 @@ struct TreeBoundsTests {
         let roles: [SlotRole]
         switch tag {
         case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .factorial,
-            .comma:
+            .degree, .comma:
             roles = []
         case .fraction: roles = [.numerator, .denominator]
         case .power: roles = [.base, .exponent]

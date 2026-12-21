@@ -35,6 +35,7 @@ final class Trees {
         case "/": .divide
         case "=": .equals
         case "!": .factorial
+        case "°": .degree
         case ",": .comma
         case "π": .constant(.pi)
         case "∞": .constant(.infinity)

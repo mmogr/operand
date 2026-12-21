@@ -80,9 +80,15 @@ extension TreeWriter {
                 if case .matrix = parts[held[0]] { throw .barsAroundAMatrix }
                 return [try node(.absoluteValue(try slot(held[0])))]
             case .factorial:
+                if case .operation(.degrees, _) = parts[held[0]] { throw .factorialOfAnAngle }
                 let written =
                     parts[index].bracketsItsOperand ? [try node(.brackets(try slot(held[0])))] : try operand(held[0])
                 return written + [try node(.factorial)]
+            case .degrees:
+                guard Self.isNumber(parts[held[0]]), !parts[held[0]].isNegativeNumber else {
+                    throw .degreeNotOnANumber
+                }
+                return try digits(parts[held[0]]) + [try node(.degree)]
             case .integral, .sum, .product, .limit, .derivative: return [try node(try overVariable(head, held))]
             }
         }

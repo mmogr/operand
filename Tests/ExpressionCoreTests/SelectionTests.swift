@@ -29,6 +29,16 @@ struct SelectionTests {
         #expect(try path("a:=b|+1") == ["a:={b}+1 name", "a:={b+1} right side", "{a:=b+1} line"])
     }
 
+    @Test func aNumberWithItsDegreeMarkIsALevel() throws {
+        #expect(
+            try path("2*30|°+1") == [
+                "2*3{0}°+1 digit", "2*{30}°+1 number", "2*{30°}+1 angle", "{2*30°}+1 term", "{2*30°+1} line",
+            ])
+        #expect(try path("30|°!") == ["3{0}°! digit", "{30}°! number", "{30°}! angle", "{30°!} factorial"])
+        #expect(try path("30°|!") == ["30{°}! degree mark", "{30°!} line"])
+        #expect(try path("30|°-1") == ["3{0}°-1 digit", "{30}°-1 number", "{30°}-1 angle", "{30°-1} line"])
+    }
+
     @Test func aNumberAndAnOperandWithItsFactorialMarksAreLevels() throws {
         #expect(try path("12|3+x") == ["1{2}3+x digit", "{123}+x number", "{123+x} line"])
         #expect(try path("3x|!+1") == ["3{x}!+1 name", "3{x!}+1 factorial", "{3x!}+1 term", "{3x!+1} line"])

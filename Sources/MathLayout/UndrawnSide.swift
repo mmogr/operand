@@ -39,8 +39,8 @@ extension Slot {
         guard nodes.count == 1 else { return false }
         switch nodes[0].kind {
         case .name, .constant, .brackets, .absoluteValue, .function, .matrix: return true
-        case .digit, .decimalPoint, .plus, .minus, .times, .divide, .equals, .defines, .factorial, .comma, .fraction,
-            .power, .root, .integral, .sum, .product, .limit, .derivative:
+        case .digit, .decimalPoint, .plus, .minus, .times, .divide, .equals, .defines, .factorial, .degree, .comma,
+            .fraction, .power, .root, .integral, .sum, .product, .limit, .derivative:
             return false
         }
     }
@@ -50,8 +50,9 @@ extension NodeKind {
     fileprivate var isPartOfANumber: Bool {
         switch self {
         case .digit, .decimalPoint: true
-        case .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .factorial, .comma, .fraction, .power,
-            .root, .function, .absoluteValue, .brackets, .integral, .sum, .product, .limit, .derivative, .matrix:
+        case .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .factorial, .degree, .comma,
+            .fraction, .power, .root, .function, .absoluteValue, .brackets, .integral, .sum, .product, .limit,
+            .derivative, .matrix:
             false
         }
     }
@@ -59,8 +60,8 @@ extension NodeKind {
     fileprivate var isOperator: Bool {
         switch self {
         case .plus, .minus, .times, .divide, .equals, .defines, .comma: true
-        case .digit, .decimalPoint, .name, .constant, .factorial, .fraction, .power, .root, .function, .absoluteValue,
-            .brackets, .integral, .sum, .product, .limit, .derivative, .matrix:
+        case .digit, .decimalPoint, .name, .constant, .factorial, .degree, .fraction, .power, .root, .function,
+            .absoluteValue, .brackets, .integral, .sum, .product, .limit, .derivative, .matrix:
             false
         }
     }

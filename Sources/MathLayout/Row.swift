@@ -39,7 +39,7 @@ enum Row {
     /// Each node's class for spacing. A binary operator first in its row,
     /// or after another binary operator, a relation or a comma, is spaced as
     /// ordinary, as a minus that negates is (rule 5); so is one before a
-    /// relation, a factorial mark or a comma (rule 6). The tree does not say
+    /// relation, a factorial or a degree mark or a comma (rule 6). The tree does not say
     /// whether a minus negates; where it stands does. A big operator is not
     /// among what comes before in rule 5: a sum, a product, an integral and
     /// a limit hold their body inside their template, so what follows one
@@ -100,7 +100,7 @@ extension NodeKind {
         case .integral, .sum, .product, .limit: .largeOperator
         case .plus, .minus, .times, .divide: .binary
         case .equals, .defines: .relation
-        case .factorial: .closing
+        case .factorial, .degree: .closing
         case .comma: .punctuation
         }
     }

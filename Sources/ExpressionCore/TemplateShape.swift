@@ -9,7 +9,7 @@ extension NodeKind {
     public var slotForSelection: SlotRole? {
         switch self {
         case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .factorial,
-            .comma:
+            .degree, .comma:
             nil
         case .fraction: .numerator
         case .power: .base
@@ -36,7 +36,7 @@ extension NodeKind {
     public var undrawnSides: [(role: SlotRole, side: UndrawnSide)] {
         switch self {
         case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .factorial,
-            .comma, .fraction, .root, .function, .absoluteValue, .brackets, .integral, .matrix:
+            .degree, .comma, .fraction, .root, .function, .absoluteValue, .brackets, .integral, .matrix:
             []
         case .power: [(.base, .start)]
         case .sum, .product, .limit, .derivative: [(.body, .end)]

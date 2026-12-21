@@ -4,23 +4,24 @@
 /// or a negative number, and brackets as nesting, since that is how a row
 /// reads (`ReadingRule.sign`, `ReadingRule.subtraction`).
 ///
-/// Its cost grows with the number of digits. Ordinary input, such as 100!,
-/// is instant, but near the bounds it can take a fraction of a second in a
-/// release build and several seconds in a debug build. On a Mac, a greatest
-/// common divisor of two 10,000-digit numbers took 0.11 s in release and
-/// 2.5 s in debug, and a sum of 60 fractions with 80-digit parts 0.53 s and
-/// 11.7 s. Callers keep it off the main thread.
+/// Its cost grows with the number of digits. Ordinary input, such as the
+/// product of the whole numbers from 1 to 100, is instant, but near the
+/// bounds it can take a fraction of a second in a release build and several
+/// seconds in a debug build. On a Mac, a greatest common divisor of two
+/// 10,000-digit numbers took 0.11 s in release and 2.5 s in debug, and a
+/// sum of 60 fractions with 80-digit parts 0.53 s and 11.7 s. Callers keep
+/// it off the main thread.
 ///
 /// A decimal is the fraction it writes exactly, so `0.1 + 0.2` is `3/10`.
-/// A factorial, a root, a name, a constant, a function, an equation, a
-/// matrix and every other head need the engine, and so does the whole
-/// structure when any part of it does. That is found before anything is
-/// worked out, so nothing symbolic is attempted, and `x + 1/0` is left to
-/// the engine. A power whose exponent is not whole needs the engine too,
-/// which is found only once the exponent is worked out; so for the rest
-/// the answer is the first refusal met, working from left to right:
-/// `1/0 + 2^(1/2)` is a division by zero, and `2^(1/2) + 1/0` needs the
-/// engine.
+/// A factorial, a root, an angle in degrees, a name, a constant, a
+/// function, an equation, a matrix and every other head need the engine,
+/// and so does the whole structure when any part of it does. That is found
+/// before anything is worked out, so nothing symbolic is attempted, and
+/// `x + 1/0` is left to the engine. A power whose exponent is not whole
+/// needs the engine too, which is found only once the exponent is worked
+/// out; so for the rest the answer is the first refusal met, working from
+/// left to right: `1/0 + 2^(1/2)` is a division by zero, and
+/// `2^(1/2) + 1/0` needs the engine.
 extension Structure {
     /// The number the structure works out to, in lowest terms, or why the
     /// native arithmetic gives none.

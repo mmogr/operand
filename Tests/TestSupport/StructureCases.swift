@@ -35,6 +35,7 @@ public enum StructureCases {
         case .equation: return [[variable, whole("2")]]
         case .define: return [[.function(Name("f")!, [variable]), .operation(.pow, [variable, whole("2")])]]
         case .sqrt, .abs, .factorial: return [[variable]]
+        case .degrees: return [[whole("30")]]
         case .integral: return [[variable, variable], [variable, variable, whole("0"), whole("1")]]
         case .sum, .product: return [[counter, counter, whole("1"), bound]]
         case .limit:

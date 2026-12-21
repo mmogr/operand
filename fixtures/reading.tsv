@@ -16,6 +16,16 @@ a factorial after a product	factorial	2x!	["mul",2,["factorial","x"]]
 two factorial marks	doubleFactorial	x!!	refused doubleFactorial x!{!}
 a sign before a factorial	factorial	-3!	["mul",-1,["factorial",3]]
 a factorial of brackets	factorial	@br(n+1)!	["factorial",["add","n",1]]
+a whole number in degrees	degree	30°	["degrees",30]
+a decimal in degrees	degree	22.5°	["degrees",["decimal",225,1]]
+a decimal with no whole part in degrees	degree	.5°	["degrees",["decimal",5,1]]
+zero degrees	degree	0°	["degrees",0]
+a minus before degrees	degree	-30°	["mul",-1,["degrees",30]]
+minus degrees after plus	degree	2+-30°	["add",2,["mul",-1,["degrees",30]]]
+a number times degrees	degree	2*30°	["mul",2,["degrees",30]]
+degrees before a name	degree	30°x	["mul",["degrees",30],"x"]
+degrees in a function	degree	@sin(30°)	["sin",["degrees",30]]
+degrees as a power's base	degree	@pow(30°;2)	["pow",["degrees",30],2]
 a minus before a name	sign	-x	["mul",-1,"x"]
 a minus before a number	sign	-5	-5
 a minus before a power	sign	-@pow(x;2)	["mul",-1,["pow","x",2]]
@@ -98,6 +108,16 @@ a function name before brackets	nameBeforeBrackets	f@br(x)	refused nameBeforeBra
 6 over 2 times a bracket	impliedProductAfterDivide	6/2@br(1+2)	refused impliedProductAfterDivide 6/2{@br(1+2)}
 a factorial alone	factorialWithoutOperand	!	refused factorialWithoutOperand {!}
 a factorial after plus	factorialWithoutOperand	1+!	refused factorialWithoutOperand 1+{!}
+a degree mark alone	degreeNotOnANumber	°	refused degreeNotOnANumber {°}
+a degree mark after plus	degreeNotOnANumber	1+°	refused degreeNotOnANumber 1+{°}
+a degree mark on a name	degreeNotOnANumber	x°	refused degreeNotOnANumber x{°}
+a degree mark on a constant	degreeNotOnANumber	π°	refused degreeNotOnANumber π{°}
+a degree mark on brackets	degreeNotOnANumber	@br(30)°	refused degreeNotOnANumber @br(30){°}
+a degree mark on a factorial	degreeNotOnANumber	30!°	refused degreeNotOnANumber 30!{°}
+two degree marks	degreeNotOnANumber	30°°	refused degreeNotOnANumber 30°{°}
+a factorial of degrees	factorialOfAnAngle	30°!	refused factorialOfAnAngle 30°{!}
+a factorial of degrees in brackets	factorialOfAnAngle	@br(30°)!	refused factorialOfAnAngle @br(30°){!}
+a number after degrees	numberAfterFactor	30°5	refused numberAfterFactor 30°{5}
 equals in a slot	relationInsideASlot	@frac(x=1;2)	refused relationInsideASlot @frac(x{=}1;2)
 defines in a slot	relationInsideASlot	@br(a:=1)	refused relationInsideASlot @br(a{:=}1)
 two equals	moreThanOneRelation	x=1=2	refused moreThanOneRelation x=1{=}2

@@ -19,7 +19,8 @@ struct EditGenerator {
 
     static let atoms: [Atom] = [
         .digit(Digit(0)!), .digit(Digit(7)!), .decimalPoint, .name(Name("x")!), .name(Name("ab")!),
-        .constant(.pi), .constant(.infinity), .plus, .minus, .times, .divide, .equals, .defines, .factorial, .comma,
+        .constant(.pi), .constant(.infinity), .plus, .minus, .times, .divide, .equals, .defines, .factorial, .degree,
+        .comma,
     ]
 
     static let templates: [Template] = [

@@ -100,6 +100,19 @@ struct KeyTableTests {
         #expect(edited.tree.root.nodes.count == 1)
         #expect(edited.tree.slot(edited.cursor.slot)?.nodes.isEmpty == true)
     }
+
+    /// The degree key is on the template row's third page, beside the
+    /// trigonometric functions, and marks the number before the cursor.
+    @Test func theDegreeKeyMarksTheNumberBeforeTheCursor() throws {
+        let degrees = try #require(KeyTable.keys.first { $0.name == "degrees" })
+        #expect(degrees.label == "°")
+        #expect(degrees.place == KeyPlace(part: .templates(page: 2), row: 0, column: 4, width: 1))
+        let line = try ExpressionTree(
+            root: Slot([Node(id: NodeID(1), kind: .digit(Digit(3)!)), Node(id: NodeID(2), kind: .digit(Digit(0)!))]))
+        guard case .edit(let edit) = degrees.action else { throw KeyTableError.notAnEdit }
+        let edited = try line.applying(edit, at: Cursor(slot: .root, offset: 2), ids: IdentitySource(after: line))
+        #expect(try edited.tree.read() == .operation(.degrees, [.whole(WholeNumber(digits: "30")!)]))
+    }
 }
 
 enum KeyTableError: Error {

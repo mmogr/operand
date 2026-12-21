@@ -48,6 +48,7 @@ extension NodeKind {
         case .equals: "equals"
         case .defines: "defines"
         case .factorial: "factorial mark"
+        case .degree: "degree mark"
         case .comma: "comma"
         case .fraction: "fraction"
         case .power: "power"

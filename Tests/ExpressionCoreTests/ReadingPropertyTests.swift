@@ -15,11 +15,12 @@ struct ReadingPropertyTests {
 
     /// Where the operand ending at `end` starts by the reading's tokens: the
     /// number token holding the node before `end`, or the primary before a
-    /// run of factorial marks ending there; `end` when there is none.
+    /// run of factorial and degree marks ending there; `end` when there is
+    /// none.
     static func operandStart(in tokens: [RowToken], before end: Int) -> Int {
         guard var index = tokens.lastIndex(where: { $0.range.lowerBound < end }) else { return end }
         if case .number = tokens[index].kind { return tokens[index].range.lowerBound }
-        while index >= 0, tokens[index].isFactorial { index -= 1 }
+        while index >= 0, tokens[index].isFactorial || tokens[index].isDegree { index -= 1 }
         guard index >= 0, tokens[index].isPrimary else { return end }
         return tokens[index].range.lowerBound
     }
@@ -33,7 +34,7 @@ struct ReadingPropertyTests {
                 guard let tokens = try? RowToken.tokens(of: row, in: slot) else { continue }
                 for end in 1...max(row.count, 1) where end <= row.count {
                     let before = row[end - 1].kind
-                    guard before.isPartOfANumber || before == .factorial else { continue }
+                    guard before.isPartOfANumber || before == .factorial || before == .degree else { continue }
                     let operand = try #require(tree.operand(before: Cursor(slot: slot, offset: end)))
                     if before.isPartOfANumber, end < row.count, row[end].kind.isPartOfANumber { continue }
                     #expect(operand.range.lowerBound == Self.operandStart(in: tokens, before: end), "seed \(seed)")

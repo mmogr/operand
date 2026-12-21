@@ -54,6 +54,7 @@ extension TreeNotation {
         case .equals: return "="
         case .defines: return ":="
         case .factorial: return "!"
+        case .degree: return "°"
         case .comma: return ","
         case .fraction: return "@frac" + template
         case .power: return "@pow" + template

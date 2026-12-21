@@ -2,7 +2,8 @@
 /// selection to the line's own row.
 ///
 /// Inside one row, the levels are the runs the reading gives a meaning
-/// (`ReadingRule`): a number, an operand with its factorial marks, a term
+/// (`ReadingRule`): a number, a number with its degree mark, an operand
+/// with its factorial marks, a term
 /// of a sum, a side of an equation or a definition, and an item between
 /// commas, then the whole slot. Each is a run of the row, so a selection
 /// holds it, and widening passes through each, so a tap reaches `3y` in
@@ -133,8 +134,9 @@ struct RowLevels {
         return levels
     }
 
-    /// The number around `run`, if `run` is part of one, and the operand
-    /// with the factorial marks after it, if any follow.
+    /// The number around `run`, if `run` is part of one, with the degree
+    /// mark after it, if one follows, and the operand with the factorial
+    /// marks after it, if any follow.
     private func operandLevels(around run: Range<Int>) -> [(Range<Int>, String)] {
         var levels: [(Range<Int>, String)] = []
         var operand = run
@@ -144,9 +146,16 @@ struct RowLevels {
             while upper < nodes.count, nodes[upper].kind.isPartOfANumber { upper += 1 }
             operand = lower..<upper
             levels.append((operand, "number"))
+            if upper < nodes.count, case .degree = nodes[upper].kind {
+                operand = lower..<upper + 1
+                levels.append((operand, "angle"))
+            }
         }
         let last = operand.isEmpty ? nil : nodes[operand.upperBound - 1].kind
-        if run.count == 1 || !levels.isEmpty, let last, last.endsAnOperand, last != .factorial {
+        // A mark alone, as a tap on it gives, is not the operand before it.
+        if run.count == 1 || !levels.isEmpty, let last, last.endsAnOperand, last != .factorial,
+            last != .degree || !levels.isEmpty
+        {
             var upper = operand.upperBound
             while upper < nodes.count, case .factorial = nodes[upper].kind { upper += 1 }
             if upper > operand.upperBound { levels.append((operand.lowerBound..<upper, "factorial")) }
@@ -160,7 +169,7 @@ extension NodeKind {
     /// joins two terms rather than signs what follows.
     var endsAnOperand: Bool {
         switch self {
-        case .digit, .decimalPoint, .name, .constant, .factorial: true
+        case .digit, .decimalPoint, .name, .constant, .factorial, .degree: true
         case .plus, .minus, .times, .divide, .equals, .defines, .comma: false
         default: !slots.isEmpty
         }

@@ -23,6 +23,9 @@ public enum NodeKind: Hashable, Sendable {
     case defines
     /// The factorial mark, `!`, after what it applies to.
     case factorial
+    /// The degree mark, `°`, after the number it marks as an angle in
+    /// degrees.
+    case degree
     /// The comma between the items of a list, as in `(1, 2)`.
     case comma
 
