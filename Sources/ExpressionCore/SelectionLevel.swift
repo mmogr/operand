@@ -60,6 +60,7 @@ extension NodeKind {
         case .product: "product"
         case .limit: "limit"
         case .derivative: "derivative"
+        case .matrix: "matrix"
         }
     }
 }

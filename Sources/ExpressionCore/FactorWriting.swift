@@ -51,7 +51,18 @@ extension TreeWriter {
         case .whole, .decimal: return try digits(parts[index])
         case .name(let name): return [try node(.name(name))]
         case .constant(let constant): return [try node(.constant(constant))]
-        case .matrix: throw .matrixNotYetHeld
+        case .matrix(let rows):
+            // `held` checked the shape: rows of one width. The bounds are
+            // checked here.
+            let width = rows[0].count
+            var cells: [[Slot]] = []
+            for row in rows.indices {
+                var entries: [Slot] = []
+                for column in 0..<width { entries.append(try slot(held[row * width + column])) }
+                cells.append(entries)
+            }
+            guard let matrix = MatrixCells(cells) else { throw .tooLarge }
+            return [try node(.matrix(matrix))]
         case .function(let name, _):
             guard !Head.reserved.contains(name.text) else { throw .functionNameIsAHead }
             return [try node(.function(name, argument: Slot(try list(held, equations: false))))]
@@ -65,7 +76,9 @@ extension TreeWriter {
             case .pow: return [try node(.power(base: try slot(held[0]), exponent: try slot(held[1])))]
             case .sqrt: return [try node(.root(index: nil, radicand: try slot(held[0])))]
             case .root: return [try node(.root(index: try slot(held[1]), radicand: try slot(held[0])))]
-            case .abs: return [try node(.absoluteValue(try slot(held[0])))]
+            case .abs:
+                if case .matrix = parts[held[0]] { throw .barsAroundAMatrix }
+                return [try node(.absoluteValue(try slot(held[0])))]
             case .factorial:
                 let written =
                     parts[index].bracketsItsOperand ? [try node(.brackets(try slot(held[0])))] : try operand(held[0])

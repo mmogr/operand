@@ -38,7 +38,7 @@ extension ExpressionTree {
         var roles: [String] = []
         var reference = cursor.slot
         while case .slot(let role, let id) = reference, let place = location(of: id) {
-            roles.append(language.text(role.phrase))
+            roles.append(role.spoken(in: language))
             reference = place.slot
         }
         guard let innermost = roles.first else { return position }
@@ -114,6 +114,7 @@ extension Speaker {
             return sum(.product, speak(variable), speak(lower), speak(upper), speak(body))
         case .limit(let variable, let target, let body): return limit(speak(variable), speak(target), speak(body))
         case .derivative(let variable, let body): return derivative(speak(variable), speak(body))
+        case .matrix(let cells): return matrix(cells.rows.map { $0.map(speak) })
         }
     }
 }
@@ -130,23 +131,27 @@ extension NodeKind {
 }
 
 extension SlotRole {
-    var phrase: Phrase {
+    // The slot's name, a cell's with its row and column counted from 1. One
+    // case per role, with no `default`, so a new role is named before this
+    // compiles; the lint counts each case as a branch.
+    // swiftlint:disable:next cyclomatic_complexity
+    func spoken(in language: SpokenLanguage) -> String {
         switch self {
-        case .numerator: .numerator
-        case .denominator: .denominator
-        case .base: .base
-        case .exponent: .exponent
-        case .index: .index
-        case .radicand: .radicand
-        case .argument: .argument
-        case .contents: .contents
-        case .lowerLimit: .lowerLimit
-        case .upperLimit: .upperLimit
-        case .integrand: .integrand
-        case .variable: .variable
-        case .target: .target
-        case .body: .body
-        case .cell: .cell
+        case .numerator: language.text(.numerator)
+        case .denominator: language.text(.denominator)
+        case .base: language.text(.base)
+        case .exponent: language.text(.exponent)
+        case .index: language.text(.index)
+        case .radicand: language.text(.radicand)
+        case .argument: language.text(.argument)
+        case .contents: language.text(.contents)
+        case .lowerLimit: language.text(.lowerLimit)
+        case .upperLimit: language.text(.upperLimit)
+        case .integrand: language.text(.integrand)
+        case .variable: language.text(.variable)
+        case .target: language.text(.target)
+        case .body: language.text(.body)
+        case .cell(let row, let column): language.text(.cell, String(row + 1), String(column + 1))
         }
     }
 }

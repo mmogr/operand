@@ -43,6 +43,8 @@ struct ExpressionTreeTests {
         ("a limit", "@lim(x;0;@frac(@sin(x);x))"),
         ("a derivative", "@diff(x;@pow(x;2))"),
         ("templates nested in templates", "@int(0;1;@frac(x+1;2);x)"),
+        ("a matrix, with an empty cell", "@mat2x3(1;2;3;x;@frac(1;2);)"),
+        ("a 1×1 matrix", "@mat1x1(x)"),
     ]
 
     /// The fingerprint of each case's bytes. Until the app's first release,
@@ -84,6 +86,8 @@ struct ExpressionTreeTests {
         "a limit": 0x9BA0_D504_E0F2_0AE4,
         "a derivative": 0xA57F_EF08_E68C_3CDA,
         "templates nested in templates": 0x3128_8C9F_8FDC_7270,
+        "a matrix, with an empty cell": 0x74F4_F0EB_CB3C_CBDA,
+        "a 1×1 matrix": 0xD6E6_EB27_104F_F8EA,
     ]
 
     @Test func everyCaseOfTheFixtureReadsAsItsTree() throws {

@@ -49,9 +49,9 @@ struct SlotRoleTests {
         }
     }
 
-    @Test func noKindOfVersionOneTakesACell() throws {
+    @Test func noKindButTheMatrixTakesACell() throws {
         var generator = TreeGenerator(seed: 1)
-        for tag in KindTag.allCases {
+        for tag in KindTag.allCases where tag != .matrix {
             let tree = try ExpressionTree(root: Slot([Node(id: NodeID(1_000), kind: generator.kind(tag, depth: 0))]))
             let bytes = tree.encoded.dropLast(3) + Array(#","cell.0.0":[]}]}"#.utf8)
             #expect(throws: TreeDecodingError.unexpectedKey("cell.0.0", place: tag.rawValue)) {

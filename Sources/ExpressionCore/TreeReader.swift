@@ -29,6 +29,9 @@ final class TreeReader {
     /// an item, a term and an operand. Each is a part of what the line reads
     /// to, once the line reads.
     private(set) var parts: [Selection: Structure] = [:]
+    /// Every slot of the tree by its reference, so finding one does not
+    /// walk the tree again.
+    private var slots: [SlotReference: Slot] = [:]
 
     init(tree: ExpressionTree) {
         self.tree = tree
@@ -36,6 +39,7 @@ final class TreeReader {
         var pending: [(Slot, SlotReference)] = [(tree.root, .root)]
         var order: [(Node, Selection)] = []
         while let (slot, reference) = pending.popLast() {
+            slots[reference] = slot
             for (offset, node) in slot.nodes.enumerated() where !node.kind.slots.isEmpty {
                 order.append((node, Selection(slot: reference, range: offset..<offset + 1)))
                 pending += node.kind.slots.map { ($0.slot, SlotReference.slot($0.role, template: node.id)) }
@@ -53,6 +57,9 @@ final class TreeReader {
     }
 
     func record(_ place: Selection, _ built: Built) { parts[place] = built.structure }
+
+    /// The slot `reference` names, or `nil` if the tree has none.
+    func slot(at reference: SlotReference) -> Slot? { slots[reference] }
 
     /// What a template already read reads to.
     func read(_ node: Node, at place: Selection) throws(ReadingRefusal) -> Built {
@@ -122,11 +129,11 @@ final class TreeReader {
     /// What a pair of brackets holds: an expression, or, split by commas, a
     /// tuple of two or more, each an expression or an equation.
     func bracketed(_ reference: SlotReference, at place: Selection) throws(ReadingRefusal) -> Built {
-        guard tree.slot(reference)?.nodes.contains(where: { $0.kind == .comma }) == true else {
+        guard slot(at: reference)?.nodes.contains(where: { $0.kind == .comma }) == true else {
             return try slot(reference)
         }
         let tuple = try Built.operation(.tuple, try list(reference, equations: true), at: place)
-        record(Selection(slot: reference, range: 0..<(tree.slot(reference)?.nodes.count ?? 0)), tuple)
+        record(Selection(slot: reference, range: 0..<(slot(at: reference)?.nodes.count ?? 0)), tuple)
         return tuple
     }
 
@@ -149,7 +156,7 @@ final class TreeReader {
 
     /// The tokens of a slot that holds something.
     private func tokens(of reference: SlotReference) throws(ReadingRefusal) -> [RowToken] {
-        let row = tree.slot(reference)?.nodes ?? []
+        let row = slot(at: reference)?.nodes ?? []
         guard !row.isEmpty else { throw ReadingRefusal(.emptySlot, Selection(slot: reference, range: 0..<0)) }
         return try RowToken.tokens(of: row, in: reference)
     }

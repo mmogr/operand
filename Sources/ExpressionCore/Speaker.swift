@@ -86,6 +86,17 @@ struct Speaker {
         closed(.shortDerivative, .derivative, [variable, body], leaves: [body])
     }
 
+    /// A matrix by its size and then its rows, so a 2 by 3 and a 3 by 2
+    /// matrix of the same entries, and a row and a tuple, are told apart.
+    func matrix(_ rows: [[Spoken]]) -> Spoken {
+        let spokenRows = rows.enumerated().map {
+            language.text(.matrixRow, String($0.offset + 1), list($0.element).text)
+        }
+        return Spoken(
+            text: language.text(
+                .matrix, String(rows.count), String(rows.first?.count ?? 0), spokenRows.joined(separator: ", ")))
+    }
+
     /// Parts joined by "comma".
     func list(_ parts: [Spoken]) -> Spoken {
         Spoken(

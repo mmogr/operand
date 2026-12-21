@@ -16,9 +16,8 @@ public indirect enum Structure: Hashable, Sendable {
     /// A named function applied to its arguments, written with the
     /// function's name as its head, as `["sin", "x"]`.
     case function(Name, [Structure])
-    /// A matrix, by rows. The tree cannot hold one yet (issue #76), so
-    /// reading and writing refuse it; the encoded form has it because
-    /// `fixtures/trial.json` does.
+    /// A matrix, by rows, each as long as the first. The tree holds one of
+    /// up to `MatrixCells.maximumRows` by `MatrixCells.maximumColumns`.
     case matrix([[Structure]])
 }
 

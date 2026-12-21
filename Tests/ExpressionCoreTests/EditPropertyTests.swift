@@ -29,7 +29,8 @@ struct EditPropertyTests {
     }
 
     /// The identities backspace at `cursor` takes away: the atom or empty
-    /// template before it, or a template unwrapped from its first slot.
+    /// template before it, or a template unwrapped from its first slot, but
+    /// not a matrix that holds anything.
     static func removedByBackspace(at cursor: Cursor, of tree: ExpressionTree) -> Set<NodeID> {
         if cursor.offset > 0 {
             let before = tree.slot(cursor.slot)!.nodes[cursor.offset - 1]
@@ -37,8 +38,10 @@ struct EditPropertyTests {
             return [before.id]
         }
         guard case .slot(let role, let id) = cursor.slot, let place = tree.location(of: id),
-            tree.node(at: place)?.kind.slots.first?.role == role
+            let kind = tree.node(at: place)?.kind, kind.slots.first?.role == role
         else { return [] }
+        // A matrix holding anything is stepped out of, and kept.
+        if case .matrix = kind, !kind.slots.allSatisfy(\.slot.nodes.isEmpty) { return [] }
         return [id]
     }
 

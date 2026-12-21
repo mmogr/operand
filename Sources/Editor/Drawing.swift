@@ -103,6 +103,8 @@ extension Delimiter {
         case .open: "("
         case .close: ")"
         case .bar: "|"
+        case .openSquare: "["
+        case .closeSquare: "]"
         }
     }
 }

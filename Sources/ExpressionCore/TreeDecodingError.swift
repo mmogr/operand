@@ -21,6 +21,9 @@ public enum TreeDecodingError: Error, Hashable, Sendable {
     /// An integral has one limit; a definite one has two and an indefinite
     /// one none.
     case oneLimit
+    /// A matrix has a cell past `MatrixCells.maximumRows` or
+    /// `MatrixCells.maximumColumns`.
+    case matrixTooLarge
     case invalidDigit(Int)
     case invalidName(String)
     /// A constant this version does not have.

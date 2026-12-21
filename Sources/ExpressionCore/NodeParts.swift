@@ -68,6 +68,7 @@ extension NodeKind {
             NodeParts(tag: .limit, payload: .nothing, slots: [(.variable, variable), (.target, target), (.body, body)])
         case .derivative(let variable, let body):
             NodeParts(tag: .derivative, payload: .nothing, slots: [(.variable, variable), (.body, body)])
+        case .matrix(let cells): NodeParts(tag: .matrix, payload: .nothing, slots: cells.slots)
         }
     }
 
@@ -117,6 +118,7 @@ extension NodeKind {
                 body: try slots.required(.body))
         case .derivative:
             self = .derivative(variable: try slots.required(.variable), body: try slots.required(.body))
+        case .matrix: self = .matrix(try slots.cells())
         }
         try slots.finish()
         guard self.parts.payload == parts.payload else { throw .payloadNotOfKind(parts.tag.rawValue) }

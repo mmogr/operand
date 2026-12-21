@@ -42,7 +42,7 @@ struct ReadingTests {
         for row in cases {
             #expect(try Self.outcome(of: TreeNotation.tree(row.row)) == row.expected, "\(row.name)")
         }
-        #expect(cases.count == 333)
+        #expect(cases.count == 348)
     }
 
     @Test func everyRuleAndEveryRefusalHasACase() throws {
@@ -61,7 +61,7 @@ struct ReadingTests {
     }
 
     @Test func everyTreeOfTheTrialIsACaseOfTheFixture() throws {
-        let typed = TrialExpressionTests.requests.flatMap { ($0.arguments + $0.answers).compactMap(\.self) }
+        let typed = TrialExpressionTests.requests.flatMap { $0.arguments + $0.answers }
         #expect(try Self.cases().filter { $0.tag == "trial" }.map(\.row) == typed)
     }
 

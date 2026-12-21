@@ -8,7 +8,7 @@ struct TemplateShapeTests {
     static let selection: [String: SlotRole] = [
         "fraction": .numerator, "power": .base, "root": .radicand, "function": .argument, "absoluteValue": .contents,
         "brackets": .contents, "integral": .integrand, "sum": .body, "product": .body, "limit": .body,
-        "derivative": .body,
+        "derivative": .body, "matrix": .cell(row: 0, column: 0),
     ]
 
     static let undrawn: [String: [SlotRole: UndrawnSide]] = [

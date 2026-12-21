@@ -31,13 +31,22 @@ in the README, that names a test that does not exist or a check that
   <!-- test: ExpressionCoreTests.everyTreeWritesAsItsCaseOfTheFixture -->
   <!-- test: ExpressionCoreTests.everyCaseOfTheFixtureReadsAsItsTree -->
   <!-- test: ExpressionCoreTests.anotherSpellingOfTheSameJSONIsRefused -->
-- A tree holds at most 32 templates nested and 10,000 nodes, and a tree at
-  those bounds is read, written and walked on a thread with a 512 KB stack.
+- A tree holds at most 32 templates nested and 10,000 nodes, each cell of a
+  matrix counted as one, and a tree at those bounds is read, written and
+  walked on a thread with a 512 KB stack.
   <!-- test: ExpressionCoreTests.aTreeAtEachBoundIsWellFormedAndOneBeyondIsNot -->
+  <!-- test: ExpressionCoreTests.eachCellCountsAgainstTheNodeBound -->
   <!-- test: ExpressionCoreTests.readingWritingAndWalkingATreeAtTheBoundsFitASmallStack -->
-- Every expression in the engine trial's requests, apart from its matrices,
+- Every expression in the engine trial's requests, its matrices included,
   can be built as a tree.
-  <!-- test: ExpressionCoreTests.everyExpressionButAMatrixIsBuiltAsAWellFormedTree -->
+  <!-- test: ExpressionCoreTests.everyExpressionIsBuiltAsAWellFormedTree -->
+- A matrix of up to 10 rows by 10 columns is held in the tree, read and
+  written as a matrix, spoken by its size and rows, and laid out as a grid
+  of aligned columns in square brackets; a ragged or oversized one is
+  refused by name.
+  <!-- test: ExpressionCoreTests.theReaderRefusesARaggedOrOversizedMatrixByName -->
+  <!-- test: ExpressionCoreTests.aMatrixOfTheLargestSizeIsHeldReadWrittenAndSpoken -->
+  <!-- test: MathLayoutTests.columnsAreAlignedAndRowsShareABaseline -->
 - A tree read back from its encoded form takes new nodes without repeating
   an identity.
   <!-- test: ExpressionCoreTests.aTreeReadBackTakesNewNodesWithoutRepeatingAnIdentity -->
@@ -80,11 +89,12 @@ in the README, that names a test that does not exist or a check that
 - Backspace removes the atom or empty template before the cursor, steps
   into a template that holds anything, and at the start of a template's
   first slot removes the template and keeps what its slots held, in reading
-  order, where it was. Deleting a selection leaves its slot.
+  order, where it was, except that a matrix holding anything is stepped out
+  of and kept whole. Deleting a selection leaves its slot.
   <!-- test: ExpressionCoreTests.eachRowOfTheTableGivesItsTreeCursorAndEffect -->
 - Typing a row of atoms and backspacing as often, or wrapping a run or the
-  operand in a template and backspacing at the start of its first slot,
-  gives back the tree there was; backspacing from the end of a tree until
+  operand in a template other than a matrix and backspacing at the start of
+  its first slot, gives back the tree there was; backspacing from the end of a tree until
   nothing is before the cursor empties it.
   <!-- test: ExpressionCoreTests.typingARowAndBackspacingAsOftenGivesBackWhatWasThere -->
   <!-- test: ExpressionCoreTests.wrappingARunAndBackspacingAtTheTemplatesFirstSlotGivesBackWhatWasThere -->
@@ -219,9 +229,10 @@ in the README, that names a test that does not exist or a check that
 
 - The keys, their places in the six-column grid or on a page of the
   template row, and their actions are one table, with no two keys in one
-  cell, a key for every template, and the first layer the spec names.
+  cell, a key for every template but the matrix, and the first layer the
+  spec names.
   <!-- test: KeypadTests.noTwoKeysShareACell -->
-  <!-- test: KeypadTests.everyTemplateHasAKey -->
+  <!-- test: KeypadTests.everyTemplateButTheMatrixHasAKey -->
   <!-- test: KeypadTests.theFirstLayerHoldsTheKeysTheSpecNames -->
 - The keypad view draws the context row, the template row with its pages
   key, and the grid of six columns from the table alone: every key once,

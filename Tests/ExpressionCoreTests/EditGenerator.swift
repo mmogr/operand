@@ -24,7 +24,8 @@ struct EditGenerator {
 
     static let templates: [Template] = [
         .fraction, .power, .squareRoot, .root, .function(Name("sin")!), .absoluteValue, .brackets, .integral,
-        .definiteIntegral, .sum, .product, .limit, .derivative,
+        .definiteIntegral, .sum, .product, .limit, .derivative, .matrix(MatrixSize(rows: 2, columns: 3)!),
+        .matrix(MatrixSize(rows: 1, columns: 1)!),
     ]
 
     mutating func atom() -> Atom {
@@ -60,4 +61,8 @@ struct EditGenerator {
     mutating func place(in tree: ExpressionTree) -> Cursor {
         tree.places.randomElement(using: &random)!
     }
+}
+
+extension Template {
+    var isMatrix: Bool { if case .matrix = self { true } else { false } }
 }

@@ -54,10 +54,13 @@ struct KeyTableTests {
         case .product: "product"
         case .limit: "limit"
         case .derivative: "derivative"
+        case .matrix: "matrix"
         }
     }
 
-    @Test func everyTemplateHasAKey() {
+    // A matrix has no key yet: its key must ask for a size, and the keypad
+    // has no such key.
+    @Test func everyTemplateButTheMatrixHasAKey() {
         let kinds = Set(
             KeyTable.keys.compactMap { key -> String? in
                 switch key.action {

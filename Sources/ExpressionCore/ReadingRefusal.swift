@@ -38,6 +38,10 @@ public struct ReadingRefusal: Error, Hashable, Sendable {
         /// textbooks, and `(n!)!` on some calculators. `(n!)!` is written
         /// with brackets.
         case doubleFactorial
+        /// Absolute-value bars straight around a matrix, `|[1 2; 3 4]|`,
+        /// which most readers take for a determinant, not an absolute value.
+        /// Bars around a name, `|A|`, read as an absolute value.
+        case barsAroundAMatrix
         /// A whole number with a leading zero: `007`, `00.5`, or `1,000` in
         /// brackets, where the comma is a thousands separator and would read
         /// as a tuple. `0` and the `0` before a point are not refused.

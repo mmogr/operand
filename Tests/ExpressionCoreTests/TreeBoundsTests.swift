@@ -86,6 +86,9 @@ struct TreeBoundsTests {
         case .sum, .product: roles = [.variable, .lowerLimit, .upperLimit, .body]
         case .limit: roles = [.variable, .target, .body]
         case .derivative: roles = [.variable, .body]
+        case .matrix:
+            let largest = MatrixSize(rows: MatrixCells.maximumRows, columns: MatrixCells.maximumColumns)!
+            roles = MatrixCells(empty: largest).slots.map(\.role)
         }
         let payload: NodeParts.Payload =
             switch tag {
@@ -101,13 +104,16 @@ struct TreeBoundsTests {
         let envelope = ExpressionTree(unchecked: Slot()).encoded.count
         var longest = 0
         var widest = KindTag.digit
+        // A matrix counts a node for each cell as well as its own.
+        func weight(_ tag: KindTag) throws -> Int { tag == .matrix ? 1 + (try Self.largest(tag)).slots.count : 1 }
         for tag in KindTag.allCases {
             let one = ExpressionTree(unchecked: Slot([Node(id: NodeID(NodeID.maximum), kind: try Self.largest(tag))]))
-            let size = one.encoded.count - envelope + 1
+            let size = (one.encoded.count - envelope + 1) / (try weight(tag))
             #expect(size <= 199, "\(tag)")
             if size > longest { (longest, widest) = (size, tag) }
         }
-        let ids = (NodeID.maximum - ExpressionTree.maximumNodes + 1)...NodeID.maximum
+        let count = ExpressionTree.maximumNodes / (try weight(widest))
+        let ids = (NodeID.maximum - count + 1)...NodeID.maximum
         let tree = try ExpressionTree(root: Slot(try ids.map { Node(id: NodeID($0), kind: try Self.largest(widest)) }))
         #expect(tree.encoded.count <= ExpressionTree.maximumEncodedBytes)
         #expect(try ExpressionTree(encoded: tree.encoded) == tree)

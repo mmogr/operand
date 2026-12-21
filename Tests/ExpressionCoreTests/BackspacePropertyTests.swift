@@ -45,7 +45,8 @@ struct BackspacePropertyTests {
             var steps = EditGenerator(seed: seed)
             let tree = trees.tree(depth: 2)
             let ids = IdentitySource(after: tree)
-            for template in EditGenerator.templates {
+            // A matrix holding anything is stepped out of, not unwrapped.
+            for template in EditGenerator.templates where !template.isMatrix {
                 let place = steps.place(in: tree)
                 let operand = try #require(tree.operand(before: place))
                 let wrapped = try tree.applying(.insertTemplateOverOperand(template), at: place, ids: ids)

@@ -61,7 +61,10 @@ keeps what its slots held, joined in one row where it was, as the spec asks.
 The joined row can mean something else: a fraction of 1 over 2 becomes the
 number 12, a root of index 3 over x becomes 3x, and the integral from 0 to 1
 of x² with respect to x becomes a run of its parts. The result is on screen
-at once, and the worksheet will have undo.
+at once, and the worksheet will have undo. A matrix is not unwrapped: its
+cells joined in a row would lose its grid, so backspace at the start of its
+first cell steps the cursor out to just before it unless every cell is
+empty.
 
 ## What it leaves to layout
 
@@ -109,6 +112,12 @@ and the reading refuses one row of the trial as typed, the sum's answer
 `n(n + 1)(2n + 1)/6`, since a name before brackets could be a function
 applied; written from the engine's structure, the same answer has a `×`
 after the `n` and reads back.
+
+Since acceptance, issue #76 added the matrix kind to version 1 as above,
+with two cases of its own in the tree fixture and no pin changed. The
+reading fixture then holds 348 rows, the 70 a person types for the trial
+among them; the six trial matrices read as `fixtures/trial.json` writes
+them, and both counts are still zero.
 
 ## Kill criterion
 

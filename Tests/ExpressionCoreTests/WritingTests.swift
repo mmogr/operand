@@ -29,6 +29,11 @@ struct WritingTests {
         (#"["mul",2,["pow",-3,2]]"#, "2*@pow(-3;2)"), (#"["mul","x",["pow","x",2]]"#, "x@pow(x;2)"),
         (#"["mul",2,["div",1,2]]"#, "2*@frac(1;2)"), (#"["mul",2,["div","x",3]]"#, "2@frac(x;3)"),
         (#"["mul",2,["div",-1,2]]"#, "2@frac(-1;2)"),
+        (#"["factorial",["matrix",["x"]]]"#, "@mat1x1(x)!"), (#"["mul","x",["matrix",["y"]]]"#, "x*@mat1x1(y)"),
+        (#"["mul",2,["matrix",["x"]]]"#, "2*@mat1x1(x)"),
+        (#"["mul",2,["pow",["matrix",[1]],2]]"#, "2*@pow(@mat1x1(1);2)"),
+        (#"["mul",["matrix",[1]],["matrix",[2]]]"#, "@mat1x1(1)*@mat1x1(2)"),
+        (#"["pow",["matrix",[1,2]],2]"#, "@pow(@mat1x2(1;2);2)"),
         (#"["mul",2,["pow",["div",1,2],2]]"#, "2*@pow(@frac(1;2);2)"),
         (#"["mul",2,["pow",["pow",["mul",["div",1,2],"x"],2],3]]"#, "2*@pow(@pow(@frac(1;2)x;2);3)"),
         (#"["mul","x",["pow",["div",1,2],2]]"#, "x@pow(@frac(1;2);2)"),
@@ -70,7 +75,11 @@ struct WritingTests {
     }
 
     @Test func whatATreeCannotHoldIsRefusedByName() throws {
-        #expect(refusal(try structure(#"["matrix",[1,2],[3,4]]"#)) == .matrixNotYetHeld)
+        let wide = Structure.matrix([Array(repeating: .whole(WholeNumber(digits: "1")!), count: 11)])
+        #expect(refusal(wide) == .tooLarge)
+        #expect(refusal(.matrix([])) == .malformed)
+        #expect(refusal(try structure(#"["abs",["matrix",[1,2],[3,4]]]"#)) == .barsAroundAMatrix)
+        #expect(refusal(.matrix([[.name(Name("x")!)], []])) == .malformed)
         #expect(refusal(try structure(#"["list",1,2]"#)) == .listNotHeld)
         #expect(refusal(try structure(#"["tuple",["define","a",1],2]"#)) == .relationInsideASlot)
         #expect(refusal(try structure(#"["div",["eq","x",1],2]"#)) == .relationInsideASlot)
