@@ -431,6 +431,21 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aDefinedNameIsRefusedAsTheVariableOfADerivativeAnIntegralOrAnOperation -->
   <!-- test: WorksheetTests.aValueThatWouldTakeALinePastTheBoundsIsRefused -->
   <!-- test: WorksheetTests.aValueThatHoldsANameDefinedOnlyBelowItIsRefusedWhereItIsUsed -->
+- The lines that wait for the engine are asked in reading order, each
+  line through the engine queue as its own owner, and a reply is taken in
+  only while the line still waits for what it asked; the lines below are
+  then worked out with its value, so a change is worked out down its
+  dependants in order. A line changed while the engine works supersedes
+  what it asked, a removed line's request is cancelled, and a reply to a
+  request no line waits for is set aside; one that ends with no reply
+  while its line waits is asked again. A line answered natively is
+  never asked, and a change asks nothing again of a line it does not reach.
+  <!-- test: WorksheetTests.aChainOfThreeIsWorkedOutInOrderEachLineOnceTheLineAboveHasItsValue -->
+  <!-- test: WorksheetTests.aFailedMiddleLineSaysSoAndTheLineBelowItSaysWhichInputFailed -->
+  <!-- test: WorksheetTests.aLineChangedWhileTheEngineWorksSupersedesWhatItAskedAndShowsNoEarlierValue -->
+  <!-- test: WorksheetTests.aRemovedLineHasItsRequestCancelledAndALateReplyIsSetAside -->
+  <!-- test: WorksheetTests.aRequestThatEndsWithNoReplyWhileItsLineWaitsIsAskedAgain -->
+  <!-- test: WorksheetTests.whatTheNativeArithmeticAnswersIsNeverAskedAndAChangeElsewhereAsksNothingAgain -->
 
 ## Editor
 

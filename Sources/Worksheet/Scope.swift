@@ -92,7 +92,9 @@ struct Scope {
         switch state {
         case .answered(.number(let number), _): .value(Substitution.Value(number.structure))
         case .asTyped: asked.map { .value(Substitution.Value($0)) } ?? .failed
-        case .answered(.divisionByZero, _), .answered(.tooLarge, _), .refused, .empty: .failed
+        // The form the engine gave first, exact unless it was asked to approximate.
+        case .answered(.result(let result), _): .value(Substitution.Value(result.forms[0].expression))
+        case .answered(.divisionByZero, _), .answered(.tooLarge, _), .answered(.failed, _), .refused, .empty: .failed
         case .waiting, .waitingForInput: .waiting
         }
     }

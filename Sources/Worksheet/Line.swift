@@ -23,7 +23,6 @@ public struct Line: Hashable, Sendable {
 
 /// The identity of a line within its worksheet.
 public struct LineID: Hashable, Sendable {
-    // periphery:ignore - an identity is only compared, which Hashable does
     public let value: Int
 
     public init(_ value: Int) {

@@ -23,7 +23,8 @@ public enum LineState: Hashable, Sendable {
     /// result, waits, is shown as typed, or is empty.
     public var sentence: String? {
         switch self {
-        case .empty, .waiting, .waitingForInput, .asTyped, .answered(.number, _): nil
+        case .empty, .waiting, .waitingForInput, .asTyped, .answered(.number, _), .answered(.result, _): nil
+        case .answered(.failed(let sentence), _): sentence.text
         case .answered(.divisionByZero, _): "This divides by zero."
         case .answered(.tooLarge, _): "This is too large to work out."
         case .refused(let error): error.sentence
@@ -41,6 +42,10 @@ public enum Answer: Hashable, Sendable {
     /// The native arithmetic refused the line as too large: a number past
     /// `Fraction.maximumDigits` digits, or a structure past its depth.
     case tooLarge
+    /// The engine's result.
+    case result(EngineResult)
+    /// The engine had no result, and says why.
+    case failed(Sentence)
 }
 
 /// Why a line cannot be worked out, other than an answer's own refusal.

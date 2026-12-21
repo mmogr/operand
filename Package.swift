@@ -37,7 +37,7 @@ let package = Package(
             name: "Worksheet", dependencies: ["EngineInterface", "Operations", "ExpressionCore"], swiftSettings: strict),
         .testTarget(
             name: "WorksheetTests",
-            dependencies: ["Worksheet", "EngineInterface", "Operations", "ExpressionCore"],
+            dependencies: ["Worksheet", "TestSupport", "EngineInterface", "Operations", "ExpressionCore"],
             swiftSettings: strict),
         .target(name: "Keypad", dependencies: ["ExpressionCore"], swiftSettings: strict),
         .testTarget(name: "KeypadTests", dependencies: ["Keypad", "ExpressionCore"], swiftSettings: strict),
