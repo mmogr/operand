@@ -47,6 +47,20 @@ in the README, that names a test that does not exist or a check that
   <!-- test: ExpressionCoreTests.theReaderRefusesARaggedOrOversizedMatrixByName -->
   <!-- test: ExpressionCoreTests.aMatrixOfTheLargestSizeIsHeldReadWrittenAndSpoken -->
   <!-- test: MathLayoutTests.columnsAreAlignedAndRowsShareABaseline -->
+- With the cursor anywhere in a cell of a matrix, a row is added below its
+  row and a column to the right of its column, each of empty cells, with
+  the cursor at the start of the new cell, and its row or column is removed
+  with what it holds; an edit that would take the matrix past 10 rows or
+  10 columns, below one, or the tree past its bounds, is refused by name.
+  Next-slot moves across a row of cells, then to the next row, and out
+  after the last.
+  <!-- test: ExpressionCoreTests.aRowIsAddedBelowAndAColumnToTheRightAndTheCursorGoesToTheNewCell -->
+  <!-- test: ExpressionCoreTests.theCursorsRowOrColumnIsRemovedAndTheCursorGoesToTheCellInItsPlace -->
+  <!-- test: ExpressionCoreTests.aMatrixAtTheLargestSizeTakesNoMoreRowsOrColumns -->
+  <!-- test: ExpressionCoreTests.outsideAMatrixNothingIsOfferedAndInsideATemplateInACellItsMatrixIs -->
+  <!-- test: ExpressionCoreTests.aRowPastTheTreesBoundsIsRefused -->
+  <!-- test: ExpressionCoreTests.everyMatrixEditGivesAWellFormedTreeAndACursorInACell -->
+  <!-- test: ExpressionCoreTests.nextSlotMovesAcrossARowThenToTheNextAndOutAfterTheLast -->
 - A tree read back from its encoded form takes new nodes without repeating
   an identity.
   <!-- test: ExpressionCoreTests.aTreeReadBackTakesNewNodesWithoutRepeatingAnIdentity -->
@@ -655,10 +669,11 @@ in the README, that names a test that does not exist or a check that
 
 - The keys, their places in the six-column grid or on a page of the
   template row, and their actions are one table, with no two keys in one
-  cell, a key for every template but the matrix, and the first layer the
-  spec names.
+  cell, a key for every template, and the first layer the spec names. The
+  matrix key inserts a 2×2 of empty cells.
   <!-- test: KeypadTests.noTwoKeysShareACell -->
-  <!-- test: KeypadTests.everyTemplateButTheMatrixHasAKey -->
+  <!-- test: KeypadTests.everyTemplateHasAKey -->
+  <!-- test: KeypadTests.theMatrixKeyInsertsATwoByTwoOfEmptyCells -->
   <!-- test: KeypadTests.theFirstLayerHoldsTheKeysTheSpecNames -->
 - The keypad view draws the context row, the template row with its pages
   key, and the grid of six columns from the table alone: every key once,
@@ -750,6 +765,14 @@ in the README, that names a test that does not exist or a check that
   could not be loaded.", and whole numbers and fractions are worked out
   natively.
   <!-- test: AppUITests.withTheEngineThisBuildHasALineThatNeedsItSaysSoAndArithmeticIsWorkedOut -->
+- With nothing selected and the cursor in a matrix, the context row offers
+  Add row, Add column, Remove row and Remove column, those that can be
+  made, and a tap makes one: from the matrix key, Add row and Add column
+  give a 3×3, filled cell by cell with next-slot. Each edit is a change to
+  the worksheet's line.
+  <!-- test: AppUITests.aThreeByThreeIsBuiltByTouchAndFilledCellByCell -->
+  <!-- test: AppUITests.aSelectionHidesTheMatrixEditsAndOneNotOfferedIsNotMade -->
+  <!-- test: AppUITests.aMatrixEditIsAChangeToTheWorksheetsLine -->
 - With nothing selected and the cursor in an empty slot, the context row
   shows that slot's suggestions as chips, and a tap on one types it there:
   on ∫ y² d□, one tap on `y` fills the variable slot.

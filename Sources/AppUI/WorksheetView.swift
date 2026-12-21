@@ -8,8 +8,9 @@ import Worksheet
 /// set in under the line it came from, above the keypad. A tap on a line
 /// makes it the one the keypad edits, drawn with its caret and any
 /// selection. With a selection the context row shows the operations
-/// offered on it as badges, then its path as chips; with none, the
-/// suggestions for the empty slot the cursor is in. Each section after a
+/// offered on it as badges, then its path as chips; with none, the matrix
+/// edits for a cursor in a matrix and the suggestions for the empty slot
+/// the cursor is in. Each section after a
 /// division has a divider, its title edited in place, and a tap on the
 /// divider folds the section away or unfolds it. The toolbar holds
 /// Graph, Variables and Undo, where the system puts an app's toolbar; there
@@ -113,11 +114,15 @@ public struct WorksheetView: View {
     }
 
     /// The context row: the badges and the path of the selection, or with
-    /// nothing selected the suggestions for the cursor's slot, which the
-    /// editor gives only then.
+    /// nothing selected the matrix edits for the cursor's place and the
+    /// suggestions for its slot, which the editor gives only then.
     private var context: AnyView {
         if session.editor.selection == nil {
-            AnyView(SuggestionChips(suggestions: session.editor.suggestions) { session.choose($0) })
+            AnyView(
+                HStack(spacing: 6) {
+                    MatrixChips(edits: session.editor.matrixEdits) { session.apply($0) }
+                    SuggestionChips(suggestions: session.editor.suggestions) { session.choose($0) }
+                })
         } else {
             AnyView(
                 ScrollView(.horizontal, showsIndicators: false) {

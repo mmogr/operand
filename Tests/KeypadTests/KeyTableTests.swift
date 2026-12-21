@@ -58,9 +58,7 @@ struct KeyTableTests {
         }
     }
 
-    // A matrix has no key yet: its key must ask for a size, and the keypad
-    // has no such key.
-    @Test func everyTemplateButTheMatrixHasAKey() {
+    @Test func everyTemplateHasAKey() {
         let kinds = Set(
             KeyTable.keys.compactMap { key -> String? in
                 switch key.action {
@@ -71,9 +69,15 @@ struct KeyTableTests {
             })
         let every: [Template] = [
             .fraction, .power, .squareRoot, .root, .function(Name("sin")!), .absoluteValue, .brackets, .integral,
-            .definiteIntegral, .sum, .product, .limit, .derivative,
+            .definiteIntegral, .sum, .product, .limit, .derivative, .matrix(MatrixSize(rows: 2, columns: 2)!),
         ]
         #expect(Set(every.map(Self.kind)) == kinds)
+    }
+
+    @Test func theMatrixKeyInsertsATwoByTwoOfEmptyCells() throws {
+        let matrix = try #require(KeyTable.keys.first { $0.name == "matrix" })
+        #expect(matrix.action == .edit(.insertTemplate(.matrix(MatrixSize(rows: 2, columns: 2)!))))
+        #expect(matrix.place.part == .templates(page: 0))
     }
 
     @Test func theFirstLayerHoldsTheKeysTheSpecNames() {
