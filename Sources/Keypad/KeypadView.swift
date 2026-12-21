@@ -1,0 +1,102 @@
+import SwiftUI
+
+/// The keypad: the context row, the template row with its pages key, and
+/// the grid of six columns, drawn from `KeyTable` through
+/// `KeypadArrangement`, holding no key of its own. Every key grows with the
+/// space the view is given, and the arrangement is the same at every size.
+/// A press sends the key's action to `send`; the page shown is the caller's
+/// state, which the pages key asks it to turn.
+public struct KeypadView: View {
+    let page: Int
+    let send: (KeyAction) -> Void
+
+    public init(page: Int, send: @escaping (KeyAction) -> Void) {
+        self.page = page
+        self.send = send
+    }
+
+    /// The spec's graphite, behind the keypad.
+    static let graphite = Color(red: 0x14 / 255, green: 0x16 / 255, blue: 0x1A / 255)
+    /// The spec's amber, the one accent, on the key that works a line out.
+    static let amber = Color(red: 0xFF / 255, green: 0xB5 / 255, blue: 0x47 / 255)
+    static let spacing = 6.0
+
+    public var body: some View {
+        Grid(horizontalSpacing: Self.spacing, verticalSpacing: Self.spacing) {
+            // The context row, which the editor fills (issues #81 and #82).
+            GridRow { Color.clear.gridCellColumns(KeypadArrangement.columns) }
+            row(KeypadArrangement.templateRow(page: page))
+            ForEach(Array(KeypadArrangement.grid.enumerated()), id: \.offset) { _, cells in row(cells) }
+        }
+        .padding(Self.spacing)
+        .background(Self.graphite)
+    }
+
+    /// Sends `key`'s action.
+    func press(_ key: Key) {
+        send(key.action)
+    }
+
+    private func row(_ cells: [KeypadArrangement.Cell]) -> some View {
+        GridRow {
+            ForEach(cells, id: \.self) { cell in
+                Group {
+                    if let key = cell.key {
+                        Button {
+                            press(key)
+                        } label: {
+                            KeyLabel(key: key)
+                        }
+                        .buttonStyle(KeyStyle(prominent: key.action == .keypad(.execute)))
+                        .accessibilityLabel(Text(key.name))
+                    } else {
+                        Color.clear
+                    }
+                }
+                .gridCellColumns(cell.columns.count)
+            }
+        }
+    }
+}
+
+/// A key's label, with its limits small at its right when it has them.
+private struct KeyLabel: View {
+    let key: Key
+
+    var body: some View {
+        HStack(spacing: 1) {
+            Text(key.label)
+            if let limits = key.limits {
+                VStack(spacing: 0) {
+                    Text(limits.upper)
+                    Text(limits.lower)
+                }
+                .font(.caption2)
+            }
+        }
+        .font(.title3)
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+    }
+}
+
+/// A key filling its cell, drawn pressed in the frame it is touched.
+private struct KeyStyle: ButtonStyle {
+    let prominent: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .foregroundStyle(prominent ? KeypadView.graphite : Color.white)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(prominent ? KeypadView.amber : Color.white.opacity(0.12))
+                    .opacity(configuration.isPressed ? 0.6 : 1)
+            )
+            .contentShape(Rectangle())
+    }
+}
+
+#Preview {
+    KeypadView(page: 0) { _ in }
+}

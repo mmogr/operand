@@ -156,3 +156,16 @@ in the README, that names a test that does not exist or a check that
   <!-- test: KeypadTests.noTwoKeysShareACell -->
   <!-- test: KeypadTests.everyTemplateHasAKey -->
   <!-- test: KeypadTests.theFirstLayerHoldsTheKeysTheSpecNames -->
+- The keypad view draws the context row, the template row with its pages
+  key, and the grid of six columns from the table alone: every key once,
+  where the table places it, each row covering its six columns. Its keys
+  grow with the space it is given; a press sends the key's action, and
+  each key's accessibility label is its name in the table. The definite
+  integral's key carries small limits, so it is told from the integral's.
+  <!-- test: KeypadTests.everyKeyIsDrawnInOneCell -->
+  <!-- test: KeypadTests.eachRowCoversItsSixColumnsWithNoGapOrOverlap -->
+  <!-- test: KeypadTests.eachKeyIsDrawnWhereTheTablePlacesIt -->
+  <!-- test: KeypadTests.aPressSendsTheKeysAction -->
+  <!-- test: KeypadTests.keysThatShareALabelAreToldApartWhenDrawn -->
+- No file of the Keypad module but the table writes a key's text.
+  <!-- gate: scripts/check_one_key_table.sh -->

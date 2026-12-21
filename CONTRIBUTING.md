@@ -93,6 +93,7 @@ seen.
 | Swift under `Sources` and `App`, and Python in `bridge/`, use none of the network APIs [ADR 0001](docs/adr/0001-the-app-opens-no-network-connection.md) lists | `scripts/check_no_network.sh`, in `make enforce` |
 | No free or `Swift.` `print` or `debugPrint` in `Sources` or `App` | `scripts/check_no_print.sh`, in `make enforce` |
 | A Swift file under `Sources` or `App` that imports neither SwiftUI nor UIKit reads no clock and draws no random number, in the forms the script lists | `scripts/check_time_is_an_argument.sh`, in `make enforce` |
+| No Swift file in `Sources/Keypad` but `KeyTable.swift` holds a string literal, so a key's label is written only in the table | `scripts/check_one_key_table.sh`, in `make enforce` |
 | A Swift file holds at most 250 lines of code and 400 lines in all, comments not counted as code | `scripts/check_file_size.sh`, in `make enforce` |
 | The two Xcode projects are what `make project` writes | `scripts/check_project_is_current.sh`, in `make enforce` |
 | Every claim in `docs/what-is-true-today.md`, and every marker there and in the README, names a test that exists or a check `make enforce` runs | `scripts/check_readme_claims.sh`, in `make enforce` |

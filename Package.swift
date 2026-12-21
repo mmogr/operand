@@ -1,13 +1,15 @@
 // swift-tools-version: 6.4
 import PackageDescription
 
-// The deployment target is ADR 0007's. Every target treats a warning as an
-// error, so `make build` and `make test` fail on one.
+// The iOS deployment target is ADR 0007's. `make build` and `make test` build
+// for the Mac, where the keypad's view needs SwiftUI's Grid (macOS 13) and
+// its preview the #Preview macro (macOS 14). Every target treats a warning as
+// an error, so `make build` and `make test` fail on one.
 let strict: [SwiftSetting] = [.treatAllWarnings(as: .error)]
 
 let package = Package(
     name: "Operand",
-    platforms: [.iOS("27.1")],
+    platforms: [.iOS("27.1"), .macOS("14.0")],
     // The app target depends on this product.
     products: [.library(name: "ExpressionCore", targets: ["ExpressionCore"])],
     targets: [
