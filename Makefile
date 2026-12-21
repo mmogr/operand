@@ -13,7 +13,7 @@ TOOLS := $(TOOLS_DIR)/bin
 # .gitignore leaves out what Python run another way writes.
 export PYTHONDONTWRITEBYTECODE := 1
 
-.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint check-workflows check-trial enforce check-reads check-boundaries check-network check-print check-clock check-one-key-table check-size check-project check-fixtures check-claims check-adrs check-version build build-app build-trial test unused selftest ci
+.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint check-workflows check-trial enforce check-reads check-boundaries check-network check-print check-clock check-one-key-table check-size check-project check-fixtures check-bridge check-claims check-adrs check-version build build-app build-trial test unused selftest ci
 
 # Installs each tool at the version and checksum tools.lock pins.
 bootstrap:
@@ -100,7 +100,7 @@ check-trial:
 # own and runs even when one before it fails. check-reads runs first and fails
 # each Swift file the checks cannot read; the rest are told so with
 # READS_CHECKED=1 and leave it to check-reads, so it is reported once.
-CHECKS := check-boundaries check-network check-print check-clock check-one-key-table check-size check-project check-fixtures check-claims check-adrs check-version
+CHECKS := check-boundaries check-network check-bridge check-print check-clock check-one-key-table check-size check-project check-fixtures check-claims check-adrs check-version
 enforce:
 	@status=0; \
 	$(MAKE) --no-print-directory check-reads || status=1; \
@@ -118,6 +118,10 @@ check-boundaries:
 # For source that opens a network connection, which ADR 0001 rules out.
 check-network:
 	@scripts/check_no_network.sh
+
+# For a bridge that reads a string as an expression or as code.
+check-bridge:
+	@scripts/check_bridge.sh
 
 # For a print left in the shipped code.
 check-print:
@@ -195,6 +199,14 @@ engine-trial: engine-bytecode
 engine-cancels: engine-bytecode
 	@scripts/engine_cancels.sh
 
+# For a bridge that does not answer as fixtures/expressions.json says, or
+# lets an exception's text out: its tests, on the interpreter python.lock
+# pins, in an iOS simulator, as the app runs it. It installs the archives
+# first, which downloads them on the first run.
+.PHONY: test-bridge
+test-bridge: engine-bootstrap
+	scripts/test_bridge.sh
+
 # For a test that fails, and for a compiler warning in a test target.
 test:
 	swift test
@@ -223,4 +235,4 @@ selftest:
 	done; \
 	[ "$$found" = 1 ] || { echo 'selftest: no scripts/*_selftest.sh, so no check was tested' >&2; exit 1; }
 
-ci: toolchain fmt-check lint enforce build build-app build-trial test unused selftest
+ci: toolchain fmt-check lint enforce build build-app build-trial test test-bridge unused selftest

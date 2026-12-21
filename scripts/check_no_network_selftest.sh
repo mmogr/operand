@@ -128,6 +128,7 @@ edit docs/adr/0001-the-app-opens-no-network-connection.md '^- No Swift file' '- 
 judge check-network "${c}docs/adr/0001-[a-z-]*\.md: cannot find the names it lists" "an ADR whose names cannot be found"
 
 # Nothing to read.
+find "$fixture/bridge" -name '*.py' -exec rm {} +
 plant check-network "${c}bridge/ holds no Python file" bridge/README 'planted'
 rm -r "$fixture/App"
 judge check-network "${c}App does not exist" "no App folder"

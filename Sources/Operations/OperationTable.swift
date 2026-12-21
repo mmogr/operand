@@ -5,7 +5,9 @@ import ExpressionCore
 /// it, and the engine is asked for an operation by its identifier.
 ///
 /// An example is the engine trial's own request and answer, from
-/// `fixtures/trial.json`, where the trial has one that fits the row.
+/// `fixtures/trial.json`, where the trial has one that fits the row, with
+/// the answer's terms and factors in the order SymPy gives them, as the
+/// engine's reply is compared with it form for form.
 public enum OperationTable {
     public static let operations: [Operation] = [
         Operation(
@@ -38,12 +40,13 @@ public enum OperationTable {
             mul(number(252), pow(x, number(5))), mul(number(210), pow(x, number(4))),
             mul(number(120), pow(x, number(3))), mul(number(45), pow(x, number(2))), mul(number(10), x), number(1)))
 
-    /// The trial's "factor x^6 - 1".
+    /// The trial's "factor x^6 - 1", its factors in the order SymPy gives
+    /// them.
     private static let factored = Operation.Example(
         input: add(pow(x, number(6)), number(-1)), arguments: [],
         result: mul(
-            add(x, number(-1)), add(x, number(1)), add(pow(x, number(2)), x, number(1)),
-            add(pow(x, number(2)), mul(number(-1), x), number(1))))
+            add(x, number(-1)), add(x, number(1)), add(pow(x, number(2)), mul(number(-1), x), number(1)),
+            add(pow(x, number(2)), x, number(1))))
 
     /// A root is given as an equation of the variable and the root. The
     /// trial's equations each have several roots, which are a list of such
@@ -53,17 +56,21 @@ public enum OperationTable {
         input: .operation(.equation, [add(mul(number(2), x), number(3)), number(7)]), arguments: [x],
         result: .operation(.equation, [x, number(2)]))
 
-    /// The trial's "differentiate x sin x".
+    /// The trial's "differentiate x sin x", its terms in the order SymPy
+    /// gives them.
     private static let differentiated = Operation.Example(
-        input: mul(x, call("sin", x)), arguments: [x], result: add(call("sin", x), mul(x, call("cos", x))))
+        input: mul(x, call("sin", x)), arguments: [x], result: add(mul(x, call("cos", x)), call("sin", x)))
 
     /// The trial's "integrate x^2", whose answer has no constant.
     private static let integrated = Operation.Example(
         input: pow(x, number(2)), arguments: [x], result: .operation(.div, [pow(x, number(3)), number(3)]))
 
-    /// The trial's "pi to 50 digits", to the badge's 10.
+    /// The trial's "pi to 50 digits", to the 30 significant digits the
+    /// engine sends a value that is not rational at; the app rounds it to the
+    /// badge's 10 (DecimalForm).
     private static let approximated = Operation.Example(
-        input: .constant(.pi), arguments: [number(10)], result: .decimal(WholeNumber(digits: "3141592654")!, scale: 9))
+        input: .constant(.pi), arguments: [number(10)],
+        result: .decimal(WholeNumber(digits: "314159265358979323846264338328")!, scale: 29))
 
     // The spellings the examples are written in. The name is written as
     // the examples write it, though the lint asks for three letters.

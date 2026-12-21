@@ -1,0 +1,39 @@
+"""The keys of the table of sentences in Sources/EngineInterface/Sentence.swift
+that the bridge names, and the one way a failure leaves it: by a key. An
+exception's message and its traceback never do.
+"""
+
+import sympy
+
+# Every key the bridge can give. bridge/tests/test_fixture.py holds each to
+# a key of the table, through fixtures/expressions.json.
+KEYS = (
+    "could-not-do-this", "too-large", "arguments-do-not-fit", "no-solution", "every-number", "cannot-solve",
+    "no-antiderivative", "check-failed", "not-defined", "not-finite",
+)
+
+
+class Failed(Exception):
+    """A request that has no result, and the key of the sentence that says
+    why."""
+
+    def __init__(self, key):
+        if key not in KEYS:
+            raise ValueError("not a key the bridge gives: %s" % key)
+        super().__init__(key)
+        self.key = key
+
+
+def key(error, operation):
+    """The key an exception raised while working `operation` out is said by.
+    A cancel, which arrives as KeyboardInterrupt, is not an Exception and is
+    never caught here."""
+    if isinstance(error, Failed):
+        return error.key
+    if isinstance(error, ZeroDivisionError):
+        return "not-defined"
+    if isinstance(error, (RecursionError, MemoryError, OverflowError)):
+        return "too-large"
+    if isinstance(error, (NotImplementedError, sympy.PolynomialError)):
+        return {"solve": "cannot-solve", "integrate": "no-antiderivative"}.get(operation, "could-not-do-this")
+    return "could-not-do-this"
