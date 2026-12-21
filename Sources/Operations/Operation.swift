@@ -1,0 +1,65 @@
+import ExpressionCore
+
+/// One row of the operation table (`OperationTable`): what an operation is
+/// called on its badge, what it applies to, what it takes beside the
+/// selection, and its worked examples.
+public struct Operation: Sendable {
+    public let id: OperationID
+    /// The name on its badge. For an operation that takes a variable, the
+    /// words before the variable's name: "Solve for" is shown as
+    /// "Solve for x".
+    public let name: String
+    /// What a selection's meaning must be for the operation to apply to it.
+    public let target: Target
+    /// What the operation takes beside the selection, in order.
+    public let parameters: [Parameter]
+    /// What help shows, and what the tests run. The table's test fails on
+    /// an operation with none.
+    public let examples: [Example]
+
+    /// What a selection's meaning must be. An expression is any meaning but
+    /// an equation, a definition, a list, a tuple or a matrix.
+    public enum Target: Hashable, Sendable {
+        /// An expression that is more than one number, name or constant.
+        case compoundExpression
+        /// Any expression.
+        case expression
+        /// An equation.
+        case equation
+        /// An expression in which no name is free, other than one whole
+        /// number or decimal: one that has a decimal value to give.
+        case closedExpression
+    }
+
+    /// What an operation takes beside the selection.
+    public enum Parameter: Hashable, Sendable {
+        /// A name free in the selection's meaning. The operation is offered
+        /// once for each such name, and not at all when there is none.
+        case variable
+        /// How many significant digits a decimal result is given to. Its
+        /// badge asks for `count`.
+        case significantDigits(Int)
+    }
+
+    /// A worked example: the meaning of a whole line, the arguments beside
+    /// it, one for each parameter, and the result the engine is to give.
+    public struct Example: Hashable, Sendable {
+        public let input: Structure
+        public let arguments: [Structure]
+        public let result: Structure
+    }
+}
+
+/// An operation's identifier. The raw value is the command the engine is
+/// asked for: the name the engine trial's requests in `fixtures/trial.json`
+/// give the operation, but for approximate, which the trial calls
+/// `digits`.
+public enum OperationID: String, Hashable, Sendable, CaseIterable {
+    case simplify
+    case expand
+    case factor
+    case solve
+    case differentiate
+    case integrate
+    case approximate
+}

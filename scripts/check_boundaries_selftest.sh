@@ -68,8 +68,8 @@ plant check-boundaries "${c}the app target, App/Operand, holds 2 Swift files" Ap
 table='^    \("ExpressionCore", "Sources/ExpressionCore", \["Foundation"\]\),$'
 edit scripts/check_boundaries.sh "$table" '    ("ExpressionCore", "Sources/ExpressionCore", ["Foundation", "FoundationModels"]),'
 judge check-boundaries "${c}the row for ExpressionCore allows FoundationModels, which only Intelligence" "a row that allows a model framework"
-edit scripts/check_boundaries.sh "$table" '\g<0>\n    ("Operations", "Sources/Operations", ["ExpressionCore"]),'
-judge check-boundaries "${c}the table names Sources/Operations for Operations, which does not exist" "a row with no folder"
+edit scripts/check_boundaries.sh "$table" '\g<0>\n    ("Worksheet", "Sources/Worksheet", ["ExpressionCore"]),'
+judge check-boundaries "${c}the table names Sources/Worksheet for Worksheet, which does not exist" "a row with no folder"
 
 # The engine trial is outside the table, and only while it is there.
 passes check-boundaries "reserved and disallowed imports in the engine trial" Trial/Planted/Planted.swift 'import Python

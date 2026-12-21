@@ -258,6 +258,29 @@ in the README, that names a test that does not exist or a check that
   <!-- test: MathLayoutTests.thePlaceAfterASumAndAfterItsBodyAreABandApart -->
   <!-- test: MathLayoutTests.placesPiledAtOneEdgeAreToldApart -->
 
+## Operations
+
+- What can be done to a selection is one table: simplify, expand, factor,
+  solve, differentiate, integrate and approximate, each with the name its
+  badge shows, what it applies to, what it takes beside the selection, and
+  a worked example; an operation with no example fails a test. Each example
+  is offered on its own input, and its input and result are written as
+  trees that read back the same.
+  <!-- test: OperationsTests.theTableHoldsTheFirstOperationsEachOnceInOrder -->
+  <!-- test: OperationsTests.everyOperationHasAWorkedExample -->
+  <!-- test: OperationsTests.eachExampleIsOfferedOnItsOwnInput -->
+  <!-- test: OperationsTests.eachExamplesInputAndResultAreWrittenAsTreesThatReadBack -->
+- A selection is offered the operations that apply to what it means, in
+  the table's order, and one that takes a variable once for each name free
+  in it, in the order the names first appear, as "Solve for y" and then
+  "Solve for x" on `2y + 3x = 8`. A name bound by a definite integral, a
+  sum, a product or a limit is not offered, and a selection that does not
+  read is offered nothing.
+  <!-- test: OperationsTests.anOperationThatTakesAVariableIsOfferedOnceForEachFreeNameInTheOrderTheyFirstAppear -->
+  <!-- test: OperationsTests.badgesComeInTheTablesOrderAndThenTheOrderTheNamesFirstAppear -->
+  <!-- test: OperationsTests.aBoundVariableIsNotOffered -->
+  <!-- test: OperationsTests.aSelectionWithNoMeaningIsOfferedNothing -->
+
 ## Editor
 
 - STIX Two Math 2.13 b171 is bundled with its licence. Its MATH table is
