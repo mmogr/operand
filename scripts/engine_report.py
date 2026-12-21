@@ -114,6 +114,11 @@ def sample_is_right(sampling):
     return sampling["error"] < SAMPLE_ERROR
 
 
+def bytecode_report(bytecode):
+    yield "Of the %d modules loaded from source files when the engine is ready, %d have bytecode; each launch compiles the rest" % (
+        bytecode["modules"], bytecode["compiled"])
+
+
 def memory_report(idle, after):
     yield "Memory: %.1f MB with the engine loaded and idle for 2 s; %.1f MB after the warm runs, %.1f MB at its peak" % (
         idle["footprint"] / 1e6, after["footprint"] / 1e6, after["peak"] / 1e6)

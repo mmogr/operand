@@ -20,7 +20,8 @@ make ci          # everything CI requires
 the same legs: a job for each leg after `make toolchain`, and
 `make toolchain` first in every job. `make build-trial` runs
 `make engine-bootstrap` first, which downloads the engine trial's
-interpreter, SymPy and mpmath the first time.
+interpreter, SymPy and mpmath the first time, and then
+`make engine-bytecode`, which compiles them in an installed iOS simulator.
 
 `make engine-trial DEVICE=<name>` is not a check. It takes the engine
 trial's readings on a simulator or a paired iPhone and prints them beside

@@ -100,6 +100,11 @@ class Trial:
                 self.wrong.append("the points of sin(a*x)")
         else:
             self.missing.append("the points of sin(a*x): %s" % problem)
+        bytecode = pick(found, "modules")
+        if bytecode:
+            say(engine_report.bytecode_report(bytecode))
+        else:
+            self.missing.append("how many modules have bytecode: %s" % problem)
         memory = [record for record in found if "footprint" in record]
         if len(memory) == 2:
             say(engine_report.memory_report(*memory))

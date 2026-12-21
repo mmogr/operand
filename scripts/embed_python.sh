@@ -16,7 +16,7 @@ framework=$engine/python/Python.xcframework
 install_python "$framework"
 rm -rf "$CODESIGNING_FOLDER_PATH/app_packages"
 for package in sympy mpmath; do
-	rsync -a --exclude .sha256 "$PROJECT_DIR/$engine/$package/" "$CODESIGNING_FOLDER_PATH/app_packages/"
+	rsync -a --exclude .sha256 --exclude .bytecode "$PROJECT_DIR/$engine/$package/" "$CODESIGNING_FOLDER_PATH/app_packages/"
 done
 cp "$PROJECT_DIR/Python/trial.py" "$PROJECT_DIR/../fixtures/trial.json" "$CODESIGNING_FOLDER_PATH/app_packages/"
 install_site_packages "$framework" app_packages
