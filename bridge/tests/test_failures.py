@@ -58,6 +58,10 @@ class FailureTests(unittest.TestCase):
             '["add",["div",-1,2],["div",["mul",["sqrt",3],["constant","i"]],2]]'))
         self.assertEqual(solve('["eq",["pow","x",3],-8]'), roots(
             "-2", '["add",1,["mul",-1,["sqrt",3],["constant","i"]]]', '["add",1,["mul",["sqrt",3],["constant","i"]]]'))
+        # With a parameter, a root's parts are not numbers.
+        self.assertEqual(solve('["eq",["pow","x",2],"a"]'), roots('["mul",-1,["sqrt","a"]]', '["sqrt","a"]'))
+        self.assertEqual(solve('["eq",["pow","x",2],["pow","a",2]]'), roots('["mul",-1,"a"]', '"a"'))
+        self.assertEqual(solve('["eq",["mul","a","x"],"b"]'), roots('["div","b","a"]'))
         self.assertEqual(solve('["eq",["abs","x"],-1]'), failed("no-solution"))
         self.assertEqual(solve('["eq","x",["add","x",1]]'), failed("no-solution"))
         self.assertEqual(solve('["eq","x","x"]'), failed("every-number"))

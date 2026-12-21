@@ -32,7 +32,10 @@ the marks in [docs/adr/log-0003.md](docs/adr/log-0003.md). A phone also needs
 `make engine-cancels` is not a check either, as it takes some minutes: it
 cancels requests at random in fresh processes of the trial's interpreter on
 the Mac, and fails when a later answer is spoilt. Run it after a change to
-`Trial/Python`, or to a version in `python.lock`.
+`Trial/Python`, or to a version in `python.lock`. `make engine-sympy-tests` is not a check either: it runs SymPy's own tests
+with pytest on the pinned interpreter on the Mac, one subpackage to a
+process, and prints the counts that [docs/adr/log-0003.md](docs/adr/log-0003.md)
+records. Run it after a change to a version in `python.lock`.
 
 The app target is generated from `App/project.yml` by xcodegen
 (`make project`) and committed. So is the engine trial, from
@@ -185,6 +188,10 @@ refuses some valid Swift too, among it a file that holds:
   archive's own licence; the other projects' code built into the
   interpreter's modules, and its licences, are listed in
   [docs/python-licences.md](docs/python-licences.md).
+  `python.lock` also pins, in the same form, the development tools
+  `make engine-sympy-tests` runs SymPy's tests with: pytest, hypothesis, and
+  the wheels each imports, each with its licence. `scripts/embed_python.sh`
+  copies only SymPy and mpmath into a build, so none is built into an app.
   `scripts/pin_python.sh <name> <version> [licence]` is the one writer of
   those lines, as `scripts/pin_tool.sh` is of `tools.lock`'s, and a
   checksum of zeros is refused.

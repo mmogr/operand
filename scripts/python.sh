@@ -10,10 +10,13 @@
 # shellcheck disable=SC2034
 python_lock="$tools_root/python.lock"
 
-# Every archive the engine trial is built from. install_python.sh fails
-# unless python.lock pins each of these.
+# Every archive the engine trial is built from, then the development tools
+# `make engine-sympy-tests` runs SymPy's own tests with: pytest and the
+# packages it imports, and hypothesis and its one. scripts/embed_python.sh
+# copies only SymPy and mpmath into a build, so the tools are never built
+# into an app. install_python.sh fails unless python.lock pins each of these.
 # shellcheck disable=SC2034
-python_known="python sympy mpmath"
+python_known="python sympy mpmath pytest pluggy iniconfig packaging pygments hypothesis sortedcontainers"
 
 # python_url <name> <version>: python.org's iOS XCframework, which sits in a
 # folder named for the version without a pre-release suffix, and SymPy's and
@@ -21,8 +24,10 @@ python_known="python sympy mpmath"
 python_url() {
 	case "$1" in
 	python) echo "https://www.python.org/ftp/python/${2%%[a-z]*}/python-$2-iOS-XCframework.tar.gz" ;;
-	sympy) echo "https://files.pythonhosted.org/packages/py3/s/sympy/sympy-$2-py3-none-any.whl" ;;
-	mpmath) echo "https://files.pythonhosted.org/packages/py3/m/mpmath/mpmath-$2-py3-none-any.whl" ;;
+	sympy | mpmath | pytest | pluggy | iniconfig | packaging | pygments | hypothesis)
+		echo "https://files.pythonhosted.org/packages/py3/$(echo "$1" | cut -c1)/$1/$1-$2-py3-none-any.whl" ;;
+	sortedcontainers)
+		echo "https://files.pythonhosted.org/packages/py2.py3/s/$1/$1-$2-py2.py3-none-any.whl" ;;
 	*) return 1 ;;
 	esac
 }
@@ -32,8 +37,8 @@ python_url() {
 python_member() {
 	case "$1" in
 	python) echo Python.xcframework/build/utils.sh ;;
-	sympy) echo sympy/__init__.py ;;
-	mpmath) echo mpmath/__init__.py ;;
+	sympy | mpmath | pytest | pluggy | iniconfig | packaging | pygments | hypothesis | sortedcontainers)
+		echo "$1/__init__.py" ;;
 	*) return 1 ;;
 	esac
 }

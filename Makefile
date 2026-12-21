@@ -192,6 +192,14 @@ build-trial: engine-bootstrap engine-bytecode
 engine-trial: engine-bytecode
 	@xcrun python3 -I -B scripts/engine_trial.py
 
+# Not a check: SymPy's own tests, with pytest and hypothesis, on the pinned
+# interpreter on this Mac, which docs/adr/log-0003.md records. It prints the
+# counts for each of SymPy's subpackages, and each failure with its first
+# line. scripts/engine_sympy_tests.sh says how.
+.PHONY: engine-sympy-tests
+engine-sympy-tests: engine-bootstrap
+	@scripts/engine_sympy_tests.sh
+
 # Not part of `make ci`, as it takes some minutes: for a cancel that spoils a
 # later answer, in fresh processes of the pinned interpreter on this Mac.
 # scripts/engine_cancels.sh says how.

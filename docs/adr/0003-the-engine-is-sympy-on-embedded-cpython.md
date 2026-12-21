@@ -109,3 +109,26 @@ mark on an iPhone Duo, or when `make engine-cancels` finds a later answer
 that differs and putting back the state cannot be made to hold it. The first
 answer, as the log's first entry says, is to try REDUCE behind the same
 `EngineInterface`, in the same trial.
+
+## Amendment, 2026-12-22: SymPy's tests that need pytest
+
+The evidence above names 24 of SymPy's test files that did not run, because
+they import pytest or hypothesis. `make engine-sympy-tests` runs SymPy's
+suite with pytest and hypothesis, pinned in `python.lock` as development
+tools, on the pinned interpreter on the Mac, one subpackage to a process.
+Across SymPy's 39 subpackages with tests, as
+[log-0003.md](log-0003.md)'s entry of 2026-12-22 records each:
+
+| Passed | Failed | Skipped | Expected to fail | Expected to fail, passed | Errors |
+| --- | --- | --- | --- | --- | --- |
+| 12,649 | 182 | 493 | 330 | 4 | 1 |
+
+The 24 files ran; 23 have no test that failed, and the other,
+`sympy/testing/tests/test_runtests_pytest.py`, has six, each on the paths
+of SymPy's source tree. No test of matrices, polys, solvers, integrals,
+series, simplify or functions failed. Of the 182 failures and the error, 174
+are an optional package this interpreter does not have, two are processes,
+which iOS does not have, six compare paths of SymPy's source tree, and one
+asks for a symbol's identity and fails only after other tests; the log names
+each. None is a wrong answer, and the decision stands. The scope is
+the Mac's simulator, not the phone, as for SymPy's suite above.
