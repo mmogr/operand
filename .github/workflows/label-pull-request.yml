@@ -2,29 +2,38 @@
 # when it carries no component label; scripts/label_pull_request.py holds the
 # table. It is not a required check.
 #
-# The trigger is pull_request_target, because a label needs a token that can
-# write, and pull_request gives a pull request from a fork one that cannot.
-# What makes it safe is that nothing of the pull request runs or is checked
-# out. GitHub takes this file, and what the checkout fetches, from the last
-# commit of the default branch, never from the pull request, so a change to
-# the table or the script takes effect once it is merged. The script reads the
-# number from the event file and the paths from GitHub's API, compares the
-# paths with the table, and adds only labels the issue form lists. No
-# expression here holds the pull request's text.
-# scripts/workflow_trust.py holds the checkout and the command to this.
+# The trigger is pull_request. GitHub blocks pull_request_target in public
+# repositories by default, and its guidance is pull_request where no secret
+# is needed. Under pull_request this file and the script come from the pull
+# request's merge commit, so a pull request can change its own labelling.
 #
-# It runs again when a label is added or removed, so a label put on by hand
-# is seen. A label the job adds itself starts no run.
+# So only a pull request from a branch of this repository, not one Dependabot
+# opened, is labelled, by the job that can write: its author can already
+# label it. With pull-requests: write that job can at most label, comment,
+# edit a title or a body, close, and approve, which no rule on main
+# requires. Every other pull request, from a fork or from Dependabot, is
+# only checked, by a job that cannot write, whoever starts the run: it fails
+# naming the labels a maintainer adds, and passes once one is on.
+# Dependabot's carry theirs from .github/dependabot.yml. By GitHub's
+# documentation, not observed here, a fork's token only reads, as does
+# Dependabot's in a run Dependabot starts.
+#
+# The script treats each file name as data and adds only labels the issue
+# form lists. No expression in a run: holds the pull request's text. It runs
+# again when a label is added or removed, so a label put on by hand is seen.
+# A label the job adds itself starts no run.
 name: Label Pull Request
 
 on:
-  pull_request_target:
+  # No branch filter, so a pull request based on another pull request's
+  # branch runs too.
+  pull_request:
     types: [opened, reopened, synchronize, labeled, unlabeled]
 
 concurrency:
-  # One run for a pull request at a time; a push supersedes the one before.
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  # As in ci.yml: a newer push or label supersedes the run before.
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -32,6 +41,8 @@ permissions:
 jobs:
   label:
     name: Label Pull Request
+    # scripts/workflow_trust.py holds this condition, word for word.
+    if: github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -45,3 +56,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I scripts/label_pull_request.py
+  check:
+    name: Check Labels
+    if: github.event.pull_request.user.login == 'dependabot[bot]' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check it carries a component label
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/label_pull_request.py --check

@@ -214,6 +214,12 @@ refuses some valid Swift too, among it a file that holds:
   labelled by the paths it touches, from the table in
   `scripts/label_pull_request.py`, and its Label Pull Request check fails
   while it carries no component label. That check is not a required one.
+  Only a pull request from a branch of this repository, not one Dependabot
+  opened, is labelled. Any other is only checked, by a job that cannot write,
+  whoever starts the run: the check names the labels a maintainer adds, and
+  passes once one is on. Dependabot's pull requests carry their component
+  label from `.github/dependabot.yml`, and the release pull request carries
+  `app`.
 
 ### Stacked pull requests
 
@@ -247,12 +253,20 @@ of the one below it, and the bottom one on `main`.
   a timeout. An action from outside the repository is
   pinned to a full commit SHA. No job or step continues on error. No job but
   `ci.yml`'s verdict job is named `CI Success`.
-- A job that can write, or that runs on `pull_request_target`, `issues`,
-  `issue_comment` or `workflow_run`, uses only the actions
+- No workflow runs on `pull_request_target`, which GitHub's default event
+  policy blocks in public repositories. A job that can write, or that runs
+  on `issues`, `issue_comment` or `workflow_run`, uses only the actions
   `scripts/workflow_trust.py` lists, checks out only the commit its event
-  runs on, and runs only the scripts it lists. No `run:`, in a workflow or
-  an action of the repository, holds an expression: text from an issue or a
-  pull request is never part of a command.
+  runs on, and runs only the scripts it lists. On `pull_request` that commit
+  is the pull request's own, script included, so a job that can write there
+  runs only for a branch of this repository not opened by Dependabot, under
+  the condition the script names, and writes only `pull-requests` and
+  `issues`: at most it labels, comments, edits a title or a body, closes and
+  approves, which no rule on main requires. By GitHub's documentation, not
+  observed here, a fork's token only reads, as does Dependabot's in a run
+  Dependabot starts. No `run:`, in a
+  workflow or an action of the repository, holds an expression: text from an
+  issue or a pull request is never part of a command.
 - A workflow that runs on a push or a pull request has a concurrency group
   named for the workflow, which cancels a superseded run on a pull request
   and never a run on `main`.

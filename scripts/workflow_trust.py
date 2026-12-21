@@ -6,17 +6,30 @@ and every action of the repository.
   script before the shell reads it, so a title or a branch name could end a
   string and run. A value goes through `env:`, where it is only a value.
   actionlint refuses the expressions it knows hold untrusted text; this
-  refuses every one.
-- A job that can write, in a workflow that runs on `pull_request`, checks
-  out and runs the pull request's own commit, and its own workflow file.
+  refuses every one. An `if:` is not a script: SAME_REPOSITORY, which reads
+  only the pull request's author and two repository names, is the one
+  expression the rules below ask for there.
+- No workflow runs on `pull_request_target`. GitHub's default event policy
+  blocks it in public repositories, so such a workflow never starts, and
+  its runs end in a startup failure.
 - A trusted job is one that can write, or one in a workflow that runs on an
   event a pull request or an issue starts and that runs as the default
   branch holds it: TRUSTED_EVENTS. It uses only the actions ACTIONS lists,
   so not one of the repository's own, whose steps this does not read; it
   checks out only with `persist-credentials: false`, so the commit its event
-  runs on, which for those events is the default branch's last; and each
-  `run:` is one of SCRIPTS, exactly. An action or a script is added to its
-  list in the change that needs it.
+  runs on; and each `run:` is one of SCRIPTS, exactly. An action or a script
+  is added to its list in the change that needs it.
+- A job that can write may run on `pull_request`. Its checkout is then the
+  pull request's merge commit, so the listed script it runs is the pull
+  request's own: the lists constrain the workflow, not the script. So the
+  job carries exactly `if: SAME_REPOSITORY`, and does not run for a pull
+  request from a fork or one Dependabot opened, whichever person starts the
+  run; its author, from this repository, can already write. Its token may
+  write `pull-requests` and `issues` and nothing else: with them it can at
+  most label, comment, edit a title or a body, close, and approve, which no
+  rule on main requires. No other permission writes, `write-all` and a name
+  not in PERMISSIONS are refused, and the job names no secret but
+  `GITHUB_TOKEN` and has no `environment`, `container` or `services`.
 
 Names are compared without regard to case, as GitHub compares them. A job
 can write unless its `permissions` is a mapping in which every value is
@@ -25,19 +38,62 @@ a listed script does, and what a listed action does, is not seen: the action
 is pinned, and review reads the script.
 """
 
+import re
+
 CHECKOUT = "actions/checkout"
 CHECKOUT_WITH = {"persist-credentials": "false"}
-TRUSTED_EVENTS = {"pull_request_target", "issues", "issue_comment", "workflow_run"}
+TRUSTED_EVENTS = {"issues", "issue_comment", "workflow_run"}
 ACTIONS = {CHECKOUT, "googleapis/release-please-action"}
+SAME_REPOSITORY = ("github.event.pull_request.user.login != 'dependabot[bot]' && "
+                   "github.event.pull_request.head.repo.full_name == github.repository")
+PERMISSIONS = {"actions", "attestations", "checks", "contents", "deployments", "discussions", "id-token", "issues",
+               "models", "packages", "pages", "pull-requests", "repository-projects", "security-events", "statuses"}
+PULL_REQUEST_WRITES = {"pull-requests", "issues"}
 SCRIPTS = {
     "python3 -I scripts/label_issue.py",
     "python3 -I scripts/label_pull_request.py",
+    "python3 -I scripts/label_pull_request.py --check",
 }
 
 
 def can_write(job):
     permissions = job.get("permissions", {})
     return not (isinstance(permissions, dict) and set(permissions.values()) <= {"read", "none"})
+
+
+def text_of(value):
+    """Every string <value> holds, keys included, one per line."""
+    if isinstance(value, dict):
+        return "\n".join(text_of(k) + "\n" + text_of(v) for k, v in value.items())
+    if isinstance(value, list):
+        return "\n".join(text_of(v) for v in value)
+    return value if isinstance(value, str) else ""
+
+
+def pull_request_writer(job_id, job):
+    """What breaks the rules for a job that can write on `pull_request`."""
+    found = []
+    permissions = job.get("permissions")
+    if not isinstance(permissions, dict):
+        found.append("job %s can write on pull_request with permissions %r, not a mapping" % (job_id, permissions))
+        permissions = {}
+    for name, value in permissions.items():
+        if name not in PERMISSIONS:
+            found.append("job %s asks for the permission %s, which GitHub does not name" % (job_id, name))
+        elif value == "write" and name not in PULL_REQUEST_WRITES:
+            found.append("job %s can write %s on pull_request; only %s may write there"
+                         % (job_id, name, " and ".join(sorted(PULL_REQUEST_WRITES))))
+        elif value not in ("read", "write", "none"):
+            found.append("job %s gives %s the permission %r" % (job_id, name, value))
+    if job.get("if") != SAME_REPOSITORY:
+        found.append("job %s can write on pull_request without if: %s" % (job_id, SAME_REPOSITORY))
+    for key in ("environment", "container", "services"):
+        if key in job:
+            found.append("job %s can write on pull_request and has %s:" % (job_id, key))
+    secrets = re.findall(r"\bsecrets\s*(?:\.\s*(\w+)|\[)", text_of(job), re.I)
+    if [name for name in secrets if name.upper() != "GITHUB_TOKEN"]:
+        found.append("job %s can write on pull_request and names a secret other than GITHUB_TOKEN" % job_id)
+    return found
 
 
 def steps_of(container):
@@ -62,14 +118,17 @@ def problems(triggers, jobs):
     """What breaks the rules above, for the workflow's triggers and jobs as
     check_workflows.py has read them."""
     found = []
+    if "pull_request_target" in triggers:
+        found.append("the workflow runs on pull_request_target, which GitHub's default event policy blocks in "
+                     "public repositories; use pull_request")
     for job_id, job in jobs.items():
         if not isinstance(job, dict):
             continue
         writes = can_write(job)
-        if writes and "pull_request" in triggers:
-            found.append("job %s can write in a workflow that runs on pull_request, and so runs the pull request's code" % job_id)
         steps = steps_of(job)
         found += expressions(steps, "job %s" % job_id)
+        if writes and "pull_request" in triggers:
+            found += pull_request_writer(job_id, job)
         if not (writes or TRUSTED_EVENTS & set(triggers)):
             continue
         if "uses" in job:

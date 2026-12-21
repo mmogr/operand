@@ -5,6 +5,7 @@
   "initial-version": "0.1.0",
   "bump-minor-pre-major": true,
   "ignore-pull-request-overrides": true,
+  "extra-label": "app",
   "pull-request-title-pattern": "chore(app): release ${version}",
   "pull-request-header": "Merging this tags the version and makes its release. It is rebuilt on each push to main, so nothing here is edited by hand.",
   "pull-request-footer": "CI waits for approval on it: before merging, choose Approve workflows to run, and the required checks report.",
