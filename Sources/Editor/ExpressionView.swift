@@ -4,13 +4,15 @@ import SwiftUI
 
 /// An expression drawn from its layout in STIX Two Math, with the caret at
 /// `cursor` when there is one, at `pointSize` scaled by the reader's text
-/// size (Dynamic Type). A tap
-/// sends the place nearest it to `onTap`. It draws what `Drawing` works out
-/// and holds no rule of its own; if the bundled font cannot be loaded it
-/// says so in words where the expression would be.
+/// size (Dynamic Type). A tap sends the place nearest it to `onTap`. It
+/// draws what `Drawing` works out and holds no rule of its own; if the
+/// bundled font cannot be loaded it says so in words where the expression
+/// would be.
 ///
-/// It gives no accessibility value yet: the spoken form it is to read
-/// (issue #73) is not built.
+/// VoiceOver reads it as one element: its value is the expression's spoken
+/// form, and where the cursor is follows as custom content of high
+/// importance, which VoiceOver speaks straight after the value and lists in
+/// its More Content rotor.
 public struct ExpressionView: View {
     let tree: ExpressionTree
     let cursor: Cursor?
@@ -49,10 +51,22 @@ public struct ExpressionView: View {
             .onTapGesture { location in
                 onTap?(Self.place(at: location, in: layout, fontSize: fontSize))
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Expression"))
+            .accessibilityValue(Text(Self.spoken(tree, cursor: cursor).form))
+            .accessibilityCustomContent(
+                AccessibilityCustomContentKey(Text("Cursor"), id: "cursor"),
+                Self.spoken(tree, cursor: cursor).place.map { Text($0) }, importance: .high)
         } else {
             Text("The maths font could not be loaded, so the expression cannot be drawn.")
                 .foregroundStyle(.secondary)
         }
+    }
+
+    /// What VoiceOver reads: the line's spoken form, and where the cursor
+    /// is, or `nil` with no cursor.
+    nonisolated static func spoken(_ tree: ExpressionTree, cursor: Cursor?) -> (form: String, place: String?) {
+        (tree.spokenForm(), cursor.map { tree.spokenPlace(of: $0) })
     }
 
     /// The place nearest a point in the view, given in points.
