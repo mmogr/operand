@@ -1,0 +1,44 @@
+/// What a node is, with what it holds.
+///
+/// One case per kind, each carrying exactly the slots its kind has, so a
+/// fraction cannot be made with three slots or an integral with one limit.
+/// Every function that treats each kind switches over this enum or over
+/// `KindTag` with no `default`, so a kind added here is a compile error in
+/// each of them until it is handled.
+///
+/// The first group are the things typed in a row. The tree holds one minus
+/// whether it subtracts or negates, and holds `equals` and `defines` (`:=`)
+/// as nodes of the row like any operator: what each means follows from
+/// where it stands, which is a reading of the row, and nothing in this
+/// module reads a row.
+public enum NodeKind: Hashable, Sendable {
+    case digit(Digit)
+    case decimalPoint
+    case name(Name)
+    case constant(Constant)
+    case plus
+    case minus
+    case times
+    case divide
+    case equals
+    case defines
+    /// The factorial mark, `!`, after what it applies to.
+    case factorial
+    /// The comma between the items of a list, as in `(1, 2)`.
+    case comma
+
+    case fraction(numerator: Slot, denominator: Slot)
+    case power(base: Slot, exponent: Slot)
+    /// A square root when `index` is `nil`.
+    case root(index: Slot?, radicand: Slot)
+    /// A named function applied to its argument, such as `sin(x)`.
+    case function(Name, argument: Slot)
+    case absoluteValue(Slot)
+    case brackets(Slot)
+    /// An indefinite integral when `limits` is `nil`.
+    case integral(limits: IntegralLimits?, integrand: Slot, variable: Slot)
+    case sum(variable: Slot, lowerLimit: Slot, upperLimit: Slot, body: Slot)
+    case product(variable: Slot, lowerLimit: Slot, upperLimit: Slot, body: Slot)
+    case limit(variable: Slot, target: Slot, body: Slot)
+    case derivative(variable: Slot, body: Slot)
+}
