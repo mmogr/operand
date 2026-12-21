@@ -2,7 +2,8 @@
 
 /// A line of text the tests write a tree in, so a case reads as the maths it
 /// holds. A digit, `.`, `+`, `-`, `*`, `/`, `=`, `:=`, `!` and `,` are one
-/// node each, and so is each letter, as a one-letter name. `π`, `ℯ`, `ⅈ` and
+/// node each, and so is each letter, as a one-letter name; a name of more
+/// letters is written in quotes, as `'ab'`. `π`, `ℯ`, `ⅈ` and
 /// `∞` are the four constants. A template is `@` and its
 /// name, with its slots in brackets, split by `;`, in reading order:
 ///
@@ -92,6 +93,14 @@ struct TreeNotation {
             return Node(id: id, kind: .defines)
         }
         if character.isLetter, let name = Name(String(character)) { return Node(id: id, kind: .name(name)) }
+        if character == "'" {
+            let word = String(text[position...].prefix { $0 != "'" })
+            position += word.count + 1
+            guard let name = Name(word), position <= text.count else {
+                throw NotationError(text: String(text), position: position)
+            }
+            return Node(id: id, kind: .name(name))
+        }
         guard character == "@" else { throw NotationError(text: String(text), position: position - 1) }
         let word = String(text[position...].prefix { $0.isLetter })
         position += word.count

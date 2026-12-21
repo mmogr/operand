@@ -1,0 +1,78 @@
+/// Why a tree was not read, and where: the run of a row the refusal is
+/// about, which is empty for an empty row or slot. Reading never guesses:
+/// what it cannot read one way it refuses, by one of these names.
+public struct ReadingRefusal: Error, Hashable, Sendable {
+    public let reason: Reason
+    public let place: Selection
+
+    /// Each name a refusal has, with why the row is not read.
+    public enum Reason: String, Hashable, Sendable, CaseIterable {
+        /// The line holds nothing.
+        case emptyRow
+        /// A template's slot holds nothing.
+        case emptySlot
+        /// An operator, `=` or `:=` has nothing on a side it needs, or a
+        /// plus stands where only a minus can, at the start of a row or after
+        /// `×` or `÷`.
+        case missingOperand
+        /// A run of digits and decimal points with more than one point, or a
+        /// point and no digit.
+        case malformedNumber
+        /// A sign straight after a minus that is itself a sign (`−−x`,
+        /// `2+−−3`), or a plus after any sign. One minus after an operator,
+        /// as `2+−3`, is read.
+        case signAfterSign
+        /// A number after another factor with no operator: `x2`, `π2`,
+        /// `(x+1)2`, `x²3`. It could be a product, a power or a subscript.
+        /// After a factorial, as `3!2!`, it is a product.
+        case numberAfterFactor
+        /// A name followed by brackets: `f(x)` is a function applied, or `f`
+        /// times `x`, depending on what `f` is, which a row alone cannot say.
+        case nameBeforeBrackets
+        /// An implied product straight after `÷`: `1÷2x`, `6÷2(1+2)`.
+        /// Calculators and textbooks read these differently.
+        case impliedProductAfterDivide
+        /// A factorial mark with no operand before it.
+        case factorialWithoutOperand
+        /// Two factorial marks in a row: `n!!` is the double factorial in
+        /// textbooks, and `(n!)!` on some calculators. `(n!)!` is written
+        /// with brackets.
+        case doubleFactorial
+        /// A whole number with a leading zero: `007`, `00.5`, or `1,000` in
+        /// brackets, where the comma is a thousands separator and would read
+        /// as a tuple. `0` and the `0` before a point are not refused.
+        case leadingZero
+        /// A power whose base starts with a digit, a point or a sign, straight
+        /// after an operand: `2` then a power of `3` draws as `23²`.
+        case powerAfterOperand
+        /// A number straight before a fraction of two plain numbers, or
+        /// before a power whose base starts with one, at any depth of
+        /// nested bases: it draws as the mixed number `2½` (or `2½²`) and
+        /// would read as `2 × ½`.
+        case mixedNumber
+        /// An `=` or `:=` inside a template's slot.
+        case relationInsideASlot
+        /// More than one `=` or `:=` in the line.
+        case moreThanOneRelation
+        /// What stands left of `:=` is not a name, or a name with its
+        /// parameters.
+        case definitionLeftSide
+        /// A comma anywhere but brackets, a function's arguments or a
+        /// definition's parameters: at the top of a line, a comma is
+        /// refused.
+        case commaOutsideAnArgumentList
+        /// The variable of an integral, a sum, a product, a limit or a
+        /// derivative is not one name.
+        case variableNotAName
+        /// A function is named as a head of the encoded form, such as `add`,
+        /// and would read as that head.
+        case functionNameIsAHead
+        /// The structure would nest deeper than `Structure.maximumDepth`.
+        case tooDeep
+    }
+
+    init(_ reason: Reason, _ place: Selection) {
+        self.reason = reason
+        self.place = place
+    }
+}

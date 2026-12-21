@@ -32,16 +32,9 @@ extension ExpressionTree {
         var base = end
         while base > 0, case .factorial = row[base - 1].kind { base -= 1 }
         var start = base
-        while start > 0, Self.isPartOfANumber(row[start - 1].kind) { start -= 1 }
+        while start > 0, row[start - 1].kind.isPartOfANumber { start -= 1 }
         if base > 0, Self.isWhole(row[base - 1].kind) { start = base - 1 }
         return start == base ? end : start
-    }
-
-    private static func isPartOfANumber(_ kind: NodeKind) -> Bool {
-        switch kind {
-        case .digit, .decimalPoint: true
-        default: false
-        }
     }
 
     /// A name, a constant or a template: one node that is an operand whole.

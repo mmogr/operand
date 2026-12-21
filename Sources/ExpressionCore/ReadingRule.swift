@@ -1,0 +1,81 @@
+/// The rules a row is read by, one case each, with the reason for each. A
+/// row that no rule reads is refused by name (`ReadingRefusal.Reason`), and
+/// `fixtures/reading.tsv` holds a case of every rule and every refusal.
+///
+/// Reading is syntactic: it does not simplify, reorder, cancel or work
+/// anything out, so `x + x` reads as a sum of two `x`. Templates settle
+/// most of what a flat row leaves open: a fraction's bar, a power's raised
+/// slot, brackets and a function's slot each say what they hold.
+public enum ReadingRule: String, CaseIterable, Sendable {
+    /// A run of digits and decimal points is one number, the run
+    /// `ExpressionTree.operand(before:)` takes. A whole part with a leading
+    /// zero is refused (`leadingZero`), since `1,000` in brackets would
+    /// otherwise read as a tuple.
+    case number
+    /// A number with no point is a whole number of any length.
+    case wholeNumber
+    /// A number with a point is an exact decimal, its digits and its scale,
+    /// with a digit on at least one side: `.5` and `5.` are both decimals.
+    case decimal
+    /// A name is one name however many letters it has, never a product.
+    case name
+    /// A constant is itself.
+    case constant
+    /// A factorial mark applies to the operand before it, as
+    /// `operand(before:)` takes it, before any sign or product: `2x!` is
+    /// `2·(x!)` and `−3!` is `−(3!)`. Two marks in a row are refused
+    /// (`doubleFactorial`).
+    case factorial
+    /// A minus where an operand is due negates the operand after it alone:
+    /// a nonzero number typed straight after it, with no factorial mark,
+    /// takes the sign, and anything else (0, `3!`, brackets holding a
+    /// number) is multiplied by −1, as `fixtures/trial.json` writes it. So `−(−3)` is `−1·(−3)`, not 3:
+    /// reading does not simplify. A power is one operand, so `−x²` is
+    /// `−(x²)`. One minus may follow `+`, `−`, `×` or `÷`: `2+−3` and
+    /// `x−−3` read; a second sign does not.
+    case sign
+    /// `a − b` is `a` plus `b` with its first operand negated, so `x − 1`
+    /// reads as `x + (−1)`, the form the engine writes.
+    case subtraction
+    /// `+` and `−` join terms left to right into one sum of two or more;
+    /// brackets keep a sum inside a sum.
+    case sum
+    /// `×` and implied products join factors left to right into one product;
+    /// brackets keep a product inside a product.
+    case product
+    /// `÷` takes the product before it as numerator and the one factor
+    /// after it as denominator, left to right: `8 ÷ 2 ÷ 2` is `(8 ÷ 2) ÷ 2`,
+    /// as every calculator reads it.
+    case quotient
+    /// An operand followed straight by a name, a constant or a template is
+    /// multiplied by it: `2x`, `xy`, `2√x`, `(a)(b)`, `2(x+1)`, `x sin(x)`,
+    /// and a number after a factorial, `3!2!`. Not a name before plain
+    /// brackets (`nameBeforeBrackets`): the function template draws the
+    /// same, and a product where a function was meant would be a wrong
+    /// answer, so the sum's answer `n(n+1)(2n+1)/6` is typed with `×`, and a
+    /// function is applied with its template. Not a power whose base starts
+    /// with a digit, a point or a sign (`powerAfterOperand`), nor a fraction
+    /// of two plain numbers after a number (`mixedNumber`), since each draws
+    /// as one number.
+    case impliedProduct
+    /// Each template reads its slots as rows: a fraction is a quotient, a
+    /// power a power, a root `sqrt` or `root`, an absolute value `abs`,
+    /// brackets what they hold, and an integral, a sum, a product, a limit
+    /// and a derivative their heads, with a slot left out absent.
+    case template
+    /// A function's argument slot is a list split by commas, and the
+    /// function's name is the head: `sin(x)` is `["sin","x"]`.
+    case function
+    /// Round brackets holding commas are a tuple of two or more items, each
+    /// an expression or an equation with one `=`: a list of equations is a
+    /// tuple of them, as the engine takes a system and gives back a
+    /// solution. Nothing else in a row can mean that. The head is `tuple`;
+    /// `list` in `fixtures/trial.json` is how an operation's arguments are
+    /// passed, never a typed row.
+    case tuple
+    /// One `=` in the line's own row, with something on each side.
+    case equation
+    /// One `:=` in the line's own row: on its left a name, or a name and
+    /// its parameters, in brackets after it or as a function template.
+    case definition
+}

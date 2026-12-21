@@ -76,4 +76,8 @@ public enum Head: String, Hashable, Sendable, CaseIterable {
     func takes(_ count: Int) -> Bool {
         arities.contains(count) && (self != .integral || count != 3)
     }
+
+    /// Every word the encoded form uses as a head. A function with one of
+    /// these names would read as that head, so reading refuses it.
+    static let reserved: Set<String> = Set(allCases.map(\.rawValue) + ["constant", "decimal", "matrix"])
 }

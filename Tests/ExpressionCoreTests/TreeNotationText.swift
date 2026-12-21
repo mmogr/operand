@@ -1,32 +1,48 @@
 @testable import ExpressionCore
 
 extension TreeNotation {
-    /// The tree in the notation, with `|` where the cursor is; the inverse of
-    /// `place(_:)` and `tree(_:)`, so a failed case shows the place it reached.
-    static func text(_ tree: ExpressionTree, cursor: Cursor? = nil) -> String {
-        text(tree.root, in: .root, cursor: cursor)
+    /// The tree in the notation, with `|` where the cursor is, or `{` and
+    /// `}` around the selection; the inverse of `place(_:)`, `selection(_:)`
+    /// and `tree(_:)`, so a failed case shows the place it reached.
+    static func text(_ tree: ExpressionTree, cursor: Cursor? = nil, selection: Selection? = nil) -> String {
+        text(tree.root, in: .root, marks: Marks(cursor: cursor, selection: selection))
     }
 
-    private static func text(_ slot: Slot, in reference: SlotReference, cursor: Cursor?) -> String {
+    /// Where the marks go.
+    private struct Marks {
+        let cursor: Cursor?
+        let selection: Selection?
+
+        func at(_ reference: SlotReference, _ offset: Int) -> String {
+            var marks = ""
+            if let selection, selection.slot == reference {
+                if selection.range.upperBound == offset, !selection.range.isEmpty { marks += "}" }
+                if selection.range.lowerBound == offset { marks += selection.range.isEmpty ? "{}" : "{" }
+            }
+            if cursor == Cursor(slot: reference, offset: offset) { marks += "|" }
+            return marks
+        }
+    }
+
+    private static func text(_ slot: Slot, in reference: SlotReference, marks: Marks) -> String {
         var text = ""
         for (offset, node) in slot.nodes.enumerated() {
-            if cursor == Cursor(slot: reference, offset: offset) { text += "|" }
-            text += self.text(node, cursor: cursor)
+            text += marks.at(reference, offset)
+            text += self.text(node, marks: marks)
         }
-        if cursor == Cursor(slot: reference, offset: slot.nodes.count) { text += "|" }
-        return text
+        return text + marks.at(reference, slot.nodes.count)
     }
 
     // One case per kind, with no `default`, so a new kind is written before
     // this compiles; the lint counts each case as a branch.
     // swiftlint:disable:next cyclomatic_complexity
-    private static func text(_ node: Node, cursor: Cursor?) -> String {
-        let slots = node.kind.slots.map { text($0.slot, in: .slot($0.role, template: node.id), cursor: cursor) }
+    private static func text(_ node: Node, marks: Marks) -> String {
+        let slots = node.kind.slots.map { text($0.slot, in: .slot($0.role, template: node.id), marks: marks) }
         let template = "(" + slots.joined(separator: ";") + ")"
         switch node.kind {
         case .digit(let digit): return String(digit.value)
         case .decimalPoint: return "."
-        case .name(let name): return name.text
+        case .name(let name): return name.text.count == 1 ? name.text : "'" + name.text + "'"
         case .constant(.pi): return "π"
         case .constant(.euler): return "ℯ"
         case .constant(.imaginaryUnit): return "ⅈ"
