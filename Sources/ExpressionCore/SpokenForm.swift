@@ -1,0 +1,152 @@
+/// What VoiceOver reads for an expression, a selection, or where the cursor
+/// is. A row that reads is spoken as its structure means it, so `2x²` is
+/// "2 x squared"; a row that does not, such as one half typed, is spoken
+/// node by node, each template by its phrase and each of its slots spoken
+/// the same way, with "empty" for an empty slot. Every phrase comes from
+/// one `SpokenLanguage` table.
+extension ExpressionTree {
+    /// The whole line, spoken.
+    public func spokenForm(in language: SpokenLanguage = .english) -> String {
+        Speaker(language: language).speak(root).text
+    }
+
+    /// A selection on its own, spoken; "empty" for an empty run, and an
+    /// empty string when the tree has no such run.
+    public func spokenForm(of selection: Selection, in language: SpokenLanguage = .english) -> String {
+        guard contains(selection), let nodes = slot(selection.slot)?.nodes else { return "" }
+        return Speaker(language: language).speak(Slot(Array(nodes[selection.range]))).text
+    }
+
+    /// Where the cursor is: the slot it is in, when that is not the line's
+    /// own row, and what is before it, as "in the numerator, after x"; an
+    /// empty string when the cursor names no place.
+    public func spokenPlace(of cursor: Cursor, in language: SpokenLanguage = .english) -> String {
+        guard contains(cursor), let nodes = slot(cursor.slot)?.nodes else { return "" }
+        let speaker = Speaker(language: language)
+        let position: String
+        if nodes.isEmpty {
+            position = language.text(.empty)
+        } else if cursor.offset == 0 {
+            position = language.text(.atStart)
+        } else {
+            let operand = operand(before: cursor)?.range ?? cursor.offset..<cursor.offset
+            let before = operand.isEmpty ? cursor.offset - 1..<cursor.offset : operand
+            position = language.text(.after, speaker.speak(Slot(Array(nodes[before]))).text)
+        }
+        // Every slot from the cursor's out to the line, so the numerator of
+        // a numerator is not heard as the numerator.
+        var roles: [String] = []
+        var reference = cursor.slot
+        while case .slot(let role, let id) = reference, let place = location(of: id) {
+            roles.append(language.text(role.phrase))
+            reference = place.slot
+        }
+        guard let innermost = roles.first else { return position }
+        let slots = roles.dropFirst().reduce(innermost) { language.text(.ofSlot, $0, $1) }
+        return language.text(.place, language.text(.inSlot, slots), position)
+    }
+}
+
+/// Speaking a slot: as its reading when it reads on its own, else node by
+/// node.
+extension Speaker {
+    func speak(_ slot: Slot) -> Spoken {
+        guard !slot.nodes.isEmpty else { return Spoken(text: language.text(.empty), isLeaf: true) }
+        if let tree = try? ExpressionTree(root: slot), let structure = try? tree.read() { return speak(structure) }
+        var words: [String] = []
+        var leaf = false
+        var index = 0
+        while index < slot.nodes.count {
+            let kind = slot.nodes[index].kind
+            if kind.isPartOfANumber {
+                var end = index
+                var text = ""
+                while end < slot.nodes.count, slot.nodes[end].kind.isPartOfANumber {
+                    if case .digit(let digit) = slot.nodes[end].kind {
+                        text += String(digit.value)
+                    } else {
+                        text += "."
+                    }
+                    end += 1
+                }
+                words.append(number(text).text)
+                leaf = index == 0 && end == slot.nodes.count
+                index = end
+                continue
+            }
+            let spoken = node(slot.nodes[index])
+            let followed = index + 1 < slot.nodes.count && slot.nodes[index + 1].kind.startsAnOperand
+            words.append(followed ? spoken.beforeAFactor : spoken.text)
+            leaf = slot.nodes.count == 1 && spoken.isLeaf
+            index += 1
+        }
+        return Spoken(text: words.joined(separator: " "), isLeaf: leaf)
+    }
+
+    // One case per kind, with no `default`, so a new kind is spoken before
+    // this compiles; the lint counts each case as a branch.
+    // swiftlint:disable:next cyclomatic_complexity
+    private func node(_ node: Node) -> Spoken {
+        switch node.kind {
+        case .digit(let digit): return number(String(digit.value))
+        case .decimalPoint: return number(".")
+        case .name(let name): return Spoken(text: name.text, isLeaf: true)
+        case .constant(let constant): return Spoken(text: language.text(constant.phrase), isLeaf: true)
+        case .plus: return Spoken(text: language.text(.plus))
+        case .minus: return Spoken(text: language.text(.minus))
+        case .times: return Spoken(text: language.text(.times))
+        case .divide: return Spoken(text: language.text(.dividedBy))
+        case .equals: return Spoken(text: language.text(.equals))
+        case .defines: return Spoken(text: language.text(.defines))
+        case .factorial: return Spoken(text: language.text(.factorialMark))
+        case .comma: return Spoken(text: language.text(.comma))
+        case .fraction(let numerator, let denominator): return fraction(speak(numerator), speak(denominator))
+        case .power(let base, let exponent): return power(speak(base), speak(exponent))
+        case .root(let index, let radicand): return root(index.map(speak), speak(radicand))
+        case .function(let name, let argument): return function(name, speak(argument))
+        case .absoluteValue(let contents): return absoluteValue(speak(contents))
+        case .brackets(let contents): return bracketed(speak(contents))
+        case .integral(let limits, let integrand, let variable):
+            return integral(limits.map { (speak($0.lower), speak($0.upper)) }, speak(integrand), speak(variable))
+        case .sum(let variable, let lower, let upper, let body):
+            return sum(.sum, speak(variable), speak(lower), speak(upper), speak(body))
+        case .product(let variable, let lower, let upper, let body):
+            return sum(.product, speak(variable), speak(lower), speak(upper), speak(body))
+        case .limit(let variable, let target, let body): return limit(speak(variable), speak(target), speak(body))
+        case .derivative(let variable, let body): return derivative(speak(variable), speak(body))
+        }
+    }
+}
+
+extension NodeKind {
+    /// Whether an operand can start with this node, so a factor before it
+    /// is side by side with it.
+    var startsAnOperand: Bool {
+        switch self {
+        case .plus, .minus, .times, .divide, .equals, .defines, .factorial, .comma: false
+        default: true
+        }
+    }
+}
+
+extension SlotRole {
+    var phrase: Phrase {
+        switch self {
+        case .numerator: .numerator
+        case .denominator: .denominator
+        case .base: .base
+        case .exponent: .exponent
+        case .index: .index
+        case .radicand: .radicand
+        case .argument: .argument
+        case .contents: .contents
+        case .lowerLimit: .lowerLimit
+        case .upperLimit: .upperLimit
+        case .integrand: .integrand
+        case .variable: .variable
+        case .target: .target
+        case .body: .body
+        case .cell: .cell
+        }
+    }
+}
