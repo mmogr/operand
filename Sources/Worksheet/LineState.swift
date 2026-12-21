@@ -11,6 +11,9 @@ public enum LineState: Hashable, Sendable {
     /// The line typed is an equation, a list, a tuple, a matrix, or one name
     /// or constant: it asks nothing, and is shown as it was typed.
     case asTyped
+    /// The line uses the name, whose definition above has no value yet. It
+    /// shows no value meanwhile.
+    case waitingForInput(Name)
     /// The answer to `request`, which is the line as it is now.
     case answered(Answer, for: EngineRequest)
     /// The line cannot be worked out, and says why.
@@ -20,7 +23,7 @@ public enum LineState: Hashable, Sendable {
     /// result, waits, is shown as typed, or is empty.
     public var sentence: String? {
         switch self {
-        case .empty, .waiting, .asTyped, .answered(.number, _): nil
+        case .empty, .waiting, .waitingForInput, .asTyped, .answered(.number, _): nil
         case .answered(.divisionByZero, _): "This divides by zero."
         case .answered(.tooLarge, _): "This is too large to work out."
         case .refused(let error): error.sentence
@@ -41,15 +44,50 @@ public enum Answer: Hashable, Sendable {
 }
 
 /// Why a line cannot be worked out, other than an answer's own refusal.
-public enum LineError: Hashable, Sendable {
+public enum LineError: Error, Hashable, Sendable {
     /// The line does not read as maths, as `1 +` part way through being
     /// typed; the refusal says why and where.
     case unreadable(ReadingRefusal)
+    /// The line defines a name a line above it in the section defines.
+    case definedTwice(Name)
+    /// The line defines a name in terms of itself, directly or through the
+    /// definitions it uses.
+    case definesItself(Name)
+    /// The line uses a name whose definition above has no value: the line
+    /// was refused, or its answer is not one.
+    case inputFailed(Name)
+    /// A name a definition above gives a value is the variable of a
+    /// derivative or an indefinite integral, or of the operation that made
+    /// the line.
+    case variableIsDefined(Name)
+    /// The value of the first name holds the second, which a template the
+    /// first is used in binds as its own variable.
+    case captured(Name, variable: Name)
+    /// The value of the first name holds the second, which is defined only
+    /// below the first's definition, so it is a name in the value and has
+    /// a value in the line.
+    case definedBelow(Name, uses: Name)
+    /// The line defines a function, which is not worked out yet.
+    case functionDefinition
+    /// With the names replaced by their values the line would be larger
+    /// than a structure may be.
+    case tooLarge
 
     /// What the line says.
     public var sentence: String {
         switch self {
         case .unreadable: "This line cannot be worked out as it is written."
+        case .definedTwice(let name): "The name \(name.text) is defined already in this section."
+        case .definesItself(let name): "The name \(name.text) is defined in terms of itself."
+        case .inputFailed(let name): "The line that defines \(name.text) has no value."
+        case .variableIsDefined(let name):
+            "The name \(name.text) has a value in this section, so it cannot be a variable here."
+        case .captured(let name, let variable):
+            "The value of \(name.text) holds \(variable.text), which a template here takes as its own variable."
+        case .definedBelow(let name, let later):
+            "The value of \(name.text) holds \(later.text), which is defined only below \(name.text)."
+        case .functionDefinition: "A function cannot be defined yet."
+        case .tooLarge: "This is too large to work out once its names are given their values."
         }
     }
 }

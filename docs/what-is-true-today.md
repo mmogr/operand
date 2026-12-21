@@ -401,6 +401,36 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.eachRefusalOfTheNativeArithmeticIsSaidInASentence -->
   <!-- test: WorksheetTests.anAngleInDegreesGoesToTheEngineAsItWasRead -->
   <!-- test: WorksheetTests.anEquationAListATupleAMatrixOrALoneNameOrConstantAsksNothingAndIsShownAsTyped -->
+- A line typed as `name := expression` gives the name the line's value
+  for the lines below it in its section; a use above it, and a name no line
+  defines, is left as a name, and a new section starts with no names. A
+  second definition of a name in a section is an error on its own line,
+  and the first stands; once the first is removed, the second stands.
+  <!-- test: WorksheetTests.aDefinitionGivesItsNameAValueForTheLinesBelowIt -->
+  <!-- test: WorksheetTests.aUseAboveTheDefinitionAndANameWithNoDefinitionAreLeftSymbolic -->
+  <!-- test: WorksheetTests.aSecondDefinitionInASectionIsAnErrorOnItsLineAndTheFirstStands -->
+  <!-- test: WorksheetTests.onceTheFirstDefinitionIsRemovedTheSecondStands -->
+  <!-- test: WorksheetTests.aNewSectionStartsWithNoNames -->
+  <!-- test: WorksheetTests.aChangeToADefinitionReachesEveryLineThatUsesItThroughOthers -->
+- A line that uses a name whose definition has no value yet waits, with no
+  value shown; one whose definition failed says which name, and shows no
+  value. A definition in terms of itself, directly or through others, is
+  refused, and so, for now, is a function's definition.
+  <!-- test: WorksheetTests.aLineThatUsesADefinitionWithNoValueYetWaitsForIt -->
+  <!-- test: WorksheetTests.aLineWhoseInputFailedSaysWhichAndShowsNoValue -->
+  <!-- test: WorksheetTests.aDefinitionInTermsOfItselfIsRefusedAndTheLinesThatUseItSaySo -->
+  <!-- test: WorksheetTests.aFunctionsDefinitionIsRefusedAndDefinesNothing -->
+- A sum's, a product's, a limit's or a definite integral's own variable is
+  not given a definition's value inside its body, and a value the template
+  would capture is refused, as is a value that holds a name defined only
+  below its own definition; a defined name is refused as the variable of a
+  derivative, an indefinite integral or an operation, and a line that its
+  names' values would take past the structure's bounds is refused.
+  <!-- test: WorksheetTests.aTemplatesOwnVariableIsNotGivenTheValueButItsLimitsAre -->
+  <!-- test: WorksheetTests.aValueATemplateWouldCaptureIsRefused -->
+  <!-- test: WorksheetTests.aDefinedNameIsRefusedAsTheVariableOfADerivativeAnIntegralOrAnOperation -->
+  <!-- test: WorksheetTests.aValueThatWouldTakeALinePastTheBoundsIsRefused -->
+  <!-- test: WorksheetTests.aValueThatHoldsANameDefinedOnlyBelowItIsRefusedWhereItIsUsed -->
 
 ## Editor
 
