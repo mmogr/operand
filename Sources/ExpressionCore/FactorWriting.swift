@@ -29,67 +29,16 @@ extension TreeWriter {
         }
     }
 
-    /// Whether two items side by side would be refused or read otherwise:
-    /// what is drawn first being a number or a sign after an operand, or a
-    /// fraction of two plain numbers after a number (`drawnFirst` follows
-    /// powers' bases down), and brackets after a name.
+    /// Whether two items side by side would be refused or read otherwise,
+    /// by the rule of `Structure.needsTimes(before:)`.
     private func needsTimes(_ previous: Item, _ next: Item) -> Bool {
-        guard case .part(let index) = next else { return true }
-        let first = drawnFirst(index)
-        switch (parts[first], children[first]) {
-        case (.whole, _), (.decimal, _): return true
-        case (.operation(.div, _), let held) where isNumber(previous):
-            if held.allSatisfy({ Self.isNumber(parts[$0]) && Self.unsigned(parts[$0]) == nil }) { return true }
-        default: break
-        }
-        guard case .part(let before) = previous, case .name = parts[before] else { return false }
-        return startsWithBrackets(index)
+        structure(previous).needsTimes(before: structure(next))
     }
 
-    /// The part drawn first when the part at `start` is written as an
-    /// operand: followed down through a factorial's operand, a power's base,
-    /// a sum's first term and a product's first item where each is written
-    /// with no brackets, and stopping at anything else, brackets included.
-    private func drawnFirst(_ start: Int) -> Int {
-        // What the part at `index` is written as: an operand, a term of a
-        // sum, or a row of its own.
-        enum Written {
-            case operand
-            case term
-            case row
-        }
-        var (index, written) = (start, Written.operand)
-        while true {
-            switch (parts[index], written) {
-            case (.operation(.add, _), .row): (index, written) = (children[index][0], .term)
-            case (.operation(.mul, _), .row), (.operation(.mul, _), .term):
-                (index, written) = (children[index][0], .operand)
-            case (.operation(.factorial, _), _) where !bracketsItsOperand(index):
-                (index, written) = (children[index][0], .operand)
-            case (.operation(.pow, _), _): (index, written) = (children[index][0], .row)
-            default: return index
-            }
-        }
-    }
-
-    /// Whether the part, written as an operand, starts with brackets.
-    private func startsWithBrackets(_ index: Int) -> Bool {
-        switch parts[index] {
-        case .operation(.add, _), .operation(.mul, _), .operation(.tuple, _): true
-        case .operation(.factorial, _): bracketsItsOperand(index) || startsWithBrackets(children[index][0])
-        default: false
-        }
-    }
-
-    /// Whether a factorial writes its operand in brackets: anything but a
-    /// number with no sign, a name, a constant or a template, and another
-    /// factorial, since two marks in a row are refused.
-    private func bracketsItsOperand(_ index: Int) -> Bool {
-        switch parts[children[index][0]] {
-        case .whole(let number), .decimal(let number, _): number.isNegative
-        case .name, .constant, .function: false
-        case .operation(let head, _): [.add, .mul, .equation, .define, .list, .factorial].contains(head)
-        case .matrix: true
+    private func structure(_ item: Item) -> Structure {
+        switch item {
+        case .part(let index): parts[index]
+        case .number(let number): number
         }
     }
 
@@ -119,7 +68,7 @@ extension TreeWriter {
             case .abs: return [try node(.absoluteValue(try slot(held[0])))]
             case .factorial:
                 let written =
-                    bracketsItsOperand(index) ? [try node(.brackets(try slot(held[0])))] : try operand(held[0])
+                    parts[index].bracketsItsOperand ? [try node(.brackets(try slot(held[0])))] : try operand(held[0])
                 return written + [try node(.factorial)]
             case .integral, .sum, .product, .limit, .derivative: return [try node(try overVariable(head, held))]
             }

@@ -116,6 +116,12 @@ in the README, that names a test that does not exist or a check that
   to the line, and every level of its path has a short name.
   <!-- test: ExpressionCoreTests.fromXInAnIntegralOfAFractionWideningGivesXThenTheNumeratorThenTheFractionThenTheIntegral -->
   <!-- test: ExpressionCoreTests.everyLevelHoldsTheOneBeforeItAndTheLastIsTheLine -->
+- An expression is spoken for VoiceOver as its reading means it when the
+  row reads, and node by node, with "empty" for an empty slot, when it
+  does not; a part that could run on into what follows is closed with an
+  end word, and the cursor is spoken by its slot and what is before it.
+  <!-- test: ExpressionCoreTests.eachRowIsSpokenAsTheTableSays -->
+  <!-- test: ExpressionCoreTests.everyTreeWithinTheBoundsIsSpokenWithoutTrapping -->
 
 - The `)` key moves the cursor to just after the innermost brackets around
   it, and leaves it where it is outside every pair.
