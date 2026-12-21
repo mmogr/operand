@@ -10,7 +10,9 @@ import Keypad
 /// A key's action goes to `ExpressionCore`: an edit to `applying(_:at:ids:)`,
 /// or to `applying(_:over:ids:)` over the selection when there is one,
 /// next-slot to `moving(_:_:)` and `)` to `leavingBrackets(_:)`. An action
-/// the model refuses leaves the line as it was. Taps select (`tap(_:)`).
+/// the model refuses leaves the line as it was. Taps select (`tap(_:)`),
+/// and a suggestion for the cursor's slot is typed as its key would be
+/// (`choose(_:)`).
 public struct Line {
     public private(set) var tree = ExpressionTree.empty
     public internal(set) var cursor = Cursor(slot: .root, offset: 0)
