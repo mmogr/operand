@@ -1,7 +1,8 @@
 #!/bin/sh
 # For a `make check-bridge` that passes a bridge which reads a string as an
 # expression or as code, imports what it does not list, or reaches a name by
-# getattr; or that refuses what bridge/tests may do; or a `make enforce` that
+# getattr; that passes in the restore file anything its allowlist does not
+# give; or that refuses what bridge/tests may do; or a `make enforce` that
 # does not run it. Each plant changes the fixture scripts/selftest_fixture.sh
 # builds.
 set -eu
@@ -42,7 +43,7 @@ expect bridge/dict.py ':2: __dict__ can reach a parser' 'import sympy
 planted = sympy.__dict__["sympify"]'
 expect bridge/eval_expr.py ":2: eval_expr $reads" 'import sympy
 planted = sympy.parsing.sympy_parser.eval_expr'
-for name in getattr setattr globals locals vars; do
+for name in getattr setattr delattr globals locals vars; do
 	expect "bridge/dynamic_$name.py" ":1: $name can reach a parser" "planted = $name(object, 'name')"
 done
 expect bridge/unlisted.py ':1: imports pickle, which the bridge does not list' 'import pickle'
@@ -50,7 +51,77 @@ expect bridge/unlisted_from.py ':1: imports collections, which the bridge does n
 	'from collections import OrderedDict'
 expect bridge/tests/unlisted.py ':1: imports pickle, which the bridge does not list' 'import pickle'
 expect bridge/syntax.py ':1: cannot be parsed' 'def planted('
+# The restore file's own introspection, anywhere else in the bridge.
+expect bridge/vars.py ':1: vars can reach a parser' 'planted = vars(object)'
+expect bridge/getattribute.py ':1: __getattribute__ can reach a parser' 'planted = object.__getattribute__'
+expect bridge/tests/getattribute_test.py ':1: imports pickle' 'import pickle'
 refuses check-bridge
+
+# Any name of a builtin that reaches by a string, given another name, and
+# the table of modules reached through an attribute.
+expect bridge/alias_getattr.py ':1: getattr can reach a parser' 'g = getattr'
+expect bridge/alias_vars.py ':1: vars can reach a parser' 'v = vars'
+expect bridge/sys_modules.py ':2: sys reaches every loaded module' 'import sympy
+planted = sympy.sys.modules["os"]'
+refuses check-bridge
+
+# The restore file is held to an allowlist: each line that reached code,
+# a file or a module by a string under the rule of refused names fails.
+restore=bridge/state.py
+judged() { expect "$restore" ":[0-9]+: $1" "$2"; refuses check-bridge; }
+judged 'sys.modules outside the functions RESTORE_PINNED gives' 'vars(sys.modules["builtins"])["ev" + "al"]("1 + 1")'
+judged 'a subscript by other than a name or a slice' 'sys.modules["builtins"].__dict__["op" + "en"]("/etc/hosts")'
+judged "the string '__imp', which RESTORE_STRINGS does not give" 'object.__getattribute__(sys.modules["builtins"], "__imp" + "ort__")("soc" + "ket")'
+judged 'operator, which the restore file may not use' 'operator.attrgetter("system")(sys.modules["os"])'
+judged 'operator, which the restore file may not use' 'operator.methodcaller("system", "true")(sys.modules["os"])'
+judged 'getattr, which the restore file may not use' 'g = getattr'
+judged 'a relative import, which the restore file may not make' 'from . import build'
+judged 'imports operator, which RESTORE_IMPORTS does not give' 'import operator'
+judged 'imports operator, which RESTORE_IMPORTS does not give' 'from operator import attrgetter'
+judged 'imports socket, which RESTORE_IMPORTS does not give' 'import socket'
+judged 'imports sympy, which RESTORE_IMPORTS does not give' 'import sympy'
+judged 'imports functools, which RESTORE_IMPORTS does not give' 'import functools as tools'
+judged 'eval, which the restore file may not use' 'planted = eval'
+judged 'open, which the restore file may not use' 'planted = open'
+judged '__import__, which the restore file may not use' 'planted = __import__'
+judged 'sympify, which the restore file may not use' 'planted = sympify'
+judged 'the attribute system, which the restore file may not use' 'planted = sys.system'
+judged 'the attribute __call__, which the restore file may not use' 'planted = object.__call__'
+judged 'a builtin or an imported name given another name' 'planted = vars'
+judged 'a builtin or an imported name given another name' 'planted = object.__getattribute__'
+judged 'vars, a builtin, bound to another value' 'vars = len'
+judged 'calls what a call or a subscript gives' 'planted = record()()'
+judged 'read given a function other than those it may call' 'read(vars(len.__self__).get, "sympy")'
+judged 'map given a function other than those it may call' 'planted = list(map(vars(len.__self__).get, ()))'
+judged 'a lambda or a starred value' 'planted = lambda: 0'
+judged '__getattribute__ other than read\(object.__getattribute__, item, "__dict__"\)' 'planted = read(object.__getattribute__, len, "__name__")'
+judged 'the string .x., which RESTORE_STRINGS does not give' 'planted = "x"'
+judged 'a string built by a format' 'planted = f"{len}"'
+judged 'an operator other than -, which could build a string' 'planted = "sympy" + "mpmath"'
+edit "$restore" 'sys\.modules\.items\(\)' 'dict(sys.modules).items()'
+judge check-bridge "check_bridge: $restore:[0-9]+: loaded is not as RESTORE_PINNED gives it" "the module table read other than as pinned"
+edit "$restore" 'if ours\(name\):\n            del' 'if True:\n            del'
+judge check-bridge "check_bridge: $restore:[0-9]+: drop is not as RESTORE_PINNED gives it" "modules dropped other than as pinned"
+# A function of the file's own that calls what it is given, by the name
+# only read may give its parameter, and the file's functions passed on.
+judged 'a parameter named getter outside read' 'def sneak(getter):
+    return getter()
+for name, module in loaded().items():
+    for key, value in vars(module).items():
+        sneak(value)'
+judged 'a parameter named getter outside read' 'def sneak(getter, *arguments):
+    return getter(*arguments)
+for name, module in loaded().items():
+    for key in vars(module):
+        if key.startswith("__"):
+            sneak(vars(module)[key])'
+judged 'a parameter named getter outside read' 'class Sneak:
+    def read(self, getter):
+        return getter()'
+judged 'read, a function of the file, passed where RESTORE_GIVEN does not allow' 'planted = map(read, ())'
+edit "$restore" 'return getter\(\*arguments\)' 'return getter(*arguments)()'
+judge check-bridge "check_bridge: $restore:[0-9]+: read is not as RESTORE_PINNED gives it" "read changed from as pinned"
+passes check-bridge "the restore file's own reading of an object's attributes" "$restore" 'planted = (vars(len), len.__dict__, read(object.__getattribute__, len, "__dict__"))'
 
 passes check-bridge "S's attributes, Symbol and Function, and relative imports" bridge/planted.py 'import sympy
 from sympy import S
