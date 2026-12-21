@@ -19,14 +19,14 @@ enum SavedExample {
     /// answers, two lines the engine answered, one it failed, one that does
     /// not read, one that waits and an empty line; the second untitled,
     /// holding an equation, shown as typed, and two lines operations made
-    /// from it, one with an approximate answer. One line was removed, so the identities have
-    /// a gap.
-    static func worksheet() throws -> Worksheet {
-        var worksheet = try Worksheet().typing(
+    /// from it, one with an approximate answer. One line was removed, so
+    /// the identities have a gap.
+    static func worksheet() async throws -> Worksheet {
+        var worksheet = try await Worksheet().typing(
             #"["define","x",["div",1,2]]"#, #"["define","a",["sqrt",2]]"#, #"["add","a","x"]"#, "7",
             #"["ln",0]"#, "1", #"["add","y",1]"#)
         let first = worksheet.sections[0].id
-        worksheet = try worksheet.applying(.removeLine(worksheet.lines[3].id))
+        worksheet = try await worksheet.applying(.removeLine(worksheet.lines[3].id))
             .applying(.editLine(worksheet.lines[5].id, try Typed.unfinished()))
             .applying(.insertLine(.empty, origin: nil, section: first, index: 6))
             .applying(.retitleSection(first, title: #"Kräfte "net" \ N"#))
@@ -52,7 +52,7 @@ enum SavedExample {
             }
             worksheet = worksheet.answering(line, request, with: reply)
         }
-        return worksheet
+        return await worksheet.settled
     }
 
     /// The engine's answer to each request of the example, but `y + 1`'s,
@@ -100,22 +100,5 @@ enum SavedExample {
             case .structureTooLarge: "structureTooLarge"
             }
         }
-    }
-
-    /// The worksheet once the recalculation has worked out each line the
-    /// native arithmetic answers, the engine taking no request while it
-    /// loads.
-    static func workedOut(_ worksheet: Worksheet) async -> Worksheet {
-        let recalculation = Recalculation(EngineQueue(ScriptedEngine(state: .loading)))
-        var worksheet = worksheet
-        var pending = await recalculation.follow(worksheet).filter(\.request.expression.isNativeShaped)
-        while !pending.isEmpty {
-            let next = pending.removeFirst()
-            if let answer = await recalculation.answer(to: next) {
-                worksheet = worksheet.answering(next.line, next.request, with: answer)
-            }
-            pending += await recalculation.follow(worksheet).filter(\.request.expression.isNativeShaped)
-        }
-        return worksheet
     }
 }

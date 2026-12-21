@@ -8,7 +8,7 @@ extension Worksheet {
     /// none. The bytes are only read.
     public init(saved bytes: [UInt8]) throws(SavedFormRefusal) {
         var reader = SavedFormReader(bytes)
-        self = try reader.worksheet().worked(computing: false)
+        self = try reader.worksheet().worked()
     }
 
     fileprivate init(sections: [Section], nextIdentity: Int) {

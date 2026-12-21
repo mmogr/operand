@@ -28,13 +28,21 @@ enum Typed {
 
 extension Worksheet {
     /// The worksheet with a line typed for each expression, in order, at
-    /// the end of its last section.
-    func typing(_ expressions: String...) throws -> Worksheet {
-        try expressions.reduce(self) { worksheet, expression in
+    /// the end of its last section, once the native arithmetic has worked
+    /// out what it can.
+    func typing(_ expressions: String...) async throws -> Worksheet {
+        let typed = try expressions.reduce(self) { worksheet, expression in
             let section = worksheet.sections[worksheet.sections.count - 1]
             return try worksheet.applying(
                 .insertLine(try Typed.tree(expression), origin: nil, section: section.id, index: section.lines.count))
         }
+        return await typed.settled
+    }
+
+    /// The worksheet after `change`, once the native arithmetic has worked
+    /// out what it can.
+    func changing(_ change: Change) async throws -> Worksheet {
+        await (try applying(change)).settled
     }
 
     /// Every line, in order, through every section.

@@ -1,3 +1,4 @@
+import EngineInterface
 import ExpressionCore
 
 extension Structure {
@@ -17,5 +18,14 @@ extension Structure {
             }
         }
         return true
+    }
+}
+
+extension EngineRequest {
+    /// Whether the native arithmetic works the request out: a line typed,
+    /// asking for its structure simplified, of the native arithmetic's
+    /// shape.
+    var isNative: Bool {
+        operation == .simplify && arguments.isEmpty && expression.isNativeShaped
     }
 }

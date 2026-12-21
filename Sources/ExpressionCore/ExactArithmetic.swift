@@ -26,8 +26,16 @@ extension Structure {
     /// The number the structure works out to, in lowest terms, or why the
     /// native arithmetic gives none.
     public func exactValue() throws(ArithmeticRefusal) -> Fraction {
+        try exactValue(stoppingWhen: { false })
+    }
+
+    /// The number the structure works out to, as `exactValue()` gives it,
+    /// or `.stopped` once `stop` is true: it is asked before each part is
+    /// worked out, so whoever asks, such as a task that may be cancelled,
+    /// can end a long working out between one step and the next.
+    public func exactValue(stoppingWhen stop: () -> Bool) throws(ArithmeticRefusal) -> Fraction {
         try checkNative(depth: 0)
-        return try value()
+        return try value(stop)
     }
 
     /// Refuses the structure unless every part of it is native, or when it
@@ -44,20 +52,21 @@ extension Structure {
     }
 
     /// The number of a structure `checkNative` passed.
-    private func value() throws(ArithmeticRefusal) -> Fraction {
+    private func value(_ stop: () -> Bool) throws(ArithmeticRefusal) -> Fraction {
+        guard !stop() else { throw .stopped }
         switch self {
         case .whole(let number): return try Fraction(number)
         case .decimal(let unscaled, let scale): return try Fraction(unscaled, scale: scale)
         case .operation(.add, let terms):
-            var sum = try terms[0].value()
-            for term in terms.dropFirst() { sum = try sum.adding(term.value()) }
+            var sum = try terms[0].value(stop)
+            for term in terms.dropFirst() { sum = try sum.adding(term.value(stop)) }
             return sum
         case .operation(.mul, let factors):
-            var product = try factors[0].value()
-            for factor in factors.dropFirst() { product = try product.multiplied(by: factor.value()) }
+            var product = try factors[0].value(stop)
+            for factor in factors.dropFirst() { product = try product.multiplied(by: factor.value(stop)) }
             return product
-        case .operation(.div, let parts): return try parts[0].value().divided(by: parts[1].value())
-        case .operation(.pow, let parts): return try parts[0].value().raised(to: parts[1].value())
+        case .operation(.div, let parts): return try parts[0].value(stop).divided(by: parts[1].value(stop))
+        case .operation(.pow, let parts): return try parts[0].value(stop).raised(to: parts[1].value(stop))
         default: throw .needsEngine
         }
     }

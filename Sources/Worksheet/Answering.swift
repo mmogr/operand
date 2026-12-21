@@ -24,6 +24,6 @@ extension Worksheet {
         }
         var answered = self
         answered.sections[section].lines[index].state = .answered(answer, for: request)
-        return answered.worked(computing: false)
+        return answered.worked()
     }
 }

@@ -10,4 +10,7 @@ public enum ArithmeticRefusal: Error, Hashable, Sendable {
     /// to it, would have more than `Fraction.maximumDigits` digits; or the
     /// structure is deeper than `Structure.maximumDepth`.
     case tooLarge
+    /// The working out was stopped before it had an answer, as its caller
+    /// asked (`Structure.exactValue(stoppingWhen:)`).
+    case stopped
 }

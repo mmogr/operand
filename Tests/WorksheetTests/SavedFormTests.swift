@@ -11,21 +11,21 @@ import Testing
 struct SavedFormTests {
     @Test func theVersionOneFixtureReadsAsTheWorksheetItSaves() async throws {
         let committed = try SavedExample.committed()
-        let worksheet = try SavedExample.worksheet()
+        let worksheet = try await SavedExample.worksheet()
         let read = try Worksheet(saved: committed)
-        #expect(await SavedExample.workedOut(read) == worksheet)
+        #expect(await Settling.natively(read) == worksheet)
         #expect(try read.saved() == committed)
         #expect(try worksheet.saved() == committed)
     }
 
     @Test func aWorksheetIsReadBackWithTheEnginesAnswersAndWorksOutTheRestAgain() async throws {
-        let worksheet = try SavedExample.worksheet()
+        let worksheet = try await SavedExample.worksheet()
         let read = try Worksheet(saved: try worksheet.saved())
         let half = try WorksheetModelTests.simplify(#"["div",1,2]"#)
         let waiting = try WorksheetModelTests.simplify(#"["add","y",1]"#)
         #expect(read.asking.map(\.request) == [half, waiting])
         #expect(read.lines[2].state == .waitingForInput(try VariableTests.name("x")))
-        let worked = await SavedExample.workedOut(read)
+        let worked = await Settling.natively(read)
         #expect(worked == worksheet)
         #expect(worked.asking.map(\.request) == [waiting])
         #expect(worked.lines[0].state == (try VariableTests.number(#"["div",1,2]"#)))
@@ -36,7 +36,7 @@ struct SavedFormTests {
     }
 
     @Test func anAnswerIsTakenBackOnlyForTheSameQuestionAndOnlyFromTheEngine() async throws {
-        let saved = SavedExample.text(try SavedExample.worksheet().saved())
+        let saved = SavedExample.text(try await SavedExample.worksheet().saved())
         let asked = #"{"asked":["sqrt",2],"forms":"#
         #expect(saved.contains(asked))
         let changed = try Worksheet(
@@ -50,7 +50,7 @@ struct SavedFormTests {
             saved: SavedExample.bytes(saved.replacing(#""checked":true"#, with: #""checked":1"#)))
         #expect(malformed.lines[8].state == .waiting(try Self.solve()))
         // A line the native arithmetic answers is worked out again, whatever is kept for it.
-        let one = try Worksheet().typing(#"["add",1,1]"#)
+        let one = try await Worksheet().typing(#"["add",1,1]"#)
         let planted = SavedExample.text(try one.saved()).replacing(
             #"]}}]}]}"#,
             with:
@@ -59,11 +59,11 @@ struct SavedFormTests {
         #expect(planted.contains("answer"))
         let read = try Worksheet(saved: SavedExample.bytes(planted))
         #expect(read.lines[0].state == .waiting(try WorksheetModelTests.simplify(#"["add",1,1]"#)))
-        #expect(await SavedExample.workedOut(read).lines[0].state == (try VariableTests.number(#"["add",1,1]"#)))
+        #expect(await Settling.natively(read).lines[0].state == (try VariableTests.number(#"["add",1,1]"#)))
     }
 
-    @Test func aSentenceAboutTheEngineRatherThanTheQuestionIsNotKept() throws {
-        let typed = try Worksheet().typing(#"["sqrt",2]"#, #"["sqrt",3]"#, #"["sqrt",5]"#)
+    @Test func aSentenceAboutTheEngineRatherThanTheQuestionIsNotKept() async throws {
+        let typed = try await Worksheet().typing(#"["sqrt",2]"#, #"["sqrt",3]"#, #"["sqrt",5]"#)
         var worksheet = typed
         for (line, sentence) in zip(typed.lines, [Sentence.engineDidNotLoad, .couldNotDoThis, .noSolution]) {
             let request = try WorksheetModelTests.simplify(
@@ -85,7 +85,7 @@ struct SavedFormTests {
         #expect(try Worksheet(saved: SavedExample.bytes(planted)).asking.count == 3)
     }
 
-    @Test func readingWorksNothingOutSoALongLineOfFractionsIsReadAtOnce() throws {
+    @Test func readingWorksNothingOutSoALongLineOfFractionsIsReadAtOnce() async throws {
         // 1/2 + 1/3 + … + 1/1201, which the native arithmetic takes seconds
         // over in a debug build.
         let sum = Structure.operation(

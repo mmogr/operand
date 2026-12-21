@@ -10,21 +10,23 @@ import ExpressionCore
 /// name as, unless that is an equation, a list, a tuple, a matrix, or one
 /// name or constant, which asks nothing and is shown as typed; a line an
 /// operation made asks that operation, with the arguments its badge gave.
-/// A line typed is worked out first by the native arithmetic (ADR 0002),
-/// which answers at once unless the line needs the engine; a line an
+/// Working out reads each line and runs no arithmetic, so no change costs
+/// more than reading the worksheet: a line that asks anything waits, and
+/// `Recalculation` answers it, by the native arithmetic where the line is
+/// of its shape (ADR 0002) and otherwise by the engine. A line an
 /// operation made always asks the engine. The structure goes to the engine
 /// as it was read, angles in degrees included.
 ///
 /// An answer is kept for as long as the line asks the same question, so a
 /// change works out again only the lines it reaches.
 extension Worksheet {
-    /// The worksheet with every line's state worked out again. Unless
-    /// `computing`, the native arithmetic is not run, and a line it would
-    /// answer waits for `Recalculation` to work it out.
-    func worked(computing: Bool = true) -> Worksheet {
+    /// The worksheet with every line's state worked out again, reading
+    /// each line and running no arithmetic: a line that asks anything waits
+    /// for `Recalculation` to work it out.
+    func worked() -> Worksheet {
         var worked = self
         for section in worked.sections.indices {
-            var scope = Scope(computing: computing)
+            var scope = Scope()
             for index in worked.sections[section].lines.indices {
                 let state = scope.work(worked.sections[section].lines[index])
                 worked.sections[section].lines[index].state = state
@@ -38,24 +40,15 @@ extension Worksheet {
 
 extension Line {
     /// The line's state once it asks about `structure`, keeping its answer
-    /// if it asks the same question as when it was answered. Unless
-    /// `computing`, a question for the native arithmetic waits.
-    func working(_ structure: Structure, computing: Bool) -> LineState {
+    /// if it asks the same question as when it was answered, or taking one
+    /// read from a saved worksheet for that question; otherwise it waits.
+    func working(_ structure: Structure) -> LineState {
         if origin == nil, structure.isShownAsTyped { return .asTyped }
         let request = EngineRequest(
             operation: origin?.operation ?? .simplify, expression: structure, arguments: origin?.arguments ?? [])
         if case .answered(_, let asked) = state, asked == request { return state }
         if let saved, case .answered(_, let asked) = saved, asked == request { return saved }
-        guard origin == nil, computing else { return .waiting(request) }
-        do throws(ArithmeticRefusal) {
-            return .answered(.number(try structure.exactValue()), for: request)
-        } catch .needsEngine {
-            return .waiting(request)
-        } catch .divisionByZero {
-            return .answered(.divisionByZero, for: request)
-        } catch {
-            return .answered(.tooLarge, for: request)
-        }
+        return .waiting(request)
     }
 }
 

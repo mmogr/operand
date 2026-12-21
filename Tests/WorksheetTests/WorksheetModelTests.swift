@@ -15,8 +15,8 @@ struct WorksheetModelTests {
         #expect(worksheet == Worksheet())
     }
 
-    @Test func aLineHoldsItsExpressionAndTheNumberTheNativeArithmeticWorksItOutTo() throws {
-        let worksheet = try Worksheet().typing(#"["add",["div",1,2],["div",1,3]]"#, "7")
+    @Test func aLineHoldsItsExpressionAndTheNumberTheNativeArithmeticWorksItOutTo() async throws {
+        let worksheet = try await Worksheet().typing(#"["add",["div",1,2],["div",1,3]]"#, "7")
         let lines = worksheet.lines
         #expect(lines[0].expression == (try Typed.tree(#"["add",["div",1,2],["div",1,3]]"#)))
         #expect(lines[0].origin == nil)
@@ -29,11 +29,11 @@ struct WorksheetModelTests {
         #expect(lines.allSatisfy { $0.state.sentence == nil })
     }
 
-    @Test func aLineAnOperationMadeHoldsTheOperationAndTheLineItCameFromAndAsksTheEngine() throws {
-        let typed = try Worksheet().typing(#"["eq",["add",["mul",2,"x"],3],7]"#)
+    @Test func aLineAnOperationMadeHoldsTheOperationAndTheLineItCameFromAndAsksTheEngine() async throws {
+        let typed = try await Worksheet().typing(#"["eq",["add",["mul",2,"x"],3],7]"#)
         let source = typed.lines[0]
         let origin = Origin(operation: .solve, arguments: [try Typed.structure(#""x""#)], source: source.id)
-        let worksheet = try typed.applying(
+        let worksheet = try await typed.changing(
             .insertLine(source.expression, origin: origin, section: typed.sections[0].id, index: 1))
         let made = worksheet.lines[1]
         #expect(made.origin == origin)
@@ -46,11 +46,11 @@ struct WorksheetModelTests {
                         arguments: [try Typed.structure(#""x""#)])))
     }
 
-    @Test func anOperationLineIsNotWorkedOutNativelyAndATypedLineIsOnlyWhenItCanBe() throws {
-        let typed = try Worksheet().typing(#"["div",1,3]"#, #"["add","x",1]"#)
+    @Test func anOperationLineIsNotWorkedOutNativelyAndATypedLineIsOnlyWhenItCanBe() async throws {
+        let typed = try await Worksheet().typing(#"["div",1,3]"#, #"["add","x",1]"#)
         let origin = Origin(
             operation: .approximate, arguments: [try Typed.structure("10")], source: typed.lines[0].id)
-        let worksheet = try typed.applying(
+        let worksheet = try await typed.changing(
             .insertLine(typed.lines[0].expression, origin: origin, section: typed.sections[0].id, index: 2))
         #expect(worksheet.lines[1].state == .waiting(try Self.simplify(#"["add","x",1]"#)))
         #expect(
@@ -61,8 +61,8 @@ struct WorksheetModelTests {
                         arguments: [try Typed.structure("10")])))
     }
 
-    @Test func anEquationAListATupleAMatrixOrALoneNameOrConstantAsksNothingAndIsShownAsTyped() throws {
-        let worksheet = try Worksheet().typing(
+    @Test func anEquationAListATupleAMatrixOrALoneNameOrConstantAsksNothingAndIsShownAsTyped() async throws {
+        let worksheet = try await Worksheet().typing(
             #"["eq",["add",["mul",2,"y"],3],7]"#, #"["tuple",1,2]"#, #""y""#, #"["constant","pi"]"#,
             #"["matrix",[1,2],[3,4]]"#,
             #"["mul",2,"y"]"#)
@@ -70,7 +70,7 @@ struct WorksheetModelTests {
         #expect(worksheet.lines[5].state == .waiting(try Self.simplify(#"["mul",2,"y"]"#)))
         let source = worksheet.lines[0]
         let origin = Origin(operation: .solve, arguments: [try Typed.structure(#""y""#)], source: source.id)
-        let solved = try worksheet.applying(
+        let solved = try await worksheet.changing(
             .insertLine(source.expression, origin: origin, section: worksheet.sections[0].id, index: 5))
         #expect(
             solved.lines[5].state
@@ -80,19 +80,19 @@ struct WorksheetModelTests {
                         arguments: [try Typed.structure(#""y""#)])))
     }
 
-    @Test func anAngleInDegreesGoesToTheEngineAsItWasRead() throws {
-        let worksheet = try Worksheet().typing(#"["sin",["degrees",30]]"#)
+    @Test func anAngleInDegreesGoesToTheEngineAsItWasRead() async throws {
+        let worksheet = try await Worksheet().typing(#"["sin",["degrees",30]]"#)
         #expect(worksheet.lines[0].state == .waiting(try Self.simplify(#"["sin",["degrees",30]]"#)))
     }
 
-    @Test func anEditWorksTheLineOutAgainAndShowsNoEarlierResult() throws {
-        let typed = try Worksheet().typing(#"["add",1,1]"#)
+    @Test func anEditWorksTheLineOutAgainAndShowsNoEarlierResult() async throws {
+        let typed = try await Worksheet().typing(#"["add",1,1]"#)
         let id = typed.lines[0].id
-        let edited = try typed.applying(.editLine(id, try Typed.tree(#"["add","x",1]"#)))
+        let edited = try await typed.changing(.editLine(id, try Typed.tree(#"["add","x",1]"#)))
         #expect(edited.line(id)?.state == .waiting(try Self.simplify(#"["add","x",1]"#)))
-        let emptied = try edited.applying(.editLine(id, .empty))
+        let emptied = try await edited.changing(.editLine(id, .empty))
         #expect(emptied.line(id)?.state == .empty)
-        let unfinished = try emptied.applying(.editLine(id, try Typed.unfinished()))
+        let unfinished = try await emptied.changing(.editLine(id, try Typed.unfinished()))
         guard case .refused(.unreadable(let refusal)) = unfinished.line(id)?.state else {
             Issue.record("a line part way through being typed is not refused")
             return
@@ -100,17 +100,17 @@ struct WorksheetModelTests {
         #expect(refusal.reason == .missingOperand)
     }
 
-    @Test func eachRefusalOfTheNativeArithmeticIsSaidInASentence() throws {
-        let worksheet = try Worksheet().typing(#"["div",1,0]"#, #"["pow",10,100000]"#, "1")
+    @Test func eachRefusalOfTheNativeArithmeticIsSaidInASentence() async throws {
+        let worksheet = try await Worksheet().typing(#"["div",1,0]"#, #"["pow",10,100000]"#, "1")
         #expect(worksheet.lines[0].state.sentence == "This divides by zero.")
         #expect(worksheet.lines[1].state.sentence == "This is too large to work out.")
-        let unfinished = try worksheet.applying(.editLine(worksheet.lines[2].id, try Typed.unfinished()))
+        let unfinished = try await worksheet.changing(.editLine(worksheet.lines[2].id, try Typed.unfinished()))
         #expect(unfinished.lines[2].state.sentence == "This line cannot be worked out as it is written.")
     }
 
-    @Test func everySentenceALineSaysIsOneLineThatStartsWithACapitalAndEndsWithAFullStop() throws {
-        let worksheet = try Worksheet().typing(#"["div",1,0]"#, #"["pow",10,100000]"#, "1")
-        let unfinished = try worksheet.applying(.editLine(worksheet.lines[2].id, try Typed.unfinished()))
+    @Test func everySentenceALineSaysIsOneLineThatStartsWithACapitalAndEndsWithAFullStop() async throws {
+        let worksheet = try await Worksheet().typing(#"["div",1,0]"#, #"["pow",10,100000]"#, "1")
+        let unfinished = try await worksheet.changing(.editLine(worksheet.lines[2].id, try Typed.unfinished()))
         let sentences = unfinished.lines.compactMap(\.state.sentence)
         #expect(sentences.count == 3)
         for text in sentences {
@@ -119,44 +119,44 @@ struct WorksheetModelTests {
         }
     }
 
-    @Test func linesAreGivenIdentitiesByCountingAndNoneIsGivenTwice() throws {
-        let typed = try Worksheet().typing("1", "2", "3")
-        let removed = try typed.applying(.removeLine(typed.lines[2].id))
-        let again = try removed.typing("4")
+    @Test func linesAreGivenIdentitiesByCountingAndNoneIsGivenTwice() async throws {
+        let typed = try await Worksheet().typing("1", "2", "3")
+        let removed = try await typed.changing(.removeLine(typed.lines[2].id))
+        let again = try await removed.typing("4")
         #expect(Set(again.lines.map(\.id) + typed.lines.map(\.id)).count == 4)
-        #expect(try Worksheet().typing("1", "2", "3") == typed)
+        #expect(try await Worksheet().typing("1", "2", "3") == typed)
     }
 
-    @Test func aLineMovesWithinItsSectionAndToAnother() throws {
-        let typed = try Worksheet().typing("1", "2", "3")
+    @Test func aLineMovesWithinItsSectionAndToAnother() async throws {
+        let typed = try await Worksheet().typing("1", "2", "3")
         let ids = typed.lines.map(\.id)
         let section = typed.sections[0].id
-        let moved = try typed.applying(.moveLine(ids[0], section: section, index: 2))
+        let moved = try await typed.changing(.moveLine(ids[0], section: section, index: 2))
         #expect(moved.lines.map(\.id) == [ids[1], ids[2], ids[0]])
-        let twoSections = try typed.applying(.insertSection(title: "Second", index: 1))
+        let twoSections = try await typed.changing(.insertSection(title: "Second", index: 1))
         let other = twoSections.sections[1].id
-        let across = try twoSections.applying(.moveLine(ids[1], section: other, index: 0))
+        let across = try await twoSections.changing(.moveLine(ids[1], section: other, index: 0))
         #expect(across.sections.map { $0.lines.map(\.id) } == [[ids[0], ids[2]], [ids[1]]])
         #expect(throws: ChangeRefusal.noSuchPlace(3)) {
             try typed.applying(.moveLine(ids[0], section: section, index: 3))
         }
     }
 
-    @Test func aRemovedSectionsLinesJoinTheSectionBeforeOrTheOneAfterIfItWasFirst() throws {
-        let worksheet = try Worksheet().typing("1").applying(.insertSection(title: "B", index: 1)).typing("2")
-            .applying(.insertSection(title: "C", index: 2)).typing("3")
+    @Test func aRemovedSectionsLinesJoinTheSectionBeforeOrTheOneAfterIfItWasFirst() async throws {
+        let worksheet = try await Worksheet().typing("1").changing(.insertSection(title: "B", index: 1)).typing("2")
+            .changing(.insertSection(title: "C", index: 2)).typing("3")
         let ids = worksheet.lines.map(\.id)
-        let middle = try worksheet.applying(.removeSection(worksheet.sections[1].id))
+        let middle = try await worksheet.changing(.removeSection(worksheet.sections[1].id))
         #expect(middle.sections.map(\.title) == ["", "C"])
         #expect(middle.sections.map { $0.lines.map(\.id) } == [[ids[0], ids[1]], [ids[2]]])
-        let first = try worksheet.applying(.removeSection(worksheet.sections[0].id))
+        let first = try await worksheet.changing(.removeSection(worksheet.sections[0].id))
         #expect(first.sections.map(\.title) == ["B", "C"])
         #expect(first.sections.map { $0.lines.map(\.id) } == [[ids[0], ids[1]], [ids[2]]])
-        let one = try Worksheet().typing("1")
+        let one = try await Worksheet().typing("1")
         #expect(throws: ChangeRefusal.onlySection) { try one.applying(.removeSection(one.sections[0].id)) }
     }
 
-    @Test func aSectionIsRetitledWithOneLineOfTextAtMostAHundredScalarsLong() throws {
+    @Test func aSectionIsRetitledWithOneLineOfTextAtMostAHundredScalarsLong() async throws {
         let worksheet = Worksheet()
         let id = worksheet.sections[0].id
         #expect(
@@ -183,8 +183,8 @@ struct WorksheetModelTests {
         }
     }
 
-    @Test func aChangeToWhatIsNotThereIsRefused() throws {
-        let worksheet = try Worksheet().typing("1")
+    @Test func aChangeToWhatIsNotThereIsRefused() async throws {
+        let worksheet = try await Worksheet().typing("1")
         let section = worksheet.sections[0].id
         let missing = LineID(99)
         let tree = try Typed.tree("2")
@@ -214,7 +214,7 @@ struct WorksheetModelTests {
         #expect(throws: ChangeRefusal.noSuchPlace(2)) { try worksheet.applying(.insertSection(title: "", index: 2)) }
     }
 
-    @Test func aWorksheetHoldsAtMostAThousandLinesAndAHundredSections() throws {
+    @Test func aWorksheetHoldsAtMostAThousandLinesAndAHundredSections() async throws {
         var worksheet = Worksheet()
         let section = worksheet.sections[0].id
         for _ in 0..<Worksheet.maximumLines {
@@ -229,18 +229,18 @@ struct WorksheetModelTests {
         #expect(throws: ChangeRefusal.tooManySections) { try worksheet.applying(.insertSection(title: "", index: 0)) }
     }
 
-    @Test func noIdentityIsGivenPastTheHighest() throws {
+    @Test func noIdentityIsGivenPastTheHighest() async throws {
         var worksheet = Worksheet()
         worksheet.nextIdentity = Worksheet.maximumIdentity
-        let last = try worksheet.applying(.insertSection(title: "", index: 1))
+        let last = try await worksheet.changing(.insertSection(title: "", index: 1))
         #expect(last.sections[1].id == SectionID(Worksheet.maximumIdentity))
         #expect(throws: ChangeRefusal.identitiesExhausted) { try last.applying(.insertSection(title: "", index: 1)) }
     }
 
-    @Test func aChangeLeavesTheWorksheetItWasAppliedToAsItWas() throws {
-        let worksheet = try Worksheet().typing("1", #"["add","x",1]"#)
+    @Test func aChangeLeavesTheWorksheetItWasAppliedToAsItWas() async throws {
+        let worksheet = try await Worksheet().typing("1", #"["add","x",1]"#)
         let copy = worksheet
-        let changed = try worksheet.applying(.editLine(worksheet.lines[0].id, try Typed.tree("2")))
+        let changed = try await worksheet.changing(.editLine(worksheet.lines[0].id, try Typed.tree("2")))
         #expect(worksheet == copy && changed != worksheet)
         #expect(changed.lines[0].state == .answered(.number(try Typed.number("2")), for: try Self.simplify("2")))
         #expect(worksheet.lines[0].state == .answered(.number(try Typed.number("1")), for: try Self.simplify("1")))
