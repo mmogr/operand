@@ -207,6 +207,10 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EditorTests.aBigOperatorIsItsDisplayForm -->
   <!-- test: EditorTests.eachDrawingsInkIsInsideItsFrame -->
   <!-- test: EditorTests.eachViewRenders -->
+- VoiceOver reads the expression as one element whose value is its spoken
+  form, as "1 plus 2 over 3", and then where the cursor is, as "in the
+  denominator, after 3".
+  <!-- test: EditorTests.theValueIsTheSpokenFormAndThePlaceFollows -->
 
 ## Keypad
 
