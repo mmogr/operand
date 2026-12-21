@@ -55,15 +55,13 @@ struct RecalculationRaceTests {
         let started = await recalculation.follow(worksheet)
         #expect(started.map(\.request.isNative) == [true])
         let edited = try worksheet.applying(.editLine(worksheet.lines[0].id, try Typed.tree("1")))
-        var answer: Answer? = .tooLarge
-        let one = Answer.number(try Typed.number("1"))
-        let elapsed = await ContinuousClock().measure {
-            let again = await recalculation.follow(edited)
-            answer = await recalculation.answer(to: started[0])
-            #expect(await recalculation.answer(to: again[0]) == one)
-        }
-        #expect(answer == nil)
-        #expect(elapsed < .seconds(1))
+        let again = await recalculation.follow(edited)
+        // Worked out to the end, the sum would be answered with its number
+        // however late the cancel came; it has no answer only if it was
+        // stopped, which `exactValue(stoppingWhen:)` does by refusing it.
+        #expect(await recalculation.answer(to: started[0]) == nil)
+        #expect(throws: ArithmeticRefusal.stopped) { try sum.exactValue(stoppingWhen: { true }) }
+        #expect(await recalculation.answer(to: again[0]) == .number(try Typed.number("1")))
     }
 
     @Test func undoWhileTheEngineWorksCancelsWhatTheLineAskedAndGivesBackItsAnswer() async throws {
