@@ -1,3 +1,4 @@
-// The app's version, which the app target reads.
-MARKETING_VERSION = 0.0.0
+// The app's version, which the app target reads. release-please rewrites the
+// line that carries its marker, in the release pull request.
+MARKETING_VERSION = 0.0.0 // x-release-please-version
 CURRENT_PROJECT_VERSION = 1

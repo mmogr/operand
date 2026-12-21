@@ -28,7 +28,7 @@ is pinned, and review reads the script.
 CHECKOUT = "actions/checkout"
 CHECKOUT_WITH = {"persist-credentials": "false"}
 TRUSTED_EVENTS = {"pull_request_target", "issues", "issue_comment", "workflow_run"}
-ACTIONS = {CHECKOUT}
+ACTIONS = {CHECKOUT, "googleapis/release-please-action"}
 SCRIPTS = {
     "python3 -I scripts/label_issue.py",
     "python3 -I scripts/label_pull_request.py",
