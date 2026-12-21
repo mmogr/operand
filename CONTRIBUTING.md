@@ -44,6 +44,7 @@ Sources/ExpressionCore/   the first module of the table in docs/spec.md
 Sources/MathLayout/       the second: a tree and font metrics in, positioned boxes out
 Sources/Keypad/           the key table, the keys' places and actions
 Sources/Editor/           the expression view, and the maths font it draws with, in Resources
+Sources/AppUI/            the composition the app shows: for now one line above the keypad
 App/                      the xcodegen spec, the generated project, one @main file
 Trial/                    the engine trial: a scratch app of its own that embeds CPython
 fixtures/                 data a check or a test reads: the engine trial's requests, and expression trees in their encoded form

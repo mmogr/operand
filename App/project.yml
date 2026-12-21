@@ -15,7 +15,7 @@ targets:
       - path: Operand
     dependencies:
       - package: Operand
-        product: ExpressionCore
+        product: AppUI
     # A shared scheme, committed with the project, so `xcodebuild -scheme
     # Operand` finds it on a fresh clone.
     scheme: {}

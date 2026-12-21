@@ -112,6 +112,10 @@ in the README, that names a test that does not exist or a check that
   <!-- test: ExpressionCoreTests.everyGeneratedStructureReadsBackAsItWasWritten -->
   <!-- test: ExpressionCoreTests.aStructureTooLargeForATreeIsRefusedAndNeverCutShort -->
 
+- The `)` key moves the cursor to just after the innermost brackets around
+  it, and leaves it where it is outside every pair.
+  <!-- test: ExpressionCoreTests.eachRowOfTheTableLeavesItsBrackets -->
+
 ## Layout
 
 - A tree is laid out from font metrics passed in, and reads no font: every
@@ -122,7 +126,9 @@ in the README, that names a test that does not exist or a check that
   <!-- test: MathLayoutTests.everyBoxIsInsideItsParentAndEveryPieceInsideItsBox -->
 - A row is set left to right on one baseline, with TeX's spaces around
   operators and relations and after a comma, none in a script, and none
-  around a minus first in its row or after another operator.
+  around a minus first in its row or after another operator; an operator
+  after a sum, a product, an integral or a limit is spaced as after its
+  body.
   <!-- test: MathLayoutTests.eachConstructHasTheFramesWorkedOutForIt -->
   <!-- test: MathLayoutTests.aRowsNodesRunLeftToRightWithoutOverlapping -->
 - A fraction centres its numerator and denominator over a rule on the
@@ -182,7 +188,11 @@ in the README, that names a test that does not exist or a check that
 - An expression is drawn from its layout: glyphs on their baselines,
   fraction and radical rules, radical signs, brackets and bars stretched to
   what they hold, big operators in their display form, and the boxes of
-  empty slots, all inside the view's frame.
+  empty slots, all inside the view's frame. The caret is drawn at its
+  place, a tap gives the place nearest it, and if the font cannot be
+  loaded the view says so in words.
+  <!-- test: EditorTests.aTapAtACaretGivesItsPlace -->
+  <!-- test: EditorTests.theFontIsFoundInTheBuiltBundle -->
   <!-- test: EditorTests.aBigOperatorIsItsDisplayForm -->
   <!-- test: EditorTests.eachDrawingsInkIsInsideItsFrame -->
   <!-- test: EditorTests.eachViewRenders -->
@@ -208,3 +218,21 @@ in the README, that names a test that does not exist or a check that
   <!-- test: KeypadTests.keysThatShareALabelAreToldApartWhenDrawn -->
 - No file of the Keypad module but the table writes a key's text.
   <!-- gate: scripts/check_one_key_table.sh -->
+- A key whose action the caller cannot carry out yet is drawn dimmed and
+  sends nothing.
+  <!-- test: KeypadTests.aDisabledKeySendsNothing -->
+
+## App
+
+- The app opens on one line of maths above the keypad. Keys edit the line
+  and move its cursor through the expression's edits and moves, a tap on
+  the line moves the caret, and `ans` and `EXE` are dimmed until the
+  worksheet gives them a function. The line's size is a fourteenth of the
+  width, from 22 to 44 points. It is a first composition, not the
+  worksheet.
+  <!-- test: AppUITests.oneThenPlusThenAFractionOfTwoOverThreeIsTyped -->
+  <!-- test: AppUITests.theCloseBracketsKeyLeavesTheBrackets -->
+  <!-- test: AppUITests.backspaceAtTheStartDoesNothingAndThePagesKeyTurnsThePage -->
+  <!-- test: AppUITests.answerAndExecuteAreNotCarriedOutYet -->
+  <!-- test: AppUITests.aTapAtACaretPutsTheCursorAtItsPlace -->
+  <!-- test: AppUITests.theLinesSizeFollowsTheWidthBetweenItsBounds -->
