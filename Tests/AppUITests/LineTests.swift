@@ -63,10 +63,10 @@ struct LineTests {
         let layout = MathLayout.Layout(line.tree, metrics: font.metrics)
         for place in line.tree.places {
             let caret = try #require(layout.caret(at: place))
-            line.move(to: layout.cursor(nearest: Point(across: caret.across, down: (caret.top + caret.bottom) / 2)))
-            #expect(line.cursor == place)
+            line.tap(layout.cursor(nearest: Point(across: caret.across, down: (caret.top + caret.bottom) / 2)))
+            #expect(line.cursor == place && line.selection == nil)
         }
-        line.move(to: Cursor(slot: .root, offset: 99))
+        line.tap(Cursor(slot: .root, offset: 99))
         #expect(line.cursor == line.tree.places.last)
     }
 
