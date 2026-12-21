@@ -1,0 +1,79 @@
+/// An expression's structure, read from the tree that holds what was typed:
+/// what each operator joins and where each number ends. It is what crosses
+/// to the engine, in the encoded form `fixtures/trial.json` uses (see
+/// `StructureCoding.swift`), and has no identities. ADR 0008 records why
+/// there are two shapes.
+public indirect enum Structure: Hashable, Sendable {
+    /// A whole number, of any size and either sign.
+    case whole(WholeNumber)
+    /// An exact decimal: `unscaled` times ten to the power `-scale`, so
+    /// `1.50` is 150 with a scale of 2. It is never a floating-point value.
+    case decimal(WholeNumber, scale: Int)
+    case name(Name)
+    case constant(Constant)
+    /// An operation of the encoded form, with its children in order.
+    case operation(Head, [Structure])
+    /// A named function applied to its arguments, written with the
+    /// function's name as its head, as `["sin", "x"]`.
+    case function(Name, [Structure])
+    /// A matrix, by rows. The tree cannot hold one yet (issue #76), so
+    /// reading and writing refuse it; the encoded form has it because
+    /// `fixtures/trial.json` does.
+    case matrix([[Structure]])
+}
+
+/// The heads of the encoded form other than a function's name, `constant`,
+/// `decimal` and `matrix`. The raw value is the head as written.
+public enum Head: String, Hashable, Sendable, CaseIterable {
+    /// Two or more terms.
+    case add
+    /// Two or more factors.
+    case mul
+    /// A numerator and a denominator.
+    case div
+    /// A base and an exponent.
+    case pow
+    /// A radicand.
+    case sqrt
+    /// A radicand and an index.
+    case root
+    case abs
+    case factorial
+    /// A left side and a right side.
+    case equation = "eq"
+    /// What is defined, a name or a function and its parameters, and what
+    /// it is defined as.
+    case define
+    /// Two or more items.
+    case list
+    /// Two or more items.
+    case tuple
+    /// An integrand and a variable, then a lower and an upper limit if the
+    /// integral is definite.
+    case integral
+    /// A body, a variable, a lower and an upper limit.
+    case sum
+    /// A body, a variable, a lower and an upper limit.
+    case product
+    /// A body, a variable and the value it approaches.
+    case limit
+    /// A body and the variable it is differentiated by.
+    case derivative
+
+    /// The counts of children the head takes.
+    var arities: ClosedRange<Int> {
+        switch self {
+        case .add, .mul, .list, .tuple: 2...Int.max
+        case .div, .pow, .root, .equation, .define, .derivative: 2...2
+        case .sqrt, .abs, .factorial: 1...1
+        case .integral: 2...4
+        case .sum, .product: 4...4
+        case .limit: 3...3
+        }
+    }
+
+    /// Whether `count` children fit the head. An integral has two or four.
+    func takes(_ count: Int) -> Bool {
+        arities.contains(count) && (self != .integral || count != 3)
+    }
+}

@@ -90,6 +90,12 @@ in the README, that names a test that does not exist or a check that
   <!-- test: ExpressionCoreTests.wrappingARunAndBackspacingAtTheTemplatesFirstSlotGivesBackWhatWasThere -->
   <!-- test: ExpressionCoreTests.wrappingTheOperandAndBackspacingAtTheTemplatesFirstSlotGivesBackWhatWasThere -->
   <!-- test: ExpressionCoreTests.backspacingFromTheEndUntilNothingIsBeforeEmptiesTheTree -->
+- An expression's structure is written in the prefix form
+  `fixtures/trial.json` uses, in one canonical spelling, and read back byte
+  for byte; a whole number of any length is held digit for digit, and a
+  decimal exactly, never as a floating-point value.
+  <!-- test: ExpressionCoreTests.everyCaseReadsAndWritesBackByteForByte -->
+  <!-- test: ExpressionCoreTests.aWholeNumberOfAnyLengthIsHeldDigitForDigit -->
 
 ## Keypad
 
