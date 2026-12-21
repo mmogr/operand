@@ -9,8 +9,9 @@ import Worksheet
 /// through, the line the keypad edits, with its cursor and selection, and
 /// which form each answer is shown in. Every rule is the model's: a key goes
 /// to the editor's `Line`, each edit to the worksheet as a change through
-/// `History`, a badge to `Worksheet.operating(_:on:in:)`, and a tap on an
-/// answer to `ShownForms`. The views draw it and send it what was touched.
+/// `History`, `EXE` to `Worksheet.execution(on:)`, a badge to
+/// `Worksheet.operating(_:on:in:)`, and a tap on an answer to
+/// `ShownForms`. The views draw it and send it what was touched.
 ///
 /// Every change and every answer is followed through `Recalculation`, as it
 /// asks, over the engine the session is given; the follows reach it in the
@@ -53,16 +54,49 @@ public final class Session {
         return OperationTable.offers(for: level)
     }
 
-    /// Presses the key with `action`: the editor's line changes, and the
-    /// worksheet with it.
+    public var canUndo: Bool { history.canUndo }
+    public var canRedo: Bool { history.canRedo }
+
+    /// Presses the key with `action`: `EXE` moves on (`execute()`), and any
+    /// other key changes the editor's line, and the worksheet with it.
     public func press(_ action: KeyAction) {
+        guard action != .keypad(.execute) else { return execute() }
         editor.press(action)
         commit()
     }
 
-    /// A tap on the edited line, nearest `place`.
-    public func tap(_ place: Cursor) {
-        editor.tap(place)
+    /// A tap on the line `id`, nearest `place`: on the edited line it moves
+    /// the caret or selects, and on another it makes that the line the
+    /// keypad edits, with the caret there.
+    public func tap(_ id: LineID, at place: Cursor) {
+        if id == editing { return editor.tap(place) }
+        guard let line = history.present.line(id) else { return }
+        editing = id
+        editor = Line(editing: line.expression, at: place, page: editor.page)
+    }
+
+    /// `EXE`: the keypad moves to the line after, or on the last line to a
+    /// new empty one (`Worksheet.execution(on:)`).
+    public func execute() {
+        switch history.present.execution(on: editing) {
+        case .edit(let next): edit(next)
+        case .start(let change, let section, let index):
+            apply(change)
+            if let started = history.present.line(in: section, at: index) { edit(started.id) }
+        case .stay: break
+        }
+    }
+
+    /// Undoes the latest step, if there is one.
+    public func undo() {
+        guard let undone = history.undone() else { return }
+        reopen(undone)
+    }
+
+    /// Redoes the latest step undone, if there is one.
+    public func redo() {
+        guard let redone = history.redone() else { return }
+        reopen(redone)
     }
 
     /// Selects `level` of the selection's path.
@@ -93,6 +127,27 @@ public final class Session {
     /// Returns once everything the session has started has finished.
     func settle() async {
         while let next = working.values.first { await next.value }
+    }
+
+    /// Makes the line `id` the one the keypad edits, with the caret at its
+    /// end.
+    private func edit(_ id: LineID) {
+        guard let line = history.present.line(id) else { return }
+        editing = id
+        editor = Line(editing: line.expression, page: editor.page)
+    }
+
+    /// Takes `history` as the present one after an undo or a redo: the
+    /// keypad edits the same line as it is there, with the caret where it
+    /// was if it is a place there, or the last line if it is not there.
+    private func reopen(_ history: History) {
+        self.history = history
+        let id = history.present.line(editing) == nil ? lines.last?.id : editing
+        if let id, let line = history.present.line(id) {
+            editing = id
+            editor = Line(editing: line.expression, at: editor.cursor, page: editor.page)
+        }
+        follow()
     }
 
     /// Takes the editor's line into the worksheet, if it changed.
