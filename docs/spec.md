@@ -121,8 +121,9 @@ and the [log of the engine trial](adr/log-0003.md).
   dragged back to the worksheet, where it becomes a line holding its exact
   coordinates when the engine can give them.
 - Pan, pinch to zoom, and trace along a curve by touch.
-- Curves are sampled natively in floating point so a slider drag redraws
-  every frame. See [ADR 0006](adr/0006-curves-are-sampled-natively.md).
+- Curves are sampled through the engine, by a function it writes once for
+  each tree and calls for each point. See
+  [ADR 0006](adr/0006-curves-are-sampled-natively.md), which is rejected.
 
 ## Layout
 
@@ -202,12 +203,12 @@ above it. `scripts/check_boundaries.sh` holds each rule.
 
 | Module | Holds | May import |
 | --- | --- | --- |
-| `ExpressionCore` | The tree, slots, cursor, selection, edits, exact arithmetic on whole numbers and fractions, the floating-point evaluator, the spoken form | Foundation only |
+| `ExpressionCore` | The tree, slots, cursor, selection, edits, exact arithmetic on whole numbers and fractions, the spoken form | Foundation only |
 | `MathLayout` | A tree and font metrics in, positioned boxes out; hit testing | `ExpressionCore` |
 | `Operations` | The operation list | `ExpressionCore` |
 | `EngineInterface` | The engine protocol, a request, a result, the engine's state | `ExpressionCore`, `Operations` |
 | `Worksheet` | Lines, sections, variables, recalculation, undo, the saved format | the four above |
-| `Plotting` | Sampling, the window, marked points | `ExpressionCore`, `EngineInterface` |
+| `Plotting` | Sampling through the engine, the window, marked points | `ExpressionCore`, `EngineInterface` |
 | `SymPyEngine` | The embedded interpreter. The only module that links Python | `EngineInterface` and above |
 | `Intelligence` | Requests in words, steps in words. The only module that imports a model framework | `EngineInterface`, `Operations`, `ExpressionCore` |
 | `Keypad` | The key table and the view that draws it | SwiftUI, `ExpressionCore`, `Operations` |
