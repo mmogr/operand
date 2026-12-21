@@ -35,6 +35,37 @@ not. Two symbolic systems make "wrong" harder to define and to test.
 - Every operation in the operation list has a worked example, and
   `OperationExampleTests` runs each one through the engine.
 
+## As built
+
+The interface is the module `EngineInterface` (issue #112), which imports
+only `ExpressionCore` and `Operations`:
+
+- `EngineRequest` is an operation of the table in `Operations`, the
+  structure it acts on, and its arguments, each a `Structure`.
+- `EngineResult` is one or more forms, each a `Structure` marked exact or
+  approximate, and whether the engine checked it. Without a result there is
+  `EngineError`: a `Sentence`, or that the request was cancelled or
+  superseded.
+- `Sentence` is a fixed table in `EngineInterface`, each entry a key and
+  the English sentence shown for it. An engine names a sentence by its key
+  and supplies no text, and a key the table does not have is read as "The
+  engine could not do this.", never as the key's text; so no engine's
+  message or trace reaches the screen. The table starts with what the
+  engine trial's requests and the seven operations need. The bridge to the
+  engine maps each error it can name to a key, and adds a key to the table
+  when it needs one.
+- `Engine` is the protocol an engine meets: its `EngineState` (loading,
+  ready, or failed with a sentence) and an async `calculate`, which stops
+  when its task is cancelled.
+- `EngineQueue` is what the rest of the app calls. It gives the engine one
+  request at a time in the order submitted, refuses a request past the
+  encoded form's bounds or without an argument for each of its operation's
+  parameters, and lets a newer request for the same owner
+  supersede the older; the engine has stopped one request before it is
+  given the next.
+- `EngineContractTests` runs against each engine `EngineUnderTest.all`
+  lists. Today that is the scripted engine in `Tests/TestSupport`.
+
 ## Evidence and its scope
 
 No measurement. The argument above is the whole of it.

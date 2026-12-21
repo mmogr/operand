@@ -281,6 +281,40 @@ in the README, that names a test that does not exist or a check that
   <!-- test: OperationsTests.aBoundVariableIsNotOffered -->
   <!-- test: OperationsTests.aSelectionWithNoMeaningIsOfferedNothing -->
 
+## Engine
+
+- The engine is reached through one interface: a request is an operation
+  of the table, the structure it acts on and its arguments; a result is one
+  or more forms, each exact or approximate, and whether it was checked;
+  without a result there is a sentence from a fixed table, which an engine
+  names by its key, and a key the table does not have is said as "The
+  engine could not do this.", so no engine's message is shown. With the
+  scripted engine that stands in for the real one in the tests, every
+  worked example of the operation table gives its result through it.
+  <!-- test: EngineInterfaceTests.everyExampleGivesItsResult -->
+  <!-- test: EngineInterfaceTests.aKeyTheTableDoesNotHaveIsSaidAsTheGeneralSentence -->
+  <!-- test: EngineInterfaceTests.everySentenceOfTheTableIsOneLineThatStartsWithACapitalAndEndsWithAFullStop -->
+  <!-- test: EngineInterfaceTests.aFailureIsTheEnginesSentence -->
+- The engine is given one request at a time, in the order they were made,
+  and a request made while it loads waits until it has loaded.
+  <!-- test: EngineInterfaceTests.requestsAreGivenToTheEngineOneAtATimeInTheOrderTheyWereSubmitted -->
+  <!-- test: EngineInterfaceTests.aRequestWaitsForTheEngineToLoad -->
+  <!-- test: EngineInterfaceTests.aRequestMadeWhileLoadingOrAfterLoadingFailedThrowsTheSentence -->
+- A request can be cancelled, and a newer request for the same owner
+  supersedes the older. One that had not reached the engine never does;
+  one that had is stopped before the engine takes the next; neither is
+  given a result.
+  <!-- test: EngineInterfaceTests.aRequestCancelledBeforeItsTurnEndsAtOnceAndIsNeverGivenToTheEngine -->
+  <!-- test: EngineInterfaceTests.theEngineStopsASupersededRequestBeforeItIsGivenTheNext -->
+  <!-- test: EngineInterfaceTests.aResultTheEngineFinishesAfterACancelIsNotGivenAndTheNextWaitsForIt -->
+  <!-- test: EngineInterfaceTests.eachRequestEndsOnceInTurnAndOnlyAsItsCancelsAndOwnersAllow -->
+- A request whose structure is past the encoded form's bounds, or without
+  an argument for each of its operation's parameters, is refused with a
+  sentence, and never reaches the engine.
+  <!-- test: EngineInterfaceTests.aRequestPastTheBoundsIsRefusedWithASentenceAndTheEngineTakesTheNext -->
+  <!-- test: EngineInterfaceTests.aRequestPastTheBoundsNeverReachesTheEngine -->
+  <!-- test: EngineInterfaceTests.aRequestWithoutAnArgumentForEachParameterNeverReachesTheEngine -->
+
 ## Editor
 
 - STIX Two Math 2.13 b171 is bundled with its licence. Its MATH table is

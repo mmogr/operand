@@ -41,8 +41,12 @@ done
 for module in FoundationModels CoreML; do
 	expect "$dir/$module.swift" ":1: ExpressionCore imports $module, which only Intelligence may import" "import $module"
 done
-expect Tests/ExpressionCoreTests/Planted.swift ': ExpressionCoreTests imports SwiftUI, which its row does not allow \(it allows ExpressionCore, Foundation, Testing\)' 'import SwiftUI'
+expect Tests/ExpressionCoreTests/Planted.swift ': ExpressionCoreTests imports SwiftUI, which its row does not allow \(it allows ExpressionCore, Foundation, TestSupport, Testing\)' 'import SwiftUI'
 expect App/Operand/OperandApp.swift ':11: the app target imports UIKit, which its row does not allow' 'import UIKit'
+# Test support is imported by a test target and by nothing that ships.
+expect Sources/Operations/Planted.swift ':1: Operations imports TestSupport, which its row does not allow' 'import TestSupport'
+expect App/Operand/OperandApp.swift ':12: the app target imports TestSupport, which its row does not allow' 'import TestSupport'
+expect Tests/TestSupport/Planted.swift ':1: TestSupport imports SwiftUI, which its row does not allow' 'import SwiftUI'
 
 # Files outside the table, and files that are not Swift in a target's folder.
 expect App/Planted.swift ': in no module' 'let planted = 0'
@@ -68,8 +72,12 @@ plant check-boundaries "${c}the app target, App/Operand, holds 2 Swift files" Ap
 table='^    \("ExpressionCore", "Sources/ExpressionCore", \["Foundation"\]\),$'
 edit scripts/check_boundaries.sh "$table" '    ("ExpressionCore", "Sources/ExpressionCore", ["Foundation", "FoundationModels"]),'
 judge check-boundaries "${c}the row for ExpressionCore allows FoundationModels, which only Intelligence" "a row that allows a model framework"
+edit scripts/check_boundaries.sh "$table" '    ("ExpressionCore", "Sources/ExpressionCore", ["Foundation", "TestSupport"]),'
+judge check-boundaries "${c}the row for ExpressionCore allows TestSupport, which only a test target may import" "a row that allows test support"
 edit scripts/check_boundaries.sh "$table" '\g<0>\n    ("Worksheet", "Sources/Worksheet", ["ExpressionCore"]),'
 judge check-boundaries "${c}the table names Sources/Worksheet for Worksheet, which does not exist" "a row with no folder"
+
+passes check-boundaries "test support imported by a test target" Tests/ExpressionCoreTests/Planted.swift 'import TestSupport'
 
 # The engine trial is outside the table, and only while it is there.
 passes check-boundaries "reserved and disallowed imports in the engine trial" Trial/Planted/Planted.swift 'import Python
