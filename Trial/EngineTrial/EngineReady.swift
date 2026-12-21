@@ -2,7 +2,7 @@ import Darwin
 import os
 
 /// The time from launch to the engine being ready: the interpreter
-/// initialised and sympy imported.
+/// initialised, and sympy and the module that runs requests imported.
 ///
 /// `Engine ready` is a signpost interval, shown by Instruments on its Points
 /// of Interest track. It cannot begin before the app's own code runs, so it
@@ -26,7 +26,7 @@ enum EngineReady {
         _ = began
     }
 
-    /// Called on the engine's thread as soon as sympy is imported.
+    /// Called on the engine's thread as soon as it can take a request.
     static func end() -> Reading {
         signposter.endInterval("Engine ready", began.interval)
         let signpost = (ContinuousClock.now - began.instant) / .seconds(1)

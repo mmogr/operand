@@ -15,12 +15,14 @@ import json
 import os
 import re
 import subprocess
-import sys
 import tempfile
+import time
 
 PROJECT = ["-project", "Trial/EngineTrial.xcodeproj", "-scheme", "EngineTrial", "-configuration", "Release"]
 BUNDLE = "com.mattogrady.operand-trial"
 PREFIX = "engine-trial: "
+LOCKED_FOR, LOCKED_EVERY = 120, 5
+STAYED_LOCKED = "the phone stayed locked for %d s" % LOCKED_FOR
 # What is taken out of a tool's output, and what stands for it.
 hidden = {}
 
@@ -58,7 +60,7 @@ def run(command, timeout=None):
 
 class Simulator:
     derived, products = ".build/xcode-trial", "Release-iphonesimulator"
-    advice = ""
+    advice, can_lock = "", False
 
     def __init__(self, listed):
         self.id, self.shut = listed["udid"], listed["state"] == "Shutdown"
@@ -82,6 +84,7 @@ class Simulator:
 class Phone:
     derived, products = ".build/xcode-trial-device", "Release-iphoneos"
     advice = "\nUnlock the phone and run this again: a locked phone refuses to open the app."
+    can_lock = True
 
     def __init__(self, listed, team):
         if not team:
@@ -138,17 +141,40 @@ def build(device):
     return "%s/Build/Products/%s/EngineTrial.app" % (device.derived, device.products)
 
 
-def records(device, arguments, timeout):
-    """The records one launch with <arguments> printed. The app exits by
-    itself once its last is out."""
-    wrong, output = device.launch(arguments, timeout)
-    lines = [line.strip() for line in output.splitlines()]
-    found = [json.loads(line[len(PREFIX):]) for line in lines if line.startswith(PREFIX)]
+def records(output):
+    """The records in what a launch printed, whole ones only."""
+    found = []
+    for piece in output.split(PREFIX)[1:]:
+        try:
+            found.append(json.JSONDecoder().raw_decode(piece)[0])
+        except ValueError:
+            pass
+    return found
+
+
+def launch(device, arguments, timeout):
+    """The records one launch with <arguments> printed, and what went wrong
+    with it or None. The app's last record says it ended, and it then exits by
+    itself. A launch refused because a phone is locked is tried again until it
+    is unlocked, for LOCKED_FOR seconds."""
+    deadline = time.monotonic() + LOCKED_FOR
+    asked = False
+    while True:
+        wrong, output = device.launch(arguments, timeout)
+        found = records(output)
+        if found or not device.can_lock or not re.search(r"\b(un)?locked\b", output, re.I):
+            break
+        if time.monotonic() > deadline:
+            return [], STAYED_LOCKED
+        if not asked:
+            print("The phone is locked. Unlock it and keep it unlocked: this tries again for %d s." % LOCKED_FOR,
+                  flush=True)
+            asked = True
+        time.sleep(LOCKED_EVERY)
     failed = [record["failed"] for record in found if "failed" in record]
     if failed:
-        raise Failure("in the launch with %r, the app says: %s" % (" ".join(arguments), failed[0]))
-    if wrong or not found:
-        advice = "" if found else device.advice
-        raise Failure("the launch with %r %s\n%s%s" % (" ".join(arguments), wrong or "printed no record", output, advice))
-    print(".", end="", file=sys.stderr, flush=True)
-    return found
+        return found, "the app says: %s" % failed[0]
+    if any("ended" in record for record in found):
+        return found, None
+    reason = "the launch %s" % (wrong or "ended before its last record")
+    return found, reason if found else "%s\n%s%s" % (reason, output, device.advice)

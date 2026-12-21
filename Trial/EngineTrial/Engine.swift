@@ -13,6 +13,8 @@ enum Engine {
         do throws(Interpreter.Failure) {
             let ready = try await EngineThread.shared.run { () throws(Interpreter.Failure) in
                 try Interpreter.start()
+                // Loads the trial's own module, as the app's engine would its own.
+                _ = try Interpreter.trialText("count")
                 return EngineReady.end()
             }
             let line = "sympy \(try Interpreter.version(of: "sympy")) imported"

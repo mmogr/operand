@@ -29,21 +29,66 @@ enum Interpreter {
     /// The version the Python package `name` gives itself.
     static func version(of name: String) throws(Failure) -> String {
         try withLock { () throws(Failure) in
-            guard let package = PyImport_ImportModule(name) else { throw raised("import \(name)") }
-            defer { Py_DecRef(package) }
-            guard let version = PyObject_GetAttrString(package, "__version__") else {
-                throw raised("\(name).__version__")
-            }
-            defer { Py_DecRef(version) }
-            guard let text = PyUnicode_AsUTF8(version) else { throw raised("\(name).__version__") }
-            return String(cString: text)
+            try text(attribute("__version__", of: name), name)
         }
     }
 
-    /// Prints the Python exception that is set to the log, and clears it.
+    /// What the function of Trial/Python/trial.py called `function` returns
+    /// for whole numbers, as text.
+    static func trialText(_ function: String, _ arguments: [Int] = []) throws(Failure) -> String {
+        try withLock { () throws(Failure) in
+            try text(call(function, arguments), function)
+        }
+    }
+
+    /// The same for a function that returns an array of doubles as bytes.
+    static func trialDoubles(_ function: String, _ arguments: [Int]) throws(Failure) -> [Double] {
+        try withLock { () throws(Failure) in
+            let bytes = try call(function, arguments)
+            defer { Py_DecRef(bytes) }
+            guard let start = PyBytes_AsString(bytes) else { throw raised(function) }
+            return UnsafeRawBufferPointer(start: start, count: PyBytes_Size(bytes))
+                .withMemoryRebound(to: Double.self) { Array($0) }
+        }
+    }
+
+    private static func attribute(_ name: String, of module: String) throws(Failure) -> UnsafeMutablePointer<PyObject> {
+        guard let package = PyImport_ImportModule(module) else { throw raised("import \(module)") }
+        defer { Py_DecRef(package) }
+        guard let value = PyObject_GetAttrString(package, name) else { throw raised("\(module).\(name)") }
+        return value
+    }
+
+    private static func call(_ name: String, _ arguments: [Int]) throws(Failure) -> UnsafeMutablePointer<PyObject> {
+        let function = try attribute(name, of: "trial")
+        defer { Py_DecRef(function) }
+        guard let tuple = PyTuple_New(arguments.count) else { throw raised(name) }
+        defer { Py_DecRef(tuple) }
+        for (index, argument) in arguments.enumerated() {
+            // The tuple takes the number over, so it is not given back here.
+            PyTuple_SetItem(tuple, index, PyLong_FromLong(argument))
+        }
+        guard let result = PyObject_CallObject(function, tuple) else { throw raised(name) }
+        return result
+    }
+
+    /// The text of a Python string, which it gives back.
+    private static func text(_ string: UnsafeMutablePointer<PyObject>, _ step: String) throws(Failure) -> String {
+        defer { Py_DecRef(string) }
+        guard let text = PyUnicode_AsUTF8(string) else { throw raised(step) }
+        return String(cString: text)
+    }
+
+    /// Takes the Python exception that is set, and prints its traceback to
+    /// the log.
     private static func raised(_ step: String) -> Failure {
-        PyErr_Print()
-        return Failure(message: "\(step) raised; the traceback is in the log")
+        let exception = PyErr_GetRaisedException()
+        defer { Py_DecRef(exception) }
+        PyErr_DisplayException(exception)
+        let description = PyObject_Repr(exception)
+        defer { Py_DecRef(description) }
+        let text = description.flatMap { PyUnicode_AsUTF8($0) }.map { String(cString: $0) }
+        return Failure(message: "\(step) raised \(text ?? "an exception"); the traceback is in the log")
     }
 
     /// Initialises CPython with the settings the CPython documentation gives
