@@ -91,6 +91,43 @@ in the README, that names a test that does not exist or a check that
   <!-- test: ExpressionCoreTests.wrappingTheOperandAndBackspacingAtTheTemplatesFirstSlotGivesBackWhatWasThere -->
   <!-- test: ExpressionCoreTests.backspacingFromTheEndUntilNothingIsBeforeEmptiesTheTree -->
 
+## Layout
+
+- A tree is laid out from font metrics passed in, and reads no font: every
+  slot and node has a box that names it, and the pieces to draw are glyph
+  runs, rules, radical signs, grown brackets, big operators and the boxes
+  of empty slots, each with its frame, its baseline and its size.
+  <!-- test: MathLayoutTests.everySlotAndNodeHasOneBox -->
+  <!-- test: MathLayoutTests.everyBoxIsInsideItsParentAndEveryPieceInsideItsBox -->
+- A row is set left to right on one baseline, with TeX's spaces around
+  operators and relations and after a comma, none in a script, and none
+  around a minus first in its row or after another operator.
+  <!-- test: MathLayoutTests.eachConstructHasTheFramesWorkedOutForIt -->
+  <!-- test: MathLayoutTests.aRowsNodesRunLeftToRightWithoutOverlapping -->
+- A fraction centres its numerator and denominator over a rule on the
+  axis; an exponent is raised and smaller; a root grows with its radicand
+  and carries its index; a sum and a product carry their limits above and
+  below, a limit its variable and target below, and an integral its limits
+  at its right; brackets, bars and a function's brackets grow to what they
+  hold; an empty slot is a box of fixed size.
+  <!-- test: MathLayoutTests.eachConstructHasTheFramesWorkedOutForIt -->
+  <!-- test: MathLayoutTests.anEmptyLineIsOneEmptyBox -->
+  <!-- test: MathLayoutTests.aTemplatesSlotsDoNotOverlap -->
+- Nested scripts and fractions step down in size to the size of a script's
+  script, and nothing is set smaller.
+  <!-- test: MathLayoutTests.nestedScriptsAndFractionsStepDownToTheFloor -->
+  <!-- test: MathLayoutTests.nothingIsSetBelowTheFloor -->
+- A power's base is drawn in brackets unless it is empty, one number, or
+  one name, constant, pair of brackets, absolute value or function; the
+  body of a sum, a product, a limit or a derivative is drawn in brackets
+  when it holds an operator, `=`, `:=` or a comma outside any template.
+  <!-- test: MathLayoutTests.aPowersBaseIsBracketedUnlessItIsOneOperand -->
+  <!-- test: MathLayoutTests.aBodyIsBracketedWhenItHoldsAnOperator -->
+- The same tree gives the same layout, whatever identities its nodes
+  carry, and a tree at the bounds is laid out whole.
+  <!-- test: MathLayoutTests.theSameTreeGivesTheSameLayoutWhateverItsIdentities -->
+  <!-- test: MathLayoutTests.aTreeAtEachBoundIsLaidOutWhole -->
+
 ## Keypad
 
 - The keys, their places in the six-column grid or on a page of the

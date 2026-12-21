@@ -41,6 +41,7 @@ not what `make project` writes.
 
 ```
 Sources/ExpressionCore/   the first module of the table in docs/spec.md
+Sources/MathLayout/       the second: a tree and font metrics in, positioned boxes out
 Sources/Keypad/           the key table, the keys' places and actions
 App/                      the xcodegen spec, the generated project, one @main file
 Trial/                    the engine trial: a scratch app of its own that embeds CPython
@@ -203,8 +204,8 @@ refuses some valid Swift too, among it a file that holds:
   it becomes the changelog line:
   `feat(core): a template wraps the selection it is inserted over`.
 - Types: `feat`, `fix`, `docs`, `test`, `ci`, `chore`, `refactor`, `perf`.
-  Scopes: `core`, `engine`, `ui`, `app`, `docs`, `ci`, `scripts`, `tests`,
-  `deps`.
+  Scopes: `core`, `layout`, `engine`, `ui`, `app`, `docs`, `ci`, `scripts`,
+  `tests`, `deps`.
 - A branch is named `type(scope)/kebab-summary`.
 - One concern per pull request, squash-merged, with the squash title and
   message written out.

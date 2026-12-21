@@ -53,6 +53,7 @@ import tree  # noqa: E402
 # SwiftUI's App and WindowGroup.
 MODULES = [
     ("ExpressionCore", "Sources/ExpressionCore", ["Foundation"]),
+    ("MathLayout", "Sources/MathLayout", ["ExpressionCore"]),
     ("Keypad", "Sources/Keypad", ["SwiftUI", "ExpressionCore", "Operations"]),
     ("the app target", "App/Operand", ["SwiftUI"]),
 ]
