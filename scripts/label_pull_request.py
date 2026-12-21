@@ -25,6 +25,7 @@ import labels  # noqa: E402
 # or module adds its row, which scripts/labels_selftest.sh asks for.
 PATHS = [
     ("Sources/ExpressionCore/", "core"),
+    ("Sources/MathLayout/", "core"),
     ("Sources/Keypad/", "ui"),
     ("App/", "app"),
     ("Config/", "app"),

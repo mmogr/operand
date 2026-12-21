@@ -1,7 +1,7 @@
 <!--
 Title: `type(scope): what the system now does`, as a sentence.
   e.g. feat(core): a template wraps the selection it is inserted over
-Scopes: core, engine, ui, app, docs, ci, scripts, tests, deps
+Scopes: core, layout, engine, ui, app, docs, ci, scripts, tests, deps
 -->
 
 ## What the system now does
