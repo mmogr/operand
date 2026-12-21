@@ -4,9 +4,11 @@ import SwiftUI
 
 /// The app's first screen: one line of maths, with its caret and any
 /// selection, above the keypad, whose context row shows the selection's
-/// path as chips. Keys, taps and chips go to `Line`, which holds the state
-/// and every rule; this view only draws it. A first composition to try the editor and the keypad
-/// together, not the worksheet or the app's layout, which replace it.
+/// path as chips, or with nothing selected the suggestions for the empty
+/// slot the cursor is in. Keys, taps and chips go to `Line`, which holds the
+/// state and every rule; this view only draws it. A first composition to
+/// try the editor and the keypad together, not the worksheet or the app's
+/// layout, which replace it.
 public struct FirstLineView: View {
     @State private var line = Line()
 
@@ -21,15 +23,22 @@ public struct FirstLineView: View {
                 ) { line.tap($0) }
                 .padding()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                KeypadView(
-                    page: line.page, isEnabled: Line.carriesOut,
-                    context: AnyView(PathChips(levels: line.path, selected: line.selection) { line.select($0) })
-                ) { line.press($0) }
-                .frame(height: space.size.height * Self.keypadShare)
+                KeypadView(page: line.page, isEnabled: Line.carriesOut, context: context) { line.press($0) }
+                    .frame(height: space.size.height * Self.keypadShare)
             }
         }
         .background(KeypadView.graphite)
         .foregroundStyle(.white)
+    }
+
+    /// The context row: the selection's path, or with nothing selected the
+    /// suggestions for the cursor's slot, which `Line` gives only then.
+    private var context: AnyView {
+        if line.selection == nil {
+            AnyView(SuggestionChips(suggestions: line.suggestions) { line.choose($0) })
+        } else {
+            AnyView(PathChips(levels: line.path, selected: line.selection) { line.select($0) })
+        }
     }
 
     /// The part of the height the keypad takes; the line has the rest. A

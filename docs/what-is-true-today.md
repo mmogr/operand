@@ -132,6 +132,16 @@ in the README, that names a test that does not exist or a check that
   end word, and the cursor is spoken by its slot and what is before it.
   <!-- test: ExpressionCoreTests.eachRowIsSpokenAsTheTableSays -->
   <!-- test: ExpressionCoreTests.everyTreeWithinTheBoundsIsSpokenWithoutTrapping -->
+- An empty slot has suggestions for what it is likely to hold, from one
+  table by the kind of its template and its role: an integral's or a
+  derivative's variable is offered each name in the line, those in the
+  template first, or `x` when there is none; an integral's limits are
+  offered 0, 1 and ∞. A slot that holds anything, and every other slot, is
+  offered nothing, and a suggestion typed at the cursor fills its slot.
+  <!-- test: ExpressionCoreTests.theTableOffersAVariableNameAndLimitsOfIntegrationAndNothingElse -->
+  <!-- test: ExpressionCoreTests.aVariableSlotIsOfferedTheNamesInTheLineTheTemplatesFirstOrElseX -->
+  <!-- test: ExpressionCoreTests.aSlotThatHoldsAnythingOrHasNoOfferIsOfferedNothing -->
+  <!-- test: ExpressionCoreTests.eachSuggestionTypedAtTheCursorFillsTheSlotWithItsAtom -->
 
 - The `)` key moves the cursor to just after the innermost brackets around
   it, and leaves it where it is outside every pair.
@@ -274,3 +284,9 @@ in the README, that names a test that does not exist or a check that
   <!-- test: AppUITests.fourTapsOnXReachTheIntegralAndTheChipsReadTheLevels -->
   <!-- test: AppUITests.aChipSelectsItsLevelAndATapElsewhereClears -->
   <!-- test: AppUITests.aKeyActsOverTheSelectionAndClearsIt -->
+- With nothing selected and the cursor in an empty slot, the context row
+  shows that slot's suggestions as chips, and a tap on one types it there:
+  on ∫ y² d□, one tap on `y` fills the variable slot.
+  <!-- test: AppUITests.oneTapOnASuggestionFillsAnIntegralsVariableSlot -->
+  <!-- test: AppUITests.aLimitOfIntegrationIsOfferedZeroOneAndInfinityAndTakesOne -->
+  <!-- test: AppUITests.aSelectionHidesTheSuggestionsAndOneNotOfferedIsNotTyped -->

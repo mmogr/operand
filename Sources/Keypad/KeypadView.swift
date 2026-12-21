@@ -6,7 +6,8 @@ import SwiftUI
 /// space the view is given, and the arrangement is the same at every size.
 /// A press sends the key's action to `send`; the page shown is the caller's
 /// state, which the pages key asks it to turn. The context row shows what
-/// the caller gives it, as the path of a selection. A key whose action
+/// the caller gives it, as the path of a selection or the suggestions for
+/// a slot. A key whose action
 /// `isEnabled` refuses, one the caller cannot carry out yet, is drawn
 /// dimmed and sends nothing.
 public struct KeypadView: View {
@@ -34,8 +35,8 @@ public struct KeypadView: View {
 
     public var body: some View {
         Grid(horizontalSpacing: Self.spacing, verticalSpacing: Self.spacing) {
-            // The context row: what the caller gives, as a selection's path,
-            // or nothing.
+            // The context row: what the caller gives, as a selection's path
+            // or a slot's suggestions, or nothing.
             GridRow {
                 Group {
                     if let context { context } else { Color.clear }
