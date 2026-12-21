@@ -19,8 +19,10 @@ public enum KeyTable {
 
     private static func edit(_ edit: Edit) -> KeyAction { .edit(edit) }
 
-    private static func key(_ label: String, _ name: String, _ place: KeyPlace, _ action: KeyAction) -> Key {
-        Key(label: label, name: name, place: place, action: action)
+    private static func key(
+        _ label: String, _ name: String, _ place: KeyPlace, _ action: KeyAction, limits: KeyLimits? = nil
+    ) -> Key {
+        Key(label: label, name: name, place: place, action: action, limits: limits)
     }
 
     /// A place in the grid.
@@ -70,7 +72,9 @@ public enum KeyTable {
     static let templates: [Key] =
         [
             key("d/d□", "derivative", page(0, 0), edit(.insertTemplate(.derivative))),
-            key("∫", "definite integral", page(0, 1), edit(.insertTemplate(.definiteIntegral))),
+            key(
+                "∫", "definite integral", page(0, 1), edit(.insertTemplate(.definiteIntegral)),
+                limits: KeyLimits(upper: "b", lower: "a")),
             key("Σ", "sum", page(0, 2), edit(.insertTemplate(.sum))),
             key("lim", "limit", page(0, 3), edit(.insertTemplate(.limit))),
             key("∫", "integral", page(1, 0), edit(.insertTemplate(.integral))),

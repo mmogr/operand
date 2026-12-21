@@ -10,6 +10,17 @@ public struct Key: Hashable, Sendable {
     public let name: String
     public let place: KeyPlace
     public let action: KeyAction
+    /// Small text drawn at the label's upper and lower right, or `nil`: the
+    /// definite integral's key shares its label with the integral's, and
+    /// its limits tell the two apart.
+    public let limits: KeyLimits?
+}
+
+/// The two small marks a key draws at its label's right, one above the
+/// other.
+public struct KeyLimits: Hashable, Sendable {
+    public let upper: String
+    public let lower: String
 }
 
 /// Where a key sits: in the grid's first layer, or on a page of the
