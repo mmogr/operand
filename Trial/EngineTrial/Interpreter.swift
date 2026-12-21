@@ -5,6 +5,8 @@ import Foundation
 enum Interpreter {
     struct Failure: Error {
         let message: String
+        /// Whether the Python code was stopped by an interrupt.
+        var interrupted = false
     }
 
     /// Initialises CPython, imports sympy, and gives up the lock this thread
@@ -24,6 +26,14 @@ enum Interpreter {
         let state = PyGILState_Ensure()
         defer { PyGILState_Release(state) }
         return try body()
+    }
+
+    /// Drops an interrupt that was sent to the calling thread and has not
+    /// landed.
+    static func settle() {
+        let state = PyGILState_Ensure()
+        defer { PyGILState_Release(state) }
+        interrupt_settle()
     }
 
     /// The version the Python package `name` gives itself.
@@ -80,8 +90,12 @@ enum Interpreter {
     }
 
     /// Takes the Python exception that is set, and prints its traceback to
-    /// the log.
+    /// the log unless it is an interrupt's.
     private static func raised(_ step: String) -> Failure {
+        if interrupt_is_raised() {
+            PyErr_Clear()
+            return Failure(message: "\(step) was interrupted", interrupted: true)
+        }
         let exception = PyErr_GetRaisedException()
         defer { Py_DecRef(exception) }
         PyErr_DisplayException(exception)

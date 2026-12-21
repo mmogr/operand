@@ -173,6 +173,13 @@ build-trial: engine-bootstrap engine-bytecode
 engine-trial: engine-bytecode
 	@xcrun python3 -I -B scripts/engine_trial.py
 
+# Not part of `make ci`, as it takes some minutes: for a cancel that spoils a
+# later answer, in fresh processes of the pinned interpreter on this Mac.
+# scripts/engine_cancels.sh says how.
+.PHONY: engine-cancels
+engine-cancels: engine-bytecode
+	@scripts/engine_cancels.sh
+
 # For a test that fails, and for a compiler warning in a test target.
 test:
 	swift test

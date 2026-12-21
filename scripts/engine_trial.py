@@ -20,10 +20,15 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import engine_cancel_report  # noqa: E402
 import engine_device  # noqa: E402
 import engine_report  # noqa: E402
 
 REQUESTS = 27
+# The request of the 27 that fills a table of SymPy's the first time, and how
+# far through its cold time it is cancelled.
+FILLS_A_TABLE = "integrate e^(-x^2) over the line"
+FIRST_USE_POINTS = (0.3, 0.45, 0.6, 0.75)
 # Launches that give nothing, one after another, before the rest are given up.
 GIVE_UP_AFTER = 3
 
@@ -43,6 +48,7 @@ class Trial:
         self.device, self.app, self.names = device, app, names
         self.launches, self.silent, self.given_up = 0, 0, None
         self.readies, self.missing, self.wrong = [], [], []
+        self.times, self.slowest, self.recordings = {}, None, []
 
     def launch(self, arguments, timeout):
         """The records of one launch, and why any of them are missing."""
@@ -51,6 +57,7 @@ class Trial:
             return [], "not tried, as %s" % self.given_up
         found, problem = engine_device.launch(self.device, arguments, timeout)
         self.silent = 0 if found else self.silent + 1
+        self.recordings += [record for record in found if "recordedFirst" in record]
         if problem == engine_device.STAYED_LOCKED:
             self.given_up = problem
         elif self.silent == GIVE_UP_AFTER:
@@ -79,6 +86,7 @@ class Trial:
                 print("  missing  %s" % name, flush=True)
                 continue
             times.append(record["cold"])
+            self.times[name] = record["cold"]
             print(engine_report.cold_line(record), flush=True)
             if not record["correct"]:
                 self.wrong.append("cold, %s" % name)
@@ -105,13 +113,57 @@ class Trial:
             say(engine_report.bytecode_report(bytecode))
         else:
             self.missing.append("how many modules have bytecode: %s" % problem)
+        if warm:
+            self.slowest = max(warm, key=lambda record: record["cleared"])["name"]
         memory = [record for record in found if "footprint" in record]
         if len(memory) == 2:
             say(engine_report.memory_report(*memory))
         else:
             self.missing.append("memory: %s" % problem)
 
+    def first_use(self):
+        """Cancels a request that fills a table as the first of its process,
+        at several points of its time, each in a launch of its own."""
+        found, first, last = [], None, None
+        whole = self.times.get(FILLS_A_TABLE)
+        for point in FIRST_USE_POINTS:
+            if whole is None:
+                self.missing.append("a first-use cancel: its request has no cold time")
+                continue
+            launched, problem = self.launch(
+                ["first", str(self.names.index(FILLS_A_TABLE)), str(round(whole * point * 1e6)),
+                 str(REQUESTS + 1)], 120)
+            first, last = first or pick(launched, "fromLaunch"), pick(launched, "ended")
+            record = pick(launched, "firstUse")
+            if record:
+                found.append((point, record))
+            else:
+                self.missing.append("a first-use cancel: %s" % problem)
+            if record and not record["right"]:
+                self.wrong.append("a request after a first-use cancel")
+        if found and not any(record["firstUse"] for _, record in found):
+            self.missing.append("a first-use cancel: the request ended before each")
+        if found:
+            say([*engine_cancel_report.first_use_report(FILLS_A_TABLE, found), engine_report.thermal(first, last)])
+
+    def cancel(self):
+        if self.slowest is None:
+            self.missing.append("the cancels: they need the slowest request of the warm runs")
+            return
+        found, problem = self.launch(["cancel", str(self.names.index(self.slowest))], 600)
+        after = {record["name"]: record for record in found if "cold" in record}
+        whole = pick(found, "ended") is not None and list(after) == self.names
+        if not whole:
+            self.missing.append("some of the cancels: %s" % problem)
+        if self.readies:
+            say([*engine_cancel_report.cancel_report(self.readies[0], self.slowest, found, whole, not self.wrong),
+                 engine_report.thermal(pick(found, "fromLaunch"), pick(found, "ended"))])
+        if not engine_cancel_report.sound(found):
+            self.wrong.append("a request after a cancel")
+
     def finish(self):
+        if self.recordings:
+            say(engine_cancel_report.recording_report(self.recordings))
         if self.readies:
             say(engine_report.ready_report(self.readies[0], self.readies, self.launches, not self.wrong))
         for title, entries in (("Missing:", self.missing), ("WRONG:", self.wrong)):
@@ -136,6 +188,8 @@ def main():
         trial = Trial(device, app, names)
         trial.cold()
         trial.warm()
+        trial.first_use()
+        trial.cancel()
         trial.finish()
     finally:
         device.close()

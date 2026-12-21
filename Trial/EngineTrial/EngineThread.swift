@@ -6,12 +6,14 @@ import Synchronization
 /// the thread that initialised it for its main one and runs signal handlers
 /// on no other, so the engine must know which it is and keep it.
 final class EngineThread: Sendable {
-    static let shared = EngineThread()
+    static let shared = EngineThread("Engine")
 
     private let jobs = Mutex<[@Sendable () -> Void]>([])
     private let waiting = DispatchSemaphore(value: 0)
 
-    private init() {
+    /// Another thread of the same kind, which the trial uses to call the
+    /// interpreter from one that did not initialise it.
+    init(_ name: String) {
         let thread = Thread { [self] in
             while true {
                 waiting.wait()
@@ -19,7 +21,7 @@ final class EngineThread: Sendable {
                 job()
             }
         }
-        thread.name = "Engine"
+        thread.name = name
         // SymPy recurses deeply, and a thread's default stack is 512 KB.
         thread.stackSize = 16 << 20
         thread.qualityOfService = .userInitiated

@@ -2,7 +2,8 @@ import Darwin
 import os
 
 /// The time from launch to the engine being ready: the interpreter
-/// initialised, and sympy and the module that runs requests imported.
+/// initialised, sympy and the module that runs requests imported, and the
+/// state a cancelled request is undone to recorded.
 ///
 /// `Engine ready` is a signpost interval, shown by Instruments on its Points
 /// of Interest track. It cannot begin before the app's own code runs, so it

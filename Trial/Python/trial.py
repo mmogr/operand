@@ -1,7 +1,8 @@
 """The engine trial's requests, run by SymPy: each is a tree and an
 operation, read as data from fixtures/trial.json, with the answer it must
 give. The build phase puts both files in the app's site-packages, and the
-app calls `count`, `bytecode`, `cold`, `warm`, `written` and `sample`.
+app calls `count`, `bytecode`, `cold`, `warm`, `written`, `work`, `right` and
+`sample`, and what the last two imports below name.
 
 A tree is a whole number, a symbol's name, or a list of a head and its
 children: `["pow", ["add", "x", 1], 10]`. A head not in HEADS, or an
@@ -28,7 +29,10 @@ from importlib.util import MAGIC_NUMBER
 from time import perf_counter
 
 import sympy
-from sympy.core.cache import clear_cache
+
+from trial_caches import clear_caches
+from trial_loads import c_loop, endless, power  # noqa: F401
+from trial_state import finished, record, recording  # noqa: F401
 
 WARM_RUNS = 10
 
@@ -45,6 +49,7 @@ HEADS = {
     "cos": sympy.cos,
     "asin": sympy.asin,
     "atan": sympy.atan,
+    "besselj": sympy.besselj,
     "eq": sympy.Eq,
     "list": lambda *items: list(items),
     "tuple": sympy.Tuple,
@@ -136,28 +141,10 @@ def timed(request):
     return perf_counter() - start, result
 
 
-def clear_caches():
-    """Empties what SymPy and mpmath keep of the results they have worked out:
-    every cache SymPy registers, every functools cache at the top level of a
-    module of either, and mpmath's top-level dictionaries and remembered
-    digits of pi and the like. What they build once for any request, such as
-    the modules and tables an operation loads when it first runs, is kept."""
-    clear_cache()
-    for name, module in list(sys.modules.items()):
-        if name.split(".")[0] not in ("sympy", "mpmath"):
-            continue
-        for key, value in list(vars(module).items()):
-            if type(value).__name__ == "_lru_cache_wrapper":
-                value.cache_clear()
-            elif name.startswith("mpmath.") and key.endswith("_cache") and isinstance(value, dict):
-                value.clear()
-            for cell in getattr(value, "__closure__", None) or () if name.startswith("mpmath.") else ():
-                if hasattr(cell.cell_contents, "memo_prec"):
-                    cell.cell_contents.memo_prec = -1
-
-
 def count():
-    return str(len(REQUESTS))
+    """How many requests are timed. Those after them in REQUESTS are asked
+    only once a cancel may have left something behind."""
+    return str(TIMED)
 
 
 def bytecode():
@@ -180,6 +167,8 @@ def cold(index):
     """The request's time as the first this process is given."""
     request = REQUESTS[index]
     seconds, result = timed(request)
+    # As the engine would after any request, and not in its time.
+    finished(1)
     return json.dumps({"name": request["name"], "cold": seconds, "correct": correct(request, result),
                        "answer": str(result)})
 
@@ -196,9 +185,24 @@ def warm(index):
     for _ in range(WARM_RUNS):
         kept.append(timed(request))
     right = all(correct(request, result) for _, result in [(0, first)] + cleared + kept)
+    finished(1)
     return json.dumps({"name": request["name"], "correct": right, "answer": str(first),
                        "cleared": statistics.median(seconds for seconds, _ in cleared),
                        "kept": statistics.median(seconds for seconds, _ in kept)})
+
+
+def work(index):
+    """The request with the caches cleared, as a warm run does it, with
+    nothing checked."""
+    clear_caches()
+    timed(REQUESTS[index])
+    return ""
+
+
+def right(index):
+    """Whether the request is answered rightly, the caches kept, and its time."""
+    seconds, result = timed(REQUESTS[index])
+    return json.dumps({"right": correct(REQUESTS[index], result), "seconds": seconds})
 
 
 def sample(step, compiled):
@@ -236,4 +240,6 @@ def sine_function():
 
 
 with open(os.path.join(os.path.dirname(__file__), "trial.json"), encoding="utf-8") as fixture:
-    REQUESTS = json.load(fixture)["requests"]
+    FIXTURE = json.load(fixture)
+REQUESTS = FIXTURE["requests"] + FIXTURE["afterCancel"]
+TIMED = len(FIXTURE["requests"])
