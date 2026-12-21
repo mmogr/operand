@@ -41,6 +41,7 @@ not what `make project` writes.
 
 ```
 Sources/ExpressionCore/   the first module of the table in docs/spec.md
+Sources/Keypad/           the key table, the keys' places and actions
 App/                      the xcodegen spec, the generated project, one @main file
 Trial/                    the engine trial: a scratch app of its own that embeds CPython
 fixtures/                 data a check or a test reads: the engine trial's requests, and expression trees in their encoded form

@@ -90,3 +90,12 @@ in the README, that names a test that does not exist or a check that
   <!-- test: ExpressionCoreTests.wrappingARunAndBackspacingAtTheTemplatesFirstSlotGivesBackWhatWasThere -->
   <!-- test: ExpressionCoreTests.wrappingTheOperandAndBackspacingAtTheTemplatesFirstSlotGivesBackWhatWasThere -->
   <!-- test: ExpressionCoreTests.backspacingFromTheEndUntilNothingIsBeforeEmptiesTheTree -->
+
+## Keypad
+
+- The keys, their places in the six-column grid or on a page of the
+  template row, and their actions are one table, with no two keys in one
+  cell, a key for every template, and the first layer the spec names.
+  <!-- test: KeypadTests.noTwoKeysShareACell -->
+  <!-- test: KeypadTests.everyTemplateHasAKey -->
+  <!-- test: KeypadTests.theFirstLayerHoldsTheKeysTheSpecNames -->

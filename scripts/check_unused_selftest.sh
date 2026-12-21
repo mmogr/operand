@@ -19,6 +19,11 @@ app=App/Operand/OperandApp.swift
 # encoder writes; a protocol's requirement met by a conformance; a view only
 # a preview shows; and an exception over a declaration nothing uses.
 used() {
+	# The placeholder of every other module of the fixture is used by nothing,
+	# so it carries an exception and only this self-test's plants are judged.
+	for other in "$fixture"/Sources/*/Fixture.swift "$fixture"/Tests/*/Fixture.swift; do
+		printf '%s\n' '// periphery:ignore - a placeholder of the fixture' 'let fixture = 0' > "$other"
+	done
 	cat > "$fixture/$core/Fixture.swift" <<'SWIFT'
 import Foundation
 
