@@ -5,7 +5,7 @@
 - **Depends on:** nothing
 - **Supersedes:** nothing
 - **Superseded by:** nothing
-- **Log:** which engine it is, is the open arc in [log-0003.md](log-0003.md)
+- **Log:** which engine it is, is [ADR 0003](0003-the-engine-is-sympy-on-embedded-cpython.md), written from [log-0003.md](log-0003.md)
 
 ## Context
 
@@ -29,8 +29,9 @@ not. Two symbolic systems make "wrong" harder to define and to test.
   whole.
 - Whole numbers and fractions are worked natively in `ExpressionCore`,
   exactly. That arithmetic stops there: no symbol, no root, no function.
-- Curves are sampled natively in floating point. That is drawing, not a
-  result, and has its own decision in [ADR 0006](0006-curves-are-sampled-natively.md).
+- Curves are sampled through the engine, by a function it writes once for
+  a tree. That is drawing, not a result. [ADR 0006](0006-curves-are-sampled-natively.md),
+  which would have sampled them natively, is rejected.
 - Every operation in the operation list has a worked example, and
   `OperationExampleTests` runs each one through the engine.
 

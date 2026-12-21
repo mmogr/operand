@@ -1,6 +1,6 @@
 # Decisions
 
-Each decision worth revisiting, and the log of each arc still open. The
+Each decision worth revisiting, and the log of each arc, open or closed. The
 header of each says whether it is accepted. A number is never reused, and
 one listed only as a log has no decision yet. How one is written is in
 [CONTRIBUTING.md](../../CONTRIBUTING.md#decisions). `make check-adrs` fails
@@ -8,6 +8,7 @@ when a file of this folder is not listed here by its own title.
 
 - [ADR 0001: The app opens no network connection and collects nothing](0001-the-app-opens-no-network-connection.md)
 - [ADR 0002: One symbolic engine, behind one interface](0002-one-symbolic-engine-behind-one-interface.md)
+- [ADR 0003: The engine is SymPy, on an embedded CPython](0003-the-engine-is-sympy-on-embedded-cpython.md)
 - [Log 0003: which symbolic engine](log-0003.md)
 - [ADR 0004: A language model reads and words, and never computes](0004-a-language-model-reads-and-never-computes.md)
 - [ADR 0005: Layout follows size classes and system containers, never a pose](0005-layout-follows-size-classes-and-system-containers.md)
