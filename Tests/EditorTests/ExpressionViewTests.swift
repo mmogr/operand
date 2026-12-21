@@ -40,9 +40,23 @@ struct ExpressionViewTests {
         }
     }
 
+    @Test func aTapAtACaretGivesItsPlace() throws {
+        let font = try #require(MathFont.stixTwo)
+        let tree = try Self.handful()[2]
+        let layout = MathLayout.Layout(tree, metrics: font.metrics)
+        for place in tree.places {
+            let caret = try #require(layout.caret(at: place))
+            let rect = try #require(ExpressionView.caret(caret, fontSize: 30))
+            #expect(
+                abs(rect.midX - caret.across * 30) < 1e-9 && abs(rect.height - (caret.bottom - caret.top) * 30) < 1e-9)
+            #expect(ExpressionView.place(at: CGPoint(x: rect.midX, y: rect.midY), in: layout, fontSize: 30) == place)
+        }
+        #expect(ExpressionView.caret(nil, fontSize: 30) == nil)
+    }
+
     @MainActor @Test func eachViewRenders() throws {
         for tree in try Self.handful() {
-            let renderer = ImageRenderer(content: ExpressionView(tree))
+            let renderer = ImageRenderer(content: ExpressionView(tree, cursor: tree.places.last))
             #expect(renderer.cgImage != nil)
         }
     }

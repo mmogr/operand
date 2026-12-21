@@ -51,6 +51,16 @@ struct KeypadViewTests {
         }
     }
 
+    @MainActor @Test func aDisabledKeySendsNothing() {
+        final class Sent {
+            var actions: [KeyAction] = []
+        }
+        let sent = Sent()
+        let view = KeypadView(page: 0, isEnabled: { $0 != .keypad(.execute) }, send: { sent.actions.append($0) })
+        for key in KeyTable.keys where key.place.part == .grid { view.press(key) }
+        #expect(!sent.actions.isEmpty && !sent.actions.contains(.keypad(.execute)))
+    }
+
     @Test func keysThatShareALabelAreToldApartWhenDrawn() {
         for key in KeyTable.keys {
             let alike = KeyTable.keys.filter { $0.label == key.label && $0.limits == key.limits }

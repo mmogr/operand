@@ -37,16 +37,19 @@ enum Row {
     }
 
     /// Each node's class for spacing. A binary operator first in its row,
-    /// or after an operator, a relation or a comma, is spaced as ordinary,
-    /// as a minus that negates is (rule 5); so is one before a relation, a
-    /// factorial mark or a comma (rule 6). The tree does not say whether a
-    /// minus negates; where it stands does.
+    /// or after another binary operator, a relation or a comma, is spaced as
+    /// ordinary, as a minus that negates is (rule 5); so is one before a
+    /// relation, a factorial mark or a comma (rule 6). The tree does not say
+    /// whether a minus negates; where it stands does. A big operator is not
+    /// among what comes before in rule 5: a sum, a product, an integral and
+    /// a limit hold their body inside their template, so what follows one
+    /// follows its body, and `Σ k + 1` adds 1.
     static func spacingClasses(_ kinds: [NodeKind]) -> [SpacingClass] {
         var classes = kinds.map(\.spacingClass)
         for index in classes.indices where classes[index] == .binary {
             let before = index == 0 ? nil : classes[index - 1]
             let after = index + 1 < classes.count ? kinds[index + 1].spacingClass : nil
-            if before == nil || [.binary, .largeOperator, .relation, .punctuation].contains(before)
+            if before == nil || [.binary, .relation, .punctuation].contains(before)
                 || [.relation, .closing, .punctuation].contains(after)
             {
                 classes[index] = .ordinary
@@ -57,17 +60,17 @@ enum Row {
 
     /// The space between a node of class `left` and one of class `right`,
     /// in ems at size 1, from TeX's table (The TeXbook, page 170). A space
-    /// the table puts in parentheses is left out in a script.
+    /// the table puts in parentheses is left out in a script. A big operator
+    /// on the left is spaced as ordinary, as its body is its right end.
     static func space(_ left: SpacingClass, _ right: SpacingClass, style: Style) -> Double {
+        let left = left == .largeOperator ? SpacingClass.ordinary : left
         let (space, inScripts) =
             switch (left, right) {
-            case (.ordinary, .largeOperator), (.largeOperator, .ordinary), (.largeOperator, .largeOperator),
-                (.closing, .largeOperator):
+            case (.ordinary, .largeOperator), (.closing, .largeOperator):
                 (thin, true)
             case (.ordinary, .binary), (.binary, .ordinary), (.binary, .largeOperator), (.closing, .binary):
                 (medium, false)
-            case (.ordinary, .relation), (.largeOperator, .relation), (.relation, .ordinary),
-                (.relation, .largeOperator), (.closing, .relation):
+            case (.ordinary, .relation), (.relation, .ordinary), (.relation, .largeOperator), (.closing, .relation):
                 (thick, false)
             case (.punctuation, .ordinary), (.punctuation, .largeOperator), (.punctuation, .relation),
                 (.punctuation, .closing), (.punctuation, .punctuation):

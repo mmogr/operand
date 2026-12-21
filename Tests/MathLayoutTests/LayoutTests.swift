@@ -166,7 +166,7 @@ struct LayoutTests {
 
     @Test func eachConstructHasTheFramesWorkedOutForIt() throws {
         let cases = try Self.rows() + Self.fractions() + Self.powers() + Self.roots() + Self.enclosures()
-        for item in try cases + Self.integrals() + Self.bigOperators() {
+        for item in try cases + Self.integrals() + Self.bigOperators() + Self.afterABigOperator() {
             let layout = Layout(item.tree, metrics: TestFont.metrics)
             for (content, frame) in item.boxes {
                 let found = layout.box(content)?.frame

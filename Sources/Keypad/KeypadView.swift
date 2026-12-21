@@ -5,18 +5,24 @@ import SwiftUI
 /// `KeypadArrangement`, holding no key of its own. Every key grows with the
 /// space the view is given, and the arrangement is the same at every size.
 /// A press sends the key's action to `send`; the page shown is the caller's
-/// state, which the pages key asks it to turn.
+/// state, which the pages key asks it to turn. A key whose action
+/// `isEnabled` refuses, one the caller cannot carry out yet, is drawn
+/// dimmed and sends nothing.
 public struct KeypadView: View {
     let page: Int
+    let isEnabled: (KeyAction) -> Bool
     let send: (KeyAction) -> Void
 
-    public init(page: Int, send: @escaping (KeyAction) -> Void) {
+    public init(
+        page: Int, isEnabled: @escaping (KeyAction) -> Bool = { _ in true }, send: @escaping (KeyAction) -> Void
+    ) {
         self.page = page
+        self.isEnabled = isEnabled
         self.send = send
     }
 
-    /// The spec's graphite, behind the keypad.
-    static let graphite = Color(red: 0x14 / 255, green: 0x16 / 255, blue: 0x1A / 255)
+    /// The spec's graphite, behind the keypad and the app.
+    public static let graphite = Color(red: 0x14 / 255, green: 0x16 / 255, blue: 0x1A / 255)
     /// The spec's amber, the one accent, on the key that works a line out.
     static let amber = Color(red: 0xFF / 255, green: 0xB5 / 255, blue: 0x47 / 255)
     static let spacing = 6.0
@@ -32,8 +38,9 @@ public struct KeypadView: View {
         .background(Self.graphite)
     }
 
-    /// Sends `key`'s action.
+    /// Sends `key`'s action, if it is enabled.
     func press(_ key: Key) {
+        guard isEnabled(key.action) else { return }
         send(key.action)
     }
 
@@ -48,6 +55,7 @@ public struct KeypadView: View {
                             KeyLabel(key: key)
                         }
                         .buttonStyle(KeyStyle(prominent: key.action == .keypad(.execute)))
+                        .disabled(!isEnabled(key.action))
                         .accessibilityLabel(Text(key.name))
                     } else {
                         Color.clear
@@ -80,9 +88,11 @@ private struct KeyLabel: View {
     }
 }
 
-/// A key filling its cell, drawn pressed in the frame it is touched.
+/// A key filling its cell, drawn pressed in the frame it is touched, and
+/// dimmed when it is disabled.
 private struct KeyStyle: ButtonStyle {
     let prominent: Bool
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -93,6 +103,7 @@ private struct KeyStyle: ButtonStyle {
                     .fill(prominent ? KeypadView.amber : Color.white.opacity(0.12))
                     .opacity(configuration.isPressed ? 0.6 : 1)
             )
+            .opacity(isEnabled ? 1 : 0.35)
             .contentShape(Rectangle())
     }
 }

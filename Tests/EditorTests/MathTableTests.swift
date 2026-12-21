@@ -13,6 +13,12 @@ struct MathTableTests {
         try #require(MathFont.stixTwo)
     }
 
+    @Test func theFontIsFoundInTheBuiltBundle() {
+        #expect(Bundle.module.url(forResource: "STIXTwoMath-Regular", withExtension: "otf") != nil)
+        #expect(Bundle.module.url(forResource: "OFL", withExtension: "txt") != nil)
+        #expect(MathFont.stixTwo != nil)
+    }
+
     @Test func theFontIsTheReleaseCommitted() throws {
         let version = CTFontCopyName(try Self.font().font, kCTFontVersionNameKey) as String?
         #expect(version == "Version 2.13 b171")

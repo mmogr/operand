@@ -10,8 +10,8 @@ let strict: [SwiftSetting] = [.treatAllWarnings(as: .error)]
 let package = Package(
     name: "Operand",
     platforms: [.iOS("27.1"), .macOS("14.0")],
-    // The app target depends on this product.
-    products: [.library(name: "ExpressionCore", targets: ["ExpressionCore"])],
+    // The app target depends on this product, which composes the rest.
+    products: [.library(name: "AppUI", targets: ["AppUI"])],
     targets: [
         .target(name: "ExpressionCore", swiftSettings: strict),
         .testTarget(name: "ExpressionCoreTests", dependencies: ["ExpressionCore"], swiftSettings: strict),
@@ -24,6 +24,11 @@ let package = Package(
             resources: [.copy("Resources/STIXTwoMath-Regular.otf"), .copy("Resources/OFL.txt")], swiftSettings: strict),
         .testTarget(
             name: "EditorTests", dependencies: ["Editor", "MathLayout", "ExpressionCore"], swiftSettings: strict),
+        .target(
+            name: "AppUI", dependencies: ["Editor", "Keypad", "MathLayout", "ExpressionCore"], swiftSettings: strict),
+        .testTarget(
+            name: "AppUITests", dependencies: ["AppUI", "Editor", "Keypad", "MathLayout", "ExpressionCore"],
+            swiftSettings: strict),
     ],
     swiftLanguageModes: [.v6]
 )

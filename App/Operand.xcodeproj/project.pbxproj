@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		3A5AE356736F533677912089 /* ExpressionCore in Frameworks */ = {isa = PBXBuildFile; productRef = 07A0D26B817F08E925617097 /* ExpressionCore */; };
+		3A5AE356736F533677912089 /* AppUI in Frameworks */ = {isa = PBXBuildFile; productRef = C5DAD3D1753D072714788DFA /* AppUI */; };
 		EC5EB2F99465D019D832A88D /* OperandApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD68D1ECFF26F54BAB6543AC /* OperandApp.swift */; };
 /* End PBXBuildFile section */
 
@@ -23,7 +23,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				3A5AE356736F533677912089 /* ExpressionCore in Frameworks */,
+				3A5AE356736F533677912089 /* AppUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -89,7 +89,7 @@
 			);
 			name = Operand;
 			packageProductDependencies = (
-				07A0D26B817F08E925617097 /* ExpressionCore */,
+				C5DAD3D1753D072714788DFA /* AppUI */,
 			);
 			productName = Operand;
 			productReference = DB3BA924CDAD094CD33F99F0 /* Operand.app */;
@@ -337,9 +337,9 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		07A0D26B817F08E925617097 /* ExpressionCore */ = {
+		C5DAD3D1753D072714788DFA /* AppUI */ = {
 			isa = XCSwiftPackageProductDependency;
-			productName = ExpressionCore;
+			productName = AppUI;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

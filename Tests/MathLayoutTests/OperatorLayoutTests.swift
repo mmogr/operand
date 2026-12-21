@@ -87,4 +87,23 @@ extension LayoutTests {
                 ]),
         ]
     }
+
+    /// What follows a sum follows its body: a `+` after one is spaced as a
+    /// binary operator.
+    static func afterABigOperator() throws -> [Case] {
+        let trees = Trees()
+        let sum = trees.node(
+            .sum(variable: trees.row("k"), lowerLimit: trees.row("1"), upperLimit: trees.row("n"), body: trees.row("k"))
+        )
+        let rest = trees.row("+1")
+        let width = 2 + thin
+        let plusOne = Case(
+            name: "the sum of k, plus 1", tree: try Trees.tree([sum] + rest.nodes),
+            boxes: [
+                (.node(sum.id), rect(0, 0, width, 2.8125)),
+                (.node(rest.nodes[0].id), rect(width + medium, 1.125, 0.75, 0.5)),
+                (.node(rest.nodes[1].id), rect(width + 2 * medium + 0.75, 0.875, 0.5, 0.75)),
+            ])
+        return [plusOne]
+    }
 }

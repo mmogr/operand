@@ -52,7 +52,7 @@ import tree  # noqa: E402
 
 # The rows of the module table in docs/spec.md for the modules that exist:
 # each module, its folder, and what it may import. The app's one file uses
-# SwiftUI's App and WindowGroup.
+# SwiftUI's App and WindowGroup, and shows AppUI's first view.
 MODULES = [
     ("ExpressionCore", "Sources/ExpressionCore", ["Foundation"]),
     ("MathLayout", "Sources/MathLayout", ["ExpressionCore"]),
@@ -61,7 +61,8 @@ MODULES = [
     # does not expose: the glyphs' outlines and metrics and the font's MATH
     # table; Foundation gives the bundle the font is in.
     ("Editor", "Sources/Editor", ["SwiftUI", "CoreText", "Foundation", "MathLayout", "ExpressionCore"]),
-    ("the app target", "App/Operand", ["SwiftUI"]),
+    ("AppUI", "Sources/AppUI", ["SwiftUI", "ExpressionCore", "MathLayout", "Keypad", "Editor"]),
+    ("the app target", "App/Operand", ["SwiftUI", "AppUI"]),
 ]
 APP = "App/Operand"
 ONLY = {"Python": "SymPyEngine", "PythonKit": "SymPyEngine",
