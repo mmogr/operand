@@ -1,0 +1,102 @@
+import ExpressionCore
+
+/// Reads the JSON of a request or a reply in the one spelling the encoded
+/// form writes: keys in their order, no white space, strings with no
+/// escape. A structure in it is read by `Structure.decodeExpression`.
+struct EnvelopeReader {
+    private let bytes: [UInt8]
+    private var position = 0
+
+    init(_ bytes: [UInt8]) throws(EngineCodingError) {
+        guard bytes.count <= EngineCoding.maximumEncodedBytes else { throw .tooManyBytes(bytes.count) }
+        self.bytes = bytes
+    }
+
+    /// The opening `{"version":` and the version, refused unless it is the
+    /// one this code reads.
+    mutating func version() throws(EngineCodingError) {
+        try expect(#"{"version":"#)
+        let start = position
+        var version = 0
+        while position < bytes.count, (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(bytes[position]) {
+            version = version * 10 + Int(bytes[position] - UInt8(ascii: "0"))
+            position += 1
+            // No leading zero, and few enough digits not to overflow.
+            guard position - start <= 9, bytes[start] != UInt8(ascii: "0") || position - start == 1 else {
+                throw .unreadable(start)
+            }
+        }
+        guard position > start else { throw .unreadable(start) }
+        guard version == EngineCoding.version else { throw .unsupportedVersion(version) }
+    }
+
+    /// Whether `text` comes next, which it reads if so.
+    mutating func take(_ text: String) -> Bool {
+        let expected = Array(text.utf8)
+        guard bytes[position...].starts(with: expected) else { return false }
+        position += expected.count
+        return true
+    }
+
+    mutating func expect(_ text: String) throws(EngineCodingError) {
+        guard take(text) else { throw .unreadable(position) }
+    }
+
+    /// A string with no escape, and no control character.
+    mutating func string() throws(EngineCodingError) -> String {
+        try expect("\"")
+        let start = position
+        while position < bytes.count, bytes[position] != UInt8(ascii: "\"") {
+            guard bytes[position] >= 0x20, bytes[position] != UInt8(ascii: "\\") else { throw .unreadable(position) }
+            position += 1
+        }
+        var scalars = String.UnicodeScalarView()
+        var iterator = bytes[start..<position].makeIterator()
+        var codec = UTF8()
+        decoding: while true {
+            switch codec.decode(&iterator) {
+            case .scalarValue(let scalar): scalars.append(scalar)
+            case .emptyInput: break decoding
+            case .error: throw .unreadable(start)
+            }
+        }
+        try expect("\"")
+        return String(scalars)
+    }
+
+    mutating func bool() throws(EngineCodingError) -> Bool {
+        if take("true") { return true }
+        try expect("false")
+        return false
+    }
+
+    mutating func structure() throws(EngineCodingError) -> Structure {
+        do {
+            let (structure, end) = try Structure.decodeExpression(in: bytes, at: position)
+            position = end
+            return structure
+        } catch {
+            throw .structure(error)
+        }
+    }
+
+    /// Reads one item of a list.
+    typealias ItemReader<Item> = (inout Self) throws(EngineCodingError) -> Item
+
+    /// A list of one or more items, each read by `item`, or none if
+    /// `allowsNone`.
+    mutating func list<Item>(allowsNone: Bool, _ item: ItemReader<Item>) throws(EngineCodingError) -> [Item] {
+        try expect("[")
+        var items: [Item] = []
+        if allowsNone, take("]") { return items }
+        repeat { items.append(try item(&self)) } while take(",")
+        try expect("]")
+        return items
+    }
+
+    /// The closing `}`, with nothing after it.
+    mutating func end() throws(EngineCodingError) {
+        try expect("}")
+        guard position == bytes.count else { throw .unreadable(position) }
+    }
+}

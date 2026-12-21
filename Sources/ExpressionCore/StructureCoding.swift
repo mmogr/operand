@@ -62,6 +62,32 @@ extension Structure {
         self = structure
     }
 
+    /// The expression alone, as the encoded form writes it after
+    /// `"expression":`, for a document that holds a structure among other
+    /// things, such as a request to the engine. It refuses what `encoded()`
+    /// refuses.
+    public func encodedExpression() throws(StructureCodingError) -> [UInt8] {
+        try checkBounds()
+        var text = ""
+        write(into: &text)
+        return Array(text.utf8)
+    }
+
+    /// The structure whose expression starts at `start` in `bytes`, and the
+    /// offset just after it. It is read as `init(encoded:)` reads one, with
+    /// the same bounds on depth and nodes, and refused unless it is what
+    /// `encodedExpression()` writes. The bytes around it are the caller's.
+    public static func decodeExpression(
+        in bytes: [UInt8], at start: Int
+    ) throws(StructureCodingError) -> (
+        structure: Structure, end: Int
+    ) {
+        var reader = StructureReader(bytes: bytes, position: start)
+        let structure = try reader.structure(depth: 1)
+        guard try structure.encodedExpression()[...] == bytes[start..<reader.position] else { throw .notCanonical }
+        return (structure, reader.position)
+    }
+
     private func write(into text: inout String) {
         switch self {
         case .whole(let number): text += number.text

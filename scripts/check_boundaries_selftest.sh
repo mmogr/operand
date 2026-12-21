@@ -47,6 +47,9 @@ expect App/Operand/OperandApp.swift ':11: the app target imports UIKit, which it
 expect Sources/Operations/Planted.swift ':1: Operations imports TestSupport, which its row does not allow' 'import TestSupport'
 expect App/Operand/OperandApp.swift ':12: the app target imports TestSupport, which its row does not allow' 'import TestSupport'
 expect Tests/TestSupport/Planted.swift ':1: TestSupport imports SwiftUI, which its row does not allow' 'import SwiftUI'
+# The fixture writer is a program: nothing imports it, and it imports only its row.
+expect Tests/OperationsTests/Planted.swift ':1: OperationsTests imports FixtureWriter, which its row does not allow' 'import FixtureWriter'
+expect Tests/FixtureWriter/Planted.swift ':1: FixtureWriter imports EngineInterface, which its row does not allow' 'import EngineInterface'
 
 # Files outside the table, and files that are not Swift in a target's folder.
 expect App/Planted.swift ': in no module' 'let planted = 0'

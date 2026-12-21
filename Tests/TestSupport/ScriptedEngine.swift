@@ -1,6 +1,4 @@
 import EngineInterface
-import ExpressionCore
-import Operations
 
 /// An engine for tests, which answers from a script and records what it
 /// was given. A reply can be held until the test releases it, so a test
@@ -47,19 +45,11 @@ public actor ScriptedEngine: Engine {
     }
 
     /// An engine that answers each worked example of the operation table
-    /// with its result, as a decimal for approximate and checked for solve
-    /// and integrate, and `endless` with a reply that waits until it is
-    /// cancelled.
+    /// with its result (`ExampleRequest`), and `endless` with a reply that
+    /// waits until it is cancelled.
     public static func answeringExamples(endless: EngineRequest) -> ScriptedEngine {
         var script: [EngineRequest: Reply] = [endless: .held(.failure(unscripted))]
-        for operation in OperationTable.operations {
-            for example in operation.examples {
-                let form = EngineResult.Form(example.result, isApproximate: operation.id == .approximate)
-                script[
-                    EngineRequest(operation: operation.id, expression: example.input, arguments: example.arguments)] =
-                    .result(EngineResult(form, checked: [.solve, .integrate].contains(operation.id)))
-            }
-        }
+        for example in ExampleRequest.all { script[example.request] = .result(example.result) }
         return ScriptedEngine(script: script)
     }
 

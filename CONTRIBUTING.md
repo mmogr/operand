@@ -42,12 +42,16 @@ not what `make project` writes.
 ```
 Sources/ExpressionCore/   the first module of the table in docs/spec.md
 Sources/MathLayout/       the second: a tree and font metrics in, positioned boxes out
+Sources/Operations/       the operation table: what can be done to a selection
+Sources/EngineInterface/  the engine protocol, the queue requests go through, and their encoded form
 Sources/Keypad/           the key table, the keys' places and actions
 Sources/Editor/           the expression view, and the maths font it draws with, in Resources
 Sources/AppUI/            the composition the app shows: for now one line above the keypad
+Tests/TestSupport/        what the tests share, such as the scripted engine; only a test target imports it
+Tests/FixtureWriter/      the program `make fixtures` runs to write fixtures/expressions.json
 App/                      the xcodegen spec, the generated project, one @main file
 Trial/                    the engine trial: a scratch app of its own that embeds CPython
-fixtures/                 data a check or a test reads: the engine trial's requests, and expression trees in their encoded form
+fixtures/                 data a check or a test reads: the engine trial's requests, and expression trees, requests and replies in their encoded form
 docs/adr/                 decisions, each with a kill criterion that names a reading
 scripts/                  the checks, their self-tests, and CI Success's verdict
 ```
@@ -89,7 +93,7 @@ seen.
 | Formatting | `make fmt-check` |
 | Lint, warnings as errors; workflows | `make lint` |
 | Shell scripts pass shellcheck | `make lint` |
-| A module imports only what its row of the module table allows. `Trial/` is outside the table; `scripts/check_trial.py` holds it apart from the app | `scripts/check_boundaries.sh`, in `make enforce` |
+| A module imports only what its row of the module table allows, and only a test target, or the program that writes a fixture, imports `Tests/TestSupport`. `Trial/` is outside the table; `scripts/check_trial.py` holds it apart from the app | `scripts/check_boundaries.sh`, in `make enforce` |
 | Outside `Trial/`, only `SymPyEngine` imports Python; only `Intelligence` imports a model framework | `scripts/check_boundaries.sh`, in `make enforce` |
 | The app target holds one Swift file, and every file in the folders the package and the app compile is Swift, but the data files the check lists by path | `scripts/check_boundaries.sh`, in `make enforce` |
 | Swift under `Sources` and `App`, and Python in `bridge/`, use none of the network APIs [ADR 0001](docs/adr/0001-the-app-opens-no-network-connection.md) lists | `scripts/check_no_network.sh`, in `make enforce` |
@@ -98,6 +102,7 @@ seen.
 | No Swift file in `Sources/Keypad` but `KeyTable.swift` holds a string literal, so a key's label is written only in the table | `scripts/check_one_key_table.sh`, in `make enforce` |
 | A Swift file holds at most 250 lines of code and 400 lines in all, comments not counted as code | `scripts/check_file_size.sh`, in `make enforce` |
 | The two Xcode projects are what `make project` writes | `scripts/check_project_is_current.sh`, in `make enforce` |
+| `fixtures/expressions.json` is what `make fixtures` writes from the Swift definitions | `scripts/check_fixtures_are_current.sh`, in `make enforce` |
 | Every claim in `docs/what-is-true-today.md`, and every marker there and in the README, names a test that exists or a check `make enforce` runs | `scripts/check_readme_claims.sh`, in `make enforce` |
 | `docs/adr/README.md` lists every decision and log by its title | `scripts/check_adr_index.sh`, in `make enforce` |
 | The app's version is the last one released, on the line release-please rewrites | `scripts/check_version.sh`, in `make enforce` |

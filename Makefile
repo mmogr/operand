@@ -13,7 +13,7 @@ TOOLS := $(TOOLS_DIR)/bin
 # .gitignore leaves out what Python run another way writes.
 export PYTHONDONTWRITEBYTECODE := 1
 
-.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint check-workflows check-trial enforce check-reads check-boundaries check-network check-print check-clock check-one-key-table check-size check-project check-claims check-adrs check-version build build-app build-trial test unused selftest ci
+.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint check-workflows check-trial enforce check-reads check-boundaries check-network check-print check-clock check-one-key-table check-size check-project check-fixtures check-claims check-adrs check-version build build-app build-trial test unused selftest ci
 
 # Installs each tool at the version and checksum tools.lock pins.
 bootstrap:
@@ -51,6 +51,13 @@ toolchain:
 	scripts/check_xcode.sh || status=1; \
 	scripts/check_tools.sh || status=1; \
 	exit $$status
+
+# Writes fixtures/expressions.json, the encoded form's cases that the Swift
+# tests and the engine's tests read, from the Swift definitions; it is
+# committed, and `make check-fixtures` fails when it is not what this writes.
+.PHONY: fixtures
+fixtures:
+	swift run -q FixtureWriter fixtures/expressions.json
 
 # Writes .github/workflows/ci.yml and the toolchain action from the legs of
 # `ci`; both are committed, and `make lint` fails when either differs.
@@ -93,7 +100,7 @@ check-trial:
 # own and runs even when one before it fails. check-reads runs first and fails
 # each Swift file the checks cannot read; the rest are told so with
 # READS_CHECKED=1 and leave it to check-reads, so it is reported once.
-CHECKS := check-boundaries check-network check-print check-clock check-one-key-table check-size check-project check-claims check-adrs check-version
+CHECKS := check-boundaries check-network check-print check-clock check-one-key-table check-size check-project check-fixtures check-claims check-adrs check-version
 enforce:
 	@status=0; \
 	$(MAKE) --no-print-directory check-reads || status=1; \
@@ -131,6 +138,10 @@ check-size:
 # For a committed Xcode project that is not what `make project` writes.
 check-project:
 	@scripts/check_project_is_current.sh
+
+# For a fixtures/expressions.json that is not what `make fixtures` writes.
+check-fixtures:
+	@scripts/check_fixtures_are_current.sh
 
 # For a claim about what the app does whose test or check does not exist.
 check-claims:

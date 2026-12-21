@@ -7,7 +7,8 @@
 #   Tests/<module>Tests, may import its module, Testing, and what its module
 #   may. Otherwise a module reaches a module below it, or a UI framework
 #   reaches a module that is to build and test without one.
-# - Only a test target imports a module of test support, such as the
+# - Only a test target, or a program that writes a committed fixture such as
+#   Tests/FixtureWriter, imports a module of test support, such as the
 #   scripted engine in Tests/TestSupport, and a module's row may not allow
 #   one. Otherwise code that ships is built on a fake.
 # - Only SymPyEngine imports Python or PythonKit, and only Intelligence
@@ -72,7 +73,13 @@ MODULES = [
 # The modules of test support: what the tests share, each with its folder and
 # what it may import. Every test target may import each of them.
 SUPPORT = [
-    ("TestSupport", "Tests/TestSupport", ["ExpressionCore", "Operations", "EngineInterface"]),
+    # Foundation reads and writes the committed fixtures.
+    ("TestSupport", "Tests/TestSupport", ["Foundation", "ExpressionCore", "Operations", "EngineInterface"]),
+]
+# The programs a make target runs to write a committed fixture, each with its
+# folder and what it may import. Nothing imports one.
+TOOLS = [
+    ("FixtureWriter", "Tests/FixtureWriter", ["Foundation", "TestSupport"]),
 ]
 APP = "App/Operand"
 ONLY = {"Python": "SymPyEngine", "PythonKit": "SymPyEngine",
@@ -98,15 +105,16 @@ def folders(parent):
 
 
 support = {module for module, _, _ in SUPPORT}
+tested = {module for module, _, _ in MODULES}
 rows = []
-for module, folder, allowed in MODULES + SUPPORT:
+for module, folder, allowed in MODULES + SUPPORT + TOOLS:
     if not os.path.isdir(os.path.join(root, folder)):
         problem("the table names %s for %s, which does not exist; a row lands with its module's folder"
                 % (folder, module))
     for name in allowed:
         if name in ONLY and ONLY[name] != module:
             problem("the row for %s allows %s, which only %s may import" % (module, name, ONLY[name]))
-        if name in support:
+        if name in support and module in tested:
             problem("the row for %s allows %s, which only a test target may import" % (module, name))
     rows.append((module, folder, set(allowed)))
     if folder.startswith("Sources/"):
