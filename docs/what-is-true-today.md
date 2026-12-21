@@ -105,6 +105,12 @@ in the README, that names a test that does not exist or a check that
 - Where calculators and textbooks read a row differently, as `1 ÷ 2x`, the
   row is refused unless the way it is drawn settles it.
   <!-- test: ExpressionCoreTests.everyCaseReadsAsTheFixtureSays -->
+- A structure, such as an engine's result, is written as a tree with
+  templates where a kind has one and brackets where reading needs them, and
+  reads back as the same structure; one too large for a tree is refused,
+  never cut short.
+  <!-- test: ExpressionCoreTests.everyGeneratedStructureReadsBackAsItWasWritten -->
+  <!-- test: ExpressionCoreTests.aStructureTooLargeForATreeIsRefusedAndNeverCutShort -->
 
 ## Layout
 

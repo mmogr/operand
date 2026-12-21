@@ -95,7 +95,7 @@ extension Structure {
 
     /// Refuses a structure deeper or longer than the bounds, walking it with
     /// a list of its own.
-    private func checkBounds() throws(StructureCodingError) {
+    func checkBounds() throws(StructureCodingError) {
         var pending: [(Structure, Int)] = [(self, 1)]
         var count = 0
         while let (structure, depth) = pending.popLast() {

@@ -10,8 +10,8 @@ import Testing
 ///
 /// What this holds: the 27 names and each request's count of answers match
 /// the trial's file, and each of the 64 trees builds, is well formed, and
-/// reads back from its encoded form as it was. Nothing here shows that a
-/// tree means its trial expression; reading a row, issue #89, does that.
+/// reads back from its encoded form as it was. What each tree reads to is
+/// held by `ReadingTests`, from `fixtures/reading.tsv`.
 struct TrialExpressionTests {
     struct Request {
         let name: String
