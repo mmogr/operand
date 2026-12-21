@@ -21,7 +21,9 @@ public final class IdentitySource {
     }
 
     /// A source for adding nodes to a tree just read: its first identity is
-    /// above every identity the tree holds.
+    /// above every identity the tree holds. A tree that holds
+    /// `NodeID.maximum` leaves it none, so every edit that makes a node is
+    /// then refused as out of identities.
     public init(after tree: ExpressionTree) {
         var highest = 0
         tree.root.walk(in: .root) { node, _, _ in highest = max(highest, min(node.id.value, NodeID.maximum)) }

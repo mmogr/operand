@@ -15,6 +15,10 @@ public enum TreeEditError: Error, Hashable, Sendable {
     case noSuchSlot(SlotReference)
     /// The result would not be well formed.
     case malformed(Malformation)
+    /// The cursor or the selection names no place in the tree.
+    case noSuchPlace
+    /// The identity source has none left for a new node.
+    case identitiesExhausted
 }
 
 extension ExpressionTree {
