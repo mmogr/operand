@@ -77,3 +77,16 @@ in the README, that names a test that does not exist or a check that
   names a place in it, or is refused by name.
   <!-- test: ExpressionCoreTests.everyEditGivesAWellFormedTreeAPlaceAndLeavesOtherNodesAsTheyWere -->
   <!-- test: ExpressionCoreTests.anEditThatCannotBeMadeIsRefusedByName -->
+- Backspace removes the atom or empty template before the cursor, steps
+  into a template that holds anything, and at the start of a template's
+  first slot removes the template and keeps what its slots held, in reading
+  order, where it was. Deleting a selection leaves its slot.
+  <!-- test: ExpressionCoreTests.eachRowOfTheTableGivesItsTreeCursorAndEffect -->
+- Typing a row of atoms and backspacing as often, or wrapping a run or the
+  operand in a template and backspacing at the start of its first slot,
+  gives back the tree there was; backspacing from the end of a tree until
+  nothing is before the cursor empties it.
+  <!-- test: ExpressionCoreTests.typingARowAndBackspacingAsOftenGivesBackWhatWasThere -->
+  <!-- test: ExpressionCoreTests.wrappingARunAndBackspacingAtTheTemplatesFirstSlotGivesBackWhatWasThere -->
+  <!-- test: ExpressionCoreTests.wrappingTheOperandAndBackspacingAtTheTemplatesFirstSlotGivesBackWhatWasThere -->
+  <!-- test: ExpressionCoreTests.backspacingFromTheEndUntilNothingIsBeforeEmptiesTheTree -->
