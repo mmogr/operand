@@ -137,6 +137,40 @@ in the README, that names a test that does not exist or a check that
   it, and leaves it where it is outside every pair.
   <!-- test: ExpressionCoreTests.eachRowOfTheTableLeavesItsBrackets -->
 
+## Arithmetic
+
+- A structure made only of whole numbers, decimals, the four operations,
+  negation, brackets and whole-number powers is worked out without the
+  engine to an exact whole number or fraction in lowest terms, with its sign
+  on the numerator; a decimal is the fraction it writes, so 0.1 + 0.2 is
+  3/10, and 100! worked out by repeated multiplication has all 158 digits.
+  <!-- test: ExpressionCoreTests.eachRowWorksOutAsTheTableSays -->
+  <!-- test: ExpressionCoreTests.aFractionIsInLowestTermsWithItsSignOnTheNumerator -->
+  <!-- test: ExpressionCoreTests.smallFractionsAgreeWithMachineArithmetic -->
+  <!-- test: ExpressionCoreTests.oneHundredFactorialIsWorkedOutByRepeatedMultiplication -->
+- A numerator or a denominator has at most 10,000 digits. An answer or a
+  step past that is refused as too large, and a power whose exponent alone
+  puts it past, as 2^(10^9) or 10^10^10, is refused before it is worked
+  out; a power of 0, 1 or −1 is worked out whatever its exponent, once
+  the exponent itself is worked out.
+  <!-- test: ExpressionCoreTests.aNumberOverTheBoundIsTooLargeAndOneAtItIsNot -->
+  <!-- test: ExpressionCoreTests.aPowerAtTheBoundIsWorkedOutAndOneBeyondIsNot -->
+  <!-- test: ExpressionCoreTests.aPowerIsBoundedByItsSizeNotItsExponent -->
+  <!-- test: ExpressionCoreTests.aPowerTooLargeForMemoryIsRefusedAtOnce -->
+- A division by zero, and a negative power of zero, is refused by name.
+  Zero to the power zero is 1.
+  <!-- test: ExpressionCoreTests.eachRowWorksOutAsTheTableSays -->
+  <!-- test: ExpressionCoreTests.aWholePowerIsWorkedOutAndAnyOtherNeedsTheEngine -->
+- A structure with anything else in it is refused as needing the engine
+  before anything is worked out, so nothing symbolic is attempted. A power
+  whose exponent works out to a number that is not whole needs the engine
+  too, unless a refusal met before it, from left to right, is the answer.
+  <!-- test: ExpressionCoreTests.aStructureWithAnythingElseNeedsTheEngine -->
+  <!-- test: ExpressionCoreTests.eachRowWorksOutAsTheTableSays -->
+- An exact answer is written as a whole number or a quotient, and as a
+  tree reads back to the same number.
+  <!-- test: ExpressionCoreTests.anAnswerWrittenAsATreeReadsBackAsTheSameNumber -->
+
 ## Layout
 
 - A tree is laid out from font metrics passed in, and reads no font: every
