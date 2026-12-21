@@ -1,0 +1,39 @@
+/// Which form each line's answer is shown in. A line is shown in its
+/// answer's first form until a tap turns it to the next, and after the last
+/// back to the first (docs/spec.md, Results).
+///
+/// It is how a line is shown, not part of the worksheet: it is not saved and
+/// makes no step to undo, and a line whose answer changes is shown in its
+/// new answer's first form.
+public struct ShownForms: Hashable, Sendable {
+    /// Each line turned, with the state it was turned in and the index of
+    /// the form it was turned to.
+    private var turned: [LineID: Turned] = [:]
+
+    private struct Turned: Hashable {
+        let state: LineState
+        let index: Int
+    }
+
+    public init() {}
+
+    /// The form `line` is shown in, or `nil` when its answer has none.
+    public func form(of line: Line) -> AnswerForm? {
+        let forms = line.state.forms
+        guard !forms.isEmpty else { return nil }
+        return forms[index(of: line) % forms.count]
+    }
+
+    /// Turns `line` to its answer's next form, or after its last to its
+    /// first. A line with fewer than two forms is not turned.
+    public mutating func turn(_ line: Line) {
+        let count = line.state.forms.count
+        guard count > 1 else { return }
+        turned[line.id] = Turned(state: line.state, index: (index(of: line) + 1) % count)
+    }
+
+    private func index(of line: Line) -> Int {
+        guard let turn = turned[line.id], turn.state == line.state else { return 0 }
+        return turn.index
+    }
+}

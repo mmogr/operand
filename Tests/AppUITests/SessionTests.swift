@@ -1,0 +1,126 @@
+import EngineInterface
+import ExpressionCore
+import Operations
+import SwiftUI
+import TestSupport
+import Testing
+
+@testable import AppUI
+@testable import Worksheet
+
+/// With a selection the context row offers the operations that apply to
+/// it, a tap on one adds a line beneath holding the engine's result, and a
+/// tap on a result turns it to its next form; against the scripted engine.
+@MainActor @Suite(.timeLimit(.minutes(1)))
+struct SessionTests {
+    /// The structure `expression` spells in its encoded form.
+    static func structure(_ expression: String) throws -> Structure {
+        try Structure(encoded: Array(#"{"version":1,"expression":\#(expression)}"#.utf8))
+    }
+
+    /// A session over `engine`, with the keys named pressed in turn.
+    static func typed(_ names: [String], over engine: any Engine = ScriptedEngine()) throws -> Session {
+        let session = Session(engine: engine)
+        for name in names { session.press(try LineTests.key(name)) }
+        return session
+    }
+
+    /// `x² − 1`, key by key.
+    static let squareLessOne = ["x", "power", "2", "next slot", "minus", "1"]
+
+    /// Selects the whole of the edited line.
+    static func selectAll(_ session: Session) throws {
+        session.tap(session.editor.cursor)
+        session.select(try #require(session.editor.path.last))
+    }
+
+    @Test func selectingXSquaredLessOneAndTappingFactorShowsItsFactorsOnTheNextLine() async throws {
+        let meaning = try LineTests.typed(Self.squareLessOne).tree.read()
+        let factors = try Self.structure(#"["mul",["add","x",-1],["add","x",1]]"#)
+        let factor = EngineRequest(operation: .factor, expression: meaning, arguments: [])
+        let engine = ScriptedEngine(script: [factor: .result(EngineResult(EngineResult.Form(factors), checked: false))])
+        let session = try Self.typed(Self.squareLessOne, over: engine)
+        try Self.selectAll(session)
+        #expect(
+            session.offers.map(\.badge) == ["Simplify", "Expand", "Factor", "Differentiate by x", "Integrate by x"])
+        let typed = session.lines[0]
+        session.run(try #require(session.offers.first { $0.badge == "Factor" }))
+        await session.settle()
+        #expect(session.lines.count == 2)
+        #expect(session.lines[0].id == typed.id && session.lines[0].expression == typed.expression)
+        let made = session.lines[1]
+        #expect(made.origin == Origin(operation: .factor, arguments: [], source: typed.id))
+        guard case .maths(let tree) = session.shown.form(of: made)?.content else {
+            Issue.record("the line beneath shows no maths")
+            return
+        }
+        #expect(try tree.read() == factors)
+        #expect(tree.spokenForm() == "open bracket x minus 1 close bracket open bracket x plus 1 close bracket")
+        #expect(await engine.events.contains(.ended(factor)))
+    }
+
+    @Test func nothingSelectedOffersNoBadgeAndABadgeTapsOnlyWithASelection() async throws {
+        let session = try Self.typed(Self.squareLessOne)
+        #expect(session.offers.isEmpty)
+        try Self.selectAll(session)
+        let offer = try #require(session.offers.first)
+        session.tap(session.editor.cursor)
+        session.tap(Cursor(slot: .root, offset: 0))
+        #expect(session.offers.isEmpty)
+        session.run(offer)
+        await session.settle()
+        #expect(session.lines.count == 1)
+    }
+
+    @Test func aTapOnAThirdTurnsItToItsApproximateDecimalAndBack() async throws {
+        let session = try Self.typed(["fraction", "1", "next slot", "3"])
+        await session.settle()
+        let line = session.lines[0]
+        var shown: [AnswerForm?] = []
+        for _ in 0..<3 {
+            shown.append(session.shown.form(of: line))
+            session.turn(line)
+        }
+        #expect(
+            shown.map { $0?.content } == [
+                .maths(try Self.tree(#"["div",1,3]"#)), .text("0.3333333333"),
+                .maths(
+                    try Self.tree(#"["div",1,3]"#)),
+            ])
+        #expect(shown.map { $0.flatMap(AnswerView.mark) } == [nil, "≈", nil])
+    }
+
+    @Test func aQuartersDecimalIsExactAndDrawnWithNoMark() async throws {
+        let session = try Self.typed(["fraction", "1", "next slot", "4"])
+        await session.settle()
+        session.turn(session.lines[0])
+        let decimal = try #require(session.shown.form(of: session.lines[0]))
+        #expect(decimal.content == .text("0.25") && AnswerView.mark(decimal) == nil)
+        #expect(AnswerView.spoken(decimal) == "0.25")
+        #expect(
+            AnswerView.spoken(AnswerForm(content: .text("0.3333333333"), isApproximate: true))
+                == "approximately 0.3333333333")
+    }
+
+    @Test func withTheEngineThisBuildHasALineThatNeedsItSaysSoAndArithmeticIsWorkedOut() async throws {
+        let symbolic = try Self.typed(["x", "plus", "1"], over: AbsentEngine())
+        await symbolic.settle()
+        #expect(symbolic.lines[0].state.sentence == "The engine could not be loaded.")
+        let native = try Self.typed(["1", "plus", "2"], over: AbsentEngine())
+        await native.settle()
+        #expect(native.shown.form(of: native.lines[0])?.content == .maths(try Self.tree("3")))
+    }
+
+    @Test func theScreenRendersWithABadgesLine() async throws {
+        let session = try Self.typed(Self.squareLessOne)
+        try Self.selectAll(session)
+        session.run(try #require(session.offers.first))
+        await session.settle()
+        let renderer = ImageRenderer(content: FirstLineView(session: session).frame(width: 390, height: 844))
+        #expect(renderer.cgImage != nil)
+    }
+
+    static func tree(_ expression: String) throws -> ExpressionTree {
+        try ExpressionTree(writing: try structure(expression), ids: IdentitySource())
+    }
+}

@@ -69,7 +69,14 @@ public struct DecimalForm: Hashable, Sendable {
     /// The form as text, with `≈` and a space before it when it is
     /// approximate and `-` before a negative number.
     public var text: String {
-        (isApproximate ? "≈ " : "") + (isNegative ? "-" : "") + unsigned
+        (isApproximate ? "≈ " : "") + number
+    }
+
+    /// The number as text without the mark: `-` before a negative number,
+    /// then its digits, so a view that draws the mark its own way draws it
+    /// once.
+    public var number: String {
+        (isNegative ? "-" : "") + unsigned
     }
 
     private var unsigned: String {

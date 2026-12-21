@@ -68,7 +68,9 @@ MODULES = [
     # does not expose: the glyphs' outlines and metrics and the font's MATH
     # table; Foundation gives the bundle the font is in.
     ("Editor", "Sources/Editor", ["SwiftUI", "CoreText", "Foundation", "MathLayout", "ExpressionCore"]),
-    ("AppUI", "Sources/AppUI", ["SwiftUI", "ExpressionCore", "MathLayout", "Keypad", "Editor"]),
+    # Observation makes the state the views draw observable without SwiftUI.
+    ("AppUI", "Sources/AppUI",
+     ["SwiftUI", "Observation", "ExpressionCore", "MathLayout", "Operations", "EngineInterface", "Worksheet", "Keypad", "Editor"]),
     ("the app target", "App/Operand", ["SwiftUI", "AppUI"]),
 ]
 # The modules of test support: what the tests share, each with its folder and

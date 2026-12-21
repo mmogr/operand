@@ -39,6 +39,11 @@ public enum ChangeRefusal: Error, Hashable, Sendable {
     case notATitle
     /// Every identity up to `Worksheet.maximumIdentity` has been given.
     case identitiesExhausted
+    /// The operation is not one a badge offers on the selection, or the
+    /// selection is not a run of the line.
+    case notOffered
+    /// The selection's meaning cannot be written as a line.
+    case notWritten(WritingRefusal)
 }
 
 extension Worksheet {

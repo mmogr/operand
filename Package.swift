@@ -48,9 +48,17 @@ let package = Package(
         .testTarget(
             name: "EditorTests", dependencies: ["Editor", "MathLayout", "ExpressionCore"], swiftSettings: strict),
         .target(
-            name: "AppUI", dependencies: ["Editor", "Keypad", "MathLayout", "ExpressionCore"], swiftSettings: strict),
+            name: "AppUI",
+            dependencies: [
+                "Editor", "Keypad", "Worksheet", "EngineInterface", "Operations", "MathLayout", "ExpressionCore",
+            ],
+            swiftSettings: strict),
         .testTarget(
-            name: "AppUITests", dependencies: ["AppUI", "Editor", "Keypad", "MathLayout", "ExpressionCore"],
+            name: "AppUITests",
+            dependencies: [
+                "AppUI", "TestSupport", "Editor", "Keypad", "Worksheet", "EngineInterface", "Operations", "MathLayout",
+                "ExpressionCore",
+            ],
             swiftSettings: strict),
     ],
     swiftLanguageModes: [.v6]

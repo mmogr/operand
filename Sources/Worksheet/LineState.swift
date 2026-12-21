@@ -21,10 +21,12 @@ public enum LineState: Hashable, Sendable {
     case refused(LineError)
 
     /// What the line says in place of a result, or `nil` when it has a
-    /// result, waits, is shown as typed, or is empty.
+    /// result, waits, is shown as typed, or is empty. A result from the
+    /// engine none of whose forms can be written (`forms`) says so.
     public var sentence: String? {
         switch self {
-        case .empty, .waiting, .waitingForInput, .asTyped, .answered(.number, _), .answered(.result, _): nil
+        case .empty, .waiting, .waitingForInput, .asTyped, .answered(.number, _): nil
+        case .answered(.result, _): forms.isEmpty ? "The result cannot be written as maths." : nil
         case .answered(.failed(let sentence), _): sentence.text
         case .answered(.divisionByZero, _): "This divides by zero."
         case .answered(.tooLarge, _): "This is too large to work out."

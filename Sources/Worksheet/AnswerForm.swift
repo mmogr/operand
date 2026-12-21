@@ -1,0 +1,60 @@
+import EngineInterface
+import ExpressionCore
+
+/// One form a line's answer is shown in (docs/spec.md, Results): maths,
+/// drawn from a tree, or a number written as text, and whether it is
+/// approximate, which is shown with ≈ before it.
+public struct AnswerForm: Hashable, Sendable {
+    public let content: Content
+    /// Whether the form is not the whole of the value: a decimal cut short,
+    /// or a form the engine gave as approximate.
+    public let isApproximate: Bool
+
+    public enum Content: Hashable, Sendable {
+        case maths(ExpressionTree)
+        /// A decimal, as `0.3333333333` or `9.332621544×10^157`, or a mixed
+        /// number, as `3 1/2`, without the mark.
+        case text(String)
+    }
+}
+
+extension LineState {
+    /// The forms the line's answer is shown in, in the order a tap turns
+    /// through them; none when the line has no answer that is a value.
+    ///
+    /// A number the native arithmetic gave has its forms in the order
+    /// `Fraction.forms` gives them: exact, as maths, then its decimal form,
+    /// approximate when its digits are cut short (`DecimalForm`), then a
+    /// mixed number where there is one; an exact form too long for a tree
+    /// is left out. The engine's forms come in the order
+    /// it gave them. One it marks approximate that is a number, which it
+    /// sends at 30 significant digits or more, is rounded to the digits a
+    /// decimal form shows, and is approximate whatever its digits; any other
+    /// is written as a tree, and one that cannot be is left out.
+    public var forms: [AnswerForm] {
+        switch self {
+        case .answered(.number(let number), _): number.forms.compactMap(Self.form)
+        case .answered(.result(let result), _): result.forms.compactMap(Self.form)
+        default: []
+        }
+    }
+
+    private static func form(_ form: ResultForm) -> AnswerForm? {
+        switch form {
+        case .exact(let number): tree(number.structure).map { AnswerForm(content: .maths($0), isApproximate: false) }
+        case .decimal(let decimal): AnswerForm(content: .text(decimal.number), isApproximate: decimal.isApproximate)
+        case .mixed: AnswerForm(content: .text(form.text), isApproximate: false)
+        }
+    }
+
+    private static func form(_ form: EngineResult.Form) -> AnswerForm? {
+        if form.isApproximate, let value = try? form.expression.exactValue() {
+            return AnswerForm(content: .text(DecimalForm(value).number), isApproximate: true)
+        }
+        return tree(form.expression).map { AnswerForm(content: .maths($0), isApproximate: form.isApproximate) }
+    }
+
+    private static func tree(_ structure: Structure) -> ExpressionTree? {
+        try? ExpressionTree(writing: structure, ids: IdentitySource())
+    }
+}

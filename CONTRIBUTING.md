@@ -52,7 +52,7 @@ Sources/EngineInterface/  the engine protocol, the queue requests go through, an
 Sources/Worksheet/        lines in sections, each worked out again after every change; no UI
 Sources/Keypad/           the key table, the keys' places and actions
 Sources/Editor/           the expression view, and the maths font it draws with, in Resources
-Sources/AppUI/            the composition the app shows: for now one line above the keypad
+Sources/AppUI/            the composition the app shows: for now one line, and the lines its badges make, above the keypad
 Tests/TestSupport/        what the tests share, such as the scripted engine; only a test target imports it
 Tests/FixtureWriter/      the program `make fixtures` runs to write fixtures/expressions.json
 App/                      the xcodegen spec, the generated project, one @main file
