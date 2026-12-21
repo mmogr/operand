@@ -2,16 +2,19 @@ import Keypad
 import SwiftUI
 
 /// One chip of the keypad's context row: its text in a capsule, ringed in
-/// amber when it is the selected one, sending `action` when tapped.
+/// amber when it is the selected one and written in amber when it is an
+/// operation's badge, sending `action` when tapped.
 struct Chip: View {
     let text: String
     var isSelected = false
+    var isAccent = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(text)
                 .font(.callout)
+                .foregroundStyle(isAccent ? KeypadView.amber : .primary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background(Capsule().fill(Color.white.opacity(isSelected ? 0.16 : 0.08)))

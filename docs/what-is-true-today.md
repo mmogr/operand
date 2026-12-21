@@ -550,6 +550,41 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aWorksheetPastTheBytesItMayTakeIsNotSaved -->
   <!-- test: WorksheetTests.aHostileFileNeverTraps -->
 
+- A tap on an operation's badge, with a selection in a line, is one change:
+  a new line beneath it, and beneath the lines badges made from it before,
+  holding what the selection means as the whole line reads, made by the
+  operation with the badge's arguments; the line acted on is left as it
+  was, and one undo takes the new line away. An operation not offered on
+  the selection, a selection not in the line, and a meaning that cannot be
+  written as a line, are refused by name.
+  <!-- test: WorksheetTests.aBadgeAddsALineBeneathMadeByItsOperationAndLeavesTheLineActedOnAsItWas -->
+  <!-- test: WorksheetTests.aSecondBadgeGoesBeneathTheLinesTheFirstMade -->
+  <!-- test: WorksheetTests.aTermIsTheLineItMeansInTheWholeLinesReading -->
+  <!-- test: WorksheetTests.aBadgeNotOfferedOrASelectionNotInTheLineIsRefused -->
+  <!-- test: WorksheetTests.aBadgeOnAFullWorksheetIsRefusedAndLeavesItAsItWas -->
+  <!-- test: WorksheetTests.oneUndoTakesTheLineABadgeMadeAway -->
+- A line's answer is shown in its forms, in order. A number the native
+  arithmetic gave is shown exact, as maths, then as its decimal form,
+  approximate only when its digits are cut short, then as a mixed number
+  where there is one: 1/3 is `1/3` then `≈ 0.3333333333`, and 1/4 is `1/4`
+  then `0.25`. The engine's forms come in its order, as maths; one it marks
+  approximate that is a number is rounded to ten significant digits and is
+  approximate, as `≈ 3.141592654` for π. A form that cannot be written is
+  left out, and a result with none says so.
+  <!-- test: WorksheetTests.aThirdIsExactThenApproximateAndAQuarterIsExactThenExact -->
+  <!-- test: WorksheetTests.aFractionAboveOneEndsWithItsMixedNumber -->
+  <!-- test: WorksheetTests.anApproximateNumberFromTheEngineIsRoundedAndMarked -->
+  <!-- test: WorksheetTests.theEnginesFormsAreMathsInTheOrderItGaveThem -->
+  <!-- test: WorksheetTests.aFormThatCannotBeWrittenIsLeftOutAndWithNoneTheLineSaysSo -->
+  <!-- test: WorksheetTests.aLineWithNoValueHasNoForms -->
+- A line is shown in its answer's first form; a tap turns it to the next,
+  and after the last back to the first, and a line whose answer changes is
+  shown in its first form again. Which form is shown is not saved and is
+  no step to undo.
+  <!-- test: WorksheetTests.aTapTurnsALineThroughItsFormsAndBackToTheFirst -->
+  <!-- test: WorksheetTests.aLineWithOneFormOrNoneIsNotTurned -->
+  <!-- test: WorksheetTests.aLineWhoseAnswerChangesIsShownInItsFirstFormAgain -->
+
 ## Editor
 
 - STIX Two Math 2.13 b171 is bundled with its licence. Its MATH table is
@@ -610,12 +645,12 @@ in the README, that names a test that does not exist or a check that
 
 ## App
 
-- The app opens on one line of maths above the keypad. Keys edit the line
-  and move its cursor through the expression's edits and moves, a tap on
-  the line moves the caret, and `ans` and `EXE` are dimmed until the
-  worksheet gives them a function. The line's size is a fourteenth of the
-  width, from 22 to 44 points. It is a first composition, not the
-  worksheet.
+- The app opens on one line of maths above the keypad, the first line of a
+  worksheet. Keys edit the line and move its cursor through the
+  expression's edits and moves, a tap on the line moves the caret, and
+  `ans` and `EXE` are dimmed until the worksheet gives them a function. The
+  line's size is a fourteenth of the width, from 22 to 44 points. It is a
+  first composition, not the worksheet's own view.
   <!-- test: AppUITests.oneThenPlusThenAFractionOfTwoOverThreeIsTyped -->
   <!-- test: AppUITests.theCloseBracketsKeyLeavesTheBrackets -->
   <!-- test: AppUITests.backspaceAtTheStartDoesNothingAndThePagesKeyTurnsThePage -->
@@ -631,6 +666,22 @@ in the README, that names a test that does not exist or a check that
   <!-- test: AppUITests.fourTapsOnXReachTheIntegralAndTheChipsReadTheLevels -->
   <!-- test: AppUITests.aChipSelectsItsLevelAndATapElsewhereClears -->
   <!-- test: AppUITests.aKeyActsOverTheSelectionAndClearsIt -->
+- With a selection, the context row shows a badge for each operation the
+  table offers on it, then its path; a tap on a badge adds a line beneath
+  holding the engine's result, set in under the line acted on, which is
+  left as it was. On `x² − 1`, Factor gives `(x − 1)(x + 1)` on the next
+  line. Each line shows its answer on its right, in the form a tap on it
+  turns to, with ≈ before a form that is approximate, and VoiceOver reads
+  it as "approximately" and the form.
+  <!-- test: AppUITests.selectingXSquaredLessOneAndTappingFactorShowsItsFactorsOnTheNextLine -->
+  <!-- test: AppUITests.nothingSelectedOffersNoBadgeAndABadgeTapsOnlyWithASelection -->
+  <!-- test: AppUITests.aTapOnAThirdTurnsItToItsApproximateDecimalAndBack -->
+  <!-- test: AppUITests.aQuartersDecimalIsExactAndDrawnWithNoMark -->
+  <!-- test: AppUITests.theScreenRendersWithABadgesLine -->
+- The app's build has no engine: a line that needs one says "The engine
+  could not be loaded.", and whole numbers and fractions are worked out
+  natively.
+  <!-- test: AppUITests.withTheEngineThisBuildHasALineThatNeedsItSaysSoAndArithmeticIsWorkedOut -->
 - With nothing selected and the cursor in an empty slot, the context row
   shows that slot's suggestions as chips, and a tap on one types it there:
   on ∫ y² d□, one tap on `y` fills the variable slot.

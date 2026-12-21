@@ -1,0 +1,140 @@
+import EngineInterface
+import ExpressionCore
+import Keypad
+import Observation
+import Operations
+import Worksheet
+
+/// The worksheet the app has open: its history, which undo and redo go
+/// through, the line the keypad edits, with its cursor and selection, and
+/// which form each answer is shown in. Every rule is the model's: a key goes
+/// to the editor's `Line`, each edit to the worksheet as a change through
+/// `History`, a badge to `Worksheet.operating(_:on:in:)`, and a tap on an
+/// answer to `ShownForms`. The views draw it and send it what was touched.
+///
+/// Every change and every answer is followed through `Recalculation`, as it
+/// asks, over the engine the session is given; the follows reach it in the
+/// order they were made. An answer is taken into the history as it is then.
+@MainActor @Observable
+public final class Session {
+    public private(set) var history: History
+    /// The line the keypad edits, as the editor holds it.
+    public private(set) var editor = Line()
+    /// The worksheet line the editor's line is.
+    public private(set) var editing: LineID
+    public private(set) var shown = ShownForms()
+    @ObservationIgnored private let recalculation: Recalculation
+    /// The latest follow, which the next waits for.
+    @ObservationIgnored private var lastFollow: Task<Void, Never>?
+    /// What the session has started and not finished, by ticket.
+    @ObservationIgnored private var working: [Int: Task<Void, Never>] = [:]
+    @ObservationIgnored private var tickets = 0
+
+    /// A worksheet of one empty line, worked out over `engine`.
+    public init(engine: any Engine) {
+        recalculation = Recalculation(EngineQueue(engine))
+        let start = Worksheet()
+        let worksheet =
+            (try? start.applying(.insertLine(.empty, origin: nil, section: start.sections[0].id, index: 0))) ?? start
+        history = History(worksheet)
+        editing = worksheet.sections[0].lines.first?.id ?? LineID(0)
+    }
+
+    /// The lines of the worksheet, in order, through every section.
+    public var lines: [Worksheet::Line] {
+        history.present.sections.flatMap(\.lines)
+    }
+
+    /// The badges the context row shows: those the operation table offers
+    /// on the selected level, none with nothing selected.
+    public var offers: [Offer] {
+        guard let selection = editor.selection, let level = editor.path.first(where: { $0.selection == selection })
+        else { return [] }
+        return OperationTable.offers(for: level)
+    }
+
+    /// Presses the key with `action`: the editor's line changes, and the
+    /// worksheet with it.
+    public func press(_ action: KeyAction) {
+        editor.press(action)
+        commit()
+    }
+
+    /// A tap on the edited line, nearest `place`.
+    public func tap(_ place: Cursor) {
+        editor.tap(place)
+    }
+
+    /// Selects `level` of the selection's path.
+    public func select(_ level: SelectionLevel) {
+        editor.select(level)
+    }
+
+    /// Types `suggestion` at the cursor.
+    public func choose(_ suggestion: SlotSuggestion) {
+        editor.choose(suggestion)
+        commit()
+    }
+
+    /// A tap on `offer`'s badge: a line beneath the edited one, made by the
+    /// operation on the selection. The edited line stays as it is.
+    public func run(_ offer: Offer) {
+        guard let selection = editor.selection,
+            let change = try? history.present.operating(offer, on: selection, in: editing)
+        else { return }
+        apply(change)
+    }
+
+    /// A tap on the answer of `line`, which turns it to its next form.
+    public func turn(_ line: Worksheet::Line) {
+        shown.turn(line)
+    }
+
+    /// Returns once everything the session has started has finished.
+    func settle() async {
+        while let next = working.values.first { await next.value }
+    }
+
+    /// Takes the editor's line into the worksheet, if it changed.
+    private func commit() {
+        guard history.present.line(editing)?.expression != editor.tree else { return }
+        apply(.editLine(editing, editor.tree))
+    }
+
+    private func apply(_ change: Change) {
+        guard let changed = try? history.applying(change) else { return }
+        history = changed
+        follow()
+    }
+
+    /// Starts what the present worksheet waits for, once the follow before
+    /// has.
+    private func follow() {
+        let (worksheet, previous, recalculation) = (history.present, lastFollow, recalculation)
+        let follow = start {
+            await previous?.value
+            for asked in await recalculation.follow(worksheet) {
+                self.start { self.take(asked, await recalculation.answer(to: asked)) }
+            }
+        }
+        lastFollow = follow
+    }
+
+    /// Takes in the answer to `asked`, if there is one, and follows again.
+    private func take(_ asked: Asked, _ answer: Answer?) {
+        if let answer { history = history.answering(asked.line, asked.request, with: answer) }
+        follow()
+    }
+
+    @discardableResult
+    private func start(_ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
+        tickets += 1
+        let ticket = tickets
+        let task = Task {
+            await work()
+            self.working[ticket] = nil
+        }
+        working[ticket] = task
+        return task
+    }
+}
