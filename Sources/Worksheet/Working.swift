@@ -3,25 +3,28 @@ import ExpressionCore
 
 /// Working out each line's state from its expression, after every change.
 ///
-/// A line asks one question, an `EngineRequest`: a line typed asks for its
-/// structure simplified, unless it is an equation, a list, a tuple, a
-/// matrix, or one name or constant, which asks nothing and is shown as
-/// typed, and a line an operation made asks that operation,
-/// with the arguments its badge gave. A line typed is worked out first by
-/// the native arithmetic (ADR 0002), which answers at once unless the line
-/// needs the engine; a line an operation made always asks the engine. The
-/// structure goes to the engine as it was read, angles in degrees
-/// included.
+/// Each section is read from the top down, with the names defined above
+/// each line (`Scope`). A line asks one question, an `EngineRequest`, about
+/// its structure with those names replaced by their values: a line typed
+/// asks for that simplified, or, if it is a definition, what it defines the
+/// name as, unless that is an equation, a list, a tuple, a matrix, or one
+/// name or constant, which asks nothing and is shown as typed; a line an
+/// operation made asks that operation, with the arguments its badge gave.
+/// A line typed is worked out first by the native arithmetic (ADR 0002),
+/// which answers at once unless the line needs the engine; a line an
+/// operation made always asks the engine. The structure goes to the engine
+/// as it was read, angles in degrees included.
 ///
 /// An answer is kept for as long as the line asks the same question, so a
-/// change elsewhere works nothing out again.
+/// change works out again only the lines it reaches.
 extension Worksheet {
     /// The worksheet with every line's state worked out again.
     func worked() -> Worksheet {
         var worked = self
         for section in worked.sections.indices {
+            var scope = Scope()
             for index in worked.sections[section].lines.indices {
-                worked.sections[section].lines[index].state = worked.sections[section].lines[index].working()
+                worked.sections[section].lines[index].state = scope.work(worked.sections[section].lines[index])
             }
         }
         return worked
@@ -29,16 +32,9 @@ extension Worksheet {
 }
 
 extension Line {
-    /// The line's state, worked out from its expression, keeping its
-    /// answer if it asks the same question as when it was answered.
-    func working() -> LineState {
-        guard !expression.root.nodes.isEmpty else { return .empty }
-        let structure: Structure
-        do {
-            structure = try expression.read()
-        } catch {
-            return .refused(.unreadable(error))
-        }
+    /// The line's state once it asks about `structure`, keeping its answer
+    /// if it asks the same question as when it was answered.
+    func working(_ structure: Structure) -> LineState {
         if origin == nil, structure.isShownAsTyped { return .asTyped }
         let request = EngineRequest(
             operation: origin?.operation ?? .simplify, expression: structure, arguments: origin?.arguments ?? [])
