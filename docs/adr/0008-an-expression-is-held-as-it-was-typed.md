@@ -1,0 +1,106 @@
+# ADR 0008: An expression is held as it was typed; its structure is read from it
+
+- **Status:** Proposed. Accepted by the change that lands the reading of a row, issue #89.
+- **Date:** 2026-12-21
+- **Depends on:** [ADR 0002](0002-one-symbolic-engine-behind-one-interface.md)
+- **Supersedes:** nothing
+- **Superseded by:** nothing
+
+## Context
+
+A person builds an expression by touch, one key at a time. Part way
+through, the expression is often not maths yet: `1 +`, or a fraction with
+an empty denominator. The cursor stands between any two things typed, and
+backspace takes away one of them.
+
+The engine and the native arithmetic need something else: what each
+operator joins, where a number ends, and where a multiplication is implied.
+
+A tree whose operators own their operands holds the second well and the
+first badly. Typing `×` after `1 + 2` has to move the `2` under a new
+product, `1 +` has no right operand to hold, and backspace across an
+operator has to merge two subtrees.
+
+## Decision
+
+**An expression is held as it was typed, and its structure is read from
+it. There are two shapes, and no third.**
+
+- The editing tree, `ExpressionTree` in `ExpressionCore`, holds rows of
+  digits, names, constants and operators inside templates. Each node has an
+  identity. It is the source of the layout, the cursor, the selection, every
+  edit, the saved file and the spoken form. Its encoded form is canonical
+  and versioned, and `fixtures/expression-trees.tsv` holds it.
+- The structured expression is read from the editing tree. Its form is the
+  prefix lists `fixtures/trial.json` uses, such as `["add", "x", 1]`,
+  `["pow", ...]`, `["eq", ...]`, `["matrix", ...]` and `["constant", "pi"]`,
+  and it has no identities. It is what crosses to the engine, the spec's
+  one encoding, and what the native arithmetic works on.
+- Reading is a function from an editing tree to a structured expression or
+  to a refusal that says where and why, and never to a guess. Writing is the
+  other way: an engine's result becomes an editing tree, with brackets where
+  reading needs them and identities from the identity source.
+
+## What it costs
+
+There is a reading step between what is drawn and what is worked out. A
+wrong reading gives a wrong answer to an expression that was drawn right,
+which the app's rule that a wrong answer is not acceptable rules out. The
+reading is held to that by:
+
+- one table of rules, each with a test;
+- a refusal by name where calculators differ on how a row is read, unless
+  the way it is drawn settles it;
+- a reading fixture: rows, each with the structure it must read to written
+  beside it;
+- writing then reading generated expressions, which must give back what was
+  written.
+
+## What it leaves to layout
+
+Some slots have a side the template does not draw. A power draws where its
+base ends, with the raised exponent, but not where it starts: `1 + x²` could
+be a power of `x` or of `1 + x`. A sum, a product, a limit and a derivative
+draw where their body starts but not where it ends: `Σ(k) + 1` and
+`Σ(k + 1)` are different trees that would look alike. Layout draws such a
+slot in brackets whenever what it holds would otherwise read differently,
+and draws the slot's cursor place on the undrawn side inside them.
+`NodeKind.undrawnSides` names each such slot and its side, so layout and hit
+testing take them from the model.
+
+Where no brackets are drawn, as for a body of one node, the place at the
+undrawn side inside the slot and the place just outside the template are
+still two places, and the model gives them as two. Hit testing and the
+drawing of the caret (issue #75) tell them apart.
+
+## Versions of the encoded form
+
+Until the app's first release, version 1 may gain a kind, a constant or a
+slot that no case of the fixture uses, in the change that adds it, and the
+fixture gains cases for it. The bytes of a case already in the fixture never
+change without a new version, and `ExpressionTreeTests` holds each case to a
+pinned fingerprint, so the matrix kind (issue #76) is added to version 1
+without changing any case before it. After the first release every change to
+the form is a new version, and a reader goes on reading every earlier one.
+
+## Evidence and its scope
+
+No measurement. The argument above is the whole of it. The editing tree, its
+cursor and its encoded form exist, and `TrialExpressionTests` builds every
+expression of the trial's 27 requests as a tree, except the matrices, which
+wait for the matrix kind (issue #76). Nothing reads a row yet.
+
+## Kill criterion
+
+Two readings, both taken from the tests issue #89 adds, and both must be
+zero:
+
+1. the count of rows in the reading fixture, each of which states beside it
+   the structure it must read to, that read to anything else;
+2. the count of generated expressions, out of the count
+   `ReadingRoundTripTests` prints, that do not read back as they were
+   written.
+
+A count that stays above zero because no rule can fix one row without
+making another ambiguous is the sign to revisit: the construct it names is
+then held with its structure in the tree, and an amendment says which.

@@ -13,7 +13,40 @@ a file under `Tests/Target`, which `make test` runs. The marker
 in the README, that names a test that does not exist or a check that
 `make enforce` does not run.
 
-## The package
+## Expressions
 
-- The package builds, and its one test passes.
-  <!-- test: ExpressionCoreTests.theModuleBuildsAndLinks -->
+- An expression is a tree. A template (fraction, power, root, function,
+  absolute value, brackets, integral, sum, product, limit, derivative) is a
+  node with slots, and an empty slot holds nothing and is not a node.
+  <!-- test: ExpressionCoreTests.theFixtureHoldsEveryKindOfNode -->
+- Every node keeps its identity when another part of the tree changes.
+  <!-- test: ExpressionCoreTests.emptyingOneSlotLeavesEveryOtherNodeWhereItWas -->
+- A tree in which two nodes share an identity is not well formed. A row
+  part way through being typed, such as `1 +`, is well formed.
+  <!-- test: ExpressionCoreTests.anIdentityRepeatedFarApartIsFound -->
+  <!-- test: ExpressionCoreTests.rowsThatDoNotReadAsMathsAreWellFormed -->
+- A tree is written in one canonical encoded form, byte for byte, that each
+  kind of node is held to by a committed fixture, and is read back as it was
+  written; any other spelling of the same JSON is refused.
+  <!-- test: ExpressionCoreTests.everyTreeWritesAsItsCaseOfTheFixture -->
+  <!-- test: ExpressionCoreTests.everyCaseOfTheFixtureReadsAsItsTree -->
+  <!-- test: ExpressionCoreTests.anotherSpellingOfTheSameJSONIsRefused -->
+- A tree holds at most 32 templates nested and 10,000 nodes, and a tree at
+  those bounds is read, written and walked on a thread with a 512 KB stack.
+  <!-- test: ExpressionCoreTests.aTreeAtEachBoundIsWellFormedAndOneBeyondIsNot -->
+  <!-- test: ExpressionCoreTests.readingWritingAndWalkingATreeAtTheBoundsFitASmallStack -->
+- Every expression in the engine trial's requests, apart from its matrices,
+  can be built as a tree.
+  <!-- test: ExpressionCoreTests.everyExpressionButAMatrixIsBuiltAsAWellFormedTree -->
+- A tree read back from its encoded form takes new nodes without repeating
+  an identity.
+  <!-- test: ExpressionCoreTests.aTreeReadBackTakesNewNodesWithoutRepeatingAnIdentity -->
+- A tree written in another version of the encoded form, or holding a kind,
+  a key or an identity that form does not allow, is refused, and so is an
+  edit whose result would not be well formed.
+  <!-- test: ExpressionCoreTests.aLaterVersionIsRefusedBeforeAnythingInItIsRead -->
+  <!-- test: ExpressionCoreTests.aKindThisVersionDoesNotHaveIsRefused -->
+  <!-- test: ExpressionCoreTests.aKeyTheVersionDoesNotHaveIsRefused -->
+  <!-- test: ExpressionCoreTests.aRepeatedIdentityIsRefused -->
+  <!-- test: ExpressionCoreTests.anIdentityOutsideItsRangeIsRefused -->
+  <!-- test: ExpressionCoreTests.anEditThatWouldRepeatAnIdentityIsRefused -->

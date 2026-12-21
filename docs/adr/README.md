@@ -14,3 +14,4 @@ when a file of this folder is not listed here by its own title.
 - [ADR 0005: Layout follows size classes and system containers, never a pose](0005-layout-follows-size-classes-and-system-containers.md)
 - [ADR 0006: Curves are sampled natively, in floating point](0006-curves-are-sampled-natively.md)
 - [ADR 0007: The app builds with Xcode 27.1 for iOS 27.1, on the `xcode-27` runner](0007-the-app-builds-with-xcode-27-1-for-ios-27-1.md)
+- [ADR 0008: An expression is held as it was typed; its structure is read from it](0008-an-expression-is-held-as-it-was-typed.md)
