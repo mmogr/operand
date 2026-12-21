@@ -54,6 +54,28 @@ struct ExpressionViewTests {
         #expect(ExpressionView.caret(nil, fontSize: 30) == nil)
     }
 
+    @Test func aSelectionIsDrawnAroundItsNodes() throws {
+        let font = try #require(MathFont.stixTwo)
+        let tree = try Self.handful()[2]
+        let layout = MathLayout.Layout(tree, metrics: font.metrics)
+        let run = Selection(slot: .root, range: 0..<2)
+        let frame = try #require(ExpressionView.selectionFrame(run, in: tree, layout: layout, fontSize: 24))
+        for node in tree.root.nodes {
+            let box = try #require(layout.frame(of: node.id))
+            #expect(
+                frame.contains(
+                    CGRect(x: box.left * 24, y: box.top * 24, width: box.width * 24, height: box.height * 24)))
+        }
+        let empty = try #require(tree.root.nodes.last)
+        let slot = Selection(slot: .slot(.integrand, template: empty.id), range: 0..<0)
+        let slotFrame = try #require(layout.frame(of: slot.slot))
+        let drawn = try #require(ExpressionView.selectionFrame(slot, in: tree, layout: layout, fontSize: 24))
+        #expect(abs(drawn.midX - (slotFrame.left + slotFrame.width / 2) * 24) < 1e-9)
+        #expect(
+            ExpressionView.selectionFrame(Selection(slot: .root, range: 0..<9), in: tree, layout: layout, fontSize: 24)
+                == nil)
+    }
+
     @MainActor @Test func eachViewRenders() throws {
         for tree in try Self.handful() {
             let renderer = ImageRenderer(content: ExpressionView(tree, cursor: tree.places.last))

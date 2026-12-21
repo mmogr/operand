@@ -211,6 +211,9 @@ in the README, that names a test that does not exist or a check that
   form, as "1 plus 2 over 3", and then where the cursor is, as "in the
   denominator, after 3".
   <!-- test: EditorTests.theValueIsTheSpokenFormAndThePlaceFollows -->
+- A selection is drawn as a tinted amber frame behind its nodes, or around
+  its slot's box when it is an empty slot.
+  <!-- test: EditorTests.aSelectionIsDrawnAroundItsNodes -->
 
 ## Keypad
 
@@ -251,3 +254,12 @@ in the README, that names a test that does not exist or a check that
   <!-- test: AppUITests.answerAndExecuteAreNotCarriedOutYet -->
   <!-- test: AppUITests.aTapAtACaretPutsTheCursorAtItsPlace -->
   <!-- test: AppUITests.theLinesSizeFollowsTheWidthBetweenItsBounds -->
+- A tap where the cursor is selects the node there, each further tap there
+  widens the selection by one level, and the context row shows the levels
+  from that node to the line as chips, a tap on one selecting it; on
+  ∫₀¹ (x+1)/2 dx, four taps on x go from x to the numerator, the fraction
+  and the integral. A tap elsewhere clears the selection and moves the
+  cursor, and a key acts over the selection.
+  <!-- test: AppUITests.fourTapsOnXReachTheIntegralAndTheChipsReadTheLevels -->
+  <!-- test: AppUITests.aChipSelectsItsLevelAndATapElsewhereClears -->
+  <!-- test: AppUITests.aKeyActsOverTheSelectionAndClearsIt -->

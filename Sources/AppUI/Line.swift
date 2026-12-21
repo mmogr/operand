@@ -8,12 +8,18 @@ import Keypad
 /// worksheet replaces it.
 ///
 /// A key's action goes to `ExpressionCore`: an edit to `applying(_:at:ids:)`,
+/// or to `applying(_:over:ids:)` over the selection when there is one,
 /// next-slot to `moving(_:_:)` and `)` to `leavingBrackets(_:)`. An action
-/// the model refuses leaves the line as it was.
+/// the model refuses leaves the line as it was. Taps select (`tap(_:)`).
 public struct Line {
     public private(set) var tree = ExpressionTree.empty
-    public private(set) var cursor = Cursor(slot: .root, offset: 0)
+    public internal(set) var cursor = Cursor(slot: .root, offset: 0)
     public private(set) var page = 0
+    /// The selected run, or `nil`.
+    public internal(set) var selection: Selection?
+    /// The levels from the node first selected out to the line's own row,
+    /// which the context row shows as chips; empty with no selection.
+    public internal(set) var path: [SelectionLevel] = []
     private let ids = IdentitySource()
 
     public init() {}
@@ -25,11 +31,18 @@ public struct Line {
         action != .keypad(.answer) && action != .keypad(.execute)
     }
 
-    /// The line after a key with `action` is pressed.
+    /// The line after a key with `action` is pressed. The key acts over the
+    /// selection when there is one, and leaves nothing selected.
     public mutating func press(_ action: KeyAction) {
+        let selected = selection
+        clearSelection()
         switch action {
         case .edit(let edit):
-            guard let edited = try? tree.applying(edit, at: cursor, ids: ids) else { return }
+            let edited =
+                if let selected { try? tree.applying(edit, over: selected, ids: ids) } else {
+                    try? tree.applying(edit, at: cursor, ids: ids)
+                }
+            guard let edited else { return }
             tree = edited.tree
             cursor = edited.cursor
         case .keypad(.nextSlot): cursor = tree.moving(cursor, .nextSlot) ?? cursor
@@ -37,11 +50,5 @@ public struct Line {
         case .keypad(.nextPage): page = (page + 1) % KeyTable.pageCount
         case .keypad(.answer), .keypad(.execute): break
         }
-    }
-
-    /// Puts the cursor at `place`, as a tap does, if it is a place in the
-    /// line.
-    public mutating func move(to place: Cursor) {
-        if tree.contains(place) { cursor = place }
     }
 }

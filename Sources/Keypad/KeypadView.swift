@@ -5,32 +5,44 @@ import SwiftUI
 /// `KeypadArrangement`, holding no key of its own. Every key grows with the
 /// space the view is given, and the arrangement is the same at every size.
 /// A press sends the key's action to `send`; the page shown is the caller's
-/// state, which the pages key asks it to turn. A key whose action
+/// state, which the pages key asks it to turn. The context row shows what
+/// the caller gives it, as the path of a selection. A key whose action
 /// `isEnabled` refuses, one the caller cannot carry out yet, is drawn
 /// dimmed and sends nothing.
 public struct KeypadView: View {
     let page: Int
     let isEnabled: (KeyAction) -> Bool
+    let context: AnyView?
     let send: (KeyAction) -> Void
 
     public init(
-        page: Int, isEnabled: @escaping (KeyAction) -> Bool = { _ in true }, send: @escaping (KeyAction) -> Void
+        page: Int, isEnabled: @escaping (KeyAction) -> Bool = { _ in true }, context: AnyView? = nil,
+        send: @escaping (KeyAction) -> Void
     ) {
         self.page = page
         self.isEnabled = isEnabled
+        self.context = context
         self.send = send
     }
 
     /// The spec's graphite, behind the keypad and the app.
     public static let graphite = Color(red: 0x14 / 255, green: 0x16 / 255, blue: 0x1A / 255)
-    /// The spec's amber, the one accent, on the key that works a line out.
-    static let amber = Color(red: 0xFF / 255, green: 0xB5 / 255, blue: 0x47 / 255)
+    /// The spec's amber, the one accent: on the key that works a line out,
+    /// and the selected level of a path.
+    public static let amber = Color(red: 0xFF / 255, green: 0xB5 / 255, blue: 0x47 / 255)
     static let spacing = 6.0
 
     public var body: some View {
         Grid(horizontalSpacing: Self.spacing, verticalSpacing: Self.spacing) {
-            // The context row, which the editor fills (issues #81 and #82).
-            GridRow { Color.clear.gridCellColumns(KeypadArrangement.columns) }
+            // The context row: what the caller gives, as a selection's path,
+            // or nothing.
+            GridRow {
+                Group {
+                    if let context { context } else { Color.clear }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .gridCellColumns(KeypadArrangement.columns)
+            }
             row(KeypadArrangement.templateRow(page: page))
             ForEach(Array(KeypadArrangement.grid.enumerated()), id: \.offset) { _, cells in row(cells) }
         }

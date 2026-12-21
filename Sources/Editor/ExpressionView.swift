@@ -3,7 +3,8 @@ import MathLayout
 import SwiftUI
 
 /// An expression drawn from its layout in STIX Two Math, with the caret at
-/// `cursor` when there is one, at `pointSize` scaled by the reader's text
+/// `cursor` when there is one, the run `selection` names behind a tinted
+/// frame when there is one, at `pointSize` scaled by the reader's text
 /// size (Dynamic Type). A tap sends the place nearest it to `onTap`. It
 /// draws what `Drawing` works out and holds no rule of its own; if the
 /// bundled font cannot be loaded it says so in words where the expression
@@ -16,6 +17,7 @@ import SwiftUI
 public struct ExpressionView: View {
     let tree: ExpressionTree
     let cursor: Cursor?
+    let selection: Selection?
     let onTap: ((Cursor) -> Void)?
     /// The line's font size in points at the default text size.
     let pointSize: Double
@@ -23,10 +25,12 @@ public struct ExpressionView: View {
     @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
 
     public init(
-        _ tree: ExpressionTree, cursor: Cursor? = nil, pointSize: Double = 24, onTap: ((Cursor) -> Void)? = nil
+        _ tree: ExpressionTree, cursor: Cursor? = nil, selection: Selection? = nil, pointSize: Double = 24,
+        onTap: ((Cursor) -> Void)? = nil
     ) {
         self.tree = tree
         self.cursor = cursor
+        self.selection = selection
         self.pointSize = pointSize
         self.onTap = onTap
     }
@@ -41,7 +45,15 @@ public struct ExpressionView: View {
             let layout = MathLayout.Layout(tree, metrics: font.metrics)
             let drawing = Drawing(layout, font: font, fontSize: fontSize)
             let caret = cursor.flatMap { Self.caret(layout.caret(at: $0), fontSize: fontSize) }
+            let selected = selection.flatMap {
+                Self.selectionFrame($0, in: tree, layout: layout, fontSize: fontSize)
+            }
             Canvas { context, _ in
+                if let selected {
+                    let frame = Path(roundedRect: selected, cornerRadius: fontSize / 8)
+                    context.fill(frame, with: .color(Self.amber.opacity(0.22)))
+                    context.stroke(frame, with: .color(Self.amber), lineWidth: max(1, fontSize / 24))
+                }
                 context.fill(drawing.ink, with: .foreground)
                 context.stroke(drawing.outlines, with: .style(.secondary), lineWidth: drawing.outlineWidth)
                 if let caret { context.fill(Path(caret), with: .color(Self.amber)) }
@@ -67,6 +79,24 @@ public struct ExpressionView: View {
     /// is, or `nil` with no cursor.
     nonisolated static func spoken(_ tree: ExpressionTree, cursor: Cursor?) -> (form: String, place: String?) {
         (tree.spokenForm(), cursor.map { tree.spokenPlace(of: $0) })
+    }
+
+    /// The frame a selection is drawn behind, in points: around the nodes of
+    /// its run, or its slot's box when the run is empty, a little outside
+    /// them; `nil` when the tree has no such run.
+    nonisolated static func selectionFrame(
+        _ selection: Selection, in tree: ExpressionTree, layout: MathLayout.Layout, fontSize: Double
+    ) -> CGRect? {
+        guard tree.contains(selection), let nodes = tree.slot(selection.slot)?.nodes else { return nil }
+        let frames =
+            selection.range.isEmpty
+            ? [layout.frame(of: selection.slot)] : nodes[selection.range].map { layout.frame(of: $0.id) }
+        let points = frames.compactMap { $0 }.map {
+            CGRect(
+                x: $0.left * fontSize, y: $0.top * fontSize, width: $0.width * fontSize, height: $0.height * fontSize)
+        }
+        guard let first = points.first else { return nil }
+        return points.dropFirst().reduce(first) { $0.union($1) }.insetBy(dx: -fontSize / 12, dy: -fontSize / 12)
     }
 
     /// The place nearest a point in the view, given in points.
