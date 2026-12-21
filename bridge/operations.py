@@ -5,11 +5,12 @@ whether it was checked.
 - solve finds every root of an equation over the complex numbers. One root
   is given as `variable = root`, several as a list of those: the real roots
   first, from least to greatest, then the others by real part and then by
-  imaginary part. An equation with no root, such as |x| = −1, says
-  no-solution; one every number solves, such as x = x, says every-number,
-  as do one SymPy has already found true and one whose roots are every
-  complex number; any other set, such as a family, says cannot-solve. Each
-  root is substituted back before it is given.
+  imaginary part, and a root that is not a number, as for an equation with a
+  parameter, after those in SymPy's own order. An equation with no root,
+  such as |x| = −1, says no-solution; one every number solves, such as
+  x = x, says every-number, as do one SymPy has already found true and one
+  whose roots are every complex number; any other set, such as a family,
+  says cannot-solve. Each root is substituted back before it is given.
 - integrate gives an antiderivative with no constant, and differentiates it
   and compares before it is given. One SymPy hands back undone says
   no-antiderivative.
@@ -66,9 +67,14 @@ def _solve(equation, variable):
 
 def _order(root):
     """Real roots first, from least to greatest, then the rest by real part
-    and then by imaginary part; SymPy's own order breaks a tie."""
-    real, imaginary = (sympy.N(part, DIGITS) for part in root.as_real_imag())
-    return (imaginary != 0, float(real), float(imaginary), sympy.default_sort_key(root))
+    and then by imaginary part; SymPy's own order breaks a tie. A root whose
+    parts are not numbers, as when the equation has a parameter, such as
+    ±√a for x² = a, comes after those, in SymPy's own order."""
+    real, imaginary = root.as_real_imag()
+    if not (real.is_number and imaginary.is_number):
+        return (1, False, 0.0, 0.0, sympy.default_sort_key(root))
+    real, imaginary = (float(sympy.N(part, DIGITS)) for part in (real, imaginary))
+    return (0, imaginary != 0, real, imaginary, sympy.default_sort_key(root))
 
 
 def _integrate(integrand, variable):

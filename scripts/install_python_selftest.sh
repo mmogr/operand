@@ -85,6 +85,13 @@ done
 (cd "$made/sympy" && zip -q -r ../sympy.whl .)
 (cd "$made/sympy2" && zip -q -r ../sympy2.whl .)
 (cd "$made/mpmath" && zip -q -r ../mpmath.whl .)
+# A made-up wheel for each development tool python.lock pins as well.
+for name in $python_known; do
+	case "$name" in python | sympy | mpmath) continue ;; esac
+	mkdir -p "$made/$name/$name"
+	: > "$made/$name/$name/__init__.py"
+	(cd "$made/$name" && zip -q -r "../$name.whl" .)
+done
 # made_up <python archive>: pins the made-up archives in the fixture's
 # python.lock, and puts each where the install looks for one already
 # downloaded, with a curl that fails, so nothing is downloaded.
@@ -133,7 +140,7 @@ elif [ -n "$(cd "$engine" && find . -name testbed -o -name test -o -name '_socke
 	[ ! -f "$kept" ] || [ ! -f "$engine/sympy/sympy/__init__.py" ] || [ ! -f "$engine/mpmath/mpmath/__init__.py" ]; then
 	echo "$selftest: the install of the made-up archives left something in or out that it should not have" >&2
 	failed=1
-elif [ "$(grep -c 'is installed$' "$scratch/again")" != 3 ]; then
+elif [ "$(grep -c 'is installed$' "$scratch/again")" != "$(echo "$python_known" | wc -w | tr -d ' ')" ]; then
 	echo "$selftest: a second make engine-bootstrap did not find each archive installed:" >&2
 	cat "$scratch/again" >&2
 	failed=1
