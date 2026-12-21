@@ -21,14 +21,11 @@ public struct EngineRequest: Hashable, Sendable {
         arguments.count == OperationTable.operations.first { $0.id == operation }?.parameters.count
     }
 
-    /// Whether the expression and each argument are within the bounds of
-    /// the encoded form: its depth, its count of nodes and its count of
-    /// bytes.
+    /// Whether the request has an encoded form (`EngineCoding`): each
+    /// structure within its depth and count of nodes, and the whole within
+    /// the form's count of bytes.
     var isWithinBounds: Bool {
-        ([expression] + arguments).allSatisfy { structure in
-            guard let bytes = try? structure.encoded() else { return false }
-            return bytes.count <= Structure.maximumEncodedBytes
-        }
+        (try? encoded()) != nil
     }
 }
 

@@ -1,0 +1,62 @@
+import EngineInterface
+import ExpressionCore
+import Foundation
+
+/// `fixtures/expressions.json`: the cases the Swift tests and the engine's
+/// own tests both read, in the encoded form `EngineCoding` documents. It
+/// is written from the Swift definitions, by `make fixtures`, and committed;
+/// `scripts/check_fixtures_are_current.sh` fails when it is not what they
+/// write.
+///
+/// It is one JSON object with one case a line: under `structures`, a case
+/// of every kind of structure (`StructureCases`), each its name and its
+/// expression; under `requests`, each worked example of the operation table
+/// (`ExampleRequest`), each its name, its request and the reply to it; under
+/// `failures`, each key of the table of sentences (`Sentence`), each named
+/// by its key, with the reply that names it.
+public enum EncodingFixture {
+    /// The file's path from the root of the repository.
+    public static let path = "fixtures/expressions.json"
+
+    /// The bytes the definitions write.
+    public static func bytes() throws -> [UInt8] {
+        let structures = try StructureCases.all.map { name, structure in
+            try line(name, "expression", try structure.encodedExpression())
+        }
+        let requests = try ExampleRequest.all.map { example in
+            try line(example.name, "request", try example.request.encoded()) + Array(#","reply":"#.utf8)
+                + (try EngineReply.result(example.result).encoded())
+        }
+        let failures = try Sentence.allCases.map { sentence in
+            try line(sentence.rawValue, "reply", try EngineReply.failed(sentence).encoded())
+        }
+        let head = Array(#"{"version":\#(EngineCoding.version),"structures":["#.utf8) + [10]
+        return head + joined(structures) + Array(#"],"requests":["#.utf8) + [10] + joined(requests)
+            + Array(#"],"failures":["#.utf8) + [10] + joined(failures) + Array("]}\n".utf8)
+    }
+
+    /// The committed file's bytes.
+    public static func committed() throws -> [UInt8] {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent()
+        return Array(try Data(contentsOf: root.appendingPathComponent(path)))
+    }
+
+    /// The start of a case's line, its name then `key` and `value`; a case
+    /// of the requests goes on with its reply, and each ends with `}`.
+    private static func line(_ name: String, _ key: String, _ value: [UInt8]) throws -> [UInt8] {
+        guard !name.contains("\"") && !name.contains("\\") else { throw EncodingFixtureError.nameNeedsAnEscape(name) }
+        return Array(#"{"name":"\#(name)","\#(key)":"#.utf8) + value
+    }
+
+    /// The cases, each closed and on its own line, with a comma between.
+    private static func joined(_ lines: [[UInt8]]) -> [UInt8] {
+        Array(lines.map { $0 + Array("}".utf8) }.joined(separator: Array(",\n".utf8))) + [10]
+    }
+}
+
+/// Why the fixture could not be written.
+public enum EncodingFixtureError: Error {
+    /// A case's name holds a character JSON would escape.
+    case nameNeedsAnEscape(String)
+}

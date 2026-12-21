@@ -65,6 +65,13 @@ only `ExpressionCore` and `Operations`:
   given the next.
 - `EngineContractTests` runs against each engine `EngineUnderTest.all`
   lists. Today that is the scripted engine in `Tests/TestSupport`.
+- A request and a reply cross to the engine in one encoded form, version
+  1, documented in `EngineCoding.swift`: JSON in one spelling, with each
+  structure as `StructureCoding.swift` writes it (ADR 0008), and a
+  failure as a key of the table of sentences, with no text.
+  `fixtures/expressions.json` holds a case of every kind of structure,
+  every worked example and every key of the table in that form. `make fixtures` writes it from the
+  Swift definitions, and `make check-fixtures` fails when it is stale.
 
 ## Evidence and its scope
 

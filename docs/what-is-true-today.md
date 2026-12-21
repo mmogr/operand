@@ -314,6 +314,28 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineInterfaceTests.aRequestPastTheBoundsIsRefusedWithASentenceAndTheEngineTakesTheNext -->
   <!-- test: EngineInterfaceTests.aRequestPastTheBoundsNeverReachesTheEngine -->
   <!-- test: EngineInterfaceTests.aRequestWithoutAnArgumentForEachParameterNeverReachesTheEngine -->
+- A request and a reply cross to the engine in one encoded form, with its
+  version, which `EngineCoding.swift` documents: each structure in it as
+  the structure's own encoded form writes it, in one spelling, read back
+  the same; another spelling or version, a structure past its bounds, and
+  a request without an argument for each parameter, is refused by name. A
+  failure carries only a key of the table of sentences, and a key the
+  table does not have is read as the general sentence.
+  <!-- test: EngineInterfaceTests.aRequestIsWrittenInItsOneSpellingAndReadsBack -->
+  <!-- test: EngineInterfaceTests.aReplyIsWrittenInItsOneSpellingAndReadsBack -->
+  <!-- test: EngineInterfaceTests.aRequestInAnyOtherSpellingIsRefusedByName -->
+  <!-- test: EngineInterfaceTests.aStructurePastItsBoundsIsNeitherWrittenNorRead -->
+  <!-- test: EngineInterfaceTests.aRequestWithoutAnArgumentForEachParameterIsNeitherWrittenNorRead -->
+  <!-- test: EngineInterfaceTests.aFailureCarriesOnlyAKeyAndAKeyTheTableDoesNotHaveIsReadAsTheGeneralSentence -->
+- `fixtures/expressions.json` holds a case of every kind of structure,
+  every worked example of the operation table as a request and its reply,
+  and every key of the table of sentences as a failure, in that form. It is what `make fixtures` writes from the Swift
+  definitions, and every case in it decodes and encodes again unchanged.
+  <!-- gate: scripts/check_fixtures_are_current.sh -->
+  <!-- test: EngineInterfaceTests.everyKindOfStructureHasACase -->
+  <!-- test: EngineInterfaceTests.everyStructureDecodesAndEncodesAgainUnchanged -->
+  <!-- test: EngineInterfaceTests.everyRequestAndReplyDecodesAndEncodesAgainUnchanged -->
+  <!-- test: EngineInterfaceTests.everyKeyOfTheTableOfSentencesIsAReplyThatDecodesAndEncodesAgainUnchanged -->
 
 ## Editor
 

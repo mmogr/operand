@@ -30,6 +30,9 @@ let package = Package(
             name: "TestSupport", dependencies: ["EngineInterface", "Operations", "ExpressionCore"],
             path: "Tests/TestSupport",
             swiftSettings: strict),
+        // `make fixtures` runs it, to write fixtures/expressions.json.
+        .executableTarget(
+            name: "FixtureWriter", dependencies: ["TestSupport"], path: "Tests/FixtureWriter", swiftSettings: strict),
         .target(name: "Keypad", dependencies: ["ExpressionCore"], swiftSettings: strict),
         .testTarget(name: "KeypadTests", dependencies: ["Keypad", "ExpressionCore"], swiftSettings: strict),
         .target(

@@ -3,11 +3,12 @@
 /// before reading on, so nothing it is given is built past the bounds.
 struct StructureReader {
     private let bytes: [UInt8]
-    private var position = 0
+    private(set) var position: Int
     private var count = 0
 
-    init(bytes: [UInt8]) {
+    init(bytes: [UInt8], position: Int = 0) {
         self.bytes = bytes
+        self.position = position
     }
 
     /// The version, read from the start of the encoded form up to the

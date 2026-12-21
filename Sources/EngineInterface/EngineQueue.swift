@@ -49,8 +49,8 @@ public actor EngineQueue {
             superseded.insert(earlier.ticket)
             earlier.task.cancel()
         }
-        guard request.isWithinBounds else { return Calculation(task: Task { .failure(.failed(.tooLarge)) }) }
         guard request.fitsItsOperation else { return Calculation(task: Task { .failure(.failed(.argumentsDoNotFit)) }) }
+        guard request.isWithinBounds else { return Calculation(task: Task { .failure(.failed(.tooLarge)) }) }
         tickets += 1
         let ticket = tickets
         pending.append(ticket)

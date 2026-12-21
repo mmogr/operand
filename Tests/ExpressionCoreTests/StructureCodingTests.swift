@@ -54,6 +54,17 @@ struct StructureCodingTests {
         #expect(found == 88)
     }
 
+    @Test func anExpressionInsideALargerDocumentIsReadToItsEndInItsOneSpelling() throws {
+        let structure = try Structure(encoded: Self.wrapped(#"["add","x",1]"#))
+        #expect(try structure.encodedExpression() == Array(#"["add","x",1]"#.utf8))
+        let document = Array(#"{"a":["add","x",1],"b":2}"#.utf8)
+        let (read, end) = try Structure.decodeExpression(in: document, at: 5)
+        #expect(read == structure && end == 18)
+        #expect(throws: StructureCodingError.notCanonical) {
+            try Structure.decodeExpression(in: Array(#"[007]"#.utf8), at: 1)
+        }
+    }
+
     @Test func aWholeNumberOfAnyLengthIsHeldDigitForDigit() throws {
         let digits = String(repeating: "9", count: 5_000)
         let structure = try Structure(encoded: Self.wrapped(digits))
