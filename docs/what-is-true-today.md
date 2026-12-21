@@ -180,6 +180,24 @@ in the README, that names a test that does not exist or a check that
 - An exact answer is written as a whole number or a quotient, and as a
   tree reads back to the same number.
   <!-- test: ExpressionCoreTests.anAnswerWrittenAsATreeReadsBackAsTheSameNumber -->
+- An exact answer carries its forms in order: exact, then decimal, then a
+  mixed number where it is a fraction above 1 or below −1. The decimal
+  form is left out when it is written as the exact form is. 1/3 is `1/3`
+  then `≈ 0.3333333333`; 1/4 is `1/4` then `0.25`.
+  <!-- test: ExpressionCoreTests.aThirdIsExactThenApproximateAndAQuarterIsExactThenExact -->
+  <!-- test: ExpressionCoreTests.eachAnswerHasTheFormsTheTableSays -->
+  <!-- test: ExpressionCoreTests.aMixedNumberMakesTheNumberAgain -->
+  <!-- test: ExpressionCoreTests.theDecimalFormIsLeftOutOnlyWhenItIsWrittenAsTheExactForm -->
+- A decimal form shows at most 10 significant digits, one constant,
+  rounded from the exact number to the nearest with a tie away from zero,
+  and is marked approximate, with ≈ before its text, exactly when the
+  digits shown are not the whole of the number. It is written in place
+  when its first digit's power of ten is from −4 to 9, and otherwise as a
+  digit, a point and the rest times a power of ten, as `≈ 9.332621544×10^157`
+  for 100!.
+  <!-- test: ExpressionCoreTests.eachNumberIsWrittenAsTheTableSays -->
+  <!-- test: ExpressionCoreTests.everyFormIsTheNumberRoundedToTheNearestAndMarkedWhenItIsNot -->
+  <!-- test: ExpressionCoreTests.oneHundredFactorialIsShownToTenSignificantDigits -->
 
 ## Layout
 

@@ -29,7 +29,9 @@ public struct Fraction: Hashable, Sendable {
     static let zero = Fraction(isNegative: false, top: .zero, bottom: .one)
     static let one = Fraction(isNegative: false, top: .one, bottom: .one)
 
-    private init(isNegative: Bool, top: Natural, bottom: Natural) {
+    /// The number with these parts, which are already in lowest terms and
+    /// within the bound.
+    init(isNegative: Bool, top: Natural, bottom: Natural) {
         self.isNegative = isNegative && !top.isZero
         self.top = top
         self.bottom = bottom
