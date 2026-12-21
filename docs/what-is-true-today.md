@@ -50,3 +50,13 @@ in the README, that names a test that does not exist or a check that
   <!-- test: ExpressionCoreTests.aRepeatedIdentityIsRefused -->
   <!-- test: ExpressionCoreTests.anIdentityOutsideItsRangeIsRefused -->
   <!-- test: ExpressionCoreTests.anEditThatWouldRepeatAnIdentityIsRefused -->
+- A cursor is a slot and an offset in it. Left and right move it through
+  every place in reading order, along a row and into and out of templates,
+  and stay at the first and the last place.
+  <!-- test: ExpressionCoreTests.eachRowOfTheTableReachesItsPlace -->
+  <!-- test: ExpressionCoreTests.movingRightVisitsEveryPlaceOnceAndLeftVisitsThemBackwards -->
+- Next-slot moves the cursor to the following slot of the template around
+  it, and out of the template after its last slot.
+  <!-- test: ExpressionCoreTests.eachRowOfTheTableReachesItsPlace -->
+- No move takes the cursor to a place that is not in the tree.
+  <!-- test: ExpressionCoreTests.everyMoveReachesAPlaceAndAMoveThatMovedIsUndoneByItsOpposite -->

@@ -10,30 +10,66 @@
 ///     @int(x;x)   @int(0;1;x;x)   @sum(k;1;n;k)   @prod(k;1;n;k)
 ///     @lim(x;0;x)   @diff(x;x)
 ///
-/// Any other name after `@` is a function, as `@sin(x)`. Identities come
-/// from one source in reading order, a template before what its slots hold.
+/// Any other name after `@` is a function, as `@sin(x)`. A `|` marks a
+/// cursor, as in `@frac(1|;2)`. Identities come from one source in reading
+/// order, a template before what its slots hold.
 struct TreeNotation {
     private var text: [Character]
     private var position = 0
     private let ids: IdentitySource
+    /// The cursor, once the `|` is read and its slot is known.
+    private var cursor: Cursor?
+    /// The `|` read in a slot of a template still being read, whose role is
+    /// not known until all its slots are.
+    private var caret: Caret?
 
-    /// The tree `text` writes, with identities from `ids`.
-    static func tree(_ text: String, ids: IdentitySource) throws -> ExpressionTree {
+    private struct Caret {
+        let template: NodeID
+        let index: Int
+        let offset: Int
+    }
+
+    /// The tree `text` writes, with identities from `ids`, and the cursor it
+    /// marks, if it marks one.
+    static func read(_ text: String, ids: IdentitySource) throws -> (tree: ExpressionTree, cursor: Cursor?) {
         var reader = TreeNotation(text: Array(text), ids: ids)
-        let root = try reader.slot()
+        let root = try reader.slot(of: nil, index: 0)
         guard reader.position == reader.text.count else { throw NotationError(text: text, position: reader.position) }
-        return try ExpressionTree(root: root)
+        return (try ExpressionTree(root: root), reader.cursor)
     }
 
-    /// The tree `text` writes, with identities counted from 1.
-    static func tree(_ text: String) throws -> ExpressionTree {
-        try tree(text, ids: IdentitySource())
+    /// The tree `text` writes, which marks no cursor, with identities from
+    /// `ids`.
+    static func tree(_ text: String, ids: IdentitySource = IdentitySource()) throws -> ExpressionTree {
+        let (tree, cursor) = try read(text, ids: ids)
+        guard cursor == nil else { throw NotationError(text: text, position: 0) }
+        return tree
     }
 
-    private mutating func slot() throws -> Slot {
+    /// The tree `text` writes and the cursor it marks, with identities
+    /// counted from 1.
+    static func place(_ text: String) throws -> (tree: ExpressionTree, cursor: Cursor) {
+        let (tree, cursor) = try read(text, ids: IdentitySource())
+        guard let cursor else { throw NotationError(text: text, position: text.count) }
+        return (tree, cursor)
+    }
+
+    /// A slot's row: the line's own when `template` is `nil`, or else the
+    /// slot at `index` in that template.
+    private mutating func slot(of template: NodeID?, index: Int) throws -> Slot {
         var nodes: [Node] = []
         while position < text.count, text[position] != ";", text[position] != ")" {
-            nodes.append(try node())
+            guard text[position] == "|" else {
+                nodes.append(try node())
+                continue
+            }
+            guard cursor == nil, caret == nil else { throw NotationError(text: String(text), position: position) }
+            if let template {
+                caret = Caret(template: template, index: index, offset: nodes.count)
+            } else {
+                cursor = Cursor(slot: .root, offset: nodes.count)
+            }
+            position += 1
         }
         return Slot(nodes)
     }
@@ -59,17 +95,22 @@ struct TreeNotation {
         guard character == "@" else { throw NotationError(text: String(text), position: position - 1) }
         let word = String(text[position...].prefix { $0.isLetter })
         position += word.count
-        return Node(id: id, kind: try template(word, slots: try slots()))
+        let kind = try template(word, slots: try slots(of: id))
+        if let caret, caret.template == id {
+            cursor = Cursor(slot: .slot(kind.slots[caret.index].role, template: id), offset: caret.offset)
+            self.caret = nil
+        }
+        return Node(id: id, kind: kind)
     }
 
-    private mutating func slots() throws -> [Slot] {
+    private mutating func slots(of template: NodeID) throws -> [Slot] {
         guard position < text.count, text[position] == "(" else {
             throw NotationError(text: String(text), position: position)
         }
         var slots: [Slot] = []
         repeat {
             position += 1
-            slots.append(try slot())
+            slots.append(try slot(of: template, index: slots.count))
         } while position < text.count && text[position] == ";"
         guard position < text.count, text[position] == ")" else {
             throw NotationError(text: String(text), position: position)
