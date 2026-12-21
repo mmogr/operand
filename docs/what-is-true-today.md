@@ -368,6 +368,40 @@ in the README, that names a test that does not exist or a check that
   objects node by node, and reads no string as an expression or as code.
   <!-- gate: scripts/check_bridge.sh -->
 
+## Worksheet
+
+- A worksheet is sections in order, each with a title of one line and an
+  ordered list of lines. A line holds its expression as typed, what it
+  shows as its result or in place of one, and, if an operation made it,
+  the operation, its arguments and the line it came from. Lines and
+  sections are given identities by counting, and none is given twice.
+  <!-- test: WorksheetTests.aLineHoldsItsExpressionAndTheNumberTheNativeArithmeticWorksItOutTo -->
+  <!-- test: WorksheetTests.aLineAnOperationMadeHoldsTheOperationAndTheLineItCameFromAndAsksTheEngine -->
+  <!-- test: WorksheetTests.linesAreGivenIdentitiesByCountingAndNoneIsGivenTwice -->
+  <!-- test: WorksheetTests.aSectionIsRetitledWithOneLineOfTextAtMostAHundredScalarsLong -->
+- Every change, to insert, edit, move or remove a line, or to insert,
+  retitle or remove a section, is a function from one worksheet value to
+  the next, or is refused by name and leaves it as it was. A removed
+  section's lines join the section before it. A worksheet holds at most
+  1,000 lines and 100 sections, and a title at most 100 Unicode scalars.
+  <!-- test: WorksheetTests.aChangeLeavesTheWorksheetItWasAppliedToAsItWas -->
+  <!-- test: WorksheetTests.aLineMovesWithinItsSectionAndToAnother -->
+  <!-- test: WorksheetTests.aRemovedSectionsLinesJoinTheSectionBeforeOrTheOneAfterIfItWasFirst -->
+  <!-- test: WorksheetTests.aChangeToWhatIsNotThereIsRefused -->
+  <!-- test: WorksheetTests.aWorksheetHoldsAtMostAThousandLinesAndAHundredSections -->
+- After every change each line is worked out again from its expression. A
+  line typed is worked out by the native arithmetic where it can be, and
+  otherwise waits for the engine, asked to simplify it, with no value
+  shown, but an equation, a list, a tuple, a matrix, or one name or
+  constant, asks nothing and is shown as typed; a line an operation made waits for the
+  engine, asked for that operation. A line that does not read, a division by zero and a number
+  too large each say so in a sentence.
+  <!-- test: WorksheetTests.anOperationLineIsNotWorkedOutNativelyAndATypedLineIsOnlyWhenItCanBe -->
+  <!-- test: WorksheetTests.anEditWorksTheLineOutAgainAndShowsNoEarlierResult -->
+  <!-- test: WorksheetTests.eachRefusalOfTheNativeArithmeticIsSaidInASentence -->
+  <!-- test: WorksheetTests.anAngleInDegreesGoesToTheEngineAsItWasRead -->
+  <!-- test: WorksheetTests.anEquationAListATupleAMatrixOrALoneNameOrConstantAsksNothingAndIsShownAsTyped -->
+
 ## Editor
 
 - STIX Two Math 2.13 b171 is bundled with its licence. Its MATH table is

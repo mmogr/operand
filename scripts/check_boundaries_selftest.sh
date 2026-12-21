@@ -77,8 +77,8 @@ edit scripts/check_boundaries.sh "$table" '    ("ExpressionCore", "Sources/Expre
 judge check-boundaries "${c}the row for ExpressionCore allows FoundationModels, which only Intelligence" "a row that allows a model framework"
 edit scripts/check_boundaries.sh "$table" '    ("ExpressionCore", "Sources/ExpressionCore", ["Foundation", "TestSupport"]),'
 judge check-boundaries "${c}the row for ExpressionCore allows TestSupport, which only a test target may import" "a row that allows test support"
-edit scripts/check_boundaries.sh "$table" '\g<0>\n    ("Worksheet", "Sources/Worksheet", ["ExpressionCore"]),'
-judge check-boundaries "${c}the table names Sources/Worksheet for Worksheet, which does not exist" "a row with no folder"
+edit scripts/check_boundaries.sh "$table" '\g<0>\n    ("Plotting", "Sources/Plotting", ["ExpressionCore"]),'
+judge check-boundaries "${c}the table names Sources/Plotting for Plotting, which does not exist" "a row with no folder"
 
 passes check-boundaries "test support imported by a test target" Tests/ExpressionCoreTests/Planted.swift 'import TestSupport'
 

@@ -1,0 +1,116 @@
+import ExpressionCore
+
+/// A change to a worksheet. Each is applied by `Worksheet.applying(_:)`,
+/// which gives the worksheet after it or refuses it whole.
+public enum Change: Hashable, Sendable {
+    /// A new line holding `expression`, at `index` in the section, made by
+    /// `origin`'s operation, or typed when `origin` is `nil`.
+    case insertLine(ExpressionTree, origin: Origin?, section: SectionID, index: Int)
+    /// The line's expression replaced, as each edit to it is made.
+    case editLine(LineID, ExpressionTree)
+    case removeLine(LineID)
+    /// The line taken out and put at `index` in the section, counted
+    /// without it.
+    case moveLine(LineID, section: SectionID, index: Int)
+    /// A new section with no lines, at `index` among the sections.
+    case insertSection(title: String, index: Int)
+    case retitleSection(SectionID, title: String)
+    /// The section taken away and its lines kept: they join the end of the
+    /// section before it, or the start of the one after it if it is the
+    /// first. The one section of a worksheet is not removed.
+    case removeSection(SectionID)
+}
+
+/// Why a change was refused. A refused change leaves the worksheet as it
+/// was.
+public enum ChangeRefusal: Error, Hashable, Sendable {
+    case noSuchLine(LineID)
+    case noSuchSection(SectionID)
+    /// The index is not a place in the section, or among the sections.
+    case noSuchPlace(Int)
+    /// The worksheet would have more than `Worksheet.maximumLines` lines.
+    case tooManyLines
+    /// The worksheet would have more than `Worksheet.maximumSections`
+    /// sections.
+    case tooManySections
+    /// The worksheet's one section is not removed.
+    case onlySection
+    /// The text is not one `Section.isTitle(_:)` allows.
+    case notATitle
+    /// Every identity up to `Worksheet.maximumIdentity` has been given.
+    case identitiesExhausted
+}
+
+extension Worksheet {
+    /// The worksheet after `change`, with every line's state worked out
+    /// again, or the refusal that says why the change cannot be made.
+    public func applying(_ change: Change) throws(ChangeRefusal) -> Worksheet {
+        var changed = self
+        try changed.apply(change)
+        return changed.worked()
+    }
+
+    private mutating func apply(_ change: Change) throws(ChangeRefusal) {
+        switch change {
+        case .insertLine(let expression, let origin, let section, let index):
+            let held = try sectionIndex(section)
+            guard (0...sections[held].lines.count).contains(index) else { throw .noSuchPlace(index) }
+            guard lineCount < Self.maximumLines else { throw .tooManyLines }
+            if let origin, line(origin.source) == nil { throw .noSuchLine(origin.source) }
+            let line = Line(id: LineID(try makeIdentity()), expression: expression, origin: origin)
+            sections[held].lines.insert(line, at: index)
+        case .editLine(let id, let expression):
+            let (section, index) = try lineIndex(id)
+            sections[section].lines[index].expression = expression
+        case .removeLine(let id):
+            let (section, index) = try lineIndex(id)
+            sections[section].lines.remove(at: index)
+        case .moveLine(let id, let section, let index): try move(id, to: section, at: index)
+        case .insertSection, .retitleSection, .removeSection: try applyToSection(change)
+        }
+    }
+
+    private mutating func move(_ id: LineID, to section: SectionID, at index: Int) throws(ChangeRefusal) {
+        let (source, offset) = try lineIndex(id)
+        let target = try sectionIndex(section)
+        var lines = sections[target].lines
+        if source == target { lines.remove(at: offset) }
+        guard (0...lines.count).contains(index) else { throw .noSuchPlace(index) }
+        let line = sections[source].lines.remove(at: offset)
+        sections[target].lines.insert(line, at: index)
+    }
+
+    private mutating func applyToSection(_ change: Change) throws(ChangeRefusal) {
+        switch change {
+        case .insertSection(let title, let index):
+            guard (0...sections.count).contains(index) else { throw .noSuchPlace(index) }
+            guard sections.count < Self.maximumSections else { throw .tooManySections }
+            guard Section.isTitle(title) else { throw .notATitle }
+            sections.insert(Section(id: SectionID(try makeIdentity()), title: title, lines: []), at: index)
+        case .retitleSection(let id, let title):
+            let index = try sectionIndex(id)
+            guard Section.isTitle(title) else { throw .notATitle }
+            sections[index].title = title
+        case .removeSection(let id):
+            let index = try sectionIndex(id)
+            guard sections.count > 1 else { throw .onlySection }
+            let lines = sections.remove(at: index).lines
+            if index == 0 {
+                sections[0].lines.insert(contentsOf: lines, at: 0)
+            } else {
+                sections[index - 1].lines += lines
+            }
+        case .insertLine, .editLine, .removeLine, .moveLine: break
+        }
+    }
+
+    private func lineIndex(_ id: LineID) throws(ChangeRefusal) -> (section: Int, index: Int) {
+        guard let place = place(of: id) else { throw .noSuchLine(id) }
+        return place
+    }
+
+    private func sectionIndex(_ id: SectionID) throws(ChangeRefusal) -> Int {
+        guard let index = index(of: id) else { throw .noSuchSection(id) }
+        return index
+    }
+}

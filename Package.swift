@@ -33,6 +33,12 @@ let package = Package(
         // `make fixtures` runs it, to write fixtures/expressions.json.
         .executableTarget(
             name: "FixtureWriter", dependencies: ["TestSupport"], path: "Tests/FixtureWriter", swiftSettings: strict),
+        .target(
+            name: "Worksheet", dependencies: ["EngineInterface", "Operations", "ExpressionCore"], swiftSettings: strict),
+        .testTarget(
+            name: "WorksheetTests",
+            dependencies: ["Worksheet", "EngineInterface", "Operations", "ExpressionCore"],
+            swiftSettings: strict),
         .target(name: "Keypad", dependencies: ["ExpressionCore"], swiftSettings: strict),
         .testTarget(name: "KeypadTests", dependencies: ["Keypad", "ExpressionCore"], swiftSettings: strict),
         .target(
