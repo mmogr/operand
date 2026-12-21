@@ -17,7 +17,10 @@
 ///   result, and never
 ///   `.superseded`, which is `EngineQueue`'s.
 /// - A result of solve or integrate is checked. The first form of a result
-///   of approximate is approximate, and of any other operation exact.
+///   of approximate is approximate, unless the value is rational, when it is
+///   the value itself, exact; the first form of any other operation's result
+///   is exact. A value that is not rational is sent at 30 significant digits
+///   or more, and the app rounds it to the digits it shows (`DecimalForm`).
 public protocol Engine: Sendable {
     var state: EngineState { get async }
 

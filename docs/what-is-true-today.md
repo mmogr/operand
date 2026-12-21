@@ -364,6 +364,10 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineInterfaceTests.everyRequestAndReplyDecodesAndEncodesAgainUnchanged -->
   <!-- test: EngineInterfaceTests.everyKeyOfTheTableOfSentencesIsAReplyThatDecodesAndEncodesAgainUnchanged -->
 
+- The engine's Python, `bridge/`, builds a request's tree into SymPy's
+  objects node by node, and reads no string as an expression or as code.
+  <!-- gate: scripts/check_bridge.sh -->
+
 ## Editor
 
 - STIX Two Math 2.13 b171 is bundled with its licence. Its MATH table is

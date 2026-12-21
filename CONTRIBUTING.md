@@ -16,12 +16,14 @@ make ci          # everything CI requires
 
 `make ci` runs, in order: `make toolchain`, `make fmt-check`, `make lint`,
 `make enforce`, `make build`, `make build-app`, `make build-trial`,
-`make test`, `make unused`, `make selftest`. Run it before you push. CI runs
-the same legs: a job for each leg after `make toolchain`, and
-`make toolchain` first in every job. `make build-trial` runs
-`make engine-bootstrap` first, which downloads the engine trial's
-interpreter, SymPy and mpmath the first time, and then
+`make test`, `make test-bridge`, `make unused`, `make selftest`. Run it
+before you push. CI runs the same legs: a job for each leg after
+`make toolchain`, and `make toolchain` first in every job.
+`make build-trial` runs `make engine-bootstrap` first, which downloads the
+engine trial's interpreter, SymPy and mpmath the first time, and then
 `make engine-bytecode`, which compiles them in an installed iOS simulator.
+`make test-bridge` runs `make engine-bootstrap` too, then the bridge's tests
+on that interpreter, in a simulator, as the app will run the bridge.
 
 `make engine-trial DEVICE=<name>` is not a check. It takes the engine
 trial's readings on a simulator or a paired iPhone and prints them beside
@@ -51,6 +53,7 @@ Tests/TestSupport/        what the tests share, such as the scripted engine; onl
 Tests/FixtureWriter/      the program `make fixtures` runs to write fixtures/expressions.json
 App/                      the xcodegen spec, the generated project, one @main file
 Trial/                    the engine trial: a scratch app of its own that embeds CPython
+bridge/                   the engine's Python: a request's tree built into SymPy's objects, and the reply
 fixtures/                 data a check or a test reads: the engine trial's requests, and expression trees, requests and replies in their encoded form
 docs/adr/                 decisions, each with a kill criterion that names a reading
 scripts/                  the checks, their self-tests, and CI Success's verdict
@@ -103,6 +106,8 @@ seen.
 | A Swift file holds at most 250 lines of code and 400 lines in all, comments not counted as code | `scripts/check_file_size.sh`, in `make enforce` |
 | The two Xcode projects are what `make project` writes | `scripts/check_project_is_current.sh`, in `make enforce` |
 | `fixtures/expressions.json` is what `make fixtures` writes from the Swift definitions | `scripts/check_fixtures_are_current.sh`, in `make enforce` |
+| The bridge reads no string as an expression or as code: no sympify, parser, `S("…")`, symbols, lambdify or getattr, and no import it does not list | `scripts/check_bridge.sh`, in `make enforce` |
+| The bridge answers every request of `fixtures/expressions.json` with its reply, byte for byte, and a failure only by a sentence's key, on the pinned interpreter | `make test-bridge` |
 | Every claim in `docs/what-is-true-today.md`, and every marker there and in the README, names a test that exists or a check `make enforce` runs | `scripts/check_readme_claims.sh`, in `make enforce` |
 | `docs/adr/README.md` lists every decision and log by its title | `scripts/check_adr_index.sh`, in `make enforce` |
 | The app's version is the last one released, on the line release-please rewrites | `scripts/check_version.sh`, in `make enforce` |

@@ -1,0 +1,127 @@
+"""Writes a SymPy object as a structure, in the order SymPy prints it: the
+terms of a sum and the factors of a product as its printer orders them,
+never by hash. A quotient is a `div`, a square root a `sqrt`, a root of
+index n a `root`, and a float a `decimal` of the digits SymPy prints for it.
+
+What the form has no place for, or what passes its bounds, is refused with
+the key of the sentence that says so.
+"""
+
+import sympy
+
+from . import coding
+from .build import CONSTANTS, FUNCTIONS
+from .sentences import Failed
+
+_CONSTANTS = {value: ["constant", name] for name, value in CONSTANTS.items()}
+# SymPy's function for each name the app has, but `log`, which SymPy writes
+# as a quotient of natural logarithms.
+_FUNCTIONS = {function: name for name, function in FUNCTIONS.items() if name != "log"}
+_UNDONE = {sympy.Integral: "integral", sympy.Sum: "sum", sympy.Product: "product"}
+
+
+def write(value):
+    """The structure of a SymPy object, or Failed with its key."""
+    structure = _write(value, 1)
+    try:
+        coding.structure(_plain(structure))
+    except coding.Refused:
+        raise Failed("too-large") from None
+    if len(coding.encoded_structure(structure)) > coding.MAXIMUM_BYTES:
+        raise Failed("too-large")
+    return structure
+
+
+def _plain(structure):
+    """A copy coding.structure can check, with names as plain str."""
+    if isinstance(structure, list):
+        return [_plain(item) for item in structure]
+    return str(structure) if isinstance(structure, coding.Name) else structure
+
+
+def _write(value, depth):
+    if depth > coding.MAXIMUM_DEPTH:
+        raise Failed("too-large")
+    if isinstance(value, list):
+        return ["list"] + [_write(item, depth + 1) for item in value] if len(value) > 1 else _write(value[0], depth)
+    if isinstance(value, sympy.MatrixBase):
+        return ["matrix"] + [[_write(entry, depth + 2) for entry in value.row(row)] for row in range(value.rows)]
+    if value is sympy.zoo or value is sympy.nan:
+        raise Failed("not-defined")
+    if value is sympy.S.NegativeInfinity:
+        return ["mul", -1, ["constant", "infinity"]]
+    if value in _CONSTANTS:
+        return list(_CONSTANTS[value])
+    if isinstance(value, sympy.Integer):
+        return int(value)
+    if isinstance(value, sympy.Rational):
+        return ["div", int(value.p), int(value.q)]
+    if isinstance(value, sympy.Float):
+        return _decimal(value)
+    if isinstance(value, sympy.Symbol):
+        if not coding.is_name(value.name):
+            raise Failed("could-not-do-this")
+        return coding.Name(value.name)
+    return _compound(value, depth)
+
+
+def _compound(value, depth):
+    def each(items):
+        return [_write(item, depth + 1) for item in items]
+
+    if isinstance(value, sympy.Add):
+        return ["add"] + each(value.as_ordered_terms())
+    if isinstance(value, (sympy.Mul, sympy.Pow)):
+        over, under = value.as_numer_denom()
+        if under != 1:
+            return ["div", _write(over, depth + 1), _write(under, depth + 1)]
+        if isinstance(value, sympy.Mul):
+            return ["mul"] + each(value.as_ordered_factors())
+        base, exponent = value.args
+        if exponent == sympy.S.Half:
+            return ["sqrt", _write(base, depth + 1)]
+        if isinstance(exponent, sympy.Rational) and exponent.p == 1:
+            return ["root", _write(base, depth + 1), int(exponent.q)]
+        return ["pow"] + each(value.args)
+    if isinstance(value, sympy.Abs):
+        return ["abs"] + each(value.args)
+    if isinstance(value, sympy.factorial):
+        return ["factorial"] + each(value.args)
+    if isinstance(value, sympy.Equality):
+        return ["eq"] + each(value.args)
+    if isinstance(value, sympy.Tuple):
+        return ["tuple"] + each(value.args) if len(value) > 1 else _write(value[0], depth)
+    if type(value) in _FUNCTIONS:
+        return [_FUNCTIONS[type(value)]] + each(value.args)
+    if isinstance(value, sympy.core.function.AppliedUndef) and coding.is_name(value.func.__name__) \
+            and value.func.__name__ not in coding.HEADS:
+        return [value.func.__name__] + each(value.args)
+    return _held(value, depth)
+
+
+def _held(value, depth):
+    """An operation SymPy held back undone, as its head of the form."""
+    for kind, head in _UNDONE.items():
+        if isinstance(value, kind) and len(value.limits) == 1:
+            limit = value.limits[0]
+            return [head, _write(value.function, depth + 1)] + [_write(part, depth + 1) for part in limit]
+    if isinstance(value, sympy.Limit):
+        body, variable, target = value.args[:3]
+        return ["limit"] + [_write(part, depth + 1) for part in (body, variable, target)]
+    if isinstance(value, sympy.Derivative) and len(value.variable_count) == 1 and value.variable_count[0][1] == 1:
+        return ["derivative", _write(value.expr, depth + 1), _write(value.variables[0], depth + 1)]
+    raise Failed("could-not-do-this")
+
+
+def _decimal(value):
+    """The decimal digits SymPy prints for a float, as an exact decimal."""
+    text = sympy.sstr(value, full_prec=True)
+    negative = text.startswith("-")
+    text = text.lstrip("-")
+    mantissa, _, exponent = text.partition("e")
+    whole, _, fraction = mantissa.partition(".")
+    unscaled = coding.whole(whole + fraction)
+    scale = len(fraction) - (coding.whole(exponent.lstrip("+")) if exponent else 0)
+    if scale < 0:
+        unscaled, scale = unscaled * 10 ** -scale, 0
+    return ["decimal", -unscaled if negative else unscaled, scale]

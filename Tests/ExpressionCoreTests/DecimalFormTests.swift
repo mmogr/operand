@@ -29,6 +29,29 @@ struct DecimalFormTests {
         }
     }
 
+    /// The engine sends a value that is not rational at 30 significant
+    /// digits, as an exact decimal, and it is rounded once, here: these are
+    /// what bridge/tests/test_failures.py holds the engine to sending.
+    @Test func aValueTheEngineSendsAtThirtyDigitsIsShownRoundedToTen() throws {
+        // Each value's 30 digits, its scale, and what is shown.
+        let cases: [(String, (Int, String))] = [
+            ("223606797749978969640917366873", (29, "≈ 2.236067977")),  // √5
+            ("670820393249936908922752100619", (29, "≈ 6.708203932")),  // √45
+            ("820651806648289808550087352603", (30, "≈ 0.8206518066")),  // √33/7
+            ("444265125649031645485029395110", (29, "≈ 4.442651256")),  // ln 85
+            ("451085950651685004115884018501", (29, "≈ 4.510859507")),  // ln 91
+            ("314159265358979323846264338328", (29, "≈ 3.141592654")),  // π
+        ]
+        for (digits, (scale, text)) in cases {
+            let value = Structure.decimal(try #require(WholeNumber(digits: digits)), scale: scale)
+            #expect(DecimalForm(try value.exactValue()).text == text, "\(digits)")
+        }
+        // A tie is rounded away from zero: the eleventh digit is 5, and none
+        // follows it.
+        #expect(try Self.form("731030485650").text == "≈ 7.310304857×10^11")
+        #expect(try Self.form("-731030485650").text == "≈ -7.310304857×10^11")
+    }
+
     @Test func oneHundredFactorialIsShownToTenSignificantDigits() throws {
         let form = try Self.form((1...100).map(String.init).joined(separator: "*"))
         #expect(form.text == "≈ 9.332621544×10^157")

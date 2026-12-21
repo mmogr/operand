@@ -38,17 +38,18 @@
 ],"requests":[
 {"name":"simplify, example 1","request":{"version":1,"operation":"simplify","expression":["add",["pow",["sin","x"],2],["pow",["cos","x"],2]],"arguments":[]},"reply":{"version":1,"forms":[{"expression":1,"approximate":false}],"checked":false}},
 {"name":"expand, example 1","request":{"version":1,"operation":"expand","expression":["pow",["add","x",1],10],"arguments":[]},"reply":{"version":1,"forms":[{"expression":["add",["pow","x",10],["mul",10,["pow","x",9]],["mul",45,["pow","x",8]],["mul",120,["pow","x",7]],["mul",210,["pow","x",6]],["mul",252,["pow","x",5]],["mul",210,["pow","x",4]],["mul",120,["pow","x",3]],["mul",45,["pow","x",2]],["mul",10,"x"],1],"approximate":false}],"checked":false}},
-{"name":"factor, example 1","request":{"version":1,"operation":"factor","expression":["add",["pow","x",6],-1],"arguments":[]},"reply":{"version":1,"forms":[{"expression":["mul",["add","x",-1],["add","x",1],["add",["pow","x",2],"x",1],["add",["pow","x",2],["mul",-1,"x"],1]],"approximate":false}],"checked":false}},
+{"name":"factor, example 1","request":{"version":1,"operation":"factor","expression":["add",["pow","x",6],-1],"arguments":[]},"reply":{"version":1,"forms":[{"expression":["mul",["add","x",-1],["add","x",1],["add",["pow","x",2],["mul",-1,"x"],1],["add",["pow","x",2],"x",1]],"approximate":false}],"checked":false}},
 {"name":"solve, example 1","request":{"version":1,"operation":"solve","expression":["eq",["add",["mul",2,"x"],3],7],"arguments":["x"]},"reply":{"version":1,"forms":[{"expression":["eq","x",2],"approximate":false}],"checked":true}},
-{"name":"differentiate, example 1","request":{"version":1,"operation":"differentiate","expression":["mul","x",["sin","x"]],"arguments":["x"]},"reply":{"version":1,"forms":[{"expression":["add",["sin","x"],["mul","x",["cos","x"]]],"approximate":false}],"checked":false}},
+{"name":"differentiate, example 1","request":{"version":1,"operation":"differentiate","expression":["mul","x",["sin","x"]],"arguments":["x"]},"reply":{"version":1,"forms":[{"expression":["add",["mul","x",["cos","x"]],["sin","x"]],"approximate":false}],"checked":false}},
 {"name":"integrate, example 1","request":{"version":1,"operation":"integrate","expression":["pow","x",2],"arguments":["x"]},"reply":{"version":1,"forms":[{"expression":["div",["pow","x",3],3],"approximate":false}],"checked":true}},
-{"name":"approximate, example 1","request":{"version":1,"operation":"approximate","expression":["constant","pi"],"arguments":[10]},"reply":{"version":1,"forms":[{"expression":["decimal",3141592654,9],"approximate":true}],"checked":false}}
+{"name":"approximate, example 1","request":{"version":1,"operation":"approximate","expression":["constant","pi"],"arguments":[10]},"reply":{"version":1,"forms":[{"expression":["decimal",314159265358979323846264338328,29],"approximate":true}],"checked":false}}
 ],"failures":[
 {"name":"could-not-do-this","reply":{"version":1,"failed":"could-not-do-this"}},
 {"name":"too-large","reply":{"version":1,"failed":"too-large"}},
 {"name":"arguments-do-not-fit","reply":{"version":1,"failed":"arguments-do-not-fit"}},
 {"name":"engine-did-not-load","reply":{"version":1,"failed":"engine-did-not-load"}},
 {"name":"no-solution","reply":{"version":1,"failed":"no-solution"}},
+{"name":"every-number","reply":{"version":1,"failed":"every-number"}},
 {"name":"cannot-solve","reply":{"version":1,"failed":"cannot-solve"}},
 {"name":"no-antiderivative","reply":{"version":1,"failed":"no-antiderivative"}},
 {"name":"check-failed","reply":{"version":1,"failed":"check-failed"}},
