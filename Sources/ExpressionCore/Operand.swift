@@ -41,7 +41,7 @@ extension ExpressionTree {
     private static func isWhole(_ kind: NodeKind) -> Bool {
         switch kind {
         case .name, .constant, .fraction, .power, .root, .function, .absoluteValue, .brackets, .integral, .sum,
-            .product, .limit, .derivative:
+            .product, .limit, .derivative, .matrix:
             true
         case .digit, .decimalPoint, .plus, .minus, .times, .divide, .equals, .defines, .factorial, .comma: false
         }

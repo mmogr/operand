@@ -33,10 +33,17 @@ struct DeleteTests {
         Row("@int(|0;1;@sin(x);x)", "|01@sin(x)x", .changed), Row("@int(|x;y)", "|xy", .changed),
         Row("@sum(|k;1;n;k)", "|k1nk", .changed), Row("@pow(|x;2)", "|x2", .changed), Row("@br(|)", "|", .changed),
         Row("@frac(@abs(|y);2)", "@frac(|y;2)", .changed), Row("@sin(|@cos(x))", "|@cos(x)", .changed),
+        Row("@mat1x1(|)", "|", .changed), Row("@mat2x2(|;;;)", "|", .changed),
+        // A matrix that holds anything is stepped out of, and nothing goes.
+        Row("@mat2x2(|1;2;3;4)", "|@mat2x2(1;2;3;4)", .moved),
+        Row("x+@mat2x2(|x;y;z;w)", "x+|@mat2x2(x;y;z;w)", .moved),
+        Row("@mat2x2(|;;3;)", "|@mat2x2(;;3;)", .moved),
         // At the start of a later slot, the cursor goes to the end of the
         // slot before, and nothing changes.
         Row("@frac(1;|2)", "@frac(1|;2)", .moved), Row("@int(0;1;x;|x)", "@int(0;1;x|;x)", .moved),
-        Row("@lim(x;|0;y)", "@lim(x|;0;y)", .moved),
+        Row("@lim(x;|0;y)", "@lim(x|;0;y)", .moved), Row("@mat2x2(1;|2;3;4)", "@mat2x2(1|;2;3;4)", .moved),
+        Row("@mat2x2(1;2;|3;4)", "@mat2x2(1;2|;3;4)", .moved), Row("@mat2x2(1;2;3;4)|", "@mat2x2(1;2;3;4|)", .moved),
+        Row("@mat2x2(;;;)|", "|", .changed),
         // At the start of the line, nothing.
         Row("|", "|", .nothingBefore), Row("|1+2", "|1+2", .nothingBefore),
         // A selection goes, and its slot stays.
@@ -100,7 +107,8 @@ struct DeleteTests {
             var steps = EditGenerator(seed: seed)
             let tree = trees.tree(depth: 2)
             let ids = IdentitySource(after: tree)
-            for template in EditGenerator.templates {
+            // A matrix holding anything is stepped out of, not unwrapped.
+            for template in EditGenerator.templates where !template.isMatrix {
                 let selection = steps.selection(in: tree)
                 let wrapped = try tree.applying(.insertTemplate(template), over: selection, ids: ids)
                 let made = try #require(

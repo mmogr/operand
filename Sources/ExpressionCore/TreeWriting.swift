@@ -73,7 +73,11 @@ final class TreeWriter {
         case .decimal(_, let scale): return scale < 0 ? try malformed() : []
         case .operation(let head, let items): return head.takes(items.count) ? items : try malformed()
         case .function(_, let arguments): return arguments.isEmpty ? try malformed() : arguments
-        case .matrix: throw .matrixNotYetHeld
+        case .matrix(let rows):
+            guard let width = rows.first?.count, width > 0, rows.allSatisfy({ $0.count == width }) else {
+                return try malformed()
+            }
+            return rows.flatMap { $0 }
         }
     }
 

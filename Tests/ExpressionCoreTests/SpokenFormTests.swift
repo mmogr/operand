@@ -52,12 +52,22 @@ struct SpokenFormTests {
         ("-x", "negative x"), ("2*-3", "2 times negative 3"), ("x--3", "x minus negative 3"),
         ("a@br(b+c)", "a open bracket b plus c close bracket"),
         ("x+@br(y+z)", "x plus open bracket y plus z close bracket"),
+        (
+            "@mat2x2(1;x;@frac(1;2);-3)",
+            "the 2 by 2 matrix, row 1: 1 comma x, row 2: 1 over 2 comma negative 3, end matrix"
+        ),
+        ("@mat1x1(x)", "the 1 by 1 matrix, row 1: x, end matrix"),
+        ("@mat1x2(1;2)", "the 1 by 2 matrix, row 1: 1 comma 2, end matrix"),
+        ("@mat2x1(1;2)", "the 2 by 1 matrix, row 1: 1, row 2: 2, end matrix"),
+        ("2*@mat1x2(1;2)", "2 times the 1 by 2 matrix, row 1: 1 comma 2, end matrix"),
+        ("A*@mat1x1(x)", "A times the 1 by 1 matrix, row 1: x, end matrix"),
         // Numbers: a long whole part grouped, the digits after a point one by one.
         ("1234", "1234"), ("1234567", "1,234,567"), ("3.14159", "3 point 1 4 1 5 9"), ("0.001", "0 point 0 0 1"),
         // Rows that do not read, spoken node by node, "empty" for an empty slot.
         ("@frac(;2)", "empty over 2"), ("2+", "2 plus"),
         ("@frac(2@pow(x;2);)", "start fraction, 2 x squared, over empty, end fraction"),
         ("x2", "x 2"), ("1/2x", "1 divided by 2 x"), ("@int(;x)", "the integral of empty, d x"),
+        ("@mat2x2(1;;3;4)", "the 2 by 2 matrix, row 1: 1 comma empty, row 2: 3 comma 4, end matrix"),
         ("@sqrt(x)y+", "the square root of x, end root y plus"), ("", "empty"),
     ]
 
@@ -92,6 +102,8 @@ struct SpokenFormTests {
             ("@frac(x+1;|2)", "in the denominator, at the start"), ("2@pow(x;2)|", "after x squared"),
             ("12|3", "after 12"), ("x+|", "after plus"), ("|x", "at the start"),
             ("@int(0;1|;x;x)", "in the upper limit, after 1"),
+            ("@mat2x2(1;2;3|;4)", "in the entry row 2 column 1, after 3"),
+            ("@mat1x2(1;@frac(|;2))", "in the numerator of the entry row 1 column 2, empty"),
         ]
         for (text, spoken) in places {
             let (tree, cursor) = try TreeNotation.place(text)
@@ -135,7 +147,9 @@ struct SpokenFormTests {
             }
             heard[spoken] = structure
         }
-        print("SpokenFormTests: \(heard.count) spoken forms, \(same) shared by two structures")
+        let matrices = heard.keys.filter { $0.contains("matrix") }.count
+        print(
+            "SpokenFormTests: \(heard.count) spoken forms, \(matrices) with a matrix, \(same) shared by two structures")
         #expect(same == 0)
     }
 }

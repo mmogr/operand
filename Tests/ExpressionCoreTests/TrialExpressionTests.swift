@@ -5,19 +5,18 @@ import Testing
 
 /// Every expression in the engine trial's 27 requests, `fixtures/trial.json`,
 /// built as a tree in `TreeNotation`. A range, such as an integral's
-/// variable and limits, is built as the template whose slots hold it. A
-/// matrix is `nil`: the matrix kind is not built yet.
+/// variable and limits, is built as the template whose slots hold it.
 ///
 /// What this holds: the 27 names and each request's count of answers match
-/// the trial's file, and each of the 64 trees builds, is well formed, and
+/// the trial's file, and each of the 70 trees builds, is well formed, and
 /// reads back from its encoded form as it was. What each tree reads to is
 /// held by `ReadingTests`, from `fixtures/reading.tsv`.
 struct TrialExpressionTests {
     struct Request {
         let name: String
-        let arguments: [String?]
+        let arguments: [String]
         /// One tree, or one for each root when the request's answer is roots.
-        let answers: [String?]
+        let answers: [String]
     }
 
     private static let expanded =
@@ -25,6 +24,7 @@ struct TrialExpressionTests {
         + "+120@pow(x;3)+45@pow(x;2)+10x+1"
     private static let series =
         "1+x+@frac(@pow(x;2);2)+@frac(@pow(x;3);6)+@frac(@pow(x;4);24)+@frac(@pow(x;5);120)+@frac(@pow(x;6);720)"
+    private static let tridiagonal = "@mat3x3(2;-1;0;-1;2;-1;0;-1;2)"
     private static let factorial =
         "93326215443944152681699238856266700490715968264381621468592963895217599993229915608941463976156518"
         + "286253697920827223758251185210916864000000000000000000000000"
@@ -77,10 +77,18 @@ struct TrialExpressionTests {
         Request(
             name: "series of e^x to x^6", arguments: ["@pow(ℯ;x)", "x", "0", "6"],
             answers: [series]),
-        Request(name: "determinant of a 3x3 of symbols", arguments: [nil], answers: ["aei+bfg+cdh-ceg-bdi-afh"]),
-        Request(name: "inverse of a 3x3", arguments: [nil], answers: [nil]),
-        Request(name: "eigenvalues of a 3x3", arguments: [nil], answers: ["2", "2+@sqrt(2)", "2-@sqrt(2)"]),
-        Request(name: "row-reduced form of a 3x3", arguments: [nil], answers: [nil]),
+        Request(
+            name: "determinant of a 3x3 of symbols", arguments: ["@mat3x3(a;b;c;d;e;f;g;h;i)"],
+            answers: ["aei+bfg+cdh-ceg-bdi-afh"]),
+        Request(
+            name: "inverse of a 3x3", arguments: [tridiagonal],
+            answers: [
+                "@mat3x3(@frac(3;4);@frac(1;2);@frac(1;4);@frac(1;2);1;@frac(1;2);@frac(1;4);@frac(1;2);@frac(3;4))"
+            ]),
+        Request(name: "eigenvalues of a 3x3", arguments: [tridiagonal], answers: ["2", "2+@sqrt(2)", "2-@sqrt(2)"]),
+        Request(
+            name: "row-reduced form of a 3x3", arguments: ["@mat3x3(1;2;3;4;5;6;7;8;9)"],
+            answers: ["@mat3x3(1;0;-1;0;1;2;0;0;0)"]),
         Request(
             name: "pi to 50 digits", arguments: ["π", "50"],
             answers: ["3.1415926535897932384626433832795028841971693993751"]),
@@ -98,26 +106,17 @@ struct TrialExpressionTests {
         }
     }
 
-    @Test func everyExpressionButAMatrixIsBuiltAsAWellFormedTree() throws {
+    @Test func everyExpressionIsBuiltAsAWellFormedTree() throws {
         var built = 0
         for request in Self.requests {
-            for notation in (request.arguments + request.answers).compactMap(\.self) {
+            for notation in request.arguments + request.answers {
                 let tree = try TreeNotation.tree(notation)
                 #expect(tree.malformation == nil, "\(request.name): \(notation)")
                 #expect(try ExpressionTree(encoded: tree.encoded) == tree, "\(request.name): \(notation)")
                 built += 1
             }
         }
-        #expect(built == 64)
-    }
-
-    @Test func onlyTheMatrixRequestsHaveAnExpressionNotYetBuilt() {
-        let waiting = Self.requests.filter { ($0.arguments + $0.answers).contains(nil) }.map(\.name)
-        #expect(
-            waiting == [
-                "determinant of a 3x3 of symbols", "inverse of a 3x3", "eigenvalues of a 3x3",
-                "row-reduced form of a 3x3",
-            ])
+        #expect(built == 70)
     }
 }
 

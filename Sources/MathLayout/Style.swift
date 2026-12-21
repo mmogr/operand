@@ -53,6 +53,7 @@ enum Style: Hashable {
         case .integral: role == .lowerLimit || role == .upperLimit ? superscript : self
         case .sum, .product, .limit: role == .body ? self : superscript
         case .derivative: role == .body ? self : fractionPart
+        case .matrix: self == .display ? .text : self
         }
     }
 }

@@ -42,7 +42,7 @@ struct TreeGenerator {
         }
         let inner = depth - 1
         let kind: NodeKind =
-            switch below(14) {
+            switch below(15) {
             case 0: .fraction(numerator: row(depth: inner, trees), denominator: row(depth: inner, trees))
             case 1: .power(base: row(depth: inner, trees), exponent: row(depth: inner, trees))
             case 2: .root(index: nil, radicand: row(depth: inner, trees))
@@ -68,6 +68,10 @@ struct TreeGenerator {
                     variable: row(depth: inner, trees), target: row(depth: inner, trees), body: row(depth: inner, trees)
                 )
             case 12: .derivative(variable: row(depth: inner, trees), body: row(depth: inner, trees))
+            case 13:
+                .matrix(
+                    MatrixCells(
+                        (0...below(3)).map { _ in (0..<3).map { _ in row(depth: inner, trees) } })!)
             default: .name(Name("ab")!)
             }
         return trees.node(kind)

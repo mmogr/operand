@@ -33,6 +33,26 @@ struct SlotTake {
         }
     }
 
+    /// A matrix's cells: the bounds are checked on the roles before any
+    /// row is made, and the first cell missing in reading order is named.
+    mutating func cells() throws(TreeDecodingError) -> MatrixCells {
+        var (rows, columns) = (0, 0)
+        for case .cell(let row, let column) in remaining.keys {
+            guard row < MatrixCells.maximumRows, column < MatrixCells.maximumColumns else {
+                throw .matrixTooLarge
+            }
+            (rows, columns) = (max(rows, row + 1), max(columns, column + 1))
+        }
+        var cells: [[Slot]] = []
+        for row in 0..<max(rows, 1) {
+            var cellsOfRow: [Slot] = []
+            for column in 0..<max(columns, 1) { cellsOfRow.append(try required(.cell(row: row, column: column))) }
+            cells.append(cellsOfRow)
+        }
+        // Rows and columns are counted within the bounds above.
+        return MatrixCells(cells)!
+    }
+
     /// Refuses a role given twice, or one the kind did not ask for. The
     /// first by key, in alphabetical order, is named, so the refusal is the
     /// same on every run.

@@ -9,7 +9,7 @@
 ///
 ///     @frac(x+1;2)   @pow(x;2)   @sqrt(x)   @root(3;x)   @abs(x)   @br(x)
 ///     @int(x;x)   @int(0;1;x;x)   @sum(k;1;n;k)   @prod(k;1;n;k)
-///     @lim(x;0;x)   @diff(x;x)
+///     @lim(x;0;x)   @diff(x;x)   @mat2x2(a;b;c;d)
 ///
 /// Any other name after `@` is a function, as `@sin(x)`. A `|` marks a
 /// cursor, as in `@frac(1|;2)`. Identities come from one source in reading
@@ -102,8 +102,14 @@ struct TreeNotation {
             return Node(id: id, kind: .name(name))
         }
         guard character == "@" else { throw NotationError(text: String(text), position: position - 1) }
-        let word = String(text[position...].prefix { $0.isLetter })
+        var word = String(text[position...].prefix { $0.isLetter })
         position += word.count
+        if word == "mat" {
+            // A matrix's size follows its name, as `@mat2x3`.
+            let size = String(text[position...].prefix { $0.isNumber || $0 == "x" })
+            position += size.count
+            word += size
+        }
         let kind = try template(word, slots: try slots(of: id))
         if let caret, caret.template == id {
             cursor = Cursor(slot: .slot(kind.slots[caret.index].role, template: id), offset: caret.offset)
@@ -141,6 +147,13 @@ struct TreeNotation {
             let integral: [SlotRole] =
                 slots.count == 4 ? [.lowerLimit, .upperLimit, .integrand, .variable] : [.integrand, .variable]
             parts = NodeParts(tag: .integral, payload: .nothing, slots: Array(zip(integral, slots)))
+        } else if word.hasPrefix("mat"),
+            case let counts = word.dropFirst(3).split(separator: "x").compactMap({ Int($0) }),
+            counts.count == 2, let size = MatrixSize(rows: counts[0], columns: counts[1]),
+            slots.count == size.rows * size.columns
+        {
+            let roles = MatrixCells(empty: size).slots.map(\.role)
+            parts = NodeParts(tag: .matrix, payload: .nothing, slots: Array(zip(roles, slots)))
         } else if let (tag, names) = roles[word], names.count == slots.count {
             parts = NodeParts(tag: tag, payload: .nothing, slots: Array(zip(names, slots)))
         } else if let name = Name(word), roles[word] == nil, slots.count == 1 {

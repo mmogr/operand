@@ -3,12 +3,13 @@
 /// says "times", so `2·3²` is written `2×3²` and spoken "2 times 3 squared".
 extension Structure {
     /// Whether `next`, written straight after this factor, would be refused
-    /// or read otherwise: what is drawn first in it being a number or a sign,
-    /// or a fraction of two plain numbers after a number (`drawnFirst`
-    /// follows powers' bases down), and brackets after a name.
+    /// or read otherwise, or is a matrix: what is drawn first in it being a
+    /// number or a sign, or a fraction of two plain numbers after a number
+    /// (`drawnFirst` follows powers' bases down), brackets after a name, or
+    /// a matrix, where `×` says it is a product and not the matrix's name.
     func needsTimes(before next: Structure) -> Bool {
         switch next.drawnFirst {
-        case .whole, .decimal: return true
+        case .whole, .decimal, .matrix: return true
         case .operation(.div, let held) where isNumber:
             if held.allSatisfy({ $0.isNumber && !$0.isNegativeNumber }) { return true }
         default: break
@@ -80,7 +81,7 @@ extension Structure {
         case .whole(let number), .decimal(let number, _): return number.isNegative
         case .name, .constant, .function: return false
         case .operation(let head, _): return [.add, .mul, .equation, .define, .list, .factorial].contains(head)
-        case .matrix: return true
+        case .matrix: return false
         }
     }
 }

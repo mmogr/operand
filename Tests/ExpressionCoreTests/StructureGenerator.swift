@@ -78,7 +78,7 @@ struct StructureGenerator {
     // swiftlint:disable:next cyclomatic_complexity
     mutating func expression(depth: Int) -> Structure {
         guard depth > 0, Int.random(in: 0..<4, using: &random) > 0 else { return leaf() }
-        switch Int.random(in: 0..<17, using: &random) {
+        switch Int.random(in: 0..<18, using: &random) {
         case 0, 1: return .operation(.add, children(2...4, depth: depth))
         case 2, 3: return .operation(.mul, children(2...4, depth: depth))
         case 15:
@@ -88,11 +88,20 @@ struct StructureGenerator {
                     Bool.random(using: &random) ? item : .operation(.equation, [item, leaf()])
                 })
         case 16: return .operation(.mul, adjacent(depth: depth))
+        case 17:
+            let columns = Int.random(in: 1...3, using: &random)
+            return .matrix(
+                (0..<Int.random(in: 1...3, using: &random)).map { _ in children(columns...columns, depth: depth) })
         case 4: return .operation(.div, children(2...2, depth: depth))
         case 5: return .operation(.pow, children(2...2, depth: depth))
         case 6: return .operation(.sqrt, children(1...1, depth: depth))
         case 7: return .operation(.root, children(2...2, depth: depth))
-        case 8: return .operation(.abs, children(1...1, depth: depth))
+        case 8:
+            // Bars straight around a matrix are refused: they read as a
+            // determinant.
+            let contents = expression(depth: depth - 1)
+            if case .matrix = contents { return .operation(.abs, [.operation(.mul, [leaf(), contents])]) }
+            return .operation(.abs, [contents])
         case 9: return .operation(.factorial, children(1...1, depth: depth))
         case 10: return .function(Name(pick(["sin", "ln", "besselj"]))!, children(1...2, depth: depth))
         case 11:

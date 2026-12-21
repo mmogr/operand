@@ -40,4 +40,6 @@ public enum NodeKind: Hashable, Sendable {
     case product(variable: Slot, lowerLimit: Slot, upperLimit: Slot, body: Slot)
     case limit(variable: Slot, target: Slot, body: Slot)
     case derivative(variable: Slot, body: Slot)
+    /// A matrix of cells in rows and columns, drawn in square brackets.
+    case matrix(MatrixCells)
 }

@@ -18,6 +18,7 @@ extension NodeKind {
         case .absoluteValue, .brackets: .contents
         case .integral: .integrand
         case .sum, .product, .limit, .derivative: .body
+        case .matrix: .cell(row: 0, column: 0)
         }
     }
 
@@ -35,7 +36,7 @@ extension NodeKind {
     public var undrawnSides: [(role: SlotRole, side: UndrawnSide)] {
         switch self {
         case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .factorial,
-            .comma, .fraction, .root, .function, .absoluteValue, .brackets, .integral:
+            .comma, .fraction, .root, .function, .absoluteValue, .brackets, .integral, .matrix:
             []
         case .power: [(.base, .start)]
         case .sum, .product, .limit, .derivative: [(.body, .end)]

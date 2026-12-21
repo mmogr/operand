@@ -23,12 +23,12 @@ struct TreeDecodingTests {
     }
 
     @Test func aLaterVersionIsRefusedBeforeAnythingInItIsRead() {
-        #expect(refusal(#"[{"id":1,"kind":"matrix"}]"#, version: 2) == .unsupportedVersion(2))
+        #expect(refusal(#"[{"id":1,"kind":"vector"}]"#, version: 2) == .unsupportedVersion(2))
         #expect(refusal("[]", version: 0) == .unsupportedVersion(0))
     }
 
     @Test func aKindThisVersionDoesNotHaveIsRefused() {
-        #expect(refusal(#"[{"id":1,"kind":"matrix","cells":[]}]"#) == .unknownKind("matrix"))
+        #expect(refusal(#"[{"id":1,"kind":"vector","cells":[]}]"#) == .unknownKind("vector"))
     }
 
     @Test func aKeyTheVersionDoesNotHaveIsRefused() {

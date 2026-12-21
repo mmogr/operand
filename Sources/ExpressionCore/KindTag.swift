@@ -27,4 +27,5 @@ enum KindTag: String, CaseIterable {
     case product
     case limit
     case derivative
+    case matrix
 }

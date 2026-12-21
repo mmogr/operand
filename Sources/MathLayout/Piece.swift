@@ -39,12 +39,18 @@ public enum Delimiter: Hashable, Sendable {
     case close
     /// `|`, on either side of an absolute value.
     case bar
+    /// `[`, before a matrix.
+    case openSquare
+    /// `]`, after a matrix.
+    case closeSquare
 
     var glyph: String {
         switch self {
         case .open: "("
         case .close: ")"
         case .bar: "|"
+        case .openSquare: "["
+        case .closeSquare: "]"
         }
     }
 }

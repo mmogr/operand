@@ -24,6 +24,14 @@ struct Built {
         return Built(.function(name, arguments.map(\.structure)), depth: depth)
     }
 
+    /// A matrix of `rows`, or `tooDeep` at `place`: its rows count as a
+    /// level, as `Structure.checkBounds()` counts them.
+    static func matrix(_ rows: [[Built]], at place: Selection) throws(ReadingRefusal) -> Built {
+        let depth = 2 + (rows.flatMap { $0 }.map(\.depth).max() ?? 0)
+        guard depth <= Structure.maximumDepth else { throw ReadingRefusal(.tooDeep, place) }
+        return Built(.matrix(rows.map { $0.map(\.structure) }), depth: depth)
+    }
+
     /// A nonzero number with its sign changed, or `nil`: the one case where
     /// a minus folds into what it negates, as `fixtures/trial.json` writes
     /// `-1`.

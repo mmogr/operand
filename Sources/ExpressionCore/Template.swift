@@ -17,6 +17,8 @@ public enum Template: Hashable, Sendable {
     case product
     case limit
     case derivative
+    /// A matrix of this size with every cell empty.
+    case matrix(MatrixSize)
 
     /// The kind of node the template is, with each of its slots empty.
     var emptyKind: NodeKind {
@@ -35,6 +37,7 @@ public enum Template: Hashable, Sendable {
         case .product: .product(variable: Slot(), lowerLimit: Slot(), upperLimit: Slot(), body: Slot())
         case .limit: .limit(variable: Slot(), target: Slot(), body: Slot())
         case .derivative: .derivative(variable: Slot(), body: Slot())
+        case .matrix(let size): .matrix(MatrixCells(empty: size))
         }
     }
 }

@@ -35,20 +35,12 @@ struct ReadingRoundTripTests {
         let answers = try StructureCodingTests.cases().filter {
             $0.name.contains(": answer") || $0.name.contains(": root")
         }
-        var held = 0
         for (name, bytes) in answers {
             let structure = try Structure(encoded: bytes)
-            guard case .matrix = structure else {
-                let tree = try ExpressionTree(writing: structure, ids: IdentitySource())
-                #expect(try tree.read() == structure, "\(name)")
-                held += 1
-                continue
-            }
-            #expect(throws: WritingRefusal.matrixNotYetHeld) {
-                try ExpressionTree(writing: structure, ids: IdentitySource())
-            }
+            let tree = try ExpressionTree(writing: structure, ids: IdentitySource())
+            #expect(try tree.read() == structure, "\(name)")
         }
-        #expect(held == 32)
+        #expect(answers.count == 34)
     }
 
     @Test func everyWritableStructureOfTheFixtureReadsBack() throws {
@@ -58,12 +50,8 @@ struct ReadingRoundTripTests {
                 let tree = try ExpressionTree(writing: structure, ids: IdentitySource())
                 #expect(try tree.read() == structure, "\(name)")
             } catch let refusal as WritingRefusal {
-                #expect([.matrixNotYetHeld, .listNotHeld].contains(refusal), "\(name)")
-                if case .operation(.list, _) = structure {
-                } else if case .matrix = structure {
-                } else {
-                    Issue.record("\(name) refused: \(refusal)")
-                }
+                #expect(refusal == .listNotHeld, "\(name)")
+                if case .operation(.list, _) = structure {} else { Issue.record("\(name) refused: \(refusal)") }
             }
         }
     }

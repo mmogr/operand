@@ -28,7 +28,9 @@
 ///   The rows join, so the meaning can change: a fraction of 1 over 2
 ///   becomes the number `12`, a root of index 3 over x becomes `3x`, and a
 ///   definite integral becomes a run of its parts. ADR 0008 records this as
-///   a cost of the model;
+///   a cost of the model. A matrix is not unwrapped: one that holds
+///   anything is stepped out of, the cursor going to just before it and
+///   nothing removed, so one key never loses its grid; an empty one goes;
 /// - at the start of any later slot, moves the cursor to the end of the
 ///   slot before it and changes nothing;
 /// - at the start of the line, does nothing, and says so in `effect`.

@@ -17,7 +17,8 @@ import Foundation
 /// anything. It reads the version first, and refuses a tree from any other
 /// version before anything else in it. It then refuses, by name, a key,
 /// kind, role or constant the version does not have, a slot a kind always
-/// has that is missing, one integral limit, a bad digit or name, and a tree
+/// has that is missing, one integral limit, a matrix cell past the bounds,
+/// a bad digit or name, and a tree
 /// that is not well formed, which covers identities, depth and size. Last,
 /// it writes what it read and refuses the bytes unless they are what it
 /// would have written: so a duplicate key, white space, keys in another
@@ -38,8 +39,10 @@ extension ExpressionTree {
     /// The most bytes a tree's encoded form can take. No node is written in
     /// more than 199 bytes with its comma; the longest, a function named
     /// with `Name.maximumLength` Greek letters and a ten-digit identity,
-    /// takes 124. So `maximumNodes` nodes fit with room to spare, and longer
-    /// bytes are refused before they are parsed.
+    /// takes 124. A matrix takes at most 40 bytes and 15 for each cell
+    /// (`,"cell.9.9":[]`), and counts one node for each cell as well as its
+    /// own. So `maximumNodes` nodes fit with room to spare, and longer bytes
+    /// are refused before they are parsed.
     public static let maximumEncodedBytes = 2_000_000
 
     /// The tree in its encoded form.
@@ -143,7 +146,7 @@ private enum NodeReader {
             guard let constant = Constant(rawValue: text) else { throw TreeDecodingError.unknownConstant(text) }
             return (.constant(constant), "constant")
         case .decimalPoint, .plus, .minus, .times, .divide, .equals, .defines, .factorial, .comma, .fraction, .power,
-            .root, .absoluteValue, .brackets, .integral, .sum, .product, .limit, .derivative:
+            .root, .absoluteValue, .brackets, .integral, .sum, .product, .limit, .derivative, .matrix:
             return (.nothing, nil)
         }
     }

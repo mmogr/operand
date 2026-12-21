@@ -39,7 +39,8 @@ private struct StructureSpeaker {
             let held: [Structure] =
                 switch part {
                 case .operation(_, let items), .function(_, let items): items
-                case .whole, .decimal, .name, .constant, .matrix: []
+                case .matrix(let rows): rows.flatMap { $0 }
+                case .whole, .decimal, .name, .constant: []
                 }
             children.append(Array(repeating: 0, count: held.count))
             if parent >= 0 { children[parent][place] = index }
@@ -60,7 +61,14 @@ private struct StructureSpeaker {
         case .name(let name): return Spoken(text: name.text, isLeaf: true)
         case .constant(let constant): return Spoken(text: speaker.language.text(constant.phrase), isLeaf: true)
         case .function(let name, _): return speaker.function(name, speaker.list(held))
-        case .matrix: return speaker.say(.matrix)
+        case .matrix(let rows):
+            // The cells in reading order, a row at a time.
+            var cells = held[...]
+            return speaker.matrix(
+                rows.map { row in
+                    defer { cells = cells.dropFirst(row.count) }
+                    return Array(cells.prefix(row.count))
+                })
         case .operation(let head, _):
             switch head {
             case .add: return terms(children[index])

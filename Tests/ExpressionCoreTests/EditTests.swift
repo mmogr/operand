@@ -37,6 +37,9 @@ struct EditTests {
         Row("|", .insertTemplate(.integral), "@int(|;)"), Row("|", .insertTemplate(.definiteIntegral), "@int(|;;;)"),
         Row("|", .insertTemplate(.sum), "@sum(|;;;)"), Row("|", .insertTemplate(.product), "@prod(|;;;)"),
         Row("|", .insertTemplate(.limit), "@lim(|;;)"), Row("|", .insertTemplate(.derivative), "@diff(|;)"),
+        Row("|", .insertTemplate(.matrix(MatrixSize(rows: 2, columns: 3)!)), "@mat2x3(|;;;;;)"),
+        Row("{x}", .insertTemplate(.matrix(MatrixSize(rows: 2, columns: 2)!)), "@mat2x2(x;|;;)"),
+        Row("x|", .insertTemplateOverOperand(.matrix(MatrixSize(rows: 1, columns: 1)!)), "@mat1x1(x)|"),
         Row("@frac(1;|)", .insertTemplate(.power), "@frac(1;@pow(|;))"),
         // A template over a selection: the run in the slot its kind names,
         // the cursor in the first empty slot, or past it when none is.

@@ -27,7 +27,11 @@ extension TreeReader {
         case .function(let name, _):
             guard !Head.reserved.contains(name.text) else { throw ReadingRefusal(.functionNameIsAHead, place) }
             return try Built.function(name, try list(.slot(.argument, template: node.id)), at: place)
-        case .absoluteValue: return try Built.operation(.abs, [try slot(.contents)], at: place)
+        case .absoluteValue(let contents):
+            if contents.nodes.count == 1, case .matrix = contents.nodes[0].kind {
+                throw ReadingRefusal(.barsAroundAMatrix, place)
+            }
+            return try Built.operation(.abs, [try slot(.contents)], at: place)
         case .brackets: return try bracketed(.slot(.contents, template: node.id), at: place)
         case .integral(let limits, _, _):
             let integrand = try slot(.integrand)
@@ -40,6 +44,14 @@ extension TreeReader {
         case .limit:
             return try Built.operation(.limit, [try slot(.body), try variable(), try slot(.target)], at: place)
         case .derivative: return try Built.operation(.derivative, [try slot(.body), try variable()], at: place)
+        case .matrix(let cells):
+            var rows: [[Built]] = []
+            for row in cells.rows.indices {
+                var entries: [Built] = []
+                for column in cells.rows[row].indices { entries.append(try slot(.cell(row: row, column: column))) }
+                rows.append(entries)
+            }
+            return try Built.matrix(rows, at: place)
         case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .factorial,
             .comma:
             throw ReadingRefusal(.missingOperand, place)
@@ -50,7 +62,7 @@ extension TreeReader {
     /// derivative: its slot holds one name.
     private func variable(of node: Node) throws(ReadingRefusal) -> Built {
         let reference = SlotReference.slot(.variable, template: node.id)
-        let row = tree.slot(reference)?.nodes ?? []
+        let row = slot(at: reference)?.nodes ?? []
         guard !row.isEmpty else { throw ReadingRefusal(.emptySlot, Selection(slot: reference, range: 0..<0)) }
         guard row.count == 1, case .name(let name) = row[0].kind else {
             throw ReadingRefusal(.variableNotAName, Selection(slot: reference, range: 0..<row.count))

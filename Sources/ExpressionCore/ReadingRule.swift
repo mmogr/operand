@@ -60,8 +60,9 @@ public enum ReadingRule: String, CaseIterable, Sendable {
     case impliedProduct
     /// Each template reads its slots as rows: a fraction is a quotient, a
     /// power a power, a root `sqrt` or `root`, an absolute value `abs`,
-    /// brackets what they hold, and an integral, a sum, a product, a limit
-    /// and a derivative their heads, with a slot left out absent.
+    /// brackets what they hold, an integral, a sum, a product, a limit and a
+    /// derivative their heads, with a slot left out absent, and a matrix a
+    /// matrix of its cells, a row at a time.
     case template
     /// A function's argument slot is a list split by commas, and the
     /// function's name is the head: `sin(x)` is `["sin","x"]`.

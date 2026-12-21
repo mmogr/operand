@@ -95,7 +95,7 @@ extension NodeKind {
     var spacingClass: SpacingClass {
         switch self {
         case .digit, .decimalPoint, .name, .constant, .fraction, .power, .root, .function, .absoluteValue,
-            .brackets, .derivative:
+            .brackets, .derivative, .matrix:
             .ordinary
         case .integral, .sum, .product, .limit: .largeOperator
         case .plus, .minus, .times, .divide: .binary

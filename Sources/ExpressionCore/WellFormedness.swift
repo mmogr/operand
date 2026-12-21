@@ -18,7 +18,8 @@ public enum Malformation: Error, Hashable, Sendable {
     case identityOutOfRange(NodeID)
     /// Templates nested more than `ExpressionTree.maximumDepth` deep.
     case tooDeep
-    /// More than `ExpressionTree.maximumNodes` nodes.
+    /// More than `ExpressionTree.maximumNodes` nodes, each cell of a matrix
+    /// counted as one.
     case tooManyNodes
 }
 
@@ -34,7 +35,8 @@ extension ExpressionTree {
 
     /// The most nodes in a tree. An engine's result can be long, and a
     /// number of some thousands of digits is that many nodes, so the bound
-    /// leaves room for several of them.
+    /// leaves room for several of them. Each cell of a matrix counts as a
+    /// node too, since each takes bytes of its own in the encoded form.
     public static let maximumNodes = 10_000
 
     /// `nil` when the tree is well formed; otherwise the first thing wrong
@@ -50,6 +52,7 @@ extension ExpressionTree {
 extension Slot {
     fileprivate func malformation(within depth: Int, nodes limit: Int) -> Malformation? {
         var seen = Set<NodeID>()
+        var count = 0
         // Each entry is a slot's row still to visit, from its first node on,
         // and the slot's depth: 0 for the line's own slot.
         var pending: [(nodes: ArraySlice<Node>, depth: Int)] = [(nodes[...], 0)]
@@ -58,8 +61,10 @@ extension Slot {
             pending.append((row.dropFirst(), rowDepth))
             guard node.id.isInRange else { return .identityOutOfRange(node.id) }
             guard seen.insert(node.id).inserted else { return .repeatedIdentity(node.id) }
-            guard seen.count <= limit else { return .tooManyNodes }
             let slots = node.kind.slots
+            count += 1
+            if case .matrix = node.kind { count += slots.count }
+            guard count <= limit else { return .tooManyNodes }
             guard slots.isEmpty || rowDepth < depth else { return .tooDeep }
             pending += slots.reversed().map { ($0.slot.nodes[...], rowDepth + 1) }
         }

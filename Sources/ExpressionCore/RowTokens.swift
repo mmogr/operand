@@ -88,7 +88,7 @@ struct RowToken {
         case .factorial: .factorial
         case .comma: .comma
         case .digit, .decimalPoint, .fraction, .power, .root, .function, .absoluteValue, .brackets, .integral, .sum,
-            .product, .limit, .derivative:
+            .product, .limit, .derivative, .matrix:
             .template(node)
         }
     }
