@@ -18,13 +18,18 @@ import ExpressionCore
 /// An answer is kept for as long as the line asks the same question, so a
 /// change works out again only the lines it reaches.
 extension Worksheet {
-    /// The worksheet with every line's state worked out again.
-    func worked() -> Worksheet {
+    /// The worksheet with every line's state worked out again. Unless
+    /// `computing`, the native arithmetic is not run, and a line it would
+    /// answer waits for `Recalculation` to work it out.
+    func worked(computing: Bool = true) -> Worksheet {
         var worked = self
         for section in worked.sections.indices {
-            var scope = Scope()
+            var scope = Scope(computing: computing)
             for index in worked.sections[section].lines.indices {
-                worked.sections[section].lines[index].state = scope.work(worked.sections[section].lines[index])
+                let state = scope.work(worked.sections[section].lines[index])
+                worked.sections[section].lines[index].state = state
+                if case .waitingForInput = state { continue }
+                worked.sections[section].lines[index].saved = nil
             }
         }
         return worked
@@ -33,13 +38,15 @@ extension Worksheet {
 
 extension Line {
     /// The line's state once it asks about `structure`, keeping its answer
-    /// if it asks the same question as when it was answered.
-    func working(_ structure: Structure) -> LineState {
+    /// if it asks the same question as when it was answered. Unless
+    /// `computing`, a question for the native arithmetic waits.
+    func working(_ structure: Structure, computing: Bool) -> LineState {
         if origin == nil, structure.isShownAsTyped { return .asTyped }
         let request = EngineRequest(
             operation: origin?.operation ?? .simplify, expression: structure, arguments: origin?.arguments ?? [])
         if case .answered(_, let asked) = state, asked == request { return state }
-        guard origin == nil else { return .waiting(request) }
+        if let saved, case .answered(_, let asked) = saved, asked == request { return saved }
+        guard origin == nil, computing else { return .waiting(request) }
         do throws(ArithmeticRefusal) {
             return .answered(.number(try structure.exactValue()), for: request)
         } catch .needsEngine {

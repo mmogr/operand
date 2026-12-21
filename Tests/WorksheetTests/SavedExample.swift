@@ -1,0 +1,121 @@
+import EngineInterface
+import ExpressionCore
+import TestSupport
+
+@testable import Worksheet
+
+/// The worksheet `fixtures/worksheet-version-1.json` saves, and that file.
+enum SavedExample {
+    /// The file's path from the root of the repository.
+    static let path = "fixtures/worksheet-version-1.json"
+
+    /// The committed file's bytes.
+    static func committed() throws -> [UInt8] {
+        try CommittedFile.bytes(path)
+    }
+
+    /// Two sections: the first titled with a quote, a backslash and a
+    /// letter that is not ASCII, holding a definition the native arithmetic
+    /// answers, two lines the engine answered, one it failed, one that does
+    /// not read, one that waits and an empty line; the second untitled,
+    /// holding an equation, shown as typed, and two lines operations made
+    /// from it, one with an approximate answer. One line was removed, so the identities have
+    /// a gap.
+    static func worksheet() throws -> Worksheet {
+        var worksheet = try Worksheet().typing(
+            #"["define","x",["div",1,2]]"#, #"["define","a",["sqrt",2]]"#, #"["add","a","x"]"#, "7",
+            #"["ln",0]"#, "1", #"["add","y",1]"#)
+        let first = worksheet.sections[0].id
+        worksheet = try worksheet.applying(.removeLine(worksheet.lines[3].id))
+            .applying(.editLine(worksheet.lines[5].id, try Typed.unfinished()))
+            .applying(.insertLine(.empty, origin: nil, section: first, index: 6))
+            .applying(.retitleSection(first, title: #"Kräfte "net" \ N"#))
+            .applying(.insertSection(title: "", index: 1))
+            .typing(#"["eq",["add",["mul",2,"y"],3],7]"#)
+        let equation = worksheet.lines[7]
+        let second = worksheet.sections[1].id
+        worksheet = try worksheet.applying(
+            .insertLine(
+                equation.expression,
+                origin: Origin(operation: .solve, arguments: [try Typed.structure(#""y""#)], source: equation.id),
+                section: second, index: 1)
+        ).applying(
+            .insertLine(
+                try Typed.tree(#"["sin",["degrees",30]]"#),
+                origin: Origin(operation: .approximate, arguments: [try Typed.structure("10")], source: equation.id),
+                section: second, index: 2))
+        var unanswered: Set<LineID> = []
+        while let (line, request) = worksheet.asking.first(where: { !unanswered.contains($0.line) }) {
+            guard let reply = try reply(to: request) else {
+                unanswered.insert(line)
+                continue
+            }
+            worksheet = worksheet.answering(line, request, with: reply)
+        }
+        return worksheet
+    }
+
+    /// The engine's answer to each request of the example, but `y + 1`'s,
+    /// which waits.
+    private static func reply(to request: EngineRequest) throws -> Answer? {
+        let exact = { (expression: String) in EngineResult.Form(try Typed.structure(expression)) }
+        let spelt = { (expression: String) in Array(expression.utf8) }
+        switch try request.expression.encodedExpression() {
+        case spelt(#"["sqrt",2]"#):
+            return .result(
+                EngineResult(
+                    try exact(#"["sqrt",2]"#),
+                    otherForms: [.init(try Typed.structure(#"["decimal",1414213562,9]"#), isApproximate: true)],
+                    checked: false))
+        case spelt(#"["add",["sqrt",2],["div",1,2]]"#):
+            return .result(EngineResult(try exact(#"["add",["div",1,2],["sqrt",2]]"#), checked: false))
+        case spelt(#"["ln",0]"#): return .failed(.notDefined)
+        case spelt(#"["eq",["add",["mul",2,"y"],3],7]"#):
+            return .result(EngineResult(try exact(#"["eq","y",2]"#), checked: true))
+        case spelt(#"["sin",["degrees",30]]"#):
+            return .result(
+                EngineResult(.init(try Typed.structure(#"["decimal",5,1]"#), isApproximate: true), checked: false))
+        default: return nil
+        }
+    }
+
+    static func text(_ bytes: [UInt8]) -> String {
+        AnswerReader.text(bytes[...]) ?? ""
+    }
+
+    static func bytes(_ text: String) -> [UInt8] { Array(text.utf8) }
+
+    /// The kind of refusal of `bytes`, or `read` if they are read.
+    static func refusal(_ bytes: [UInt8]) -> String {
+        do throws(SavedFormRefusal) {
+            _ = try Worksheet(saved: bytes)
+            return "read"
+        } catch {
+            return switch error {
+            case .tooManyBytes: "tooManyBytes"
+            case .newerVersion: "newerVersion"
+            case .unreadable: "unreadable"
+            case .tree: "tree"
+            case .identities: "identities"
+            case .structureTooLarge: "structureTooLarge"
+            }
+        }
+    }
+
+    /// The worksheet once the recalculation has worked out each line the
+    /// native arithmetic answers, the engine taking no request while it
+    /// loads.
+    static func workedOut(_ worksheet: Worksheet) async -> Worksheet {
+        let recalculation = Recalculation(EngineQueue(ScriptedEngine(state: .loading)))
+        var worksheet = worksheet
+        var pending = await recalculation.follow(worksheet).filter(\.request.expression.isNativeShaped)
+        while !pending.isEmpty {
+            let next = pending.removeFirst()
+            if let answer = await recalculation.answer(to: next) {
+                worksheet = worksheet.answering(next.line, next.request, with: answer)
+            }
+            pending += await recalculation.follow(worksheet).filter(\.request.expression.isNativeShaped)
+        }
+        return worksheet
+    }
+}

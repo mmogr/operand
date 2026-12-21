@@ -11,15 +11,17 @@ public struct Section: Hashable, Sendable {
     public internal(set) var lines: [Line]
 
     /// Whether `text` can be a title: at most `maximumTitleLength` scalars
-    /// on one line, with no control, format or line-breaking
-    /// character, so a title is shown as it was given and stored as one
+    /// on one line, with no control, format or line-breaking character but
+    /// the zero-width joiner and non-joiner, which emoji and scripts such as
+    /// Persian need, so a title is shown as it was given and stored as one
     /// line.
     public static func isTitle(_ text: String) -> Bool {
         text.unicodeScalars.count <= maximumTitleLength && text.unicodeScalars.allSatisfy(isAllowed)
     }
 
     private static func isAllowed(_ scalar: Unicode.Scalar) -> Bool {
-        switch scalar.properties.generalCategory {
+        if scalar == "\u{200C}" || scalar == "\u{200D}" { return true }
+        return switch scalar.properties.generalCategory {
         case .control, .format, .lineSeparator, .paragraphSeparator, .surrogate, .privateUse, .unassigned: false
         default: true
         }
@@ -28,7 +30,6 @@ public struct Section: Hashable, Sendable {
 
 /// The identity of a section within its worksheet.
 public struct SectionID: Hashable, Sendable {
-    // periphery:ignore - an identity is only compared, which Hashable does
     public let value: Int
 
     public init(_ value: Int) {

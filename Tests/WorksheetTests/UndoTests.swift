@@ -140,13 +140,13 @@ struct UndoTests {
         let asked = await recalculation.follow(typed)
         let history = try History(typed).applying(.removeLine(typed.lines[0].id))
         #expect(await recalculation.follow(history.present).isEmpty)
-        #expect(await recalculation.reply(to: asked[0]) == nil)
+        #expect(await recalculation.answer(to: asked[0]) == nil)
         let undone = try #require(history.undone())
         #expect(undone.present.lines[0].state == .waiting(two))
         let again = await recalculation.follow(undone.present)
         #expect(again.map(\.request) == [two])
         await engine.release(two)
-        let reply = try #require(await recalculation.reply(to: again[0]))
+        let reply = try #require(await recalculation.answer(to: again[0]))
         let answered = undone.answering(again[0].line, two, with: reply)
         #expect(
             answered.present.lines[0].state

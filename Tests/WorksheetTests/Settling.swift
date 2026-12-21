@@ -9,7 +9,7 @@ enum Settling {
         var pending = await recalculation.follow(history.present)
         while !pending.isEmpty {
             let next = pending.removeFirst()
-            if let reply = await recalculation.reply(to: next) {
+            if let reply = await recalculation.answer(to: next) {
                 history = history.answering(next.line, next.request, with: reply)
             }
             pending += await recalculation.follow(history.present)

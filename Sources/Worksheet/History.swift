@@ -83,11 +83,11 @@ public struct History: Hashable, Sendable {
         return history
     }
 
-    /// The history with the engine's reply taken into the present
+    /// The history with an answer taken into the present
     /// worksheet (`Worksheet.answering(_:_:with:)`), and no step made.
-    public func answering(_ id: LineID, _ request: EngineRequest, with reply: EngineReply) -> History {
+    public func answering(_ id: LineID, _ request: EngineRequest, with answer: Answer) -> History {
         var history = self
-        history.present = present.answering(id, request, with: reply)
+        history.present = present.answering(id, request, with: answer)
         return history
     }
 }
