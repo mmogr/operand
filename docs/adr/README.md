@@ -1,0 +1,15 @@
+# Decisions
+
+Each decision worth revisiting, and the log of each arc still open. The
+header of each says whether it is accepted. A number is never reused, and
+one listed only as a log has no decision yet. How one is written is in
+[CONTRIBUTING.md](../../CONTRIBUTING.md#decisions). `make check-adrs` fails
+when a file of this folder is not listed here by its own title.
+
+- [ADR 0001: The app opens no network connection and collects nothing](0001-the-app-opens-no-network-connection.md)
+- [ADR 0002: One symbolic engine, behind one interface](0002-one-symbolic-engine-behind-one-interface.md)
+- [Log 0003: which symbolic engine](log-0003.md)
+- [ADR 0004: A language model reads and words, and never computes](0004-a-language-model-reads-and-never-computes.md)
+- [ADR 0005: Layout follows size classes and system containers, never a pose](0005-layout-follows-size-classes-and-system-containers.md)
+- [ADR 0006: Curves are sampled natively, in floating point](0006-curves-are-sampled-natively.md)
+- [ADR 0007: The app builds with Xcode 27.1 for iOS 27.1, on the `xcode-27` runner](0007-the-app-builds-with-xcode-27-1-for-ios-27-1.md)

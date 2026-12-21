@@ -13,7 +13,7 @@ TOOLS := $(TOOLS_DIR)/bin
 # .gitignore leaves out what Python run another way writes.
 export PYTHONDONTWRITEBYTECODE := 1
 
-.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint check-workflows check-trial enforce check-reads check-boundaries check-network check-print check-clock check-size check-project build build-app build-trial test unused selftest ci
+.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint check-workflows check-trial enforce check-reads check-boundaries check-network check-print check-clock check-size check-project check-claims check-adrs build build-app build-trial test unused selftest ci
 
 # Installs each tool at the version and checksum tools.lock pins.
 bootstrap:
@@ -87,7 +87,7 @@ check-trial:
 # own and runs even when one before it fails. check-reads runs first and fails
 # each Swift file the checks cannot read; the rest are told so with
 # READS_CHECKED=1 and leave it to check-reads, so it is reported once.
-CHECKS := check-boundaries check-network check-print check-clock check-size check-project
+CHECKS := check-boundaries check-network check-print check-clock check-size check-project check-claims check-adrs
 enforce:
 	@status=0; \
 	$(MAKE) --no-print-directory check-reads || status=1; \
@@ -121,6 +121,14 @@ check-size:
 # For a committed Xcode project that is not what `make project` writes.
 check-project:
 	@scripts/check_project_is_current.sh
+
+# For a claim about what the app does whose test or check does not exist.
+check-claims:
+	@scripts/check_readme_claims.sh
+
+# For a decision or a log docs/adr/README.md does not list.
+check-adrs:
+	@scripts/check_adr_index.sh
 
 # For a compiler warning in a library target, which Package.swift makes an
 # error. The test targets compile in `make test`.

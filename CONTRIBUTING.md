@@ -1,7 +1,9 @@
 # Contributing to Operand
 
 How the app is built, tested and laid out. The [README](README.md) says what
-it is, and [docs/spec.md](docs/spec.md) says what it is to do.
+it is, [docs/spec.md](docs/spec.md) says what it is to do, and
+[docs/what-is-true-today.md](docs/what-is-true-today.md) says what it does,
+claim by claim, with the test or check that keeps each true.
 
 ## Building and testing
 
@@ -80,6 +82,8 @@ seen.
 | A Swift file under `Sources` or `App` that imports neither SwiftUI nor UIKit reads no clock and draws no random number, in the forms the script lists | `scripts/check_time_is_an_argument.sh`, in `make enforce` |
 | A Swift file holds at most 250 lines of code and 400 lines in all, comments not counted as code | `scripts/check_file_size.sh`, in `make enforce` |
 | The two Xcode projects are what `make project` writes | `scripts/check_project_is_current.sh`, in `make enforce` |
+| Every claim in `docs/what-is-true-today.md`, and every marker there and in the README, names a test that exists or a check `make enforce` runs | `scripts/check_readme_claims.sh`, in `make enforce` |
+| `docs/adr/README.md` lists every decision and log by its title | `scripts/check_adr_index.sh`, in `make enforce` |
 | No source check takes code for a comment or a literal, or misreads an import | `scripts/check_swift_reads.sh`, in `make enforce` |
 | `ci.yml` and the toolchain action are what `make workflow` writes | `scripts/check_workflows.sh`, in `make lint` |
 | A job that can write runs nothing of a pull request; `scripts/workflow_trust.py` lists the rules and what it does not see | `scripts/check_workflows.sh`, in `make lint` |
@@ -97,12 +101,11 @@ code that is used fails.
 `make check-workflows` and `make check-trial`, and runs every one even when
 one before it fails.
 
-`make enforce` runs the checks on the source and the projects, each a target
-of its own, such as `make check-reads`, and runs every one even when one
-before it fails.
-They read the files git lists, tracked or untracked and not ignored. A file
-git ignores, a repository inside the tree and what a link leads to are not
-read. `make check-reads` and `make check-size` read every Swift file among
+`make enforce` runs the checks on the source, the projects and the docs, each
+a target of its own, such as `make check-reads`, and runs every one even when
+one before it fails. They read the files git lists, tracked or untracked and
+not ignored. A file git ignores, a repository inside the tree and what a link
+leads to are not read. `make check-reads` and `make check-size` read every Swift file among
 them, the tests' and the engine trial's included. `make check-network`,
 `make check-print` and `make check-clock` read only the source that ships:
 `Sources` and `App`, and `bridge/` for the network.
@@ -260,8 +263,8 @@ of the one below it, and the bottom one on `main`.
 
 ## House rules
 
-- Every sentence in the README is true, and where a claim can be tested a
-  test keeps it.
+- Every sentence in the README and in `docs/what-is-true-today.md` is true,
+  and where a claim can be tested a test keeps it.
 - A result on screen came from the engine or from the native arithmetic,
   never from a language model.
 - Nothing a person types, plots or photographs leaves the device.
