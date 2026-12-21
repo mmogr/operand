@@ -446,6 +446,22 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aRemovedLineHasItsRequestCancelledAndALateReplyIsSetAside -->
   <!-- test: WorksheetTests.aRequestThatEndsWithNoReplyWhileItsLineWaitsIsAskedAgain -->
   <!-- test: WorksheetTests.whatTheNativeArithmeticAnswersIsNeverAskedAndAChangeElsewhereAsksNothingAgain -->
+- Every change can be undone and redone, over whole worksheet values. A
+  change that leaves the worksheet as it was makes no step, and changes
+  that share a gesture, one after another, are one step: 50 edits in one
+  drag are undone at once. Undo and redo give back each line's result as
+  it was, asking the engine again only for a line that was waiting then.
+  A reply from the engine makes no step, the last 200 steps are kept, and
+  no identity is given again after an undo.
+  <!-- test: WorksheetTests.everyKindOfChangeIsUndoneAndRedone -->
+  <!-- test: WorksheetTests.fiftyChangesWithOneGestureAreUndoneInOneStep -->
+  <!-- test: WorksheetTests.onlyChangesWithTheSameGestureOneAfterAnotherShareAStep -->
+  <!-- test: WorksheetTests.aDragThatEndsWhereItBeganMakesNoStep -->
+  <!-- test: WorksheetTests.aChangeAfterAnUndoLetsTheStepsUndoneGoAndARefusedChangeMakesNoStep -->
+  <!-- test: WorksheetTests.atMostTwoHundredStepsAreKept -->
+  <!-- test: WorksheetTests.undoGivesBackResultsAsTheyWereWithoutAskingTheEngineAgain -->
+  <!-- test: WorksheetTests.aLineThatWasWaitingWhenItsStateWasLeftIsAskedAgainOnUndo -->
+  <!-- test: WorksheetTests.noIdentityIsGivenAgainAfterAnUndo -->
 
 ## Editor
 
