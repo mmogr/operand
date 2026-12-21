@@ -5,20 +5,23 @@ import os
 enum Engine {
     private static let log = Logger(subsystem: "com.mattogrady.operand-trial", category: "engine")
 
-    /// Returns the line it logged. The version is read on the executor's
-    /// thread, not the engine's, so an engine that kept the interpreter's lock
-    /// while idle would never log the line.
+    /// The version is read on the executor's thread, not the engine's, so an
+    /// engine that kept the interpreter's lock while idle would never log the
+    /// line.
     @concurrent
-    static func start() async -> String {
-        let line: String
+    static func start() async -> (line: String, ready: Result<EngineReady.Reading, Interpreter.Failure>) {
         do throws(Interpreter.Failure) {
-            try await EngineThread.shared.run(Interpreter.start)
-            line = "sympy \(try Interpreter.sympyVersion()) imported"
+            let ready = try await EngineThread.shared.run { () throws(Interpreter.Failure) in
+                try Interpreter.start()
+                return EngineReady.end()
+            }
+            let line = "sympy \(try Interpreter.version(of: "sympy")) imported"
             log.notice("\(line, privacy: .public)")
+            return (line, .success(ready))
         } catch {
-            line = "sympy not imported: \(error.message)"
+            let line = "sympy not imported: \(error.message)"
             log.error("\(line, privacy: .public)")
+            return (line, .failure(error))
         }
-        return line
     }
 }

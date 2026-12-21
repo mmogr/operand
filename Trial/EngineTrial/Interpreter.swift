@@ -26,14 +26,16 @@ enum Interpreter {
         return try body()
     }
 
-    /// The version of sympy, once `start` has imported it.
-    static func sympyVersion() throws(Failure) -> String {
+    /// The version the Python package `name` gives itself.
+    static func version(of name: String) throws(Failure) -> String {
         try withLock { () throws(Failure) in
-            guard let sympy = PyImport_ImportModule("sympy") else { throw raised("import sympy") }
-            defer { Py_DecRef(sympy) }
-            guard let version = PyObject_GetAttrString(sympy, "__version__") else { throw raised("sympy.__version__") }
+            guard let package = PyImport_ImportModule(name) else { throw raised("import \(name)") }
+            defer { Py_DecRef(package) }
+            guard let version = PyObject_GetAttrString(package, "__version__") else {
+                throw raised("\(name).__version__")
+            }
             defer { Py_DecRef(version) }
-            guard let text = PyUnicode_AsUTF8(version) else { throw raised("sympy.__version__") }
+            guard let text = PyUnicode_AsUTF8(version) else { throw raised("\(name).__version__") }
             return String(cString: text)
         }
     }
