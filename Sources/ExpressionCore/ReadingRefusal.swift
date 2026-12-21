@@ -34,6 +34,14 @@ public struct ReadingRefusal: Error, Hashable, Sendable {
         case impliedProductAfterDivide
         /// A factorial mark with no operand before it.
         case factorialWithoutOperand
+        /// A degree mark on anything but the number straight before it: on a
+        /// name, a constant, a template, a factorial or another degree mark,
+        /// as `x°`, `(30)°`, `3!°` or `30°°`, or with nothing before it. The
+        /// spec has the degree key mark a number.
+        case degreeNotOnANumber
+        /// A factorial of an angle, as `30°!` or `(30°)!`: the factorial of
+        /// π/6 is not what anyone means by it.
+        case factorialOfAnAngle
         /// Two factorial marks in a row: `n!!` is the double factorial in
         /// textbooks, and `(n!)!` on some calculators. `(n!)!` is written
         /// with brackets.

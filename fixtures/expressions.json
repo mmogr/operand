@@ -19,6 +19,7 @@
 {"name":"the head root, with 2 children","expression":["root","x",3]},
 {"name":"the head abs, with 1 child","expression":["abs","x"]},
 {"name":"the head factorial, with 1 child","expression":["factorial","x"]},
+{"name":"the head degrees, with 1 child","expression":["degrees",30]},
 {"name":"the head eq, with 2 children","expression":["eq","x",2]},
 {"name":"the head define, with 2 children","expression":["define",["f","x"],["pow","x",2]]},
 {"name":"the head list, with 2 children","expression":["list","x",1]},

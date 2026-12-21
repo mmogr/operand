@@ -105,3 +105,4 @@ a limit	{"version":1,"expression":["limit","x","x",0]}
 a derivative	{"version":1,"expression":["derivative",["pow","x",2],"x"]}
 a name in Greek	{"version":1,"expression":"θ"}
 a function of two arguments	{"version":1,"expression":["besselj",0,"x"]}
+an angle in degrees	{"version":1,"expression":["degrees",30]}

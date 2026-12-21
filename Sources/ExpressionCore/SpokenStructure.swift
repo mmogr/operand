@@ -79,6 +79,13 @@ private struct StructureSpeaker {
             case .root: return speaker.root(held[1], held[0])
             case .abs: return speaker.absoluteValue(held[0])
             case .factorial: return speaker.factorial(held[0])
+            case .degrees:
+                // A number typed with a point and no places, as `5.°`, is
+                // the whole number, so it is spoken "5 degrees".
+                if case .decimal(let number, 0) = parts[children[index][0]] {
+                    return speaker.degrees(speaker.signed(number, scale: nil))
+                }
+                return speaker.degrees(held[0])
             case .equation: return speaker.say(.equation, held[0], held[1])
             case .define: return speaker.say(.definition, held[0], held[1])
             case .list: return speaker.say(.list, speaker.list(held))

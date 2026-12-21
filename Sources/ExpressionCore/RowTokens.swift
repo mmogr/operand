@@ -14,6 +14,7 @@ struct RowToken {
         case equals
         case defines
         case factorial
+        case degree
         case comma
     }
 
@@ -25,7 +26,7 @@ struct RowToken {
     var isPrimary: Bool {
         switch kind {
         case .number, .name, .constant, .template: true
-        case .plus, .minus, .times, .divide, .equals, .defines, .factorial, .comma: false
+        case .plus, .minus, .times, .divide, .equals, .defines, .factorial, .degree, .comma: false
         }
     }
 
@@ -86,6 +87,7 @@ struct RowToken {
         case .equals: .equals
         case .defines: .defines
         case .factorial: .factorial
+        case .degree: .degree
         case .comma: .comma
         case .digit, .decimalPoint, .fraction, .power, .root, .function, .absoluteValue, .brackets, .integral, .sum,
             .product, .limit, .derivative, .matrix:

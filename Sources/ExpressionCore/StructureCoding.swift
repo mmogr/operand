@@ -16,9 +16,9 @@
 /// `matrix` and its rows; any other head is a function's name. Beside the
 /// heads `fixtures/trial.json` uses (`add`, `mul`, `div`, `pow`, `sqrt`,
 /// `eq`, `list`, `tuple`, `constant`, `matrix` and function names), the form
-/// adds `decimal`, `root`, `abs`, `factorial`, `define`, `integral`, `sum`,
-/// `product`, `limit` and `derivative`, and the constant `i`, for what the
-/// tree holds and the trial does not.
+/// adds `decimal`, `root`, `abs`, `factorial`, `degrees`, `define`,
+/// `integral`, `sum`, `product`, `limit` and `derivative`, and the constant
+/// `i`, for what the tree holds and the trial does not.
 ///
 /// Versions follow the tree's policy (`TreeCoding.swift`): until the app's
 /// first release, version 1 may gain a head or a constant, and the bytes of

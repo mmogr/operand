@@ -1,5 +1,5 @@
 /// What a key inserts that has no slots: a digit, a decimal point, a name, a
-/// constant, an operator, a factorial mark or a comma. A type of its own, so
+/// constant, an operator, a factorial mark, a degree mark or a comma. A type of its own, so
 /// a key table cannot name a template where an atom goes.
 public enum Atom: Hashable, Sendable {
     case digit(Digit)
@@ -13,6 +13,7 @@ public enum Atom: Hashable, Sendable {
     case equals
     case defines
     case factorial
+    case degree
     case comma
 
     /// The kind of node the atom is.
@@ -29,6 +30,7 @@ public enum Atom: Hashable, Sendable {
         case .equals: .equals
         case .defines: .defines
         case .factorial: .factorial
+        case .degree: .degree
         case .comma: .comma
         }
     }

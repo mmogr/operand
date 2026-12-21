@@ -79,9 +79,10 @@ in the README, that names a test that does not exist or a check that
   <!-- test: ExpressionCoreTests.eachRowOfTheTableGivesItsTreeAndCursor -->
 - A template inserted over the operand before the cursor, as the power key
   does, holds the run of digits and decimal points ending there, or else the
-  name, constant, template or factorial before it, so `12` to a power is
-  `12` to that power.
+  name, constant, template, factorial or angle before it, so `12` to a
+  power is `12` to that power, and `30°` to a power is `30°` to it.
   <!-- test: ExpressionCoreTests.eachCaseOfTheRuleTakesItsOperand -->
+  <!-- test: ExpressionCoreTests.thePowerKeyTakesTheNumberWithItsMark -->
 - Every edit gives a well-formed tree within the bounds and a cursor that
   names a place in it, or is refused by name.
   <!-- test: ExpressionCoreTests.everyEditGivesAWellFormedTreeAPlaceAndLeavesOtherNodesAsTheyWere -->
@@ -121,11 +122,13 @@ in the README, that names a test that does not exist or a check that
   never cut short.
   <!-- test: ExpressionCoreTests.everyGeneratedStructureReadsBackAsItWasWritten -->
   <!-- test: ExpressionCoreTests.aStructureTooLargeForATreeIsRefusedAndNeverCutShort -->
-- A selection widens one level at a time, through the number, term, side
-  and item of its row, the whole slot and the template that holds it, up
-  to the line, and every level of its path has a short name.
+- A selection widens one level at a time, through the number, the angle
+  it is with its degree mark, and the term, side and item of its row, the
+  whole slot and the template that holds it, up to the line, and every
+  level of its path has a short name.
   <!-- test: ExpressionCoreTests.fromXInAnIntegralOfAFractionWideningGivesXThenTheNumeratorThenTheFractionThenTheIntegral -->
   <!-- test: ExpressionCoreTests.everyLevelHoldsTheOneBeforeItAndTheLastIsTheLine -->
+  <!-- test: ExpressionCoreTests.aNumberWithItsDegreeMarkIsALevel -->
 - An expression is spoken for VoiceOver as its reading means it when the
   row reads, and node by node, with "empty" for an empty slot, when it
   does not; a part that could run on into what follows is closed with an
@@ -146,6 +149,30 @@ in the README, that names a test that does not exist or a check that
 - The `)` key moves the cursor to just after the innermost brackets around
   it, and leaves it where it is outside every pair.
   <!-- test: ExpressionCoreTests.eachRowOfTheTableLeavesItsBrackets -->
+
+## Angles
+
+- Angles are radians, and there is no angle mode. A degree mark after a
+  number marks it as an angle in degrees: `30°` reads as
+  `["degrees",30]`, and `−30°` as −1 times `30°`. A degree mark on a name,
+  a constant, brackets, a factorial or another mark, or with nothing before
+  it, is refused by name, and so is a factorial of an angle.
+  <!-- test: ExpressionCoreTests.theMarkIsTypedAfterANumberAndReadsAsItsAngle -->
+  <!-- test: ExpressionCoreTests.everyCaseReadsAsTheFixtureSays -->
+- An angle is written back as its number and the mark, and reads back as
+  the same structure; an angle of anything but a number with no sign is
+  not written. It is spoken in degrees, as "sine of 30 degrees", and a
+  factor after it is written after `×` and said after "times".
+  <!-- test: ExpressionCoreTests.anAngleIsWrittenAsTypedAndReadsBack -->
+  <!-- test: ExpressionCoreTests.anAngleOfAnythingButANumberWithNoSignIsNotWritten -->
+  <!-- test: ExpressionCoreTests.anAngleIsSpokenInDegrees -->
+- A structure's form for the engine, `Structure.inRadians`, writes each
+  angle as its number times π/180; an angle at the depth bound is then
+  refused by name when it is encoded. The native arithmetic leaves an angle to the
+  engine.
+  <!-- test: ExpressionCoreTests.theFormForTheEngineWritesEachAngleAsItsNumberTimesPiOver180 -->
+  <!-- test: ExpressionCoreTests.anAngleAtTheDepthBoundIsRefusedWhenSent -->
+  <!-- test: ExpressionCoreTests.theNativeArithmeticLeavesAnAngleToTheEngine -->
 
 ## Arithmetic
 
@@ -386,6 +413,9 @@ in the README, that names a test that does not exist or a check that
   <!-- test: KeypadTests.eachKeyIsDrawnWhereTheTablePlacesIt -->
   <!-- test: KeypadTests.aPressSendsTheKeysAction -->
   <!-- test: KeypadTests.keysThatShareALabelAreToldApartWhenDrawn -->
+- The degree key is on the template row's third page, beside the
+  trigonometric functions, and marks the number before the cursor.
+  <!-- test: KeypadTests.theDegreeKeyMarksTheNumberBeforeTheCursor -->
 - No file of the Keypad module but the table writes a key's text.
   <!-- gate: scripts/check_one_key_table.sh -->
 - A key whose action the caller cannot carry out yet is drawn dimmed and

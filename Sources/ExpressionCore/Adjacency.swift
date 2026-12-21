@@ -6,8 +6,10 @@ extension Structure {
     /// or read otherwise, or is a matrix: what is drawn first in it being a
     /// number or a sign, or a fraction of two plain numbers after a number
     /// (`drawnFirst` follows powers' bases down), brackets after a name, or
-    /// a matrix, where `×` says it is a product and not the matrix's name.
+    /// a matrix, where `×` says it is a product and not the matrix's name;
+    /// and anything after an angle, so `30°×x` is not heard as a unit.
     func needsTimes(before next: Structure) -> Bool {
+        if case .operation(.degrees, _) = self { return true }
         switch next.drawnFirst {
         case .whole, .decimal, .matrix: return true
         case .operation(.div, let held) where isNumber:
@@ -33,7 +35,7 @@ extension Structure {
     }
 
     /// What is drawn first when this is written as an operand: followed down
-    /// through a factorial's operand, a power's base, a sum's first term and
+    /// through a factorial's operand, an angle's number, a power's base, a sum's first term and
     /// a product's first item where each is written with no brackets, and
     /// stopping at anything else, brackets included.
     private var drawnFirst: Structure {
@@ -52,6 +54,7 @@ extension Structure {
                 (part, written) = (held[0], .operand)
             case (.operation(.factorial, let held), _) where !part.bracketsItsOperand:
                 (part, written) = (held[0], .operand)
+            case (.operation(.degrees, let held), _): (part, written) = (held[0], .operand)
             case (.operation(.pow, let held), _): (part, written) = (held[0], .row)
             default: return part
             }

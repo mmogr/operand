@@ -14,6 +14,12 @@ public enum WritingRefusal: Error, Hashable, Sendable {
     /// A function named as a head of the encoded form, which would read as
     /// that head.
     case functionNameIsAHead
+    /// An angle in degrees of anything but a number with no sign: reading
+    /// takes a minus before `30°` as −1 times it, and refuses a degree mark
+    /// on anything else (`degreeNotOnANumber`).
+    case degreeNotOnANumber
+    /// A factorial of an angle, which reading refuses (`factorialOfAnAngle`).
+    case factorialOfAnAngle
     /// What a definition defines is not a name, or a function of names.
     case definitionLeftSide
     /// The tree would pass its bounds, a matrix is past

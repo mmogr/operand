@@ -15,6 +15,7 @@ enum KindTag: String, CaseIterable {
     case equals
     case defines
     case factorial
+    case degree
     case comma
     case fraction
     case power

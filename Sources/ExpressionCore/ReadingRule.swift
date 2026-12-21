@@ -26,8 +26,15 @@ public enum ReadingRule: String, CaseIterable, Sendable {
     /// `2·(x!)` and `−3!` is `−(3!)`. Two marks in a row are refused
     /// (`doubleFactorial`).
     case factorial
+    /// A degree mark after a number marks it as an angle in degrees:
+    /// `30°` is `["degrees",30]`. It applies to the number before any sign,
+    /// so `−30°` is −1 times `30°`. Anywhere else it is refused
+    /// (`degreeNotOnANumber`), and so is a factorial of an angle
+    /// (`factorialOfAnAngle`).
+    case degree
     /// A minus where an operand is due negates the operand after it alone:
-    /// a nonzero number typed straight after it, with no factorial mark,
+    /// a nonzero number typed straight after it, with no factorial or degree
+    /// mark,
     /// takes the sign, and anything else (0, `3!`, brackets holding a
     /// number) is multiplied by −1, as `fixtures/trial.json` writes it. So `−(−3)` is `−1·(−3)`, not 3:
     /// reading does not simplify. A power is one operand, so `−x²` is

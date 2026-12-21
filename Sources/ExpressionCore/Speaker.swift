@@ -63,6 +63,14 @@ struct Speaker {
 
     func factorial(_ part: Spoken) -> Spoken { say(.factorial, operand(part)) }
 
+    /// A number as an angle: "30 degrees", "1 degree". It is said as one
+    /// number, so it needs no end word and a factor after it is joined by
+    /// "times".
+    func degrees(_ number: Spoken) -> Spoken {
+        Spoken(
+            text: language.text(number.text == "1" ? .degree : .degrees, number.text), isLeaf: true, isNumber: true)
+    }
+
     func function(_ name: Name, _ arguments: Spoken) -> Spoken {
         let name = Spoken(text: language.functionNames[name.text] ?? name.text)
         return closed(.shortFunction, .function, [name, arguments], leaves: [arguments])

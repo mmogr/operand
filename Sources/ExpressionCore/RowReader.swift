@@ -74,6 +74,7 @@ private struct ExpressionState {
         case .times where !expecting: join = .times
         case .divide where !expecting: join = .divide
         case .factorial: throw ReadingRefusal(.factorialWithoutOperand, reader.place(token))
+        case .degree: throw ReadingRefusal(.degreeNotOnANumber, reader.place(token))
         case .number, .name, .constant, .template: return false
         default: throw ReadingRefusal(.missingOperand, reader.place(token))
         }
@@ -81,23 +82,15 @@ private struct ExpressionState {
         return true
     }
 
-    /// Takes the operand at `index` with the factorial mark after it, and
-    /// says where the next token is.
+    /// Takes the operand at `index` with the degree mark and the factorial
+    /// mark after it, and says where the next token is.
     mutating func takeFactor(_ part: ArraySlice<RowToken>, at index: Int) throws(ReadingRefusal) -> Int {
         let token = part[index]
         let place = reader.place(token)
         if !expecting { try checkSideBySide(token, at: place) }
         if termStart == nil { termStart = token.range.lowerBound }
-        var factor = try reader.trees.primary(token, at: place)
-        let primary = factor
-        var next = index + 1
-        if next < part.endIndex, part[next].isFactorial {
-            factor = try Built.operation(.factorial, [factor], at: reader.place(part[next]))
-            next += 1
-            if next < part.endIndex, part[next].isFactorial {
-                throw ReadingRefusal(.doubleFactorial, reader.place(part[next]))
-            }
-        }
+        let primary = try reader.trees.primary(token, at: place)
+        let (factor, next) = try marked(primary, of: token, in: part, at: index + 1)
         previous = part[next - 1]
         var factorItems = [factor]
         var foldable = next == index + 1 && token.isNumber
@@ -128,6 +121,31 @@ private struct ExpressionState {
         afterDivide = join == .divide || (afterDivide && join == .implied)
         join = .implied
         return next
+    }
+
+    /// The operand `primary`, read from `token`, with the degree mark and
+    /// the factorial mark that follow it from `start`, and where the next
+    /// token is.
+    private func marked(
+        _ primary: Built, of token: RowToken, in part: ArraySlice<RowToken>, at start: Int
+    ) throws(ReadingRefusal) -> (Built, Int) {
+        var (factor, next) = (primary, start)
+        if next < part.endIndex, part[next].isDegree {
+            guard token.isNumber else { throw ReadingRefusal(.degreeNotOnANumber, reader.place(part[next])) }
+            factor = try Built.operation(.degrees, [factor], at: reader.place(part[next]))
+            next += 1
+        }
+        if next < part.endIndex, part[next].isFactorial {
+            if case .operation(.degrees, _) = factor.structure {
+                throw ReadingRefusal(.factorialOfAnAngle, reader.place(part[next]))
+            }
+            factor = try Built.operation(.factorial, [factor], at: reader.place(part[next]))
+            next += 1
+            if next < part.endIndex, part[next].isFactorial {
+                throw ReadingRefusal(.doubleFactorial, reader.place(part[next]))
+            }
+        }
+        return (factor, next)
     }
 
     /// Refuses an operand straight after another that the two would draw as
@@ -193,6 +211,7 @@ extension RowToken {
     var isMinus: Bool { if case .minus = kind { true } else { false } }
     var isNumber: Bool { if case .number = kind { true } else { false } }
     var isFactorial: Bool { if case .factorial = kind { true } else { false } }
+    var isDegree: Bool { if case .degree = kind { true } else { false } }
 
     /// Whether the token is a pair of brackets.
     var isBrackets: Bool {

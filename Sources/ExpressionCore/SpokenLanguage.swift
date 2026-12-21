@@ -1,7 +1,7 @@
 /// Every phrase a spoken form is made of, so another language is one more
 /// table. A phrase's text holds `{1}`, `{2}` and so on where its parts go.
 public enum Phrase: CaseIterable, Sendable {
-    case plus, minus, times, dividedBy, equals, defines, factorialMark, comma, decimalPoint
+    case plus, minus, times, dividedBy, equals, defines, factorialMark, degreeMark, comma, decimalPoint
     case negative, list, matrix, matrixRow, empty
     case piConstant, euler, imaginaryUnit, infinity
     case bracketed
@@ -10,6 +10,7 @@ public enum Phrase: CaseIterable, Sendable {
     case shortSquareRoot, squareRoot, shortCubeRoot, cubeRoot, root
     case shortAbsoluteValue, absoluteValue
     case factorial
+    case degree, degrees
     case shortFunction, function
     case integral, definiteIntegral
     case shortSum, sum, shortProduct, product, shortLimit, limit, shortDerivative, derivative
@@ -45,7 +46,8 @@ public struct SpokenLanguage: Sendable {
     public static let english = SpokenLanguage(
         phrases: [
             .plus: "plus", .minus: "minus", .times: "times", .dividedBy: "divided by", .equals: "equals",
-            .defines: "is defined as", .factorialMark: "factorial", .comma: "comma", .decimalPoint: "point",
+            .defines: "is defined as", .factorialMark: "factorial", .degreeMark: "degrees",
+            .comma: "comma", .decimalPoint: "point",
             .negative: "negative {1}", .list: "the list {1}", .matrix: "the {1} by {2} matrix, {3}, end matrix",
             .matrixRow: "row {1}: {2}", .empty: "empty",
             .piConstant: "pi", .euler: "the constant e", .imaginaryUnit: "the imaginary unit i", .infinity: "infinity",
@@ -58,7 +60,7 @@ public struct SpokenLanguage: Sendable {
             .root: "the root with index {1} of {2}, end root",
             .shortAbsoluteValue: "the absolute value of {1}",
             .absoluteValue: "the absolute value of {1}, end absolute value",
-            .factorial: "{1} factorial",
+            .factorial: "{1} factorial", .degree: "{1} degree", .degrees: "{1} degrees",
             .shortFunction: "{1} of {2}", .function: "{1} of open bracket {2} close bracket",
             .integral: "the integral of {1}, d {2}", .definiteIntegral: "the integral from {1} to {2} of {3}, d {4}",
             .shortSum: "the sum from {1} equals {2} to {3} of {4}",
