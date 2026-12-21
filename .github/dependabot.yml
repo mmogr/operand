@@ -1,0 +1,41 @@
+# Proposes updates to the Swift packages and the GitHub Actions, once a week,
+# each kind in one pull request, titled as a conventional commit and carrying
+# a component label. The tools in tools.lock and the archives in python.lock
+# are not among them: scripts/pin_tool.sh and scripts/pin_python.sh move those.
+#
+# ci.yml is written by scripts/render_workflow.py, which holds the commit
+# actions/checkout is pinned to. So `make lint` fails on a pull request that
+# moves that pin, until CHECKOUT there is moved to match and `make workflow`
+# is run.
+version: 2
+
+updates:
+  - package-ecosystem: swift
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Australia/Brisbane
+    groups:
+      swift-packages:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(deps)"
+    labels: [deps]
+
+  - package-ecosystem: github-actions
+    # The workflows in .github/workflows. The toolchain action in
+    # .github/actions uses no action from elsewhere.
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Australia/Brisbane
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci(deps)"
+    labels: [ci, deps]
