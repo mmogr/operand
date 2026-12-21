@@ -60,7 +60,7 @@ public struct Line {
         case .keypad(.nextSlot): cursor = tree.moving(cursor, .nextSlot) ?? cursor
         case .keypad(.leaveBrackets): cursor = tree.leavingBrackets(cursor) ?? cursor
         case .keypad(.nextPage): page = (page + 1) % KeyTable.pageCount
-        case .keypad(.answer), .keypad(.execute): break
+        case .keypad(.answer), .keypad(.execute), .keypad(.insertDivider): break
         }
     }
 }

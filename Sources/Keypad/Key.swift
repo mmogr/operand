@@ -63,4 +63,6 @@ public enum KeypadAction: Hashable, Sendable, CaseIterable {
     /// Turns the template row to its next page, and from the last back to
     /// the first.
     case nextPage
+    /// Starts a new section at the line the keypad edits: a divider.
+    case insertDivider
 }

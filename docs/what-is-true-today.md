@@ -567,6 +567,18 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aFailedDefinitionIsListedWithItsSentenceAndASecondIsNotListed -->
   <!-- test: WorksheetTests.aDefinitionStillWaitingHasNoValueAndNoSentence -->
   <!-- test: WorksheetTests.aLineThatDoesNotReadOrThatAnOperationMadeDefinesNothing -->
+- A divider before a line is one change: the line and those after it in
+  its section become a new untitled section after it, where the names
+  start afresh; one undo takes it away. Which sections are folded away is
+  how the worksheet is shown, not saved and no step to undo, and the
+  section of the line the keypad edits is unfolded. Every section has a
+  divider but the first while it is the only one and untitled.
+  <!-- test: WorksheetTests.aDividerMovesTheLineAndThoseAfterItToANewSectionWhereTheNamesStartAfresh -->
+  <!-- test: WorksheetTests.aDividerBeforeASectionsFirstLineLeavesItEmptyAndMovesEveryLine -->
+  <!-- test: WorksheetTests.aDividerBeforeALineNotThereOrPastTheSectionsBoundIsRefused -->
+  <!-- test: WorksheetTests.oneUndoTakesADividerAway -->
+  <!-- test: WorksheetTests.aSectionFoldsAndUnfoldsAndRevealingALineUnfoldsItsSection -->
+  <!-- test: WorksheetTests.everySectionHasADividerButALoneUntitledFirstOne -->
 - `EXE` on a line moves to the line after it, through every section; on
   the last line it is one change, a new empty line after it, and on an
   empty last line it does nothing.
@@ -660,6 +672,8 @@ in the README, that names a test that does not exist or a check that
 - The degree key is on the template row's third page, beside the
   trigonometric functions, and marks the number before the cursor.
   <!-- test: KeypadTests.theDegreeKeyMarksTheNumberBeforeTheCursor -->
+- The section divider's key is on the template row's last page.
+  <!-- test: KeypadTests.theDividerKeyIsOnTheLastPage -->
 - No file of the Keypad module but the table writes a key's text.
   <!-- gate: scripts/check_one_key_table.sh -->
 - A key whose action the caller cannot carry out yet is drawn dimmed and
@@ -694,6 +708,16 @@ in the README, that names a test that does not exist or a check that
   is gone.
   <!-- test: AppUITests.undoAndRedoGoThroughTheHistoryAndTheKeypadFollows -->
   <!-- test: AppUITests.theWorksheetRendersWithItsToolbar -->
+- The divider key, on the template row's last page, starts a new section
+  at the line the keypad edits. A divider's title is edited in place, a run
+  of edits to it one step to undo, and a title the worksheet does not allow
+  is refused; a tap on the divider folds its section away, showing how many
+  lines it holds, or unfolds it, and a key for a line in a folded section
+  unfolds it.
+  <!-- test: AppUITests.theDividerKeyOnTheLastPageStartsASectionWhereTheNamesStartAfresh -->
+  <!-- test: AppUITests.aTitleIsEditedInPlaceAsOneStepAndOneNotAllowedIsRefused -->
+  <!-- test: AppUITests.aTapOnTheDividerFoldsTheSectionAndAKeyForALineInItUnfoldsIt -->
+  <!-- test: AppUITests.theWorksheetRendersWithAFoldedSection -->
 - Variables opens a panel that lists each section's names and values, by
   section, a name whose definition failed with its sentence; a tap on a
   name scrolls the worksheet to the line that defines it.

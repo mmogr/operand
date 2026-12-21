@@ -24,6 +24,12 @@ public final class Session {
     /// The worksheet line the editor's line is.
     public private(set) var editing: LineID
     public private(set) var shown = ShownForms()
+    /// Which sections are folded away.
+    public internal(set) var folding = Folding()
+    /// The section whose title is being edited, and the gesture its edits
+    /// share, so a run of edits to one title is one step to undo.
+    @ObservationIgnored var retitling: (section: SectionID, gesture: Gesture)?
+    @ObservationIgnored var gestures = 0
     @ObservationIgnored private let recalculation: Recalculation
     /// The latest follow, which the next waits for.
     @ObservationIgnored private var lastFollow: Task<Void, Never>?
@@ -57,12 +63,19 @@ public final class Session {
     public var canUndo: Bool { history.canUndo }
     public var canRedo: Bool { history.canRedo }
 
-    /// Presses the key with `action`: `EXE` moves on (`execute()`), and any
-    /// other key changes the editor's line, and the worksheet with it.
+    /// Presses the key with `action`: `EXE` moves on (`execute()`), the
+    /// divider key divides the section (`insertDivider()`), and any other
+    /// key changes the editor's line, and the worksheet with it. The
+    /// section of the line the keypad then edits is unfolded.
     public func press(_ action: KeyAction) {
-        guard action != .keypad(.execute) else { return execute() }
-        editor.press(action)
-        commit()
+        switch action {
+        case .keypad(.execute): execute()
+        case .keypad(.insertDivider): insertDivider()
+        default:
+            editor.press(action)
+            commit()
+        }
+        folding.reveal(editing, in: history.present)
     }
 
     /// A tap on the line `id`, nearest `place`: on the edited line it moves
@@ -156,8 +169,11 @@ public final class Session {
         apply(.editLine(editing, editor.tree))
     }
 
-    private func apply(_ change: Change) {
-        guard let changed = try? history.applying(change) else { return }
+    /// Applies `change` as part of `gesture`, if one is given; any other
+    /// change ends the edit of a title.
+    func apply(_ change: Change, gesture: Gesture? = nil) {
+        if gesture == nil { retitling = nil }
+        guard let changed = try? history.applying(change, gesture: gesture) else { return }
         history = changed
         follow()
     }
