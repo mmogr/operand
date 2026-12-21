@@ -11,12 +11,24 @@ extension ExpressionTree {
     public func read() throws(ReadingRefusal) -> Structure {
         try TreeReader(tree: self).line().structure
     }
+
+    /// What each run read as a unit reads to, or `nil` when the tree does
+    /// not read.
+    func readParts() -> [Selection: Structure]? {
+        let reader = TreeReader(tree: self)
+        guard (try? reader.line()) != nil else { return nil }
+        return reader.parts
+    }
 }
 
 final class TreeReader {
     let tree: ExpressionTree
     /// What each template reads to, or why it does not.
     private var templates: [NodeID: Result<Built, ReadingRefusal>] = [:]
+    /// What each run read as a unit reads to: a template, a slot, a side,
+    /// an item, a term and an operand. Each is a part of what the line reads
+    /// to, once the line reads.
+    private(set) var parts: [Selection: Structure] = [:]
 
     init(tree: ExpressionTree) {
         self.tree = tree
@@ -31,12 +43,16 @@ final class TreeReader {
         }
         for (node, place) in order.reversed() {
             do {
-                templates[node.id] = .success(try template(node, at: place))
+                let built = try template(node, at: place)
+                templates[node.id] = .success(built)
+                record(place, built)
             } catch {
                 templates[node.id] = .failure(error)
             }
         }
     }
+
+    func record(_ place: Selection, _ built: Built) { parts[place] = built.structure }
 
     /// What a template already read reads to.
     func read(_ node: Node, at place: Selection) throws(ReadingRefusal) -> Built {
@@ -44,8 +60,14 @@ final class TreeReader {
         return try result.get()
     }
 
-    /// The line's own row: an expression, an equation, or a definition.
+    /// The line's own row, and what each run read as a unit in it reads to.
     func line() throws(ReadingRefusal) -> Built {
+        let built = try readLine()
+        record(Selection(slot: .root, range: 0..<tree.root.nodes.count), built)
+        return built
+    }
+
+    private func readLine() throws(ReadingRefusal) -> Built {
         let row = tree.root.nodes
         guard !row.isEmpty else { throw ReadingRefusal(.emptyRow, Selection(slot: .root, range: 0..<0)) }
         let tokens = try RowToken.tokens(of: row, in: .root)
@@ -61,7 +83,11 @@ final class TreeReader {
             return try Built.operation(
                 .equation, [try reader.expression(left), try reader.expression(right)], at: place)
         }
-        return try Built.operation(.define, [try definedHead(left), try reader.expression(right)], at: place)
+        let head = try definedHead(left)
+        record(
+            Selection(slot: .root, range: (left.first?.range.lowerBound ?? 0)..<(left.last?.range.upperBound ?? 0)),
+            head)
+        return try Built.operation(.define, [head, try reader.expression(right)], at: place)
     }
 
     /// A template's slot read as a row that holds no `=`, `:=` or comma.
@@ -99,7 +125,9 @@ final class TreeReader {
         guard tree.slot(reference)?.nodes.contains(where: { $0.kind == .comma }) == true else {
             return try slot(reference)
         }
-        return try Built.operation(.tuple, try list(reference, equations: true), at: place)
+        let tuple = try Built.operation(.tuple, try list(reference, equations: true), at: place)
+        record(Selection(slot: reference, range: 0..<(tree.slot(reference)?.nodes.count ?? 0)), tuple)
+        return tuple
     }
 
     /// One item of a list: an expression, or an equation with one `=`.
@@ -111,7 +139,12 @@ final class TreeReader {
         let (left, right) = (part[..<relation], part[(relation + 1)...])
         guard !left.isEmpty, !right.isEmpty else { throw refusal(.missingOperand, part[relation], reference) }
         let place = Selection(slot: reference, range: part[relation].range)
-        return try Built.operation(.equation, [try reader.expression(left), try reader.expression(right)], at: place)
+        let equation = try Built.operation(
+            .equation, [try reader.expression(left), try reader.expression(right)], at: place)
+        record(
+            Selection(slot: reference, range: (part.first?.range.lowerBound ?? 0)..<(part.last?.range.upperBound ?? 0)),
+            equation)
+        return equation
     }
 
     /// The tokens of a slot that holds something.

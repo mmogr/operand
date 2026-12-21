@@ -50,7 +50,11 @@ struct EditPropertyTests {
             return (
                 removedByBackspace(at: Cursor(slot: selection.slot, offset: selection.range.lowerBound), of: tree), 0
             )
-        case .overSelection(.backspace, let selection): return (identities(in: selection, of: tree), 0)
+        case .overSelection(.backspace, let selection):
+            // A term goes with its joining operator.
+            let row = tree.slot(selection.slot)?.nodes ?? []
+            let removed = RowLevels(nodes: row, role: nil).deleted(selection.range)
+            return (identities(in: Selection(slot: selection.slot, range: removed), of: tree), 0)
         case .overSelection(.insert, let selection): return (identities(in: selection, of: tree), 1)
         case .atCursor, .overSelection, .move: return ([], 1)
         }

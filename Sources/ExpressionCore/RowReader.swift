@@ -18,7 +18,11 @@ struct RowReader {
                 index = try state.takeFactor(part, at: index)
             }
         }
-        return try state.finish(part)
+        let built = try state.finish(part)
+        trees.record(
+            Selection(slot: slot, range: (part.first?.range.lowerBound ?? 0)..<(part.last?.range.upperBound ?? 0)),
+            built)
+        return built
     }
 
     func place(_ token: RowToken) -> Selection {
@@ -47,6 +51,8 @@ private struct ExpressionState {
     var negating = false
     var afterDivide = false
     var previous: RowToken?
+    /// Where the term being read starts in the row.
+    var termStart: Int?
 
     var expecting: Bool { join != .implied }
 
@@ -55,9 +61,13 @@ private struct ExpressionState {
     /// or `+` after any sign, is refused.
     mutating func takeOperator(_ token: RowToken) throws(ReadingRefusal) -> Bool {
         let afterSign = previous?.isSign == true
+        if expecting, termStart == nil { termStart = token.range.lowerBound }
         switch token.kind {
         case .plus where !expecting, .minus where !expecting:
             terms.append(try product(items, at: reader.place(token)))
+            reader.trees.record(
+                Selection(slot: reader.slot, range: (termStart ?? 0)..<token.range.lowerBound), terms[terms.count - 1])
+            termStart = nil
             (items, join, subtracting, negating, afterDivide) = ([], .newTerm, token.isMinus, false, false)
         case .minus where negating, .plus where afterSign: throw ReadingRefusal(.signAfterSign, reader.place(token))
         case .minus: negating = true
@@ -77,7 +87,9 @@ private struct ExpressionState {
         let token = part[index]
         let place = reader.place(token)
         if !expecting { try checkSideBySide(token, at: place) }
+        if termStart == nil { termStart = token.range.lowerBound }
         var factor = try reader.trees.primary(token, at: place)
+        let primary = factor
         var next = index + 1
         if next < part.endIndex, part[next].isFactorial {
             factor = try Built.operation(.factorial, [factor], at: reader.place(part[next]))
@@ -89,15 +101,24 @@ private struct ExpressionState {
         previous = part[next - 1]
         var factorItems = [factor]
         var foldable = next == index + 1 && token.isNumber
+        var folded = false
         for negation in [negating, subtracting] where negation {
-            if foldable, let folded = factor.folded {
-                factorItems = [folded]
+            if foldable, let negated = factor.folded {
+                factorItems = [negated]
+                folded = true
             } else {
                 factorItems = [Built(.whole(WholeNumber(digits: "1", isNegative: true)!))] + factorItems
             }
             foldable = false
         }
         (negating, subtracting) = (false, false)
+        if !folded {
+            // The operand and the operand with its mark: each a part of what
+            // the row reads to, unless a sign was folded into it.
+            reader.trees.record(place, primary)
+            reader.trees.record(
+                Selection(slot: reader.slot, range: token.range.lowerBound..<part[next - 1].range.upperBound), factor)
+        }
         if join == .divide {
             let denominator = try product(factorItems, at: place)
             items = [try Built.operation(.div, [try product(items, at: place), denominator], at: place)]
@@ -130,6 +151,9 @@ private struct ExpressionState {
         let range = (part.first?.range.lowerBound ?? 0)..<(part.last?.range.upperBound ?? 0)
         let whole = Selection(slot: reader.slot, range: range)
         terms.append(try product(items, at: whole))
+        reader.trees.record(
+            Selection(slot: reader.slot, range: (termStart ?? range.lowerBound)..<range.upperBound),
+            terms[terms.count - 1])
         return terms.count == 1 ? terms[0] : try Built.operation(.add, terms, at: whole)
     }
 

@@ -55,6 +55,7 @@ extension TreeReader {
         guard row.count == 1, case .name(let name) = row[0].kind else {
             throw ReadingRefusal(.variableNotAName, Selection(slot: reference, range: 0..<row.count))
         }
+        record(Selection(slot: reference, range: 0..<1), Built(.name(name)))
         return Built(.name(name))
     }
 }

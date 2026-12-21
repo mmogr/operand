@@ -38,8 +38,9 @@ extension ExpressionTree {
             guard !selection.range.isEmpty else {
                 return try backspacing(at: Cursor(slot: selection.slot, offset: start))
             }
-            let tree = try replacing(selection.slot, with: Slot(row.replacingRun(selection.range, with: [])))
-            return Edited(tree: tree, cursor: Cursor(slot: selection.slot, offset: start))
+            let removed = RowLevels(nodes: row, role: nil).deleted(selection.range)
+            let tree = try replacing(selection.slot, with: Slot(row.replacingRun(removed, with: [])))
+            return Edited(tree: tree, cursor: Cursor(slot: selection.slot, offset: removed.lowerBound))
         }
     }
 
