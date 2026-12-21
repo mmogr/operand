@@ -32,7 +32,9 @@ public protocol Engine: Sendable {
 public enum EngineState: Hashable, Sendable {
     case loading
     case ready
-    /// It could not load, and will take no request.
+    /// It takes no request, and the sentence says why: it could not load,
+    /// its state could not be put back, or, until the call ends, it is
+    /// still stopping a cancelled call that has not stopped.
     case failed(Sentence)
 }
 

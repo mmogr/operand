@@ -63,8 +63,19 @@ only `ExpressionCore` and `Operations`:
   parameters, and lets a newer request for the same owner
   supersede the older; the engine has stopped one request before it is
   given the next.
-- `EngineContractTests` runs against each engine `EngineUnderTest.all`
-  lists. Today that is the scripted engine in `Tests/TestSupport`.
+- `EngineContract`, in `Tests/TestSupport`, holds an engine to the
+  contract, and each test target with an engine runs it as its
+  `EngineContractTests`: today the scripted engine, and `HostedEngine` over
+  a scripted interpreter.
+- `HostedEngine`, in the module `EngineHost`, is the engine over an
+  interpreter that holds the bridge (`PythonInterpreter`): it sends each
+  request's encoded bytes and decodes the reply, one call at a time, loads
+  once off the main actor, and stops a cancelled call with interrupts on a
+  clock it is given, for as long as the call runs, then settles and
+  restores the interpreter before the next request. While a call runs on
+  past the limit, the engine is busy, and says so to each request. The
+  interpreter that calls CPython is SymPyEngine, the one module that links
+  Python.
 - A request and a reply cross to the engine in one encoded form, version
   1, documented in `EngineCoding.swift`: JSON in one spelling, with each
   structure as `StructureCoding.swift` writes it (ADR 0008), and a

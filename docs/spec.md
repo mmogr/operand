@@ -209,7 +209,8 @@ above it. `scripts/check_boundaries.sh` holds each rule.
 | `EngineInterface` | The engine protocol, a request, a result, the engine's state | `ExpressionCore`, `Operations` |
 | `Worksheet` | Lines, sections, variables, recalculation, undo, the saved format | the four above |
 | `Plotting` | Sampling through the engine, the window, marked points | `ExpressionCore`, `EngineInterface` |
-| `SymPyEngine` | The embedded interpreter. The only module that links Python | `EngineInterface` and above |
+| `EngineHost` | The engine over an interpreter: requests in their encoded form, loading, cancelling and putting state back | `EngineInterface`, `Operations`, `ExpressionCore`, and `os` for a lock and a signpost |
+| `SymPyEngine` | The embedded interpreter. The only module that links Python | `EngineHost` and above |
 | `Intelligence` | Requests in words, steps in words. The only module that imports a model framework | `EngineInterface`, `Operations`, `ExpressionCore` |
 | `Keypad` | The key table and the view that draws it | SwiftUI, `ExpressionCore`, `Operations` |
 | `Editor` | The expression view, the cursor, selection by touch | SwiftUI, Core Text, `MathLayout` and above |
@@ -217,8 +218,8 @@ above it. `scripts/check_boundaries.sh` holds each rule.
 | `AppUI` | The worksheet view, the layout, the composition of everything | everything above |
 | the app target | One Swift file with `@main` | SwiftUI, `AppUI` |
 
-The first six import no UI framework, so they build and test from the
-command line. A module is added by the change that first needs it, not
+The first six, and `EngineHost`, import no UI framework, so they build and
+test from the command line. A module is added by the change that first needs it, not
 before.
 
 ## One source of truth
