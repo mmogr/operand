@@ -36,14 +36,17 @@ def event():
         return json.load(handle)
 
 
-def gh(*arguments, body=None):
-    """The output of `gh api`, for a path under this repository."""
+def gh(*arguments, body=None, may_fail=False):
+    """The output of `gh api`, for a path under this repository; None where
+    the call fails and <may_fail> is set."""
     path, rest = arguments[0], list(arguments[1:])
     command = ["gh", "api", "repos/%s/%s" % (os.environ["GITHUB_REPOSITORY"], path)] + rest
     if body is not None:
         command += ["--input", "-"]
     run = subprocess.run(command, input=None if body is None else json.dumps(body),
                          stdout=subprocess.PIPE, universal_newlines=True)
+    if run.returncode != 0 and may_fail:
+        return None
     if run.returncode != 0:
         sys.exit("labels: gh api %s failed" % path)
     return run.stdout
@@ -54,12 +57,16 @@ def carried(number):
     return set(gh("issues/%d/labels" % number, "--paginate", "--jq", ".[].name").split("\n")) - {""}
 
 
-def add(number, wanted):
-    """Adds the labels of <wanted> that <number> does not carry."""
+def add(number, wanted, may_fail=False):
+    """Adds the labels of <wanted> that <number> does not carry. Where the
+    token cannot add them and <may_fail> is set, says so and returns False."""
     missing = sorted(set(wanted) - carried(number))
-    if missing:
-        gh("issues/%d/labels" % number, "--method", "POST", "--silent", body={"labels": missing})
+    if missing and gh("issues/%d/labels" % number, "--method", "POST", "--silent",
+                      body={"labels": missing}, may_fail=may_fail) is None:
+        print("labels: #%d: this run's token cannot add %s" % (number, ", ".join(missing)))
+        return False
     print("labels: #%d: added %s" % (number, ", ".join(missing) or "nothing"))
+    return True
 
 
 def remove(number, label):
