@@ -28,6 +28,7 @@ PATHS = [
     ("Sources/MathLayout/", "core"),
     ("Sources/Operations/", "core"),
     ("Sources/EngineInterface/", "engine"),
+    ("Sources/Worksheet/", "core"),
     ("Sources/Keypad/", "ui"),
     ("Sources/Editor/", "ui"),
     ("Sources/AppUI/", "ui"),
