@@ -28,9 +28,36 @@ struct EditPropertyTests {
         return found
     }
 
+    /// The identities backspace at `cursor` takes away: the atom or empty
+    /// template before it, or a template unwrapped from its first slot.
+    static func removedByBackspace(at cursor: Cursor, of tree: ExpressionTree) -> Set<NodeID> {
+        if cursor.offset > 0 {
+            let before = tree.slot(cursor.slot)!.nodes[cursor.offset - 1]
+            guard before.kind.slots.allSatisfy(\.slot.nodes.isEmpty) else { return [] }
+            return [before.id]
+        }
+        guard case .slot(let role, let id) = cursor.slot, let place = tree.location(of: id),
+            tree.node(at: place)?.kind.slots.first?.role == role
+        else { return [] }
+        return [id]
+    }
+
+    /// The identities an edit takes away, and whether it makes a node.
+    static func change(of step: EditGenerator.Step, at cursor: Cursor, in tree: ExpressionTree) -> (Set<NodeID>, Int) {
+        switch step {
+        case .atCursor(.backspace): return (removedByBackspace(at: cursor, of: tree), 0)
+        case .overSelection(.backspace, let selection) where selection.range.isEmpty:
+            return (
+                removedByBackspace(at: Cursor(slot: selection.slot, offset: selection.range.lowerBound), of: tree), 0
+            )
+        case .overSelection(.backspace, let selection): return (identities(in: selection, of: tree), 0)
+        case .overSelection(.insert, let selection): return (identities(in: selection, of: tree), 1)
+        case .atCursor, .overSelection, .move: return ([], 1)
+        }
+    }
+
     @Test func everyEditGivesAWellFormedTreeAPlaceAndLeavesOtherNodesAsTheyWere() throws {
         var applied = 0
-        var refused = 0
         for seed in Self.seeds {
             var trees = TreeGenerator(seed: seed)
             var steps = EditGenerator(seed: seed)
@@ -38,35 +65,29 @@ struct EditPropertyTests {
             let ids = IdentitySource(after: tree)
             var cursor = steps.place(in: tree)
             for _ in 0..<Self.edits {
-                let before = Self.contents(tree)
-                var removed: Set<NodeID> = []
+                let step = steps.step(in: tree)
                 let edited: Edited
-                do {
-                    switch steps.step(in: tree) {
-                    case .atCursor(let edit): edited = try tree.applying(edit, at: cursor, ids: ids)
-                    case .overSelection(let edit, let selection):
-                        if case .insert = edit { removed = Self.identities(in: selection, of: tree) }
-                        edited = try tree.applying(edit, over: selection, ids: ids)
-                    case .move(let move):
-                        cursor = try #require(tree.moving(cursor, move))
-                        continue
-                    }
-                } catch TreeEditError.malformed(.tooDeep), TreeEditError.malformed(.tooManyNodes) {
-                    refused += 1
+                switch step {
+                case .atCursor(let edit): edited = try tree.applying(edit, at: cursor, ids: ids)
+                case .overSelection(let edit, let selection):
+                    edited = try tree.applying(edit, over: selection, ids: ids)
+                case .move(let move):
+                    cursor = try #require(tree.moving(cursor, move))
                     continue
                 }
                 applied += 1
                 #expect(edited.tree.malformation == nil, "seed \(seed)")
                 #expect(edited.tree.contains(edited.cursor), "seed \(seed)")
-                let after = Self.contents(edited.tree)
+                let (before, after) = (Self.contents(tree), Self.contents(edited.tree))
+                let (removed, made) = Self.change(of: step, at: cursor, in: tree)
                 for (id, content) in before where !removed.contains(id) {
                     #expect(after[id] == content, "seed \(seed) \(id)")
                 }
-                #expect(after.count == before.count - removed.count + 1, "seed \(seed)")
+                #expect(removed.allSatisfy { after[$0] == nil }, "seed \(seed)")
+                #expect(after.count == before.count - removed.count + made, "seed \(seed)")
                 (tree, cursor) = (edited.tree, edited.cursor)
             }
         }
         #expect(applied > 5_000)
-        #expect(refused < applied / 10)
     }
 }

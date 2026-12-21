@@ -1,9 +1,9 @@
 @testable import ExpressionCore
 
-/// Edits drawn from a seeded generator: atoms, templates and templates over
-/// the operand at the cursor,
-/// templates and atoms over a selection anywhere in the tree, and cursor
-/// moves between them so the edits land everywhere.
+/// Edits drawn from a seeded generator: atoms, templates, templates over
+/// the operand and backspace at the cursor, the same over a selection
+/// anywhere in the tree, and cursor moves between them so the edits land
+/// everywhere.
 struct EditGenerator {
     enum Step {
         case atCursor(Edit)
@@ -33,13 +33,15 @@ struct EditGenerator {
 
     /// The next step for `tree`.
     mutating func step(in tree: ExpressionTree) -> Step {
-        switch Int.random(in: 0..<11, using: &random) {
+        switch Int.random(in: 0..<14, using: &random) {
         case 0..<4: return .atCursor(.insert(atom()))
         case 4: return .atCursor(.insertTemplate(Self.templates.randomElement(using: &random)!))
         case 5:
             return .overSelection(.insertTemplate(Self.templates.randomElement(using: &random)!), selection(in: tree))
         case 6: return .overSelection(.insert(atom()), selection(in: tree))
         case 7: return .atCursor(.insertTemplateOverOperand(Self.templates.randomElement(using: &random)!))
+        case 8, 9: return .atCursor(.backspace)
+        case 10: return .overSelection(.backspace, selection(in: tree))
         default: return .move(CursorMove.allCases.randomElement(using: &random)!)
         }
     }

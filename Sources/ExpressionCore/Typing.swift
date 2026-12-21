@@ -5,6 +5,7 @@
 extension ExpressionTree {
     /// The tree and cursor `edit` gives at `cursor`.
     public func applying(_ edit: Edit, at cursor: Cursor, ids: IdentitySource) throws(TreeEditError) -> Edited {
+        if case .backspace = edit { return try backspacing(at: cursor) }
         if case .insertTemplateOverOperand(let template) = edit {
             guard let operand = operand(before: cursor) else { throw .noSuchPlace }
             return try applying(.insertTemplate(template), over: operand, ids: ids)
@@ -33,6 +34,12 @@ extension ExpressionTree {
                     .first(where: { $0.slot.nodes.isEmpty })
             else { return Edited(tree: tree, cursor: Cursor(slot: selection.slot, offset: start + 1)) }
             return Edited(tree: tree, cursor: Cursor(slot: .slot(empty.role, template: node.id), offset: 0))
+        case .backspace:
+            guard !selection.range.isEmpty else {
+                return try backspacing(at: Cursor(slot: selection.slot, offset: start))
+            }
+            let tree = try replacing(selection.slot, with: Slot(row.replacingRun(selection.range, with: [])))
+            return Edited(tree: tree, cursor: Cursor(slot: selection.slot, offset: start))
         }
     }
 
@@ -48,7 +55,7 @@ extension ExpressionTree {
 
 extension Array where Element == Node {
     /// The row with `range` replaced by `nodes`.
-    fileprivate func replacingRun(_ range: Range<Int>, with nodes: [Node]) -> [Node] {
+    func replacingRun(_ range: Range<Int>, with nodes: [Node]) -> [Node] {
         Array(self[..<range.lowerBound]) + nodes + Array(self[range.upperBound...])
     }
 }

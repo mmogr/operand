@@ -6,6 +6,7 @@
 /// | An atom | inserted; cursor past it | replaces the run; cursor past it |
 /// | A template | inserted empty; cursor in its first slot | holds the run; cursor in its first empty slot |
 /// | A template over the operand | holds the operand before the cursor, as over a run | as a template |
+/// | Backspace | removes an atom or an empty template, else steps in, as below | removes the run; the slot stays |
 ///
 /// An atom is a digit, `.`, a name, a constant, an operator, `!` or `,`. A
 /// template over a run holds it in the slot its kind names for a selection
@@ -13,6 +14,27 @@
 /// goes past the template. The operand before a cursor is the run
 /// `ExpressionTree.operand(before:)` gives, and when it is empty the
 /// template is inserted empty, as at a cursor.
+///
+/// Backspace at a cursor:
+///
+/// - after an atom, or a template whose every slot is empty, removes it;
+/// - after a template that holds anything, moves the cursor to the end of
+///   its last slot in reading order and changes nothing, so one key never
+///   loses what a template holds: backspace goes on to remove it from the
+///   right, slot by slot;
+/// - at the start of a template's first slot, removes the template and
+///   puts what its slots held, in reading order, where it was, with the
+///   cursor before them, and a slot the template left out gives nothing.
+///   The rows join, so the meaning can change: a fraction of 1 over 2
+///   becomes the number `12`, a root of index 3 over x becomes `3x`, and a
+///   definite integral becomes a run of its parts. ADR 0008 records this as
+///   a cost of the model;
+/// - at the start of any later slot, moves the cursor to the end of the
+///   slot before it and changes nothing;
+/// - at the start of the line, does nothing, and says so in `effect`.
+///
+/// Over a selection, backspace removes the run and leaves its slot, empty
+/// if the run was all of it: a slot a template must have is never removed.
 ///
 /// Every key inserts what it says wherever the cursor is, since the tree
 /// holds what was typed and reading a row decides what it means: a digit
@@ -29,6 +51,8 @@ public enum Edit: Hashable, Sendable {
     /// Inserts a template holding the operand before the cursor, as the
     /// power key does, or wraps the selection in one.
     case insertTemplateOverOperand(Template)
+    /// Removes what is before the cursor, or the selection.
+    case backspace
 }
 
 /// The tree an edit gives, and the cursor after it, which is a place in that
@@ -36,4 +60,22 @@ public enum Edit: Hashable, Sendable {
 public struct Edited: Hashable, Sendable {
     public let tree: ExpressionTree
     public let cursor: Cursor
+    public let effect: EditEffect
+
+    init(tree: ExpressionTree, cursor: Cursor, effect: EditEffect = .changed) {
+        self.tree = tree
+        self.cursor = cursor
+        self.effect = effect
+    }
+}
+
+/// What an edit did.
+public enum EditEffect: Hashable, Sendable {
+    /// The tree changed.
+    case changed
+    /// Only the cursor moved, as backspace does after a template that holds
+    /// anything, and at the start of a slot that is not a template's first.
+    case moved
+    /// Nothing: backspace at the start of the line has nothing before it.
+    case nothingBefore
 }

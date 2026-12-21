@@ -56,6 +56,13 @@ reading is held to that by:
 - writing then reading generated expressions, which must give back what was
   written.
 
+Backspace at the start of a template's first slot removes the template and
+keeps what its slots held, joined in one row where it was, as the spec asks.
+The joined row can mean something else: a fraction of 1 over 2 becomes the
+number 12, a root of index 3 over x becomes 3x, and the integral from 0 to 1
+of x² with respect to x becomes a run of its parts. The result is on screen
+at once, and the worksheet will have undo.
+
 ## What it leaves to layout
 
 Some slots have a side the template does not draw. A power draws where its
