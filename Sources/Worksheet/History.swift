@@ -1,0 +1,115 @@
+import EngineInterface
+
+/// The worksheet with the states before it and, after an undo, the states
+/// after it: undo and redo over whole worksheet values.
+///
+/// Each change is a step, except that changes sharing a gesture, such as
+/// every change of one slider drag, make one step when they come one after
+/// another. A change that leaves the worksheet as it was makes no step. A
+/// reply from the engine is no change and makes no step: it is taken into
+/// the present worksheet alone. So undo and redo give back a worksheet with
+/// its lines' results as they were when it was left, and the engine is
+/// asked again only for a line that was waiting then.
+///
+/// Undo and redo never take the count of identities back: a worksheet
+/// given back counts on from the highest identity yet given, so an
+/// identity in a state set aside is not given to another line.
+public struct History: Hashable, Sendable {
+    /// The most steps kept to undo; past it, the oldest is let go.
+    public static let maximumSteps = 200
+
+    public private(set) var present: Worksheet
+    /// The worksheet before each step, the latest last.
+    private var past: [Worksheet] = []
+    /// The worksheet after each step undone, the latest undone last.
+    private var future: [Worksheet] = []
+    /// The gesture of the latest step, while a change with it would join
+    /// that step.
+    private var gesture: Gesture?
+
+    public init(_ worksheet: Worksheet) {
+        present = worksheet
+    }
+
+    public var canUndo: Bool { !past.isEmpty }
+    public var canRedo: Bool { !future.isEmpty }
+
+    /// The history after `change`, made as part of `gesture` if it is
+    /// given, or the refusal that says why the change cannot be made. A
+    /// step joins the step before it when both have the same gesture, and a
+    /// step that leaves the worksheet as it was before is dropped. Steps
+    /// undone are let go.
+    public func applying(_ change: Change, gesture: Gesture? = nil) throws(ChangeRefusal) -> History {
+        let changed = try present.applying(change)
+        guard changed != present else { return self }
+        var history = self
+        history.future = []
+        if let gesture, gesture == self.gesture, let before = past.last {
+            history.present = changed
+            if changed == before {
+                history.past.removeLast()
+                history.gesture = nil
+            }
+            return history
+        }
+        history.past.append(present)
+        if history.past.count > Self.maximumSteps { history.past.removeFirst() }
+        history.present = changed
+        history.gesture = gesture
+        return history
+    }
+
+    /// The history with the worksheet before the latest step present, or
+    /// `nil` when there is no step to undo.
+    public func undone() -> History? {
+        guard let before = past.last else { return nil }
+        var history = self
+        history.past.removeLast()
+        history.future.append(present)
+        history.present = before.countingFrom(present.nextIdentity)
+        history.gesture = nil
+        return history
+    }
+
+    /// The history with the worksheet after the latest step undone present,
+    /// or `nil` when there is none.
+    public func redone() -> History? {
+        guard let after = future.last else { return nil }
+        var history = self
+        history.future.removeLast()
+        history.past.append(present)
+        history.present = after.countingFrom(present.nextIdentity)
+        history.gesture = nil
+        return history
+    }
+
+    /// The history with the engine's reply taken into the present
+    /// worksheet (`Worksheet.answering(_:_:with:)`), and no step made.
+    public func answering(_ id: LineID, _ request: EngineRequest, with reply: EngineReply) -> History {
+        var history = self
+        history.present = present.answering(id, request, with: reply)
+        return history
+    }
+}
+
+/// What a change is made as part of, such as one drag of a slider: changes
+/// with the same gesture, one after another, are one step to undo. Whoever
+/// makes the changes gives each gesture its own value.
+public struct Gesture: Hashable, Sendable {
+    // periphery:ignore - a gesture is only compared, which Hashable does
+    public let value: Int
+
+    public init(_ value: Int) {
+        self.value = value
+    }
+}
+
+extension Worksheet {
+    /// The worksheet, counting its identities on from `next` if that is
+    /// higher than its own count.
+    fileprivate func countingFrom(_ next: Int) -> Worksheet {
+        var worksheet = self
+        worksheet.nextIdentity = max(nextIdentity, next)
+        return worksheet
+    }
+}

@@ -131,15 +131,6 @@ struct RecalculationTests {
     /// The worksheet once every reply to what it asks, and to what its
     /// lines then ask, is taken in, in the order asked.
     static func settle(_ worksheet: Worksheet, _ recalculation: Recalculation) async -> Worksheet {
-        var worksheet = worksheet
-        var pending = await recalculation.follow(worksheet)
-        while !pending.isEmpty {
-            let next = pending.removeFirst()
-            if let reply = await recalculation.reply(to: next) {
-                worksheet = worksheet.answering(next.line, next.request, with: reply)
-            }
-            pending += await recalculation.follow(worksheet)
-        }
-        return worksheet
+        await Settling.settle(History(worksheet), recalculation).present
     }
 }
