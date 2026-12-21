@@ -12,6 +12,10 @@ public struct Line: Hashable, Sendable {
     /// Its result, what it waits for, or why it has none. Worked out again
     /// after every change to the worksheet.
     public internal(set) var state: LineState
+    /// An answer read from a saved worksheet, `.answered`, taken once the
+    /// line asks what it answers. It is kept while the line waits for an
+    /// input, and let go once the line is worked out otherwise.
+    var saved: LineState?
 
     init(id: LineID, expression: ExpressionTree, origin: Origin?) {
         self.id = id

@@ -1,0 +1,90 @@
+import EngineInterface
+import ExpressionCore
+
+/// The saved form of a worksheet: UTF-8 JSON in one spelling, with no
+/// white space and the keys in the order below. It is the one form a
+/// worksheet is stored in.
+///
+///     {"version":1,"next":9,"sections":[S,...]}
+///     S: {"id":1,"title":"Forces","lines":[L,...]}
+///     L: {"id":2,"tree":T}
+///        {"id":3,"tree":T,"origin":O,"answer":A}
+///     O: {"operation":"solve","arguments":[E,...],"source":2}
+///     A: {"asked":E,"forms":[{"expression":E,"approximate":false},...],"checked":true}
+///        {"asked":E,"failed":"no-solution"}
+///
+/// `T` is the line's tree in the tree's own encoded form, with its own
+/// version (`TreeCoding.swift`), read back by the tree's strict reader with
+/// its bounds. `E` is a structure as `StructureCoding.swift` writes the
+/// expression inside its version, with none of its own here. A title is a
+/// string in which `"` is written `\"` and `\` is written `\\`, and no
+/// other character is escaped; `Section.isTitle(_:)` allows no control
+/// character in one. `origin` and `answer` are left out when a line has
+/// none.
+///
+/// The answers kept are the engine's: its result, or the sentence it said,
+/// by its key, with the expression it was asked about. A sentence about the
+/// engine rather than the question (`SavedForm.notKept`), as that it could
+/// not load, is not kept, so the line asks again. What the native
+/// arithmetic answers and why a line is refused are worked out again when
+/// the worksheet is read, as is any line that waited, but not by the
+/// reader: it only reads and checks, in time bounded by the bytes, and
+/// every line it reads that is not answered waits for `Recalculation`. An answer is taken
+/// back only if the line, read again, asks the engine the same thing; one
+/// that does not, or that this reader no longer reads, as a sentence's key
+/// the table does not have, is let go, and the line waits for the engine
+/// again. Nothing else is let go: the reader refuses the whole file, and
+/// leaves it as it is, rather than read something close to it.
+///
+/// The reader refuses more than `maximumEncodedBytes` before it reads
+/// anything, then reads the version, and refuses one above `version` as
+/// newer before it reads anything else. It holds each count and identity to
+/// the worksheet's own bounds as it reads, an origin to one argument for
+/// each of its operation's parameters,
+/// and every nesting it reads is counted, so no file it is given takes it
+/// deeper than the tree's and the structure's own readers go.
+///
+/// Versions follow the tree's policy (`TreeCoding.swift`): until the app's
+/// first release, version 1 may gain an operation or a sentence. After it,
+/// a change to this form, or to the structure's form inside it, is a new
+/// version, and the reader goes on reading every earlier one.
+/// `fixtures/worksheet-version-1.json` is a worksheet of version 1, which
+/// `SavedFormTests` reads.
+public enum SavedForm {
+    public static let version = 1
+    /// The most bytes a saved worksheet may take.
+    public static let maximumEncodedBytes = 32_000_000
+    /// The sentences that say something of the engine at the time it was
+    /// asked, not of the question, and are not kept: it could not load, or
+    /// it named no sentence of the table.
+    static let notKept: Set<Sentence> = [.engineDidNotLoad, .couldNotDoThis]
+}
+
+/// Why a saved worksheet was refused, or a worksheet could not be saved.
+public enum SavedFormRefusal: Error, Hashable, Sendable {
+    /// More bytes than `SavedForm.maximumEncodedBytes`.
+    case tooManyBytes(Int)
+    /// Saved in a version of the form later than this reader's.
+    case newerVersion(Int)
+    /// Not the JSON of this form, at this byte offset: a version that is
+    /// not one, a key or a value out of place, a count or an identity past
+    /// the worksheet's bounds, or the file cut short.
+    case unreadable(Int)
+    /// The tree of the line that starts at this byte offset is refused by
+    /// the tree's reader.
+    case tree(TreeDecodingError, offset: Int)
+    /// An identity given twice, or not below the count of identities.
+    case identities
+    /// A structure in the worksheet is past its encoded form's bounds, so
+    /// the worksheet is not saved.
+    case structureTooLarge
+
+    /// What is said when a worksheet is not opened or saved.
+    public var sentence: String {
+        switch self {
+        case .tooManyBytes, .structureTooLarge: "This worksheet is too large to save or open."
+        case .newerVersion: "This worksheet was saved by a newer version of the app, so it is not opened."
+        case .unreadable, .tree, .identities: "This worksheet's file is damaged, so it is not opened."
+        }
+    }
+}

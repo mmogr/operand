@@ -63,12 +63,12 @@ struct RecalculationTests {
         let edited = try typed.applying(.editLine(typed.lines[0].id, try Typed.tree(#"["define","a",["sqrt",3]]"#)))
         #expect(edited.lines[0].state == .waiting(three))
         let second = await recalculation.follow(edited)
-        #expect(await recalculation.reply(to: first[0]) == nil)
+        #expect(await recalculation.answer(to: first[0]) == nil)
         #expect(second.map(\.request) == [three])
         #expect(await engine.events.prefix(2) == [.began(two), .stopped(two)])
         let late = edited.answering(first[0].line, two, with: .result(try Self.result(#"["sqrt",2]"#)))
         #expect(late == edited)
-        let reply = try #require(await recalculation.reply(to: second[0]))
+        let reply = try #require(await recalculation.answer(to: second[0]))
         #expect(
             edited.answering(second[0].line, three, with: reply).lines[0].state
                 == .answered(.result(try Self.result(#"["sqrt",3]"#)), for: three))
@@ -84,7 +84,7 @@ struct RecalculationTests {
         let removed = try typed.applying(.removeLine(typed.lines[0].id))
         #expect(await recalculation.follow(removed).isEmpty)
         await engine.release(two)
-        #expect(await recalculation.reply(to: asked[0]) == nil)
+        #expect(await recalculation.answer(to: asked[0]) == nil)
         #expect(removed.answering(asked[0].line, two, with: .result(try Self.result(#"["sqrt",2]"#))) == removed)
     }
 
@@ -95,14 +95,24 @@ struct RecalculationTests {
         let typed = try Worksheet().typing(Self.chain[0])
         let asked = await recalculation.follow(typed)
         await engine.wait(for: .began(two))
-        let awaiting = Task { await recalculation.reply(to: asked[0]) }
+        let awaiting = Task { await recalculation.answer(to: asked[0]) }
         awaiting.cancel()
         #expect(await awaiting.value == nil)
         #expect(typed.lines[0].state == .waiting(two))
         let again = await recalculation.follow(typed)
         #expect(again.map(\.request) == [two])
         await engine.release(two)
-        #expect(await recalculation.reply(to: again[0]) == .result(try Self.result(#"["sqrt",2]"#)))
+        #expect(await recalculation.answer(to: again[0]) == .result(try Self.result(#"["sqrt",2]"#)))
+    }
+
+    @Test func aWaitingLineOfTheNativeShapeIsWorkedOutNativelyAndNeverAskedOfTheEngine() async throws {
+        let four = try Self.ask(#"["sqrt",4]"#)
+        let engine = ScriptedEngine(script: [four: .result(try Self.result("2"))])
+        let recalculation = Recalculation(EngineQueue(engine))
+        let typed = try Worksheet().typing(#"["define","a",["sqrt",4]]"#, #"["add","a",["div",1,2]]"#)
+        let settled = await Self.settle(typed, recalculation)
+        #expect(settled.lines[1].state == (try VariableTests.number(#"["add",2,["div",1,2]]"#)))
+        #expect(await engine.events == [.began(four), .ended(four)])
     }
 
     @Test func whatTheNativeArithmeticAnswersIsNeverAskedAndAChangeElsewhereAsksNothingAgain() async throws {

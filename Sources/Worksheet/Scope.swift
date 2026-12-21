@@ -6,16 +6,25 @@ import ExpressionCore
 /// A line typed as `name := expression` defines the name, unless a line
 /// above it in the section already does, which makes it an error on its own
 /// line while the first stands. The name's value is the line's answer, for
-/// the lines below it, or what it is defined as when that is one name or
-/// constant; a use above the definition, and a name no line defines, is
-/// left as a name. A value that holds a name defined only below its own
-/// definition is refused where it is used, as it could be read either way. A definition that reaches its own name,
-/// directly as `x := x + 1` or through the definitions it uses, is refused,
-/// and so is a function's definition, which is not worked out yet.
+/// the lines below it, or what it is defined as when that asks nothing: one
+/// name or constant, a matrix, an equation, a list or a tuple. A use above
+/// the definition, and a name no line defines, is left as a name. A value
+/// that holds a name defined only below its own definition is refused where
+/// it is used, as it could be read either way. A definition that reaches
+/// its own name, directly as `x := x + 1` or through the definitions it
+/// uses, is refused, and so is a function's definition, which is not worked
+/// out yet.
 struct Scope {
+    /// Whether the native arithmetic is run, or a line it would answer
+    /// waits.
+    let computing: Bool
     private var definitions: [Name: Definition] = [:]
     /// The value of each definition that has one.
     private var values: [Name: Substitution.Value] = [:]
+
+    init(computing: Bool) {
+        self.computing = computing
+    }
 
     /// What a definition gives the lines below it.
     private struct Definition {
@@ -71,7 +80,7 @@ struct Scope {
         var substitution = Substitution(values: values, defined: Set(definitions.keys))
         do throws(LineError) {
             let asked = try substitution.apply(to: question)
-            return (line.working(asked), asked)
+            return (line.working(asked, computing: computing), asked)
         } catch {
             return (.refused(error), nil)
         }

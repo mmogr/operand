@@ -165,10 +165,18 @@ struct WorksheetModelTests {
         #expect(
             try worksheet.applying(.retitleSection(id, title: String(repeating: "é", count: 100))).sections[0].title
                 .count == 100)
+        // The zero-width joiner and non-joiner are the format characters a
+        // title may hold: a family emoji and Persian need them.
+        for title in [
+            "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}",
+            "\u{0645}\u{06CC}\u{200C}\u{062E}\u{0648}\u{0627}\u{0647}\u{0645}",
+        ] {
+            #expect(try worksheet.applying(.retitleSection(id, title: title)).sections[0].title == title)
+        }
         // A hundred characters of an e and an acute accent are two hundred scalars.
         let accented = String(repeating: "e\u{301}", count: 100)
         for title in [
-            String(repeating: "a", count: 101), accented, "Two\nlines", "Tab\there", "Joiner\u{200D}", "\u{2028}",
+            String(repeating: "a", count: 101), accented, "Two\nlines", "Tab\there", "Mark\u{200E}", "\u{2028}",
         ] {
             #expect(throws: ChangeRefusal.notATitle) { try worksheet.applying(.retitleSection(id, title: title)) }
             #expect(throws: ChangeRefusal.notATitle) { try worksheet.applying(.insertSection(title: title, index: 1)) }

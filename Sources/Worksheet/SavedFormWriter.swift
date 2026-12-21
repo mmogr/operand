@@ -1,0 +1,97 @@
+import EngineInterface
+import ExpressionCore
+
+extension Worksheet {
+    /// The worksheet in its saved form (`SavedForm`), or a refusal if it
+    /// would take more than `SavedForm.maximumEncodedBytes`.
+    public func saved() throws(SavedFormRefusal) -> [UInt8] {
+        var writer = SavedFormWriter()
+        writer.append("{\"version\":\(SavedForm.version),\"next\":\(nextIdentity),\"sections\":[")
+        for (index, section) in sections.enumerated() {
+            if index > 0 { writer.append(",") }
+            writer.append("{\"id\":\(section.id.value),\"title\":\"")
+            writer.append(escaping: section.title)
+            writer.append("\",\"lines\":[")
+            for (offset, line) in section.lines.enumerated() {
+                if offset > 0 { writer.append(",") }
+                try writer.write(line)
+                guard writer.bytes.count <= SavedForm.maximumEncodedBytes else {
+                    throw .tooManyBytes(writer.bytes.count)
+                }
+            }
+            writer.append("]}")
+        }
+        writer.append("]}")
+        return writer.bytes
+    }
+}
+
+/// Writes the saved form in its one spelling.
+private struct SavedFormWriter {
+    private(set) var bytes: [UInt8] = []
+
+    mutating func write(_ line: Line) throws(SavedFormRefusal) {
+        append("{\"id\":\(line.id.value),\"tree\":")
+        bytes += line.expression.encoded
+        if let origin = line.origin {
+            append(",\"origin\":{\"operation\":\"\(origin.operation.rawValue)\",\"arguments\":[")
+            for (index, argument) in origin.arguments.enumerated() {
+                if index > 0 { append(",") }
+                try append(argument)
+            }
+            append("],\"source\":\(origin.source.value)}")
+        }
+        // The answer the line shows, or one read from a saved worksheet that
+        // it keeps while it waits for an input.
+        if case .answered(let answer, let request) = line.state {
+            try write(answer, asked: request.expression)
+        } else if case .answered(let answer, let request) = line.saved {
+            try write(answer, asked: request.expression)
+        }
+        append("}")
+    }
+
+    /// An answer of the engine, after a line's other keys; nothing for an
+    /// answer the native arithmetic gave.
+    private mutating func write(_ answer: Answer, asked: Structure) throws(SavedFormRefusal) {
+        switch answer {
+        case .result(let result):
+            append(",\"answer\":{\"asked\":")
+            try append(asked)
+            append(",\"forms\":[")
+            for (index, form) in result.forms.enumerated() {
+                append(index > 0 ? ",{\"expression\":" : "{\"expression\":")
+                try append(form.expression)
+                append(",\"approximate\":\(form.isApproximate)}")
+            }
+            append("],\"checked\":\(result.checked)}")
+        case .failed(let sentence) where !SavedForm.notKept.contains(sentence):
+            append(",\"answer\":{\"asked\":")
+            try append(asked)
+            append(",\"failed\":\"\(sentence.rawValue)\"}")
+        case .number, .divisionByZero, .tooLarge, .failed: break
+        }
+    }
+
+    mutating func append(_ text: String) {
+        bytes += text.utf8
+    }
+
+    /// A structure as its encoded form writes the expression, or a refusal
+    /// if it is past the form's bounds.
+    private mutating func append(_ structure: Structure) throws(SavedFormRefusal) {
+        do {
+            bytes += try structure.encodedExpression()
+        } catch {
+            throw .structureTooLarge
+        }
+    }
+
+    /// A title, with `"` and `\` escaped.
+    mutating func append(escaping title: String) {
+        for scalar in title.unicodeScalars {
+            if scalar == "\\" || scalar == "\"" { bytes.append(UInt8(ascii: "\\")) }
+            bytes += String(scalar).utf8
+        }
+    }
+}

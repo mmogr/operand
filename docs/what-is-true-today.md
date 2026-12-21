@@ -383,7 +383,9 @@ in the README, that names a test that does not exist or a check that
   retitle or remove a section, is a function from one worksheet value to
   the next, or is refused by name and leaves it as it was. A removed
   section's lines join the section before it. A worksheet holds at most
-  1,000 lines and 100 sections, and a title at most 100 Unicode scalars.
+  1,000 lines and 100 sections, and a title at most 100 Unicode scalars,
+  with no control or format character but the zero-width joiner and
+  non-joiner.
   <!-- test: WorksheetTests.aChangeLeavesTheWorksheetItWasAppliedToAsItWas -->
   <!-- test: WorksheetTests.aLineMovesWithinItsSectionAndToAnother -->
   <!-- test: WorksheetTests.aRemovedSectionsLinesJoinTheSectionBeforeOrTheOneAfterIfItWasFirst -->
@@ -438,13 +440,16 @@ in the README, that names a test that does not exist or a check that
   dependants in order. A line changed while the engine works supersedes
   what it asked, a removed line's request is cancelled, and a reply to a
   request no line waits for is set aside; one that ends with no reply
-  while its line waits is asked again. A line answered natively is
+  while its line waits is asked again. A line of the native arithmetic's
+  shape that waits, as after a reply or a reading, is worked out by it off
+  the caller's thread, and is never asked of the engine. A line answered natively is
   never asked, and a change asks nothing again of a line it does not reach.
   <!-- test: WorksheetTests.aChainOfThreeIsWorkedOutInOrderEachLineOnceTheLineAboveHasItsValue -->
   <!-- test: WorksheetTests.aFailedMiddleLineSaysSoAndTheLineBelowItSaysWhichInputFailed -->
   <!-- test: WorksheetTests.aLineChangedWhileTheEngineWorksSupersedesWhatItAskedAndShowsNoEarlierValue -->
   <!-- test: WorksheetTests.aRemovedLineHasItsRequestCancelledAndALateReplyIsSetAside -->
   <!-- test: WorksheetTests.aRequestThatEndsWithNoReplyWhileItsLineWaitsIsAskedAgain -->
+  <!-- test: WorksheetTests.aWaitingLineOfTheNativeShapeIsWorkedOutNativelyAndNeverAskedOfTheEngine -->
   <!-- test: WorksheetTests.whatTheNativeArithmeticAnswersIsNeverAskedAndAChangeElsewhereAsksNothingAgain -->
 - Every change can be undone and redone, over whole worksheet values. A
   change that leaves the worksheet as it was makes no step, and changes
@@ -462,6 +467,40 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.undoGivesBackResultsAsTheyWereWithoutAskingTheEngineAgain -->
   <!-- test: WorksheetTests.aLineThatWasWaitingWhenItsStateWasLeftIsAskedAgainOnUndo -->
   <!-- test: WorksheetTests.noIdentityIsGivenAgainAfterAnUndo -->
+- A worksheet is saved in one form, UTF-8 JSON in one spelling with its
+  version, which `SavedForm.swift` documents: each line's tree in the
+  tree's own encoded form, read back by the tree's reader, and each answer
+  of the engine with what it was asked, but a sentence about the engine
+  rather than the question, as that it could not load. Reading works
+  nothing out, so a file of long lines of fractions is read at once: what
+  the native arithmetic gives is worked out afterwards by the
+  recalculation, each line waiting until then. It reads back as the
+  worksheet that was saved, and `fixtures/worksheet-version-1.json` is read
+  as version 1.
+  <!-- test: WorksheetTests.theVersionOneFixtureReadsAsTheWorksheetItSaves -->
+  <!-- test: WorksheetTests.aWorksheetIsReadBackWithTheEnginesAnswersAndWorksOutTheRestAgain -->
+  <!-- test: WorksheetTests.anAnswerIsTakenBackOnlyForTheSameQuestionAndOnlyFromTheEngine -->
+  <!-- test: WorksheetTests.aSentenceAboutTheEngineRatherThanTheQuestionIsNotKept -->
+  <!-- test: WorksheetTests.readingWorksNothingOutSoALongLineOfFractionsIsReadAtOnce -->
+- A saved file past 32,000,000 bytes is refused before anything in it is
+  read; within that, one of a newer version is refused with a sentence
+  before anything else in it is read, and its bytes are only read. A file
+  cut short, in another spelling, with an identity given twice, a count
+  past the worksheet's bounds, an origin with other than one argument for
+  each of its operation's parameters, or a tree the tree's reader refuses,
+  is refused whole with a sentence; an answer this reader does not read is
+  let go and its line asks the engine again. No file traps the reader, and
+  a tree nested 100,000 deep, or 40,000 templates deep, is refused on a
+  512 KB stack.
+  <!-- test: WorksheetTests.aNewerVersionIsRefusedWithASentenceBeforeAnythingElseInItIsRead -->
+  <!-- test: WorksheetTests.everyShorterPrefixOfTheFixtureIsRefused -->
+  <!-- test: WorksheetTests.aFileOverTheBoundIsRefusedBeforeItIsRead -->
+  <!-- test: WorksheetTests.anotherVersionSpellingOrIdentityIsRefusedByName -->
+  <!-- test: WorksheetTests.anOriginOfAnotherOperationSourceOrCountOfArgumentsIsRefused -->
+  <!-- test: WorksheetTests.anOriginWithMoreArgumentsThanItsOperationTakesIsRefusedWithoutReadingThem -->
+  <!-- test: WorksheetTests.aWorksheetAtTheBoundsIsSavedAndReadAndOnePastThemIsRefused -->
+  <!-- test: WorksheetTests.aWorksheetPastTheBytesItMayTakeIsNotSaved -->
+  <!-- test: WorksheetTests.aHostileFileNeverTraps -->
 
 ## Editor
 

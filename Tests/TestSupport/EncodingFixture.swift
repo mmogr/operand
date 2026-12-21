@@ -37,9 +37,7 @@ public enum EncodingFixture {
 
     /// The committed file's bytes.
     public static func committed() throws -> [UInt8] {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent()
-        return Array(try Data(contentsOf: root.appendingPathComponent(path)))
+        try CommittedFile.bytes(path)
     }
 
     /// The start of a case's line, its name then `key` and `value`; a case

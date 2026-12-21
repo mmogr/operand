@@ -14,7 +14,8 @@ let package = Package(
     products: [.library(name: "AppUI", targets: ["AppUI"])],
     targets: [
         .target(name: "ExpressionCore", swiftSettings: strict),
-        .testTarget(name: "ExpressionCoreTests", dependencies: ["ExpressionCore"], swiftSettings: strict),
+        .testTarget(
+            name: "ExpressionCoreTests", dependencies: ["ExpressionCore", "TestSupport"], swiftSettings: strict),
         .target(name: "MathLayout", dependencies: ["ExpressionCore"], swiftSettings: strict),
         .testTarget(name: "MathLayoutTests", dependencies: ["MathLayout", "ExpressionCore"], swiftSettings: strict),
         .target(name: "Operations", dependencies: ["ExpressionCore"], swiftSettings: strict),

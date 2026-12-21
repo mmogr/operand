@@ -58,7 +58,7 @@ Tests/FixtureWriter/      the program `make fixtures` runs to write fixtures/exp
 App/                      the xcodegen spec, the generated project, one @main file
 Trial/                    the engine trial: a scratch app of its own that embeds CPython
 bridge/                   the engine's Python: a request's tree built into SymPy's objects, and the reply
-fixtures/                 data a check or a test reads: the engine trial's requests, and expression trees, requests and replies in their encoded form
+fixtures/                 data a check or a test reads: the engine trial's requests, expression trees, requests and replies in their encoded form, and a saved worksheet of version 1
 docs/adr/                 decisions, each with a kill criterion that names a reading
 scripts/                  the checks, their self-tests, and CI Success's verdict
 ```
