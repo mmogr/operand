@@ -96,6 +96,15 @@ in the README, that names a test that does not exist or a check that
   decimal exactly, never as a floating-point value.
   <!-- test: ExpressionCoreTests.everyCaseReadsAndWritesBackByteForByte -->
   <!-- test: ExpressionCoreTests.aWholeNumberOfAnyLengthIsHeldDigitForDigit -->
+- A tree is read to its structure by the rules of one table, or refused by
+  a name that says why and where, and never read to a guess; every rule and
+  every refusal is a case of a reading fixture that states what each row
+  must read to.
+  <!-- test: ExpressionCoreTests.everyCaseReadsAsTheFixtureSays -->
+  <!-- test: ExpressionCoreTests.everyRuleAndEveryRefusalHasACase -->
+- Where calculators and textbooks read a row differently, as `1 ÷ 2x`, the
+  row is refused unless the way it is drawn settles it.
+  <!-- test: ExpressionCoreTests.everyCaseReadsAsTheFixtureSays -->
 
 ## Layout
 

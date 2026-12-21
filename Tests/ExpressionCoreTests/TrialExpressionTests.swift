@@ -41,7 +41,9 @@ struct TrialExpressionTests {
         Request(
             name: "solve x^3 - 2x + 1 = 0", arguments: ["@pow(x;3)-2x+1=0", "x"],
             answers: ["1", "@frac(-1+@sqrt(5);2)", "@frac(-1-@sqrt(5);2)"]),
-        Request(name: "solve 2x + 3y = 8, x - y = -1", arguments: ["2x+3y=8,x-y=-1", "x,y"], answers: ["@br(1,2)"]),
+        Request(
+            name: "solve 2x + 3y = 8, x - y = -1", arguments: ["@br(2x+3y=8,x-y=-1)", "@br(x,y)"], answers: ["@br(1,2)"]
+        ),
         Request(
             name: "solve sin x = 1/2", arguments: ["@sin(x)=@frac(1;2)", "x"],
             answers: ["@frac(π;6)+2nπ", "@frac(5π;6)+2nπ"]),

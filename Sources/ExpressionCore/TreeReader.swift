@@ -1,0 +1,164 @@
+/// Reads a tree to its structure: the line's own row, where `=`, `:=` may
+/// stand, and each template's slots, read again as rows. See `ReadingRule`
+/// for the rules and `ReadingRefusal` for every refusal.
+///
+/// Templates are read from the innermost out, each once, before the row
+/// that holds it, so reading never calls itself once for each level of
+/// nesting, and a tree at its depth bound reads on a small stack.
+extension ExpressionTree {
+    /// The structure the tree holds, or the refusal that says why and where
+    /// there is none.
+    public func read() throws(ReadingRefusal) -> Structure {
+        try TreeReader(tree: self).line().structure
+    }
+}
+
+final class TreeReader {
+    let tree: ExpressionTree
+    /// What each template reads to, or why it does not.
+    private var templates: [NodeID: Result<Built, ReadingRefusal>] = [:]
+
+    init(tree: ExpressionTree) {
+        self.tree = tree
+        // Each template, with its place, after the template that holds it.
+        var pending: [(Slot, SlotReference)] = [(tree.root, .root)]
+        var order: [(Node, Selection)] = []
+        while let (slot, reference) = pending.popLast() {
+            for (offset, node) in slot.nodes.enumerated() where !node.kind.slots.isEmpty {
+                order.append((node, Selection(slot: reference, range: offset..<offset + 1)))
+                pending += node.kind.slots.map { ($0.slot, SlotReference.slot($0.role, template: node.id)) }
+            }
+        }
+        for (node, place) in order.reversed() {
+            do {
+                templates[node.id] = .success(try template(node, at: place))
+            } catch {
+                templates[node.id] = .failure(error)
+            }
+        }
+    }
+
+    /// What a template already read reads to.
+    func read(_ node: Node, at place: Selection) throws(ReadingRefusal) -> Built {
+        guard let result = templates[node.id] else { throw ReadingRefusal(.missingOperand, place) }
+        return try result.get()
+    }
+
+    /// The line's own row: an expression, an equation, or a definition.
+    func line() throws(ReadingRefusal) -> Built {
+        let row = tree.root.nodes
+        guard !row.isEmpty else { throw ReadingRefusal(.emptyRow, Selection(slot: .root, range: 0..<0)) }
+        let tokens = try RowToken.tokens(of: row, in: .root)
+        let reader = RowReader(trees: self, slot: .root)
+        if let comma = tokens.first(where: \.isComma) { throw refusal(.commaOutsideAnArgumentList, comma, .root) }
+        let relations = tokens.indices.filter { tokens[$0].isRelation }
+        if relations.count > 1 { throw refusal(.moreThanOneRelation, tokens[relations[1]], .root) }
+        guard let relation = relations.first else { return try reader.expression(tokens[...]) }
+        let (left, right) = (tokens[..<relation], tokens[(relation + 1)...])
+        guard !right.isEmpty, !left.isEmpty else { throw refusal(.missingOperand, tokens[relation], .root) }
+        let place = Selection(slot: .root, range: tokens[relation].range)
+        if case .equals = tokens[relation].kind {
+            return try Built.operation(
+                .equation, [try reader.expression(left), try reader.expression(right)], at: place)
+        }
+        return try Built.operation(.define, [try definedHead(left), try reader.expression(right)], at: place)
+    }
+
+    /// A template's slot read as a row that holds no `=`, `:=` or comma.
+    func slot(_ reference: SlotReference) throws(ReadingRefusal) -> Built {
+        let tokens = try tokens(of: reference)
+        if let relation = tokens.first(where: \.isRelation) {
+            throw refusal(.relationInsideASlot, relation, reference)
+        }
+        if let comma = tokens.first(where: \.isComma) { throw refusal(.commaOutsideAnArgumentList, comma, reference) }
+        return try RowReader(trees: self, slot: reference).expression(tokens[...])
+    }
+
+    /// A slot read as a list of one or more rows split by commas: a
+    /// function's arguments, or a definition's parameters.
+    func list(_ reference: SlotReference, equations: Bool = false) throws(ReadingRefusal) -> [Built] {
+        let tokens = try tokens(of: reference)
+        if let relation = tokens.first(where: { $0.isRelation && !(equations && $0.isEquals) }) {
+            throw refusal(.relationInsideASlot, relation, reference)
+        }
+        var items: [Built] = []
+        var start = 0
+        for index in tokens.indices where tokens[index].isComma {
+            guard index > start else { throw refusal(.missingOperand, tokens[index], reference) }
+            items.append(try item(tokens[start..<index], in: reference))
+            start = index + 1
+        }
+        guard start < tokens.count else { throw refusal(.missingOperand, tokens[tokens.count - 1], reference) }
+        items.append(try item(tokens[start...], in: reference))
+        return items
+    }
+
+    /// What a pair of brackets holds: an expression, or, split by commas, a
+    /// tuple of two or more, each an expression or an equation.
+    func bracketed(_ reference: SlotReference, at place: Selection) throws(ReadingRefusal) -> Built {
+        guard tree.slot(reference)?.nodes.contains(where: { $0.kind == .comma }) == true else {
+            return try slot(reference)
+        }
+        return try Built.operation(.tuple, try list(reference, equations: true), at: place)
+    }
+
+    /// One item of a list: an expression, or an equation with one `=`.
+    private func item(_ part: ArraySlice<RowToken>, in reference: SlotReference) throws(ReadingRefusal) -> Built {
+        let reader = RowReader(trees: self, slot: reference)
+        let equals = part.indices.filter { part[$0].isEquals }
+        if equals.count > 1 { throw refusal(.moreThanOneRelation, part[equals[1]], reference) }
+        guard let relation = equals.first else { return try reader.expression(part) }
+        let (left, right) = (part[..<relation], part[(relation + 1)...])
+        guard !left.isEmpty, !right.isEmpty else { throw refusal(.missingOperand, part[relation], reference) }
+        let place = Selection(slot: reference, range: part[relation].range)
+        return try Built.operation(.equation, [try reader.expression(left), try reader.expression(right)], at: place)
+    }
+
+    /// The tokens of a slot that holds something.
+    private func tokens(of reference: SlotReference) throws(ReadingRefusal) -> [RowToken] {
+        let row = tree.slot(reference)?.nodes ?? []
+        guard !row.isEmpty else { throw ReadingRefusal(.emptySlot, Selection(slot: reference, range: 0..<0)) }
+        return try RowToken.tokens(of: row, in: reference)
+    }
+
+    /// What `:=` defines: a name, or a name and its parameters, each one
+    /// name, in brackets after it or as a function template.
+    private func definedHead(_ left: ArraySlice<RowToken>) throws(ReadingRefusal) -> Built {
+        let place = Selection(
+            slot: .root, range: (left.first?.range.lowerBound ?? 0)..<(left.last?.range.upperBound ?? 0))
+        let refused = ReadingRefusal(.definitionLeftSide, place)
+        switch (left.first?.kind, left.count) {
+        case (.name(let name), 1): return Built(.name(name))
+        case (.name(let name), 2):
+            guard case .template(let node) = left.last?.kind, case .brackets = node.kind else { throw refused }
+            return try Built.function(name, try parameters(.slot(.contents, template: node.id), refused), at: place)
+        case (.template(let node), 1):
+            guard case .function(let name, _) = node.kind else { throw refused }
+            return try Built.function(name, try parameters(.slot(.argument, template: node.id), refused), at: place)
+        default: throw refused
+        }
+    }
+
+    /// The parameters a slot lists, each one name.
+    private func parameters(_ reference: SlotReference, _ refused: ReadingRefusal) throws(ReadingRefusal) -> [Built] {
+        let items = try list(reference)
+        guard items.allSatisfy({ if case .name = $0.structure { true } else { false } }) else { throw refused }
+        return items
+    }
+
+    private func refusal(_ reason: ReadingRefusal.Reason, _ token: RowToken, _ slot: SlotReference) -> ReadingRefusal {
+        ReadingRefusal(reason, Selection(slot: slot, range: token.range))
+    }
+}
+
+extension RowToken {
+    var isComma: Bool { if case .comma = kind { true } else { false } }
+    var isEquals: Bool { if case .equals = kind { true } else { false } }
+
+    var isRelation: Bool {
+        switch kind {
+        case .equals, .defines: true
+        default: false
+        }
+    }
+}

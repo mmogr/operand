@@ -1,0 +1,333 @@
+a run of digits	number	123	123
+leading zeros	leadingZero	007	refused leadingZero {007}
+a long whole number	wholeNumber	123456789012345678901234567890123456789012345678901234567890	123456789012345678901234567890123456789012345678901234567890
+a decimal	decimal	1.50	["decimal",150,2]
+a decimal with no whole part	decimal	.5	["decimal",5,1]
+a decimal with no places	decimal	5.	["decimal",5,0]
+a name of one letter	name	x	"x"
+a name of several letters	name	'area'	"area"
+two names side by side	impliedProduct	xy	["mul","x","y"]
+pi	constant	π	["constant","pi"]
+e	constant	ℯ	["constant","e"]
+i	constant	ⅈ	["constant","i"]
+infinity	constant	∞	["constant","infinity"]
+a factorial	factorial	5!	["factorial",5]
+a factorial after a product	factorial	2x!	["mul",2,["factorial","x"]]
+two factorial marks	doubleFactorial	x!!	refused doubleFactorial x!{!}
+a sign before a factorial	factorial	-3!	["mul",-1,["factorial",3]]
+a factorial of brackets	factorial	@br(n+1)!	["factorial",["add","n",1]]
+a minus before a name	sign	-x	["mul",-1,"x"]
+a minus before a number	sign	-5	-5
+a minus before a power	sign	-@pow(x;2)	["mul",-1,["pow","x",2]]
+a minus before a product	sign	-2x	["mul",-2,"x"]
+a minus before zero	sign	-0	["mul",-1,0]
+a minus after times	sign	2*-3	["mul",2,-3]
+a minus before a decimal	sign	-1.5	["decimal",-15,1]
+a minus before a fraction	sign	-@frac(1;2)	["mul",-1,["div",1,2]]
+x minus 1	subtraction	x-1	["add","x",-1]
+x minus y	subtraction	x-y	["add","x",["mul",-1,"y"]]
+2 minus 3 minus 4	subtraction	2-3-4	["add",2,-3,-4]
+a minus 2b	subtraction	a-2b	["add","a",["mul",-2,"b"]]
+x minus a power	subtraction	x-@pow(y;2)	["add","x",["mul",-1,["pow","y",2]]]
+a sum	sum	1+x	["add",1,"x"]
+a sum of three	sum	a+b+c	["add","a","b","c"]
+a sum in brackets in a sum	sum	a+@br(b+c)	["add","a",["add","b","c"]]
+a product	product	2*x	["mul",2,"x"]
+a product of three	product	a*b*c	["mul","a","b","c"]
+a product in brackets in a product	product	a*@br(b*c)	["mul","a",["mul","b","c"]]
+explicit and implied products	product	2x*3y	["mul",2,"x",3,"y"]
+8 over 2 over 2	quotient	8/2/2	["div",["div",8,2],2]
+2x over 3	quotient	2x/3	["div",["mul",2,"x"],3]
+a over b times c	quotient	a/b*c	["mul",["div","a","b"],"c"]
+a times b over c	quotient	a*b/c	["div",["mul","a","b"],"c"]
+6 over minus 2	quotient	6/-2	["div",6,-2]
+a number before a root	impliedProduct	2@sqrt(x)	["mul",2,["sqrt","x"]]
+brackets beside brackets	impliedProduct	@br(a)@br(b)	["mul","a","b"]
+a number before brackets	impliedProduct	2@br(x+1)	["mul",2,["add","x",1]]
+a name before a function	impliedProduct	x@sin(x)	["mul","x",["sin","x"]]
+a fraction before a name	impliedProduct	@frac(1;2)x	["mul",["div",1,2],"x"]
+a factorial before a name	impliedProduct	x!y	["mul",["factorial","x"],"y"]
+a number before a constant	impliedProduct	2π	["mul",2,["constant","pi"]]
+two templates	impliedProduct	@sqrt(2)@sqrt(3)	["mul",["sqrt",2],["sqrt",3]]
+a fraction	template	@frac(1;2)	["div",1,2]
+a power	template	@pow(x;2)	["pow","x",2]
+a power of a sum	template	@pow(x+1;2)	["pow",["add","x",1],2]
+a square root	template	@sqrt(x)	["sqrt","x"]
+a root with an index	template	@root(3;x)	["root","x",3]
+an absolute value	template	@abs(x)	["abs","x"]
+brackets	template	@br(x)	"x"
+an indefinite integral	template	@int(x;x)	["integral","x","x"]
+a definite integral	template	@int(0;1;x;x)	["integral","x","x",0,1]
+a sum over an index	template	@sum(k;1;n;k)	["sum","k","k",1,"n"]
+a product over an index	template	@prod(k;1;n;k)	["product","k","k",1,"n"]
+a limit	template	@lim(x;0;x)	["limit","x","x",0]
+a derivative	template	@diff(x;@pow(x;2))	["derivative",["pow","x",2],"x"]
+a function	function	@sin(x)	["sin","x"]
+a function of two arguments	function	@besselj(0,x)	["besselj",0,"x"]
+a function of a sum	function	@ln(x+1)	["ln",["add","x",1]]
+an equation	equation	x=1	["eq","x",1]
+an equation with signs	equation	x-y=-1	["eq",["add","x",["mul",-1,"y"]],-1]
+a definition	definition	a:=2	["define","a",2]
+a function defined with brackets	definition	f@br(x):=@pow(x;2)	["define",["f","x"],["pow","x",2]]
+a function defined as a template	definition	@f(x,y):=x+y	["define",["f","x","y"],["add","x","y"]]
+an empty line	emptyRow		refused emptyRow {}
+an empty slot	emptySlot	@frac(;2)	refused emptySlot @frac({};2)
+an empty slot in a slot	emptySlot	@frac(@sqrt();2)	refused emptySlot @frac(@sqrt({});2)
+nothing after plus	missingOperand	1+	refused missingOperand 1{+}
+a plus at the start	missingOperand	+x	refused missingOperand {+}x
+times at the start	missingOperand	*2	refused missingOperand {*}2
+nothing after times	missingOperand	2*	refused missingOperand 2{*}
+nothing left of equals	missingOperand	=1	refused missingOperand {=}1
+nothing right of equals	missingOperand	x=	refused missingOperand x{=}
+nothing after a comma	missingOperand	@sin(x,)	refused missingOperand @sin(x{,})
+nothing after minus	missingOperand	2-	refused missingOperand 2{-}
+a plus after over	missingOperand	2/+3	refused missingOperand 2/{+}3
+two points	malformedNumber	1..2	refused malformedNumber {1..2}
+three parts	malformedNumber	1.2.3	refused malformedNumber {1.2.3}
+a point alone	malformedNumber	.	refused malformedNumber {.}
+minus minus	signAfterSign	--x	refused signAfterSign -{-}x
+plus minus	sign	2+-3	["add",2,-3]
+minus minus between	subtraction	2--3	["add",2,["mul",-1,-3]]
+a number after a name	numberAfterFactor	x2	refused numberAfterFactor x{2}
+a number after a constant	numberAfterFactor	π2	refused numberAfterFactor π{2}
+a number after brackets	numberAfterFactor	@br(x+1)2	refused numberAfterFactor @br(x+1){2}
+a number after a factorial	impliedProduct	5!2	["mul",["factorial",5],2]
+a name before brackets	nameBeforeBrackets	x@br(y)	refused nameBeforeBrackets x{@br(y)}
+a function name before brackets	nameBeforeBrackets	f@br(x)	refused nameBeforeBrackets f{@br(x)}
+1 over 2x	impliedProductAfterDivide	1/2x	refused impliedProductAfterDivide 1/2{x}
+6 over 2 times a bracket	impliedProductAfterDivide	6/2@br(1+2)	refused impliedProductAfterDivide 6/2{@br(1+2)}
+a factorial alone	factorialWithoutOperand	!	refused factorialWithoutOperand {!}
+a factorial after plus	factorialWithoutOperand	1+!	refused factorialWithoutOperand 1+{!}
+equals in a slot	relationInsideASlot	@frac(x=1;2)	refused relationInsideASlot @frac(x{=}1;2)
+defines in a slot	relationInsideASlot	@br(a:=1)	refused relationInsideASlot @br(a{:=}1)
+two equals	moreThanOneRelation	x=1=2	refused moreThanOneRelation x=1{=}2
+defines and equals	moreThanOneRelation	a:=1=2	refused moreThanOneRelation a:=1{=}2
+a number defined	definitionLeftSide	2:=x	refused definitionLeftSide {2}:=x
+a sum defined	definitionLeftSide	x+1:=2	refused definitionLeftSide {x+1}:=2
+a number as a parameter	definitionLeftSide	f@br(2):=x	refused definitionLeftSide {f@br(2)}:=x
+a comma in the line	commaOutsideAnArgumentList	1,2	refused commaOutsideAnArgumentList 1{,}2
+a comma in brackets	tuple	@br(1,2)	["tuple",1,2]
+a tuple of equations	tuple	@br(x=1,y-1=2)	["tuple",["eq","x",1],["eq",["add","y",-1],2]]
+a tuple in a product	tuple	2@br(a,b)	["mul",2,["tuple","a","b"]]
+a comma in a fraction	commaOutsideAnArgumentList	@frac(1,2;3)	refused commaOutsideAnArgumentList @frac(1{,}2;3)
+defines in a tuple	relationInsideASlot	@br(a:=1,2)	refused relationInsideASlot @br(a{:=}1,2)
+equals in a function's argument	relationInsideASlot	@sin(x=1)	refused relationInsideASlot @sin(x{=}1)
+two equals in a tuple's item	moreThanOneRelation	@br(x=1=2,y)	refused moreThanOneRelation @br(x=1{=}2,y)
+nothing after a tuple's comma	missingOperand	@br(1,)	refused missingOperand @br(1{,})
+a number as an integral's variable	variableNotAName	@int(x;2)	refused variableNotAName @int(x;{2})
+a sum as a derivative's variable	variableNotAName	@diff(x+1;x)	refused variableNotAName @diff({x+1};x)
+a function named add	functionNameIsAHead	@add(x)	refused functionNameIsAHead {@add(x)}
+a function named constant	functionNameIsAHead	@constant(x)	refused functionNameIsAHead {@constant(x)}
+a long chain of over	tooDeep	1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1	refused tooDeep 1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/{1}
+expand (x+1)^10: argument 1	trial	@pow(@br(x+1);10)	["pow",["add","x",1],10]
+expand (x+1)^10: answer 1	trial	@pow(x;10)+10@pow(x;9)+45@pow(x;8)+120@pow(x;7)+210@pow(x;6)+252@pow(x;5)+210@pow(x;4)+120@pow(x;3)+45@pow(x;2)+10x+1	["add",["pow","x",10],["mul",10,["pow","x",9]],["mul",45,["pow","x",8]],["mul",120,["pow","x",7]],["mul",210,["pow","x",6]],["mul",252,["pow","x",5]],["mul",210,["pow","x",4]],["mul",120,["pow","x",3]],["mul",45,["pow","x",2]],["mul",10,"x"],1]
+factor x^6 - 1: argument 1	trial	@pow(x;6)-1	["add",["pow","x",6],-1]
+factor x^6 - 1: answer 1	trial	@br(x-1)@br(x+1)@br(@pow(x;2)+x+1)@br(@pow(x;2)-x+1)	["mul",["add","x",-1],["add","x",1],["add",["pow","x",2],"x",1],["add",["pow","x",2],["mul",-1,"x"],1]]
+simplify sin^2 x + cos^2 x: argument 1	trial	@pow(@sin(x);2)+@pow(@cos(x);2)	["add",["pow",["sin","x"],2],["pow",["cos","x"],2]]
+simplify sin^2 x + cos^2 x: answer 1	trial	1	1
+solve x^2 - 5x + 6 = 0: argument 1	trial	@pow(x;2)-5x+6=0	["eq",["add",["pow","x",2],["mul",-5,"x"],6],0]
+solve x^2 - 5x + 6 = 0: argument 2	trial	x	"x"
+solve x^2 - 5x + 6 = 0: answer 1	trial	2	2
+solve x^2 - 5x + 6 = 0: answer 2	trial	3	3
+solve x^3 - 2x + 1 = 0: argument 1	trial	@pow(x;3)-2x+1=0	["eq",["add",["pow","x",3],["mul",-2,"x"],1],0]
+solve x^3 - 2x + 1 = 0: argument 2	trial	x	"x"
+solve x^3 - 2x + 1 = 0: answer 1	trial	1	1
+solve x^3 - 2x + 1 = 0: answer 2	trial	@frac(-1+@sqrt(5);2)	["div",["add",-1,["sqrt",5]],2]
+solve x^3 - 2x + 1 = 0: answer 3	trial	@frac(-1-@sqrt(5);2)	["div",["add",-1,["mul",-1,["sqrt",5]]],2]
+solve 2x + 3y = 8, x - y = -1: argument 1	trial	@br(2x+3y=8,x-y=-1)	["tuple",["eq",["add",["mul",2,"x"],["mul",3,"y"]],8],["eq",["add","x",["mul",-1,"y"]],-1]]
+solve 2x + 3y = 8, x - y = -1: argument 2	trial	@br(x,y)	["tuple","x","y"]
+solve 2x + 3y = 8, x - y = -1: answer 1	trial	@br(1,2)	["tuple",1,2]
+solve sin x = 1/2: argument 1	trial	@sin(x)=@frac(1;2)	["eq",["sin","x"],["div",1,2]]
+solve sin x = 1/2: argument 2	trial	x	"x"
+solve sin x = 1/2: answer 1	trial	@frac(π;6)+2nπ	["add",["div",["constant","pi"],6],["mul",2,"n",["constant","pi"]]]
+solve sin x = 1/2: answer 2	trial	@frac(5π;6)+2nπ	["add",["div",["mul",5,["constant","pi"]],6],["mul",2,"n",["constant","pi"]]]
+partial fractions of 1/(x^3 - 1): argument 1	trial	@frac(1;@pow(x;3)-1)	["div",1,["add",["pow","x",3],-1]]
+partial fractions of 1/(x^3 - 1): argument 2	trial	x	"x"
+partial fractions of 1/(x^3 - 1): answer 1	trial	@frac(1;3@br(x-1))-@frac(x+2;3@br(@pow(x;2)+x+1))	["add",["div",1,["mul",3,["add","x",-1]]],["mul",-1,["div",["add","x",2],["mul",3,["add",["pow","x",2],"x",1]]]]]
+differentiate x sin x: argument 1	trial	@diff(x;x@sin(x))	["derivative",["mul","x",["sin","x"]],"x"]
+differentiate x sin x: answer 1	trial	@sin(x)+x@cos(x)	["add",["sin","x"],["mul","x",["cos","x"]]]
+differentiate e^(x^2) ln x: argument 1	trial	@diff(x;@pow(ℯ;@pow(x;2))@ln(x))	["derivative",["mul",["pow",["constant","e"],["pow","x",2]],["ln","x"]],"x"]
+differentiate e^(x^2) ln x: answer 1	trial	2x@pow(ℯ;@pow(x;2))@ln(x)+@frac(@pow(ℯ;@pow(x;2));x)	["add",["mul",2,"x",["pow",["constant","e"],["pow","x",2]],["ln","x"]],["div",["pow",["constant","e"],["pow","x",2]],"x"]]
+integrate x^2: argument 1	trial	@int(@pow(x;2);x)	["integral",["pow","x",2],"x"]
+integrate x^2: answer 1	trial	@frac(@pow(x;3);3)	["div",["pow","x",3],3]
+integrate x e^x: argument 1	trial	@int(x@pow(ℯ;x);x)	["integral",["mul","x",["pow",["constant","e"],"x"]],"x"]
+integrate x e^x: answer 1	trial	@br(x-1)@pow(ℯ;x)	["mul",["add","x",-1],["pow",["constant","e"],"x"]]
+integrate 1/(1+x^2): argument 1	trial	@int(@frac(1;1+@pow(x;2));x)	["integral",["div",1,["add",1,["pow","x",2]]],"x"]
+integrate 1/(1+x^2): answer 1	trial	@atan(x)	["atan","x"]
+integrate sqrt(1 - x^2): argument 1	trial	@int(@sqrt(1-@pow(x;2));x)	["integral",["sqrt",["add",1,["mul",-1,["pow","x",2]]]],"x"]
+integrate sqrt(1 - x^2): answer 1	trial	@frac(x@sqrt(1-@pow(x;2));2)+@frac(@asin(x);2)	["add",["div",["mul","x",["sqrt",["add",1,["mul",-1,["pow","x",2]]]]],2],["div",["asin","x"],2]]
+integrate sin x from 0 to pi: argument 1	trial	@int(0;π;@sin(x);x)	["integral",["sin","x"],"x",0,["constant","pi"]]
+integrate sin x from 0 to pi: answer 1	trial	2	2
+integrate e^(-x^2) over the line: argument 1	trial	@int(-∞;∞;@pow(ℯ;-@pow(x;2));x)	["integral",["pow",["constant","e"],["mul",-1,["pow","x",2]]],"x",["mul",-1,["constant","infinity"]],["constant","infinity"]]
+integrate e^(-x^2) over the line: answer 1	trial	@sqrt(π)	["sqrt",["constant","pi"]]
+limit of sin x / x at 0: argument 1	trial	@lim(x;0;@frac(@sin(x);x))	["limit",["div",["sin","x"],"x"],"x",0]
+limit of sin x / x at 0: answer 1	trial	1	1
+limit of (1 + 1/n)^n at infinity: argument 1	trial	@lim(n;∞;@pow(@br(1+@frac(1;n));n))	["limit",["pow",["add",1,["div",1,"n"]],"n"],"n",["constant","infinity"]]
+limit of (1 + 1/n)^n at infinity: answer 1	trial	ℯ	["constant","e"]
+sum of k^2 from 1 to n: argument 1	trial	@sum(k;1;n;@pow(k;2))	["sum",["pow","k",2],"k",1,"n"]
+sum of k^2 from 1 to n: answer 1	trial	@frac(n@br(n+1)@br(2n+1);6)	refused nameBeforeBrackets @frac(n{@br(n+1)}@br(2n+1);6)
+sum of 1/k^2 from 1 to infinity: argument 1	trial	@sum(k;1;∞;@frac(1;@pow(k;2)))	["sum",["div",1,["pow","k",2]],"k",1,["constant","infinity"]]
+sum of 1/k^2 from 1 to infinity: answer 1	trial	@frac(@pow(π;2);6)	["div",["pow",["constant","pi"],2],6]
+series of e^x to x^6: argument 1	trial	@pow(ℯ;x)	["pow",["constant","e"],"x"]
+series of e^x to x^6: argument 2	trial	x	"x"
+series of e^x to x^6: argument 3	trial	0	0
+series of e^x to x^6: argument 4	trial	6	6
+series of e^x to x^6: answer 1	trial	1+x+@frac(@pow(x;2);2)+@frac(@pow(x;3);6)+@frac(@pow(x;4);24)+@frac(@pow(x;5);120)+@frac(@pow(x;6);720)	["add",1,"x",["div",["pow","x",2],2],["div",["pow","x",3],6],["div",["pow","x",4],24],["div",["pow","x",5],120],["div",["pow","x",6],720]]
+determinant of a 3x3 of symbols: answer 1	trial	aei+bfg+cdh-ceg-bdi-afh	["add",["mul","a","e","i"],["mul","b","f","g"],["mul","c","d","h"],["mul",-1,"c","e","g"],["mul",-1,"b","d","i"],["mul",-1,"a","f","h"]]
+eigenvalues of a 3x3: answer 1	trial	2	2
+eigenvalues of a 3x3: answer 2	trial	2+@sqrt(2)	["add",2,["sqrt",2]]
+eigenvalues of a 3x3: answer 3	trial	2-@sqrt(2)	["add",2,["mul",-1,["sqrt",2]]]
+pi to 50 digits: argument 1	trial	π	["constant","pi"]
+pi to 50 digits: argument 2	trial	50	50
+pi to 50 digits: answer 1	trial	3.1415926535897932384626433832795028841971693993751	["decimal",31415926535897932384626433832795028841971693993751,49]
+100 factorial: argument 1	trial	100	100
+100 factorial: argument 2	trial	100!	["factorial",100]
+100 factorial: answer 1	trial	93326215443944152681699238856266700490715968264381621468592963895217599993229915608941463976156518286253697920827223758251185210916864000000000000000000000000	93326215443944152681699238856266700490715968264381621468592963895217599993229915608941463976156518286253697920827223758251185210916864000000000000000000000000
+a leading zero before a point	leadingZero	00.5	refused leadingZero {00.5}
+a thousands separator in brackets	leadingZero	@br(1,000)	refused leadingZero @br(1,{000})
+a power of 3 after 2	powerAfterOperand	2@pow(3;2)	refused powerAfterOperand 2{@pow(3;2)}
+a power of 2 after x	powerAfterOperand	x@pow(2;3)	refused powerAfterOperand x{@pow(2;3)}
+a power of .5 after 2	powerAfterOperand	2@pow(.5;2)	refused powerAfterOperand 2{@pow(.5;2)}
+a power of 3 after a power	powerAfterOperand	@pow(x;2)@pow(3;2)	refused powerAfterOperand @pow(x;2){@pow(3;2)}
+a power of -3 after x	powerAfterOperand	x@pow(-3;2)	refused powerAfterOperand x{@pow(-3;2)}
+a power of x after 2	impliedProduct	2@pow(x;2)	["mul",2,["pow","x",2]]
+2 before a half	mixedNumber	2@frac(1;2)	refused mixedNumber 2{@frac(1;2)}
+2 before x over 3	impliedProduct	2@frac(x;3)	["mul",2,["div","x",3]]
+3 factorial factorial	doubleFactorial	3!!	refused doubleFactorial 3!{!}
+a factorial of a factorial in brackets	factorial	@br(3!)!	["factorial",["factorial",3]]
+minus a bracketed minus 3	sign	-@br(-3)	["mul",-1,-3]
+x minus a bracketed minus 3	subtraction	x-@br(-3)	["add","x",["mul",-1,-3]]
+plus minus minus	signAfterSign	2+--3	refused signAfterSign 2+-{-}3
+6 over minus x	quotient	6/-x	["div",6,["mul",-1,"x"]]
+3 factorial 2 factorial	impliedProduct	3!2!	["mul",["factorial",3],["factorial",2]]
+a number after a power	numberAfterFactor	@pow(x;2)3	refused numberAfterFactor @pow(x;2){3}
+typed: 1 + 2	probe	1+2	["add",1,2]
+typed: 1 - 2	probe	1-2	["add",1,-2]
+typed: - 2 + 3	probe	-2+3	["add",-2,3]
+typed: x - y	probe	x-y	["add","x",["mul",-1,"y"]]
+typed: x - 2 y	probe	x-2y	["add","x",["mul",-2,"y"]]
+typed: 2 x	probe	2x	["mul",2,"x"]
+typed: 2 x y	probe	2xy	["mul",2,"x","y"]
+typed: 2 * 3	probe	2*3	["mul",2,3]
+typed: 2 * x * y	probe	2*x*y	["mul",2,"x","y"]
+typed: x * 2	probe	x*2	["mul","x",2]
+typed: 2 * - 3	probe	2*-3	["mul",2,-3]
+typed: a + b - c + d	probe	a+b-c+d	["add","a","b",["mul",-1,"c"],"d"]
+typed: 1 - 2 - 3	probe	1-2-3	["add",1,-2,-3]
+typed: 8 / 2 / 2	probe	8/2/2	["div",["div",8,2],2]
+typed: 8 / 2 * 3	probe	8/2*3	["mul",["div",8,2],3]
+typed: 2 * 3 / 4	probe	2*3/4	["div",["mul",2,3],4]
+typed: 1 / 2 x	probe	1/2x	refused impliedProductAfterDivide 1/2{x}
+typed: 6 / 2 ( 1 + 2 >	probe	6/2@br(1+2)	refused impliedProductAfterDivide 6/2{@br(1+2)}
+typed: a + b / c	probe	a+b/c	["add","a",["div","b","c"]]
+typed: - 6 / 2	probe	-6/2	["div",-6,2]
+typed: 6 / - 2	probe	6/-2	["div",6,-2]
+typed: 1 / 2 * x	probe	1/2*x	["mul",["div",1,2],"x"]
+typed: F 1 > 2 > x	probe	@frac(1;2)x	["mul",["div",1,2],"x"]
+typed: F x + 1 > 2 >	probe	@frac(x+1;2)	["div",["add","x",1],2]
+typed: F 1 > 2 x >	probe	@frac(1;2x)	["div",1,["mul",2,"x"]]
+typed: 3 F x > y >	probe	3@frac(x;y)	["mul",3,["div","x","y"]]
+typed: x ^ 2	probe	@pow(x;2)	["pow","x",2]
+typed: - 2 ^ 2	probe	-@pow(2;2)	["mul",-1,["pow",2,2]]
+typed: ( - 2 > ^ 2	probe	@pow(@br(-2);2)	["pow",-2,2]
+typed: 2 ^ - 1	probe	@pow(2;-1)	["pow",2,-1]
+typed: x ^ - 2	probe	@pow(x;-2)	["pow","x",-2]
+typed: - x ^ 2	probe	-@pow(x;2)	["mul",-1,["pow","x",2]]
+typed: 2 x ^ 2	probe	2@pow(x;2)	["mul",2,["pow","x",2]]
+typed: x ^ 2 > ^ 3	probe	@pow(@pow(x;2);3)	["pow",["pow","x",2],3]
+typed: x ^ 2 ^ 3	probe	@pow(x;@pow(2;3))	["pow","x",["pow",2,3]]
+typed: e_ ^ x	probe	@pow(ℯ;x)	["pow",["constant","e"],"x"]
+typed: e_ ^ - x ^ 2	probe	@pow(ℯ;-@pow(x;2))	["pow",["constant","e"],["mul",-1,["pow","x",2]]]
+typed: - 3 !	probe	-3!	["mul",-1,["factorial",3]]
+typed: 3 ! ^ 2	probe	@pow(3!;2)	["pow",["factorial",3],2]
+typed: ( 3 ! > !	probe	@br(3!)!	["factorial",["factorial",3]]
+typed: 3 ! !	probe	3!!	refused doubleFactorial 3!{!}
+typed: 2 x !	probe	2x!	["mul",2,["factorial","x"]]
+typed: x - 3 !	probe	x-3!	["add","x",["mul",-1,["factorial",3]]]
+typed: ( - 3 > !	probe	@br(-3)!	["factorial",-3]
+typed: 1 0 0 !	probe	100!	["factorial",100]
+typed: 0 . 5	probe	0.5	["decimal",5,1]
+typed: . 5	probe	.5	["decimal",5,1]
+typed: 5 .	probe	5.	["decimal",5,0]
+typed: 1 . 5 0	probe	1.50	["decimal",150,2]
+typed: 1 . 2 . 3	probe	1.2.3	refused malformedNumber {1.2.3}
+typed: 0 0 7	probe	007	refused leadingZero {007}
+typed: - 0	probe	-0	["mul",-1,0]
+typed: 0 . 0	probe	0.0	["decimal",0,1]
+typed: - 0 . 5	probe	-0.5	["decimal",-5,1]
+typed: 2 . 5 x	probe	2.5x	["mul",["decimal",25,1],"x"]
+typed: .	probe	.	refused malformedNumber {.}
+typed: 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0	probe	12345678901234567890	12345678901234567890
+typed: sin( x >	probe	@sin(x)	["sin","x"]
+typed: sin( x > ^ 2	probe	@pow(@sin(x);2)	["pow",["sin","x"],2]
+typed: x sin( x >	probe	x@sin(x)	["mul","x",["sin","x"]]
+typed: 2 sin( x > cos( x >	probe	2@sin(x)@cos(x)	["mul",2,["sin","x"],["cos","x"]]
+typed: sin( 2 x >	probe	@sin(2x)	["sin",["mul",2,"x"]]
+typed: ln( x > / 2	probe	@ln(x)/2	["div",["ln","x"],2]
+typed: R 2 >	probe	@sqrt(2)	["sqrt",2]
+typed: 2 R 3 >	probe	2@sqrt(3)	["mul",2,["sqrt",3]]
+typed: R3 3 > 8 >	probe	@root(3;8)	["root",8,3]
+typed: R x + 1 > ^ 2	probe	@pow(@sqrt(x+1);2)	["pow",["sqrt",["add","x",1]],2]
+typed: | x - 1 >	probe	@abs(x-1)	["abs",["add","x",-1]]
+typed: ( x + 1 > ( x - 1 >	probe	@br(x+1)@br(x-1)	["mul",["add","x",1],["add","x",-1]]
+typed: 2 ( x + 1 >	probe	2@br(x+1)	["mul",2,["add","x",1]]
+typed: ( x + 1 > 2	probe	@br(x+1)2	refused numberAfterFactor @br(x+1){2}
+typed: x ( x + 1 >	probe	x@br(x+1)	refused nameBeforeBrackets x{@br(x+1)}
+typed: n ( n + 1 > ( 2 n + 1 >	probe	n@br(n+1)@br(2n+1)	refused nameBeforeBrackets n{@br(n+1)}@br(2n+1)
+typed: ( 1 , 2 >	probe	@br(1,2)	["tuple",1,2]
+typed: ( x + y = 1 , x - y = 2 >	probe	@br(x+y=1,x-y=2)	["tuple",["eq",["add","x","y"],1],["eq",["add","x",["mul",-1,"y"]],2]]
+typed: y = 2 x + 1	probe	y=2x+1	["eq","y",["add",["mul",2,"x"],1]]
+typed: x ^ 2 > - 5 x + 6 = 0	probe	@pow(x;2)-5x+6=0	["eq",["add",["pow","x",2],["mul",-5,"x"],6],0]
+typed: a := 2	probe	a:=2	["define","a",2]
+typed: f ( x > := x ^ 2	probe	f@br(x):=@pow(x;2)	["define",["f","x"],["pow","x",2]]
+typed: f( x > := x ^ 2	probe	@f(x):=@pow(x;2)	["define",["f","x"],["pow","x",2]]
+typed: 2 pi r	probe	2πr	["mul",2,["constant","pi"],"r"]
+typed: pi r ^ 2	probe	π@pow(r;2)	["mul",["constant","pi"],["pow","r",2]]
+typed: i_ x	probe	ⅈx	["mul",["constant","i"],"x"]
+typed: x i_	probe	xⅈ	["mul","x",["constant","i"]]
+typed: x 2	probe	x2	refused numberAfterFactor x{2}
+typed: - - x	probe	--x	refused signAfterSign -{-}x
+typed: 2 + - 3	probe	2+-3	["add",2,-3]
+typed: x - - 3	probe	x--3	["add","x",["mul",-1,-3]]
+typed: + 3	probe	+3	refused missingOperand {+}3
+typed: DINT 0 > 1 > x ^ 2 > > x >	probe	@int(0;1;@pow(x;2);x)	["integral",["pow","x",2],"x",0,1]
+typed: INT x > x >	probe	@int(x;x)	["integral","x","x"]
+typed: DINT - inf > inf > e_ ^ - x ^ 2 > > > x >	probe	@int(-∞;∞;@pow(ℯ;-@pow(x;2));x)	["integral",["pow",["constant","e"],["mul",-1,["pow","x",2]]],"x",["mul",-1,["constant","infinity"]],["constant","infinity"]]
+typed: SUM k > 1 > n > k ^ 2 > >	probe	@sum(k;1;n;@pow(k;2))	["sum",["pow","k",2],"k",1,"n"]
+typed: LIM x > 0 > F sin( x > > x > >	probe	@lim(x;0;@frac(@sin(x);x))	["limit",["div",["sin","x"],"x"],"x",0]
+typed: D x > x ^ 2 > >	probe	@diff(x;@pow(x;2))	["derivative",["pow","x",2],"x"]
+typed: x y	probe	xy	["mul","x","y"]
+typed: 2 P 3 > 2 >	probe	2@pow(3;2)	refused powerAfterOperand 2{@pow(3;2)}
+typed: x P 2 > 3 >	probe	x@pow(2;3)	refused powerAfterOperand x{@pow(2;3)}
+typed: 2 P . 5 > 2 >	probe	2@pow(.5;2)	refused powerAfterOperand 2{@pow(.5;2)}
+typed: 2 F 1 > 2 >	probe	2@frac(1;2)	refused mixedNumber 2{@frac(1;2)}
+typed: x ^ 2 > 3	probe	@pow(x;2)3	refused numberAfterFactor @pow(x;2){3}
+typed: x ^ 2 > P 3 > 2 >	probe	@pow(x;2)@pow(3;2)	refused powerAfterOperand @pow(x;2){@pow(3;2)}
+typed: 2 ^ 3 ^ 2	probe	@pow(2;@pow(3;2))	["pow",2,["pow",3,2]]
+typed: ( a > ( b >	probe	@br(a)@br(b)	["mul","a","b"]
+typed: - ( - 3 >	probe	-@br(-3)	["mul",-1,-3]
+typed: x - ( - 3 >	probe	x-@br(-3)	["add","x",["mul",-1,-3]]
+typed: 2 x + 3 y = 8	probe	2x+3y=8	["eq",["add",["mul",2,"x"],["mul",3,"y"]],8]
+typed: F 1 > 2 > F 1 > 3 >	probe	@frac(1;2)@frac(1;3)	["mul",["div",1,2],["div",1,3]]
+typed: a b / c d	probe	ab/cd	refused impliedProductAfterDivide ab/c{d}
+typed: x / 2	probe	x/2	["div","x",2]
+typed: - x / 2	probe	-x/2	["div",["mul",-1,"x"],2]
+typed: x = y = z	probe	x=y=z	refused moreThanOneRelation x=y{=}z
+typed: x , y	probe	x,y	refused commaOutsideAnArgumentList x{,}y
+typed: 2 ( - 3 >	probe	2@br(-3)	["mul",2,-3]
+typed: - ( x + 1 >	probe	-@br(x+1)	["mul",-1,["add","x",1]]
+typed: 3 ( x - 2 > ^ 2	probe	3@pow(@br(x-2);2)	["mul",3,["pow",["add","x",-2],2]]
+typed: F - b + R b ^ 2 > - 4 a c > > 2 a >	probe	@frac(-b+@sqrt(@pow(b;2)-4ac);2a)	["div",["add",["mul",-1,"b"],["sqrt",["add",["pow","b",2],["mul",-4,"a","c"]]]],["mul",2,"a"]]
+typed: N:sin x	probe	'sin'x	["mul","sin","x"]
+typed: m ( x > = 2	probe	m@br(x)=2	refused nameBeforeBrackets m{@br(x)}=2
+typed: 1 0 ^ 6	probe	@pow(10;6)	["pow",10,6]
+typed: 6 . 0 2 * 1 0 ^ 2 3	probe	6.02*@pow(10;23)	["mul",["decimal",602,2],["pow",10,23]]
+typed: x ! ^ 2	probe	@pow(x!;2)	["pow",["factorial","x"],2]
+typed: | - 3 > !	probe	@abs(-3)!	["factorial",["abs",-3]]
+typed: e_ ^ i_ pi	probe	@pow(ℯ;ⅈπ)	["pow",["constant","e"],["mul",["constant","i"],["constant","pi"]]]
+a power of a power of 2 after x	powerAfterOperand	x@pow(@pow(2;3);4)	refused powerAfterOperand x{@pow(@pow(2;3);4)}
+a power of a power of 3 after 2	powerAfterOperand	2@pow(@pow(3;2);2)	refused powerAfterOperand 2{@pow(@pow(3;2);2)}
+a power of a power of 2 times y after x	powerAfterOperand	x@pow(@pow(2;3)y;2)	refused powerAfterOperand x{@pow(@pow(2;3)y;2)}
+a power of a power of x after 2	impliedProduct	2@pow(@pow(x;2);3)	["mul",2,["pow",["pow","x",2],3]]
+2 before a power of a half	mixedNumber	2@pow(@frac(1;2);2)	refused mixedNumber 2{@pow(@frac(1;2);2)}
+x before a power of a half	impliedProduct	x@pow(@frac(1;2);2)	["mul","x",["pow",["div",1,2],2]]
