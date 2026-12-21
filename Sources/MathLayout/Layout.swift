@@ -1,7 +1,7 @@
 import ExpressionCore
 
 /// A tree laid out: a box for every slot and every node, each knowing what
-/// it is for, and the pieces a view draws. Frames are in ems of the line's
+/// it is for, the pieces a view draws, and a caret for every cursor place. Frames are in ems of the line's
 /// font size, x to the right and y down, with the line's top left at the
 /// origin.
 ///
@@ -15,6 +15,12 @@ public struct Layout: Hashable, Sendable {
     /// after its parent's.
     public let boxes: [LayoutBox]
     public let pieces: [Piece]
+    /// Every cursor place, with its caret.
+    let places: [CaretPlace]
+    /// The index in `places` of each place.
+    let caretIndex: [Cursor: Int]
+    /// The index in `boxes` of the box for each slot and node.
+    let boxIndex: [BoxContent: Int]
 
     public init(_ tree: ExpressionTree, metrics: FontMetrics) {
         let items = Item.list(tree)
@@ -59,6 +65,9 @@ public struct Layout: Hashable, Sendable {
         }
         self.boxes = boxes
         self.pieces = pieces
+        places = Carets.places(items, boxes)
+        caretIndex = Dictionary(uniqueKeysWithValues: places.enumerated().map { ($0.element.cursor, $0.offset) })
+        boxIndex = Dictionary(uniqueKeysWithValues: boxes.enumerated().map { ($0.element.content, $0.offset) })
     }
 }
 
@@ -94,6 +103,9 @@ struct Item {
     let subject: Subject
     let style: Style
     let parent: Int?
+    /// Its place among its parent's children: a node's offset in its row,
+    /// or a slot's in its template's reading order.
+    let offset: Int
     var children: [Int] = []
 
     var content: BoxContent {
@@ -107,23 +119,23 @@ struct Item {
     /// item's children are listed together, in reading order, and their
     /// indices rise in the order they are listed.
     static func list(_ tree: ExpressionTree) -> [Item] {
-        var items = [Item(subject: .slot(.root, tree.root), style: .display, parent: nil)]
+        var items = [Item(subject: .slot(.root, tree.root), style: .display, parent: nil, offset: 0)]
         var next = 0
         while next < items.count {
             let item = items[next]
             switch item.subject {
             case .slot(_, let slot):
-                for node in slot.nodes {
+                for (offset, node) in slot.nodes.enumerated() {
                     items[next].children.append(items.count)
-                    items.append(Item(subject: .node(node), style: item.style, parent: next))
+                    items.append(Item(subject: .node(node), style: item.style, parent: next, offset: offset))
                 }
             case .node(let node):
-                for (role, slot) in node.kind.slots {
+                for (offset, (role, slot)) in node.kind.slots.enumerated() {
                     items[next].children.append(items.count)
                     items.append(
                         Item(
                             subject: .slot(.slot(role, template: node.id), slot),
-                            style: item.style.slot(role, of: node.kind), parent: next))
+                            style: item.style.slot(role, of: node.kind), parent: next, offset: offset))
                 }
             }
             next += 1

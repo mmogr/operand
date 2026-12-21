@@ -127,6 +127,26 @@ in the README, that names a test that does not exist or a check that
   carry, and a tree at the bounds is laid out whole.
   <!-- test: MathLayoutTests.theSameTreeGivesTheSameLayoutWhateverItsIdentities -->
   <!-- test: MathLayoutTests.aTreeAtEachBoundIsLaidOutWhole -->
+- Every cursor place has a caret in its slot: midway between two nodes,
+  at the ends of a row, and in the middle of an empty slot's box. Every
+  slot and node reports its frame.
+  <!-- test: MathLayoutTests.aPlaceBetweenTwoNodesIsMidwayAndAnEmptySlotsIsInItsMiddle -->
+  <!-- test: MathLayoutTests.everyPlaceHasACaretInItsSlotAndNoOtherCursorHasOne -->
+  <!-- test: MathLayoutTests.everySlotAndNodeReportsItsFrame -->
+- A point maps to the place whose caret is nearest it, and the middle of
+  each place's caret maps back to that place.
+  <!-- test: MathLayoutTests.eachPointOfEachGridMapsToItsPlace -->
+  <!-- test: MathLayoutTests.hitTestingACaretGivesBackItsPlace -->
+  <!-- test: MathLayoutTests.aPointFarOutsideMapsToTheNearestEnd -->
+- Where the model gives two places at one spot, as before `x²` and before
+  its `x`, or after `Σ k` and after its `k`, the place in the slot is drawn
+  a step of a twentieth of an em inside it, so a point is mapped by the
+  side of the step it is on; where templates pile up at one edge, each
+  level's step is half the one around it, down to a floor, and every place
+  of a tree within the bounds keeps its own x.
+  <!-- test: MathLayoutTests.thePlaceBeforeAPowerAndBeforeItsBaseAreABandApart -->
+  <!-- test: MathLayoutTests.thePlaceAfterASumAndAfterItsBodyAreABandApart -->
+  <!-- test: MathLayoutTests.placesPiledAtOneEdgeAreToldApart -->
 
 ## Keypad
 
