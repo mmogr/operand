@@ -12,6 +12,8 @@ import Operations
 ///     {"version":3,"forms":[{"expression":E,"approximate":false},...],"checked":"symbolically"}
 ///     {"version":3,"forms":[...],"checked":"symbolically","remark":"real-solutions-only"}
 ///     {"version":3,"failed":"no-solution"}
+///     {"version":3,"sample":E,"variable":"x","values":[["a",1.5],...],"points":[0.5,...]}
+///     {"version":3,"heights":[0.25,null,...]}
 ///
 /// A request names its operation by `OperationID`'s raw value, and has one
 /// argument for each of the operation's parameters in `OperationTable`, so
@@ -23,6 +25,9 @@ import Operations
 /// of the fixed table (`Sentence`) by its key and carries no text of its
 /// own. A key the table does not have is read as `could-not-do-this`, never
 /// as the key's text, and is so not written back as it came.
+/// The last two ask for the heights of a curve and give them
+/// (`HeightsRequest`); their numbers alone are doubles, each written in as
+/// many digits as read back to it, and no other request or reply holds one.
 /// `fixtures/expressions.json` holds a case of every kind of structure,
 /// every worked example of the operation table, and every key of the
 /// table, in this form, for the Swift tests and the engine's own to read.
@@ -59,6 +64,9 @@ public enum EngineCodingError: Error, Hashable, Sendable {
     /// A request without one argument for each of its operation's
     /// parameters.
     case argumentsDoNotFit
+    /// A request for heights at more points than it may have, or with a
+    /// point or a value that is not finite.
+    case pointsDoNotFit
     case structure(StructureCodingError)
 }
 

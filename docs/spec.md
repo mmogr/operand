@@ -137,11 +137,14 @@ and the [log of the engine trial](adr/log-0003.md).
   dragged back to the worksheet, where it becomes a line holding its exact
   coordinates when the engine can give them.
 - Pan, pinch to zoom, and trace along a curve by touch.
-- Curves are sampled through the engine, by a function it writes once for
-  each tree and calls for each point. See
+- Curves are sampled through the engine, by functions its Python makes from
+  the tree once for each request and calls for each point. See
   [ADR 0006](adr/0006-curves-are-sampled-natively.md), which is rejected.
 - A curve is drawn over the real numbers. Where any part of the expression
-  is imaginary it has no point, so (√x)² is blank at −4.
+  is imaginary it has no point, so (√x)² is blank at −4. An odd root of a
+  negative number is its real root.
+- The heights a curve is drawn from are floating-point numbers, and none is
+  ever shown as a result.
 
 ## Layout
 

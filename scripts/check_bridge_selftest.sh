@@ -49,6 +49,13 @@ done
 expect bridge/unlisted.py ':1: imports pickle, which the bridge does not list' 'import pickle'
 expect bridge/unlisted_from.py ':1: imports collections, which the bridge does not list' \
 	'from collections import OrderedDict'
+# math is for the file that samples a curve, and no other of the bridge's.
+expect bridge/math.py ':1: imports math, which the bridge does not list' 'import math'
+expect bridge/math_from.py ':1: imports math, which the bridge does not list' 'from math import sin'
+expect bridge/tests/math.py ':1: imports math, which the bridge does not list' 'import math'
+for name in cmath os random importlib; do
+	expect "bridge/unlisted_$name.py" ":1: imports $name, which the bridge does not list" "import $name"
+done
 expect bridge/tests/unlisted.py ':1: imports pickle, which the bridge does not list' 'import pickle'
 expect bridge/syntax.py ':1: cannot be parsed' 'def planted('
 # The restore file's own introspection, anywhere else in the bridge.
@@ -80,6 +87,7 @@ judged 'imports operator, which RESTORE_IMPORTS does not give' 'import operator'
 judged 'imports operator, which RESTORE_IMPORTS does not give' 'from operator import attrgetter'
 judged 'imports socket, which RESTORE_IMPORTS does not give' 'import socket'
 judged 'imports sympy, which RESTORE_IMPORTS does not give' 'import sympy'
+judged 'imports math, which RESTORE_IMPORTS does not give' 'import math'
 judged 'imports functools, which RESTORE_IMPORTS does not give' 'import functools as tools'
 judged 'eval, which the restore file may not use' 'planted = eval'
 judged 'open, which the restore file may not use' 'planted = open'
@@ -122,6 +130,16 @@ judged 'read, a function of the file, passed where RESTORE_GIVEN does not allow'
 edit "$restore" 'return getter\(\*arguments\)' 'return getter(*arguments)()'
 judge check-bridge "check_bridge: $restore:[0-9]+: read is not as RESTORE_PINNED gives it" "read changed from as pinned"
 passes check-bridge "the restore file's own reading of an object's attributes" "$restore" 'planted = (vars(len), len.__dict__, read(object.__getattribute__, len, "__dict__"))'
+
+# The file that samples a curve is let import math and nothing else more.
+for name in cmath os random importlib; do
+	expect bridge/sample.py ":[0-9]+: imports $name, which the bridge does not list" "import $name"
+	refuses check-bridge
+done
+expect bridge/sample.py ":[0-9]+: eval_expr $reads" 'planted = eval_expr'
+refuses check-bridge
+passes check-bridge "math in the file that samples a curve" bridge/sample.py 'import math
+from math import sin'
 
 passes check-bridge "S's attributes, Symbol and Function, and relative imports" bridge/planted.py 'import sympy
 from sympy import S

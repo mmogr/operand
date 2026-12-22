@@ -7,17 +7,20 @@ a traceback. A request for the other forms of a family of solutions is
 answered with the family alone, as it was sent. After a request that raised,
 SymPy's state is put back (`state.py`); after one that ran to its end, the
 record of it is kept current.
+A request for the heights of a curve is `sample.py`'s, and runs none of SymPy.
 """
 
-from . import build, check, coding, operations, reals, sentences, state, write
+from . import build, check, coding, operations, reals, sample, sentences, state, write
 
 
 def reply(data):
     """The encoded reply to the encoded request `data`. It raises nothing but
     what is not an Exception, such as the KeyboardInterrupt a cancel is."""
-    operation = None
+    operation, data = None, bytes(data)
+    if data.startswith(sample.PREFIX):
+        return sample.reply(data)
     try:
-        operation, expression, arguments = coding.request(bytes(data))
+        operation, expression, arguments = coding.request(data)
         checks = check.Checks(check.Points(check.SEED))
         if operation is None and coding.holds(expression, "whole-number"):
             # A family of solutions has no other form: a decimal of one

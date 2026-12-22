@@ -70,3 +70,35 @@ What the rejection leaves open, as readings to take when plotting is built:
 - what the written function does at a point outside the function's domain;
 - which trees `lambdify` cannot write a function for with Python's `math`
   module.
+
+## Amendment, 2026-12-23: how the engine samples
+
+The engine does not use `lambdify`, which writes Python and runs it:
+`scripts/check_bridge.sh` refuses it, and still does. `bridge/sample.py`
+makes one Python function for each node of the tree instead, from a fixed
+table, and calls the outermost for each point. It makes them once for each
+request, and keeps nothing between requests, so a cancel leaves nothing half
+done and a slider's new value needs nothing dropped. The table is held to
+SymPy's own values at fixed points, and a head it leaves out, as a sum or a
+limit, is said to be one the engine cannot draw.
+
+It needs Python's `math` module, which the check now allows in that file
+alone.
+
+Read on an Apple M4 Max with nothing measured on a phone:
+
+| Reading | `sin(a·x)` | (x³−3x+1)/(x²+1)·e^(−x²/4)·sin 3x |
+| --- | --- | --- |
+| Making the functions | 0.002 ms | 0.01 ms |
+| Calling them for 1,000 points | 0.11 ms | 0.92 ms |
+| The bridge's whole reply, its numbers read and written as text | 0.59 ms | 1.68 ms |
+| Asked for and given back in the app, a debug build in a simulator | 1.91 ms | 3.23 ms |
+
+The first three are medians of 51 from the interpreter the app embeds, run as
+a process of its own, and the last of 50, warm, which `make test-engine`
+prints at each run. Whether 1,000 points take less than the 4 ms above on an
+iPhone Duo is not known.
+
+Of what the rejection left open, a point outside the function's domain has no
+height, and which trees cannot be sampled is the table's to say. The frame
+time of a drag on the phone is still to be read.

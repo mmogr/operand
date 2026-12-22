@@ -29,7 +29,7 @@ not. Two symbolic systems make "wrong" harder to define and to test.
   whole.
 - Whole numbers and fractions are worked natively in `ExpressionCore`,
   exactly. That arithmetic stops there: no symbol, no root, no function.
-- Curves are sampled through the engine, by a function it writes once for
+- Curves are sampled through the engine, by functions its Python makes from
   a tree. That is drawing, not a result. [ADR 0006](0006-curves-are-sampled-natively.md),
   which would have sampled them natively, is rejected.
 - Every operation in the operation list has a worked example, and
