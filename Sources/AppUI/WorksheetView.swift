@@ -135,8 +135,9 @@ public struct WorksheetView: View {
 
     /// One line: its expression, the edited one with its caret and
     /// selection, the part that does not read marked, a line a badge made
-    /// set in by one em, and its answer on
-    /// the right, or, while it waits, what it shows then and Cancel.
+    /// set in by one em, and on the right its answer, a quiet mark when the
+    /// answer only says the line again, or, while it waits, what it shows
+    /// then and Cancel.
     private func row(_ line: Worksheet::Line, size: Double) -> some View {
         let isEdited = line.id == session.editing
         return HStack(alignment: .center) {
@@ -151,6 +152,11 @@ public struct WorksheetView: View {
             Spacer(minLength: size)
             if let progress = session.progress(of: line) {
                 WaitingView(progress: progress) { session.cancel(line.id) }
+            } else if line.answerRepeatsTheLine {
+                Image(systemName: "checkmark")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel(Text("Worked out, the same as the line"))
             } else {
                 AnswerView(form: session.shown.form(of: line), sentence: line.state.sentence, pointSize: size) {
                     session.turn(line)

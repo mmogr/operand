@@ -1,0 +1,25 @@
+import ExpressionCore
+
+/// An answer that only says the line again: a line typed whose every form
+/// is maths that reads as the line does, as `x² − 1` simplified, which the
+/// engine gives back as it was. It is not drawn a second time beside the
+/// line. A definition is compared by what it defines its name as, as that
+/// is its value. An answer with any other form, as `1/3` with its decimal,
+/// or one that reads otherwise, as `3x` for `2x + x`, is drawn as it is.
+extension Line {
+    /// Whether the line's answer says only the line again.
+    public var answerRepeatsTheLine: Bool {
+        guard origin == nil, case .answered = state, let structure = try? expression.read() else { return false }
+        let line: Structure =
+            if case .operation(.define, let parts) = structure { parts[1] } else { structure }
+        let forms = state.forms
+        return !forms.isEmpty
+            && forms.allSatisfy { form in
+                if case .maths(let tree) = form.content, !form.isApproximate {
+                    (try? tree.read()) == line
+                } else {
+                    false
+                }
+            }
+    }
+}
