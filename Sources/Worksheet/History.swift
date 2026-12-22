@@ -33,6 +33,14 @@ public struct History: Hashable, Sendable {
 
     public var canUndo: Bool { !past.isEmpty }
     public var canRedo: Bool { !future.isEmpty }
+    /// How many steps there are to undo, counting those let go past
+    /// `maximumSteps`: one more after a step or a redo, one fewer after an
+    /// undo, or after a change that takes a step back to where it began.
+    public private(set) var depth = 0
+    /// How many steps have been made, counting from none: a change that
+    /// joins the step before it, or makes none, and undo and redo leave it
+    /// as it is.
+    public private(set) var stepsMade = 0
 
     /// The history after `change`, made as part of `gesture` if it is
     /// given, or the refusal that says why the change cannot be made. A
@@ -51,11 +59,14 @@ public struct History: Hashable, Sendable {
                 // answers it had.
                 history.present = before.countingFrom(changed.nextIdentity)
                 history.past.removeLast()
+                history.depth -= 1
                 history.gesture = nil
             }
             return history
         }
         history.past.append(present)
+        history.stepsMade += 1
+        history.depth += 1
         if history.past.count > Self.maximumSteps { history.past.removeFirst() }
         history.present = changed
         history.gesture = gesture
@@ -69,6 +80,7 @@ public struct History: Hashable, Sendable {
         var history = self
         history.past.removeLast()
         history.future.append(present)
+        history.depth -= 1
         history.present = before.countingFrom(present.nextIdentity)
         history.gesture = nil
         return history
@@ -81,6 +93,7 @@ public struct History: Hashable, Sendable {
         var history = self
         history.future.removeLast()
         history.past.append(present)
+        history.depth += 1
         history.present = after.countingFrom(present.nextIdentity)
         history.gesture = nil
         return history
