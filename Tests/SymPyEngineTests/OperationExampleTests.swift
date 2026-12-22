@@ -1,0 +1,73 @@
+import EngineInterface
+import ExpressionCore
+import TestSupport
+import Testing
+
+/// Every worked example of the operation table, run through the real
+/// engine, SymPy in the embedded CPython, in the app on a simulator, gives
+/// the result the table writes, form for form, checked as the table says
+/// (ADR 0002). An example the engine answers with a sentence instead, as
+/// one it cannot do, is skipped as unsupported rather than failed, and the
+/// count of operations with such an example is attached to the test's
+/// result: the reading ADR 0002's kill criterion names. An example that gives any other result
+/// fails. Solve's edges are run the same way.
+@Suite(.serialized, .timeLimit(.minutes(5)))
+struct OperationExampleTests {
+    private static let owner = RequestOwner(1)
+
+    private static func structure(_ expression: String) throws -> Structure {
+        try Structure(encoded: Array(#"{"version":1,"expression":\#(expression)}"#.utf8))
+    }
+
+    private static func solve(_ equation: String) throws -> EngineRequest {
+        EngineRequest(operation: .solve, expression: try structure(equation), arguments: [try structure(#""x""#)])
+    }
+
+    @Test func everyExampleOfTheTableGivesItsResultThroughTheRealEngine() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let examples = ExampleRequest.all
+        var unsupported: Set<String> = []
+        for example in examples {
+            do throws(EngineError) {
+                let result = try await queue.submit(example.request, for: Self.owner).result
+                #expect(result == example.result, "\(example.name)")
+            } catch .failed {
+                unsupported.insert("\(example.request.operation)")
+            } catch {
+                Issue.record("\(example.name): \(error)")
+            }
+        }
+        let operations = Set(examples.map { "\($0.request.operation)" })
+        // The reading, kept in the test's result bundle as an attachment.
+        let reading =
+            "\(unsupported.count) of \(operations.count) operations skipped as unsupported"
+            + (unsupported.isEmpty ? "" : ": " + unsupported.sorted().joined(separator: ", "))
+        Attachment.record(reading, named: "skipped-as-unsupported.txt")
+        #expect(operations.count == 9)
+    }
+
+    @Test func anOddRootOfANameIsItsRealRoot() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        for (equation, root) in [(#"["eq",["root","x",3],-2]"#, "-8"), (#"["eq",["root","x",3],2]"#, "8")] {
+            let result = try await queue.submit(try Self.solve(equation), for: Self.owner).result
+            #expect(result.forms.first?.expression == (try Self.structure(#"["eq","x",\#(root)]"#)), "\(equation)")
+        }
+    }
+
+    @Test func anEquationWithSeveralRootsGivesThemAllAsAListAndOneWithNoneSaysSo() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let roots = try await queue.submit(try Self.solve(#"["eq",["pow","x",2],4]"#), for: Self.owner).result
+        #expect(roots.forms.first?.expression == (try Self.structure(#"["list",["eq","x",-2],["eq","x",2]]"#)))
+        #expect(roots.checked)
+        // As typed, x²/x has no value at 0, and x/x none at 0, where
+        // SymPy cancels both.
+        for (equation, sentence) in [
+            (#"["eq",["abs","x"],-1]"#, Sentence.noSolution), (#"["eq","x","x"]"#, .everyNumber),
+            (#"["eq",["div",["pow","x",2],"x"],0]"#, .noSolution), (#"["eq",["div","x","x"],1]"#, .cannotSolve),
+        ] {
+            await #expect(throws: EngineError.failed(sentence), "\(equation)") {
+                try await queue.submit(try Self.solve(equation), for: Self.owner).result
+            }
+        }
+    }
+}

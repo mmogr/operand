@@ -21,6 +21,7 @@ struct OriginTests {
                 switch parameter {
                 case .variable: try Typed.structure(#""x""#)
                 case .significantDigits(let count): try Typed.structure("\(count)")
+                case .replacement: try Typed.structure("2")
                 }
             }
             let origin = Origin(operation: operation.id, arguments: arguments, source: source.id)

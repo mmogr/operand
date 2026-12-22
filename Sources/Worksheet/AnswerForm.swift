@@ -2,8 +2,9 @@ import EngineInterface
 import ExpressionCore
 
 /// One form a line's answer is shown in (docs/spec.md, Results): maths,
-/// drawn from a tree, or a number written as text, and whether it is
-/// approximate, which is shown with ≈ before it.
+/// drawn from a tree, a list of maths, such as solve's roots, or a number
+/// written as text, and whether it is approximate, which is shown with ≈
+/// before it.
 public struct AnswerForm: Hashable, Sendable {
     public let content: Content
     /// Whether the form is not the whole of the value: a decimal cut short,
@@ -12,6 +13,11 @@ public struct AnswerForm: Hashable, Sendable {
 
     public enum Content: Hashable, Sendable {
         case maths(ExpressionTree)
+        /// Two or more items, each drawn from its tree, with a comma
+        /// between: `x = −2, x = 2`. A tree holds no list, as a list is
+        /// never typed (`ReadingRule.tuple`), so each item is a tree of its
+        /// own.
+        case list([ExpressionTree])
         /// A decimal, as `0.3333333333` or `9.332621544×10^157`, or a mixed
         /// number, as `3 1/2`, without the mark.
         case text(String)
@@ -27,7 +33,7 @@ extension LineState {
     /// approximate when its digits are cut short (`DecimalForm`), then a
     /// mixed number where there is one; an exact form too long for a tree
     /// is left out. The engine's forms come in the order
-    /// it gave them. One it marks approximate that is a number, which it
+    /// it gave them, a list as a list of its items. One it marks approximate that is a number, which it
     /// sends at 30 significant digits or more, is rounded to the digits a
     /// decimal form shows, and is approximate whatever its digits; any other
     /// is written as a tree, and one that cannot be is left out.
@@ -50,6 +56,11 @@ extension LineState {
     private static func form(_ form: EngineResult.Form) -> AnswerForm? {
         if form.isApproximate, let value = try? form.expression.exactValue() {
             return AnswerForm(content: .text(DecimalForm(value).number), isApproximate: true)
+        }
+        if case .operation(.list, let items) = form.expression {
+            let trees = items.compactMap(tree)
+            guard trees.count == items.count else { return nil }
+            return AnswerForm(content: .list(trees), isApproximate: form.isApproximate)
         }
         return tree(form.expression).map { AnswerForm(content: .maths($0), isApproximate: form.isApproximate) }
     }

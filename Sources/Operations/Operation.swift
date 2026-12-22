@@ -24,6 +24,9 @@ public struct Operation: Sendable {
         case compoundExpression
         /// Any expression.
         case expression
+        /// A quotient: an expression whose meaning is a division, as a
+        /// fraction's is.
+        case quotient
         /// An equation.
         case equation
         /// An expression in which no name is free, other than one whole
@@ -39,6 +42,10 @@ public struct Operation: Sendable {
         /// How many significant digits a decimal result is given to. Its
         /// badge asks for `count`.
         case significantDigits(Int)
+        /// An expression put in place of the variable before it. Nothing in
+        /// a selection gives one, so an operation that takes one is offered
+        /// on no selection, and is reached only through its example.
+        case replacement
     }
 
     /// A worked example: the meaning of a whole line, the arguments beside
@@ -53,13 +60,15 @@ public struct Operation: Sendable {
 /// An operation's identifier. The raw value is the command the engine is
 /// asked for: the name the engine trial's requests in `fixtures/trial.json`
 /// give the operation, but for approximate, which the trial calls
-/// `digits`.
+/// `digits`, and partial fractions, which it spells with a space.
 public enum OperationID: String, Hashable, Sendable, CaseIterable {
     case simplify
     case expand
     case factor
+    case partialFractions = "partial-fractions"
     case solve
     case differentiate
     case integrate
+    case substitute
     case approximate
 }

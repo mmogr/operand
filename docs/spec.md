@@ -71,9 +71,10 @@ keypad view draws that table and holds no key of its own.
 - **The operation list** is one table: each operation's name, what it
   applies to, its arguments, the engine command it becomes, and a worked
   example. The badges, the help entries and the tests are all drawn from it.
-- **First operations:** simplify, expand, factor, solve, differentiate,
-  integrate, limit, sum, product, series, substitute, approximate; and on
-  matrices, determinant, inverse, transpose, eigenvalues and row reduction.
+- **First operations:** simplify, expand, factor, partial fractions, solve,
+  differentiate, integrate, limit, sum, product, series, substitute,
+  approximate; and on matrices, determinant, inverse, transpose, eigenvalues
+  and row reduction.
 - **Results.** A tap on a result turns it through its forms (exact, decimal,
   and others where they exist, such as a mixed number or a factored form).
   There is no global exact or decimal switch.

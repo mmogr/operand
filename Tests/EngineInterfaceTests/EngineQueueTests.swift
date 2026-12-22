@@ -158,6 +158,9 @@ struct EngineQueueTests {
             EngineRequest(operation: .solve, expression: name, arguments: []),
             EngineRequest(operation: .differentiate, expression: name, arguments: [name, name]),
             EngineRequest(operation: .simplify, expression: name, arguments: [name]),
+            EngineRequest(operation: .partialFractions, expression: name, arguments: []),
+            EngineRequest(operation: .substitute, expression: name, arguments: [name]),
+            EngineRequest(operation: .substitute, expression: name, arguments: [name, name, name]),
         ]
         for request in wrong {
             await #expect(throws: EngineError.failed(.argumentsDoNotFit)) {

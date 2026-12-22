@@ -26,6 +26,7 @@ public enum Sentence: String, Hashable, Sendable, CaseIterable {
     case limitDoesNotExist = "limit-does-not-exist"
     case doesNotConverge = "does-not-converge"
     case noInverse = "no-inverse"
+    case notRational = "not-rational"
 
     /// The most characters in a sentence: about two lines on the narrowest
     /// screen.
@@ -49,6 +50,7 @@ public enum Sentence: String, Hashable, Sendable, CaseIterable {
         case .limitDoesNotExist: "The limit does not exist."
         case .doesNotConverge: "This does not converge."
         case .noInverse: "This matrix has no inverse."
+        case .notRational: "Partial fractions apply only to a quotient of two polynomials."
         }
     }
 

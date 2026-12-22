@@ -102,6 +102,23 @@ struct SessionTests {
                 == "approximately 0.3333333333")
     }
 
+    @Test func solvingXSquaredEqualsFourShowsBothRootsAsAList() async throws {
+        let keys = ["x", "power", "2", "next slot", "equals", "4"]
+        let meaning = try LineTests.typed(keys).tree.read()
+        let solve = EngineRequest(operation: .solve, expression: meaning, arguments: [try Self.structure(#""x""#)])
+        let roots = try Self.structure(#"["list",["eq","x",-2],["eq","x",2]]"#)
+        let engine = ScriptedEngine(script: [solve: .result(EngineResult(EngineResult.Form(roots), checked: true))])
+        let session = try Self.typed(keys, over: engine)
+        try Self.selectAll(session)
+        session.run(try #require(session.offers.first { $0.badge == "Solve for x" }))
+        await session.settle()
+        let form = try #require(session.shown.form(of: session.lines[1]))
+        #expect(form.content == .list([try Self.tree(#"["eq","x",-2]"#), try Self.tree(#"["eq","x",2]"#)]))
+        #expect(AnswerView.spoken(form) == "x equals negative 2, x equals 2")
+        let renderer = ImageRenderer(content: WorksheetView(session: session).frame(width: 390, height: 844))
+        #expect(renderer.cgImage != nil)
+    }
+
     @Test func withTheEngineThisBuildHasALineThatNeedsItSaysSoAndArithmeticIsWorkedOut() async throws {
         let symbolic = try Self.typed(["x", "plus", "1"], over: AbsentEngine())
         await symbolic.settle()

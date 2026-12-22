@@ -23,7 +23,8 @@ extension OperationTable {
     }
 
     /// The badges of an operation that applies, for a meaning in which
-    /// `names` are free.
+    /// `names` are free: none for one that takes a replacement, which no
+    /// selection gives.
     private static func offers(of operation: Operation, names: [Name]) -> [Offer] {
         var lists: [(arguments: [Structure], variable: Name?)] = [([], nil)]
         for parameter in operation.parameters {
@@ -33,6 +34,7 @@ extension OperationTable {
             case .significantDigits(let count):
                 let digits = Structure.whole(WholeNumber(digits: String(count))!)
                 lists = lists.map { ($0.arguments + [digits], $0.variable) }
+            case .replacement: lists = []
             }
         }
         return lists.map { list in
@@ -52,6 +54,7 @@ extension Operation.Target {
         case .operation(.define, _), .operation(.list, _), .operation(.tuple, _), .matrix: return false
         case .whole, .decimal: return self == .expression
         case .name, .constant: return self == .expression || (self == .closedExpression && freeNames.isEmpty)
+        case .operation(let head, _) where head == .div && self == .quotient: return true
         case .operation, .function:
             return self == .expression || self == .compoundExpression
                 || (self == .closedExpression && freeNames.isEmpty)

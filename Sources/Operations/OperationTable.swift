@@ -14,13 +14,21 @@ public enum OperationTable {
             id: .simplify, name: "Simplify", target: .compoundExpression, parameters: [], examples: [simplified]),
         Operation(id: .expand, name: "Expand", target: .compoundExpression, parameters: [], examples: [expanded]),
         Operation(id: .factor, name: "Factor", target: .compoundExpression, parameters: [], examples: [factored]),
-        Operation(id: .solve, name: "Solve for", target: .equation, parameters: [.variable], examples: [solved]),
+        Operation(
+            id: .partialFractions, name: "Partial fractions in", target: .quotient, parameters: [.variable],
+            examples: [partialFractions]),
+        Operation(
+            id: .solve, name: "Solve for", target: .equation, parameters: [.variable],
+            examples: [solved, solvedTwice]),
         Operation(
             id: .differentiate, name: "Differentiate by", target: .expression, parameters: [.variable],
             examples: [differentiated]),
         Operation(
             id: .integrate, name: "Integrate by", target: .expression, parameters: [.variable],
             examples: [integrated]),
+        Operation(
+            id: .substitute, name: "Substitute for", target: .expression, parameters: [.variable, .replacement],
+            examples: [substituted]),
         Operation(
             id: .approximate, name: "Approximate", target: .closedExpression, parameters: [.significantDigits(10)],
             examples: [approximated]),
@@ -48,13 +56,27 @@ public enum OperationTable {
             add(x, number(-1)), add(x, number(1)), add(pow(x, number(2)), mul(number(-1), x), number(1)),
             add(pow(x, number(2)), x, number(1))))
 
-    /// A root is given as an equation of the variable and the root. The
-    /// trial's equations each have several roots, which are a list of such
-    /// equations, and the tree does not write a list yet; so this example
-    /// has one root.
+    /// The trial's "partial fractions of 1/(x^3 - 1)", with the answer the
+    /// engine writes: each term a quotient, its numerator's constant
+    /// multiplied into the denominator.
+    private static let partialFractions = Operation.Example(
+        input: div(number(1), add(pow(x, number(3)), number(-1))), arguments: [x],
+        result: add(
+            div(
+                add(mul(number(-1), x), number(-2)),
+                add(mul(number(3), pow(x, number(2))), mul(number(3), x), number(3))),
+            div(number(1), add(mul(number(3), x), number(-3)))))
+
+    /// A root is given as an equation of the variable and the root.
     private static let solved = Operation.Example(
         input: .operation(.equation, [add(mul(number(2), x), number(3)), number(7)]), arguments: [x],
         result: .operation(.equation, [x, number(2)]))
+
+    /// Several roots are a list of such equations, the least first.
+    private static let solvedTwice = Operation.Example(
+        input: .operation(.equation, [pow(x, number(2)), number(4)]), arguments: [x],
+        result: .operation(
+            .list, [.operation(.equation, [x, number(-2)]), .operation(.equation, [x, number(2)])]))
 
     /// The trial's "differentiate x sin x", its terms in the order SymPy
     /// gives them.
@@ -63,7 +85,11 @@ public enum OperationTable {
 
     /// The trial's "integrate x^2", whose answer has no constant.
     private static let integrated = Operation.Example(
-        input: pow(x, number(2)), arguments: [x], result: .operation(.div, [pow(x, number(3)), number(3)]))
+        input: pow(x, number(2)), arguments: [x], result: div(pow(x, number(3)), number(3)))
+
+    /// x² + 3x with 2 in place of x. The trial has no substitution.
+    private static let substituted = Operation.Example(
+        input: add(pow(x, number(2)), mul(number(3), x)), arguments: [x, number(2)], result: number(10))
 
     /// The trial's "pi to 50 digits", to the 30 significant digits the
     /// engine sends a value that is not rational at; the app rounds it to the
@@ -86,6 +112,7 @@ public enum OperationTable {
 
     private static func add(_ terms: Structure...) -> Structure { .operation(.add, terms) }
     private static func mul(_ factors: Structure...) -> Structure { .operation(.mul, factors) }
+    private static func div(_ over: Structure, _ under: Structure) -> Structure { .operation(.div, [over, under]) }
     private static func pow(_ base: Structure, _ exponent: Structure) -> Structure {
         .operation(.pow, [base, exponent])
     }

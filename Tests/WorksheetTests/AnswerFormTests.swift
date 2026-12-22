@@ -60,8 +60,21 @@ struct AnswerFormTests {
         #expect(state.sentence == nil)
     }
 
+    @Test func aListOfRootsIsAListFormOfItsItemsInOrder() throws {
+        let roots = try Typed.structure(#"["list",["eq","x",-2],["eq","x",2]]"#)
+        let state = try Self.answered(.result(EngineResult(EngineResult.Form(roots), checked: true)))
+        #expect(
+            state.forms.map(\.content) == [
+                .list([try Typed.tree(#"["eq","x",-2]"#), try Typed.tree(#"["eq","x",2]"#)])
+            ])
+        #expect(state.forms.map(\.isApproximate) == [false])
+        #expect(state.sentence == nil)
+    }
+
     @Test func aFormThatCannotBeWrittenIsLeftOutAndWithNoneTheLineSaysSo() throws {
-        let list = try Typed.structure(#"["list",1,2]"#)
+        // Bars straight around a matrix read as a determinant, so a tree
+        // holds no absolute value of one; nor does a list with such an item.
+        let list = try Typed.structure(#"["list",1,["abs",["matrix",[1,2]]]]"#)
         let one = try Typed.structure("1")
         let mixed = try Self.answered(
             .result(EngineResult(EngineResult.Form(list), otherForms: [EngineResult.Form(one)], checked: false)))

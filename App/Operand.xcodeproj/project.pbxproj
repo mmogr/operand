@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		09F46F7A76D0144F3A4BD128 /* OperationExampleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59D4A0792063FDDF0192AAAC /* OperationExampleTests.swift */; };
 		33DBA4FD41AD821EAB09CACE /* shim.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 7B01E2C526DB05599BD48CCC /* shim.h */; };
 		3A5AE356736F533677912089 /* AppUI in Frameworks */ = {isa = PBXBuildFile; productRef = C5DAD3D1753D072714788DFA /* AppUI */; };
 		5BFF8F41BDDD7652160DFC94 /* interrupt.c in Sources */ = {isa = PBXBuildFile; fileRef = 1638DE2AD4F97550D63E3D52 /* interrupt.c */; };
@@ -80,6 +81,7 @@
 		348CFB1CDADDD6A95EB0AD3A /* Operand */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Operand; path = ..; sourceTree = SOURCE_ROOT; };
 		37C098B15F17A95D29020933 /* CPythonInterpreter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CPythonInterpreter.swift; sourceTree = "<group>"; };
 		38BCC6FABB70C299710D97B8 /* EngineContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineContractTests.swift; sourceTree = "<group>"; };
+		59D4A0792063FDDF0192AAAC /* OperationExampleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OperationExampleTests.swift; sourceTree = "<group>"; };
 		78ABFDCA6E8B84320F8E95EE /* SymPyEngineTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SymPyEngineTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B01E2C526DB05599BD48CCC /* shim.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = shim.h; sourceTree = "<group>"; };
 		9C839A322B110CFBB57DE054 /* libSymPyEngine.a */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = archive.ar; path = libSymPyEngine.a; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -195,6 +197,7 @@
 			isa = PBXGroup;
 			children = (
 				38BCC6FABB70C299710D97B8 /* EngineContractTests.swift */,
+				59D4A0792063FDDF0192AAAC /* OperationExampleTests.swift */,
 			);
 			name = SymPyEngineTests;
 			path = ../Tests/SymPyEngineTests;
@@ -359,6 +362,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D1AEEDAB593074EF711843FB /* EngineContractTests.swift in Sources */,
+				09F46F7A76D0144F3A4BD128 /* OperationExampleTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

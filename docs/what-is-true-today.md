@@ -305,15 +305,21 @@ in the README, that names a test that does not exist or a check that
 ## Operations
 
 - What can be done to a selection is one table: simplify, expand, factor,
-  solve, differentiate, integrate and approximate, each with the name its
-  badge shows, what it applies to, what it takes beside the selection, and
-  a worked example; an operation with no example fails a test. Each example
-  is offered on its own input, and its input and result are written as
-  trees that read back the same.
+  partial fractions, solve, differentiate, integrate, substitute and
+  approximate, each with the name its badge shows, what it applies to, what
+  it takes beside the selection, and a worked example; an operation with no
+  example fails a test. Each example is offered on its own input, but
+  substitute's, and its input and result are written as trees that read
+  back the same.
   <!-- test: OperationsTests.theTableHoldsTheFirstOperationsEachOnceInOrder -->
   <!-- test: OperationsTests.everyOperationHasAWorkedExample -->
-  <!-- test: OperationsTests.eachExampleIsOfferedOnItsOwnInput -->
+  <!-- test: OperationsTests.eachExampleIsOfferedOnItsOwnInputUnlessItsOperationTakesAReplacement -->
   <!-- test: OperationsTests.eachExamplesInputAndResultAreWrittenAsTreesThatReadBack -->
+- Partial fractions is offered on a quotient, once for each name free in
+  it. Substitute takes a variable and what is put in its place, and no
+  selection gives the second, so it is offered on none.
+  <!-- test: OperationsTests.aQuotientIsOfferedPartialFractionsOnceForEachFreeNameAndNothingElseIs -->
+  <!-- test: OperationsTests.substituteIsOfferedOnNoSelectionAsNoneGivesItsReplacement -->
 - A selection is offered the operations that apply to what it means, in
   the table's order, and one that takes a variable once for each name free
   in it, in the order the names first appear, as "Solve for y" and then
@@ -826,8 +832,12 @@ in the README, that names a test that does not exist or a check that
   left as it was. On `x² − 1`, Factor gives `(x − 1)(x + 1)` on the next
   line. Each line shows its answer on its right, in the form a tap on it
   turns to, with ≈ before a form that is approximate, and VoiceOver reads
-  it as "approximately" and the form.
+  it as "approximately" and the form. A list, as solve's roots are, is
+  drawn item by item with a comma between: Solve for x on `x² = 4` shows
+  `x = −2, x = 2`.
   <!-- test: AppUITests.selectingXSquaredLessOneAndTappingFactorShowsItsFactorsOnTheNextLine -->
+  <!-- test: AppUITests.solvingXSquaredEqualsFourShowsBothRootsAsAList -->
+  <!-- test: WorksheetTests.aListOfRootsIsAListFormOfItsItemsInOrder -->
   <!-- test: AppUITests.nothingSelectedOffersNoBadgeAndABadgeTapsOnlyWithASelection -->
   <!-- test: AppUITests.aTapOnAThirdTurnsItToItsApproximateDecimalAndBack -->
   <!-- test: AppUITests.aQuartersDecimalIsExactAndDrawnWithNoMark -->
@@ -841,6 +851,17 @@ in the README, that names a test that does not exist or a check that
   <!-- test: SymPyEngineTests.everyExampleGivesItsResult -->
   <!-- test: SymPyEngineTests.aCancelledRequestThrowsCancelledAndTheEngineTakesTheNext -->
   <!-- test: AppUITests.withTheEngineThisBuildHasALineThatNeedsItSaysSoAndArithmeticIsWorkedOut -->
+- Through that engine, every worked example of the operation table gives
+  the table's result, form for form, and none is skipped as unsupported;
+  `x² = 4` gives both roots as a list, and an equation with no solution, or
+  one every number solves, says so in a sentence. A root is checked against
+  the equation as typed, so `x²/x = 0`, which SymPy cancels to `x = 0`, has
+  no solution, and `x/x = 1`, true but at 0, says the engine cannot solve
+  it rather than that every number is a solution. An odd root of a name is
+  its real root: `∛x = −2` gives `x = −8`.
+  <!-- test: SymPyEngineTests.everyExampleOfTheTableGivesItsResultThroughTheRealEngine -->
+  <!-- test: SymPyEngineTests.anEquationWithSeveralRootsGivesThemAllAsAListAndOneWithNoneSaysSo -->
+  <!-- test: SymPyEngineTests.anOddRootOfANameIsItsRealRoot -->
 - A line that has waited 300 ms on the app's clock shows a working mark
   and Cancel in place of its answer, and one answered sooner never does.
   While the engine loads, a line that needs it says "The engine is

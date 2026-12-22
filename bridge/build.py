@@ -63,6 +63,13 @@ HEADS = {
 }
 
 
+def as_typed(structure):
+    """The SymPy object a structure is, with nothing worked out as it is
+    built, so x/x is still a quotient whose value at 0 is undefined."""
+    with sympy.evaluate(False):
+        return build(structure)
+
+
 def build(structure):
     """The SymPy object a structure read by coding.structure is."""
     if isinstance(structure, Name):

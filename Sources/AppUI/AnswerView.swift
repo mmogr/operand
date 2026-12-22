@@ -3,7 +3,8 @@ import SwiftUI
 import Worksheet
 
 /// A line's answer, in the form it is shown in: maths drawn as the editor
-/// draws a line, or a number as text, with ≈ before a form that is
+/// draws a line, a list of maths with a comma after each item but the last,
+/// or a number as text, with ≈ before a form that is
 /// approximate. A tap on it sends `turn`, which turns it to its next form.
 /// With no form it shows the line's sentence, if it has one.
 struct AnswerView: View {
@@ -18,6 +19,11 @@ struct AnswerView: View {
                 if let mark = Self.mark(form) { Text(mark).font(.system(size: pointSize)) }
                 switch form.content {
                 case .maths(let tree): ExpressionView(tree, pointSize: pointSize) { _ in turn() }
+                case .list(let trees):
+                    ForEach(trees.indices, id: \.self) { index in
+                        ExpressionView(trees[index], pointSize: pointSize) { _ in turn() }
+                        if index < trees.count - 1 { Text(",").font(.system(size: pointSize, design: .serif)) }
+                    }
                 case .text(let text):
                     Text(text).font(.system(size: pointSize, design: .serif)).onTapGesture(perform: turn)
                 }
@@ -44,6 +50,7 @@ struct AnswerView: View {
         let read =
             switch form.content {
             case .maths(let tree): tree.spokenForm()
+            case .list(let trees): trees.map { $0.spokenForm() }.joined(separator: ", ")
             case .text(let text): text
             }
         return form.isApproximate ? "approximately " + read : read

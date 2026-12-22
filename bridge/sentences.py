@@ -9,7 +9,7 @@ import sympy
 # a key of the table, through fixtures/expressions.json.
 KEYS = (
     "could-not-do-this", "too-large", "arguments-do-not-fit", "no-solution", "every-number", "cannot-solve",
-    "no-antiderivative", "check-failed", "not-defined", "not-finite",
+    "no-antiderivative", "check-failed", "not-defined", "not-finite", "not-rational",
 )
 
 
@@ -35,5 +35,6 @@ def key(error, operation):
     if isinstance(error, (RecursionError, MemoryError, OverflowError)):
         return "too-large"
     if isinstance(error, (NotImplementedError, sympy.PolynomialError)):
-        return {"solve": "cannot-solve", "integrate": "no-antiderivative"}.get(operation, "could-not-do-this")
+        return {"solve": "cannot-solve", "integrate": "no-antiderivative", "partial-fractions": "not-rational"}.get(
+            operation, "could-not-do-this")
     return "could-not-do-this"

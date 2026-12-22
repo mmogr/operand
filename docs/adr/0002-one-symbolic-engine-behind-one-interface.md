@@ -1,7 +1,7 @@
 # ADR 0002: One symbolic engine, behind one interface
 
-- **Status:** Proposed. Accepted by the change that lands `OperationExampleTests`.
-- **Date:** 2026-12-19
+- **Status:** Accepted, by the change that lands `OperationExampleTests` (issue #118).
+- **Date:** 2026-12-19; accepted 2026-12-22
 - **Depends on:** nothing
 - **Supersedes:** nothing
 - **Superseded by:** nothing
@@ -65,8 +65,12 @@ only `ExpressionCore` and `Operations`:
   given the next.
 - `EngineContract`, in `Tests/TestSupport`, holds an engine to the
   contract, and each test target with an engine runs it as its
-  `EngineContractTests`: today the scripted engine, and `HostedEngine` over
-  a scripted interpreter.
+  `EngineContractTests`: the scripted engine, `HostedEngine` over a
+  scripted interpreter, and `HostedEngine` over SymPy in the embedded
+  CPython, in the app on a simulator (`make test-engine`).
+- `OperationExampleTests`, in `Tests/SymPyEngineTests`, runs every worked
+  example of the operation table through that real engine, in the same
+  leg, and holds its result to the table's, form for form.
 - `HostedEngine`, in the module `EngineHost`, is the engine over an
   interpreter that holds the bridge (`PythonInterpreter`): it sends each
   request's encoded bytes and decodes the reply, one call at a time, loads
@@ -90,9 +94,12 @@ No measurement. The argument above is the whole of it.
 
 ## Kill criterion
 
-The reading is the count `OperationExampleTests` prints of operations whose
-example is skipped as unsupported, out of the operations in the list. Today
-it is 0 of 0: the list does not exist yet. The decision is revisited when an
+The reading is the count of operations whose example is skipped as
+unsupported, out of the operations in the list, which `OperationExampleTests`
+attaches to its result in `make test-engine` as `skipped-as-unsupported.txt`:
+`xcrun xcresulttool export attachments --path <the run's .xcresult under
+.build/xcode/Logs/Test> --output-path <a folder>` writes it out. The test
+skips an example the engine answers with a sentence rather than fail on it. At acceptance it is 0 of 9: no example is skipped. The decision is revisited when an
 operation the spec lists stays in that count after the engine trial closes,
 and another engine, under a licence the app can ship, passes the same
 example. The first answer is to replace the one engine, not to add a second.
