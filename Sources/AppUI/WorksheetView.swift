@@ -177,9 +177,10 @@ public struct WorksheetView: View {
                         .foregroundStyle(.secondary)
                         .accessibilityLabel(Text("Worked out, the same as the line"))
                 } else {
-                    AnswerView(form: session.shown.form(of: line), sentence: line.state.sentence, pointSize: size) {
-                        session.turn(line)
-                    }
+                    AnswerView(
+                        form: session.shown.form(of: line), sentence: line.state.sentence, remark: line.state.remark,
+                        pointSize: size
+                    ) { session.turn(line) }
                 }
             }
         }

@@ -20,10 +20,7 @@ struct AnswerReader {
         guard take(#"{"asked":"#), let asked = structure() else { return nil }
         let answer: Answer
         if take(#","failed":""#) {
-            let start = position
-            while position < end, bytes[position] != UInt8(ascii: "\"") { position += 1 }
-            guard let key = Self.text(bytes[start..<position]), let sentence = Sentence(rawValue: key),
-                !SavedForm.notKept.contains(sentence), take("\"")
+            guard let sentence = key().flatMap(Sentence.init(rawValue:)), !SavedForm.notKept.contains(sentence)
             else { return nil }
             answer = .failed(sentence)
         } else {
@@ -34,7 +31,8 @@ struct AnswerReader {
         return (asked, answer)
     }
 
-    /// The forms of a result and how it was checked, after `"forms":[`.
+    /// The forms of a result, how it was checked and what is said beside it,
+    /// after `"forms":[`.
     private mutating func result() -> EngineResult? {
         var forms: [EngineResult.Form] = []
         repeat {
@@ -44,20 +42,27 @@ struct AnswerReader {
             forms.append(EngineResult.Form(expression, isApproximate: approximate))
         } while take(",")
         guard let first = forms.first, take(#"],"checked":"#), let check = check() else { return nil }
-        return EngineResult(first, otherForms: Array(forms.dropFirst()), check: check)
+        var remark: EngineResult.Remark?
+        if take(#","remark":""#) {
+            remark = key().flatMap(EngineResult.Remark.init(rawValue:))
+            guard remark != nil else { return nil }
+        }
+        return EngineResult(first, otherForms: Array(forms.dropFirst()), check: check, remark: remark)
     }
 
     /// How a result was checked: in version 1 a flag, which says it was,
     /// symbolically, or was not; after it, `EngineResult.Check`'s raw value.
     private mutating func check() -> EngineResult.Check? {
         if version == 1 { return flag().map { $0 ? .symbolic : .unchecked } }
-        guard take("\"") else { return nil }
+        return take("\"") ? key().flatMap(EngineResult.Check.init(rawValue:)) : nil
+    }
+
+    /// The rest of a string after its opening `"`, and its closing one.
+    private mutating func key() -> String? {
         let start = position
         while position < end, bytes[position] != UInt8(ascii: "\"") { position += 1 }
-        guard let text = Self.text(bytes[start..<position]), let check = EngineResult.Check(rawValue: text),
-            take("\"")
-        else { return nil }
-        return check
+        guard let text = Self.text(bytes[start..<position]), take("\"") else { return nil }
+        return text
     }
 
     private mutating func structure() -> Structure? {

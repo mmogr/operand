@@ -1,7 +1,7 @@
 import ExpressionCore
 
-/// What the engine gives for a request: the result's forms, and how it
-/// was checked.
+/// What the engine gives for a request: the result's forms, how it was
+/// checked, and what is said beside it, if anything.
 public struct EngineResult: Hashable, Sendable {
     /// The forms of the result, at least one: first the one the engine
     /// gave, then others of the same value, such as its decimal, in the
@@ -11,10 +11,30 @@ public struct EngineResult: Hashable, Sendable {
     /// antiderivative differentiated and compared. A result that fails its
     /// check is never given; the engine says so in a sentence instead.
     public let check: Check
+    /// What is said beside the result, for one that is not the whole
+    /// answer. `nil` for any other.
+    public let remark: Remark?
 
-    public init(_ form: Form, otherForms: [Form] = [], check: Check) {
+    public init(_ form: Form, otherForms: [Form] = [], check: Check, remark: Remark? = nil) {
         forms = [form] + otherForms
         self.check = check
+        self.remark = remark
+    }
+
+    /// What is said beside a result, from a fixed table as a `Sentence` is:
+    /// an engine names it by its raw value and supplies no text of its own.
+    /// `SentenceTests` holds it to a sentence's shape.
+    public enum Remark: String, Hashable, Sendable, CaseIterable {
+        /// The equation was solved over the real numbers, as over the complex
+        /// numbers it has no finite list of solutions the engine can give.
+        case realSolutionsOnly = "real-solutions-only"
+
+        /// The remark, as it is shown.
+        public var text: String {
+            switch self {
+            case .realSolutionsOnly: "Only the real solutions are listed. There may be complex ones."
+            }
+        }
     }
 
     /// How a result was checked. The raw value is how the encoded form

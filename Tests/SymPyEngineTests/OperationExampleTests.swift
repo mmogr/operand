@@ -75,6 +75,21 @@ struct OperationExampleTests {
         }
     }
 
+    @Test func anEquationWithNoFiniteListOverTheComplexNumbersGivesItsRealRootsAndSaysSo() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        for (equation, roots) in [
+            (#"["eq",["abs","x"],2]"#, #"["list",["eq","x",-2],["eq","x",2]]"#),
+            (#"["eq",["pow",2,"x"],8]"#, #"["eq","x",3]"#),
+        ] {
+            let result = try await queue.submit(try Self.solve(equation), for: Self.owner).result
+            let form = EngineResult.Form(try Self.structure(roots))
+            #expect(result == EngineResult(form, check: .symbolic, remark: .realSolutionsOnly), "\(equation)")
+        }
+        await #expect(throws: EngineError.failed(.noRealSolution)) {
+            try await queue.submit(try Self.solve(#"["eq",["pow",["constant","e"],"x"],-1]"#), for: Self.owner).result
+        }
+    }
+
     /// x³ − 3x + 1 = 0 has three real roots, which SymPy writes with the
     /// real and imaginary parts of cube roots of complex numbers: they come
     /// as decimals, approximate, each checked at points.
@@ -143,6 +158,28 @@ struct OperationExampleTests {
         await #expect(throws: EngineError.cancelled) { try await asked.result }
         let next = try await after.result
         #expect(next == EngineResult(EngineResult.Form(try Self.structure("7")), check: .unchecked))
+    }
+
+    /// Each takes SymPy longer than 20 seconds on a Mac, the first in the
+    /// check of a root found over the real numbers and the others as it
+    /// looks for roots over the complex ones: a cancel stops each, once it
+    /// is under way, and the engine takes the next request.
+    @Test func aSolveThatTakesLongIsStoppedByACancelAndTheEngineTakesTheNext() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        for equation in [
+            #"["eq",["add",["pow","x",2],"x",2],["div","x",["abs",["add","x",-1]]]]"#,
+            #"["eq",["add",["root","x",3],["div","x",["add",["mul",2,"x"],4]]],4]"#,
+            #"["eq",["div",["add",["mul",-2,"x"],3],["add","x",-1]],["sqrt",["add",["pow","x",2],["mul",-2,"x"],-2]]]"#,
+        ] {
+            let asked = await queue.submit(try Self.solve(equation), for: Self.owner)
+            try await Task.sleep(for: .seconds(3))
+            let cancelled = ContinuousClock.now
+            asked.cancel()
+            await #expect(throws: EngineError.cancelled, "\(equation)") { try await asked.result }
+            let next = try await queue.submit(try Self.solve(#"["eq",["abs","x"],2]"#), for: Self.owner).result
+            #expect(next.remark == .realSolutionsOnly)
+            #expect(ContinuousClock.now - cancelled < .seconds(5), "\(equation)")
+        }
     }
 
     /// atan 1 + atan 2 + atan 3 is π, which SymPy cannot show, so the

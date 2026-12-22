@@ -17,6 +17,8 @@ import json
 VERSION = 3
 # How a result was checked, as check.py records it.
 CHECKS = ("no", "symbolically", "numerically")
+# What a reply may say beside a result, EngineResult.Remark's raw values.
+REMARKS = ("real-solutions-only",)
 MAXIMUM_BYTES = 2_000_000
 MAXIMUM_DEPTH = 128
 MAXIMUM_NODES = 20_000
@@ -206,14 +208,17 @@ def encoded_request(operation, expression, arguments):
     return text.encode("utf-8")
 
 
-def result(forms, checked):
+def result(forms, checked, remark=None):
     """A reply of a result: its forms, each a structure and whether it is
-    approximate, and how it was checked, one of CHECKS."""
+    approximate, how it was checked, one of CHECKS, and what it says beside
+    the result, one of REMARKS, if anything."""
     if checked not in CHECKS:
         raise ValueError("not a way of checking: %s" % checked)
-    text = '{"version":%d,"forms":[%s],"checked":"%s"}' % (VERSION, ",".join(
+    if remark is not None and remark not in REMARKS:
+        raise ValueError("not a remark: %s" % remark)
+    text = '{"version":%d,"forms":[%s],"checked":"%s"%s}' % (VERSION, ",".join(
         '{"expression":%s,"approximate":%s}' % (encoded_structure(form), "true" if approximate else "false")
-        for form, approximate in forms), checked)
+        for form, approximate in forms), checked, "" if remark is None else ',"remark":"%s"' % remark)
     return text.encode("utf-8")
 
 

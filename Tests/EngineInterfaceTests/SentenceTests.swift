@@ -6,13 +6,13 @@ import Testing
 /// such as an engine's message, is said as the one general sentence.
 struct SentenceTests {
     @Test func everySentenceOfTheTableIsOneLineThatStartsWithACapitalAndEndsWithAFullStop() {
-        for sentence in Sentence.allCases {
-            let text = sentence.text
-            #expect(text.count <= Sentence.maximumLength, "\(sentence)")
-            #expect(text.first?.isUppercase == true && text.last == ".", "\(sentence)")
-            #expect(text.unicodeScalars.allSatisfy(Self.isAllowed), "\(sentence)")
+        let texts = Sentence.allCases.map(\.text) + EngineResult.Remark.allCases.map(\.text)
+        for text in texts {
+            #expect(text.count <= Sentence.maximumLength, "\(text)")
+            #expect(text.first?.isUppercase == true && text.last == ".", "\(text)")
+            #expect(text.unicodeScalars.allSatisfy(Self.isAllowed), "\(text)")
         }
-        #expect(Set(Sentence.allCases.map(\.text)).count == Sentence.allCases.count)
+        #expect(Set(texts).count == texts.count)
     }
 
     @Test func everyKeyIsLowerCaseWordsJoinedByHyphens() {

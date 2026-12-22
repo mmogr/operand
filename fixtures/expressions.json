@@ -70,6 +70,7 @@
 {"name":"engine-did-not-load","reply":{"version":3,"failed":"engine-did-not-load"}},
 {"name":"engine-busy","reply":{"version":3,"failed":"engine-busy"}},
 {"name":"no-solution","reply":{"version":3,"failed":"no-solution"}},
+{"name":"no-real-solution","reply":{"version":3,"failed":"no-real-solution"}},
 {"name":"every-number","reply":{"version":3,"failed":"every-number"}},
 {"name":"cannot-solve","reply":{"version":3,"failed":"cannot-solve"}},
 {"name":"no-antiderivative","reply":{"version":3,"failed":"no-antiderivative"}},

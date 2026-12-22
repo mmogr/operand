@@ -56,6 +56,17 @@ struct EngineCodingTests {
         #expect(try EngineReply(encoded: try failed.encoded()) == failed)
     }
 
+    @Test func aReplySaysItsRemarkLastAndOneTheTableDoesNotHaveIsRefused() throws {
+        for remark in EngineResult.Remark.allCases {
+            let reply = EngineReply.result(EngineResult(.init(Self.nameX), check: .symbolic, remark: remark))
+            let head =
+                #"{"version":3,"forms":[{"expression":"x","approximate":false}],"checked":"symbolically","remark":"#
+            #expect(try reply.encoded() == Self.bytes(head + #""\#(remark.rawValue)"}"#))
+            #expect(try EngineReply(encoded: try reply.encoded()) == reply)
+            #expect(replyRefusal(head + #""Only some."}"#) == .unreadable(head.utf8.count))
+        }
+    }
+
     @Test func aRequestInAnyOtherSpellingIsRefusedByName() {
         let body = #""operation":"simplify","expression":"x","arguments":[]}"#
         #expect(requestRefusal(#"{"version":4,"# + body) == .unsupportedVersion(4))

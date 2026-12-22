@@ -7,28 +7,34 @@ a traceback. After a request that raised, SymPy's state is put back
 (`state.py`); after one that ran to its end, the record of it is kept current.
 """
 
-from . import build, check, coding, operations, sentences, state, write
+from . import build, check, coding, operations, reals, sentences, state, write
 
 
 def reply(data):
     """The encoded reply to the encoded request `data`. It raises nothing but
     what is not an Exception, such as the KeyboardInterrupt a cancel is."""
-    operation = None
+    operation = remark = None
     try:
         operation, expression, arguments = coding.request(bytes(data))
-        built = build.build(expression)
         checks = check.Checks(check.Points(check.SEED))
         if operation is None:
             # The other forms of a result's first form: one that cannot be
             # written is left out.
-            first, *others = operations.forms(built)
+            first, *others = operations.forms(build.build(expression))
             written = [(write.write(first[0]), first[1])] + [
                 (structure, approximate) for structure, approximate in map(_written, others) if structure is not None]
         else:
-            forms = operations.work(operation, built, [build.build(argument) for argument in arguments], checks,
-                                    build.as_typed(expression) if operation == "solve" else None)
+            try:
+                forms = _worked(operation, expression, arguments, checks)
+            except reals.TryReals as nothing:
+                if nothing.raised:
+                    state.restore()
+                # Built again, as what was built may hold what was put back.
+                checks = check.Checks(check.Points(check.SEED), over_reals=True)
+                forms = _worked(operation, expression, arguments, checks)
+                remark = operations.REAL_ONLY
             written = [(write.write(form), approximate) for form, approximate in forms]
-        answer = coding.result(written, checks.how())
+        answer = coding.result(written, checks.how(), remark)
         if len(answer) > coding.MAXIMUM_BYTES:
             raise sentences.Failed("too-large")
         state.keep()
@@ -47,6 +53,12 @@ def reply(data):
         # SymPy raised partway, and may have left its state half done.
         state.restore()
         return coding.failure(sentences.key(error, operation))
+
+
+def _worked(operation, expression, arguments, checks):
+    """The forms of the result of `operation` on structures, built here."""
+    return operations.work(operation, build.build(expression), [build.build(argument) for argument in arguments],
+                           checks, build.as_typed(expression) if operation == "solve" else None)
 
 
 def _written(form):

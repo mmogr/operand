@@ -21,14 +21,16 @@ extension Worksheet {
     /// `formsToAsk`, after the form it holds. Set aside, leaving the
     /// worksheet as it was, when the line no longer holds that answer alone
     /// or `found` does not start with its form. It works nothing out again:
-    /// the value is the same, and so is how it was checked.
+    /// the value is the same, and so are how it was checked and what is said
+    /// beside it.
     public func takingForms(_ id: LineID, of request: EngineRequest, _ found: EngineResult) -> Worksheet {
         guard let (section, index) = place(of: id),
             case .answered(.result(let held), let asked) = sections[section].lines[index].state, asked == request,
             held.forms.count == 1, found.forms.first == held.forms.first
         else { return self }
         var taken = self
-        let result = EngineResult(held.forms[0], otherForms: Array(found.forms.dropFirst()), check: held.check)
+        let result = EngineResult(
+            held.forms[0], otherForms: Array(found.forms.dropFirst()), check: held.check, remark: held.remark)
         taken.sections[section].lines[index].state = .answered(.result(result), for: request)
         return taken
     }
