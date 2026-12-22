@@ -607,7 +607,8 @@ in the README, that names a test that does not exist or a check that
   nothing out, so a file of long lines of fractions is read at once: what
   the native arithmetic gives is worked out afterwards by the
   recalculation, each line waiting until then. It reads back as the
-  worksheet that was saved, with how each answer was checked;
+  worksheet that was saved, with how each answer was checked, whichever
+  operation made a line and whatever an answer says;
   `fixtures/worksheet-version-2.json` is read as version 2, and
   `fixtures/worksheet-version-1.json`, which said only whether an answer was
   checked, as the same worksheet, each check symbolic, and is saved again
@@ -616,6 +617,9 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.theVersionOneFixtureReadsAsTheSameWorksheetCheckedSymbolically -->
   <!-- test: WorksheetStoreTests.aFileOfVersionOneIsOpenedAndSavedAgainInTheLatestVersion -->
   <!-- test: WorksheetTests.anAnswerCheckedNumericallyIsSavedAndReadBackSo -->
+  <!-- test: WorksheetTests.aLineMadeByEachOperationIsReadBackWithItsAnswer -->
+  <!-- test: WorksheetTests.anAnswerWithEachSentenceAndEachCheckIsReadBack -->
+  <!-- test: WorksheetTests.greekNamesAndEachConstantAreReadBackInALineAndInAnOperationsArguments -->
   <!-- test: WorksheetTests.aWorksheetIsReadBackWithTheEnginesAnswersAndWorksOutTheRestAgain -->
   <!-- test: WorksheetTests.anAnswerIsTakenBackOnlyForTheSameQuestionAndOnlyFromTheEngine -->
   <!-- test: WorksheetTests.aSentenceAboutTheEngineRatherThanTheQuestionIsNotKept -->
