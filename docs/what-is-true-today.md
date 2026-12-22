@@ -702,6 +702,15 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.theEnginesFormsAreMathsInTheOrderItGaveThem -->
   <!-- test: WorksheetTests.aFormThatCannotBeWrittenIsLeftOutAndWithNoneTheLineSaysSo -->
   <!-- test: WorksheetTests.aLineWithNoValueHasNoForms -->
+- A line typed whose answer says only the line again, every form maths
+  that reads as the line does, as `x² − 1` given back as it was, shows a
+  quiet mark in place of the answer; for a definition, its value is
+  compared. An answer with any other form, as `1/3` with its decimal, or
+  one that reads otherwise, as `3x` for `2x + x`, is drawn as it is.
+  <!-- test: WorksheetTests.xSquaredLessOneGivenBackAsItWasRepeatsTheLine -->
+  <!-- test: WorksheetTests.twoXPlusXGivenAsThreeXDoesNotRepeatTheLine -->
+  <!-- test: WorksheetTests.aThirdWithItsDecimalAndALineWithNoAnswerDoNotRepeatTheLine -->
+  <!-- test: AppUITests.xSquaredLessOneGivenBackAsItWasIsNotDrawnAgain -->
 - A line is shown in its answer's first form; a tap turns it to the next,
   and after the last back to the first, and a line whose answer changes is
   shown in its first form again. Which form is shown is not saved and is
