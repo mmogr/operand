@@ -46,6 +46,9 @@ targets:
         PRODUCT_NAME: Operand
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        # The screen is graphite whatever the system is set to, so everything
+        # drawn on it takes the colours of the dark appearance.
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "6.0"
         SWIFT_TREAT_WARNINGS_AS_ERRORS: YES

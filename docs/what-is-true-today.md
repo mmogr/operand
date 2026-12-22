@@ -844,6 +844,10 @@ in the README, that names a test that does not exist or a check that
   <!-- test: AppUITests.aTitleIsEditedInPlaceAsOneStepAndOneNotAllowedIsRefused -->
   <!-- test: AppUITests.aTapOnTheDividerFoldsTheSectionAndAKeyForALineInItUnfoldsIt -->
   <!-- test: AppUITests.theWorksheetRendersWithAFoldedSection -->
+- The app is dark whatever the system is set to, as its screen is graphite
+  in both appearances, so every word on it, in its toolbar and in its
+  sheets reads the same in light mode.
+  <!-- test: AppUITests.theAppIsDarkWhateverTheSystemIsSetTo -->
 - Variables, drawn as a list and read by VoiceOver as Variables, opens a
   panel that lists each section's names and values, by section, a name
   whose definition failed with its sentence; a tap on a name scrolls the
