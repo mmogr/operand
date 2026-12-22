@@ -14,7 +14,9 @@ import ExpressionCore
 /// once what it uses has its value.
 ///
 /// `follow(_:)` does its bookkeeping without waiting, so two calls never
-/// interleave: the later one is what each line was last started on. A line
+/// interleave: the later one is what each line was last started on, even
+/// if it follows an older worksheet, so a holder that follows from more
+/// than one task follows its latest worksheet once they have ended. A line
 /// started on something new has what it was started on before cancelled,
 /// and is its own owner in the engine's queue (`RequestOwner`), so its
 /// newer request supersedes the older and the engine stops that before it
