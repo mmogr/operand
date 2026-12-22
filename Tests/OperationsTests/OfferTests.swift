@@ -16,10 +16,10 @@ struct OfferTests {
         try offers(expression).map(\.badge)
     }
 
-    @Test func anExpressionInOneNameIsOfferedEachOperationButSolveAndApproximate() throws {
+    @Test func aSumInOneNameIsOfferedWhatAppliesToAnyExpressionAndSeries() throws {
         #expect(
             try badges(#"["add",["pow","x",2],1]"#) == [
-                "Simplify", "Expand", "Factor", "Differentiate by x", "Integrate by x",
+                "Simplify", "Expand", "Factor", "Differentiate by x", "Integrate by x", "Series in x",
             ])
     }
 
@@ -28,7 +28,7 @@ struct OfferTests {
         #expect(
             try badges(#"["mul","b",["sin","a"],"b"]"#) == [
                 "Simplify", "Expand", "Factor", "Differentiate by b", "Differentiate by a", "Integrate by b",
-                "Integrate by a",
+                "Integrate by a", "Series in b", "Series in a",
             ])
         #expect(
             try offers(#"["eq","y","x"]"#).map(\.arguments) == [
@@ -60,7 +60,8 @@ struct OfferTests {
         #expect(
             try badges(#"["div",1,["add",["pow","x",2],["mul",-1,"a"]]]"#) == [
                 "Simplify", "Expand", "Factor", "Partial fractions in x", "Partial fractions in a",
-                "Differentiate by x", "Differentiate by a", "Integrate by x", "Integrate by a",
+                "Differentiate by x", "Differentiate by a", "Integrate by x", "Integrate by a", "Series in x",
+                "Series in a",
             ])
         #expect(
             try offers(#"["div",1,"x"]"#).filter { $0.operation == .partialFractions }.map(\.arguments) == [
@@ -69,6 +70,25 @@ struct OfferTests {
         #expect(!(try badges(#"["mul","x",["div",1,"y"]]"#)).contains { $0.hasPrefix("Partial fractions") })
         #expect(!(try badges(#"["pow",["add","x",1],-1]"#)).contains { $0.hasPrefix("Partial fractions") })
         #expect(!(try badges(#"["div",1,3]"#)).contains { $0.hasPrefix("Partial fractions") })
+    }
+
+    @Test func aLimitASumOrAProductIsOfferedTheOperationThatWorksItOut() throws {
+        #expect(try badges(#"["limit",["div",["sin","x"],"x"],"x",0]"#).contains("Limit"))
+        #expect(try badges(#"["sum","k","k",1,"n"]"#).filter { ["Limit", "Sum", "Product"].contains($0) } == ["Sum"])
+        #expect(
+            try badges(#"["product","k","k",1,"n"]"#).filter { ["Limit", "Sum", "Product"].contains($0) } == ["Product"]
+        )
+        #expect(
+            try badges(#"["add",["sum","k","k",1,"n"],1]"#).allSatisfy { !["Limit", "Sum", "Product"].contains($0) })
+    }
+
+    @Test func seriesIsOfferedOnceForEachFreeNameAndAsksForTheSixthPower() throws {
+        let series = try offers(#"["exp",["mul","a","x"]]"#).filter { $0.operation == .series }
+        #expect(series.map(\.badge) == ["Series in a", "Series in x"])
+        let six = try Spelt.structure("6")
+        #expect(
+            series.map(\.arguments) == [[try Spelt.structure(#""a""#), six], [try Spelt.structure(#""x""#), six]])
+        #expect(try offers(#""x""#).allSatisfy { $0.operation != .series })
     }
 
     @Test func substituteIsOfferedOnNoSelectionAsNoneGivesItsReplacement() throws {
@@ -85,10 +105,11 @@ struct OfferTests {
     @Test func aBoundVariableIsNotOffered() throws {
         #expect(
             try badges(#"["sum","k","k",1,"n"]"#) == [
-                "Simplify", "Expand", "Factor", "Differentiate by n", "Integrate by n",
+                "Simplify", "Expand", "Factor", "Differentiate by n", "Integrate by n", "Sum", "Series in n",
             ])
         #expect(try badges(#"["integral","x","x",0,1]"#).last == "Approximate")
-        #expect(try badges(#"["integral","x","x"]"#).suffix(2) == ["Differentiate by x", "Integrate by x"])
+        #expect(
+            try badges(#"["integral","x","x"]"#).suffix(3) == ["Differentiate by x", "Integrate by x", "Series in x"])
     }
 
     @Test func aPartOfALineIsOfferedWhatAppliesToItsMeaning() throws {
@@ -96,7 +117,7 @@ struct OfferTests {
         let side = try #require(path.first { $0.name == "left side" })
         #expect(
             OperationTable.offers(for: side).map(\.badge) == [
-                "Simplify", "Expand", "Factor", "Differentiate by x", "Integrate by x",
+                "Simplify", "Expand", "Factor", "Differentiate by x", "Integrate by x", "Series in x",
             ])
         #expect(OperationTable.offers(for: try #require(path.last)).map(\.badge) == ["Solve for x"])
     }
@@ -113,7 +134,7 @@ struct OfferTests {
         #expect(
             try badges(#"["add",["mul","b","a"],"c"]"#) == [
                 "Simplify", "Expand", "Factor", "Differentiate by b", "Differentiate by a", "Differentiate by c",
-                "Integrate by b", "Integrate by a", "Integrate by c",
+                "Integrate by b", "Integrate by a", "Integrate by c", "Series in b", "Series in a", "Series in c",
             ])
     }
 }

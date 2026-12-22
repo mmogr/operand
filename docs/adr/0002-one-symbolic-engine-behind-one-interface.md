@@ -99,7 +99,10 @@ unsupported, out of the operations in the list, which `OperationExampleTests`
 attaches to its result in `make test-engine` as `skipped-as-unsupported.txt`:
 `xcrun xcresulttool export attachments --path <the run's .xcresult under
 .build/xcode/Logs/Test> --output-path <a folder>` writes it out. The test
-skips an example the engine answers with a sentence rather than fail on it. At acceptance it is 0 of 9: no example is skipped. The decision is revisited when an
+skips an example the engine answers with a sentence rather than fail on it.
+At acceptance it is 0 of 9: no example is skipped. Since acceptance, issue
+#119 added limit, sum, product and series, and the reading is 0 of 13. The
+decision is revisited when an
 operation the spec lists stays in that count after the engine trial closes,
 and another engine, under a licence the app can ship, passes the same
 example. The first answer is to replace the one engine, not to add a second.

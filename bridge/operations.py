@@ -1,6 +1,11 @@
 """The operations of the table in Sources/Operations/OperationTable.swift, by
 their identifiers, each from built SymPy objects to a result: its forms and
-whether it was checked.
+whether it was checked. The templates in the expression and the arguments
+are worked out first (templates.py), so each operation works on what they
+are worth; limit, sum and product are that and no more, as are
+differentiate on a derivative and integrate on an indefinite integral, each
+by its own variable. A result is checked when it is, or holds, an
+antiderivative or roots that were checked (check.py).
 
 - solve finds every root of an equation over the complex numbers. One root
   is given as `variable = root`, several as a list of those: the real roots
@@ -21,17 +26,25 @@ whether it was checked.
   sum of quotients, each with a denominator SymPy cannot factor further over
   the rationals. Anything else says not-rational.
 - substitute puts the replacement in place of the variable wherever it is
-  free, then works out what that leaves, so the derivative of x² with 2 in
-  place of x is 4. The replacement is an expression; an equation, a list or
-  a matrix in its place says arguments-do-not-fit. A result that still holds
-  an integral, a sum, a product, a limit or a derivative SymPy could not work
-  out says could-not-do-this, rather than give that as an answer.
+  free, so the derivative of x² with 2 in place of x is 4. The replacement
+  is an expression; an equation, a list or a matrix in its place says
+  arguments-do-not-fit.
+- series gives the series of an expression in the variable about 0, each
+  term whose power of the variable is at most the order, without its
+  remainder: a sum of terms, each a number or a name other than the
+  variable times a rational power of it, so a Laurent series about a pole,
+  such as 1/x + x/6 + ... for 1/sin x, is given. It is worked out from the
+  left of 0 and from the right, and the two must be the same: |x|, √(x²)
+  and √x, whose series differ on the two sides, say no-series, as does
+  anything with no series of powers, such as ln x or e^(1/x).
 - integrate gives an antiderivative with no constant, and differentiates it
   and compares before it is given. One SymPy hands back undone says
   no-antiderivative.
 - approximate gives a value that is not rational as a decimal of DIGITS
   significant digits, or of more if more are asked for, and a rational value
-  as itself, exact: the app rounds each to the digits it shows
+  as itself, exact. A definite integral, a sum or a product SymPy cannot
+  work out exactly is worked out in decimals; one that does not converge
+  says so first, where SymPy can tell. the app rounds each to the digits it shows
   (ExpressionCore's DecimalForm), so a value is rounded once, in one place.
 - A result that fails its check says check-failed and is not given.
 - An exact result that is a number but not a rational, such as 2√2, has its
@@ -41,17 +54,15 @@ whether it was checked.
 
 import sympy
 
+from . import check
 from .sentences import Failed
+from .templates import settle
 
 DIGITS = 30
 # The functions with a value at every complex number.
 DEFINED_EVERYWHERE = (sympy.sin, sympy.cos, sympy.exp, sympy.sinh, sympy.cosh, sympy.Abs, sympy.Piecewise)
-# What SymPy hands back when it could not work an operation out.
-UNDONE = (sympy.Integral, sympy.Sum, sympy.Product, sympy.Limit, sympy.Derivative, sympy.Subs)
-
-
-def _zero(value):
-    return sympy.simplify(value) == 0
+# The highest order of a series that is given.
+MAXIMUM_ORDER = 100
 
 
 def _variable(argument):
@@ -80,10 +91,13 @@ def _solve(equation, variable, typed):
         raise Failed(_every_number(difference, variable))
     if not isinstance(roots, sympy.FiniteSet):
         raise Failed("cannot-solve")
-    ordered = [root for root in sorted(roots, key=_order) if _defined(difference.subs(variable, root))]
+    ordered = sorted(roots, key=_order)
+    # Each root's value in the equation as typed, its templates worked out.
+    values = [settle(difference.subs(variable, root))[0] for root in ordered]
+    ordered = [root for root, value in zip(ordered, values) if _defined(value)]
     if not ordered:
         raise Failed("no-solution")
-    if not all(_zero(difference.subs(variable, root)) for root in ordered):
+    if not all(check.zero(value) for value in values if _defined(value)):
         raise Failed("check-failed")
     return [sympy.Eq(variable, root) for root in ordered], True
 
@@ -150,12 +164,7 @@ def _order(root):
 
 def _integrate(integrand, variable):
     variable = _variable(variable)
-    found = sympy.integrate(integrand, variable)
-    if found.has(sympy.Integral):
-        raise Failed("no-antiderivative")
-    if not _zero(sympy.diff(found, variable) - integrand):
-        raise Failed("check-failed")
-    return found, True
+    return check.antiderivative(sympy.integrate(integrand, variable), integrand, variable), True
 
 
 def _partial_fractions(value, variable):
@@ -166,10 +175,25 @@ def _substitute(value, variable, replacement):
     variable = _variable(variable)
     if not isinstance(replacement, sympy.Expr) or isinstance(replacement, sympy.MatrixBase):
         raise Failed("arguments-do-not-fit")
-    found = value.subs(variable, replacement).doit()
-    if found.has(*UNDONE):
-        raise Failed("could-not-do-this")
-    return found, False
+    return value.subs(variable, replacement), False
+
+
+def _series(value, variable, order):
+    variable = _variable(variable)
+    if not isinstance(order, sympy.Integer) or not 1 <= order <= MAXIMUM_ORDER:
+        raise Failed("arguments-do-not-fit")
+    # SymPy takes a series from the right of 0 unless told otherwise.
+    right, left = (sympy.series(value, variable, 0, int(order) + 1, dir=side).removeO() for side in ("+", "-"))
+    if sympy.simplify(right - left) != 0:
+        raise Failed("no-series")
+    kept = []
+    for term in sympy.Add.make_args(right):
+        coefficient, power = term.as_coeff_exponent(variable)
+        if coefficient.has(variable) or not power.is_Rational:
+            raise Failed("no-series")
+        if power <= order:
+            kept.append(term)
+    return sympy.Add(*kept), False
 
 
 def _approximate(value, count):
@@ -195,12 +219,40 @@ OPERATIONS = {
     "solve": _solve,
     "differentiate": lambda value, variable: (sympy.diff(value, _variable(variable)), False),
     "integrate": _integrate,
+    "limit": lambda value: (value, False),
+    "sum": lambda value: (value, False),
+    "product": lambda value: (value, False),
+    "series": _series,
     "substitute": _substitute,
     "approximate": _approximate,
 }
 # The count of arguments each takes, as its parameters in the table.
 ARGUMENTS = {"simplify": 0, "expand": 0, "factor": 0, "partial-fractions": 1, "solve": 1, "differentiate": 1,
-             "integrate": 1, "substitute": 2, "approximate": 1}
+             "integrate": 1, "limit": 0, "sum": 0, "product": 0, "series": 2, "substitute": 2, "approximate": 1}
+
+
+def _settled(operation, expression):
+    """The expression with its templates worked out, and whether an
+    antiderivative among them was checked. For approximate, one SymPy cannot
+    work out exactly is left for its decimal to be worked out numerically."""
+    try:
+        return settle(expression)
+    except Failed as failed:
+        if operation == "approximate" and failed.key in ("no-antiderivative", "could-not-do-this"):
+            return expression, False
+        raise
+
+
+def _is_own_template(operation, expression, arguments):
+    """Whether `expression` is the template of `operation` by the variable it
+    is given: a derivative to differentiate, or an indefinite integral to
+    integrate, by its own variable. The operation then works the template
+    out, and goes no further."""
+    if operation == "differentiate" and isinstance(expression, sympy.Derivative):
+        return expression.variable_count == ((arguments[0], 1),)
+    if operation == "integrate" and isinstance(expression, sympy.Integral):
+        return expression.limits == ((arguments[0],),)
+    return False
 
 
 def work(operation, expression, arguments, typed):
@@ -209,8 +261,15 @@ def work(operation, expression, arguments, typed):
     expression as typed, built with nothing worked out (build.as_typed)."""
     if len(arguments) != ARGUMENTS[operation]:
         raise Failed("arguments-do-not-fit")
-    # Solve is given the expression as typed too, to check its roots against.
-    found, checked = OPERATIONS[operation](expression, *arguments, *([typed] if operation == "solve" else []))
+    settled, checked = _settled(operation, expression)
+    arguments = [settle(argument)[0] for argument in arguments]
+    if _is_own_template(operation, expression, arguments):
+        found = settled
+    else:
+        # Solve is given the expression as typed too, to check its roots
+        # against.
+        found, own = OPERATIONS[operation](settled, *arguments, *([typed] if operation == "solve" else []))
+        checked = checked or own
     if operation == "approximate":
         return [(found, not found.is_Rational)], checked
     forms = [(found, False)]

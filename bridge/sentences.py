@@ -10,7 +10,13 @@ import sympy
 KEYS = (
     "could-not-do-this", "too-large", "arguments-do-not-fit", "no-solution", "every-number", "cannot-solve",
     "no-antiderivative", "check-failed", "not-defined", "not-finite", "not-rational",
+    "limit-does-not-exist", "does-not-converge", "no-series",
 )
+
+
+# What an operation says when SymPy has no way to do it.
+CANNOT = {"solve": "cannot-solve", "integrate": "no-antiderivative", "partial-fractions": "not-rational",
+          "series": "no-series"}
 
 
 class Failed(Exception):
@@ -34,7 +40,6 @@ def key(error, operation):
         return "not-defined"
     if isinstance(error, (RecursionError, MemoryError, OverflowError)):
         return "too-large"
-    if isinstance(error, (NotImplementedError, sympy.PolynomialError)):
-        return {"solve": "cannot-solve", "integrate": "no-antiderivative", "partial-fractions": "not-rational"}.get(
-            operation, "could-not-do-this")
+    if isinstance(error, (NotImplementedError, sympy.PolynomialError, sympy.PoleError)):
+        return CANNOT.get(operation, "could-not-do-this")
     return "could-not-do-this"

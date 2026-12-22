@@ -15,7 +15,7 @@ public enum OperationTable {
         Operation(id: .expand, name: "Expand", target: .compoundExpression, parameters: [], examples: [expanded]),
         Operation(id: .factor, name: "Factor", target: .compoundExpression, parameters: [], examples: [factored]),
         Operation(
-            id: .partialFractions, name: "Partial fractions in", target: .quotient, parameters: [.variable],
+            id: .partialFractions, name: "Partial fractions in", target: .head(.div), parameters: [.variable],
             examples: [partialFractions]),
         Operation(
             id: .solve, name: "Solve for", target: .equation, parameters: [.variable],
@@ -26,6 +26,12 @@ public enum OperationTable {
         Operation(
             id: .integrate, name: "Integrate by", target: .expression, parameters: [.variable],
             examples: [integrated]),
+        Operation(id: .limit, name: "Limit", target: .head(.limit), parameters: [], examples: [limited]),
+        Operation(id: .sum, name: "Sum", target: .head(.sum), parameters: [], examples: [summed]),
+        Operation(id: .product, name: "Product", target: .head(.product), parameters: [], examples: [multiplied]),
+        Operation(
+            id: .series, name: "Series in", target: .compoundExpression, parameters: [.variable, .order(6)],
+            examples: [series]),
         Operation(
             id: .substitute, name: "Substitute for", target: .expression, parameters: [.variable, .replacement],
             examples: [substituted]),
@@ -87,6 +93,29 @@ public enum OperationTable {
     private static let integrated = Operation.Example(
         input: pow(x, number(2)), arguments: [x], result: div(pow(x, number(3)), number(3)))
 
+    /// The trial's "limit of sin x / x at 0".
+    private static let limited = Operation.Example(
+        input: .operation(.limit, [div(call("sin", x), x), x, number(0)]), arguments: [], result: number(1))
+
+    /// The trial's "sum of k^2 from 1 to n", with the answer the engine
+    /// writes, term by term.
+    private static let summed = Operation.Example(
+        input: .operation(.sum, [pow(k, number(2)), k, number(1), n]), arguments: [],
+        result: add(div(pow(n, number(3)), number(3)), div(pow(n, number(2)), number(2)), div(n, number(6))))
+
+    /// The product of k from 1 to n, n!. The trial has no product.
+    private static let multiplied = Operation.Example(
+        input: .operation(.product, [k, k, number(1), n]), arguments: [], result: .operation(.factorial, [n]))
+
+    /// The trial's "series of e^x to x^6", about 0, with no remainder, its
+    /// terms from the highest power down as the engine writes a sum.
+    private static let series = Operation.Example(
+        input: call("exp", x), arguments: [x, number(6)],
+        result: add(
+            div(pow(x, number(6)), number(720)), div(pow(x, number(5)), number(120)),
+            div(pow(x, number(4)), number(24)), div(pow(x, number(3)), number(6)), div(pow(x, number(2)), number(2)),
+            x, number(1)))
+
     /// x² + 3x with 2 in place of x. The trial has no substitution.
     private static let substituted = Operation.Example(
         input: add(pow(x, number(2)), mul(number(3), x)), arguments: [x, number(2)], result: number(10))
@@ -98,9 +127,11 @@ public enum OperationTable {
         input: .constant(.pi), arguments: [number(10)],
         result: .decimal(WholeNumber(digits: "314159265358979323846264338328")!, scale: 29))
 
-    // The spellings the examples are written in. The name is written as
-    // the examples write it, though the lint asks for three letters.
+    // The spellings the examples are written in. The names are written as
+    // the examples write them, though the lint asks for three letters.
     private static let x = Structure.name(Name("x")!)  // swiftlint:disable:this identifier_name
+    private static let k = Structure.name(Name("k")!)  // swiftlint:disable:this identifier_name
+    private static let n = Structure.name(Name("n")!)  // swiftlint:disable:this identifier_name
 
     private static func number(_ value: Int) -> Structure {
         .whole(WholeNumber(digits: String(value.magnitude), isNegative: value < 0)!)

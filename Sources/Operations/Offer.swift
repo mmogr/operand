@@ -31,9 +31,9 @@ extension OperationTable {
             switch parameter {
             case .variable:
                 lists = lists.flatMap { list in names.map { (list.arguments + [.name($0)], $0) } }
-            case .significantDigits(let count):
-                let digits = Structure.whole(WholeNumber(digits: String(count))!)
-                lists = lists.map { ($0.arguments + [digits], $0.variable) }
+            case .significantDigits(let count), .order(let count):
+                let number = Structure.whole(WholeNumber(digits: String(count))!)
+                lists = lists.map { ($0.arguments + [number], $0.variable) }
             case .replacement: lists = []
             }
         }
@@ -54,7 +54,7 @@ extension Operation.Target {
         case .operation(.define, _), .operation(.list, _), .operation(.tuple, _), .matrix: return false
         case .whole, .decimal: return self == .expression
         case .name, .constant: return self == .expression || (self == .closedExpression && freeNames.isEmpty)
-        case .operation(let head, _) where head == .div && self == .quotient: return true
+        case .operation(let head, _) where self == .head(head): return true
         case .operation, .function:
             return self == .expression || self == .compoundExpression
                 || (self == .closedExpression && freeNames.isEmpty)

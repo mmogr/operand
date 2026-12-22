@@ -20,7 +20,7 @@ struct OriginTests {
             let arguments = try operation.parameters.map { parameter in
                 switch parameter {
                 case .variable: try Typed.structure(#""x""#)
-                case .significantDigits(let count): try Typed.structure("\(count)")
+                case .significantDigits(let count), .order(let count): try Typed.structure("\(count)")
                 case .replacement: try Typed.structure("2")
                 }
             }
