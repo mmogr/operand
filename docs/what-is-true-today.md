@@ -790,15 +790,29 @@ in the README, that names a test that does not exist or a check that
   name scrolls the worksheet to the line that defines it.
   <!-- test: AppUITests.theNamesTypedAreListedWithTheirValuesAndATapSendsTheirLine -->
   <!-- test: AppUITests.aSectionWithNoTitleIsHeadedAsUntitled -->
-- A tap where the cursor is selects the node there, each further tap there
-  widens the selection by one level, and the context row shows the levels
-  from that node to the line as chips, a tap on one selecting it; on
-  ∫₀¹ (x+1)/2 dx, four taps on x go from x to the numerator, the fraction
-  and the integral. A tap elsewhere clears the selection and moves the
-  cursor, and a key acts over the selection.
+- A double tap or a long press on a part of a line selects the node there,
+  as does a tap where the cursor is, or Select in the context row, which
+  is offered with the caret in a line and selects the node beside it. A
+  drag across a line selects the run from where it began to where it is,
+  reaching round a template it starts or ends inside. Each further tap
+  inside the selection widens it by one level, and the context row shows
+  the levels from that node to the line as chips, a tap on one selecting
+  it; on ∫₀¹ (x+1)/2 dx, four taps on x go from x to the numerator, the
+  fraction and the integral. Any other tap clears the selection and moves
+  the cursor, and a key acts over the selection.
   <!-- test: AppUITests.fourTapsOnXReachTheIntegralAndTheChipsReadTheLevels -->
   <!-- test: AppUITests.aChipSelectsItsLevelAndATapElsewhereClears -->
   <!-- test: AppUITests.aKeyActsOverTheSelectionAndClearsIt -->
+  <!-- test: AppUITests.aDoubleTapSelectsTheNodeThereAndEachTapInsideWidensIt -->
+  <!-- test: AppUITests.aDragSelectsTheRunBetweenItsEndsAndOneThatSpansNothingClears -->
+  <!-- test: AppUITests.selectIsOfferedWithACaretInALineAndSelectsTheNodeBesideIt -->
+  <!-- test: AppUITests.aTapOutsideTheSelectionClearsItAndPutsTheCaretThere -->
+  <!-- test: AppUITests.aDragAcrossXSquaredLessOneSelectsItWholeAndFactorGivesItsFactors -->
+  <!-- test: AppUITests.aDoubleTapOnAnotherLineEditsItAndSelectsAndSelectSelectsBesideTheCaret -->
+  <!-- test: ExpressionCoreTests.aDragInOneRowSelectsTheRunBetweenItsEndsWhicheverWayItGoes -->
+  <!-- test: ExpressionCoreTests.aDragThatSpansNothingSelectsNothing -->
+  <!-- test: ExpressionCoreTests.aDragFromInsideATemplateReachesRoundIt -->
+  <!-- test: ExpressionCoreTests.aPlaceIsHeldFromTheStartToTheEndOfASelectionAndInsideItsTemplates -->
 - With a selection, the context row shows a badge for each operation the
   table offers on it, then its path; a tap on a badge adds a line beneath
   holding the engine's result, set in under the line acted on, which is

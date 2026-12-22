@@ -5,8 +5,11 @@ import SwiftUI
 /// An expression drawn from its layout in STIX Two Math, with the caret at
 /// `cursor` when there is one, the run `selection` names behind a tinted
 /// frame when there is one, at `pointSize` scaled by the reader's text
-/// size (Dynamic Type). A tap sends the place nearest it to `onTap`. It
-/// draws what `Drawing` works out and holds no rule of its own; if the
+/// size (Dynamic Type). A tap sends the place nearest it to `onTap`, and a
+/// double tap, or a long press, to `onDoubleTap`; a drag across it, mostly
+/// sideways, or one after a long press, sends the places nearest where it
+/// began and where it is to `onDrag` as it goes. It draws what `Drawing`
+/// works out and holds no rule of its own; if the
 /// bundled font cannot be loaded it says so in words where the expression
 /// would be.
 ///
@@ -19,6 +22,8 @@ public struct ExpressionView: View {
     let cursor: Cursor?
     let selection: Selection?
     let onTap: ((Cursor) -> Void)?
+    let onDoubleTap: ((Cursor) -> Void)?
+    let onDrag: ((Cursor, Cursor) -> Void)?
     /// The line's font size in points at the default text size.
     let pointSize: Double
     /// How far the reader's text size scales the line: 1 at the default.
@@ -26,14 +31,22 @@ public struct ExpressionView: View {
 
     public init(
         _ tree: ExpressionTree, cursor: Cursor? = nil, selection: Selection? = nil, pointSize: Double = 24,
+        onDoubleTap: ((Cursor) -> Void)? = nil, onDrag: ((Cursor, Cursor) -> Void)? = nil,
         onTap: ((Cursor) -> Void)? = nil
     ) {
         self.tree = tree
         self.cursor = cursor
         self.selection = selection
         self.pointSize = pointSize
+        self.onDoubleTap = onDoubleTap
+        self.onDrag = onDrag
         self.onTap = onTap
     }
+
+    /// How long a press is held before it selects.
+    static let longPress = 0.4
+    /// How far a drag goes before it selects, in points.
+    static let dragStart = 12.0
 
     private var fontSize: Double { pointSize * textScale }
 
@@ -60,9 +73,25 @@ public struct ExpressionView: View {
             }
             .frame(width: drawing.size.width, height: drawing.size.height)
             .contentShape(Rectangle())
+            .onTapGesture(count: 2) { location in
+                onDoubleTap?(Self.place(at: location, in: layout, fontSize: fontSize))
+            }
             .onTapGesture { location in
                 onTap?(Self.place(at: location, in: layout, fontSize: fontSize))
             }
+            .gesture(
+                LongPressGesture(minimumDuration: Self.longPress).sequenced(before: DragGesture(minimumDistance: 0))
+                    .onChanged { value in
+                        guard case .second(true, let drag?) = value else { return }
+                        touched(from: drag.startLocation, to: drag.location, layout: layout)
+                    }
+            )
+            .simultaneousGesture(
+                DragGesture(minimumDistance: Self.dragStart).onChanged { drag in
+                    guard Self.isSideways(drag.translation) else { return }
+                    touched(from: drag.startLocation, to: drag.location, layout: layout)
+                }
+            )
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Expression"))
             .accessibilityValue(Text(Self.spoken(tree, cursor: cursor).form))
@@ -73,6 +102,21 @@ public struct ExpressionView: View {
             Text("The maths font could not be loaded, so the expression cannot be drawn.")
                 .foregroundStyle(.secondary)
         }
+    }
+
+    /// A press held, or a drag, from `start` to `end`, in points: the node
+    /// at one place, or the run between two.
+    private func touched(from start: CGPoint, to end: CGPoint, layout: MathLayout.Layout) {
+        let (first, last) = (
+            Self.place(at: start, in: layout, fontSize: fontSize), Self.place(at: end, in: layout, fontSize: fontSize)
+        )
+        if first == last { onDoubleTap?(first) } else { onDrag?(first, last) }
+    }
+
+    /// Whether a drag that has moved by `translation` is mostly sideways, so
+    /// it selects rather than scrolls the lines.
+    nonisolated static func isSideways(_ translation: CGSize) -> Bool {
+        abs(translation.width) > 2 * abs(translation.height)
     }
 
     /// What VoiceOver reads: the line's spoken form, and where the cursor

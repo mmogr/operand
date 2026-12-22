@@ -1,0 +1,36 @@
+import ExpressionCore
+import Worksheet
+
+/// Selecting by touch on the session. Each gesture on a line other than the
+/// one the keypad edits makes that line the one it edits first; then the
+/// editor's `Line` selects (`LineSelection.swift`).
+extension Session {
+    /// A double tap, or a long press, on the line `id`, nearest `place`:
+    /// the node there is selected.
+    public func doubleTap(_ id: LineID, at place: Cursor) {
+        guard open(id) else { return }
+        editor.doubleTap(place)
+    }
+
+    /// A drag across the line `id`, from the place nearest where it began
+    /// to the place nearest where it is: the run between them is selected.
+    public func drag(_ id: LineID, from start: Cursor, to end: Cursor) {
+        guard open(id) else { return }
+        editor.drag(from: start, to: end)
+    }
+
+    /// Select, in the context row: the node beside the caret is selected.
+    public func selectBesideCaret() {
+        editor.selectBesideCaret()
+    }
+
+    /// Makes the line `id` the one the keypad edits, if it is not; `false`
+    /// when the worksheet has no such line.
+    private func open(_ id: LineID) -> Bool {
+        guard id != editing else { return true }
+        guard let line = history.present.line(id) else { return false }
+        editing = id
+        editor = Line(editing: line.expression, page: editor.page)
+        return true
+    }
+}
