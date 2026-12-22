@@ -1,14 +1,16 @@
 import SwiftUI
 
-/// The worksheet's toolbar: Graph, Variables and Undo. Variables, drawn as
-/// a list, sends `showVariables`, which opens the Variables panel. Undo sends `undo`, and
-/// its menu, on a long press, holds Redo, which sends `redo`. Graph is drawn
+/// The worksheet's toolbar: Graph, Variables, Help and Undo. Variables,
+/// drawn as a list, sends `showVariables`, which opens the Variables panel,
+/// and Help sends `showHelp`, which opens Help. Undo sends `undo`, and its
+/// menu, on a long press, holds Redo, which sends `redo`. Graph is drawn
 /// dimmed, as the app has no graph.
 struct WorksheetToolbar: ToolbarContent {
     let canUndo: Bool
     let canRedo: Bool
     let undo: () -> Void
     let redo: () -> Void
+    let showHelp: () -> Void
     let showVariables: () -> Void
 
     /// The Variables button's label, which VoiceOver reads.
@@ -22,6 +24,7 @@ struct WorksheetToolbar: ToolbarContent {
             Button("Graph", systemImage: "chart.xyaxis.line") {}
                 .disabled(true)
             Button(Self.variables, systemImage: Self.variablesIcon, action: showVariables)
+            Button(HelpScreen.title, systemImage: "questionmark.circle", action: showHelp)
             Menu("Undo", systemImage: "arrow.uturn.backward") {
                 Button("Redo", systemImage: "arrow.uturn.forward", action: redo)
                     .disabled(!canRedo)

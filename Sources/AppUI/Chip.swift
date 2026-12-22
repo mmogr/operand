@@ -8,9 +8,15 @@ struct Chip: View {
     let text: String
     var isSelected = false
     var isAccent = false
+    /// What a long press sends, for a chip that has one.
+    var hold: (() -> Void)?
     let action: () -> Void
 
     var body: some View {
+        if let hold { button.buttonStyle(BadgeStyle(hold: hold)) } else { button.buttonStyle(.plain) }
+    }
+
+    private var button: some View {
         Button(action: action) {
             Text(text)
                 .font(.callout)
@@ -20,7 +26,6 @@ struct Chip: View {
                 .background(Capsule().fill(Color.white.opacity(isSelected ? 0.16 : 0.08)))
                 .overlay(Capsule().stroke(isSelected ? KeypadView.amber : Color.clear, lineWidth: 1.5))
         }
-        .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

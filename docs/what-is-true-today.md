@@ -818,7 +818,7 @@ in the README, that names a test that does not exist or a check that
   <!-- test: AppUITests.aTapOnALineMakesItTheOneTheKeypadEditsWithTheCaretWhereItWasTapped -->
   <!-- test: AppUITests.aLineOpenedForEditingHasItsCaretWhereItWasTappedOrAtItsEnd -->
   <!-- test: AppUITests.executeMovesToTheLineAfterAndOnTheLastStartsOneButNotFromAnEmptyLine -->
-- There is no tab bar. The toolbar holds Graph, Variables and Undo; Graph
+- There is no tab bar. The toolbar holds Graph, Variables, Help and Undo; Graph
   is dimmed. Undo undoes the latest step, and its menu, on a long press,
   holds Redo; the keypad then edits the same line as it is there, or the
   last line if it is gone. The window's undo manager, which a shake, a
@@ -896,6 +896,18 @@ in the README, that names a test that does not exist or a check that
   it first.
   <!-- test: OperationsTests.anOperationWithItsArgumentsIsCalledWhatItsBadgeSays -->
   <!-- test: AppUITests.aLineABadgeMadeSaysItsOperationAndALineTypedSaysNone -->
+- Help, opened from the toolbar, lists every operation of the table as its
+  worked examples, and a long press on a badge shows that operation's. Each
+  is drawn by the views a worksheet line is drawn by: the operation's name,
+  the expression, and the answer the table gives, so none waits for the
+  engine. Substitute also shows what is put in place of the name, as
+  `x := 2`. An answer too wide to sit beside its expression is beneath it,
+  and scrolls sideways.
+  <!-- test: WorksheetTests.everyExampleOfTheTableIsShownWithItsInputAndItsResult -->
+  <!-- test: WorksheetTests.piIsApproximatedToTheBadgesTenDigits -->
+  <!-- test: WorksheetTests.substituteShowsWhatIsPutInPlaceOfTheName -->
+  <!-- test: AppUITests.everyOperationsExampleIsDrawnByTheWorksheetsViews -->
+  <!-- test: AppUITests.helpRenders -->
 - The app embeds CPython 3.15 with SymPy and mpmath, and its engine is
   SymPy, run by the bridge in that interpreter: in a simulator, every worked
   example gives its result through it, and a cancel stops a request that

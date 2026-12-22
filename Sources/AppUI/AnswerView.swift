@@ -5,38 +5,47 @@ import Worksheet
 /// A line's answer, in the form it is shown in: maths drawn as the editor
 /// draws a line, a list of maths with a comma after each item but the last,
 /// or a number as text, with ≈ before a form that is
-/// approximate. A tap on it sends `turn`, which turns it to its next form.
+/// approximate. A tap on it sends `turn`, which turns it to its next form;
+/// with no `turn`, as in an example, it is not a button.
 /// With no form it shows the line's sentence, if it has one.
 struct AnswerView: View {
     let form: AnswerForm?
     let sentence: String?
     let pointSize: Double
-    let turn: () -> Void
+    let turn: (() -> Void)?
 
     var body: some View {
         if let form {
-            HStack(alignment: .center, spacing: pointSize / 4) {
-                if let mark = Self.mark(form) { Text(mark).font(.system(size: pointSize)) }
-                switch form.content {
-                case .maths(let tree): ExpressionView(tree, pointSize: pointSize) { _ in turn() }
-                case .list(let trees):
-                    ForEach(trees.indices, id: \.self) { index in
-                        ExpressionView(trees[index], pointSize: pointSize) { _ in turn() }
-                        if index < trees.count - 1 { Text(",").font(.system(size: pointSize, design: .serif)) }
-                    }
-                case .text(let text):
-                    Text(text).font(.system(size: pointSize, design: .serif)).onTapGesture(perform: turn)
-                }
+            if let turn {
+                drawn(form, turn)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint(Text("Turns the result to its next form."))
+                    .accessibilityAction { turn() }
+            } else {
+                drawn(form) {}.allowsHitTesting(false)
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Result"))
-            .accessibilityValue(Text(Self.spoken(form)))
-            .accessibilityAddTraits(.isButton)
-            .accessibilityHint(Text("Turns the result to its next form."))
-            .accessibilityAction { turn() }
         } else if let sentence {
             Text(sentence).font(.callout).foregroundStyle(.secondary)
         }
+    }
+
+    private func drawn(_ form: AnswerForm, _ turn: @escaping () -> Void) -> some View {
+        HStack(alignment: .center, spacing: pointSize / 4) {
+            if let mark = Self.mark(form) { Text(mark).font(.system(size: pointSize)) }
+            switch form.content {
+            case .maths(let tree): ExpressionView(tree, pointSize: pointSize) { _ in turn() }
+            case .list(let trees):
+                ForEach(trees.indices, id: \.self) { index in
+                    ExpressionView(trees[index], pointSize: pointSize) { _ in turn() }
+                    if index < trees.count - 1 { Text(",").font(.system(size: pointSize, design: .serif)) }
+                }
+            case .text(let text):
+                Text(text).font(.system(size: pointSize, design: .serif)).onTapGesture(perform: turn)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Result"))
+        .accessibilityValue(Text(Self.spoken(form)))
     }
 
     /// The mark drawn before the form: ≈ when it is approximate.
