@@ -51,7 +51,7 @@ struct OtherFormsTests {
         let found = try Self.result([(#"["mul",2,["sqrt",2]]"#, false), Self.decimal])
         let taken = worksheet.takingForms(worksheet.lines[0].id, of: request, found)
         #expect(taken.lines[0].state.forms.count == 2)
-        #expect(taken.lines[0].state.remark == "Only the real solutions are listed. There may be complex ones.")
+        #expect(taken.lines[0].state.remark == .realSolutionsOnly)
         let saved = try taken.saved()
         #expect(try Worksheet(saved: saved).lines[0].state == taken.lines[0].state)
         // One this reader does not have is let go, and the line asks again.

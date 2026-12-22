@@ -14,13 +14,15 @@ by its own variable.
   x = x, says every-number; any other set, such as a family, says
   cannot-solve. Neither is said on SymPy's word alone: the sides as typed
   must differ, or be equal, at each of samples.py's numbers, and for
-  every-number their difference be shown to be zero as well. √(x²) = x,
-  false of −1, and (2x + 2)/(x + 1) = 2, true but at −1, say cannot-solve.
-  Each root is substituted back, into the equation as typed, with nothing
-  cancelled, before it is given, and a root at which that equation has no
-  value, as 0 for x²/x = 0, is no root. An equation
-  that is true wherever it has a value, as x/x = 1, says every-number only
-  if nothing in it can be undefined; one that might be says cannot-solve. A
+  every-number their difference be shown to be zero as well, so √(x²) = x,
+  false of −1, says cannot-solve. Each root is substituted back, into the
+  equation as typed, with nothing cancelled, before it is given, and a root
+  at which that equation has no value, as 0 for x²/x = 0, is no root. An
+  equation that is true wherever it has a value, held to the same, says
+  every-number only if it has one at every number; otherwise its result
+  lists the numbers at which it has none, as x = 0 for x/x = 1, and says
+  every other is a solution (EVERY_EXCEPT), or, when they cannot all be
+  found, as for tan x = tan x, it says cannot-solve (gaps.py). A
   power to a rational exponent whose denominator is odd, as ∛x, is its real
   power, so ∛x = −2 has the root −8.
 - When SymPy gives no finite list of roots over the complex numbers, or one
@@ -74,7 +76,7 @@ by its own variable.
 
 import sympy
 
-from . import coding, matrices, reals, roots, samples
+from . import coding, gaps, matrices, reals, roots, samples
 from .check import simplified_to_zero
 from .sentences import Failed
 from .templates import TEMPLATES, settle
@@ -82,8 +84,8 @@ from .templates import TEMPLATES, settle
 DIGITS = 30
 # What a result says of a list of roots that holds the real ones alone.
 REAL_ONLY = "real-solutions-only"
-# The functions with a value at every complex number.
-DEFINED_EVERYWHERE = (sympy.sin, sympy.cos, sympy.exp, sympy.sinh, sympy.cosh, sympy.Abs, sympy.Piecewise)
+# What it says of the numbers an equation true at every other one leaves out.
+EVERY_EXCEPT = "every-number-except"
 # The highest order of a series that is given.
 MAXIMUM_ORDER = 100
 
@@ -99,14 +101,16 @@ def _solve(checks, equation, variable, typed):
     if not isinstance(typed, sympy.Equality):
         raise Failed("arguments-do-not-fit")
     # The equation as typed, with nothing cancelled, its templates worked out.
+    entered = typed
     with sympy.evaluate(False):
         typed = typed.replace(lambda part: isinstance(part, TEMPLATES), lambda part: _worked(part, checks))
     if samples.always_equal(typed, variable):
-        raise Failed(_every_number(typed, equation, variable))
+        return _every_number(checks, entered, typed, equation, variable)
     # And with odd roots real.
     with sympy.evaluate(False):
         difference = _real_roots(sympy.Add(typed.lhs, sympy.Mul(-1, typed.rhs)))
     if checks.over_reals:
+        checks.remark = REAL_ONLY
         found, none = reals.roots(_real_roots(equation), typed, variable), "no-real-solution"
     else:
         found, none = _complex_set(equation, variable), "no-solution"
@@ -140,6 +144,23 @@ def _complex_set(equation, variable):
         raise reals.TryReals(raised=True) from error
 
 
+def _without_odd_roots(value, variable):
+    """`value` in a letter r whose power to the index of each odd root of the
+    variable is the variable: ∛x, the real root or, of a number not real,
+    the principal one, is r where x is r³. So what is true of every r is
+    true of every number."""
+    def exponent(part):
+        with sympy.evaluate(True):
+            found = part.exp.doit() if isinstance(part, sympy.Pow) and part.base == variable else None
+        return found if isinstance(found, sympy.Rational) and found.q > 1 and found.q % 2 == 1 else None
+
+    index = sympy.ilcm(1, 1, *(exponent(part).q for part in value.atoms(sympy.Pow) if exponent(part)))
+    if index == 1:
+        return value
+    letter = sympy.Dummy("r")
+    return value.replace(exponent, lambda part: letter ** (index * exponent(part))).subs(variable, letter**index)
+
+
 def _real_roots(value):
     """`value` with each power to a rational exponent whose denominator is
     odd, as ∛x is, made the real power, as build.py makes such a power of a
@@ -167,34 +188,27 @@ def _defined(value):
     return not value.has(sympy.nan, sympy.zoo, sympy.oo, -sympy.oo)
 
 
-def _every_number(typed, equation, variable):
-    """The key for an equation whose sides are equal at every sample: every
-    number only if it is also shown to be true, SymPy having found it so as
-    it built it or simplified the difference of its sides to zero, and if as
-    typed it has a value at every number, which is so when nothing in it can
-    be undefined but a power or a logarithm of something with no zero.
-    Anything else, as x/x = 1, undefined at 0, or tan x = tan x, undefined
-    where tan x is, which the engine cannot yet say, says it cannot solve
-    it."""
+def _every_number(checks, entered, typed, equation, variable):
+    """The answer to an equation whose sides are equal at every sample, once
+    it is also shown to be true, SymPy having found it so as it built it or
+    simplified the difference of its sides to zero: every-number when, as
+    `entered`, it has a value at every one, and otherwise the numbers at
+    which it has none, with EVERY_EXCEPT said of them. One not shown to be
+    true says cannot-solve. `typed` is the equation with its templates worked
+    out."""
     # As built, √x·∛x is a power to 5/6, which is not so of real odd roots.
-    real = _real_roots(typed)
+    real = _real_roots(_without_odd_roots(typed, variable))
     if real != typed:
         equation = real if real is sympy.S.true else sympy.Eq(real.lhs, real.rhs)
     if equation is not sympy.S.true and not (
             isinstance(equation, sympy.Equality) and simplified_to_zero(equation.lhs - equation.rhs)):
-        return "cannot-solve"
-    for part in sympy.preorder_traversal(typed):
-        if isinstance(part, sympy.Pow) and not part.exp.doit().is_nonnegative:
-            under = part.base
-        elif isinstance(part, sympy.log):
-            under = part.args[0]
-        elif isinstance(part, sympy.Function) and not isinstance(part, DEFINED_EVERYWHERE):
-            return "cannot-solve"
-        else:
-            continue
-        if sympy.solveset(under, variable, sympy.S.Complexes) is not sympy.S.EmptySet:
-            return "cannot-solve"
-    return "every-number"
+        raise Failed("cannot-solve")
+    found = gaps.found(entered, variable)
+    if not found:
+        raise Failed("every-number")
+    checks.remark = EVERY_EXCEPT
+    checks.passed.append("symbolically")
+    return [sympy.Eq(variable, gap, evaluate=False) for gap in found]
 
 
 def _integrate(checks, integrand, variable):

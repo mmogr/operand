@@ -18,7 +18,7 @@ VERSION = 3
 # How a result was checked, as check.py records it.
 CHECKS = ("no", "symbolically", "numerically")
 # What a reply may say beside a result, EngineResult.Remark's raw values.
-REMARKS = ("real-solutions-only",)
+REMARKS = ("real-solutions-only", "every-number-except")
 MAXIMUM_BYTES = 2_000_000
 MAXIMUM_DEPTH = 128
 MAXIMUM_NODES = 20_000

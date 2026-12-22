@@ -6,7 +6,9 @@ import Testing
 /// such as an engine's message, is said as the one general sentence.
 struct SentenceTests {
     @Test func everySentenceOfTheTableIsOneLineThatStartsWithACapitalAndEndsWithAFullStop() {
-        let texts = Sentence.allCases.map(\.text) + EngineResult.Remark.allCases.map(\.text)
+        let texts =
+            Sentence.allCases.map(\.text)
+            + EngineResult.Remark.allCases.map { $0.leads ? $0.text + " x = 0." : $0.text }
         for text in texts {
             #expect(text.count <= Sentence.maximumLength, "\(text)")
             #expect(text.first?.isUppercase == true && text.last == ".", "\(text)")

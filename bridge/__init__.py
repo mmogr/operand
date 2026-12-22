@@ -13,7 +13,7 @@ from . import build, check, coding, operations, reals, sentences, state, write
 def reply(data):
     """The encoded reply to the encoded request `data`. It raises nothing but
     what is not an Exception, such as the KeyboardInterrupt a cancel is."""
-    operation = remark = None
+    operation = None
     try:
         operation, expression, arguments = coding.request(bytes(data))
         checks = check.Checks(check.Points(check.SEED))
@@ -32,9 +32,8 @@ def reply(data):
                 # Built again, as what was built may hold what was put back.
                 checks = check.Checks(check.Points(check.SEED), over_reals=True)
                 forms = _worked(operation, expression, arguments, checks)
-                remark = operations.REAL_ONLY
             written = [(write.write(form), approximate) for form, approximate in forms]
-        answer = coding.result(written, checks.how(), remark)
+        answer = coding.result(written, checks.how(), checks.remark)
         if len(answer) > coding.MAXIMUM_BYTES:
             raise sentences.Failed("too-large")
         state.keep()
