@@ -462,6 +462,16 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.anAngleInDegreesGoesToTheEngineAsItWasRead -->
   <!-- test: WorksheetTests.anEquationAListATupleAMatrixOrALoneNameOrConstantAsksNothingAndIsShownAsTyped -->
   <!-- test: WorksheetTests.everyOperationAsAnOriginAsksTheEngineForThatOperationInOrder -->
+- A line that does not read says what is wrong, in its refusal's sentence
+  from one table with a sentence for every refusal the reading gives, as
+  "This operator has nothing on one side of it.", and marks the part the
+  refusal is about with a dashed underline: `(×)² − 1`, a times typed for
+  an x, marks its `×`.
+  <!-- test: ExpressionCoreTests.everyRefusalHasASentenceOfItsOwnOfASentencesShape -->
+  <!-- test: ExpressionCoreTests.eachRefusalSaysWhatIsWrong -->
+  <!-- test: ExpressionCoreTests.aTimesInBracketsSquaredLessOneIsRefusedAtTheTimes -->
+  <!-- test: WorksheetTests.eachRefusalOfTheNativeArithmeticIsSaidInASentence -->
+  <!-- test: AppUITests.aTimesTypedForAnXSaysWhatIsWrongAndIsMarked -->
 - A line typed as `name := expression` gives the name the line's value
   for the lines below it in its section; a use above it, and a name no line
   defines, is left as a name, and a new section starts with no names. A

@@ -24,6 +24,12 @@ public enum LineState: Hashable, Sendable {
     /// edit to it, or a change to a value it uses, asks again.
     case stopped(EngineRequest)
 
+    /// The part of the line that does not read, which the line marks, or
+    /// `nil` when it reads.
+    public var unreadablePart: Selection? {
+        if case .refused(.unreadable(let refusal)) = self { refusal.place } else { nil }
+    }
+
     /// What the line says in place of a result, or `nil` when it has a
     /// result, waits, is shown as typed, or is empty. A result from the
     /// engine none of whose forms can be written (`forms`) says so.
@@ -59,7 +65,8 @@ public enum Answer: Hashable, Sendable {
 /// Why a line cannot be worked out, other than an answer's own refusal.
 public enum LineError: Error, Hashable, Sendable {
     /// The line does not read as maths, as `1 +` part way through being
-    /// typed; the refusal says why and where.
+    /// typed; the refusal says why, in its sentence, and where, the part
+    /// of the line it is about (`LineState.unreadablePart`).
     case unreadable(ReadingRefusal)
     /// The line defines a name a line above it in the section defines.
     case definedTwice(Name)
@@ -89,7 +96,7 @@ public enum LineError: Error, Hashable, Sendable {
     /// What the line says.
     public var sentence: String {
         switch self {
-        case .unreadable: "This line cannot be worked out as it is written."
+        case .unreadable(let refusal): refusal.reason.sentence
         case .definedTwice(let name): "The name \(name.text) is defined already in this section."
         case .definesItself(let name): "The name \(name.text) is defined in terms of itself."
         case .inputFailed(let name): "The line that defines \(name.text) has no value."
