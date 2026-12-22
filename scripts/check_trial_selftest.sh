@@ -5,7 +5,8 @@
 # check-trial` passes, and for a `make lint` that does not run it. Each plant
 # changes the app's spec, its project, Package.swift, the trial's spec or
 # project, or the Makefile in the fixture scripts/selftest_fixture.sh builds,
-# and `make check-trial` must fail naming it. Then a binary file git ignores,
+# and `make check-trial` must fail naming it. The app's own interpreter, from
+# .build/python, is allowed by its one path alone, and only where it may be. Then a binary file git ignores,
 # put in the app's project as Xcode does, and a word in the app's spec that
 # holds "trial" inside it, must not fail scripts/check_trial.sh. No plant
 # downloads anything.
@@ -26,6 +27,43 @@ edit App/project.yml '^(    sources:\n      - path: Operand)$' '\1\n      - path
 judge check-trial "${reach}App/project\\.yml:[0-9]+ names trial" "the trial's sources in lower case in the app's spec"
 edit App/project.yml '^(    dependencies:)$' '\1\n      - framework: ../.build/engine/python/Python.xcframework'
 judge check-trial "${reach}App/project\\.yml:[0-9]+ names python\\.xcframework" "the interpreter's framework in the app's spec"
+# The app embeds the interpreter from .build/python, by that one path, as a
+# framework dependency in its spec and one file reference in its project.
+passes check-trial "the app's interpreter named by its one path in its spec" App/project.yml '      - framework: ../.build/python/python/Python.xcframework'
+edit App/project.yml '^(    dependencies:)$' '\1\n      - framework: ../.build/python/python/Python.xcframework/ios-arm64'
+judge check-trial "${reach}App/project\\.yml:[0-9]+ names python\\.xcframework" "a slice of the app's framework in its spec"
+edit App/project.yml '^(    dependencies:)$' '\1\n      # Python.xcframework'
+judge check-trial "${reach}App/project\\.yml:[0-9]+ names python\\.xcframework" "the framework named in a comment in the app's spec"
+edit App/project.yml '^(        PRODUCT_NAME: Operand)$' '\1\n        FRAMEWORK_SEARCH_PATHS: ../.build/python/python/Python.xcframework'
+judge check-trial "${reach}App/project\\.yml:[0-9]+ names python\\.xcframework" "the app's framework path as a search path in its spec"
+edit $app_project '^(/\* Begin PBXFileReference section \*/)$' '\1\n\t\tD0D0D0D0D0D0D0D0D0D0D0D0 /* Python.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Python.xcframework; path = ../.build/engine/python/Python.xcframework; sourceTree = "<group>"; };'
+judge check-trial "${reach}App/Operand\\.xcodeproj/project\\.pbxproj:[0-9]+ names (python\\.xcframework|\\.build/engine)" "a file reference to the trial's interpreter in the app's project"
+edit $app_project '^(/\* Begin PBXFileReference section \*/)$' '\1\n\t\tD0D0D0D0D0D0D0D0D0D0D0D0 /* Python.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Python.xcframework; path = ../.build/python/python/Python.xcframework; sourceTree = "<group>"; };\n\t\tD1D1D1D1D1D1D1D1D1D1D1D1 /* Python.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Python.xcframework; path = ../.build/python/python/Python.xcframework; sourceTree = "<group>"; };'
+judge check-trial "${reach}App/Operand\\.xcodeproj/project\\.pbxproj holds [0-9]+ file references to Python\\.xcframework" "two more file references to the app's framework in its project"
+# Python linked by hand, another framework folder, a variable in the one
+# path, a folder reference into .build, and a link into it.
+edit App/project.yml '^(        PRODUCT_NAME: Operand)$' '\1\n        OTHER_LDFLAGS: -framework Python'
+judge check-trial "${reach}App/project\\.yml:[0-9]+ links Python itself" "Python linked by hand in the app's spec"
+plant check-trial "${reach}Config/Version\\.xcconfig:[0-9]+ links Python itself" Config/Version.xcconfig 'OTHER_LDFLAGS = -lpython3.15'
+edit App/project.yml '^(        PRODUCT_NAME: Operand)$' '\1\n        FRAMEWORK_SEARCH_PATHS: /Library/Frameworks'
+judge check-trial "${reach}App/project\\.yml:[0-9]+ links Python itself, or searches /Library/Frameworks" "the system's framework folder searched by the app"
+# The plant is the literal text $(SRCROOT), a build setting.
+# shellcheck disable=SC2016
+edit App/project.yml '^(        PRODUCT_NAME: Operand)$' '\1\n        FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/../.build/python/python'
+judge check-trial "${reach}App/project\\.yml:[0-9]+ writes a variable in a path that names \\.build" "the one path written with a variable"
+edit $app_project '^(/\* Begin PBXFileReference section \*/)$' '\1\n\t\tD2D2D2D2D2D2D2D2D2D2D2D2 /* python */ = {isa = PBXFileReference; lastKnownFileType = folder; name = python; path = ../.build/python; sourceTree = "<group>"; };'
+judge check-trial "${reach}App/Operand\\.xcodeproj/project\\.pbxproj:[0-9]+ is a folder reference into \\.build" "a folder reference to the install in the app's project"
+edit $app_project '^(\t\t\t\tPRODUCT_NAME = Operand;)$' '\1\n\t\t\t\tFRAMEWORK_SEARCH_PATHS = "\\"../.build/python\\"";'
+judge check-trial "${reach}App/Operand\\.xcodeproj/project\\.pbxproj:[0-9]+ names \\.build/python" "another folder of the install searched by the app's project"
+ln -s ../.build/python "$fixture/App/planted"
+git -C "$fixture" add App/planted
+judge check-trial "${reach}App/planted is a symbolic link into \\.build" "a committed link into .build"
+passes check-trial "the framework's folder as xcodegen writes it in the search path" $app_project '					"\"../.build/python/python\"",'
+xcrun python3 -I -c 'import re, sys
+path = sys.argv[1]
+text = open(path).read()
+open(path, "w").write(re.sub(r"^ *PRODUCT_BUNDLE_IDENTIFIER: .*\n", "", text, flags=re.M))' "$fixture/App/project.yml"
+judge check-trial "${reach}App/project\\.yml sets PRODUCT_BUNDLE_IDENTIFIER on 0 lines, not one or more" "no identifier in the app's spec"
 edit $app_project '^(\t\t\t\tPRODUCT_NAME = Operand;)$' '\1\n\t\t\t\tFRAMEWORK_SEARCH_PATHS = ../.build/engine/python;'
 judge check-trial "${reach}App/Operand\\.xcodeproj/project\\.pbxproj:[0-9]+ names \\.build/engine" "the engine folder searched by the app's project"
 edit Package.swift '\.target\(name: "ExpressionCore", ' '.target(name: "ExpressionCore", path: "Trial/EngineTrial", '

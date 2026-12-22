@@ -24,6 +24,13 @@ bootstrap:
 engine-bootstrap:
 	scripts/install_python.sh
 
+# Installs the interpreter, SymPy and mpmath the app embeds, at the versions
+# and checksums python.lock pins, into .build/python: the same install as the
+# trial's, apart from it, and with no development tool.
+.PHONY: app-engine
+app-engine:
+	ENGINE_DIR=.build/python PYTHON_NAMES="python sympy mpmath" scripts/install_python.sh
+
 # Compiles those to bytecode with the pinned interpreter itself, so the trial
 # does not compile what it imports on every launch.
 .PHONY: engine-bytecode

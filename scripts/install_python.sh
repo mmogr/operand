@@ -12,7 +12,9 @@
 # the _socket and _ssl binary modules, without which its socket and ssl
 # modules cannot be imported; and it fails when one of those is not where it
 # expects it. A pin changed after an install is installed afresh: each
-# folder records the checksum it was installed from.
+# folder records the checksum it was installed from. With PYTHON_NAMES set,
+# only the archives it names are installed, as the app's install leaves out
+# the development tools.
 set -eu
 
 # shellcheck source=scripts/python.sh
@@ -43,8 +45,16 @@ for name in $python_known; do
 	printf '%s\n' "$pins" | cut -d' ' -f1 | grep -qx "$name" ||
 		{ echo "install_python: scripts/python.sh lists $name, and python.lock pins no version of it" >&2; exit 1; }
 done
+for name in ${PYTHON_NAMES:-}; do
+	case " $python_known " in *" $name "*) ;; *)
+		echo "install_python: PYTHON_NAMES names $name, which scripts/python.sh does not list" >&2
+		exit 1
+		;;
+	esac
+done
 mkdir -p "$dir/archives"
 printf '%s\n' "$pins" | while read -r name version sha256; do
+	case " ${PYTHON_NAMES:-$python_known} " in *" $name "*) ;; *) continue ;; esac
 	home="$dir/$name"
 	member=$(python_member "$name")
 	if [ -f "$home/$member" ] && [ "$(cat "$home/.sha256" 2> /dev/null)" = "$sha256" ]; then
