@@ -29,6 +29,7 @@ PATHS = [
     ("Sources/Operations/", "core"),
     ("Sources/EngineInterface/", "engine"),
     ("Sources/EngineHost/", "engine"),
+    ("SymPyEngine/", "engine"),
     ("Sources/Worksheet/", "core"),
     ("Sources/Keypad/", "ui"),
     ("Sources/Editor/", "ui"),

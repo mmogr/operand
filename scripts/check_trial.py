@@ -7,9 +7,25 @@ from Trial/project.yml. This fails when:
 - App/project.yml, Package.swift, a file under Config, or any file of
   App/Operand.xcodeproj, each as git tracks or would track it, names, in any
   case and as a whole word or path component, `trial` or `EngineTrial` (the
-  trial's folder, target and project), `Python.xcframework` or
-  `.build/engine`, so the app's project cannot list a file, a target or a
-  project of the trial, or the interpreter the trial embeds, by those names;
+  trial's folder, target and project), `Python.xcframework`,
+  `.build/engine` or `.build/python`, so the app's project cannot list a
+  file, a target or a project of the trial, or an interpreter, by those
+  names. The app embeds the interpreter `make app-engine` installs, from the
+  archive python.lock pins, its checksum checked, and names it only by its
+  one path, `../.build/python/python/Python.xcframework` (APP_FRAMEWORK):
+  its spec as a framework dependency's path; its project in a file
+  reference of that path, the comments Xcode writes that name it, and the
+  framework search path xcodegen writes for it, its folder
+  `../.build/python/python`. The project holds at most one such file
+  reference;
+- the app's spec, its project, Package.swift or a file under Config links
+  Python itself (`-framework Python`, `-lpython`), searches
+  /Library/Frameworks for a framework, or writes a variable, `$(`, in a
+  line that names `.build` or an xcframework, so no other Python is linked
+  and the one path cannot be written another way; or the app's project holds
+  a folder reference into .build;
+- git tracks a symbolic link that points into .build, so no file of the
+  repository is a way into what is installed there;
 - a key in either spec is quoted, or a line of a build-settings block in
   either project is not a bare-word key set to a value (or an item of a list
   value), so no key is written with an escape or a condition there;
@@ -17,8 +33,9 @@ from Trial/project.yml. This fails when:
   line of a spec or a project that is not the plain setting of it, or at all
   in a file under Config;
 - a bundle identifier cannot be read as one: each PRODUCT_BUNDLE_IDENTIFIER
-  in the two specs (exactly one line in each, its value read as YAML reads
-  it, so quotes and a comment are taken off) and in every build
+  in the two specs (exactly one line in the trial's, and one or more in the
+  app's, one a target, each read as YAML reads it, so quotes and a comment
+  are taken off) and in every build
   configuration of the two projects that sets one (unquoted) must be
   dot-separated words of letters, digits and hyphens, so an empty one or one
   built from a variable such as `$(APP)` is refused;
@@ -33,7 +50,7 @@ from Trial/project.yml. This fails when:
 
 Not seen: a file of the trial copied into the app's folder under another
 name; the interpreter reached by a path that names none of the words, or
-names one written another way (a doubled slash, a variable inside it);
+names one written another way (a doubled slash);
 a literal CFBundleIdentifier in an Info.plist the trial's target is given;
 an xcconfig outside Config that the trial's target is given, which can set
 either setting; and a setting passed on the xcodebuild line of `build-trial`
@@ -51,7 +68,26 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import yaml_subset  # noqa: E402
 
 IDENTIFIER = re.compile(r"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
-REACH = ("trial", "enginetrial", "python.xcframework", ".build/engine")
+# The one path the app's spec and project may give the interpreter by.
+APP_FRAMEWORK = "../.build/python/python/Python.xcframework"
+# What the app may hold that names the interpreter, taken out of a line before
+# it is read for REACH: the spec's dependency on APP_FRAMEWORK; the one file
+# reference to it; and Xcode's comments that name that reference.
+ALLOWED_NAMING = {
+    "spec": [re.compile(r"^ *- framework: %s$" % re.escape(APP_FRAMEWORK))],
+    "project": [
+        re.compile(r"lastKnownFileType = wrapper\.xcframework; name = Python\.xcframework; path = %s; "
+                   r"sourceTree = \"<group>\";" % re.escape(APP_FRAMEWORK)),
+        re.compile(r"^\t*\"\\\"%s\\\"\",$" % re.escape(os.path.dirname(APP_FRAMEWORK))),
+        re.compile(r"/\* Python\.xcframework(?: in (?:Frameworks|Embed Frameworks))? \*/"),
+    ],
+}
+FRAMEWORK_REFERENCE = re.compile(r"isa = PBXFileReference;[^\n]*Python\.xcframework", re.I)
+REACH = ("trial", "enginetrial", "python.xcframework", ".build/engine", ".build/python")
+# What no file of the app's may hold, whatever it is allowed to name.
+LINKS = re.compile(r"-framework\W+python\b|-lpython|/library/frameworks", re.I)
+VARIABLE_PATH = re.compile(r"\$\(.*(\.build|xcframework)|(\.build|xcframework).*\$\(", re.I)
+FOLDER_REFERENCE = re.compile(r"isa = PBXFileReference;[^\n]*lastKnownFileType = \"?folder[^\n]*\.build", re.I)
 KEYS = ("PRODUCT_BUNDLE_IDENTIFIER", "SWIFT_TREAT_WARNINGS_AS_ERRORS")
 PLAIN = {
     "spec": r"^ *%s:( |$)",
@@ -128,23 +164,32 @@ def listed(root, folder):
     return sorted({name for name in found.stdout.decode("utf-8").split("\0") if name})
 
 
-def spec_value(root, relative, key):
-    """The one value of <key> in the spec <relative>, read as YAML reads a
-    scalar, or None after a problem."""
+def spec_values(root, relative, key, one):
+    """The values of <key> in the spec <relative>, each read as YAML reads a
+    scalar: exactly one if <one>, else one or more. None after a problem."""
     text = read(root, relative)
     if text is None:
         return None
     found = [(n, line) for n, line in enumerate(text.splitlines(), 1) if re.match(r"^ *%s:( |$)" % key, line)]
-    if len(found) != 1:
-        problem("%s sets %s on %d lines, not one" % (relative, key, len(found)))
+    if (one and len(found) != 1) or not found:
+        problem("%s sets %s on %d lines, not %s" % (relative, key, len(found), "one" if one else "one or more"))
         return None
-    number, line = found[0]
-    try:
-        value = yaml_subset.scalar(relative, number, line.split(":", 1)[1])
-    except yaml_subset.YamlError as error:
-        problem(str(error))
-        return None
-    return value if isinstance(value, str) else ""
+    values = []
+    for number, line in found:
+        try:
+            value = yaml_subset.scalar(relative, number, line.split(":", 1)[1])
+        except yaml_subset.YamlError as error:
+            problem(str(error))
+            return None
+        values.append(value if isinstance(value, str) else "")
+    return values
+
+
+def spec_value(root, relative, key):
+    """The one value of <key> in the spec <relative>, or None after a
+    problem."""
+    values = spec_values(root, relative, key, True)
+    return values[0] if values else None
 
 
 def project_identifiers(root, relative):
@@ -190,10 +235,7 @@ def check_target_configurations(root, relative):
 def identifiers(root, spec, project):
     """Every bundle identifier the spec and the project give, each checked to
     be one, as (where, identifier)."""
-    found = []
-    value = spec_value(root, spec, "PRODUCT_BUNDLE_IDENTIFIER")
-    if value is not None:
-        found.append((spec, value))
+    found = [(spec, value) for value in spec_values(root, spec, "PRODUCT_BUNDLE_IDENTIFIER", spec != APP_SPEC) or []]
     for line, value in project_identifiers(root, project):
         found.append(("line %d of %s" % (line, project), value))
     for where, value in found:
@@ -202,8 +244,11 @@ def identifiers(root, spec, project):
     return [(where, value) for where, value in found if IDENTIFIER.match(value)]
 
 
+APP_SPEC = "App/project.yml"
+
+
 def main(root):
-    app_spec, app_project = "App/project.yml", "App/Operand.xcodeproj/project.pbxproj"
+    app_spec, app_project = APP_SPEC, "App/Operand.xcodeproj/project.pbxproj"
     trial_spec, trial_project = "Trial/project.yml", "Trial/EngineTrial.xcodeproj/project.pbxproj"
     app_files = listed(root, "App/Operand.xcodeproj")
     config_files = listed(root, "Config")
@@ -211,10 +256,33 @@ def main(root):
         problem("git lists no %s" % app_project)
     words = [re.compile(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(word)) for word in REACH]
     for relative in [app_spec, "Package.swift"] + config_files + app_files:
+        kind = "spec" if relative == app_spec else "project" if relative == app_project else None
         for number, line in enumerate((read(root, relative) or "").splitlines(), 1):
+            if LINKS.search(line):
+                problem("%s:%d links Python itself, or searches /Library/Frameworks: %s"
+                        % (relative, number, line.strip()))
+            if VARIABLE_PATH.search(line):
+                problem("%s:%d writes a variable in a path that names .build or an xcframework: %s"
+                        % (relative, number, line.strip()))
+            if FOLDER_REFERENCE.search(line):
+                problem("%s:%d is a folder reference into .build: %s" % (relative, number, line.strip()))
+            for allowed in ALLOWED_NAMING.get(kind, []):
+                line = allowed.sub("", line)
             for word, pattern in zip(REACH, words):
                 if pattern.search(line.lower()):
                     problem("%s:%d names %s: %s" % (relative, number, word, line.strip()))
+    for entry in subprocess.run(["git", "-C", root, "ls-files", "-s"], stdout=subprocess.PIPE,
+                                universal_newlines=True).stdout.splitlines():
+        mode, _, rest = entry.partition(" ")
+        path = rest.split("\t", 1)[-1]
+        if mode == "120000" and os.path.islink(os.path.join(root, path)):
+            target = os.readlink(os.path.join(root, path))
+            if ".build" in target.split("/"):
+                problem("%s is a symbolic link into .build: %s" % (path, target))
+    references = len(FRAMEWORK_REFERENCE.findall(read(root, app_project) or ""))
+    if references > 1:
+        problem("%s holds %d file references to Python.xcframework, and may hold one, to %s"
+                % (app_project, references, APP_FRAMEWORK))
 
     for relative in (app_spec, trial_spec):
         plain_only(root, relative, "spec")

@@ -1,0 +1,17 @@
+# Each file of this folder, the tag or commit it was fetched from, the sha256
+# of the file as fetched, and its source. Fetched once, by hand; nothing at
+# build or run time fetches anything. scripts/check_engine_bundle.sh checks
+# each file against its sha256 here, and the app's copy against each file.
+#
+# mpdecimal keeps no repository with tags: its COPYRIGHT.txt is the file of
+# that name in the release archive, whose own sha256 is
+# 942445c3245b22730fd41a67a7c5c231d11cb1b9936b9c0f76334fb7d0b4468c.
+OpenSSL-LICENSE.txt openssl-3.5.10 7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a https://raw.githubusercontent.com/openssl/openssl/openssl-3.5.10/LICENSE.txt
+libffi-LICENSE v3.4.7 67894089811f93fca47a76f85e017da6f8582d4ba0905963c6e0f1ad6df7a195 https://raw.githubusercontent.com/libffi/libffi/v3.4.7/LICENSE
+XZ-COPYING.0BSD v5.6.4 0b01625d853911cd0e2e088dcfb743261034a091bb379246cb25a14cc4c74bf1 https://raw.githubusercontent.com/tukaani-project/xz/v5.6.4/COPYING.0BSD
+mpdecimal-COPYRIGHT.txt 4.0.0 2713324211652ce4a60e6e21e54f9dc3004299e591b0933a352f1a89c5fb53c2 https://www.bytereef.org/software/mpdecimal/releases/mpdecimal-4.0.0.tar.gz
+Zstandard-LICENSE v1.6.0 7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8 https://raw.githubusercontent.com/facebook/zstd/v1.6.0/LICENSE
+Expat-COPYING R_2_11_0 31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87 https://raw.githubusercontent.com/libexpat/libexpat/R_2_11_0/expat/COPYING
+HACL-LICENSE.txt 8ba599b2f6c9701b3dc961db895b0856a2210f76 998ce04fb8ad9dedb0bc1b44938f8c3dcf1089780fa105ce1c8c30fb5554d78c https://raw.githubusercontent.com/hacl-star/hacl-star/8ba599b2f6c9701b3dc961db895b0856a2210f76/dist/LICENSE.txt
+mimalloc-LICENSE v2.5.2 82ade5d7d9b029044b5fbbc326207fc47c2d44ee4dd71e8a559c36d728217de9 https://raw.githubusercontent.com/microsoft/mimalloc/v2.5.2/LICENSE
+CPython-license.rst v3.15.3 0d4c04850f7320219853c3c9d20cf9d2c6916524030e147f220f2b96b5ae8aeb https://raw.githubusercontent.com/python/cpython/v3.15.3/Doc/license.rst
