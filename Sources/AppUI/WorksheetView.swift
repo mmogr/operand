@@ -134,14 +134,16 @@ public struct WorksheetView: View {
     }
 
     /// One line: its expression, the edited one with its caret and
-    /// selection, a line a badge made set in by one em, and its answer on
+    /// selection, the part that does not read marked, a line a badge made
+    /// set in by one em, and its answer on
     /// the right, or, while it waits, what it shows then and Cancel.
     private func row(_ line: Worksheet::Line, size: Double) -> some View {
         let isEdited = line.id == session.editing
         return HStack(alignment: .center) {
             ExpressionView(
                 isEdited ? session.editor.tree : line.expression, cursor: isEdited ? session.editor.cursor : nil,
-                selection: isEdited ? session.editor.selection : nil, pointSize: size,
+                selection: isEdited ? session.editor.selection : nil, mark: line.state.unreadablePart,
+                pointSize: size,
                 onDoubleTap: { session.doubleTap(line.id, at: $0) },
                 onDrag: { session.drag(line.id, from: $0, to: $1) },
                 onTap: { session.tap(line.id, at: $0) }

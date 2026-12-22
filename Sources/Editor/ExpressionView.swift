@@ -4,7 +4,8 @@ import SwiftUI
 
 /// An expression drawn from its layout in STIX Two Math, with the caret at
 /// `cursor` when there is one, the run `selection` names behind a tinted
-/// frame when there is one, at `pointSize` scaled by the reader's text
+/// frame when there is one, the run `mark` names, a part that does not
+/// read, underlined with a dashed amber rule when there is one, at `pointSize` scaled by the reader's text
 /// size (Dynamic Type). A tap sends the place nearest it to `onTap`, and a
 /// double tap, or a long press, to `onDoubleTap`; a drag across it, mostly
 /// sideways, or one after a long press, sends the places nearest where it
@@ -21,6 +22,7 @@ public struct ExpressionView: View {
     let tree: ExpressionTree
     let cursor: Cursor?
     let selection: Selection?
+    let mark: Selection?
     let onTap: ((Cursor) -> Void)?
     let onDoubleTap: ((Cursor) -> Void)?
     let onDrag: ((Cursor, Cursor) -> Void)?
@@ -30,13 +32,14 @@ public struct ExpressionView: View {
     @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
 
     public init(
-        _ tree: ExpressionTree, cursor: Cursor? = nil, selection: Selection? = nil, pointSize: Double = 24,
-        onDoubleTap: ((Cursor) -> Void)? = nil, onDrag: ((Cursor, Cursor) -> Void)? = nil,
+        _ tree: ExpressionTree, cursor: Cursor? = nil, selection: Selection? = nil, mark: Selection? = nil,
+        pointSize: Double = 24, onDoubleTap: ((Cursor) -> Void)? = nil, onDrag: ((Cursor, Cursor) -> Void)? = nil,
         onTap: ((Cursor) -> Void)? = nil
     ) {
         self.tree = tree
         self.cursor = cursor
         self.selection = selection
+        self.mark = mark
         self.pointSize = pointSize
         self.onDoubleTap = onDoubleTap
         self.onDrag = onDrag
@@ -61,7 +64,13 @@ public struct ExpressionView: View {
             let selected = selection.flatMap {
                 Self.selectionFrame($0, in: tree, layout: layout, fontSize: fontSize)
             }
+            let marked = mark.flatMap { Self.underline($0, in: tree, layout: layout, fontSize: fontSize) }
             Canvas { context, _ in
+                if let marked {
+                    context.stroke(
+                        marked, with: .color(Self.amber),
+                        style: StrokeStyle(lineWidth: max(1, fontSize / 16), dash: [fontSize / 8, fontSize / 12]))
+                }
                 if let selected {
                     let frame = Path(roundedRect: selected, cornerRadius: fontSize / 8)
                     context.fill(frame, with: .color(Self.amber.opacity(0.22)))
@@ -141,6 +150,19 @@ public struct ExpressionView: View {
         }
         guard let first = points.first else { return nil }
         return points.dropFirst().reduce(first) { $0.union($1) }.insetBy(dx: -fontSize / 12, dy: -fontSize / 12)
+    }
+
+    /// The rule a marked run is underlined with, in points: along the foot
+    /// of its frame, or `nil` when the tree has no such run.
+    nonisolated static func underline(
+        _ run: Selection, in tree: ExpressionTree, layout: MathLayout.Layout, fontSize: Double
+    ) -> Path? {
+        selectionFrame(run, in: tree, layout: layout, fontSize: fontSize).map { frame in
+            Path { path in
+                path.move(to: CGPoint(x: frame.minX, y: frame.maxY))
+                path.addLine(to: CGPoint(x: frame.maxX, y: frame.maxY))
+            }
+        }
     }
 
     /// The place nearest a point in the view, given in points.

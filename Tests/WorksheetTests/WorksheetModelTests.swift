@@ -105,7 +105,9 @@ struct WorksheetModelTests {
         #expect(worksheet.lines[0].state.sentence == "This divides by zero.")
         #expect(worksheet.lines[1].state.sentence == "This is too large to work out.")
         let unfinished = try await worksheet.changing(.editLine(worksheet.lines[2].id, try Typed.unfinished()))
-        #expect(unfinished.lines[2].state.sentence == "This line cannot be worked out as it is written.")
+        #expect(unfinished.lines[2].state.sentence == "This operator has nothing on one side of it.")
+        #expect(unfinished.lines[2].state.unreadablePart == Selection(slot: .root, range: 1..<2))
+        #expect(unfinished.lines[0].state.unreadablePart == nil)
     }
 
     @Test func everySentenceALineSaysIsOneLineThatStartsWithACapitalAndEndsWithAFullStop() async throws {
