@@ -33,12 +33,12 @@ struct AnswerFormTests {
 
     @Test func anApproximateNumberFromTheEngineIsRoundedAndMarked() throws {
         let piToThirty = try #require(ExampleForms.approximated)
-        let result = EngineResult(EngineResult.Form(piToThirty, isApproximate: true), checked: false)
+        let result = EngineResult(EngineResult.Form(piToThirty, isApproximate: true), check: .unchecked)
         let forms = try Self.answered(.result(result)).forms
         #expect(forms == [AnswerForm(content: .text("3.141592654"), isApproximate: true)])
         let half = EngineResult.Form(try Typed.structure(#"["div",1,2]"#), isApproximate: true)
         #expect(
-            try Self.answered(.result(EngineResult(half, checked: false))).forms == [
+            try Self.answered(.result(EngineResult(half, check: .unchecked))).forms == [
                 AnswerForm(content: .text("0.5"), isApproximate: true)
             ])
     }
@@ -47,7 +47,7 @@ struct AnswerFormTests {
         let factors = try Typed.structure(#"["mul",["add","x",-1],["add","x",1]]"#)
         let root = try Typed.structure(#"["sqrt",2]"#)
         let result = EngineResult(
-            EngineResult.Form(root), otherForms: [EngineResult.Form(factors, isApproximate: true)], checked: false)
+            EngineResult.Form(root), otherForms: [EngineResult.Form(factors, isApproximate: true)], check: .unchecked)
         let state = try Self.answered(.result(result))
         #expect(
             state.forms.map(\.content) == [
@@ -62,7 +62,7 @@ struct AnswerFormTests {
 
     @Test func aListOfRootsIsAListFormOfItsItemsInOrder() throws {
         let roots = try Typed.structure(#"["list",["eq","x",-2],["eq","x",2]]"#)
-        let state = try Self.answered(.result(EngineResult(EngineResult.Form(roots), checked: true)))
+        let state = try Self.answered(.result(EngineResult(EngineResult.Form(roots), check: .symbolic)))
         #expect(
             state.forms.map(\.content) == [
                 .list([try Typed.tree(#"["eq","x",-2]"#), try Typed.tree(#"["eq","x",2]"#)])
@@ -71,15 +71,32 @@ struct AnswerFormTests {
         #expect(state.sentence == nil)
     }
 
+    /// The real roots of x³ − 3x + 1 = 0, as the engine gives them when it
+    /// can write no exact form: decimals of 30 digits, approximate.
+    @Test func rootsGivenAsDecimalsAreAnApproximateListEachRoundedToTheDigitsShown() throws {
+        let roots = try Typed.structure(
+            #"["list",["eq","x",["decimal",-187938524157181676810821855465,29]],"#
+                + #"["eq","x",["decimal",347296355333860697703433253539,30]],"#
+                + #"["eq","x",["decimal",153208888623795607040478530111,29]]]"#)
+        let state = try Self.answered(
+            .result(EngineResult(EngineResult.Form(roots, isApproximate: true), check: .numeric)))
+        let rounded = [
+            try Typed.tree(#"["eq","x",["decimal",-1879385242,9]]"#),
+            try Typed.tree(#"["eq","x",["decimal",3472963553,10]]"#),
+            try Typed.tree(#"["eq","x",["decimal",1532088886,9]]"#),
+        ]
+        #expect(state.forms == [AnswerForm(content: .list(rounded), isApproximate: true)])
+    }
+
     @Test func aFormThatCannotBeWrittenIsLeftOutAndWithNoneTheLineSaysSo() throws {
         // Bars straight around a matrix read as a determinant, so a tree
         // holds no absolute value of one; nor does a list with such an item.
         let list = try Typed.structure(#"["list",1,["abs",["matrix",[1,2]]]]"#)
         let one = try Typed.structure("1")
         let mixed = try Self.answered(
-            .result(EngineResult(EngineResult.Form(list), otherForms: [EngineResult.Form(one)], checked: false)))
+            .result(EngineResult(EngineResult.Form(list), otherForms: [EngineResult.Form(one)], check: .unchecked)))
         #expect(mixed.forms.map(\.content) == [try Self.maths("1")])
-        let none = try Self.answered(.result(EngineResult(EngineResult.Form(list), checked: false)))
+        let none = try Self.answered(.result(EngineResult(EngineResult.Form(list), check: .unchecked)))
         #expect(none.forms.isEmpty)
         #expect(none.sentence == "The result cannot be written as maths.")
     }

@@ -141,7 +141,7 @@ struct RecalculationTests {
     /// An exact result the engine checked, of the structure `expression`
     /// spells.
     static func result(_ expression: String) throws -> EngineResult {
-        EngineResult(EngineResult.Form(try Typed.structure(expression)), checked: true)
+        EngineResult(EngineResult.Form(try Typed.structure(expression)), check: .symbolic)
     }
 
     /// The worksheet once every reply to what it asks, and to what its

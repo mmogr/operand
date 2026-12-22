@@ -4,7 +4,8 @@ import Operations
 
 /// A worked example of the operation table as a request, with the result
 /// the engine is to give: the example's result, a decimal for approximate,
-/// and checked for solve and integrate, as the `Engine` contract asks.
+/// and checked symbolically for solve and integrate, as the `Engine`
+/// contract asks.
 public struct ExampleRequest: Sendable {
     public let name: String
     public let request: EngineRequest
@@ -18,7 +19,8 @@ public struct ExampleRequest: Sendable {
                     name: "\(operation.id.rawValue), example \(index + 1)",
                     request: EngineRequest(
                         operation: operation.id, expression: example.input, arguments: example.arguments),
-                    result: EngineResult(form, checked: [.solve, .integrate].contains(operation.id)))
+                    result: EngineResult(
+                        form, check: [.solve, .integrate].contains(operation.id) ? .symbolic : .unchecked))
             }
         }
     }

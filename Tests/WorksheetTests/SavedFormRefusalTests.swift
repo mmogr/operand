@@ -10,9 +10,9 @@ import Testing
 /// trapping and never read as something close to it.
 struct SavedFormRefusalTests {
     @Test func aNewerVersionIsRefusedWithASentenceBeforeAnythingElseInItIsRead() async throws {
-        let bytes = SavedExample.bytes(#"{"version":2,"anything":[}"#)
+        let bytes = SavedExample.bytes(#"{"version":3,"anything":[}"#)
         let copy = bytes
-        #expect(throws: SavedFormRefusal.newerVersion(2)) { try Worksheet(saved: bytes) }
+        #expect(throws: SavedFormRefusal.newerVersion(3)) { try Worksheet(saved: bytes) }
         #expect(bytes == copy)
         #expect(
             SavedFormRefusal.newerVersion(2).sentence
@@ -41,7 +41,7 @@ struct SavedFormRefusalTests {
         let saved = SavedExample.text(try await Worksheet().typing("1").saved())
         let tree = #"{"version":1,"root":[{"id":1,"kind":"digit","digit":1}]}"#
         #expect(
-            saved == #"{"version":1,"next":3,"sections":[{"id":1,"title":"","lines":[{"id":2,"tree":"# + tree + "}]}]}")
+            saved == #"{"version":2,"next":3,"sections":[{"id":1,"title":"","lines":[{"id":2,"tree":"# + tree + "}]}]}")
         let refused: [(String, String)] = [
             (#"{"version":0,"#, "unreadable"), (#"{"version":01,"#, "unreadable"), (#"{"version":-1,"#, "unreadable"),
             (#"{"version":1.0,"#, "unreadable"), (#"{ "version":1,"#, "unreadable"),

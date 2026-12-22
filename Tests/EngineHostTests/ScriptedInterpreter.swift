@@ -109,7 +109,7 @@ final class ScriptedInterpreter: PythonInterpreter {
                 state.events.append(.interrupted)
                 return nil
             }
-            return state.script[request] ?? .bytes(Array(#"{"version":1,"failed":"could-not-do-this"}"#.utf8))
+            return state.script[request] ?? .bytes(Array(#"{"version":2,"failed":"could-not-do-this"}"#.utf8))
         }
         switch reply {
         case nil: throw .interrupted

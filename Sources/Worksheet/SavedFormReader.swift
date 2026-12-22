@@ -25,6 +25,8 @@ private struct SavedFormReader {
     private var next = 0
     private var identities: Set<Int> = []
     private var lineCount = 0
+    /// The version the bytes are in.
+    private var version = SavedForm.version
 
     init(_ bytes: [UInt8]) {
         self.bytes = bytes
@@ -32,7 +34,7 @@ private struct SavedFormReader {
 
     mutating func worksheet() throws(SavedFormRefusal) -> Worksheet {
         guard bytes.count <= SavedForm.maximumEncodedBytes else { throw .tooManyBytes(bytes.count) }
-        try version()
+        try readVersion()
         try expect(#","next":"#)
         next = try number(in: 1...(Worksheet.maximumIdentity + 1))
         try expect(#","sections":["#)
@@ -47,13 +49,14 @@ private struct SavedFormReader {
     }
 
     /// The opening `{"version":` and the version: a later one is refused as
-    /// newer, and any other but this reader's as unreadable.
-    private mutating func version() throws(SavedFormRefusal) {
+    /// newer, and one below 1 as unreadable.
+    private mutating func readVersion() throws(SavedFormRefusal) {
         try expect(#"{"version":"#)
         let start = position
         let version = try number(in: 0...999_999_999)
         guard version <= SavedForm.version else { throw .newerVersion(version) }
-        guard version == SavedForm.version else { throw .unreadable(start) }
+        guard version >= 1 else { throw .unreadable(start) }
+        self.version = version
     }
 
     private mutating func section() throws(SavedFormRefusal) -> Section {
@@ -91,7 +94,7 @@ private struct SavedFormReader {
         if take(#","answer":"#) {
             let start = position
             position = try span()
-            var answer = AnswerReader(bytes: bytes, position: start, end: position)
+            var answer = AnswerReader(bytes: bytes, position: start, end: position, version: version)
             if let kept = answer.answer(), !Self.isNative(kept.asked, origin) {
                 let request = EngineRequest(
                     operation: origin?.operation ?? .simplify, expression: kept.asked,

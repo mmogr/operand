@@ -77,11 +77,11 @@ class StateTests(unittest.TestCase):
         self.assertTrue(parameters.distribute)
 
     def test_a_request_that_raises_inside_sympy_is_put_back_by_the_bridge(self):
-        def raises(value):
+        def raises(_, value):
             sympy.Integer.planted = 3
             raise ValueError("half done")
         with patch.entry(operations.OPERATIONS, "simplify", raises):
-            self.assertEqual(bridge.reply(request('"x"')), b'{"version":1,"failed":"could-not-do-this"}')
+            self.assertEqual(bridge.reply(request('"x"')), b'{"version":2,"failed":"could-not-do-this"}')
         self.assertFalse(hasattr(sympy.Integer, "planted"))
         self.assert_every_example_gives_its_reply()
 
@@ -89,12 +89,12 @@ class StateTests(unittest.TestCase):
         name = "sympy.physics.optics"
         self.assertNotIn(name, sys.modules, "loaded before the request that is to load it")
 
-        def loads(value):
+        def loads(_, value):
             import sympy.physics.optics  # noqa: F401 - the request loads it
-            return value, False
+            return value
         with patch.entry(operations.OPERATIONS, "simplify", loads):
             reply = bridge.reply(request('"x"'))
-        self.assertEqual(reply, b'{"version":1,"forms":[{"expression":"x","approximate":false}],"checked":false}')
+        self.assertEqual(reply, b'{"version":2,"forms":[{"expression":"x","approximate":false}],"checked":"no"}')
         state.restore()
         self.assertIn(name, sys.modules)
 

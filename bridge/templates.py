@@ -20,7 +20,6 @@ could not do is never given as though it were an answer.
 
 import sympy
 
-from . import check
 from .sentences import Failed
 
 TEMPLATES = (sympy.Derivative, sympy.Integral, sympy.Sum, sympy.Product, sympy.Limit)
@@ -32,13 +31,12 @@ def _no_value(value):
     return value in _NO_VALUE or value.has(sympy.AccumBounds)
 
 
-def _integral(template, checked):
+def _integral(template, checks):
     found = template.doit()
     if found.has(sympy.Integral):
         raise Failed("no-antiderivative")
     if len(template.limits[0]) == 1:
-        checked.append(True)
-        return check.antiderivative(found, template.function, template.limits[0][0])
+        return checks.antiderivative(found, template.function, template.limits[0][0])
     if _no_value(found):
         raise Failed("does-not-converge")
     return found
@@ -68,9 +66,9 @@ def _limit(template):
     return found
 
 
-def _work(template, checked):
+def _work(template, checks):
     if isinstance(template, sympy.Integral):
-        return _integral(template, checked)
+        return _integral(template, checks)
     if isinstance(template, (sympy.Sum, sympy.Product)):
         return _sum_or_product(template)
     if isinstance(template, sympy.Limit):
@@ -78,12 +76,10 @@ def _work(template, checked):
     return template.doit()
 
 
-def settle(value):
-    """`value` with each template in it worked out, innermost first, and
-    whether an antiderivative was checked among them; or Failed with the key
+def settle(value, checks):
+    """`value` with each template in it worked out, innermost first, each
+    antiderivative checked and recorded in `checks`; or Failed with the key
     of the sentence that says why one is not."""
     if not isinstance(value, sympy.Basic):
-        return value, False
-    checked = []
-    found = value.replace(lambda part: isinstance(part, TEMPLATES), lambda part: _work(part, checked))
-    return found, bool(checked)
+        return value
+    return value.replace(lambda part: isinstance(part, TEMPLATES), lambda part: _work(part, checks))

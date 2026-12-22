@@ -340,7 +340,7 @@ in the README, that names a test that does not exist or a check that
 
 - The engine is reached through one interface: a request is an operation
   of the table, the structure it acts on and its arguments; a result is one
-  or more forms, each exact or approximate, and whether it was checked;
+  or more forms, each exact or approximate, and how it was checked;
   without a result there is a sentence from a fixed table, which an engine
   names by its key, and a key the table does not have is said as "The
   engine could not do this.", so no engine's message is shown. With the
@@ -369,6 +369,13 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineInterfaceTests.aRequestPastTheBoundsIsRefusedWithASentenceAndTheEngineTakesTheNext -->
   <!-- test: EngineInterfaceTests.aRequestPastTheBoundsNeverReachesTheEngine -->
   <!-- test: EngineInterfaceTests.aRequestWithoutAnArgumentForEachParameterNeverReachesTheEngine -->
+- A solution or an antiderivative is given with how the engine checked
+  it, by simplifying or at points; a result of solve or integrate that says
+  it was not checked is not given, and its line says "The answer could not
+  be confirmed, so it is not shown."
+  <!-- test: WorksheetTests.aSolutionOrAnAntiderivativeTheEngineDidNotCheckIsNotGiven -->
+  <!-- test: WorksheetTests.aResultCheckedSymbolicallyOrNumericallyIsGivenWithHowItWasChecked -->
+  <!-- test: WorksheetTests.aLineSolvedWithAnUncheckedRootSaysTheAnswerCouldNotBeConfirmed -->
 - A request and a reply cross to the engine in one encoded form, with its
   version, which `EngineCoding.swift` documents: each structure in it as
   the structure's own encoded form writes it, in one spelling, read back
@@ -591,9 +598,15 @@ in the README, that names a test that does not exist or a check that
   nothing out, so a file of long lines of fractions is read at once: what
   the native arithmetic gives is worked out afterwards by the
   recalculation, each line waiting until then. It reads back as the
-  worksheet that was saved, and `fixtures/worksheet-version-1.json` is read
-  as version 1.
-  <!-- test: WorksheetTests.theVersionOneFixtureReadsAsTheWorksheetItSaves -->
+  worksheet that was saved, with how each answer was checked;
+  `fixtures/worksheet-version-2.json` is read as version 2, and
+  `fixtures/worksheet-version-1.json`, which said only whether an answer was
+  checked, as the same worksheet, each check symbolic, and is saved again
+  as version 2.
+  <!-- test: WorksheetTests.theVersionTwoFixtureReadsAsTheWorksheetItSaves -->
+  <!-- test: WorksheetTests.theVersionOneFixtureReadsAsTheSameWorksheetCheckedSymbolically -->
+  <!-- test: WorksheetStoreTests.aFileOfVersionOneIsOpenedAndSavedAgainInTheLatestVersion -->
+  <!-- test: WorksheetTests.anAnswerCheckedNumericallyIsSavedAndReadBackSo -->
   <!-- test: WorksheetTests.aWorksheetIsReadBackWithTheEnginesAnswersAndWorksOutTheRestAgain -->
   <!-- test: WorksheetTests.anAnswerIsTakenBackOnlyForTheSameQuestionAndOnlyFromTheEngine -->
   <!-- test: WorksheetTests.aSentenceAboutTheEngineRatherThanTheQuestionIsNotKept -->
@@ -883,6 +896,12 @@ in the README, that names a test that does not exist or a check that
   series. A series is taken from both sides of 0, so that of |x|, which
   differs on the two, says there is none.
   <!-- test: SymPyEngineTests.aTemplateWithNoValueSaysWhyAndASeriesAboutAPoleIsALaurentSeries -->
+- Roots that have no exact form the encoded form can write, or whose exact
+  form is past 50 operations long, are given as decimals, the result marked
+  approximate and each root checked at points: x³ − 3x + 1 = 0 shows
+  `≈ x = −1.879385242, x = 0.3472963553, x = 1.532088886`.
+  <!-- test: SymPyEngineTests.rootsWithNoExactFormToWriteComeAsDecimalsCheckedNumerically -->
+  <!-- test: WorksheetTests.rootsGivenAsDecimalsAreAnApproximateListEachRoundedToTheDigitsShown -->
 - A line that has waited 300 ms on the app's clock shows a working mark
   and Cancel in place of its answer, and one answered sooner never does.
   While the engine loads, a line that needs it says "The engine is
@@ -932,3 +951,23 @@ worksheet is read on the main actor at launch, before the first frame, so a
 file near the 32,000,000 bytes a saved worksheet may take holds the first
 frame up for as long as the reading takes. That time has not been measured on
 a phone.
+
+What the engine does not yet do, or does wrongly, that a test does not
+hold. None of it is a claim; each sentence here is true today and is to
+leave this section in the change that makes it untrue.
+
+Solve works over the complex numbers, so an equation whose roots are a
+family, as 2ˣ = 8, eˣ = −1, sin x = 0 and sin(x°) = ½ are, says it cannot
+be solved. |x| = 2 says the engine could not do it. a·x = b gives only
+b/a, with no word that a must not be 0. An equation true wherever it has a
+value but not everywhere, as x/x = 1, says it cannot be solved rather than
+every number but 0. When one root has no exact form to give, every root is
+given as a decimal, as for (x − ½)(x⁵ − x + 1) = 0. An integral SymPy
+gives in pieces says the engine could not do it, and ∫₀^∞ e^(−ax) dx gives
+the wrong reason. A limit cannot be asked for from one side. A sum with a
+term that has no value, as Σ 1/n² from 0 to 3, says it does not converge,
+and the product of ½ to infinity gives 0. Some requests take minutes, and
+hold the engine until they are cancelled. An odd root of a name is its real
+root only in solve: elsewhere SymPy's principal root stands, so −8 put in
+place of x in ∛x gives 2∛(−1), not −2, as the real root of a name has no
+form the encoded form can write.

@@ -45,7 +45,7 @@ public enum Sentence: String, Hashable, Sendable, CaseIterable {
         case .everyNumber: "Every number is a solution."
         case .cannotSolve: "The engine cannot solve this equation."
         case .noAntiderivative: "The engine cannot find an antiderivative of this."
-        case .checkFailed: "The result did not pass its check, so it is not shown."
+        case .checkFailed: "The answer could not be confirmed, so it is not shown."
         case .notDefined: "This is not defined."
         case .notFinite: "This has no finite value."
         case .limitDoesNotExist: "The limit does not exist."

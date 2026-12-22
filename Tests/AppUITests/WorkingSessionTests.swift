@@ -20,7 +20,7 @@ struct WorkingSessionTests {
     }
 
     static func result() throws -> EngineResult {
-        EngineResult(EngineResult.Form(try SessionTests.structure(#"["add",1,"x"]"#)), checked: false)
+        EngineResult(EngineResult.Form(try SessionTests.structure(#"["add",1,"x"]"#)), check: .unchecked)
     }
 
     /// Returns once `condition` holds; a test's time limit ends a wait that

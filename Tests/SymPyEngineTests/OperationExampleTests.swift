@@ -9,8 +9,9 @@ import Testing
 /// (ADR 0002). An example the engine answers with a sentence instead, as
 /// one it cannot do, is skipped as unsupported rather than failed, and the
 /// count of operations with such an example is attached to the test's
-/// result: the reading ADR 0002's kill criterion names. An example that gives any other result
-/// fails. Solve's edges are run the same way.
+/// result: the reading ADR 0002's kill criterion names. An example that
+/// gives any other result fails. Solve's and the templates' edges are run
+/// the same way.
 @Suite(.serialized, .timeLimit(.minutes(5)))
 struct OperationExampleTests {
     private static let owner = RequestOwner(1)
@@ -58,7 +59,7 @@ struct OperationExampleTests {
         let queue = EngineQueue(EngineContractTests.engine)
         let roots = try await queue.submit(try Self.solve(#"["eq",["pow","x",2],4]"#), for: Self.owner).result
         #expect(roots.forms.first?.expression == (try Self.structure(#"["list",["eq","x",-2],["eq","x",2]]"#)))
-        #expect(roots.checked)
+        #expect(roots.check == .symbolic)
         // As typed, x²/x has no value at 0, and x/x none at 0, where
         // SymPy cancels both.
         for (equation, sentence) in [
@@ -69,6 +70,21 @@ struct OperationExampleTests {
                 try await queue.submit(try Self.solve(equation), for: Self.owner).result
             }
         }
+    }
+
+    /// x³ − 3x + 1 = 0 has three real roots, which SymPy writes with the
+    /// real and imaginary parts of cube roots of complex numbers: they come
+    /// as decimals, approximate, each checked at points.
+    @Test func rootsWithNoExactFormToWriteComeAsDecimalsCheckedNumerically() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let request = try Self.solve(#"["eq",["add",["pow","x",3],["mul",-3,"x"],1],0]"#)
+        let result = try await queue.submit(request, for: Self.owner).result
+        let roots = try Self.structure(
+            #"["list",["eq","x",["decimal",-187938524157181676810821855465,29]],"#
+                + #"["eq","x",["decimal",347296355333860697703433253539,30]],"#
+                + #"["eq","x",["decimal",153208888623795607040478530111,29]]]"#)
+        #expect(result.forms == [EngineResult.Form(roots, isApproximate: true)])
+        #expect(result.check == .numeric)
     }
 
     @Test func aTemplateWithNoValueSaysWhyAndASeriesAboutAPoleIsALaurentSeries() async throws {

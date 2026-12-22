@@ -10,6 +10,9 @@ struct AnswerReader {
     var position: Int
     /// Just after the answer's object.
     let end: Int
+    /// The saved form's version. Version 1 says only whether a result was
+    /// checked, and every check then was symbolic.
+    let version: Int
 
     /// The expression the engine was asked about and its answer, or `nil`
     /// if the bytes up to `end` are not one in this form.
@@ -31,7 +34,7 @@ struct AnswerReader {
         return (asked, answer)
     }
 
-    /// The forms and the flag of a result, after `"forms":[`.
+    /// The forms of a result and how it was checked, after `"forms":[`.
     private mutating func result() -> EngineResult? {
         var forms: [EngineResult.Form] = []
         repeat {
@@ -40,8 +43,21 @@ struct AnswerReader {
             else { return nil }
             forms.append(EngineResult.Form(expression, isApproximate: approximate))
         } while take(",")
-        guard let first = forms.first, take(#"],"checked":"#), let checked = flag() else { return nil }
-        return EngineResult(first, otherForms: Array(forms.dropFirst()), checked: checked)
+        guard let first = forms.first, take(#"],"checked":"#), let check = check() else { return nil }
+        return EngineResult(first, otherForms: Array(forms.dropFirst()), check: check)
+    }
+
+    /// How a result was checked: in version 1 a flag, which says it was,
+    /// symbolically, or was not; after it, `EngineResult.Check`'s raw value.
+    private mutating func check() -> EngineResult.Check? {
+        if version == 1 { return flag().map { $0 ? .symbolic : .unchecked } }
+        guard take("\"") else { return nil }
+        let start = position
+        while position < end, bytes[position] != UInt8(ascii: "\"") { position += 1 }
+        guard let text = Self.text(bytes[start..<position]), let check = EngineResult.Check(rawValue: text),
+            take("\"")
+        else { return nil }
+        return check
     }
 
     private mutating func structure() -> Structure? {

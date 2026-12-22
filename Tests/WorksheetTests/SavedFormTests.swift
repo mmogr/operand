@@ -5,17 +5,47 @@ import Testing
 @testable import Worksheet
 
 /// A worksheet has one saved form, with a version: it is saved and read
-/// back the same, with the engine's answers, and version 1 is read forever
-/// after. Reading works nothing out: what the native arithmetic answers is
+/// back the same, with the engine's answers and how each was checked, and
+/// every earlier version is read forever after. Reading works nothing out: what the native arithmetic answers is
 /// worked out afterwards, by the recalculation.
 struct SavedFormTests {
-    @Test func theVersionOneFixtureReadsAsTheWorksheetItSaves() async throws {
+    @Test func theVersionTwoFixtureReadsAsTheWorksheetItSaves() async throws {
         let committed = try SavedExample.committed()
         let worksheet = try await SavedExample.worksheet()
         let read = try Worksheet(saved: committed)
         #expect(await Settling.natively(read) == worksheet)
         #expect(try read.saved() == committed)
         #expect(try worksheet.saved() == committed)
+    }
+
+    /// Version 1 said only whether an answer was checked, and every check
+    /// was then symbolic, so it reads as that, and is saved again in the
+    /// version this app writes.
+    @Test func theVersionOneFixtureReadsAsTheSameWorksheetCheckedSymbolically() async throws {
+        let worksheet = try await SavedExample.worksheet()
+        let read = try Worksheet(saved: try SavedExample.versionOne())
+        #expect(await Settling.natively(read) == worksheet)
+        #expect(try read.saved() == (try SavedExample.committed()))
+        #expect(SavedExample.text(try SavedExample.versionOne()).contains(#""checked":true"#))
+        #expect(read.lines[8].state == worksheet.lines[8].state)
+        guard case .answered(.result(let result), _) = read.lines[8].state else {
+            Issue.record("the solve line has no result")
+            return
+        }
+        #expect(result.check == .symbolic)
+    }
+
+    @Test func anAnswerCheckedNumericallyIsSavedAndReadBackSo() async throws {
+        let saved = SavedExample.text(try await SavedExample.worksheet().saved())
+        let numerically = saved.replacing(#""checked":"symbolically""#, with: #""checked":"numerically""#)
+        #expect(numerically != saved)
+        let read = try Worksheet(saved: SavedExample.bytes(numerically))
+        guard case .answered(.result(let result), _) = read.lines[8].state else {
+            Issue.record("the solve line has no result")
+            return
+        }
+        #expect(result.check == .numeric)
+        #expect(SavedExample.text(try read.saved()) == numerically)
     }
 
     @Test func aWorksheetIsReadBackWithTheEnginesAnswersAndWorksOutTheRestAgain() async throws {
@@ -47,14 +77,14 @@ struct SavedFormTests {
             saved: SavedExample.bytes(saved.replacing(#""failed":"not-defined""#, with: #""failed":"planted""#)))
         #expect(unknown.lines[3].state == .waiting(try WorksheetModelTests.simplify(#"["ln",0]"#)))
         let malformed = try Worksheet(
-            saved: SavedExample.bytes(saved.replacing(#""checked":true"#, with: #""checked":1"#)))
+            saved: SavedExample.bytes(saved.replacing(#""checked":"symbolically""#, with: #""checked":true"#)))
         #expect(malformed.lines[8].state == .waiting(try Self.solve()))
         // A line the native arithmetic answers is worked out again, whatever is kept for it.
         let one = try await Worksheet().typing(#"["add",1,1]"#)
         let planted = SavedExample.text(try one.saved()).replacing(
             #"]}}]}]}"#,
             with:
-                #"]},"answer":{"asked":["add",1,1],"forms":[{"expression":3,"approximate":false}],"checked":true}}]}]}"#
+                #"]},"answer":{"asked":["add",1,1],"forms":[{"expression":3,"approximate":false}],"checked":"no"}}]}]}"#
         )
         #expect(planted.contains("answer"))
         let read = try Worksheet(saved: SavedExample.bytes(planted))

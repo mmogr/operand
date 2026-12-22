@@ -16,7 +16,9 @@
 /// - It throws `.failed` with a sentence of the table when it has no
 ///   result, and never
 ///   `.superseded`, which is `EngineQueue`'s.
-/// - A result of solve or integrate is checked. The first form of a result
+/// - A result of solve or integrate is checked, and says how; one that is
+///   not is refused by `EngineQueue` with `.checkFailed`, as one that
+///   failed its check is. The first form of a result
 ///   of approximate is approximate, unless the value is rational, when it is
 ///   the value itself, exact; the first form of any other operation's result
 ///   is exact. A value that is not rational is sent at 30 significant digits

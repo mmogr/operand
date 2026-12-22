@@ -15,7 +15,9 @@ struct SelectingSessionTests {
         let meaning = try LineTests.typed(SessionTests.squareLessOne).tree.read()
         let factors = try SessionTests.structure(#"["mul",["add","x",-1],["add","x",1]]"#)
         let factor = EngineRequest(operation: .factor, expression: meaning, arguments: [])
-        let engine = ScriptedEngine(script: [factor: .result(EngineResult(EngineResult.Form(factors), checked: false))])
+        let engine = ScriptedEngine(script: [
+            factor: .result(EngineResult(EngineResult.Form(factors), check: .unchecked))
+        ])
         let session = try SessionTests.typed(SessionTests.squareLessOne, over: engine)
         let line = session.lines[0]
         session.drag(

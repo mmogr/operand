@@ -21,7 +21,7 @@ struct SavingSessionTests {
     }
 
     static func result() throws -> EngineResult {
-        EngineResult(EngineResult.Form(try SessionTests.structure(#"["add",1,"x"]"#)), checked: false)
+        EngineResult(EngineResult.Form(try SessionTests.structure(#"["add",1,"x"]"#)), check: .unchecked)
     }
 
     @Test func aRelaunchDrawsTheSameLinesWithTheirStoredAnswersBeforeTheEngineIsAsked() async throws {

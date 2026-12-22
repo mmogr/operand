@@ -1,3 +1,5 @@
+import Operations
+
 /// Every request to the engine, from every part of the app. The engine is
 /// given them one at a time, in the order they were submitted.
 ///
@@ -16,9 +18,11 @@
 ///   given before. A request it was given ends when `calculate` returns or
 ///   throws, so it has stopped a superseded or cancelled request before it
 ///   is given the next.
-/// - Otherwise the result is the engine's result or its sentence. A request
-///   cancelled or superseded before it ended is never given a result, even
-///   one the engine finished.
+/// - Otherwise the result is the engine's result or its sentence, but a
+///   result of an operation that is checked (`mustBeChecked`) that says it
+///   was not throws `.failed(.checkFailed)`: an answer that could not be
+///   confirmed is not given. A request cancelled or superseded before it
+///   ended is never given a result, even one the engine finished.
 public actor EngineQueue {
     private let engine: any Engine
     /// The requests not yet given to the engine, by ticket, in the order
@@ -68,7 +72,12 @@ public actor EngineQueue {
         if await turn(ticket) {
             if !Task.isCancelled {
                 do throws(EngineError) {
-                    outcome = .success(try await engine.calculate(request))
+                    let result = try await engine.calculate(request)
+                    // An answer that could not be confirmed is not given.
+                    if result.check == .unchecked, Self.mustBeChecked.contains(request.operation) {
+                        throw .failed(.checkFailed)
+                    }
+                    outcome = .success(result)
                 } catch {
                     outcome = .failure(error)
                 }
@@ -80,6 +89,10 @@ public actor EngineQueue {
         if superseded.remove(ticket) != nil { return .failure(.superseded) }
         return Task.isCancelled ? .failure(.cancelled) : outcome
     }
+
+    /// The operations whose results are checked before they are given: a
+    /// solution substituted back, an antiderivative differentiated.
+    static let mustBeChecked: Set<OperationID> = [.solve, .integrate]
 
     /// Waits until the engine is free and every request before this one
     /// has been given to it or has left the line; `false` if the task is

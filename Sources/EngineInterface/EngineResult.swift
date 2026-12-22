@@ -1,20 +1,34 @@
 import ExpressionCore
 
-/// What the engine gives for a request: the result's forms, and whether it
+/// What the engine gives for a request: the result's forms, and how it
 /// was checked.
 public struct EngineResult: Hashable, Sendable {
     /// The forms of the result, at least one: first the one the engine
     /// gave, then others of the same value, such as its decimal, in the
     /// order a tap on the result turns through them.
     public let forms: [Form]
-    /// Whether the engine checked the result: a solution substituted back,
-    /// an antiderivative differentiated and compared. A result that fails
-    /// its check is never given; the engine says so in a sentence instead.
-    public let checked: Bool
+    /// How the engine checked the result: a solution substituted back, an
+    /// antiderivative differentiated and compared. A result that fails its
+    /// check is never given; the engine says so in a sentence instead.
+    public let check: Check
 
-    public init(_ form: Form, otherForms: [Form] = [], checked: Bool) {
+    public init(_ form: Form, otherForms: [Form] = [], check: Check) {
         forms = [form] + otherForms
-        self.checked = checked
+        self.check = check
+    }
+
+    /// How a result was checked. The raw value is how the encoded form
+    /// writes it.
+    public enum Check: String, Hashable, Sendable, CaseIterable {
+        /// Nothing in it was checked.
+        case unchecked = "no"
+        /// Each check passed as the engine simplified the difference that
+        /// should be zero to zero.
+        case symbolic = "symbolically"
+        /// At least one check passed only where the engine worked the
+        /// difference out at points, to its stated tolerance, as it could
+        /// not simplify it to zero.
+        case numeric = "numerically"
     }
 
     /// One form of a result, as the engine gives it. It is not
