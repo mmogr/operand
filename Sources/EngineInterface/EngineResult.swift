@@ -12,7 +12,8 @@ public struct EngineResult: Hashable, Sendable {
     /// check is never given; the engine says so in a sentence instead.
     public let check: Check
     /// What is said beside the result, for one that is not the whole
-    /// answer. `nil` for any other.
+    /// answer, or that needs a word to be read: a family of solutions says
+    /// what its k is. `nil` for any other.
     public let remark: Remark?
 
     public init(_ form: Form, otherForms: [Form] = [], check: Check, remark: Remark? = nil) {
@@ -33,16 +34,35 @@ public struct EngineResult: Hashable, Sendable {
         /// the form is what is left out, and not the solutions. An engine
         /// says it only of an equation it has shown to be true at the rest.
         case everyNumberExcept = "every-number-except"
+        /// The form holds families of solutions, each with the constant for
+        /// any whole number in it, as `x = kπ`: every whole number gives a
+        /// solution, and the form holds every solution, real or complex.
+        case anyWholeNumber = "any-whole-number"
+        /// As `anyWholeNumber`, of the real solutions alone.
+        case anyWholeNumberRealOnly = "any-whole-number-real-solutions-only"
+        /// As `anyWholeNumber`, but that the whole number 0 gives no
+        /// solution: the equation as typed has no value there.
+        case anyWholeNumberButZero = "any-whole-number-except-zero"
+        /// As `anyWholeNumberButZero`, of the real solutions alone.
+        case anyWholeNumberButZeroRealOnly = "any-whole-number-except-zero-real-solutions-only"
 
         /// Whether the remark comes before the form, as the start of a
         /// sentence the form ends, rather than after it as its own.
         public var leads: Bool { self == .everyNumberExcept }
 
-        /// The remark, as it is shown.
-        public var text: String {
-            switch self {
+        /// The remark, as it is shown. `wholeNumber` is the letter the form
+        /// is shown with for any whole number, which a remark on a family
+        /// of solutions names.
+        public func text(wholeNumber: Name) -> String {
+            let realOnly = "Only the real solutions are listed. There may be complex ones."
+            let letter = wholeNumber.text
+            return switch self {
             case .everyNumberExcept: "Every number except"
-            case .realSolutionsOnly: "Only the real solutions are listed. There may be complex ones."
+            case .realSolutionsOnly: realOnly
+            case .anyWholeNumber: "Here \(letter) is any whole number."
+            case .anyWholeNumberRealOnly: "Here \(letter) is any whole number. \(realOnly)"
+            case .anyWholeNumberButZero: "Here \(letter) is any whole number except 0."
+            case .anyWholeNumberButZeroRealOnly: "Here \(letter) is any whole number except 0. \(realOnly)"
             }
         }
     }

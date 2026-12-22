@@ -46,7 +46,9 @@ def roots(equation, typed, variable):
     """The set of real roots of `equation`, solved for a variable SymPy takes
     as real, which no root holds. `typed` is the equation as typed, its
     templates worked out, whose parts are the ones asked about: SymPy may
-    have worked √x·√x out as x."""
+    have worked √x·√x out as x. A set with no end, of an equation with no
+    absolute value, is handed back as SymPy gave it, unchecked, for
+    families.py to hold to its own checks."""
     if not _real(typed.lhs, variable) or not _real(typed.rhs, variable):
         raise Failed("cannot-solve")
     real = sympy.Dummy(real=True)
@@ -56,14 +58,17 @@ def roots(equation, typed, variable):
     except NO_WAY as error:
         # Said as cannot-solve, once SymPy's state is put back.
         raise NotImplementedError from error
+    if isinstance(found, sympy.Set):
+        return found
     if found is None or scan.missed(typed, variable, found):
         raise Failed("cannot-solve")
     return sympy.FiniteSet(*map(_plainer, found))
 
 
 def _by_cases(equation, real):
-    """The real roots of `equation`, or None where SymPy gives no finite list
-    of them. An absolute value is what is in it or the negative of that, so
+    """The real roots of `equation`; where SymPy gives no finite list of
+    them, the set it gives, or None for an equation with an absolute value.
+    An absolute value is what is in it or the negative of that, so
     the equation is solved with each taken as each, and a root is one of
     those at which the equation holds as it stands. SymPy's own way with
     ||x| - 1| = 2 is to say that it has no root."""
@@ -81,7 +86,7 @@ def _by_cases(equation, real):
             continue
         roots_of_it = sympy.S.Reals if case is sympy.S.true else sympy.solveset(case, real, sympy.S.Reals)
         if roots_of_it is not sympy.S.EmptySet and not isinstance(roots_of_it, sympy.FiniteSet):
-            return None
+            return None if sizes else roots_of_it
         found.update(roots_of_it)
     return [root for root in found if not sizes or _holds(equation.subs(real, root))]
 

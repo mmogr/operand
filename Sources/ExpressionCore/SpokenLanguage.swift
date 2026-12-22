@@ -3,7 +3,7 @@
 public enum Phrase: CaseIterable, Sendable {
     case plus, minus, times, dividedBy, equals, defines, factorialMark, degreeMark, comma, decimalPoint
     case negative, list, matrix, matrixRow, empty
-    case piConstant, euler, imaginaryUnit, infinity
+    case piConstant, euler, imaginaryUnit, infinity, wholeNumber
     case bracketed
     case shortFraction, fraction
     case squared, cubed, shortPower, power
@@ -51,6 +51,7 @@ public struct SpokenLanguage: Sendable {
             .negative: "negative {1}", .list: "the list {1}", .matrix: "the {1} by {2} matrix, {3}, end matrix",
             .matrixRow: "row {1}: {2}", .empty: "empty",
             .piConstant: "pi", .euler: "the constant e", .imaginaryUnit: "the imaginary unit i", .infinity: "infinity",
+            .wholeNumber: "the whole number k",
             .bracketed: "open bracket {1} close bracket",
             .shortFraction: "{1} over {2}", .fraction: "start fraction, {1}, over {2}, end fraction",
             .squared: "{1} squared", .cubed: "{1} cubed", .shortPower: "{1} to the power {2}",

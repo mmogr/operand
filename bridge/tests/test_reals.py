@@ -161,7 +161,8 @@ class RealsTests(unittest.TestCase):
 
     def test_one_with_no_end_of_real_roots_or_none_sympy_lists_cannot_be_solved(self):
         self.held([('["eq",%s]' % sides, coding.failure("cannot-solve")) for sides in (
-            '["sin","x"],0', '["abs","x"],"x"', '["div",["abs","x"],"x"],1', '["cos","x"],"x"', '["pow","x","x"],4')])
+            '["sin","x"],["div","x",10]', '["abs","x"],"x"', '["div",["abs","x"],"x"],1', '["cos","x"],"x"',
+            '["pow","x","x"],4')])
 
     def test_one_with_a_part_that_may_not_be_real_is_not_listed_short(self):
         # SymPy's real solver gives |√x| = 2 the root 4 and not -4, eⁱˣ = 1

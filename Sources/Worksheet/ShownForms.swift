@@ -1,3 +1,5 @@
+import ExpressionCore
+
 /// Which form each line's answer is shown in. A line is shown in its
 /// answer's first form until a tap turns it to the next, and after the last
 /// back to the first (docs/spec.md, Results).
@@ -17,9 +19,10 @@ public struct ShownForms: Hashable, Sendable {
 
     public init() {}
 
-    /// The form `line` is shown in, or `nil` when its answer has none.
-    public func form(of line: Line) -> AnswerForm? {
-        let forms = line.state.forms
+    /// The form `line` is shown in, or `nil` when its answer has none, with
+    /// `wholeNumber` for any whole number in it (`LineState.forms`).
+    public func form(of line: Line, wholeNumber: Name? = nil) -> AnswerForm? {
+        let forms = line.state.forms(wholeNumber: wholeNumber)
         guard !forms.isEmpty else { return nil }
         return forms[index(of: line) % forms.count]
     }

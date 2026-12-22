@@ -10,6 +10,13 @@ takes it to 0, and not to a pole or a jump; or where its size dips between
 two points, and following the dip takes it to 0. This finds no root closer to
 another than the grid is fine, nor one past a million, so it does not show
 that a list is whole: it can only show that one is not.
+
+A list may hold families of roots as well, each an offset plus a step times
+any whole number (families.py), and a root found is new only when it is no
+member of one. For those the points may be given: `across`, even points
+across one turn of an equation that repeats, which is then scanned whole,
+and `grid` with its points brought closer by a scale, for one whose roots
+lie closer than the grid's sixteenths.
 """
 
 import sympy
@@ -27,21 +34,36 @@ INFINITY = float("inf")
 E = 2.718281828459045
 
 
-def _grid():
+def grid(scale=1.0):
+    """The points of the grid, each divided by `scale`."""
     outer = [20 * 10 ** (step / 8) for step in range(1, 39)]
     inner = [10 ** (-step / 8) / 16 for step in range(1, 39)]
-    right = sorted([step / 16 for step in range(1, 321)] + outer + inner)
+    right = sorted(point / scale for point in [step / 16 for step in range(1, 321)] + outer + inner)
     return [-point for point in reversed(right)] + [0.0] + right
 
 
-def missed(equation, variable, listed):
+def across(turn, count):
+    """`count` even steps across one turn of an equation that repeats every
+    `turn`, from a point that is no simple fraction of it, with a step past
+    each end."""
+    start = -turn * 0.3819660112501051
+    return [start + turn * step / count for step in range(-1, count + 2)]
+
+
+def missed(equation, variable, listed, families=(), points=None):
     """Whether `equation`, each part of which reals.py holds to be real, has
-    a real root on the grid that is not among the numbers `listed`."""
+    a real root at `points`, or on the grid, that is neither among the
+    numbers `listed` nor a member of one of `families`, each an offset and a
+    step."""
     listed = [float(sympy.N(root)) for root in listed]
+    families = [(float(sympy.N(offset)), float(sympy.N(step))) for offset, step in families]
     sides = [_worked(side, variable) for side in (equation.lhs, equation.rhs)]
 
     def new(point):
-        return all(abs(point - root) > NEAR * (1 + abs(root)) for root in listed)
+        if any(abs(point - root) <= NEAR * (1 + abs(root)) for root in listed):
+            return False
+        return all(abs(point - offset - step * round((point - offset) / step)) > NEAR * (1 + abs(point))
+                   for offset, step in families)
 
     def difference(point):
         try:
@@ -56,7 +78,7 @@ def missed(equation, variable, listed):
 
     before = None
     last = None
-    for point, found in _valued(difference):
+    for point, found in _valued(difference, grid() if points is None else points):
         if found is None:
             before = last = None
             continue
@@ -76,11 +98,10 @@ def missed(equation, variable, listed):
     return False
 
 
-def _valued(difference):
-    """Each point of the grid with the difference at it, and beside one with
+def _valued(difference, grid):
+    """Each point of `grid` with the difference at it, and beside one with
     no value, which may be a pole, points that close in on it from each side:
     1/|x + 1| = 50 has its roots within a fiftieth of -1."""
-    grid = _grid()
     known = [(point, difference(point)) for point in grid]
     for index, (point, found) in enumerate(known):
         if found is None and index:

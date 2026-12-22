@@ -106,3 +106,5 @@ a derivative	{"version":1,"expression":["derivative",["pow","x",2],"x"]}
 a name in Greek	{"version":1,"expression":"θ"}
 a function of two arguments	{"version":1,"expression":["besselj",0,"x"]}
 an angle in degrees	{"version":1,"expression":["degrees",30]}
+any whole number	{"version":1,"expression":["constant","whole-number"]}
+a family of solutions	{"version":1,"expression":["eq","x",["add",["div",["constant","pi"],2],["mul",["constant","whole-number"],["constant","pi"]]]]}

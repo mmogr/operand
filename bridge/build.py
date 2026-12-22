@@ -8,7 +8,8 @@ and (−8)^(1/3) are −2, as solve's root of x³ = −8 is; a root of even inde
 a negative number is SymPy's principal root, so √(−4) is 2i. A decimal is
 built as the exact rational it writes, never as a float,
 and an angle in degrees as its number times π/180, as Degree.swift's
-`inRadians` writes it.
+`inRadians` writes it. The constant `whole-number` is a symbol of its own
+that SymPy takes for a whole number.
 """
 
 import sympy
@@ -16,7 +17,11 @@ import sympy
 from . import eliminate
 from .coding import Name, Refused
 
-CONSTANTS = {"pi": sympy.pi, "e": sympy.E, "i": sympy.I, "infinity": sympy.oo}
+# Any whole number: the k of a family of solutions, as x = kπ (families.py).
+# It is a whole number to SymPy and no name: the name k is another symbol,
+# so neither is ever taken for the other.
+WHOLE_NUMBER = sympy.Symbol("k", integer=True)
+CONSTANTS = {"pi": sympy.pi, "e": sympy.E, "i": sympy.I, "infinity": sympy.oo, "whole-number": WHOLE_NUMBER}
 # The functions the app names, and SymPy's for each. `ln` is the natural
 # logarithm and `log` the common one, as the keypad has them.
 FUNCTIONS = {

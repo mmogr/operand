@@ -6,10 +6,13 @@ import EngineInterface
 extension LineState {
     /// What the line asks the engine for when its answer is tapped: the
     /// other forms of an exact result the engine gave alone. `nil` for any
-    /// other line, as one with forms already, an approximate one, or a
-    /// number the native arithmetic worked out, whose forms are its own.
+    /// other line, as one with forms already, an approximate one, a
+    /// number the native arithmetic worked out, whose forms are its own, or
+    /// a family of solutions, which has no other form: a decimal of
+    /// `x = kπ` would be of no one member.
     public var formsToAsk: FormsRequest? {
-        guard case .answered(.result(let result), _) = self, result.forms.count == 1, !result.forms[0].isApproximate
+        guard case .answered(.result(let result), _) = self, result.forms.count == 1, !result.forms[0].isApproximate,
+            !result.forms[0].expression.holdsWholeNumber
         else { return nil }
         return FormsRequest(result.forms[0].expression)
     }

@@ -39,13 +39,21 @@ extension LineState {
     /// digits; any other is written as a tree, with each decimal in one it
     /// marks approximate rounded so, as `x ≈ 0.3472963553` for a root given
     /// as a decimal; one that cannot be written is left out.
-    public var forms: [AnswerForm] {
+    ///
+    /// A form that holds the constant for any whole number, as a family of
+    /// solutions does, is written with `wholeNumber` in its place
+    /// (`Structure.naming(wholeNumber:)`), and with the constant itself when
+    /// that is `nil`.
+    public func forms(wholeNumber: Name?) -> [AnswerForm] {
         switch self {
         case .answered(.number(let number), _): number.forms.compactMap(Self.form)
-        case .answered(.result(let result), _): result.forms.compactMap(Self.form)
+        case .answered(.result(let result), _): result.forms.compactMap { Self.form($0, wholeNumber: wholeNumber) }
         default: []
         }
     }
+
+    /// The forms, with the constant for any whole number written as itself.
+    public var forms: [AnswerForm] { forms(wholeNumber: nil) }
 
     private static func form(_ form: ResultForm) -> AnswerForm? {
         switch form {
@@ -55,11 +63,12 @@ extension LineState {
         }
     }
 
-    static func form(_ form: EngineResult.Form) -> AnswerForm? {
+    static func form(_ form: EngineResult.Form, wholeNumber: Name? = nil) -> AnswerForm? {
         if form.isApproximate, let value = try? form.expression.exactValue() {
             return AnswerForm(content: .text(DecimalForm(value).number), isApproximate: true)
         }
-        let expression = form.isApproximate ? form.expression.roundingDecimals() : form.expression
+        let rounded = form.isApproximate ? form.expression.roundingDecimals() : form.expression
+        let expression = wholeNumber.map(rounded.naming(wholeNumber:)) ?? rounded
         if case .operation(.list, let items) = expression {
             let trees = items.compactMap(tree)
             guard trees.count == items.count else { return nil }

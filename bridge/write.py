@@ -2,6 +2,7 @@
 terms of a sum and the factors of a product as its printer orders them,
 never by hash. A quotient is a `div`, a square root a `sqrt`, a root of
 index n a `root`, and a float a `decimal` of the digits SymPy prints for it.
+Any whole number (build.WHOLE_NUMBER) is the constant `whole-number`.
 
 What the form has no place for, or what passes its bounds, is refused with
 the key of the sentence that says so.
@@ -18,6 +19,14 @@ _CONSTANTS = {value: ["constant", name] for name, value in CONSTANTS.items()}
 # as a quotient of natural logarithms.
 _FUNCTIONS = {function: name for name, function in FUNCTIONS.items() if name != "log"}
 _UNDONE = {sympy.Integral: "integral", sympy.Sum: "sum", sympy.Product: "product"}
+
+
+class Written:
+    """A structure written already, in an order of its own, as a member of a
+    family is (families.py). It is held to the form's bounds as any is."""
+
+    def __init__(self, structure):
+        self.structure = structure
 
 
 def write(value):
@@ -42,6 +51,8 @@ def _plain(structure):
 def _write(value, depth):
     if depth > coding.MAXIMUM_DEPTH:
         raise Failed("too-large")
+    if isinstance(value, Written):
+        return value.structure
     if isinstance(value, list):
         return ["list"] + [_write(item, depth + 1) for item in value] if len(value) > 1 else _write(value[0], depth)
     if isinstance(value, sympy.MatrixBase):
