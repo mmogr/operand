@@ -98,6 +98,13 @@ struct EngineCodingTests {
         #expect(
             requestRefusal(#"{"version":1,"operation":"simplify","expression":"x","arguments":["x"]}"#)
                 == .argumentsDoNotFit)
+        for arguments in [#""x""#, #""x",2,3"#] {
+            let request = #"{"version":1,"operation":"substitute","expression":"x","arguments":[\#(arguments)]}"#
+            #expect(requestRefusal(request) == .argumentsDoNotFit, "\(arguments)")
+        }
+        #expect(
+            requestRefusal(#"{"version":1,"operation":"partial-fractions","expression":"x","arguments":[]}"#)
+                == .argumentsDoNotFit)
     }
 
     @Test func aReplyInAnyOtherSpellingIsRefusedByName() {

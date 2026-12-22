@@ -17,7 +17,8 @@ def reply(data):
     try:
         operation, expression, arguments = coding.request(bytes(data))
         built = build.build(expression)
-        forms, checked = operations.work(operation, built, [build.build(argument) for argument in arguments])
+        forms, checked = operations.work(operation, built, [build.build(argument) for argument in arguments],
+                                         build.as_typed(expression) if operation == "solve" else None)
         written = [(write.write(form), approximate) for form, approximate in forms]
         answer = coding.result(written, checked)
         if len(answer) > coding.MAXIMUM_BYTES:

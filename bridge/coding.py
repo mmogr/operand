@@ -19,7 +19,11 @@ MAXIMUM_BYTES = 2_000_000
 MAXIMUM_DEPTH = 128
 MAXIMUM_NODES = 20_000
 MAXIMUM_NAME = 32
-OPERATIONS = ("simplify", "expand", "factor", "solve", "differentiate", "integrate", "approximate")
+# The identifiers of the operation table, OperationID's raw values.
+# bridge/tests/test_fixture.py holds them to the table's, through the worked
+# examples of fixtures/expressions.json.
+OPERATIONS = ("simplify", "expand", "factor", "partial-fractions", "solve", "differentiate", "integrate",
+              "substitute", "approximate")
 CONSTANTS = ("pi", "e", "i", "infinity")
 # Each head and the counts of children it takes, as Head.takes holds them.
 HEADS = {

@@ -10,7 +10,22 @@ whether it was checked.
   such as |x| = −1, says no-solution; one every number solves, such as
   x = x, says every-number, as do one SymPy has already found true and one
   whose roots are every complex number; any other set, such as a family,
-  says cannot-solve. Each root is substituted back before it is given.
+  says cannot-solve. Each root is substituted back, into the equation as
+  typed, with nothing cancelled, before it is given, and a root at which
+  that equation has no value, as 0 for x²/x = 0, is no root. An equation
+  that is true wherever it has a value, as x/x = 1, says every-number only
+  if nothing in it can be undefined; one that might be says cannot-solve. A
+  power to a rational exponent whose denominator is odd, as ∛x, is its real
+  power, so ∛x = −2 has the root −8.
+- partial fractions writes a quotient of polynomials in the variable as a
+  sum of quotients, each with a denominator SymPy cannot factor further over
+  the rationals. Anything else says not-rational.
+- substitute puts the replacement in place of the variable wherever it is
+  free, then works out what that leaves, so the derivative of x² with 2 in
+  place of x is 4. The replacement is an expression; an equation, a list or
+  a matrix in its place says arguments-do-not-fit. A result that still holds
+  an integral, a sum, a product, a limit or a derivative SymPy could not work
+  out says could-not-do-this, rather than give that as an answer.
 - integrate gives an antiderivative with no constant, and differentiates it
   and compares before it is given. One SymPy hands back undone says
   no-antiderivative.
@@ -29,6 +44,10 @@ import sympy
 from .sentences import Failed
 
 DIGITS = 30
+# The functions with a value at every complex number.
+DEFINED_EVERYWHERE = (sympy.sin, sympy.cos, sympy.exp, sympy.sinh, sympy.cosh, sympy.Abs, sympy.Piecewise)
+# What SymPy hands back when it could not work an operation out.
+UNDONE = (sympy.Integral, sympy.Sum, sympy.Product, sympy.Limit, sympy.Derivative, sympy.Subs)
 
 
 def _zero(value):
@@ -41,28 +60,80 @@ def _variable(argument):
     return argument
 
 
-def _solve(equation, variable):
+def _solve(equation, variable, typed):
     variable = _variable(variable)
+    if not isinstance(typed, sympy.Equality):
+        raise Failed("arguments-do-not-fit")
+    # The equation as typed, with nothing cancelled, and odd roots real.
+    with sympy.evaluate(False):
+        difference = _real_roots(sympy.Add(typed.lhs, sympy.Mul(-1, typed.rhs)))
     # SymPy decides some equations as they are built: x = x is true, and
     # |x| = -1 false.
     if equation is sympy.S.true:
-        raise Failed("every-number")
+        raise Failed(_every_number(difference, variable))
     if equation is sympy.S.false:
         raise Failed("no-solution")
-    if not isinstance(equation, sympy.Equality):
-        raise Failed("arguments-do-not-fit")
-    roots = sympy.solveset(equation, variable, sympy.S.Complexes)
+    roots = sympy.solveset(_real_roots(equation), variable, sympy.S.Complexes)
     if roots is sympy.S.EmptySet:
         raise Failed("no-solution")
     if roots == sympy.S.Complexes:
-        raise Failed("every-number")
+        raise Failed(_every_number(difference, variable))
     if not isinstance(roots, sympy.FiniteSet):
         raise Failed("cannot-solve")
-    difference = equation.lhs - equation.rhs
-    ordered = sorted(roots, key=_order)
+    ordered = [root for root in sorted(roots, key=_order) if _defined(difference.subs(variable, root))]
+    if not ordered:
+        raise Failed("no-solution")
     if not all(_zero(difference.subs(variable, root)) for root in ordered):
         raise Failed("check-failed")
     return [sympy.Eq(variable, root) for root in ordered], True
+
+
+def _real_roots(value):
+    """`value` with each power to a rational exponent whose denominator is
+    odd, as ∛x is, made the real power, as build.py makes such a power of a
+    number: so ∛x = −2 has the root −8, and x = ∛(−8) as typed the root −2."""
+    def exponent(part):
+        # As typed, 1/3 may be a power of 3 not yet worked out.
+        if not (isinstance(part, sympy.Pow) and part.exp.is_number):
+            return None
+        with sympy.evaluate(True):
+            return part.exp.doit()
+
+    def odd(part):
+        found = exponent(part)
+        return isinstance(found, sympy.Rational) and found.q % 2 == 1 and found.q > 1
+
+    def real(part):
+        with sympy.evaluate(True):
+            return sympy.real_root(part.base, exponent(part).q) ** exponent(part).p
+    return value.replace(odd, real)
+
+
+def _defined(value):
+    """Whether a value has a finite value: a root at which the equation as
+    typed divides by zero, as x²/x = 0 does at 0, is no root."""
+    return not value.has(sympy.nan, sympy.zoo, sympy.oo, -sympy.oo)
+
+
+def _every_number(difference, variable):
+    """The key for an equation every number solves once worked out: every
+    number only if the equation as typed has a value at every number, which
+    is so when nothing in it can be undefined but a quotient or a logarithm
+    of something with no zero. Anything else, as x/x = 1, undefined at 0, or
+    tan x = tan x, undefined where tan x is, which the engine cannot yet say,
+    says it cannot solve it."""
+    for part in sympy.preorder_traversal(difference):
+        if isinstance(part, sympy.Pow) and part.exp.is_negative:
+            under = part.base
+        elif isinstance(part, sympy.log):
+            under = part.args[0]
+        elif isinstance(part, sympy.Function) and not isinstance(part, DEFINED_EVERYWHERE):
+            return "cannot-solve"
+        else:
+            continue
+        if sympy.solveset(under, variable, sympy.S.Complexes) is not sympy.S.EmptySet:
+            return "cannot-solve"
+    return "every-number"
 
 
 def _order(root):
@@ -87,6 +158,20 @@ def _integrate(integrand, variable):
     return found, True
 
 
+def _partial_fractions(value, variable):
+    return sympy.apart(value, _variable(variable)), False
+
+
+def _substitute(value, variable, replacement):
+    variable = _variable(variable)
+    if not isinstance(replacement, sympy.Expr) or isinstance(replacement, sympy.MatrixBase):
+        raise Failed("arguments-do-not-fit")
+    found = value.subs(variable, replacement).doit()
+    if found.has(*UNDONE):
+        raise Failed("could-not-do-this")
+    return found, False
+
+
 def _approximate(value, count):
     if not isinstance(count, sympy.Integer) or not 1 <= count <= 1000:
         raise Failed("arguments-do-not-fit")
@@ -106,22 +191,26 @@ OPERATIONS = {
     "simplify": lambda value: (sympy.simplify(value), False),
     "expand": lambda value: (sympy.expand(value), False),
     "factor": lambda value: (sympy.factor(value), False),
+    "partial-fractions": _partial_fractions,
     "solve": _solve,
     "differentiate": lambda value, variable: (sympy.diff(value, _variable(variable)), False),
     "integrate": _integrate,
+    "substitute": _substitute,
     "approximate": _approximate,
 }
 # The count of arguments each takes, as its parameters in the table.
-ARGUMENTS = {"simplify": 0, "expand": 0, "factor": 0, "solve": 1, "differentiate": 1, "integrate": 1,
-             "approximate": 1}
+ARGUMENTS = {"simplify": 0, "expand": 0, "factor": 0, "partial-fractions": 1, "solve": 1, "differentiate": 1,
+             "integrate": 1, "substitute": 2, "approximate": 1}
 
 
-def work(operation, expression, arguments):
+def work(operation, expression, arguments, typed):
     """The forms of the result of `operation`, each a SymPy object and whether
-    it is approximate, and whether the result was checked."""
+    it is approximate, and whether the result was checked. `typed` is the
+    expression as typed, built with nothing worked out (build.as_typed)."""
     if len(arguments) != ARGUMENTS[operation]:
         raise Failed("arguments-do-not-fit")
-    found, checked = OPERATIONS[operation](expression, *arguments)
+    # Solve is given the expression as typed too, to check its roots against.
+    found, checked = OPERATIONS[operation](expression, *arguments, *([typed] if operation == "solve" else []))
     if operation == "approximate":
         return [(found, not found.is_Rational)], checked
     forms = [(found, False)]

@@ -1,23 +1,38 @@
 """Every case of fixtures/expressions.json, which the Swift tests read too:
 each structure is built, or refused by name; each worked example's request
-gives its reply byte for byte; and every key the bridge gives is a key of
-the table of sentences."""
+gives its reply byte for byte; the bridge works exactly the operations the
+table has examples of, each with the table's count of arguments; and every
+key the bridge gives is a key of the table of sentences."""
 
 import json
 import unittest
 
 import bridge
-from bridge import build, coding, sentences
+from bridge import build, coding, operations, sentences
 from bridge.tests import fixture
 
 
 class FixtureTests(unittest.TestCase):
     def test_every_request_gives_its_reply_byte_for_byte(self):
         cases = fixture.sections()["requests"]
-        self.assertEqual(len(cases), 7)
+        self.assertGreater(len(cases), 0)
         for name, values in cases:
             with self.subTest(name):
                 self.assertEqual(bridge.reply(values["request"]), values["reply"])
+
+    def test_the_bridge_works_the_operations_of_the_table_each_with_its_count_of_arguments(self):
+        # The table holds an example of each of its operations, and the
+        # fixture an entry for each example, so the operations its examples
+        # ask for are the table's.
+        asked = {}
+        for name, values in fixture.sections()["requests"]:
+            found = json.loads(values["request"])
+            with self.subTest(name):
+                self.assertEqual(asked.setdefault(found["operation"], len(found["arguments"])),
+                                 len(found["arguments"]))
+        self.assertEqual(list(asked), list(coding.OPERATIONS))
+        self.assertEqual(list(operations.OPERATIONS), list(coding.OPERATIONS))
+        self.assertEqual(operations.ARGUMENTS, asked)
 
     def test_every_structure_is_built_and_every_head_is_known(self):
         for name, values in fixture.sections()["structures"]:

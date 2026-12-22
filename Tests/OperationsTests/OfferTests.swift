@@ -56,6 +56,27 @@ struct OfferTests {
         #expect(try badges(#"["eq",["add",1,1],2]"#).isEmpty)
     }
 
+    @Test func aQuotientIsOfferedPartialFractionsOnceForEachFreeNameAndNothingElseIs() throws {
+        #expect(
+            try badges(#"["div",1,["add",["pow","x",2],["mul",-1,"a"]]]"#) == [
+                "Simplify", "Expand", "Factor", "Partial fractions in x", "Partial fractions in a",
+                "Differentiate by x", "Differentiate by a", "Integrate by x", "Integrate by a",
+            ])
+        #expect(
+            try offers(#"["div",1,"x"]"#).filter { $0.operation == .partialFractions }.map(\.arguments) == [
+                [try Spelt.structure(#""x""#)]
+            ])
+        #expect(!(try badges(#"["mul","x",["div",1,"y"]]"#)).contains { $0.hasPrefix("Partial fractions") })
+        #expect(!(try badges(#"["pow",["add","x",1],-1]"#)).contains { $0.hasPrefix("Partial fractions") })
+        #expect(!(try badges(#"["div",1,3]"#)).contains { $0.hasPrefix("Partial fractions") })
+    }
+
+    @Test func substituteIsOfferedOnNoSelectionAsNoneGivesItsReplacement() throws {
+        for expression in [#""x""#, #"["add",["pow","x",2],1]"#, #"["div",1,"x"]"#, #"["eq","x",2]"#, "12"] {
+            #expect(try offers(expression).allSatisfy { $0.operation != .substitute }, "\(expression)")
+        }
+    }
+
     @Test func aDefinitionOrATupleIsOfferedNothing() throws {
         #expect(try badges(#"["define","a",["add","x",1]]"#).isEmpty)
         #expect(try badges(#"["tuple","x",1]"#).isEmpty)

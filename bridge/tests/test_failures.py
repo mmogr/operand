@@ -67,7 +67,50 @@ class FailureTests(unittest.TestCase):
         self.assertEqual(solve('["eq","x","x"]'), failed("every-number"))
         self.assertEqual(solve('["eq",["add","x",["mul",-1,"x"]],0]'), failed("every-number"))
         self.assertEqual(solve('["eq",["sin","x"],["div",1,2]]'), failed("cannot-solve"))
+        # An angle in degrees is its number times pi/180, as in any request.
+        self.assertEqual(solve('["eq",["mul",2,"x"],["degrees",90]]'), roots('["div",["constant","pi"],4]'))
+        self.assertEqual(solve('["eq",["sin","x"],["sin",["degrees",30]]]'), failed("cannot-solve"))
         self.assertEqual(bridge.reply(request('["add","x",1]', "solve", '"x"')), failed("arguments-do-not-fit"))
+        for arguments in ("", '"x","y"', "2"):
+            with self.subTest(arguments=arguments):
+                self.assertEqual(bridge.reply(request('["eq","x",2]', "solve", arguments)),
+                                 failed("arguments-do-not-fit"))
+
+    def test_solve_keeps_the_domain_of_the_equation_as_typed(self):
+        def solve(equation):
+            return bridge.reply(request(equation, "solve", '"x"'))
+
+        def root(structure):
+            return ('{"version":1,"forms":[{"expression":["eq","x",%s],"approximate":false}],"checked":true}'
+                    % structure).encode("utf-8")
+        # SymPy cancels x/x as it builds it; as typed it has no value at 0.
+        self.assertEqual(solve('["eq",["div","x","x"],1]'), failed("cannot-solve"))
+        self.assertEqual(solve('["eq",["div",["add","x",-1],["add","x",-1]],1]'), failed("cannot-solve"))
+        self.assertEqual(solve('["eq",["div",1,"x"],["div",1,"x"]]'), failed("cannot-solve"))
+        self.assertEqual(solve('["eq",["div",["pow","x",2],"x"],0]'), failed("no-solution"))
+        self.assertEqual(solve('["eq",["div",["add",["pow","x",2],-1],["add","x",-1]],2]'), failed("no-solution"))
+        self.assertEqual(solve('["eq",["div",["pow","x",2],"x"],3]'), root("3"))
+        # Every number solves x − x = 0, and sin x = sin x, which have a
+        # value everywhere; tan x = tan x and Γ(x) = Γ(x) have none at some.
+        self.assertEqual(solve('["eq",["add","x",["mul",-1,"x"]],0]'), failed("every-number"))
+        self.assertEqual(solve('["eq",["sin","x"],["sin","x"]]'), failed("every-number"))
+        for function in ("tan", "cot", "sec", "csc", "gamma", "f"):
+            with self.subTest(function):
+                self.assertEqual(solve('["eq",["%s","x"],["%s","x"]]' % (function, function)), failed("cannot-solve"))
+
+    def test_an_odd_root_of_a_name_is_its_real_root_in_solve(self):
+        def solve(equation):
+            return bridge.reply(request(equation, "solve", '"x"'))
+
+        def root(structure):
+            return ('{"version":1,"forms":[{"expression":["eq","x",%s],"approximate":false}],"checked":true}'
+                    % structure).encode("utf-8")
+        self.assertEqual(solve('["eq",["root","x",3],-2]'), root("-8"))
+        self.assertEqual(solve('["eq",["root","x",3],2]'), root("8"))
+        self.assertEqual(solve('["eq",["pow","x",["div",1,3]],-1]'), root("-1"))
+        # An odd root of a negative number, as typed, is real too.
+        self.assertEqual(solve('["eq","x",["root",-8,3]]'), root("-2"))
+        self.assertEqual(solve('["eq",["mul",2,"x"],["pow",-8,["div",1,3]]]'), root("-1"))
 
     def test_an_odd_root_of_a_negative_real_number_is_real_and_an_even_one_is_not(self):
         def value(expression):
