@@ -17,8 +17,10 @@ import Worksheet
 /// that it is working once it has waited a while, or that the engine is
 /// loading, with Cancel. The toolbar holds
 /// Graph, Variables and Undo, where the system puts an app's toolbar; there
-/// is no tab bar. Variables opens the Variables panel, and a tap on a name
-/// there scrolls the worksheet to the line that defines it. What was opened
+/// is no tab bar. Undo, its Redo, and the system's undo gestures go through
+/// the window's undo manager, kept to the session's history (`SystemUndo`).
+/// Variables opens the Variables panel, and a tap on a name there scrolls
+/// the worksheet to the line that defines it. What was opened
 /// is drawn before anything is worked out, which starts once it is on
 /// screen; a sentence about its file, or about saving, is shown above the
 /// lines, and the worksheet is saved at once when the app leaves the
@@ -32,6 +34,9 @@ public struct WorksheetView: View {
     @State private var showsVariables = false
     @State private var revealed: LineID?
     @Environment(\.scenePhase) private var phase
+    @Environment(\.undoManager) private var undoManager
+    /// The window's undo manager, kept to the session's history.
+    @State private var systemUndo: SystemUndo
 
     /// A new worksheet with no engine and nowhere to save, for a build or a
     /// test with no Python.
@@ -48,6 +53,7 @@ public struct WorksheetView: View {
 
     init(session: Session) {
         _session = State(initialValue: session)
+        _systemUndo = State(initialValue: SystemUndo(session))
     }
 
     public var body: some View {
@@ -83,12 +89,19 @@ public struct WorksheetView: View {
                 }
             }
             .task { session.start() }
+            .onAppear { systemUndo.use(undoManager) }
+            .onChange(of: undoManager.map(ObjectIdentifier.init)) { systemUndo.use(undoManager) }
+            .onChange(of: session.history.stepsMade) { systemUndo.follow() }
             .onChange(of: phase) { _, phase in
                 if phase != .active { session.saveNow() }
             }
             .background(KeypadView.graphite)
             .foregroundStyle(.white)
-            .toolbar { WorksheetToolbar(session: session) { showsVariables = true } }
+            .toolbar {
+                WorksheetToolbar(
+                    canUndo: session.canUndo, canRedo: session.canRedo, undo: systemUndo.undo, redo: systemUndo.redo
+                ) { showsVariables = true }
+            }
             .sheet(isPresented: $showsVariables) {
                 NavigationStack {
                     VariablesPanel(sections: session.history.present.variables) { line in

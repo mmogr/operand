@@ -163,4 +163,21 @@ struct UndoTests {
         let again = try undone.applying(.insertLine(try Typed.tree("3"), origin: nil, section: section, index: 1))
         #expect(again.present.lines[1].id != inserted.present.lines[1].id)
     }
+
+    @Test func aStepIsCountedWhenItIsMadeAndNotWhenAChangeJoinsOneOrIsUndone() async throws {
+        let typed = try await Worksheet().typing("1")
+        let id = typed.lines[0].id
+        var history = History(typed)
+        #expect(history.stepsMade == 0 && history.depth == 0)
+        history = try history.applying(.editLine(id, try Typed.tree("2")), gesture: Gesture(1))
+        history = try history.applying(.editLine(id, try Typed.tree("3")), gesture: Gesture(1))
+        #expect(history.stepsMade == 1 && history.depth == 1)
+        history = try history.applying(.editLine(id, try Typed.tree("3")))
+        #expect(history.stepsMade == 1)
+        history = try #require(history.undone())
+        #expect(history.stepsMade == 1 && history.depth == 0)
+        history = try #require(history.redone())
+        history = try history.applying(.editLine(id, try Typed.tree("4")))
+        #expect(history.stepsMade == 2 && history.depth == 2)
+    }
 }

@@ -526,7 +526,10 @@ in the README, that names a test that does not exist or a check that
   drag are undone at once. Undo and redo give back each line's result as
   it was, asking the engine again only for a line that was waiting then.
   A reply from the engine makes no step, the last 200 steps are kept, and
-  no identity is given again after an undo.
+  no identity is given again after an undo. The steps made are counted,
+  and a change that joins a step or makes none, and undo and redo, leave
+  the count as it is; so is the depth, the steps there are to undo,
+  counting those let go past 200.
   <!-- test: WorksheetTests.everyKindOfChangeIsUndoneAndRedone -->
   <!-- test: WorksheetTests.fiftyChangesWithOneGestureAreUndoneInOneStep -->
   <!-- test: WorksheetTests.onlyChangesWithTheSameGestureOneAfterAnotherShareAStep -->
@@ -538,6 +541,7 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.noIdentityIsGivenAgainAfterAnUndo -->
   <!-- test: WorksheetTests.undoWhileTheEngineWorksCancelsWhatTheLineAskedAndGivesBackItsAnswer -->
   <!-- test: WorksheetTests.aDragWithTheEnginesAnswersInBetweenIsStillOneStep -->
+  <!-- test: WorksheetTests.aStepIsCountedWhenItIsMadeAndNotWhenAChangeJoinsOneOrIsUndone -->
 - A line that waits shows nothing until it has waited 300 ms for one
   request, `LineProgress.delay`, measured on a clock its holder is given;
   then it shows that it is working. Once it is answered, or asks something
@@ -756,11 +760,21 @@ in the README, that names a test that does not exist or a check that
   <!-- test: AppUITests.aLineOpenedForEditingHasItsCaretWhereItWasTappedOrAtItsEnd -->
   <!-- test: AppUITests.executeMovesToTheLineAfterAndOnTheLastStartsOneButNotFromAnEmptyLine -->
 - There is no tab bar. The toolbar holds Graph, Variables and Undo; Graph
-  is dimmed. Undo undoes the latest step, and its menu holds Redo; the
-  keypad then edits the same line as it is there, or the last line if it
-  is gone.
+  is dimmed. Undo undoes the latest step, and its menu, on a long press,
+  holds Redo; the keypad then edits the same line as it is there, or the
+  last line if it is gone. The window's undo manager, which a shake, a
+  three-finger swipe and ⌘Z reach, undoes and redoes the same steps, one
+  at a time; Undo and Redo go through it, so the two stay together, and an
+  action it holds for a step the history let go undoes no other step, past
+  200 steps as before them.
   <!-- test: AppUITests.undoAndRedoGoThroughTheHistoryAndTheKeypadFollows -->
   <!-- test: AppUITests.theWorksheetRendersWithItsToolbar -->
+  <!-- test: AppUITests.theSystemsUndoAndRedoGoThroughTheHistoryStepByStep -->
+  <!-- test: AppUITests.theToolbarGoesThroughTheManagerSoTheTwoStayTogether -->
+  <!-- test: AppUITests.anActionLeftFromAStepTheHistoryLetGoUndoesNoOtherStep -->
+  <!-- test: AppUITests.withNoManagerTheToolbarGoesToTheSession -->
+  <!-- test: AppUITests.pastTheMostStepsKeptEachActionStillUndoesOnlyItsOwnStep -->
+  <!-- test: AppUITests.twoStepsMadeBeforeOneFollowAreEachRegistered -->
 - The divider key, on the template row's last page, starts a new section
   at the line the keypad edits. A divider's title is edited in place, a run
   of edits to it one step to undo, and a title the worksheet does not allow

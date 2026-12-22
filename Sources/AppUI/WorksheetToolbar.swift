@@ -1,11 +1,14 @@
 import SwiftUI
 
 /// The worksheet's toolbar: Graph, Variables and Undo. Variables sends
-/// `showVariables`, which opens the Variables panel. Undo undoes the latest
-/// step, and its menu, on a long press, holds Redo. Graph is drawn dimmed,
-/// as the app has no graph.
+/// `showVariables`, which opens the Variables panel. Undo sends `undo`, and
+/// its menu, on a long press, holds Redo, which sends `redo`. Graph is drawn
+/// dimmed, as the app has no graph.
 struct WorksheetToolbar: ToolbarContent {
-    let session: Session
+    let canUndo: Bool
+    let canRedo: Bool
+    let undo: () -> Void
+    let redo: () -> Void
     let showVariables: () -> Void
 
     var body: some ToolbarContent {
@@ -14,12 +17,12 @@ struct WorksheetToolbar: ToolbarContent {
                 .disabled(true)
             Button("Variables", systemImage: "x.squareroot", action: showVariables)
             Menu("Undo", systemImage: "arrow.uturn.backward") {
-                Button("Redo", systemImage: "arrow.uturn.forward") { session.redo() }
-                    .disabled(!session.canRedo)
+                Button("Redo", systemImage: "arrow.uturn.forward", action: redo)
+                    .disabled(!canRedo)
             } primaryAction: {
-                session.undo()
+                undo()
             }
-            .disabled(!session.canUndo && !session.canRedo)
+            .disabled(!canUndo && !canRedo)
         }
     }
 }
