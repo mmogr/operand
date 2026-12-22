@@ -38,7 +38,7 @@ public enum StructureCases {
         case .degrees: return [[whole("30")]]
         case .integral: return [[variable, variable], [variable, variable, whole("0"), whole("1")]]
         case .sum, .product: return [[counter, counter, whole("1"), bound]]
-        case .limit:
+        case .limit, .limitFromLeft, .limitFromRight:
             return [[.operation(.div, [.function(Name("sin")!, [variable]), variable]), variable, whole("0")]]
         case .derivative: return [[.operation(.pow, [variable, whole("2")]), variable]]
         }

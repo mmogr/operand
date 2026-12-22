@@ -41,8 +41,14 @@ extension TreeReader {
             let head: Head = if case .sum = node.kind { .sum } else { .product }
             let parts = [try slot(.body), try variable(), try slot(.lowerLimit), try slot(.upperLimit)]
             return try Built.operation(head, parts, at: place)
-        case .limit:
-            return try Built.operation(.limit, [try slot(.body), try variable(), try slot(.target)], at: place)
+        case .limit(_, let target, _):
+            // A target that names a side is read as what is approached,
+            // though the power that holds the sign reads as nothing.
+            guard let sided = target.sidedTarget else {
+                return try Built.operation(.limit, [try slot(.body), try variable(), try slot(.target)], at: place)
+            }
+            let approached = try approached(sided, in: .slot(.target, template: node.id))
+            return try Built.operation(sided.side.head, [try slot(.body), try variable(), approached], at: place)
         case .derivative: return try Built.operation(.derivative, [try slot(.body), try variable()], at: place)
         case .matrix(let cells):
             var rows: [[Built]] = []

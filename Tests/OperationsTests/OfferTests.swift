@@ -75,6 +75,12 @@ struct OfferTests {
 
     @Test func aLimitASumOrAProductIsOfferedTheOperationThatWorksItOut() throws {
         #expect(try badges(#"["limit",["div",["sin","x"],"x"],"x",0]"#).contains("Limit"))
+        // From one side it is a limit as much, and its variable is its own.
+        for head in ["limit-left", "limit-right"] {
+            let offered = try badges(#"["\#(head)",["div","a","x"],"x",0]"#)
+            #expect(offered.contains("Limit") && offered.contains("Substitute for a"), "\(head)")
+            #expect(!offered.contains("Substitute for x") && !offered.contains("Sum"), "\(head)")
+        }
         #expect(try badges(#"["sum","k","k",1,"n"]"#).filter { ["Limit", "Sum", "Product"].contains($0) } == ["Sum"])
         #expect(
             try badges(#"["product","k","k",1,"n"]"#).filter { ["Limit", "Sum", "Product"].contains($0) } == ["Product"]

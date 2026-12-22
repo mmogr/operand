@@ -34,7 +34,7 @@ extension Structure {
     ) -> [(Structure, bound: Set<Name>)] {
         let variable: Name? = if children.count > 1, case .name(let name) = children[1] { name } else { nil }
         switch head {
-        case .integral where children.count == 4, .sum, .product, .limit:
+        case .integral where children.count == 4, .sum, .product, .limit, .limitFromLeft, .limitFromRight:
             // The body binds the variable, which is itself no occurrence.
             return [(children[0], bound.union(variable.map { [$0] } ?? []))]
                 + children.dropFirst(2).map { ($0, bound) }

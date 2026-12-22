@@ -60,7 +60,7 @@ extension Operation.Target {
         case .operation(.define, _), .operation(.list, _), .operation(.tuple, _): return false
         case .whole, .decimal: return self == .expression
         case .name, .constant: return self == .expression || (self == .closedExpression && freeNames.isEmpty)
-        case .operation(let head, _) where self == .head(head): return true
+        case .operation(let head, _) where self == .head(head) || (self == .limit && head.isLimit): return true
         case .operation, .function:
             return self == .expression || self == .compoundExpression
                 || (self == .closedExpression && freeNames.isEmpty)

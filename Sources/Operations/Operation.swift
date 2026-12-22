@@ -27,8 +27,11 @@ public struct Operation: Sendable, Identifiable {
         /// Any expression.
         case expression
         /// An expression whose meaning is an operation of the head: a
-        /// quotient for `.div`, or a template such as a limit.
+        /// quotient for `.div`, or a template such as a sum.
         case head(Head)
+        /// An expression whose meaning is a limit, from both sides or from
+        /// one.
+        case limit
         /// A matrix of any shape.
         case matrix
         /// A matrix with as many rows as columns.

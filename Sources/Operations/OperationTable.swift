@@ -26,7 +26,7 @@ public enum OperationTable {
         Operation(
             id: .integrate, name: "Integrate by", target: .expression, parameters: [.variable],
             examples: [integrated]),
-        Operation(id: .limit, name: "Limit", target: .head(.limit), parameters: [], examples: [limited]),
+        Operation(id: .limit, name: "Limit", target: .limit, parameters: [], examples: [limited, fromTheRight]),
         Operation(id: .sum, name: "Sum", target: .head(.sum), parameters: [], examples: [summed]),
         Operation(id: .product, name: "Product", target: .head(.product), parameters: [], examples: [multiplied]),
         Operation(
@@ -104,6 +104,11 @@ public enum OperationTable {
     /// The trial's "limit of sin x / x at 0".
     private static let limited = Operation.Example(
         input: .operation(.limit, [div(call("sin", x), x), x, number(0)]), arguments: [], result: number(1))
+
+    /// The limit of 1/x at 0 from the right, whose two sides disagree.
+    private static let fromTheRight = Operation.Example(
+        input: .operation(.limitFromRight, [div(number(1), x), x, number(0)]), arguments: [],
+        result: .constant(.infinity))
 
     /// The trial's "sum of k^2 from 1 to n", with the answer the engine
     /// writes, term by term.

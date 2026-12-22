@@ -17,6 +17,7 @@
 		8541BB24090EB8F3F53BB198 /* InterpreterThread.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E9EE36DC737FDED2560183 /* InterpreterThread.swift */; };
 		8B815D8A8EF2968C60050457 /* WorksheetStore in Frameworks */ = {isa = PBXBuildFile; productRef = B90B1D43CFCC7678620A69F3 /* WorksheetStore */; };
 		8C38A9ED9D29408CBE673F48 /* TestSupport in Frameworks */ = {isa = PBXBuildFile; productRef = F06B9CDDCEE3EA2582EEDF1D /* TestSupport */; };
+		A430ED4F95D2FC0BB743AE94 /* OneSidedLimitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCFF8344BFAA0A1CB555C3E0 /* OneSidedLimitTests.swift */; };
 		AADC00B06E6070D534ACF8A6 /* EngineHost in Frameworks */ = {isa = PBXBuildFile; productRef = 11E31BA36FBDCAA34BA9B2EE /* EngineHost */; };
 		BE3AD4BF678F0054E69DB962 /* CPythonInterpreter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C098B15F17A95D29020933 /* CPythonInterpreter.swift */; };
 		D1AEEDAB593074EF711843FB /* EngineContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38BCC6FABB70C299710D97B8 /* EngineContractTests.swift */; };
@@ -95,6 +96,7 @@
 		D443FBE321BE81DEB6AD1D17 /* Python.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Python.xcframework; path = ../.build/python/python/Python.xcframework; sourceTree = "<group>"; };
 		DB3BA924CDAD094CD33F99F0 /* Operand.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Operand.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E4E63BF16EFF4B0C0DC62D79 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
+		FCFF8344BFAA0A1CB555C3E0 /* OneSidedLimitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OneSidedLimitTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -205,6 +207,7 @@
 				38BCC6FABB70C299710D97B8 /* EngineContractTests.swift */,
 				B101B7C0E9BF1EDBE8CC2D8B /* ExamplesAfterCancelTests.swift */,
 				534F54497856FD5F88EE6A5F /* FamilyOfSolutionsTests.swift */,
+				FCFF8344BFAA0A1CB555C3E0 /* OneSidedLimitTests.swift */,
 				59D4A0792063FDDF0192AAAC /* OperationExampleTests.swift */,
 				100BAF79F891C1ADD688E880 /* WatchedInterpreter.swift */,
 			);
@@ -373,6 +376,7 @@
 				D1AEEDAB593074EF711843FB /* EngineContractTests.swift in Sources */,
 				080F9DC76F9B7E902F927158 /* ExamplesAfterCancelTests.swift in Sources */,
 				E53868D8915E0ADFC93018F3 /* FamilyOfSolutionsTests.swift in Sources */,
+				A430ED4F95D2FC0BB743AE94 /* OneSidedLimitTests.swift in Sources */,
 				09F46F7A76D0144F3A4BD128 /* OperationExampleTests.swift in Sources */,
 				401CCE7058EBE1107A0269E1 /* WatchedInterpreter.swift in Sources */,
 			);

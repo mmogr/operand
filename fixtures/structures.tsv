@@ -108,3 +108,5 @@ a function of two arguments	{"version":1,"expression":["besselj",0,"x"]}
 an angle in degrees	{"version":1,"expression":["degrees",30]}
 any whole number	{"version":1,"expression":["constant","whole-number"]}
 a family of solutions	{"version":1,"expression":["eq","x",["add",["div",["constant","pi"],2],["mul",["constant","whole-number"],["constant","pi"]]]]}
+a limit from the left	{"version":1,"expression":["limit-left",["div",1,"x"],"x",0]}
+a limit from the right	{"version":1,"expression":["limit-right",["div",1,"x"],"x",0]}

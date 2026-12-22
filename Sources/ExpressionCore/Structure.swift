@@ -57,8 +57,14 @@ public enum Head: String, Hashable, Sendable, CaseIterable {
     case sum
     /// A body, a variable, a lower and an upper limit.
     case product
-    /// A body, a variable and the value it approaches.
+    /// A body, a variable and the value it approaches, from both sides.
     case limit
+    /// A body, a variable and the value it approaches from the left,
+    /// through numbers below it.
+    case limitFromLeft = "limit-left"
+    /// A body, a variable and the value it approaches from the right,
+    /// through numbers above it.
+    case limitFromRight = "limit-right"
     /// A body and the variable it is differentiated by.
     case derivative
 
@@ -70,7 +76,7 @@ public enum Head: String, Hashable, Sendable, CaseIterable {
         case .sqrt, .abs, .factorial, .degrees: 1...1
         case .integral: 2...4
         case .sum, .product: 4...4
-        case .limit: 3...3
+        case .limit, .limitFromLeft, .limitFromRight: 3...3
         }
     }
 
@@ -80,6 +86,7 @@ public enum Head: String, Hashable, Sendable, CaseIterable {
     }
 
     /// Every word the encoded form uses as a head. A function with one of
-    /// these names would read as that head, so reading refuses it.
+    /// these names would read as that head, so reading refuses it; a head
+    /// with a hyphen in it is no name, and no function is spelt as it.
     static let reserved: Set<String> = Set(allCases.map(\.rawValue) + ["constant", "decimal", "matrix"])
 }

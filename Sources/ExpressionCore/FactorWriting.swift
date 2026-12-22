@@ -89,13 +89,14 @@ extension TreeWriter {
                     throw .degreeNotOnANumber
                 }
                 return try digits(parts[held[0]]) + [try node(.degree)]
-            case .integral, .sum, .product, .limit, .derivative: return [try node(try overVariable(head, held))]
+            case .integral, .sum, .product, .limit, .limitFromLeft, .limitFromRight, .derivative:
+                return [try node(try overVariable(head, held))]
             }
         }
     }
 
-    /// A template over a variable: an integral, a sum, a product, a limit
-    /// or a derivative.
+    /// A template over a variable: an integral, a sum, a product, a limit,
+    /// from both sides or from one, or a derivative.
     private func overVariable(_ head: Head, _ held: [Int]) throws(WritingRefusal) -> NodeKind {
         guard case .name(let name) = parts[held[1]] else { throw .variableNotAName }
         let variable = Slot([try node(.name(name))])
@@ -109,6 +110,11 @@ extension TreeWriter {
                 ? .sum(variable: variable, lowerLimit: lower, upperLimit: upper, body: body)
                 : .product(variable: variable, lowerLimit: lower, upperLimit: upper, body: body)
         case .limit: return .limit(variable: variable, target: try slot(held[2]), body: try slot(held[0]))
+        case .limitFromLeft, .limitFromRight:
+            // The side is a sign raised after the target (`LimitSide`).
+            let sign = Slot([try node(head == .limitFromLeft ? .minus : .plus)])
+            let target = Slot([try node(.power(base: try slot(held[2]), exponent: sign))])
+            return .limit(variable: variable, target: target, body: try slot(held[0]))
         default: return .derivative(variable: variable, body: try slot(held[0]))
         }
     }

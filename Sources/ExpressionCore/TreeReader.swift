@@ -107,6 +107,42 @@ final class TreeReader {
         return try RowReader(trees: self, slot: reference).expression(tokens[...])
     }
 
+    /// What a limit's target that names a side approaches: the target's row
+    /// read with no sign after it (`LimitSide`). The power's base, when it
+    /// is one operand, is read in the row as though no power held it, so
+    /// `−2⁺` approaches −2 and `2π⁺` 2π; a base that is more is read as one
+    /// unit, as brackets are. The row so read is not the row typed, so
+    /// nothing in it is kept as a part of the line, and a refusal is of the
+    /// whole target.
+    func approached(_ sided: SidedTarget, in reference: SlotReference) throws(ReadingRefusal) -> Built {
+        let base = SlotReference.slot(.base, template: sided.power.id)
+        guard !sided.base.nodes.isEmpty else { throw ReadingRefusal(.emptySlot, Selection(slot: base, range: 0..<0)) }
+        guard !sided.before.isEmpty else { return try slot(base) }
+        let whole = Selection(slot: reference, range: 0..<sided.before.count + 1)
+        let kept = (parts, templates[sided.power.id])
+        defer { (parts, templates[sided.power.id]) = kept }
+        var row = sided.before
+        if sided.baseIsOneOperand {
+            row += sided.base.nodes
+        } else {
+            do throws(ReadingRefusal) {
+                templates[sided.power.id] = .success(try slot(base))
+            } catch {
+                throw ReadingRefusal(error.reason, whole)
+            }
+            row.append(sided.power)
+        }
+        do throws(ReadingRefusal) {
+            let tokens = try RowToken.tokens(of: row, in: reference)
+            guard !tokens.contains(where: { $0.isRelation || $0.isComma }) else {
+                throw ReadingRefusal(.relationInsideASlot, whole)
+            }
+            return try RowReader(trees: self, slot: reference).expression(tokens[...])
+        } catch {
+            throw ReadingRefusal(error.reason, whole)
+        }
+    }
+
     /// A slot read as a list of one or more rows split by commas: a
     /// function's arguments, or a definition's parameters.
     func list(_ reference: SlotReference, equations: Bool = false) throws(ReadingRefusal) -> [Built] {
