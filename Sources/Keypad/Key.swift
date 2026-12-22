@@ -14,6 +14,12 @@ public struct Key: Hashable, Sendable {
     /// definite integral's key shares its label with the integral's, and
     /// its limits tell the two apart.
     public let limits: KeyLimits?
+
+    /// Whether the key types a letter, a name: its label is drawn as the
+    /// worksheet draws a name, in the maths italic face.
+    public var isLetter: Bool {
+        if case .edit(.insert(.name)) = action { true } else { false }
+    }
 }
 
 /// The two small marks a key draws at its label's right, one above the

@@ -9,20 +9,25 @@ import SwiftUI
 /// the caller gives it, as the path of a selection or the suggestions for
 /// a slot. A key whose action
 /// `isEnabled` refuses, one the caller cannot carry out yet, is drawn
-/// dimmed and sends nothing.
+/// dimmed and sends nothing. A key that types a letter shows it as
+/// `letter` draws it, which the caller gives as the worksheet draws a name,
+/// and a key's accessibility label is its name in the table whatever it
+/// shows.
 public struct KeypadView: View {
     let page: Int
     let isEnabled: (KeyAction) -> Bool
     let context: AnyView?
+    let letter: ((String) -> Text)?
     let send: (KeyAction) -> Void
 
     public init(
         page: Int, isEnabled: @escaping (KeyAction) -> Bool = { _ in true }, context: AnyView? = nil,
-        send: @escaping (KeyAction) -> Void
+        letter: ((String) -> Text)? = nil, send: @escaping (KeyAction) -> Void
     ) {
         self.page = page
         self.isEnabled = isEnabled
         self.context = context
+        self.letter = letter
         self.send = send
     }
 
@@ -65,7 +70,7 @@ public struct KeypadView: View {
                         Button {
                             press(key)
                         } label: {
-                            KeyLabel(key: key)
+                            KeyLabel(key: key, letter: letter)
                         }
                         .buttonStyle(KeyStyle(prominent: key.action == .keypad(.execute)))
                         .disabled(!isEnabled(key.action))
@@ -80,13 +85,15 @@ public struct KeypadView: View {
     }
 }
 
-/// A key's label, with its limits small at its right when it has them.
+/// A key's label, a letter as `letter` draws it, with its limits small at
+/// its right when it has them.
 private struct KeyLabel: View {
     let key: Key
+    let letter: ((String) -> Text)?
 
     var body: some View {
         HStack(spacing: 1) {
-            Text(key.label)
+            if key.isLetter, let letter { letter(key.label) } else { Text(key.label) }
             if let limits = key.limits {
                 VStack(spacing: 0) {
                     Text(limits.upper)
