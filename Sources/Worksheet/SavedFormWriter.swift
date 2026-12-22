@@ -42,9 +42,11 @@ private struct SavedFormWriter {
             append("],\"source\":\(origin.source.value)}")
         }
         // The answer the line shows, or one read from a saved worksheet that
-        // it keeps while it waits for an input.
+        // it keeps while it waits for an input. One asked with a name in an
+        // argument replaced by its value is not kept, as it would be read
+        // back as the answer to the argument as it is written.
         if case .answered(let answer, let request) = line.state {
-            try write(answer, asked: request.expression)
+            if request.arguments == line.origin?.arguments ?? [] { try write(answer, asked: request.expression) }
         } else if case .answered(let answer, let request) = line.saved {
             try write(answer, asked: request.expression)
         }

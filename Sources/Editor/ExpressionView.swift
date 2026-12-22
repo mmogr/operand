@@ -81,6 +81,7 @@ public struct ExpressionView: View {
                 if let caret { context.fill(Path(caret), with: .color(Self.amber)) }
             }
             .frame(width: drawing.size.width, height: drawing.size.height)
+            .alignmentGuide(.firstTextBaseline) { _ in CGFloat(drawing.baseline) }
             .contentShape(Rectangle())
             .onTapGesture(count: 2) { location in
                 onDoubleTap?(Self.place(at: location, in: layout, fontSize: fontSize))

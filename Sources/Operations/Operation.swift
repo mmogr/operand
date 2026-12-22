@@ -51,9 +51,9 @@ public struct Operation: Sendable, Identifiable {
         /// The highest power of the variable a series is given to. Its
         /// badge asks for `count`.
         case order(Int)
-        /// An expression put in place of the variable before it. Nothing in
-        /// a selection gives one, so an operation that takes one is offered
-        /// on no selection, and is reached only through its example.
+        /// An expression put in place of the variable before it, the last
+        /// parameter of an operation that takes one. Nothing in a selection
+        /// gives one, so a tap on the badge asks for it (`Offer.replacing`).
         case replacement
     }
 

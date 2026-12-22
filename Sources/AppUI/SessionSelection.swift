@@ -27,6 +27,7 @@ extension Session {
     /// Makes the line `id` the one the keypad edits, if it is not; `false`
     /// when the worksheet has no such line.
     private func open(_ id: LineID) -> Bool {
+        cancelReplacement()
         guard id != editing else { return true }
         guard let line = history.present.line(id) else { return false }
         editing = id

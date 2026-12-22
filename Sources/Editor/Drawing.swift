@@ -18,10 +18,13 @@ struct Drawing {
     private(set) var outlines = Path()
     let outlineWidth: Double
     let size: CGSize
+    /// How far the line's baseline is below the top.
+    let baseline: Double
 
     init(_ layout: MathLayout.Layout, font: MathFont, fontSize: Double) {
         let frame = layout.boxes.first?.frame ?? Rect(left: 0, top: 0, width: 0, height: 0)
         size = CGSize(width: frame.width * fontSize, height: frame.height * fontSize)
+        baseline = ((layout.boxes.first?.baseline ?? 0) - frame.top) * fontSize
         outlineWidth = max(1, font.table.constants.fractionRuleThickness * fontSize)
         for piece in layout.pieces {
             add(piece, font: font, fontSize: fontSize)

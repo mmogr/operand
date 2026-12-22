@@ -16,8 +16,7 @@ struct WorkedExampleView: View {
         VStack(alignment: .leading, spacing: pointSize) {
             ForEach(WorkedExample.examples(of: operation), id: \.self) { example in
                 VStack(alignment: .leading, spacing: pointSize / 4) {
-                    OperationCaption(name: example.name)
-                    if let replacement = example.replacement { expression(replacement) }
+                    OperationCaption(name: example.name, replacement: example.replacement)
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .center) {
                             expression(example.expression)

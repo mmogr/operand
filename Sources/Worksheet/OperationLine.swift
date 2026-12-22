@@ -17,14 +17,20 @@ extension Worksheet {
     /// follow it there, so badges tapped one after another give lines in
     /// the order they were tapped.
     ///
-    /// Refused as `notOffered` when the selection is not a run of the line
-    /// or `offer` is not among the badges the table offers on it, and as
+    /// `replacement` is what goes in place of the name for a badge that asks
+    /// for it (`Offer.replacing`), and is the last of the line's arguments.
+    ///
+    /// Refused as `notOffered` when the selection is not a run of the line,
+    /// `offer` is not among the badges the table offers on it, or
+    /// `replacement` is given and not asked for, or the reverse, and as
     /// `notWritten` when its meaning cannot be written as a tree.
-    public func operating(_ offer: Offer, on selection: Selection, in source: LineID) throws(ChangeRefusal) -> Change {
+    public func operating(
+        _ offer: Offer, replacement: Structure? = nil, on selection: Selection, in source: LineID
+    ) throws(ChangeRefusal) -> Change {
         guard let (section, index) = place(of: source) else { throw .noSuchLine(source) }
         let line = sections[section].lines[index]
         guard let level = line.expression.path(from: selection).first, let meaning = level.meaning,
-            OperationTable.offers(for: level).contains(offer)
+            OperationTable.offers(for: level).contains(offer), (offer.replacing == nil) == (replacement == nil)
         else { throw .notOffered }
         let tree: ExpressionTree
         do {
@@ -33,8 +39,9 @@ extension Worksheet {
             throw .notWritten(error)
         }
         let below = sections[section].lines[(index + 1)...].prefix { $0.origin?.source == source }.count
+        let arguments = offer.arguments + (replacement.map { [$0] } ?? [])
         return .insertLine(
-            tree, origin: Origin(operation: offer.operation, arguments: offer.arguments, source: source),
+            tree, origin: Origin(operation: offer.operation, arguments: arguments, source: source),
             section: sections[section].id, index: index + 1 + below)
     }
 }

@@ -9,7 +9,8 @@ import ExpressionCore
 /// asks for that simplified, or, if it is a definition, what it defines the
 /// name as, unless that is an equation, a list, a tuple, a matrix, or one
 /// name or constant, which asks nothing and is shown as typed; a line an
-/// operation made asks that operation, with the arguments its badge gave.
+/// operation made asks that operation, with the arguments its badge gave,
+/// the names in what it puts in place of a name replaced too.
 /// Working out reads each line and runs no arithmetic, so no change costs
 /// more than reading the worksheet: a line that asks anything waits, and
 /// `Recalculation` answers it, by the native arithmetic where the line is
@@ -39,14 +40,15 @@ extension Worksheet {
 }
 
 extension Line {
-    /// The line's state once it asks about `structure`, keeping its answer,
+    /// The line's state once it asks about `structure`, with `arguments` for
+    /// the operation that made it, keeping its answer,
     /// or its cancel, if it asks the same question as when it was answered
     /// or cancelled, or taking one read from a saved worksheet for that
     /// question; otherwise it waits.
-    func working(_ structure: Structure) -> LineState {
+    func working(_ structure: Structure, arguments: [Structure]) -> LineState {
         if origin == nil, structure.isShownAsTyped { return .asTyped }
         let request = EngineRequest(
-            operation: origin?.operation ?? .simplify, expression: structure, arguments: origin?.arguments ?? [])
+            operation: origin?.operation ?? .simplify, expression: structure, arguments: arguments)
         if case .answered(_, let asked) = state, asked == request { return state }
         if case .stopped(let asked) = state, asked == request { return state }
         if let saved, case .answered(_, let asked) = saved, asked == request { return saved }

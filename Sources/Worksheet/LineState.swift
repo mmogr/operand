@@ -89,6 +89,9 @@ public enum LineError: Error, Hashable, Sendable {
     case definedBelow(Name, uses: Name)
     /// The line defines a function, which is not worked out yet.
     case functionDefinition
+    /// What is to go in place of a name reads, but is an equation, a
+    /// definition, a list, a tuple or a matrix.
+    case notAnExpression
     /// With the names replaced by their values the line would be larger
     /// than a structure may be.
     case tooLarge
@@ -107,6 +110,7 @@ public enum LineError: Error, Hashable, Sendable {
         case .definedBelow(let name, let later):
             "The value of \(name.text) holds \(later.text), which is defined only below \(name.text)."
         case .functionDefinition: "A function cannot be defined yet."
+        case .notAnExpression: "Only an expression can go in place of a name."
         case .tooLarge: "This is too large to work out once its names are given their values."
         }
     }

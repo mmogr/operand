@@ -55,15 +55,17 @@ struct Scope {
     }
 
     /// The state of a line that asks about `question`, with the names above
-    /// it replaced by their values; and the structure it asks about, once
+    /// it replaced by their values, there and in what its operation puts in
+    /// place of a name; and the structure it asks about, once
     /// they are.
     private func answer(_ question: Structure, _ line: Line) -> (state: LineState, asked: Structure?) {
-        for argument in line.origin?.arguments ?? [] {
-            if case .name(let name) = argument, definitions[name] != nil {
-                return (.refused(.variableIsDefined(name)), nil)
-            }
+        if let name = line.origin?.variables.first(where: { definitions[$0] != nil }) {
+            return (.refused(.variableIsDefined(name)), nil)
         }
-        let used = Measure(question).free.filter { definitions[$0] != nil }
+        var arguments = line.origin?.arguments ?? []
+        let replacement = line.origin?.replacementIndex
+        let read = [question] + (replacement.map { [arguments[$0]] } ?? [])
+        let used = read.flatMap { Measure($0).free }.filter { definitions[$0] != nil }
         if let failed = used.first(where: { if case .failed = definitions[$0]?.given { true } else { false } }) {
             return (.refused(.inputFailed(failed)), nil)
         }
@@ -71,9 +73,12 @@ struct Scope {
             return (.waitingForInput(waiting), nil)
         }
         var substitution = Substitution(values: values, defined: Set(definitions.keys))
+        // Each structure is held to the bounds on its own.
+        var beside = substitution
         do throws(LineError) {
             let asked = try substitution.apply(to: question)
-            return (line.working(asked), asked)
+            if let replacement { arguments[replacement] = try beside.apply(to: arguments[replacement]) }
+            return (line.working(asked, arguments: arguments), asked)
         } catch {
             return (.refused(error), nil)
         }

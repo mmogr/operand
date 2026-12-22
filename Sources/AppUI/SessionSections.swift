@@ -5,8 +5,10 @@ import Worksheet
 extension Session {
     /// Divides the section before the line the keypad edits, which stays
     /// the one it edits, now first in a new untitled section
-    /// (`Change.divideSection(before:)`).
+    /// (`Change.divideSection(before:)`). Nothing while a replacement is
+    /// filled in, as a slot holds no divider.
     public func insertDivider() {
+        guard replacing == nil else { return }
         apply(.divideSection(before: editing))
     }
 

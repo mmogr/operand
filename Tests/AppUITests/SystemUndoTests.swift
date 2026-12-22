@@ -100,6 +100,97 @@ struct SystemUndoTests {
         #expect(session.history.depth == History.maximumSteps + 1 && !session.canRedo)
     }
 
+    /// A session kept to `manager`, as the window's is, with three steps to
+    /// undo and one to redo, and what goes in place of `x` asked for.
+    private static func asking(_ manager: UndoManager) throws -> (Session, SystemUndo) {
+        let session = Session(engine: ScriptedEngine())
+        let undo = SystemUndo(session)
+        manager.groupsByEvent = false
+        undo.use(manager)
+        try press(["x", "plus", "1", "2"], session, undo)
+        manager.undo()
+        try ask(session)
+        undo.follow()
+        return (session, undo)
+    }
+
+    private static func ask(_ session: Session) throws {
+        try SessionTests.selectAll(session)
+        session.run(try #require(session.offers.first { $0.replacing != nil }))
+    }
+
+    @Test func theSystemsUndoClosesWhatIsFilledInAndLeavesEveryStepToUndoAndRedo() throws {
+        for isTheToolbar in [false, true] {
+            let manager = UndoManager()
+            let (session, undo) = try Self.asking(manager)
+            let history = session.history
+            manager.groupsByEvent = true
+            #expect(manager.canUndo && !manager.canRedo)
+            manager.redo()
+            undo.redo()
+            #expect(session.replacing != nil && session.history == history)
+            if isTheToolbar { undo.undo() } else { manager.undo() }
+            undo.follow()
+            #expect(session.replacing == nil && session.history == history && manager.groupsByEvent)
+            #expect(manager.canUndo && manager.canRedo)
+            manager.groupsByEvent = false
+            manager.redo()
+            #expect(session.history.depth == history.depth + 1 && !manager.canRedo)
+            var steps = 0
+            while manager.canUndo {
+                manager.undo()
+                steps += 1
+            }
+            #expect(steps == 4 && session.history.depth == 0)
+            while manager.canRedo { manager.redo() }
+            #expect(session.history.depth == 4)
+        }
+    }
+
+    @Test func whatClosesWhatIsFilledInOtherwiseLeavesNoActionOfIt() throws {
+        let manager = UndoManager()
+        let (cancelled, first) = try Self.asking(manager)
+        cancelled.cancelReplacement()
+        first.follow()
+        manager.redo()
+        #expect(cancelled.history.depth == 4)
+        manager.undo()
+        manager.undo()
+        #expect(cancelled.history.depth == 2)
+        // A line added is a step of its own, on top of the others.
+        let held = UndoManager()
+        let (session, undo) = try Self.asking(held)
+        try Self.press(["2", "execute"], session, undo)
+        #expect(session.lines.count == 2 && session.history.depth == 4 && !held.canRedo)
+        held.undo()
+        #expect(session.lines.count == 1 && session.history.depth == 3)
+        held.redo()
+        #expect(session.lines.count == 2)
+    }
+
+    @Test func aStepMadeWhileItIsFilledInIsBeneathIt() throws {
+        let manager = UndoManager()
+        let (session, undo) = try Self.asking(manager)
+        session.retitle(session.history.present.sections[0].id, "A")
+        undo.follow()
+        manager.undo()
+        undo.follow()
+        #expect(session.replacing == nil && session.history.present.sections[0].title == "A")
+        manager.undo()
+        #expect(session.history.present.sections[0].title.isEmpty)
+    }
+
+    @Test func aWorksheetJustOpenedHasNothingToUndoButWhatIsFilledIn() throws {
+        let typed = try SessionTests.typed(["x", "plus", "1"])
+        let session = Session(Opening(typed.history.present), engine: ScriptedEngine(), saving: UnsavedWorksheet())
+        let (undo, manager) = Self.kept(session)
+        try Self.ask(session)
+        undo.follow()
+        manager.undo()
+        undo.follow()
+        #expect(session.replacing == nil && !session.canUndo && !manager.canUndo && !manager.canRedo)
+    }
+
     @Test func twoStepsMadeBeforeOneFollowAreEachRegistered() throws {
         let session = Session(engine: ScriptedEngine())
         let (undo, manager) = Self.kept(session)

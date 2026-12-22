@@ -27,6 +27,9 @@ public final class Session {
     /// The worksheet line the editor's line is.
     public internal(set) var editing: LineID
     public private(set) var shown = ShownForms()
+    /// What is asked for to go in place of a name, while a badge asks for it
+    /// (`SessionReplacement.swift`): `editor` then holds that, not the line.
+    public internal(set) var replacing: Replacing?
     /// Which sections are folded away.
     public internal(set) var folding = Folding()
     /// The section whose title is being edited, and the gesture its edits
@@ -100,15 +103,17 @@ public final class Session {
     }
 
     /// The badges the context row shows: those the operation table offers
-    /// on the selected level, none with nothing selected.
+    /// on the selected level, none with nothing selected or while a
+    /// replacement is filled in.
     public var offers: [Offer] {
-        guard let selection = editor.selection, let level = editor.path.first(where: { $0.selection == selection })
+        guard replacing == nil, let selection = editor.selection,
+            let level = editor.path.first(where: { $0.selection == selection })
         else { return [] }
         return OperationTable.offers(for: level)
     }
 
-    public var canUndo: Bool { history.canUndo }
-    public var canRedo: Bool { history.canRedo }
+    public var canUndo: Bool { replacing != nil || history.canUndo }
+    public var canRedo: Bool { replacing == nil && history.canRedo }
 
     /// Presses the key with `action`: `EXE` moves on (`execute()`), the
     /// divider key divides the section (`insertDivider()`), and any other
@@ -129,6 +134,7 @@ public final class Session {
     /// the caret or selects, and on another it makes that the line the
     /// keypad edits, with the caret there.
     public func tap(_ id: LineID, at place: Cursor) {
+        cancelReplacement()
         if id == editing { return editor.tap(place) }
         guard let line = history.present.line(id) else { return }
         editing = id
@@ -136,8 +142,10 @@ public final class Session {
     }
 
     /// `EXE`: the keypad moves to the line after, or on the last line to a
-    /// new empty one (`Worksheet.execution(on:)`).
+    /// new empty one (`Worksheet.execution(on:)`); while a replacement is
+    /// filled in, the operation is run with it.
     public func execute() {
+        if replacing != nil { return fillReplacement() }
         switch history.present.execution(on: editing) {
         case .edit(let next): edit(next)
         case .start(let change, let section, let index):
@@ -147,15 +155,18 @@ public final class Session {
         }
     }
 
-    /// Undoes the latest step, if there is one.
+    /// Undoes the latest step, if there is one; while a replacement is filled
+    /// in it closes that and leaves the worksheet and its history as they are.
     public func undo() {
+        if replacing != nil { return cancelReplacement() }
         guard let undone = history.undone() else { return }
         reopen(undone)
     }
 
-    /// Redoes the latest step undone, if there is one.
+    /// Redoes the latest step undone, if there is one; nothing while a
+    /// replacement is filled in.
     public func redo() {
-        guard let redone = history.redone() else { return }
+        guard replacing == nil, let redone = history.redone() else { return }
         reopen(redone)
     }
 
@@ -179,10 +190,12 @@ public final class Session {
     }
 
     /// A tap on `offer`'s badge: a line beneath the edited one, made by the
-    /// operation on the selection. The edited line stays as it is.
+    /// operation on the selection, once what it puts in place of a name is
+    /// filled in, if it asks for that. The edited line stays as it is.
     public func run(_ offer: Offer) {
-        guard let selection = editor.selection,
-            let change = try? history.present.operating(offer, on: selection, in: editing)
+        guard replacing == nil, let selection = editor.selection else { return }
+        if let asked = Replacement(offer, on: selection, in: editing) { return ask(for: asked) }
+        guard let change = try? history.present.operating(offer, on: selection, in: editing)
         else { return }
         apply(change)
     }
@@ -245,9 +258,10 @@ public final class Session {
         follow()
     }
 
-    /// Takes the editor's line into the worksheet, if it changed.
+    /// Takes the editor's line into the worksheet, if it changed; what is
+    /// typed to go in place of a name is no line of it.
     private func commit() {
-        guard history.present.line(editing)?.expression != editor.tree else { return }
+        guard replacing == nil, history.present.line(editing)?.expression != editor.tree else { return }
         apply(.editLine(editing, editor.tree))
     }
 
