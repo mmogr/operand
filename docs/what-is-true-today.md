@@ -557,6 +557,16 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aWorksheetPastTheBytesItMayTakeIsNotSaved -->
   <!-- test: WorksheetTests.aHostileFileNeverTraps -->
 
+- Each section lists the names its lines define, in order, once each, from
+  the definition that stands: with its value, the first form of its line's
+  answer or what it is defined as when the line is shown as typed; with
+  neither while the line waits; and with its line's sentence when the
+  definition failed. A line that does not read, or that an operation made,
+  defines nothing.
+  <!-- test: WorksheetTests.eachSectionListsItsNamesInOrderWithTheirValues -->
+  <!-- test: WorksheetTests.aFailedDefinitionIsListedWithItsSentenceAndASecondIsNotListed -->
+  <!-- test: WorksheetTests.aDefinitionStillWaitingHasNoValueAndNoSentence -->
+  <!-- test: WorksheetTests.aLineThatDoesNotReadOrThatAnOperationMadeDefinesNothing -->
 - `EXE` on a line moves to the line after it, through every section; on
   the last line it is one change, a new empty line after it, and on an
   empty last line it does nothing.
@@ -679,11 +689,16 @@ in the README, that names a test that does not exist or a check that
   <!-- test: AppUITests.aLineOpenedForEditingHasItsCaretWhereItWasTappedOrAtItsEnd -->
   <!-- test: AppUITests.executeMovesToTheLineAfterAndOnTheLastStartsOneButNotFromAnEmptyLine -->
 - There is no tab bar. The toolbar holds Graph, Variables and Undo; Graph
-  and Variables are dimmed. Undo undoes the latest step, and its menu holds
-  Redo; the keypad then edits the same line as it is there, or the last
-  line if it is gone.
+  is dimmed. Undo undoes the latest step, and its menu holds Redo; the
+  keypad then edits the same line as it is there, or the last line if it
+  is gone.
   <!-- test: AppUITests.undoAndRedoGoThroughTheHistoryAndTheKeypadFollows -->
   <!-- test: AppUITests.theWorksheetRendersWithItsToolbar -->
+- Variables opens a panel that lists each section's names and values, by
+  section, a name whose definition failed with its sentence; a tap on a
+  name scrolls the worksheet to the line that defines it.
+  <!-- test: AppUITests.theNamesTypedAreListedWithTheirValuesAndATapSendsTheirLine -->
+  <!-- test: AppUITests.aSectionWithNoTitleIsHeadedAsUntitled -->
 - A tap where the cursor is selects the node there, each further tap there
   widens the selection by one level, and the context row shows the levels
   from that node to the line as chips, a tap on one selecting it; on

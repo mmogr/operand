@@ -1,0 +1,56 @@
+import SwiftUI
+import Worksheet
+
+/// The Variables panel: each section's names and values, by section, as
+/// `Worksheet.variables` lists them. A name whose definition failed shows
+/// its sentence in place of a value. A tap on a name sends its defining
+/// line to `reveal`, which scrolls the worksheet to it.
+struct VariablesPanel: View {
+    let sections: [SectionNames]
+    let reveal: (LineID) -> Void
+
+    var body: some View {
+        List {
+            if sections.allSatisfy(\.names.isEmpty) {
+                Text("No line defines a name. A line such as x := 2 defines x for the lines below it.")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(sections.filter { !$0.names.isEmpty }, id: \.section) { section in
+                Section(Self.heading(section)) {
+                    ForEach(section.names, id: \.line) { variable in
+                        Button {
+                            choose(variable)
+                        } label: {
+                            row(variable)
+                        }
+                        .accessibilityIdentifier("variable \(variable.name.text)")
+                    }
+                }
+            }
+        }
+    }
+
+    private func row(_ variable: Variable) -> some View {
+        HStack {
+            Text(variable.name.text).font(.system(.title3, design: .serif)).italic()
+            Spacer()
+            if let sentence = variable.sentence {
+                Text(sentence).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+            } else {
+                AnswerView(form: variable.value, sentence: nil, pointSize: 20) { choose(variable) }
+            }
+        }
+        .contentShape(Rectangle())
+    }
+
+    /// Sends the line that defines `variable` to `reveal`.
+    func choose(_ variable: Variable) {
+        reveal(variable.line)
+    }
+
+    /// A section's heading: its title, or "Untitled section" when it has
+    /// none.
+    nonisolated static func heading(_ section: SectionNames) -> String {
+        section.title.isEmpty ? "Untitled section" : section.title
+    }
+}

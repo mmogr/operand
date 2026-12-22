@@ -11,11 +11,16 @@ import Worksheet
 /// offered on it as badges, then its path as chips; with none, the
 /// suggestions for the empty slot the cursor is in. The toolbar holds
 /// Graph, Variables and Undo, where the system puts an app's toolbar; there
-/// is no tab bar. Keys, taps, chips, badges and the toolbar go to
+/// is no tab bar. Variables opens the Variables panel, and a tap on a name
+/// there scrolls the worksheet to the line that defines it. Keys, taps, chips, badges and the toolbar go to
 /// `Session`, which holds the state and sends every rule to the model; this
 /// view only draws it.
 public struct WorksheetView: View {
     @State private var session: Session
+    /// Whether the Variables panel is open, and the line a tap on a name
+    /// there asked to be shown: what the view shows, not the worksheet.
+    @State private var showsVariables = false
+    @State private var revealed: LineID?
 
     /// The worksheet over the engine this build has.
     public init() {
@@ -31,13 +36,20 @@ public struct WorksheetView: View {
             GeometryReader { space in
                 let size = Self.lineSize(width: space.size.width)
                 VStack(spacing: 0) {
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: size / 2) {
-                            ForEach(session.lines, id: \.id) { line in row(line, size: size) }
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            LazyVStack(alignment: .leading, spacing: size / 2) {
+                                ForEach(session.lines, id: \.id) { line in row(line, size: size).id(line.id) }
+                            }
+                            .padding()
                         }
-                        .padding()
+                        .defaultScrollAnchor(.bottom)
+                        .onChange(of: revealed) { _, line in
+                            guard let line else { return }
+                            withAnimation { proxy.scrollTo(line, anchor: .center) }
+                            revealed = nil
+                        }
                     }
-                    .defaultScrollAnchor(.bottom)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     KeypadView(page: session.editor.page, isEnabled: Line.carriesOut, context: context) {
                         session.press($0)
@@ -47,7 +59,17 @@ public struct WorksheetView: View {
             }
             .background(KeypadView.graphite)
             .foregroundStyle(.white)
-            .toolbar { WorksheetToolbar(session: session) }
+            .toolbar { WorksheetToolbar(session: session) { showsVariables = true } }
+            .sheet(isPresented: $showsVariables) {
+                NavigationStack {
+                    VariablesPanel(sections: session.history.present.variables) { line in
+                        showsVariables = false
+                        revealed = line
+                    }
+                    .navigationTitle("Variables")
+                }
+                .presentationDetents([.medium, .large])
+            }
         }
     }
 
