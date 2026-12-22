@@ -1,5 +1,6 @@
 import EngineInterface
 import ExpressionCore
+import TestSupport
 import Testing
 
 @testable import Worksheet
@@ -117,7 +118,8 @@ struct SavedFormTests {
 
     @Test func readingWorksNothingOutSoALongLineOfFractionsIsReadAtOnce() async throws {
         // 1/2 + 1/3 + … + 1/1201, which the native arithmetic takes seconds
-        // over in a debug build.
+        // over in a debug build. Reading is held to the cost of working one of
+        // them out, both in the processor's time, whatever else the machine does.
         let sum = Structure.operation(
             .add,
             (2...1_201).map {
@@ -129,8 +131,10 @@ struct SavedFormTests {
         worksheet.nextIdentity = 5
         let saved = try worksheet.saved()
         var read: Worksheet?
-        let elapsed = ContinuousClock().measure { read = try? Worksheet(saved: saved) }
-        #expect(elapsed < .seconds(1))
+        let reading = ProcessorTime.ofThread { read = try? Worksheet(saved: saved) }
+        let working = try ProcessorTime.ofThread { _ = try sum.exactValue() }
+        // Working one of the three out would take the reading past this.
+        #expect(reading * 4 < working)
         #expect(
             read?.lines.map(\.state)
                 == Array(

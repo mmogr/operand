@@ -24,7 +24,7 @@ struct ExamplesAfterCancelTests {
     private static let depths: [Duration] = [10, 20, 40, 80, 160, 320, 640].map { .milliseconds($0) }
 
     /// A calculation to cancel, in its encoded form and as it is asked for.
-    private struct Slow {
+    struct Slow {
         let bytes: [UInt8]
         let submit: (EngineQueue) async -> Calculation
 
@@ -131,17 +131,21 @@ struct ExamplesAfterCancelTests {
     }
 
     /// Asks for `slow`, cancels it once its call has run for `depth`, and
-    /// requires that the cancel stopped the call while Python ran it.
-    private static func cancel(_ slow: Slow, at depth: Duration, in queue: EngineQueue) async throws {
+    /// requires that the cancel stopped the call while Python ran it. Gives
+    /// the processor time the process had taken when it was cancelled.
+    @discardableResult
+    static func cancel(_ slow: Slow, at depth: Duration, in queue: EngineQueue) async throws -> Duration {
         var events = await EngineContractTests.interpreter.events().makeAsyncIterator()
         let calculation = await slow.submit(queue)
         // The calls of other tests may come first.
         while try #require(await events.next()) != .sent(slow.bytes) {}
         try await ContinuousClock().sleep(for: depth)
+        let cancelled = ProcessorTime.ofProcess
         calculation.cancel()
         await #expect(throws: EngineError.cancelled, "at \(depth)") { try await calculation.result }
         try #require(await events.next() == .stopped(.interrupted), "not stopped at \(depth)")
         #expect(await events.next() == .settled)
         #expect(await events.next() == .restored)
+        return cancelled
     }
 }
