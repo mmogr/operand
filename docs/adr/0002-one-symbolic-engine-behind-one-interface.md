@@ -43,7 +43,9 @@ only `ExpressionCore` and `Operations`:
 - `EngineRequest` is an operation of the table in `Operations`, the
   structure it acts on, and its arguments, each a `Structure`.
 - `EngineResult` is one or more forms, each a `Structure` marked exact or
-  approximate, and whether the engine checked it. Without a result there is
+  approximate, and how the engine checked it: symbolically, numerically or
+  not at all. `EngineQueue` gives no result of solve or integrate that was
+  not checked. Without a result there is
   `EngineError`: a `Sentence`, or that the request was cancelled or
   superseded.
 - `Sentence` is a fixed table in `EngineInterface`, each entry a key and
@@ -81,7 +83,7 @@ only `ExpressionCore` and `Operations`:
   interpreter that calls CPython is SymPyEngine, the one module that links
   Python.
 - A request and a reply cross to the engine in one encoded form, version
-  1, documented in `EngineCoding.swift`: JSON in one spelling, with each
+  2, documented in `EngineCoding.swift`: JSON in one spelling, with each
   structure as `StructureCoding.swift` writes it (ADR 0008), and a
   failure as a key of the table of sentences, with no text.
   `fixtures/expressions.json` holds a case of every kind of structure,

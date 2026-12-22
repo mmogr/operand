@@ -7,14 +7,15 @@ import Operations
 /// `false` for a flag, and every structure written as `StructureCoding.swift`
 /// writes the expression inside its version (`E` below).
 ///
-///     {"version":1,"operation":"solve","expression":E,"arguments":[E,...]}
-///     {"version":1,"forms":[{"expression":E,"approximate":false},...],"checked":true}
-///     {"version":1,"failed":"no-solution"}
+///     {"version":2,"operation":"solve","expression":E,"arguments":[E,...]}
+///     {"version":2,"forms":[{"expression":E,"approximate":false},...],"checked":"symbolically"}
+///     {"version":2,"failed":"no-solution"}
 ///
 /// A request names its operation by `OperationID`'s raw value, and has one
 /// argument for each of the operation's parameters in `OperationTable`, so
 /// none, as `[]`, for most. A reply is a result, with one or more forms in
-/// the order a tap turns through them, or a failure, which names a sentence
+/// the order a tap turns through them and how it was checked, as
+/// `EngineResult.Check`'s raw value writes it, or a failure, which names a sentence
 /// of the fixed table (`Sentence`) by its key and carries no text of its
 /// own. A key the table does not have is read as `could-not-do-this`, never
 /// as the key's text, and is so not written back as it came.
@@ -23,14 +24,15 @@ import Operations
 /// table, in this form, for the Swift tests and the engine's own to read.
 ///
 /// Versions follow the structure's policy (`StructureCoding.swift`): until
-/// the app's first release, version 1 may gain an operation, a head or a
-/// constant. After it, a change to this form, or to the structure's encoded
+/// the app's first release, a version may gain an operation, a head or a
+/// constant. Version 2 says how a result was checked, where version 1 said
+/// only whether it was. After it, a change to this form, or to the structure's encoded
 /// form inside it, which carries no version of its own here, is a new
 /// version of this form. The reader refuses more than `maximumEncodedBytes`
 /// before it reads, another version before it reads on, and anything not
 /// written in this spelling.
 public enum EngineCoding {
-    public static let version = 1
+    public static let version = 2
     /// The most bytes a request or a reply may take: what one structure may.
     public static let maximumEncodedBytes = Structure.maximumEncodedBytes
 }
@@ -110,7 +112,7 @@ extension EngineReply {
                 bytes += Array(#"{"expression":"#.utf8) + (try EngineRequest.expression(form.expression))
                 bytes += Array(#","approximate":\#(form.isApproximate)}"#.utf8)
             }
-            bytes += Array(#"],"checked":\#(result.checked)}"#.utf8)
+            bytes += Array(#"],"checked":"\#(result.check.rawValue)"}"#.utf8)
         case .failed(let sentence):
             bytes += Array(#""failed":"\#(sentence.rawValue)"}"#.utf8)
         }
@@ -139,8 +141,9 @@ extension EngineReply {
             return EngineResult.Form(expression, isApproximate: approximate)
         }
         try reader.expect(#","checked":"#)
-        let checked = try reader.bool()
+        let start = reader.position
+        guard let check = EngineResult.Check(rawValue: try reader.string()) else { throw .unreadable(start) }
         try reader.end()
-        self = .result(EngineResult(forms[0], otherForms: Array(forms.dropFirst()), checked: checked))
+        self = .result(EngineResult(forms[0], otherForms: Array(forms.dropFirst()), check: check))
     }
 }

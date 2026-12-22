@@ -1,0 +1,164 @@
+"""The check a root and an antiderivative pass before they are given: by
+simplifying, or, where SymPy cannot simplify the difference to 0, at points
+drawn from the generator passed in, to the stated tolerance; a wrong result
+put in SymPy's place is caught either way, and the reply says how the result
+was checked."""
+
+import unittest
+
+import sympy
+
+import bridge
+from bridge import check, coding, operations, sentences
+from bridge.tests import patch
+from bridge.tests.test_coding import request
+
+X = sympy.Symbol("x")
+
+
+class Fixed:
+    """A generator that draws the same point every time."""
+
+    def __init__(self, point):
+        self.point = point
+
+    def draw(self):
+        return self.point
+
+
+def checked(structure, how):
+    return ('{"version":2,"forms":[{"expression":%s,"approximate":false}],"checked":"%s"}'
+            % (structure, how)).encode("utf-8")
+
+
+class PointsTests(unittest.TestCase):
+    def test_the_same_seed_draws_the_same_points_each_from_minus_two_to_two_and_not_on_one_grid(self):
+        first, second = check.Points(check.SEED), check.Points(check.SEED)
+        drawn = [first.draw() for _ in range(200)]
+        self.assertEqual(drawn, [second.draw() for _ in range(200)])
+        self.assertNotEqual(drawn[:10], [check.Points(check.SEED + 1).draw() for _ in range(10)])
+        self.assertTrue(all(-2 <= point <= 2 for point in drawn))
+        self.assertGreater(len(set(drawn)), 150)
+        self.assertGreater(sum(1 for point in drawn if not (point * 1000).is_Integer), 190)
+
+
+class NumericTests(unittest.TestCase):
+    def test_a_difference_zero_only_at_thousandths_is_not_zero(self):
+        self.assertFalse(check.numerically_zero(sympy.sin(1000 * sympy.pi * X), check.Points(check.SEED)))
+
+    def test_a_difference_is_zero_within_the_tolerance_at_the_points_drawn(self):
+        points = check.Points(check.SEED)
+        self.assertTrue(check.numerically_zero(sympy.sin(X) ** 2 + sympy.cos(X) ** 2 - 1, points))
+        self.assertFalse(check.numerically_zero(sympy.sin(X) ** 2 + sympy.cos(X) ** 2 - 1 + sympy.Rational(1, 10**19),
+                                                points))
+        # At a point where SymPy can tell the value is not zero, it fails
+        # however small.
+        self.assertFalse(check.numerically_zero(X * sympy.Rational(1, 10**22), points))
+        self.assertFalse(check.numerically_zero(sympy.Rational(1, 10**21), points))
+
+    def test_the_points_come_from_the_generator_passed_in(self):
+        self.assertTrue(check.numerically_zero(X - 1, Fixed(sympy.Integer(1))))
+        self.assertFalse(check.numerically_zero(X - 1, Fixed(sympy.Integer(2))))
+
+    def test_a_point_with_no_finite_value_is_passed_over_and_a_difference_with_none_fails(self):
+        self.assertFalse(check.numerically_zero(1 / (X - 1), Fixed(sympy.Integer(1))))
+        self.assertFalse(check.numerically_zero(sympy.zoo, check.Points(check.SEED)))
+
+
+class ReplyTests(unittest.TestCase):
+    def test_a_result_says_how_it_was_checked(self):
+        self.assertEqual(bridge.reply(request('["eq",["mul",2,"x"],4]', "solve", '"x"')),
+                         checked('["eq","x",2]', "symbolically"))
+        self.assertEqual(bridge.reply(request('["pow","x",2]', "differentiate", '"x"')),
+                         checked('["mul",2,"x"]', "no"))
+        # sin²x, an antiderivative of sin 2x other than SymPy's, differs from
+        # it by a difference that holds x; with simplifying made to fail, it
+        # is checked at points.
+        with patch.attribute(check, "simplified_to_zero", lambda _: False):
+            with patch.attribute(sympy, "integrate", lambda *_: sympy.sin(X) ** 2):
+                self.assertEqual(bridge.reply(request('["sin",["mul",2,"x"]]', "integrate", '"x"')),
+                                 checked('["pow",["sin","x"],2]', "numerically"))
+            # A difference with no name in it is never checked at points.
+            self.assertEqual(bridge.reply(request('["eq",["mul",2,"x"],4]', "solve", '"x"')),
+                             coding.failure("check-failed"))
+
+    def test_roots_with_no_exact_form_to_write_are_decimals_each_checked_at_points(self):
+        # x³ − 3x + 1 = 0 has three real roots, which SymPy writes with the
+        # real and imaginary parts of cube roots of complex numbers.
+        reply = bridge.reply(request('["eq",["add",["pow","x",3],["mul",-3,"x"],1],0]', "solve", '"x"'))
+        self.assertEqual(reply, b'{"version":2,"forms":[{"expression":["list",'
+                                b'["eq","x",["decimal",-187938524157181676810821855465,29]],'
+                                b'["eq","x",["decimal",347296355333860697703433253539,30]],'
+                                b'["eq","x",["decimal",153208888623795607040478530111,29]]],'
+                                b'"approximate":true}],"checked":"numerically"}')
+        checks = check.Checks(check.Points(check.SEED))
+        cubic = sympy.Eq(X ** 3 - 3 * X + 1, 0)
+        operations.work("solve", cubic, [X], checks, cubic)
+        self.assertEqual(checks.passed, ["numerically"] * 3)
+        # Each of x⁴ + x + 1 = 0's roots is a nested radical past the length
+        # given exactly; they are complex decimals.
+        reply = bridge.reply(request('["eq",["add",["pow","x",4],"x",1],0]', "solve", '"x"'))
+        self.assertIn(b'["eq","x",["add",["decimal",-727136084491196839976675658675,30],'
+                      b'["mul",-1,["decimal",430014288329715776416519858396,30],["constant","i"]]]]', reply)
+        self.assertTrue(reply.endswith(b'"approximate":true}],"checked":"numerically"}'))
+        for part in (b'"re"', b'"im"', b"failed"):
+            self.assertNotIn(part, reply)
+
+    def test_a_decimal_root_that_is_not_one_is_not_given(self):
+        checks = check.Checks(check.Points(check.SEED))
+        with self.assertRaises(sentences.Failed):
+            checks.decimal_root(X ** 3 - 3 * X + 1, X, sympy.Float("0.35", 30))
+        self.assertEqual(checks.decimal_root(X ** 2 - 2, X, sympy.sqrt(2).evalf(30)), sympy.sqrt(2).evalf(30))
+
+    def test_the_points_a_check_draws_are_the_generators_it_is_given(self):
+        # With simplifying made to fail, the root 1/(a − 1) of
+        # (a² − 1)x = a + 1 is checked at points: the seeded ones pass, and a
+        # generator that only draws 1, where the difference has no value,
+        # never does.
+        a = sympy.Symbol("a")
+        difference, root = (a ** 2 - 1) * X - (a + 1), 1 / (a - 1)
+        with patch.attribute(check, "simplified_to_zero", lambda _: False):
+            seeded = check.Checks(check.Points(check.SEED))
+            self.assertEqual(seeded.root(difference, X, root), root)
+            self.assertEqual(seeded.how(), "numerically")
+            with self.assertRaises(sentences.Failed):
+                check.Checks(Fixed(sympy.Integer(1))).root(difference, X, root)
+
+    def test_a_result_off_by_a_little_is_not_given(self):
+        # Each differs from a right answer by less than the tolerance, by a
+        # number SymPy knows is not zero.
+        with patch.attribute(sympy, "solveset", lambda *_: sympy.FiniteSet(1 + sympy.Rational(1, 10**11))):
+            self.assertEqual(bridge.reply(request('["eq",["add",["pow","x",2],["mul",-2,"x"],1],0]', "solve", '"x"')),
+                             coding.failure("check-failed"))
+        with patch.attribute(sympy, "solveset", lambda *_: sympy.FiniteSet(sympy.Rational(1, 10**21))):
+            self.assertEqual(bridge.reply(request('["eq","x",0]', "solve", '"x"')), coding.failure("check-failed"))
+        with patch.attribute(sympy, "integrate", lambda *_: X ** 2 / 2 + X / 10**21):
+            self.assertEqual(bridge.reply(request('"x"', "integrate", '"x"')), coding.failure("check-failed"))
+        # A difference that keeps a name, and is small at every point.
+        with patch.attribute(sympy, "integrate", lambda *_: X ** 2 / 2 + X ** 2 / 10**21):
+            self.assertEqual(bridge.reply(request('"x"', "integrate", '"x"')), coding.failure("check-failed"))
+        a = sympy.Symbol("a")
+        with patch.attribute(sympy, "solveset", lambda *_: sympy.FiniteSet(a * (1 + sympy.Rational(1, 10**21)))):
+            self.assertEqual(bridge.reply(request('["eq",["pow","x",2],["pow","a",2]]', "solve", '"x"')),
+                             coding.failure("check-failed"))
+
+    def test_a_wrong_root_or_antiderivative_in_sympys_place_is_not_given(self):
+        def wrong_roots(*_):
+            return sympy.FiniteSet(3)
+
+        def wrong_antiderivative(*_):
+            return X ** 3
+        for symbolic in (True, False):
+            with self.subTest(symbolic=symbolic):
+                with patch.attribute(check, "simplified_to_zero",
+                                     check.simplified_to_zero if symbolic else (lambda _: False)):
+                    with patch.attribute(sympy, "solveset", wrong_roots):
+                        self.assertEqual(bridge.reply(request('["eq",["pow","x",2],4]', "solve", '"x"')),
+                                         coding.failure("check-failed"))
+                    with patch.attribute(sympy, "integrate", wrong_antiderivative):
+                        self.assertEqual(bridge.reply(request('["pow","x",2]', "integrate", '"x"')),
+                                         coding.failure("check-failed"))
+
+
+if __name__ == "__main__":
+    unittest.main()

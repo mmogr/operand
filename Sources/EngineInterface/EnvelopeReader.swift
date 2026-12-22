@@ -5,7 +5,7 @@ import ExpressionCore
 /// escape. A structure in it is read by `Structure.decodeExpression`.
 struct EnvelopeReader {
     private let bytes: [UInt8]
-    private var position = 0
+    private(set) var position = 0
 
     init(_ bytes: [UInt8]) throws(EngineCodingError) {
         guard bytes.count <= EngineCoding.maximumEncodedBytes else { throw .tooManyBytes(bytes.count) }

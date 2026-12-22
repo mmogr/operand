@@ -14,7 +14,9 @@ what it read and refuses the bytes unless they are what it would write.
 
 import json
 
-VERSION = 1
+VERSION = 2
+# How a result was checked, as check.py records it.
+CHECKS = ("no", "symbolically", "numerically")
 MAXIMUM_BYTES = 2_000_000
 MAXIMUM_DEPTH = 128
 MAXIMUM_NODES = 20_000
@@ -194,10 +196,12 @@ def encoded_request(operation, expression, arguments):
 
 def result(forms, checked):
     """A reply of a result: its forms, each a structure and whether it is
-    approximate, and whether it was checked."""
-    text = '{"version":%d,"forms":[%s],"checked":%s}' % (VERSION, ",".join(
+    approximate, and how it was checked, one of CHECKS."""
+    if checked not in CHECKS:
+        raise ValueError("not a way of checking: %s" % checked)
+    text = '{"version":%d,"forms":[%s],"checked":"%s"}' % (VERSION, ",".join(
         '{"expression":%s,"approximate":%s}' % (encoded_structure(form), "true" if approximate else "false")
-        for form, approximate in forms), "true" if checked else "false")
+        for form, approximate in forms), checked)
     return text.encode("utf-8")
 
 

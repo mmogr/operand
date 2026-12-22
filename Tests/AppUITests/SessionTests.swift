@@ -38,7 +38,8 @@ struct SessionTests {
         let meaning = try LineTests.typed(Self.squareLessOne).tree.read()
         let factors = try Self.structure(#"["mul",["add","x",-1],["add","x",1]]"#)
         let factor = EngineRequest(operation: .factor, expression: meaning, arguments: [])
-        let engine = ScriptedEngine(script: [factor: .result(EngineResult(EngineResult.Form(factors), checked: false))])
+        let result = EngineResult(EngineResult.Form(factors), check: .unchecked)
+        let engine = ScriptedEngine(script: [factor: .result(result)])
         let session = try Self.typed(Self.squareLessOne, over: engine)
         try Self.selectAll(session)
         #expect(
@@ -109,7 +110,7 @@ struct SessionTests {
         let meaning = try LineTests.typed(keys).tree.read()
         let solve = EngineRequest(operation: .solve, expression: meaning, arguments: [try Self.structure(#""x""#)])
         let roots = try Self.structure(#"["list",["eq","x",-2],["eq","x",2]]"#)
-        let engine = ScriptedEngine(script: [solve: .result(EngineResult(EngineResult.Form(roots), checked: true))])
+        let engine = ScriptedEngine(script: [solve: .result(EngineResult(EngineResult.Form(roots), check: .symbolic))])
         let session = try Self.typed(keys, over: engine)
         try Self.selectAll(session)
         session.run(try #require(session.offers.first { $0.badge == "Solve for x" }))

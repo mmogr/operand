@@ -19,7 +19,7 @@ struct EngineQueueTests {
 
     /// A result told apart from the others by `number`.
     static func result(_ number: Int) -> EngineResult {
-        EngineResult(EngineResult.Form(.whole(WholeNumber(digits: String(number))!)), checked: false)
+        EngineResult(EngineResult.Form(.whole(WholeNumber(digits: String(number))!)), check: .unchecked)
     }
 
     @Test func requestsAreGivenToTheEngineOneAtATimeInTheOrderTheyWereSubmitted() async throws {

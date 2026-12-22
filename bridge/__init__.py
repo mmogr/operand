@@ -7,7 +7,7 @@ a traceback. After a request that raised, SymPy's state is put back
 (`state.py`); after one that ran to its end, the record of it is kept current.
 """
 
-from . import build, coding, operations, sentences, state, write
+from . import build, check, coding, operations, sentences, state, write
 
 
 def reply(data):
@@ -17,10 +17,11 @@ def reply(data):
     try:
         operation, expression, arguments = coding.request(bytes(data))
         built = build.build(expression)
-        forms, checked = operations.work(operation, built, [build.build(argument) for argument in arguments],
-                                         build.as_typed(expression) if operation == "solve" else None)
+        checks = check.Checks(check.Points(check.SEED))
+        forms = operations.work(operation, built, [build.build(argument) for argument in arguments], checks,
+                                build.as_typed(expression) if operation == "solve" else None)
         written = [(write.write(form), approximate) for form, approximate in forms]
-        answer = coding.result(written, checked)
+        answer = coding.result(written, checks.how())
         if len(answer) > coding.MAXIMUM_BYTES:
             raise sentences.Failed("too-large")
         state.keep()

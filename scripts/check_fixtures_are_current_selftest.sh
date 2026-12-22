@@ -38,7 +38,7 @@ stand_in "$writes_the_fixture"
 passes check-fixtures "a fixture that is what the writer writes" bin/swift ''
 
 # The fixture changed by hand, at its start, in a case, and at its end.
-edit $file '^\{"version":1,' '{"version":2,'
+edit $file '^\{"version":[0-9]+,' '{"version":0,'
 stand_in "$writes_the_fixture"
 judge check-fixtures "${c}$file:1: differs" "the fixture's version changed by hand"
 edit $file '"expression":-12\}' '"expression":-13}'

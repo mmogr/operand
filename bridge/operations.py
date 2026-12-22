@@ -1,11 +1,11 @@
 """The operations of the table in Sources/Operations/OperationTable.swift, by
-their identifiers, each from built SymPy objects to a result: its forms and
-whether it was checked. The templates in the expression and the arguments
+their identifiers, each from built SymPy objects to a result's forms,
+recording in the request's checks (check.py) how each root and
+antiderivative was checked. The templates in the expression and the arguments
 are worked out first (templates.py), so each operation works on what they
 are worth; limit, sum and product are that and no more, as are
 differentiate on a derivative and integrate on an indefinite integral, each
-by its own variable. A result is checked when it is, or holds, an
-antiderivative or roots that were checked (check.py).
+by its own variable.
 
 - solve finds every root of an equation over the complex numbers. One root
   is given as `variable = root`, several as a list of those: the real roots
@@ -22,6 +22,14 @@ antiderivative or roots that were checked (check.py).
   if nothing in it can be undefined; one that might be says cannot-solve. A
   power to a rational exponent whose denominator is odd, as ∛x, is its real
   power, so ∛x = −2 has the root −8.
+  When a root has no exact form the encoded form can write, as when SymPy
+  writes the real roots of x³ − 3x + 1 = 0 with the real and imaginary
+  parts of cube roots of complex numbers, or its exact form is more than
+  MAXIMUM_EXACT operations long, as each of x⁴ + x + 1 = 0's is, every root
+  is given instead as its decimal of DIGITS significant digits, each checked
+  at points, and the result is approximate. A root that long shows nothing
+  its decimal does not, and substituting it back can take minutes: for
+  x⁴ + x + 1 = 0 it ran past three.
 - partial fractions writes a quotient of polynomials in the variable as a
   sum of quotients, each with a denominator SymPy cannot factor further over
   the rationals. Anything else says not-rational.
@@ -54,13 +62,15 @@ antiderivative or roots that were checked (check.py).
 
 import sympy
 
-from . import check
+from . import write
 from .sentences import Failed
 from .templates import settle
 
 DIGITS = 30
 # The functions with a value at every complex number.
 DEFINED_EVERYWHERE = (sympy.sin, sympy.cos, sympy.exp, sympy.sinh, sympy.cosh, sympy.Abs, sympy.Piecewise)
+# The most operations, as SymPy counts them, in a root given exactly.
+MAXIMUM_EXACT = 50
 # The highest order of a series that is given.
 MAXIMUM_ORDER = 100
 
@@ -71,7 +81,7 @@ def _variable(argument):
     return argument
 
 
-def _solve(equation, variable, typed):
+def _solve(checks, equation, variable, typed):
     variable = _variable(variable)
     if not isinstance(typed, sympy.Equality):
         raise Failed("arguments-do-not-fit")
@@ -92,14 +102,26 @@ def _solve(equation, variable, typed):
     if not isinstance(roots, sympy.FiniteSet):
         raise Failed("cannot-solve")
     ordered = sorted(roots, key=_order)
-    # Each root's value in the equation as typed, its templates worked out.
-    values = [settle(difference.subs(variable, root))[0] for root in ordered]
-    ordered = [root for root, value in zip(ordered, values) if _defined(value)]
+    # The equation as typed, its templates worked out.
+    difference = settle(difference, checks)
+    ordered = [root for root in ordered if _defined(difference.subs(variable, root))]
     if not ordered:
         raise Failed("no-solution")
-    if not all(check.zero(value) for value in values if _defined(value)):
-        raise Failed("check-failed")
-    return [sympy.Eq(variable, root) for root in ordered], True
+    if all(sympy.count_ops(root) <= MAXIMUM_EXACT and _writable(root) for root in ordered):
+        return [sympy.Eq(variable, checks.root(difference, variable, root)) for root in ordered]
+    decimals = [sympy.N(root, DIGITS, chop=True) for root in ordered]
+    if any(decimal.free_symbols or not decimal.is_number for decimal in decimals):
+        raise Failed("could-not-do-this")
+    return [sympy.Eq(variable, checks.decimal_root(difference, variable, decimal)) for decimal in decimals]
+
+
+def _writable(root):
+    """Whether the encoded form can write `root` exactly."""
+    try:
+        write.write(root)
+    except Failed:
+        return False
+    return True
 
 
 def _real_roots(value):
@@ -155,30 +177,31 @@ def _order(root):
     and then by imaginary part; SymPy's own order breaks a tie. A root whose
     parts are not numbers, as when the equation has a parameter, such as
     ±√a for x² = a, comes after those, in SymPy's own order."""
-    real, imaginary = root.as_real_imag()
-    if not (real.is_number and imaginary.is_number):
+    if root.free_symbols or not root.is_number:
         return (1, False, 0.0, 0.0, sympy.default_sort_key(root))
-    real, imaginary = (float(sympy.N(part, DIGITS)) for part in (real, imaginary))
+    # The parts are read from the decimal, as SymPy cannot always part a
+    # nested radical of complex numbers exactly.
+    real, imaginary = (float(part) for part in sympy.N(root, DIGITS, chop=True).as_real_imag())
     return (0, imaginary != 0, real, imaginary, sympy.default_sort_key(root))
 
 
-def _integrate(integrand, variable):
+def _integrate(checks, integrand, variable):
     variable = _variable(variable)
-    return check.antiderivative(sympy.integrate(integrand, variable), integrand, variable), True
+    return checks.antiderivative(sympy.integrate(integrand, variable), integrand, variable)
 
 
-def _partial_fractions(value, variable):
-    return sympy.apart(value, _variable(variable)), False
+def _partial_fractions(_, value, variable):
+    return sympy.apart(value, _variable(variable))
 
 
-def _substitute(value, variable, replacement):
+def _substitute(_, value, variable, replacement):
     variable = _variable(variable)
     if not isinstance(replacement, sympy.Expr) or isinstance(replacement, sympy.MatrixBase):
         raise Failed("arguments-do-not-fit")
-    return value.subs(variable, replacement), False
+    return value.subs(variable, replacement)
 
 
-def _series(value, variable, order):
+def _series(_, value, variable, order):
     variable = _variable(variable)
     if not isinstance(order, sympy.Integer) or not 1 <= order <= MAXIMUM_ORDER:
         raise Failed("arguments-do-not-fit")
@@ -193,14 +216,14 @@ def _series(value, variable, order):
             raise Failed("no-series")
         if power <= order:
             kept.append(term)
-    return sympy.Add(*kept), False
+    return sympy.Add(*kept)
 
 
-def _approximate(value, count):
+def _approximate(_, value, count):
     if not isinstance(count, sympy.Integer) or not 1 <= count <= 1000:
         raise Failed("arguments-do-not-fit")
     if value.is_Rational:
-        return value, False
+        return value
     found = sympy.N(value, max(DIGITS, int(count)))
     if found.has(sympy.zoo, sympy.nan):
         raise Failed("not-defined")
@@ -208,20 +231,20 @@ def _approximate(value, count):
         raise Failed("not-finite")
     if found.free_symbols or not found.is_number:
         raise Failed("could-not-do-this")
-    return found, False
+    return found
 
 
 OPERATIONS = {
-    "simplify": lambda value: (sympy.simplify(value), False),
-    "expand": lambda value: (sympy.expand(value), False),
-    "factor": lambda value: (sympy.factor(value), False),
+    "simplify": lambda _, value: sympy.simplify(value),
+    "expand": lambda _, value: sympy.expand(value),
+    "factor": lambda _, value: sympy.factor(value),
     "partial-fractions": _partial_fractions,
     "solve": _solve,
-    "differentiate": lambda value, variable: (sympy.diff(value, _variable(variable)), False),
+    "differentiate": lambda _, value, variable: sympy.diff(value, _variable(variable)),
     "integrate": _integrate,
-    "limit": lambda value: (value, False),
-    "sum": lambda value: (value, False),
-    "product": lambda value: (value, False),
+    "limit": lambda _, value: value,
+    "sum": lambda _, value: value,
+    "product": lambda _, value: value,
     "series": _series,
     "substitute": _substitute,
     "approximate": _approximate,
@@ -231,15 +254,15 @@ ARGUMENTS = {"simplify": 0, "expand": 0, "factor": 0, "partial-fractions": 1, "s
              "integrate": 1, "limit": 0, "sum": 0, "product": 0, "series": 2, "substitute": 2, "approximate": 1}
 
 
-def _settled(operation, expression):
-    """The expression with its templates worked out, and whether an
-    antiderivative among them was checked. For approximate, one SymPy cannot
-    work out exactly is left for its decimal to be worked out numerically."""
+def _settled(operation, expression, checks):
+    """The expression with its templates worked out. For approximate, one
+    SymPy cannot work out exactly is left for its decimal to be worked out
+    numerically."""
     try:
-        return settle(expression)
+        return settle(expression, checks)
     except Failed as failed:
         if operation == "approximate" and failed.key in ("no-antiderivative", "could-not-do-this"):
-            return expression, False
+            return expression
         raise
 
 
@@ -255,27 +278,27 @@ def _is_own_template(operation, expression, arguments):
     return False
 
 
-def work(operation, expression, arguments, typed):
+def work(operation, expression, arguments, checks, typed):
     """The forms of the result of `operation`, each a SymPy object and whether
-    it is approximate, and whether the result was checked. `typed` is the
-    expression as typed, built with nothing worked out (build.as_typed)."""
+    it is approximate. What it checks, it records in `checks`. `typed` is the
+    expression as typed, built with nothing worked out (build.as_typed),
+    which solve checks its roots against."""
     if len(arguments) != ARGUMENTS[operation]:
         raise Failed("arguments-do-not-fit")
-    settled, checked = _settled(operation, expression)
-    arguments = [settle(argument)[0] for argument in arguments]
-    if _is_own_template(operation, expression, arguments):
-        found = settled
-    else:
-        # Solve is given the expression as typed too, to check its roots
-        # against.
-        found, own = OPERATIONS[operation](settled, *arguments, *([typed] if operation == "solve" else []))
-        checked = checked or own
+    settled = _settled(operation, expression, checks)
+    arguments = [settle(argument, checks) for argument in arguments]
+    found = settled if _is_own_template(operation, expression, arguments) else \
+        OPERATIONS[operation](checks, settled, *arguments, *([typed] if operation == "solve" else []))
     if operation == "approximate":
-        return [(found, not found.is_Rational)], checked
+        return [(found, not found.is_Rational)]
+    # A result with a decimal in it, as roots given as decimals are, is
+    # approximate, and has no other form.
+    if any(item.has(sympy.Float) for item in (found if isinstance(found, list) else [found])):
+        return [(found, True)]
     forms = [(found, False)]
     if isinstance(found, sympy.Expr) and found.is_number and not found.is_Rational and found.is_finite \
             and not found.has(sympy.Float):
         decimal = sympy.N(found, DIGITS)
         if decimal.is_Float:
             forms.append((decimal, True))
-    return forms, checked
+    return forms

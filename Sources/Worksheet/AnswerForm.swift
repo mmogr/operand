@@ -32,11 +32,13 @@ extension LineState {
     /// `Fraction.forms` gives them: exact, as maths, then its decimal form,
     /// approximate when its digits are cut short (`DecimalForm`), then a
     /// mixed number where there is one; an exact form too long for a tree
-    /// is left out. The engine's forms come in the order
-    /// it gave them, a list as a list of its items. One it marks approximate that is a number, which it
-    /// sends at 30 significant digits or more, is rounded to the digits a
-    /// decimal form shows, and is approximate whatever its digits; any other
-    /// is written as a tree, and one that cannot be is left out.
+    /// is left out. The engine's forms come in the order it gave them, a
+    /// list as a list of its items. One it marks approximate that is a
+    /// number, which it sends at 30 significant digits or more, is rounded
+    /// to the digits a decimal form shows, and is approximate whatever its
+    /// digits; any other is written as a tree, with each decimal in one it
+    /// marks approximate rounded so, as `x ≈ 0.3472963553` for a root given
+    /// as a decimal; one that cannot be written is left out.
     public var forms: [AnswerForm] {
         switch self {
         case .answered(.number(let number), _): number.forms.compactMap(Self.form)
@@ -57,15 +59,39 @@ extension LineState {
         if form.isApproximate, let value = try? form.expression.exactValue() {
             return AnswerForm(content: .text(DecimalForm(value).number), isApproximate: true)
         }
-        if case .operation(.list, let items) = form.expression {
+        let expression = form.isApproximate ? form.expression.roundingDecimals() : form.expression
+        if case .operation(.list, let items) = expression {
             let trees = items.compactMap(tree)
             guard trees.count == items.count else { return nil }
             return AnswerForm(content: .list(trees), isApproximate: form.isApproximate)
         }
-        return tree(form.expression).map { AnswerForm(content: .maths($0), isApproximate: form.isApproximate) }
+        return tree(expression).map { AnswerForm(content: .maths($0), isApproximate: form.isApproximate) }
     }
 
     private static func tree(_ structure: Structure) -> ExpressionTree? {
         try? ExpressionTree(writing: structure, ids: IdentitySource())
+    }
+}
+
+extension Structure {
+    /// The structure with each decimal in it rounded to the digits a decimal
+    /// form shows (`DecimalForm`).
+    fileprivate func roundingDecimals() -> Structure {
+        switch self {
+        case .whole, .name, .constant: self
+        case .decimal:
+            if let value = try? exactValue() { Self.decimal(DecimalForm(value)) } else { self }
+        case .operation(let head, let children): .operation(head, children.map { $0.roundingDecimals() })
+        case .function(let name, let arguments): .function(name, arguments.map { $0.roundingDecimals() })
+        case .matrix(let rows): .matrix(rows.map { $0.map { $0.roundingDecimals() } })
+        }
+    }
+
+    /// The decimal a decimal form's digits write: its digits after the
+    /// point, times ten to the power of its first digit plus one.
+    private static func decimal(_ form: DecimalForm) -> Structure {
+        let scale = form.digits.count - 1 - form.exponent
+        let digits = form.digits + String(repeating: "0", count: max(0, -scale))
+        return .decimal(WholeNumber(digits: digits, isNegative: form.isNegative)!, scale: max(0, scale))
     }
 }

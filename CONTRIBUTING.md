@@ -69,7 +69,7 @@ Tests/SymPyEngineTests/   the engine's contract against SymPy, run in the app
 App/                      the xcodegen spec, the generated project, one @main file
 Trial/                    the engine trial: a scratch app of its own that embeds CPython
 bridge/                   the engine's Python: a request's tree built into SymPy's objects, and the reply
-fixtures/                 data a check or a test reads: the engine trial's requests, expression trees, requests and replies in their encoded form, and a saved worksheet of version 1
+fixtures/                 data a check or a test reads: the engine trial's requests, expression trees, requests and replies in their encoded form, and a saved worksheet of each version
 docs/adr/                 decisions, each with a kill criterion that names a reading
 scripts/                  the checks, their self-tests, and CI Success's verdict
 ```

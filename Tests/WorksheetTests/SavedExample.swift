@@ -4,14 +4,23 @@ import TestSupport
 
 @testable import Worksheet
 
-/// The worksheet `fixtures/worksheet-version-1.json` saves, and that file.
+/// The worksheet `fixtures/worksheet-version-2.json` saves, and that file,
+/// and the same worksheet saved in version 1.
 enum SavedExample {
     /// The file's path from the root of the repository.
-    static let path = "fixtures/worksheet-version-1.json"
+    static let path = "fixtures/worksheet-version-2.json"
+    /// The same worksheet in version 1, which said only whether an answer
+    /// was checked.
+    static let versionOnePath = "fixtures/worksheet-version-1.json"
 
     /// The committed file's bytes.
     static func committed() throws -> [UInt8] {
         try CommittedFile.bytes(path)
+    }
+
+    /// The committed version 1 file's bytes.
+    static func versionOne() throws -> [UInt8] {
+        try CommittedFile.bytes(versionOnePath)
     }
 
     /// Two sections: the first titled with a quote, a backslash and a
@@ -66,15 +75,15 @@ enum SavedExample {
                 EngineResult(
                     try exact(#"["sqrt",2]"#),
                     otherForms: [.init(try Typed.structure(#"["decimal",1414213562,9]"#), isApproximate: true)],
-                    checked: false))
+                    check: .unchecked))
         case spelt(#"["add",["sqrt",2],["div",1,2]]"#):
-            return .result(EngineResult(try exact(#"["add",["div",1,2],["sqrt",2]]"#), checked: false))
+            return .result(EngineResult(try exact(#"["add",["div",1,2],["sqrt",2]]"#), check: .unchecked))
         case spelt(#"["ln",0]"#): return .failed(.notDefined)
         case spelt(#"["eq",["add",["mul",2,"y"],3],7]"#):
-            return .result(EngineResult(try exact(#"["eq","y",2]"#), checked: true))
+            return .result(EngineResult(try exact(#"["eq","y",2]"#), check: .symbolic))
         case spelt(#"["sin",["degrees",30]]"#):
             return .result(
-                EngineResult(.init(try Typed.structure(#"["decimal",5,1]"#), isApproximate: true), checked: false))
+                EngineResult(.init(try Typed.structure(#"["decimal",5,1]"#), isApproximate: true), check: .unchecked))
         default: return nil
         }
     }

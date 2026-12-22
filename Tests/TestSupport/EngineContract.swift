@@ -52,7 +52,7 @@ public enum EngineContract {
             let approximate = example.request.operation == .approximate
             try require(result.forms.first?.isApproximate == approximate, "\(example.name): approximate")
             if [.solve, .integrate].contains(example.request.operation) {
-                try require(result.checked, "\(example.name): checked")
+                try require(result.check != .unchecked, "\(example.name): checked")
             }
         }
         try require(await queue.state == .ready, "the state after the examples")

@@ -5,12 +5,12 @@ import ExpressionCore
 /// white space and the keys in the order below. It is the one form a
 /// worksheet is stored in.
 ///
-///     {"version":1,"next":9,"sections":[S,...]}
+///     {"version":2,"next":9,"sections":[S,...]}
 ///     S: {"id":1,"title":"Forces","lines":[L,...]}
 ///     L: {"id":2,"tree":T}
 ///        {"id":3,"tree":T,"origin":O,"answer":A}
 ///     O: {"operation":"solve","arguments":[E,...],"source":2}
-///     A: {"asked":E,"forms":[{"expression":E,"approximate":false},...],"checked":true}
+///     A: {"asked":E,"forms":[{"expression":E,"approximate":false},...],"checked":"symbolically"}
 ///        {"asked":E,"failed":"no-solution"}
 ///
 /// `T` is the line's tree in the tree's own encoded form, with its own
@@ -45,13 +45,16 @@ import ExpressionCore
 /// deeper than the tree's and the structure's own readers go.
 ///
 /// Versions follow the tree's policy (`TreeCoding.swift`): until the app's
-/// first release, version 1 may gain an operation or a sentence. After it,
+/// first release, a version may gain an operation or a sentence. After it,
 /// a change to this form, or to the structure's form inside it, is a new
-/// version, and the reader goes on reading every earlier one.
-/// `fixtures/worksheet-version-1.json` is a worksheet of version 1, which
-/// `SavedFormTests` reads.
+/// version. The reader goes on reading every earlier one. Version 2 says how
+/// an answer was checked, as `EngineResult.Check`'s raw value writes it;
+/// version 1 said only whether, with `true` or `false`, and every check was
+/// then symbolic, so it is read as that. `fixtures/worksheet-version-1.json`
+/// and `fixtures/worksheet-version-2.json` are a worksheet of each version,
+/// which `SavedFormTests` reads.
 public enum SavedForm {
-    public static let version = 1
+    public static let version = 2
     /// The most bytes a saved worksheet may take.
     public static let maximumEncodedBytes = 32_000_000
     /// The sentences that say something of the engine at the time it was
