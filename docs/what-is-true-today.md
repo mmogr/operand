@@ -844,10 +844,12 @@ in the README, that names a test that does not exist or a check that
   <!-- test: AppUITests.aTitleIsEditedInPlaceAsOneStepAndOneNotAllowedIsRefused -->
   <!-- test: AppUITests.aTapOnTheDividerFoldsTheSectionAndAKeyForALineInItUnfoldsIt -->
   <!-- test: AppUITests.theWorksheetRendersWithAFoldedSection -->
-- Variables opens a panel that lists each section's names and values, by
-  section, a name whose definition failed with its sentence; a tap on a
-  name scrolls the worksheet to the line that defines it.
+- Variables, drawn as a list and read by VoiceOver as Variables, opens a
+  panel that lists each section's names and values, by section, a name
+  whose definition failed with its sentence; a tap on a name scrolls the
+  worksheet to the line that defines it.
   <!-- test: AppUITests.theNamesTypedAreListedWithTheirValuesAndATapSendsTheirLine -->
+  <!-- test: AppUITests.theVariablesButtonIsAListLabelledVariables -->
   <!-- test: AppUITests.aSectionWithNoTitleIsHeadedAsUntitled -->
 - A double tap or a long press on a part of a line selects the node there,
   as does a tap where the cursor is, or Select in the context row, which
