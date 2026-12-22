@@ -3,7 +3,7 @@ import ExpressionCore
 /// One row of the operation table (`OperationTable`): what an operation is
 /// called on its badge, what it applies to, what it takes beside the
 /// selection, and its worked examples.
-public struct Operation: Sendable {
+public struct Operation: Sendable, Identifiable {
     public let id: OperationID
     /// The name on its badge. For an operation that takes a variable, the
     /// words before the variable's name: "Solve for" is shown as

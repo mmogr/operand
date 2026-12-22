@@ -1,6 +1,7 @@
 import Editor
 import EngineInterface
 import Keypad
+import Operations
 import SwiftUI
 import Worksheet
 
@@ -18,9 +19,10 @@ import Worksheet
 /// divider folds the section away or unfolds it. A line that waits shows
 /// that it is working once it has waited a while, or that the engine is
 /// loading, with Cancel. The toolbar holds
-/// Graph, Variables and Undo, where the system puts an app's toolbar; there
-/// is no tab bar. Undo, its Redo, and the system's undo gestures go through
-/// the window's undo manager, kept to the session's history (`SystemUndo`).
+/// Graph, Variables, Help and Undo, where the system puts an app's toolbar;
+/// there is no tab bar. Help lists every operation's example, and a long
+/// press on a badge shows its own. Undo, its Redo, and the system's undo
+/// gestures go through the window's undo manager, kept to the session's history (`SystemUndo`).
 /// Variables opens the Variables panel, and a tap on a name there scrolls
 /// the worksheet to the line that defines it. What was opened
 /// is drawn before anything is worked out, which starts once it is on
@@ -35,6 +37,10 @@ public struct WorksheetView: View {
     /// there asked to be shown: what the view shows, not the worksheet.
     @State private var showsVariables = false
     @State private var revealed: LineID?
+    /// Whether Help is open, and the operation whose example a long press
+    /// on its badge asked for.
+    @State private var showsHelp = false
+    @State private var example: Operations.Operation?
     @Environment(\.scenePhase) private var phase
     @Environment(\.undoManager) private var undoManager
     /// The window's undo manager, kept to the session's history.
@@ -103,8 +109,18 @@ public struct WorksheetView: View {
             .foregroundStyle(.white)
             .toolbar {
                 WorksheetToolbar(
-                    canUndo: session.canUndo, canRedo: session.canRedo, undo: systemUndo.undo, redo: systemUndo.redo
-                ) { showsVariables = true }
+                    canUndo: session.canUndo, canRedo: session.canRedo, undo: systemUndo.undo, redo: systemUndo.redo,
+                    showHelp: { showsHelp = true }, showVariables: { showsVariables = true })
+            }
+            .sheet(isPresented: $showsHelp) {
+                NavigationStack { HelpScreen() }
+            }
+            .sheet(item: $example) { operation in
+                ScrollView { WorkedExampleView(operation: operation, pointSize: 24).padding() }
+                    .padding(.top)
+                    .foregroundStyle(.white)
+                    .presentationDetents([.medium, .large])
+                    .presentationBackground(KeypadView.graphite)
             }
             .sheet(isPresented: $showsVariables) {
                 NavigationStack {
@@ -142,7 +158,7 @@ public struct WorksheetView: View {
     private func row(_ line: Worksheet::Line, size: Double) -> some View {
         let isEdited = line.id == session.editing
         return VStack(alignment: .leading, spacing: 2) {
-            if let origin = line.origin { OperationCaption(origin: origin) }
+            if let name = line.origin.flatMap(OperationCaption.name) { OperationCaption(name: name) }
             HStack(alignment: .center) {
                 ExpressionView(
                     isEdited ? session.editor.tree : line.expression, cursor: isEdited ? session.editor.cursor : nil,
@@ -190,7 +206,11 @@ public struct WorksheetView: View {
             AnyView(
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
-                        BadgeChips(offers: session.offers) { session.run($0) }
+                        BadgeChips(
+                            offers: session.offers,
+                            showExample: { offer in
+                                example = OperationTable.operations.first { $0.id == offer.operation }
+                            }, run: { session.run($0) })
                         PathChips(
                             levels: session.editor.path, selected: session.editor.selection
                         ) { session.select($0) }

@@ -138,7 +138,7 @@ What that gives in each pose:
 | Open, landscape | Worksheet and graph side by side | [open-landscape.png](design/open-landscape.png) |
 | Open, portrait, later | A notebook with Python cells | [notebook.png](design/notebook.png) |
 
-- There is no tab bar. The toolbar holds Graph, Variables and Undo, and the
+- There is no tab bar. The toolbar holds Graph, Variables, Help and Undo, and the
   system puts it where it puts every app's toolbar: along the right edge
   when the phone is closed or open in landscape, and across the top or
   bottom when it is open in portrait.

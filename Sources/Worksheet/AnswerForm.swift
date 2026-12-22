@@ -55,7 +55,7 @@ extension LineState {
         }
     }
 
-    private static func form(_ form: EngineResult.Form) -> AnswerForm? {
+    static func form(_ form: EngineResult.Form) -> AnswerForm? {
         if form.isApproximate, let value = try? form.expression.exactValue() {
             return AnswerForm(content: .text(DecimalForm(value).number), isApproximate: true)
         }
@@ -68,7 +68,7 @@ extension LineState {
         return tree(expression).map { AnswerForm(content: .maths($0), isApproximate: form.isApproximate) }
     }
 
-    private static func tree(_ structure: Structure) -> ExpressionTree? {
+    static func tree(_ structure: Structure) -> ExpressionTree? {
         try? ExpressionTree(writing: structure, ids: IdentitySource())
     }
 }
