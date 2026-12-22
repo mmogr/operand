@@ -27,6 +27,12 @@ from Trial/project.yml. This fails when:
   line that names `.build` or an xcframework, so no other Python is linked
   and the one path cannot be written another way; or the app's project holds
   a folder reference into .build;
+- in the app's spec, its project or a file under Config, FRAMEWORK_SEARCH_PATHS
+  holds anything but what SEARCH_PATHS lists, `$(inherited)`, the folder
+  Xcode builds the package's frameworks in, and the framework's folder; or
+  OTHER_LDFLAGS holds a `-framework`, `-F` or `-l` flag, or a variable, so
+  the app can neither find nor link another Python however the setting is
+  written;
 - git tracks a symbolic link that points into .build, so no file of the
   repository is a way into what is installed there;
 - a key in either spec is quoted, or a line of a build-settings block in
@@ -90,6 +96,11 @@ REACH = ("trial", "enginetrial", "python.xcframework", ".build/engine", ".build/
 # What no file of the app's may hold, whatever it is allowed to name.
 LINKS = re.compile(r"-framework\W+python\b|-lpython|/library/frameworks", re.I)
 VARIABLE_PATH = re.compile(r"\$\(.*(\.build|xcframework)|(\.build|xcframework).*\$\(", re.I)
+# All a framework search path of the app's may hold.
+SEARCH_PATHS = {"$(inherited)", "$(BUILT_PRODUCTS_DIR)/PackageFrameworks", os.path.dirname(APP_FRAMEWORK)}
+# A setting of the app's held to a list of what it may hold, in a spec's
+# line, an xcconfig's or a project's, with any condition after the key.
+HELD = re.compile(r"^\s*(FRAMEWORK_SEARCH_PATHS|OTHER_LDFLAGS)(?:\[[^\]]*\])*\s*(?::|=)\s*(.*?);?\s*$")
 FOLDER_REFERENCE = re.compile(r"isa = PBXFileReference;[^\n]*lastKnownFileType = \"?folder[^\n]*\.build", re.I)
 KEYS = ("PRODUCT_BUNDLE_IDENTIFIER", "SWIFT_TREAT_WARNINGS_AS_ERRORS")
 PLAIN = {
@@ -250,6 +261,45 @@ def identifiers(root, spec, project):
 APP_SPEC = "App/project.yml"
 
 
+def setting_words(value):
+    """The words of a setting's value as a line gives it, its quotes and
+    their escapes taken off."""
+    value = value.strip().rstrip(",;").strip()
+    if value.startswith('"') and value.endswith('"'):
+        value = value[1:-1].replace('\\"', '"')
+    return [word.strip('"') for word in value.split()]
+
+
+def held_settings(root, relative):
+    """Each FRAMEWORK_SEARCH_PATHS and OTHER_LDFLAGS of the file <relative>,
+    as (line, key, words), each item of a project's list or a spec's block
+    list a line of its own."""
+    found, key, listed_as = [], None, None
+    for number, line in enumerate((read(root, relative) or "").splitlines(), 1):
+        item = re.match(r"^\s+- (.*)$", line) if listed_as == "yaml" else line if line.startswith("\t" * 5) else None
+        if key and item and line.strip() != ");":
+            found.append((number, key, setting_words(item.group(1) if listed_as == "yaml" else item)))
+            continue
+        key = None
+        match = HELD.match(line)
+        if match and match.group(2).strip() in ("(", ""):
+            key, listed_as = match.group(1), "project" if match.group(2).strip() == "(" else "yaml"
+        elif match:
+            found.append((number, match.group(1), setting_words(match.group(2))))
+    return found
+
+
+def check_held(root, relative):
+    for number, key, words in held_settings(root, relative):
+        for word in words:
+            if key == "FRAMEWORK_SEARCH_PATHS" and word not in SEARCH_PATHS:
+                problem("%s:%d: FRAMEWORK_SEARCH_PATHS holds %s, which SEARCH_PATHS does not list"
+                        % (relative, number, word))
+            elif key == "OTHER_LDFLAGS" and ("framework" in word or "$(" in word or word.startswith(("-F", "-l"))):
+                problem("%s:%d: OTHER_LDFLAGS holds %s, which can find or link another Python"
+                        % (relative, number, word))
+
+
 def project_objects(text):
     """Each object of a project file by its identifier, as the text of its
     entry: one line, or the lines of its block."""
@@ -317,6 +367,8 @@ def main(root):
             for word, pattern in zip(REACH, words):
                 if pattern.search(line.lower()):
                     problem("%s:%d names %s: %s" % (relative, number, word, line.strip()))
+    for relative in [app_spec, app_project] + config_files:
+        check_held(root, relative)
     for entry in subprocess.run(["git", "-C", root, "ls-files", "-s"], stdout=subprocess.PIPE,
                                 universal_newlines=True).stdout.splitlines():
         mode, _, rest = entry.partition(" ")
