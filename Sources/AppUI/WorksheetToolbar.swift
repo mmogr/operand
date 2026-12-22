@@ -1,10 +1,11 @@
+import Keypad
 import SwiftUI
 
 /// The worksheet's toolbar: Graph, Variables, Help and Undo. Variables,
 /// drawn as a list, sends `showVariables`, which opens the Variables panel,
 /// and Help sends `showHelp`, which opens Help. Undo sends `undo`, and its
-/// menu, on a long press, holds Redo, which sends `redo`. Graph is drawn
-/// dimmed, as the app has no graph.
+/// menu, on a long press, holds Redo, which sends `redo`. Graph
+/// shows and hides the graph, and is drawn and read as on while it shows.
 struct WorksheetToolbar: ToolbarContent {
     let canUndo: Bool
     let canRedo: Bool
@@ -12,6 +13,7 @@ struct WorksheetToolbar: ToolbarContent {
     let redo: () -> Void
     let showHelp: () -> Void
     let showVariables: () -> Void
+    @Binding var showsGraph: Bool
 
     /// The Variables button's label, which VoiceOver reads.
     static let variables = "Variables"
@@ -21,8 +23,8 @@ struct WorksheetToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
-            Button("Graph", systemImage: "chart.xyaxis.line") {}
-                .disabled(true)
+            Toggle("Graph", systemImage: "chart.xyaxis.line", isOn: $showsGraph)
+                .tint(showsGraph ? KeypadView.amber : .white)
             Button(Self.variables, systemImage: Self.variablesIcon, action: showVariables)
             Button(HelpScreen.title, systemImage: "questionmark.circle", action: showHelp)
             Menu("Undo", systemImage: "arrow.uturn.backward") {

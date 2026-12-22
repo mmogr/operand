@@ -1,5 +1,6 @@
 import Editor
 import EngineInterface
+import Graph
 import Keypad
 import Operations
 import SwiftUI
@@ -20,7 +21,9 @@ import Worksheet
 /// that it is working once it has waited a while, or that the engine is
 /// loading, with Cancel. The toolbar holds
 /// Graph, Variables, Help and Undo, where the system puts an app's toolbar;
-/// there is no tab bar. Help lists every operation's example, and a long
+/// there is no tab bar. Graph shows and hides the graph where `ScreenLayout`
+/// puts it; one in the keypad's place goes when a line is touched to be
+/// edited. Help lists every operation's example, and a long
 /// press on a badge shows its own. A badge that asks what goes in place of
 /// a name opens a row above the keypad to fill it in (`ReplacementRow`). Undo, its Redo, and the system's undo
 /// gestures go through the window's undo manager, kept to the session's history (`SystemUndo`).
@@ -42,6 +45,11 @@ public struct WorksheetView: View {
     /// on its badge asked for.
     @State private var showsHelp = false
     @State private var example: Operations.Operation?
+    /// Whether the graph is open, and what it shows, which it keeps while it
+    /// is closed.
+    @State private var showsGraph: Bool
+    @State private var graph: GraphModel
+    @Environment(\.horizontalSizeClass) private var widthClass
     @Environment(\.scenePhase) private var phase
     @Environment(\.undoManager) private var undoManager
     /// The window's undo manager, kept to the session's history.
@@ -60,8 +68,10 @@ public struct WorksheetView: View {
         self.init(session: Session(opening, engine: engine, clock: clock, saving: saving))
     }
 
-    init(session: Session) {
+    init(session: Session, graph: GraphModel = GraphModel(), showsGraph: Bool = false) {
         _session = State(initialValue: session)
+        _graph = State(initialValue: graph)
+        _showsGraph = State(initialValue: showsGraph)
         _systemUndo = State(initialValue: SystemUndo(session))
     }
 
@@ -69,37 +79,19 @@ public struct WorksheetView: View {
         NavigationStack {
             GeometryReader { space in
                 let size = Self.lineSize(width: space.size.width)
-                VStack(spacing: 0) {
-                    ScrollViewReader { proxy in
-                        ScrollView {
-                            LazyVStack(alignment: .leading, spacing: size / 2) {
-                                if let sentence = session.openingSentence {
-                                    NoticeRow(sentence: sentence) { session.dismissOpeningSentence() }
-                                }
-                                if let sentence = session.savingSentence { NoticeRow(sentence: sentence, dismiss: nil) }
-                                ForEach(session.history.present.sections, id: \.id) { section in
-                                    self.section(section, size: size)
-                                }
-                            }
-                            .padding()
-                        }
-                        .defaultScrollAnchor(.bottom)
-                        .onChange(of: revealed) { _, line in
-                            guard let line else { return }
-                            withAnimation { proxy.scrollTo(line, anchor: .center) }
-                            revealed = nil
-                        }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    if let asked = session.replacing {
-                        ReplacementRow(session: session, replacement: asked.replacement, pointSize: size)
-                    }
+                let layout = ScreenLayout(
+                    isRegular: widthClass == .regular, width: space.size.width, height: space.size.height,
+                    showsGraph: showsGraph)
+                WorksheetPanes(layout: layout, height: space.size.height) {
+                    lines(size: size, layout: layout)
+                } keypad: {
                     KeypadView(
                         page: session.editor.page, isEnabled: Line.carriesOut, context: context, letter: Self.letter
                     ) {
                         session.press($0)
                     }
-                    .frame(height: space.size.height * Self.keypadShare)
+                } graph: {
+                    GraphView(graph)
                 }
             }
             .task { session.start() }
@@ -115,7 +107,8 @@ public struct WorksheetView: View {
             .toolbar {
                 WorksheetToolbar(
                     canUndo: session.canUndo, canRedo: session.canRedo, undo: systemUndo.undo, redo: systemUndo.redo,
-                    showHelp: { showsHelp = true }, showVariables: { showsVariables = true })
+                    showHelp: { showsHelp = true }, showVariables: { showsVariables = true },
+                    showsGraph: $showsGraph)
             }
             .sheet(isPresented: $showsHelp) {
                 NavigationStack { HelpScreen() }
@@ -140,10 +133,48 @@ public struct WorksheetView: View {
         }
     }
 
+    /// The lines in a list that scrolls, and beneath them the row that asks
+    /// what goes in place of a name, when a badge has asked it.
+    private func lines(size: Double, layout: ScreenLayout) -> some View {
+        VStack(spacing: 0) {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: size / 2) {
+                        if let sentence = session.openingSentence {
+                            NoticeRow(sentence: sentence) { session.dismissOpeningSentence() }
+                        }
+                        if let sentence = session.savingSentence { NoticeRow(sentence: sentence, dismiss: nil) }
+                        ForEach(session.history.present.sections, id: \.id) { section in
+                            self.section(section, size: size, layout: layout)
+                        }
+                    }
+                    .padding()
+                }
+                .defaultScrollAnchor(.bottom)
+                .onChange(of: revealed) { _, line in
+                    guard let line else { return }
+                    withAnimation { proxy.scrollTo(line, anchor: .center) }
+                    revealed = nil
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if let asked = session.replacing {
+                ReplacementRow(session: session, replacement: asked.replacement, pointSize: size)
+                    .simultaneousGesture(TapGesture().onEnded { editing(in: layout) })
+            }
+        }
+    }
+
+    /// A line, or what goes in place of a name, was touched to be edited, so
+    /// a graph in the keypad's place gives it back.
+    private func editing(in layout: ScreenLayout) {
+        if !layout.keepsGraphForEditing { showsGraph = false }
+    }
+
     /// A section: its divider, if it has one, and its lines unless it is
     /// folded away.
     @ViewBuilder
-    private func section(_ section: Worksheet::Section, size: Double) -> some View {
+    private func section(_ section: Worksheet::Section, size: Double, layout: ScreenLayout) -> some View {
         let isFolded = session.folding.isFolded(section.id)
         if session.history.present.hasDivider(section.id) {
             DividerRow(
@@ -151,7 +182,7 @@ public struct WorksheetView: View {
                 retitle: { session.retitle(section.id, $0) }, toggle: { session.toggle(section.id) })
         }
         if !isFolded {
-            ForEach(section.lines, id: \.id) { line in row(line, size: size).id(line.id) }
+            ForEach(section.lines, id: \.id) { line in row(line, size: size, layout: layout).id(line.id) }
         }
     }
 
@@ -160,7 +191,7 @@ public struct WorksheetView: View {
     /// set in by one em with the operation's name above its expression, and
     /// on the right its answer, a quiet mark when the answer only says the
     /// line again, or, while it waits, what it shows then and Cancel.
-    private func row(_ line: Worksheet::Line, size: Double) -> some View {
+    private func row(_ line: Worksheet::Line, size: Double, layout: ScreenLayout) -> some View {
         let isEdited = line.id == session.editing
         return VStack(alignment: .leading, spacing: 2) {
             if let name = line.origin.flatMap(OperationCaption.name) {
@@ -169,12 +200,21 @@ public struct WorksheetView: View {
             HStack(alignment: .center) {
                 ExpressionView(
                     isEdited ? session.lineEditor.tree : line.expression,
-                    cursor: isEdited && session.replacing == nil ? session.editor.cursor : nil,
+                    cursor: isEdited && session.replacing == nil && layout.showsKeypad ? session.editor.cursor : nil,
                     selection: isEdited ? session.lineEditor.selection : nil, mark: line.state.unreadablePart,
                     pointSize: size,
-                    onDoubleTap: { session.doubleTap(line.id, at: $0) },
-                    onDrag: { session.drag(line.id, from: $0, to: $1) },
-                    onTap: { session.tap(line.id, at: $0) }
+                    onDoubleTap: {
+                        editing(in: layout)
+                        session.doubleTap(line.id, at: $0)
+                    },
+                    onDrag: {
+                        editing(in: layout)
+                        session.drag(line.id, from: $0, to: $1)
+                    },
+                    onTap: {
+                        editing(in: layout)
+                        session.tap(line.id, at: $0)
+                    }
                 )
                 Spacer(minLength: size)
                 if let progress = session.progress(of: line) {
@@ -231,9 +271,6 @@ public struct WorksheetView: View {
     /// A letter key's label, as the worksheet draws a name, or `nil` to
     /// draw it as text when the maths font cannot be loaded.
     static let letter: ((String) -> Text)? = MathFont.stixTwo.map { font in { font.italic($0, size: 24) } }
-
-    /// The part of the height the keypad takes; the lines have the rest.
-    static let keypadShare = 0.62
 
     /// The line's font size in points for `width` points across: a
     /// fourteenth of the width, so a line of some twenty characters fits,

@@ -59,9 +59,10 @@ Sources/EngineInterface/  the engine protocol, the queue requests go through, an
 Sources/EngineHost/       the engine over an interpreter it is given: loading, requests and their replies, cancelling
 Sources/Worksheet/        lines in sections, each worked out again after every change; no UI
 Sources/WorksheetStore/   the saved worksheet's file: read at launch, saved as it changes; no UI
-Sources/Plotting/         a curve's points for a window, from a sampler it is given, and where it breaks; no UI
+Sources/Plotting/         a curve's points for a window, from a sampler it is given, and where it breaks; the grid's steps and labels; no UI
 Sources/Keypad/           the key table, the keys' places and actions
 Sources/Editor/           the expression view, and the maths font it draws with, in Resources
+Sources/Graph/            the graph view: its window, its gestures, and when each curve is sampled
 Sources/AppUI/            the composition the app shows: the worksheet above the keypad
 SymPyEngine/              the interpreter the engine runs SymPy in, built by App/project.yml: its Swift, the C of the CPython API it uses, and the notices the app carries
 Tests/TestSupport/        what the tests share, such as the scripted engine; only a test target imports it

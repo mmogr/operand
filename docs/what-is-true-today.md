@@ -743,7 +743,8 @@ in the README, that names a test that does not exist or a check that
 ## Plotting
 
 Nothing in the app plots a curve yet, and the engine samples none: the
-heights come from a function the caller gives.
+heights come from a function the caller gives. The Graph button shows axes
+with no curve.
 
 - A curve is a set of separate runs of points over a window. A run ends where
   the function has no value, so √x starts at 0.
@@ -772,6 +773,13 @@ heights come from a function the caller gives.
   <!-- test: PlottingTests.aPanMovesBothSpans -->
   <!-- test: PlottingTests.aZoomKeepsItsPointWhereItIs -->
 
+- A graph's grid lines are at multiples of 1, 2 or 5 times a power of ten,
+  far enough apart for their labels, in windows from the narrowest there is to
+  the widest, and each label is written exactly.
+  <!-- test: PlottingTests.theStepSuitsTheWindow -->
+  <!-- test: PlottingTests.atAnyZoomTheMarksAreEvenInsideTheSpanAndRoomForTheirLabels -->
+  <!-- test: PlottingTests.aNumberIsWrittenExactlyAndPastSevenPlacesAsAPowerOfTen -->
+
 Breaks are found from samples, so some are missed, and there the curve is
 joined: a jump less than about two and a half times the curve's own change
 over a step of the first samples; poles or steps too many to search for, as
@@ -785,6 +793,46 @@ of 1/((x − 2.18)(x − 56.37)) in a window ±90 by ±19. A spike or a hole nar
 than a step may not be seen. A continuous curve can be parted where it is too
 steep to tell from a jump, as the 21st root of x is at 0, and by chance a wave
 far too fast for the samples.
+
+## Graph
+
+The curves here are functions written in Swift, as no line can be plotted.
+
+- The graph draws axes, a grid with labels, and each curve cut to the view, in
+  a colour and a dash that no other of the first twelve has. A curve keeps
+  them when another is taken away.
+  <!-- test: GraphTests.theStartingWindow -->
+  <!-- test: GraphTests.aWindowWithBothAxesOffTheScreen -->
+  <!-- test: GraphTests.aWindowAHundredTimesAsWide -->
+  <!-- test: GraphTests.aPoleIsCutToTheView -->
+  <!-- test: GraphTests.twelveStylesDiffer -->
+  <!-- test: GraphTests.aCurveKeepsItsStyleWhenAnotherIsTakenAwayAndTheNextTakesTheOneFree -->
+- Labels are beside their axis, or along the nearest edge when it is off the
+  screen, and none is over another.
+  <!-- test: GraphTests.labelsAreOnTheScreenAndApart -->
+  <!-- test: GraphTests.labelsAreAtTheEdgeNearestAnAxisThatIsOffTheScreen -->
+- The starting window is x from −10 to 10 with 0 in the middle, and a unit of
+  y as long as a unit of x. A drag moves the window with the finger, a pinch
+  scales it about the place between the fingers, and a double tap shows the
+  starting window. The tests make these moves in code, not by touch.
+  <!-- test: GraphTests.aDragMovesTheWindowWithTheFinger -->
+  <!-- test: GraphTests.aPinchZoomsAboutTheFingersAndADoubleTapShowsTheStartingWindow -->
+  <!-- test: GraphTests.noGestureMakesAWindowThatIsNotOne -->
+  <!-- test: GraphTests.aViewOfAnotherShapeKeepsTheMiddleAndTheUnitsAlike -->
+- What is drawn moves with the window at once, and the curve is sampled for
+  the newest window in the background. One sampling of a curve runs at a time,
+  a window passed while it runs is not sampled, and no curve is drawn after a
+  newer one. Until a new sampling ends, what a drag brings into view has no
+  curve in it.
+  <!-- test: GraphTests.aDragMovesWhatIsDrawnBeforeItIsSampledAgain -->
+  <!-- test: GraphTests.duringALongDragASlowCurveIsStillDrawnAndTheWindowsPassedAreNotSampled -->
+  <!-- test: GraphTests.aCurveIsDrawnFromASamplingWhoseWindowHasMovedOnUntilTheNextIsDone -->
+  <!-- test: GraphTests.aSamplingWhoseWindowIsLeftBehindIsCancelledAndNeverDrawn -->
+  <!-- test: GraphTests.aCurveWhoseFunctionChangesEveryFrameIsDrawnAsItGoes -->
+  <!-- test: GraphTests.aCurveTakenAwayIsNotDrawnWhenItsSamplingEnds -->
+- VoiceOver reads the graph as its window and how many curves it draws.
+  <!-- test: PlottingTests.aWindowIsReadToAHundredthOfItsSpan -->
+  <!-- test: GraphTests.aCurveThatCannotBeSampledIsNotDrawnAndIsNotAskedForAgain -->
 
 ## Editor
 
@@ -876,8 +924,8 @@ far too fast for the samples.
   <!-- test: AppUITests.aTapOnALineMakesItTheOneTheKeypadEditsWithTheCaretWhereItWasTapped -->
   <!-- test: AppUITests.aLineOpenedForEditingHasItsCaretWhereItWasTappedOrAtItsEnd -->
   <!-- test: AppUITests.executeMovesToTheLineAfterAndOnTheLastStartsOneButNotFromAnEmptyLine -->
-- There is no tab bar. The toolbar holds Graph, Variables, Help and Undo; Graph
-  is dimmed. Undo undoes the latest step, and its menu, on a long press,
+- There is no tab bar. The toolbar holds Graph, Variables, Help and Undo.
+  Undo undoes the latest step, and its menu, on a long press,
   holds Redo; the keypad then edits the same line as it is there, or the
   last line if it is gone. The window's undo manager, which a shake, a
   three-finger swipe and ⌘Z reach, undoes and redoes the same steps, one
@@ -892,6 +940,15 @@ far too fast for the samples.
   <!-- test: AppUITests.withNoManagerTheToolbarGoesToTheSession -->
   <!-- test: AppUITests.pastTheMostStepsKeptEachActionStillUndoesOnlyItsOwnStep -->
   <!-- test: AppUITests.twoStepsMadeBeforeOneFollowAreEachRegistered -->
+- Graph shows and hides the graph, which has axes and no curve. In regular
+  width it is beside the lines and the keypad when the space is wider than
+  tall, and above the lines otherwise. In compact width it takes the keypad's
+  place, and a tap, a drag or a long press on a line's expression brings the
+  keypad back.
+  <!-- test: AppUITests.inCompactWidthTheGraphTakesTheKeypadsPlaceUntilALineIsTouched -->
+  <!-- test: AppUITests.inRegularWidthTheGraphIsBesideOrAboveTheLinesAndTheKeypadStays -->
+  <!-- test: AppUITests.eachPaneIsDrawnWhereItsLayoutPutsIt -->
+  <!-- test: AppUITests.theScreenRendersWithTheGraphShownAndHidden -->
 - The divider key, on the template row's last page, starts a new section
   at the line the keypad edits. A divider's title is edited in place, a run
   of edits to it one step to undo, and a title the worksheet does not allow

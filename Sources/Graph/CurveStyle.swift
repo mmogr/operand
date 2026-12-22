@@ -1,0 +1,39 @@
+import SwiftUI
+
+/// How a curve is told from the others: a colour, and a dash for a reader
+/// who cannot tell the colours apart. Twelve slots differ in one or both,
+/// and the slots after them repeat. The first is the spec's amber, and all
+/// are at least three to one against its graphite.
+public struct CurveStyle: Hashable, Sendable {
+    /// The style's place in the order.
+    public let slot: Int
+
+    init(slot: Int) { self.slot = slot }
+
+    public var color: Color { Self.colors[slot % Self.colors.count] }
+
+    /// The lengths drawn and left out in turn, in points; none is a solid
+    /// line.
+    public var dash: [CGFloat] { Self.dashes[slot % Self.dashes.count] }
+
+    static let lineWidth = 2.5
+
+    private static let colors = [0xFFB547, 0x3987E5, 0xD95926, 0x199E70, 0x9085E9, 0xD55181].map(Color.init(hex:))
+    private static let dashes: [[CGFloat]] = [[], [9, 5], [2, 5], [14, 5, 2, 5]]
+}
+
+/// The colours the graph itself is drawn in.
+enum GraphColors {
+    /// The spec's graphite.
+    static let ground = Color(hex: 0x14161A)
+    static let grid = Color.white.opacity(0.1)
+    static let axis = Color.white.opacity(0.5)
+    static let label = Color.white.opacity(0.75)
+}
+
+extension Color {
+    fileprivate init(hex: Int) {
+        self.init(
+            red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
+}

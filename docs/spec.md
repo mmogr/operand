@@ -144,6 +144,14 @@ What that gives in each pose:
   system puts it where it puts every app's toolbar: along the right edge
   when the phone is closed or open in landscape, and across the top or
   bottom when it is open in portrait.
+- The Graph button shows and hides the graph. In regular width the graph is
+  beside the worksheet when the space is wider than tall, and above the lines
+  otherwise, and the keypad stays. In compact width it takes the keypad's
+  place under the lines, so the lines can be seen while the graph shows. A
+  tap on a line to edit it, or a drag or a long press that selects in it,
+  brings the keypad back, so the keypad is never out of reach of the line
+  being edited; the button then shows the graph again with its window as it
+  was.
 - Nothing interactive sits on the fold. Scrolling content runs across it.
 - The same layout serves an ordinary iPhone (compact width) and an iPad
   (regular width).
@@ -210,13 +218,13 @@ above it. `scripts/check_boundaries.sh` holds each rule.
 | `EngineInterface` | The engine protocol, a request, a result, the engine's state | `ExpressionCore`, `Operations` |
 | `Worksheet` | Lines, sections, variables, recalculation, undo, the saved format | the four above |
 | `WorksheetStore` | The saved worksheet's file: read at launch, saved as it changes, a file that cannot be opened kept aside | `Worksheet`, Foundation for the file, and `os` for a signpost |
-| `Plotting` | Sampling through the engine, the window, marked points | `ExpressionCore`, `EngineInterface` |
+| `Plotting` | Sampling through the engine, the window, the steps of its grid and their labels, marked points | `ExpressionCore`, `EngineInterface` |
 | `EngineHost` | The engine over an interpreter: requests in their encoded form, loading, cancelling and putting state back | `EngineInterface`, `Operations`, `ExpressionCore`, and `os` for a lock and a signpost |
 | `SymPyEngine` | The embedded interpreter. The only module that links Python | `EngineHost` and above |
 | `Intelligence` | Requests in words, steps in words. The only module that imports a model framework | `EngineInterface`, `Operations`, `ExpressionCore` |
 | `Keypad` | The key table and the view that draws it | SwiftUI, `ExpressionCore`, `Operations` |
 | `Editor` | The expression view, the cursor, selection by touch | SwiftUI, Core Text, `MathLayout` and above |
-| `Graph` | The graph view | SwiftUI, `Plotting` and above |
+| `Graph` | The graph view, the window its gestures move, and when each curve is sampled | SwiftUI, Observation, `Plotting` and above, and `os` for a signpost |
 | `AppUI` | The worksheet view, the layout, the composition of everything | everything above |
 | the app target | One Swift file with `@main` | SwiftUI, `AppUI`, `WorksheetStore`, and `os` for a signpost |
 
