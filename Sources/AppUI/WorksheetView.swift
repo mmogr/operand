@@ -13,7 +13,9 @@ import Worksheet
 /// edits for a cursor in a matrix and the suggestions for the empty slot
 /// the cursor is in. Each section after a
 /// division has a divider, its title edited in place, and a tap on the
-/// divider folds the section away or unfolds it. The toolbar holds
+/// divider folds the section away or unfolds it. A line that waits shows
+/// that it is working once it has waited a while, or that the engine is
+/// loading, with Cancel. The toolbar holds
 /// Graph, Variables and Undo, where the system puts an app's toolbar; there
 /// is no tab bar. Variables opens the Variables panel, and a tap on a name
 /// there scrolls the worksheet to the line that defines it. Keys, taps, chips, badges and the toolbar go to
@@ -28,12 +30,13 @@ public struct WorksheetView: View {
 
     /// The worksheet with no engine, for a build or a test with no Python.
     public init() {
-        self.init(engine: AbsentEngine())
+        self.init(engine: AbsentEngine(), clock: ContinuousClock())
     }
 
-    /// The worksheet over `engine`.
-    public init(engine: any Engine) {
-        self.init(session: Session(engine: engine))
+    /// The worksheet over `engine`, with the delay before a line shows that
+    /// it is working measured on `clock`.
+    public init(engine: any Engine, clock: any Clock<Duration>) {
+        self.init(session: Session(engine: engine, clock: clock))
     }
 
     init(session: Session) {
@@ -101,7 +104,7 @@ public struct WorksheetView: View {
 
     /// One line: its expression, the edited one with its caret and
     /// selection, a line a badge made set in by one em, and its answer on
-    /// the right.
+    /// the right, or, while it waits, what it shows then and Cancel.
     private func row(_ line: Worksheet::Line, size: Double) -> some View {
         let isEdited = line.id == session.editing
         return HStack(alignment: .center) {
@@ -110,8 +113,12 @@ public struct WorksheetView: View {
                 selection: isEdited ? session.editor.selection : nil, pointSize: size
             ) { session.tap(line.id, at: $0) }
             Spacer(minLength: size)
-            AnswerView(form: session.shown.form(of: line), sentence: line.state.sentence, pointSize: size) {
-                session.turn(line)
+            if let progress = session.progress(of: line) {
+                WaitingView(progress: progress) { session.cancel(line.id) }
+            } else {
+                AnswerView(form: session.shown.form(of: line), sentence: line.state.sentence, pointSize: size) {
+                    session.turn(line)
+                }
             }
         }
         .padding(.leading, line.origin == nil ? 0 : size)

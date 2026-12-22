@@ -29,7 +29,9 @@ public actor ScriptedEngine: Engine {
     /// Said to a request the script has no reply for.
     public static let unscripted = Sentence.couldNotDoThis
 
-    public private(set) var state: EngineState
+    public private(set) var state: EngineState {
+        didSet { for watcher in watchers { watcher.yield(state) } }
+    }
     public private(set) var events: [Event] = []
     /// The most requests the engine had at once.
     public private(set) var mostAtOnce = 0
@@ -38,6 +40,7 @@ public actor ScriptedEngine: Engine {
     private let gates = Gates<EngineRequest>()
     private let loaded = Gates<Int>()
     private let happened = Gates<Event>()
+    private var watchers: [AsyncStream<EngineState>.Continuation] = []
 
     public init(state: EngineState = .ready, script: [EngineRequest: Reply] = [:]) {
         self.state = state
@@ -51,6 +54,13 @@ public actor ScriptedEngine: Engine {
         var script: [EngineRequest: Reply] = [endless: .held(.failure(unscripted))]
         for example in ExampleRequest.all { script[example.request] = .result(example.result) }
         return ScriptedEngine(script: script)
+    }
+
+    public func states() -> AsyncStream<EngineState> {
+        let (stream, watcher) = AsyncStream<EngineState>.makeStream()
+        watcher.yield(state)
+        watchers.append(watcher)
+        return stream
     }
 
     public func calculate(_ request: EngineRequest) async throws(EngineError) -> EngineResult {

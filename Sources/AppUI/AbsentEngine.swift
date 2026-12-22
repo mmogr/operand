@@ -8,6 +8,13 @@ struct AbsentEngine: Engine {
         .failed(.engineDidNotLoad)
     }
 
+    func states() -> AsyncStream<EngineState> {
+        AsyncStream { states in
+            states.yield(state)
+            states.finish()
+        }
+    }
+
     func calculate(_ request: EngineRequest) async throws(EngineError) -> EngineResult {
         throw .failed(.engineDidNotLoad)
     }

@@ -538,6 +538,26 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.noIdentityIsGivenAgainAfterAnUndo -->
   <!-- test: WorksheetTests.undoWhileTheEngineWorksCancelsWhatTheLineAskedAndGivesBackItsAnswer -->
   <!-- test: WorksheetTests.aDragWithTheEnginesAnswersInBetweenIsStillOneStep -->
+- A line that waits shows nothing until it has waited 300 ms for one
+  request, `LineProgress.delay`, measured on a clock its holder is given;
+  then it shows that it is working. Once it is answered, or asks something
+  else, it shows nothing until it has waited the delay again. While the
+  engine loads, a line that needs it says "The engine is loading."; one
+  the native arithmetic works out does not.
+  <!-- test: WorksheetTests.theDelayIsThreeHundredMilliseconds -->
+  <!-- test: WorksheetTests.aLineShowsItIsWorkingOnlyOnceTheDelayHasPassedForWhatItWaitsFor -->
+  <!-- test: WorksheetTests.aLineAnsweredOrChangedIsLetGoAndShowsNothing -->
+  <!-- test: WorksheetTests.aLineThatNeedsTheEngineSaysItIsLoadingAndOneOfNativeShapeDoesNot -->
+- A cancel of what a line waits for is no step to undo. The line shows no
+  value and says it was cancelled, and asks nothing while it asks the same;
+  an edit to it, or a change to a value it uses, asks again. The engine
+  stops what the line asked, a reply that comes anyway is set aside, and a
+  line that uses the name it defines says the definition has no value. A
+  cancel of a line that no longer waits for that request does nothing.
+  <!-- test: WorksheetTests.aStoppedLineAsksNothingTheEngineStopsAndALateReplyIsSetAside -->
+  <!-- test: WorksheetTests.aStoppedLineStaysStoppedWhileItAsksTheSameAndAnEditAsksAgain -->
+  <!-- test: WorksheetTests.aLineThatNoLongerWaitsForTheRequestIsNotStopped -->
+  <!-- test: WorksheetTests.aCancelMakesNoStepAndUndoGivesBackTheWorksheetBeforeTheLatestStep -->
 - A worksheet is saved in one form, UTF-8 JSON in one spelling with its
   version, which `SavedForm.swift` documents: each line's tree in the
   tree's own encoded form, read back by the tree's reader, and each answer
@@ -770,6 +790,17 @@ in the README, that names a test that does not exist or a check that
   <!-- test: SymPyEngineTests.everyExampleGivesItsResult -->
   <!-- test: SymPyEngineTests.aCancelledRequestThrowsCancelledAndTheEngineTakesTheNext -->
   <!-- test: AppUITests.withTheEngineThisBuildHasALineThatNeedsItSaysSoAndArithmeticIsWorkedOut -->
+- A line that has waited 300 ms on the app's clock shows a working mark
+  and Cancel in place of its answer, and one answered sooner never does.
+  While the engine loads, a line that needs it says "The engine is
+  loading." with Cancel, and whole numbers and fractions are worked out.
+  Cancel leaves the line as it was typed, with no answer, the engine asked
+  once and no answer landing after; Undo still gives back the step before.
+  <!-- test: AppUITests.aSlowLineShowsItIsWorkingAfterTheDelayAndCancelLeavesItAsTyped -->
+  <!-- test: AppUITests.aLineAnsweredWithinTheDelayNeverShowsItIsWorking -->
+  <!-- test: AppUITests.whileTheEngineLoadsALineThatNeedsItSaysSoAndArithmeticIsWorkedOut -->
+  <!-- test: AppUITests.aLineCancelledWhileTheEngineLoadsIsNeverAsked -->
+  <!-- test: AppUITests.theScreenRendersWithALineThatIsWorking -->
 - With nothing selected and the cursor in a matrix, the context row offers
   Add row, Add column, Remove row and Remove column, those that can be
   made, and a tap makes one: from the matrix key, Add row and Add column

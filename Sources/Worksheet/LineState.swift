@@ -19,6 +19,10 @@ public enum LineState: Hashable, Sendable {
     case answered(Answer, for: EngineRequest)
     /// The line cannot be worked out, and says why.
     case refused(LineError)
+    /// Working out `request` was cancelled while the line waited for it. It
+    /// shows no value, and asks nothing again while it asks the same: an
+    /// edit to it, or a change to a value it uses, asks again.
+    case stopped(EngineRequest)
 
     /// What the line says in place of a result, or `nil` when it has a
     /// result, waits, is shown as typed, or is empty. A result from the
@@ -31,6 +35,7 @@ public enum LineState: Hashable, Sendable {
         case .answered(.divisionByZero, _): "This divides by zero."
         case .answered(.tooLarge, _): "This is too large to work out."
         case .refused(let error): error.sentence
+        case .stopped: "Cancelled before it was worked out."
         }
     }
 }

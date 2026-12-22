@@ -24,6 +24,10 @@
 public protocol Engine: Sendable {
     var state: EngineState { get async }
 
+    /// The state now, then at each change, so a line can say the engine is
+    /// loading until it has loaded.
+    func states() async -> AsyncStream<EngineState>
+
     func calculate(_ request: EngineRequest) async throws(EngineError) -> EngineResult
 }
 

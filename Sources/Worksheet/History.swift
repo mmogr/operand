@@ -6,8 +6,8 @@ import EngineInterface
 /// Each change is a step, except that changes sharing a gesture, such as
 /// every change of one slider drag, make one step when they come one after
 /// another. A change that leaves the worksheet as it was makes no step. A
-/// reply from the engine is no change and makes no step: it is taken into
-/// the present worksheet alone. So undo and redo give back a worksheet with
+/// reply from the engine, or a cancel of what a line waits for, is no
+/// change and makes no step: it is taken into the present worksheet alone. So undo and redo give back a worksheet with
 /// its lines' results as they were when it was left, and the engine is
 /// asked again only for a line that was waiting then.
 ///
@@ -91,6 +91,16 @@ public struct History: Hashable, Sendable {
     public func answering(_ id: LineID, _ request: EngineRequest, with answer: Answer) -> History {
         var history = self
         history.present = present.answering(id, request, with: answer)
+        return history
+    }
+
+    /// The history with the line `id`'s working out of `request` cancelled
+    /// in the present worksheet (`Worksheet.stopping(_:_:)`), and no step
+    /// made, as for an answer: undo gives back the worksheet before the
+    /// latest step, with the answers it had.
+    public func stopping(_ id: LineID, _ request: EngineRequest) -> History {
+        var history = self
+        history.present = present.stopping(id, request)
         return history
     }
 }
