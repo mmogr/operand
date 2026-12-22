@@ -8,7 +8,8 @@ import Worksheet
 /// expression on the left and its answer on the right, a line a badge made
 /// set in under the line it came from, above the keypad. A tap on a line
 /// makes it the one the keypad edits, drawn with its caret and any
-/// selection. With a selection the context row shows the operations
+/// selection; a double tap, a long press or a drag selects, as Select in
+/// the context row does. With a selection the context row shows the operations
 /// offered on it as badges, then its path as chips; with none, the matrix
 /// edits for a cursor in a matrix and the suggestions for the empty slot
 /// the cursor is in. Each section after a
@@ -138,8 +139,11 @@ public struct WorksheetView: View {
         return HStack(alignment: .center) {
             ExpressionView(
                 isEdited ? session.editor.tree : line.expression, cursor: isEdited ? session.editor.cursor : nil,
-                selection: isEdited ? session.editor.selection : nil, pointSize: size
-            ) { session.tap(line.id, at: $0) }
+                selection: isEdited ? session.editor.selection : nil, pointSize: size,
+                onDoubleTap: { session.doubleTap(line.id, at: $0) },
+                onDrag: { session.drag(line.id, from: $0, to: $1) },
+                onTap: { session.tap(line.id, at: $0) }
+            )
             Spacer(minLength: size)
             if let progress = session.progress(of: line) {
                 WaitingView(progress: progress) { session.cancel(line.id) }
@@ -155,12 +159,16 @@ public struct WorksheetView: View {
     }
 
     /// The context row: the badges and the path of the selection, or with
-    /// nothing selected the matrix edits for the cursor's place and the
-    /// suggestions for its slot, which the editor gives only then.
+    /// nothing selected Select, the matrix edits for the cursor's place and
+    /// the suggestions for its slot, which the editor gives only then.
     private var context: AnyView {
         if session.editor.selection == nil {
             AnyView(
                 HStack(spacing: 6) {
+                    if session.editor.offersSelect {
+                        Chip(text: "Select") { session.selectBesideCaret() }
+                            .accessibilityHint(Text("Selects the part of the line beside the caret."))
+                    }
                     MatrixChips(edits: session.editor.matrixEdits) { session.apply($0) }
                     SuggestionChips(suggestions: session.editor.suggestions) { session.choose($0) }
                 })

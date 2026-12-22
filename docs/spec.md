@@ -35,9 +35,9 @@ that makes it true lands.
 - An expression is a tree. A template (fraction, power, root, integral, sum,
   product, limit, derivative, absolute value, brackets, matrix) is a node
   with slots, and an empty slot is drawn as a box.
-- A tap puts the cursor in a slot. A second tap in the same place selects
-  the node around it, and each further tap widens the selection by one
-  level. The path from the selection to the root is shown as breadcrumb
+- A tap puts the cursor in a slot. A double tap, a long press, or a second
+  tap in the same place selects the node around it, a drag selects a run,
+  and each further tap widens the selection by one level. The path from the selection to the root is shown as breadcrumb
   chips, and a tap on a chip selects that level.
 - A template inserted over a selection wraps it: with `x + 1` selected, the
   fraction key makes it the numerator.

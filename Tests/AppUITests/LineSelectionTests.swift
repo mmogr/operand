@@ -3,8 +3,9 @@ import Testing
 
 @testable import AppUI
 
-/// Taps select and widen, chips select a level, a tap elsewhere clears the
-/// selection, and a key acts over the selection.
+/// Taps select and widen, a double tap, a long press, a drag and Select
+/// select, chips select a level, a tap outside the selection clears it, and
+/// a key acts over the selection.
 struct LineSelectionTests {
     /// ∫₀¹ (x+1)/2 dx, typed key by key, and the place after its first x.
     static func integral() throws -> (line: Line, afterX: Cursor) {
@@ -60,6 +61,46 @@ struct LineSelectionTests {
             return
         }
         #expect(contents.nodes.count == 3 && line.tree.root.nodes.count == 1)
+    }
+}
+
+extension LineSelectionTests {
+    @Test func aDoubleTapSelectsTheNodeThereAndEachTapInsideWidensIt() throws {
+        var (line, afterX) = try Self.integral()
+        line.doubleTap(afterX)
+        #expect(line.cursor == afterX && line.path.first?.name == "name")
+        let numeratorStart = Cursor(slot: afterX.slot, offset: 0)
+        line.tap(numeratorStart)
+        #expect(line.path.first { $0.selection == line.selection }?.name == "numerator")
+        line.tap(Cursor(slot: afterX.slot, offset: 2))
+        #expect(line.path.first { $0.selection == line.selection }?.name == "fraction")
+        line.tap(afterX)
+        #expect(line.path.first { $0.selection == line.selection }?.name == "integral")
+    }
+
+    @Test func aDragSelectsTheRunBetweenItsEndsAndOneThatSpansNothingClears() throws {
+        var line = try LineTests.typed(["x", "plus", "1", "minus", "2"])
+        line.drag(from: Cursor(slot: .root, offset: 0), to: Cursor(slot: .root, offset: 3))
+        #expect(line.selection == Selection(slot: .root, range: 0..<3))
+        #expect(line.cursor == Cursor(slot: .root, offset: 3) && line.path.last?.name == "line")
+        line.drag(from: Cursor(slot: .root, offset: 3), to: Cursor(slot: .root, offset: 3))
+        #expect(line.selection == nil && line.path.isEmpty)
+    }
+
+    @Test func selectIsOfferedWithACaretInALineAndSelectsTheNodeBesideIt() throws {
+        #expect(!Line().offersSelect)
+        var line = try LineTests.typed(["x", "plus", "1"])
+        #expect(line.offersSelect)
+        line.selectBesideCaret()
+        #expect(line.selection == Selection(slot: .root, range: 2..<3) && !line.offersSelect)
+    }
+
+    @Test func aTapOutsideTheSelectionClearsItAndPutsTheCaretThere() throws {
+        var line = try LineTests.typed(["x", "plus", "1"])
+        line.doubleTap(Cursor(slot: .root, offset: 1))
+        #expect(line.selection == Selection(slot: .root, range: 0..<1))
+        line.tap(Cursor(slot: .root, offset: 3))
+        #expect(line.selection == nil && line.cursor == Cursor(slot: .root, offset: 3))
     }
 }
 

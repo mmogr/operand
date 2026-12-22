@@ -1,27 +1,63 @@
 import ExpressionCore
 
-/// Selecting by touch, as the spec's editor has it: a tap where the cursor
-/// already is selects the node there, each further tap there widens the
-/// selection by one level (`ExpressionTree.widening(_:)`), and a tap
-/// anywhere else clears the selection and puts the cursor at its place.
-/// The levels are those `ExpressionTree.path(from:)` gives, from the node
-/// first selected out to the line's own row, and a tap on one of their
-/// chips selects that level.
+/// Selecting by touch. A double tap, or a long press, on a part of the line
+/// selects the node there; a drag across the line selects the run from
+/// where it began to where it is (`ExpressionTree.span(from:to:)`); and
+/// Select, in the context row, selects the node beside the caret. With a
+/// selection, each further tap inside it widens it by one level
+/// (`ExpressionTree.widening(_:)`) until it is the line's own row, where a
+/// tap where the caret is leaves it; any other tap clears it and puts the
+/// cursor at its place. A tap where the cursor already is selects the
+/// node there too, as a second tap in the same place. The levels are those
+/// `ExpressionTree.path(from:)` gives, from the node first selected out to
+/// the line's own row, and a tap on one of their chips selects that level.
 extension Line {
     /// The line after a tap whose nearest place is `place`.
     public mutating func tap(_ place: Cursor) {
         guard tree.contains(place) else { return }
-        guard place == cursor else {
+        if let selection, tree.holds(selection, place), tree.widening(selection) != selection {
+            self.selection = tree.widening(selection)
+        } else if selection != nil, place == cursor {
+            return
+        } else if selection == nil, place == cursor {
+            selectBesideCaret()
+        } else {
             clearSelection()
             cursor = place
-            return
         }
-        if let selection {
-            self.selection = tree.widening(selection)
-        } else {
-            path = tree.path(from: cursor)
-            selection = path.first?.selection
-        }
+    }
+
+    /// The line after a double tap, or a long press, whose nearest place is
+    /// `place`: the caret goes there, and the node beside it is selected.
+    public mutating func doubleTap(_ place: Cursor) {
+        guard tree.contains(place) else { return }
+        cursor = place
+        selectBesideCaret()
+    }
+
+    /// The line while a drag runs from the place nearest where it began,
+    /// `start`, to the place nearest where it is, `end`: the run between
+    /// them is selected, and the caret is at `end`. A drag that spans
+    /// nothing selects nothing.
+    public mutating func drag(from start: Cursor, to end: Cursor) {
+        guard tree.contains(end) else { return }
+        cursor = end
+        guard let span = tree.span(from: start, to: end) else { return clearSelection() }
+        path = tree.path(from: span)
+        selection = path.first?.selection
+    }
+
+    /// Whether Select is offered: with nothing selected, in a line that
+    /// holds something.
+    public var offersSelect: Bool {
+        selection == nil && !tree.root.nodes.isEmpty
+    }
+
+    /// Selects the node beside the caret: the one before it, or else the
+    /// one after it.
+    public mutating func selectBesideCaret() {
+        path = tree.path(from: cursor)
+        selection = path.first?.selection
     }
 
     /// Selects `level`, one of the levels of the path.

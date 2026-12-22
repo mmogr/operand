@@ -23,9 +23,9 @@ import Worksheet
 public final class Session {
     public internal(set) var history: History
     /// The line the keypad edits, as the editor holds it.
-    public private(set) var editor = Line()
+    public internal(set) var editor = Line()
     /// The worksheet line the editor's line is.
-    public private(set) var editing: LineID
+    public internal(set) var editing: LineID
     public private(set) var shown = ShownForms()
     /// Which sections are folded away.
     public internal(set) var folding = Folding()
