@@ -130,8 +130,9 @@ public actor EngineQueue {
     }
 
     /// The operations whose results are checked before they are given: a
-    /// solution substituted back, an antiderivative differentiated.
-    static let mustBeChecked: Set<OperationID> = [.solve, .integrate]
+    /// solution or an eigenvalue substituted back, an antiderivative
+    /// differentiated.
+    static let mustBeChecked: Set<OperationID> = [.solve, .integrate, .eigenvalues]
 
     /// Waits until the engine is free and every request before this one
     /// has been given to it or has left the line; `false` if the task is

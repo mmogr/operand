@@ -44,6 +44,16 @@ struct CheckedResultTests {
         #expect(Sentence.checkFailed.text == "The answer could not be confirmed, so it is not shown.")
     }
 
+    @Test func eigenvaluesTheEngineDidNotCheckAreNotGiven() async throws {
+        let request = EngineRequest(
+            operation: .eigenvalues, expression: try Typed.structure(#"["matrix",[2,1],[0,2]]"#), arguments: [])
+        let twice = EngineResult(EngineResult.Form(try Typed.structure(#"["list",2,2]"#)), check: .unchecked)
+        let queue = EngineQueue(ScriptedEngine(script: [request: .result(twice)]))
+        await #expect(throws: EngineError.failed(.checkFailed)) {
+            try await queue.submit(request, for: Self.one).result
+        }
+    }
+
     @Test func aResultCheckedSymbolicallyOrNumericallyIsGivenWithHowItWasChecked() async throws {
         for check in [EngineResult.Check.symbolic, .numeric] {
             let root = EngineResult(EngineResult.Form(try Typed.structure(#"["eq","x",2]"#)), check: check)

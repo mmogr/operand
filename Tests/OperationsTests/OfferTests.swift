@@ -97,6 +97,21 @@ struct OfferTests {
         }
     }
 
+    @Test func aSquareMatrixIsOfferedEveryMatrixOperationAndAnyOtherOnlyThoseOfAnyShape() throws {
+        #expect(
+            try badges(#"["matrix",[1,2],[3,4]]"#) == [
+                "Determinant", "Inverse", "Transpose", "Eigenvalues", "Row reduce",
+            ])
+        #expect(try badges(#"["matrix",[1,2,3],[4,5,6]]"#) == ["Transpose", "Row reduce"])
+        #expect(try offers(#"["matrix",["a","b"],["c","d"]]"#).allSatisfy(\.arguments.isEmpty))
+    }
+
+    @Test func aSumOrAProductOfMatricesIsOfferedTheOrdinaryOperations() throws {
+        let product = #"["mul",["matrix",[1,2],[3,4]],["matrix",[0,1],[1,0]]]"#
+        #expect(try badges(product).prefix(3) == ["Simplify", "Expand", "Factor"])
+        #expect(try badges(product).allSatisfy { !["Determinant", "Inverse", "Transpose"].contains($0) })
+    }
+
     @Test func aDefinitionOrATupleIsOfferedNothing() throws {
         #expect(try badges(#"["define","a",["add","x",1]]"#).isEmpty)
         #expect(try badges(#"["tuple","x",1]"#).isEmpty)

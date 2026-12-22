@@ -306,7 +306,8 @@ in the README, that names a test that does not exist or a check that
 
 - What can be done to a selection is one table: simplify, expand, factor,
   partial fractions, solve, differentiate, integrate, limit, sum, product,
-  series, substitute and approximate, each with the name its badge shows, what it applies to, what
+  series, substitute and approximate, and on a matrix determinant, inverse,
+  transpose, eigenvalues and row reduction, each with the name its badge shows, what it applies to, what
   it takes beside the selection, and a worked example; an operation with no
   example fails a test. Each example is offered on its own input, but
   substitute's, and its input and result are written as trees that read
@@ -325,6 +326,12 @@ in the README, that names a test that does not exist or a check that
   name free in it, about 0, up to the name's sixth power.
   <!-- test: OperationsTests.aLimitASumOrAProductIsOfferedTheOperationThatWorksItOut -->
   <!-- test: OperationsTests.seriesIsOfferedOnceForEachFreeNameAndAsksForTheSixthPower -->
+- A square matrix is offered determinant, inverse, transpose, eigenvalues
+  and row reduction, and a matrix of any other shape transpose and row
+  reduction. A sum or a product of matrices is offered the ordinary
+  operations, which work it out.
+  <!-- test: OperationsTests.aSquareMatrixIsOfferedEveryMatrixOperationAndAnyOtherOnlyThoseOfAnyShape -->
+  <!-- test: OperationsTests.aSumOrAProductOfMatricesIsOfferedTheOrdinaryOperations -->
 - A selection is offered the operations that apply to what it means, in
   the table's order, and one that takes a variable once for each name free
   in it, in the order the names first appear, as "Solve for y" and then
@@ -963,6 +970,19 @@ in the README, that names a test that does not exist or a check that
   <!-- test: AppUITests.aSlowRequestForFormsGivesWayToAnotherLinesAndTheNextTapAsksAgain -->
   <!-- test: SymPyEngineTests.everyRequestForOtherFormsGivesItsFormsThroughTheRealEngine -->
   <!-- test: SymPyEngineTests.aRequestForOtherFormsThatIsCancelledStopsAndTheEngineTakesTheNext -->
+- Through the real engine, a singular matrix's inverse says "This matrix
+  has no inverse.", the determinant of one that is not square says "This
+  needs a square matrix.", two matrices multiply, and a sum of matrices of
+  different sizes says "These matrices are not the right sizes for this."
+  Eigenvalues are checked as roots are, and a result of eigenvalues that
+  says it was not checked is not given.
+  <!-- test: SymPyEngineTests.aMatrixThatDoesNotAllowAnOperationSaysWhyAndMatricesMultiply -->
+  <!-- test: WorksheetTests.eigenvaluesTheEngineDidNotCheckAreNotGiven -->
+- A singular matrix whose determinant SymPy cannot simplify to zero, as
+  `[[atan 1 + atan 2 + atan 3, π], [1, 1]]`, is given no inverse and is not
+  row reduced: "The engine could not do this." No pivot is used until it is
+  shown not to be zero.
+  <!-- test: SymPyEngineTests.aSingularMatrixWhoseZeroIsHiddenHasNoInverseAndNoReduction -->
 - With nothing selected and the cursor in a matrix, the context row offers
   Add row, Add column, Remove row and Remove column, those that can be
   made, and a tap makes one: from the matrix key, Add row and Add column
@@ -1007,4 +1027,8 @@ place of x in ∛x gives 2∛(−1), not −2, as the real root of a name has no
 form the encoded form can write. Factoring a result for its other forms has no
 guard on its size, as expanding has, and shows no working mark. A whole
 part of a complex number's decimal is shown with a bare point, as the `1.`
-of `1. + 1.414213562i`.
+of `1. + 1.414213562i`. A pivot or a determinant with a name in it is read
+as the name is in general, so `[[a, 1], [1, a]]` reduces to the identity,
+though it does not at a = ±1. |M| of a matrix M is each entry's magnitude,
+not its determinant. The operations on a large matrix of names can take
+minutes, and stop at a cancel.

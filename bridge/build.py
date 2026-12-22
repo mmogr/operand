@@ -13,6 +13,7 @@ and an angle in degrees as its number times π/180, as Degree.swift's
 
 import sympy
 
+from . import eliminate
 from .coding import Name, Refused
 
 CONSTANTS = {"pi": sympy.pi, "e": sympy.E, "i": sympy.I, "infinity": sympy.oo}
@@ -34,7 +35,13 @@ def _limits(variable, lower, upper):
 
 def _real(base, exponent):
     """base to the power exponent, and for a negative real base and a
-    rational exponent whose denominator is odd, the real power."""
+    rational exponent whose denominator is odd, the real power. A matrix's
+    power is worked out, as a sum or a product of matrices is, a negative one
+    from the inverse eliminate.py gives."""
+    if isinstance(base, sympy.MatrixBase):
+        if isinstance(exponent, sympy.Integer) and exponent < 0 and base.is_square:
+            return eliminate.inverse(base) ** -exponent
+        return base ** exponent
     if isinstance(exponent, sympy.Rational) and exponent.q % 2 == 1 and exponent.q > 1 \
             and base.is_extended_negative and base.is_number:
         return (-1) ** exponent.p * sympy.Pow(-base, exponent)

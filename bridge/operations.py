@@ -8,10 +8,8 @@ differentiate on a derivative and integrate on an indefinite integral, each
 by its own variable.
 
 - solve finds every root of an equation over the complex numbers. One root
-  is given as `variable = root`, several as a list of those: the real roots
-  first, from least to greatest, then the others by real part and then by
-  imaginary part, and a root that is not a number, as for an equation with a
-  parameter, after those in SymPy's own order. An equation with no root,
+  is given as `variable = root`, several as a list of those, in the order,
+  checked and in the form roots.py gives them. An equation with no root,
   such as |x| = −1, says no-solution; one every number solves, such as
   x = x, says every-number, as do one SymPy has already found true and one
   whose roots are every complex number; any other set, such as a family,
@@ -22,14 +20,6 @@ by its own variable.
   if nothing in it can be undefined; one that might be says cannot-solve. A
   power to a rational exponent whose denominator is odd, as ∛x, is its real
   power, so ∛x = −2 has the root −8.
-  When a root has no exact form the encoded form can write, as when SymPy
-  writes the real roots of x³ − 3x + 1 = 0 with the real and imaginary
-  parts of cube roots of complex numbers, or its exact form is more than
-  MAXIMUM_EXACT operations long, as each of x⁴ + x + 1 = 0's is, every root
-  is given instead as its decimal of DIGITS significant digits, each checked
-  at points, and the result is approximate. A root that long shows nothing
-  its decimal does not, and substituting it back can take minutes: for
-  x⁴ + x + 1 = 0 it ran past three.
 - partial fractions writes a quotient of polynomials in the variable as a
   sum of quotients, each with a denominator SymPy cannot factor further over
   the rationals. Anything else says not-rational.
@@ -48,6 +38,8 @@ by its own variable.
 - integrate gives an antiderivative with no constant, and differentiates it
   and compares before it is given. One SymPy hands back undone says
   no-antiderivative.
+- determinant, inverse, transpose, eigenvalues and row-reduce work on a
+  matrix, as matrices.py says.
 - approximate gives a value that is not rational as a decimal of DIGITS
   significant digits, or of more if more are asked for, and a rational value
   as itself, exact. A definite integral, a sum or a product SymPy cannot
@@ -69,15 +61,13 @@ by its own variable.
 
 import sympy
 
-from . import coding, write
+from . import coding, matrices, roots
 from .sentences import Failed
 from .templates import settle
 
 DIGITS = 30
 # The functions with a value at every complex number.
 DEFINED_EVERYWHERE = (sympy.sin, sympy.cos, sympy.exp, sympy.sinh, sympy.cosh, sympy.Abs, sympy.Piecewise)
-# The most operations, as SymPy counts them, in a root given exactly.
-MAXIMUM_EXACT = 50
 # The highest order of a series that is given.
 MAXIMUM_ORDER = 100
 
@@ -101,34 +91,19 @@ def _solve(checks, equation, variable, typed):
         raise Failed(_every_number(difference, variable))
     if equation is sympy.S.false:
         raise Failed("no-solution")
-    roots = sympy.solveset(_real_roots(equation), variable, sympy.S.Complexes)
-    if roots is sympy.S.EmptySet:
+    found = sympy.solveset(_real_roots(equation), variable, sympy.S.Complexes)
+    if found is sympy.S.EmptySet:
         raise Failed("no-solution")
-    if roots == sympy.S.Complexes:
+    if found == sympy.S.Complexes:
         raise Failed(_every_number(difference, variable))
-    if not isinstance(roots, sympy.FiniteSet):
+    if not isinstance(found, sympy.FiniteSet):
         raise Failed("cannot-solve")
-    ordered = sorted(roots, key=_order)
     # The equation as typed, its templates worked out.
     difference = settle(difference, checks)
-    ordered = [root for root in ordered if _defined(difference.subs(variable, root))]
-    if not ordered:
+    kept = [root for root in found if _defined(difference.subs(variable, root))]
+    if not kept:
         raise Failed("no-solution")
-    if all(sympy.count_ops(root) <= MAXIMUM_EXACT and _writable(root) for root in ordered):
-        return [sympy.Eq(variable, checks.root(difference, variable, root)) for root in ordered]
-    decimals = [sympy.N(root, DIGITS, chop=True) for root in ordered]
-    if any(decimal.free_symbols or not decimal.is_number for decimal in decimals):
-        raise Failed("could-not-do-this")
-    return [sympy.Eq(variable, checks.decimal_root(difference, variable, decimal)) for decimal in decimals]
-
-
-def _writable(root):
-    """Whether the encoded form can write `root` exactly."""
-    try:
-        write.write(root)
-    except Failed:
-        return False
-    return True
+    return [sympy.Eq(variable, root) for root in roots.given(checks, difference, variable, kept)]
 
 
 def _real_roots(value):
@@ -177,19 +152,6 @@ def _every_number(difference, variable):
         if sympy.solveset(under, variable, sympy.S.Complexes) is not sympy.S.EmptySet:
             return "cannot-solve"
     return "every-number"
-
-
-def _order(root):
-    """Real roots first, from least to greatest, then the rest by real part
-    and then by imaginary part; SymPy's own order breaks a tie. A root whose
-    parts are not numbers, as when the equation has a parameter, such as
-    ±√a for x² = a, comes after those, in SymPy's own order."""
-    if root.free_symbols or not root.is_number:
-        return (1, False, 0.0, 0.0, sympy.default_sort_key(root))
-    # The parts are read from the decimal, as SymPy cannot always part a
-    # nested radical of complex numbers exactly.
-    real, imaginary = (float(part) for part in sympy.N(root, DIGITS, chop=True).as_real_imag())
-    return (0, imaginary != 0, real, imaginary, sympy.default_sort_key(root))
 
 
 def _integrate(checks, integrand, variable):
@@ -255,10 +217,12 @@ OPERATIONS = {
     "series": _series,
     "substitute": _substitute,
     "approximate": _approximate,
+    **matrices.OPERATIONS,
 }
 # The count of arguments each takes, as its parameters in the table.
 ARGUMENTS = {"simplify": 0, "expand": 0, "factor": 0, "partial-fractions": 1, "solve": 1, "differentiate": 1,
-             "integrate": 1, "limit": 0, "sum": 0, "product": 0, "series": 2, "substitute": 2, "approximate": 1}
+             "integrate": 1, "limit": 0, "sum": 0, "product": 0, "series": 2, "substitute": 2, "approximate": 1,
+             "determinant": 0, "inverse": 0, "transpose": 0, "eigenvalues": 0, "row-reduce": 0}
 
 
 def _settled(operation, expression, checks):
