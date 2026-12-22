@@ -32,6 +32,14 @@ public struct ShownForms: Hashable, Sendable {
         turned[line.id] = Turned(state: line.state, index: (index(of: line) + 1) % count)
     }
 
+    /// Shows `line`, whose other forms a tap on its first asked for and which
+    /// has just taken them in, in its second, whichever it was turned to
+    /// when it last held the same answer.
+    public mutating func turnToSecond(_ line: Line) {
+        guard line.state.forms.count > 1 else { return }
+        turned[line.id] = Turned(state: line.state, index: 1)
+    }
+
     private func index(of line: Line) -> Int {
         guard let turn = turned[line.id], turn.state == line.state else { return 0 }
         return turn.index

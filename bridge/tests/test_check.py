@@ -27,7 +27,7 @@ class Fixed:
 
 
 def checked(structure, how):
-    return ('{"version":2,"forms":[{"expression":%s,"approximate":false}],"checked":"%s"}'
+    return ('{"version":3,"forms":[{"expression":%s,"approximate":false}],"checked":"%s"}'
             % (structure, how)).encode("utf-8")
 
 
@@ -86,7 +86,7 @@ class ReplyTests(unittest.TestCase):
         # x³ − 3x + 1 = 0 has three real roots, which SymPy writes with the
         # real and imaginary parts of cube roots of complex numbers.
         reply = bridge.reply(request('["eq",["add",["pow","x",3],["mul",-3,"x"],1],0]', "solve", '"x"'))
-        self.assertEqual(reply, b'{"version":2,"forms":[{"expression":["list",'
+        self.assertEqual(reply, b'{"version":3,"forms":[{"expression":["list",'
                                 b'["eq","x",["decimal",-187938524157181676810821855465,29]],'
                                 b'["eq","x",["decimal",347296355333860697703433253539,30]],'
                                 b'["eq","x",["decimal",153208888623795607040478530111,29]]],'

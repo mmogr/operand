@@ -20,6 +20,13 @@ class FixtureTests(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(bridge.reply(values["request"]), values["reply"])
 
+    def test_every_request_for_other_forms_gives_its_reply_byte_for_byte(self):
+        cases = fixture.sections()["forms"]
+        self.assertGreater(len(cases), 0)
+        for name, values in cases:
+            with self.subTest(name):
+                self.assertEqual(bridge.reply(values["request"]), values["reply"])
+
     def test_the_bridge_works_the_operations_of_the_table_each_with_its_count_of_arguments(self):
         # The table holds an example of each of its operations, and the
         # fixture an entry for each example, so the operations its examples

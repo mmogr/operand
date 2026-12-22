@@ -81,7 +81,7 @@ class StateTests(unittest.TestCase):
             sympy.Integer.planted = 3
             raise ValueError("half done")
         with patch.entry(operations.OPERATIONS, "simplify", raises):
-            self.assertEqual(bridge.reply(request('"x"')), b'{"version":2,"failed":"could-not-do-this"}')
+            self.assertEqual(bridge.reply(request('"x"')), b'{"version":3,"failed":"could-not-do-this"}')
         self.assertFalse(hasattr(sympy.Integer, "planted"))
         self.assert_every_example_gives_its_reply()
 
@@ -94,7 +94,7 @@ class StateTests(unittest.TestCase):
             return value
         with patch.entry(operations.OPERATIONS, "simplify", loads):
             reply = bridge.reply(request('"x"'))
-        self.assertEqual(reply, b'{"version":2,"forms":[{"expression":"x","approximate":false}],"checked":"no"}')
+        self.assertEqual(reply, b'{"version":3,"forms":[{"expression":"x","approximate":false}],"checked":"no"}')
         state.restore()
         self.assertIn(name, sys.modules)
 

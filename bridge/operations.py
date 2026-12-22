@@ -52,17 +52,24 @@ by its own variable.
   significant digits, or of more if more are asked for, and a rational value
   as itself, exact. A definite integral, a sum or a product SymPy cannot
   work out exactly is worked out in decimals; one that does not converge
-  says so first, where SymPy can tell. the app rounds each to the digits it shows
-  (ExpressionCore's DecimalForm), so a value is rounded once, in one place.
+  says so first, where SymPy can tell. The app rounds each decimal to the
+  digits it shows (ExpressionCore's DecimalForm), so a value is rounded
+  once, in one place.
 - A result that fails its check says check-failed and is not given.
-- An exact result that is a number but not a rational, such as 2√2, has its
-  decimal of DIGITS significant digits as a second form. A rational result
-  has none: the app works its decimal out from the exact value.
+- A result has one form. Its other forms come on a request of their own
+  (`forms`), from that form alone: the decimal of DIGITS significant digits
+  of one that is a number but not a rational, such as 2√2, then its
+  factored and its expanded forms, each where it differs from those before;
+  an expanded form past the encoded form's bounds is not worked out.
+  A rational number has no decimal from the engine: the app works it out
+  from the exact value. A result that is not an expression, such as an
+  equation, a list of roots or a matrix, and one already approximate, has no
+  other form.
 """
 
 import sympy
 
-from . import write
+from . import coding, write
 from .sentences import Failed
 from .templates import settle
 
@@ -293,12 +300,34 @@ def work(operation, expression, arguments, checks, typed):
         return [(found, not found.is_Rational)]
     # A result with a decimal in it, as roots given as decimals are, is
     # approximate, and has no other form.
-    if any(item.has(sympy.Float) for item in (found if isinstance(found, list) else [found])):
-        return [(found, True)]
-    forms = [(found, False)]
-    if isinstance(found, sympy.Expr) and found.is_number and not found.is_Rational and found.is_finite \
-            and not found.has(sympy.Float):
-        decimal = sympy.N(found, DIGITS)
-        if decimal.is_Float:
-            forms.append((decimal, True))
-    return forms
+    approximate = any(item.has(sympy.Float) for item in (found if isinstance(found, list) else [found]))
+    return [(found, approximate)]
+
+
+def forms(value):
+    """`value`, exact, then its other forms, each a SymPy object and whether
+    it is approximate, as the docstring above says."""
+    found = [(value, False)]
+    if not isinstance(value, sympy.Expr) or isinstance(value, sympy.MatrixBase) or value.has(sympy.Float):
+        return found
+    if value.is_number and not value.is_Rational and value.is_finite:
+        decimal = sympy.N(value, DIGITS)
+        if decimal.is_number and decimal.has(sympy.Float):
+            found.append((decimal, True))
+    expanded = [] if _expands_past_bounds(value) else [sympy.expand(value)]
+    for form in [sympy.factor(value)] + expanded:
+        if all(form != other for other, approximate in found if not approximate):
+            found.append((form, False))
+    return found
+
+
+def _expands_past_bounds(value):
+    """Whether expanding `value` gives a power of a sum more terms than the
+    encoded form holds nodes, as (a + b + c + d + e + f)^40 does: working
+    that out takes minutes, and it could not be sent."""
+    for power in value.atoms(sympy.Pow):
+        base, exponent = power.args
+        if isinstance(base, sympy.Add) and exponent.is_Integer and exponent > 1 \
+                and sympy.binomial(len(base.args) + exponent - 1, exponent) > coding.MAXIMUM_NODES:
+            return True
+    return False

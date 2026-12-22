@@ -22,6 +22,11 @@ import ExpressionCore
 /// character in one. `origin` and `answer` are left out when a line has
 /// none.
 ///
+/// An answer keeps the forms it has: its first, and the others once a tap
+/// asked the engine for them (`LineState.formsToAsk`), or, kept before the
+/// engine gave them on a request of their own, the decimal it gave with
+/// it; the form is the same either way.
+///
 /// The answers kept are the engine's: its result, or the sentence it said,
 /// by its key, with the expression it was asked about. A sentence about the
 /// engine rather than the question (`SavedForm.notKept`), as that it could

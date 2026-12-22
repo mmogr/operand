@@ -38,6 +38,11 @@ public final class Session {
     @ObservationIgnored private var lastFollow: Task<Void, Never>?
     /// What the session has started and not finished, by ticket.
     @ObservationIgnored private var working: [Int: Task<Void, Never>] = [:]
+    /// The request for other forms each line's answer was tapped for, while
+    /// they are on their way, or once the engine's reply held none to take
+    /// in, so that answer does not ask again. Forgotten once they are taken
+    /// in or asking ends with no reply.
+    @ObservationIgnored private var formsAsked: [LineID: FormsRequest] = [:]
     @ObservationIgnored private var tickets = 0
     /// The lines that have waited `LineProgress.delay` for what they wait for.
     public internal(set) var overdue = Overdue()
@@ -182,9 +187,36 @@ public final class Session {
         apply(change)
     }
 
-    /// A tap on the answer of `line`, which turns it to its next form.
+    /// A tap on the answer of `line`, which turns it to its next form. An
+    /// exact result the engine gave alone asks it for the result's other
+    /// forms first (`LineState.formsToAsk`), once, and turns to the second
+    /// when they come, and they are given to be saved. A second tap while
+    /// they are on their way does nothing. Asking that ends with no reply,
+    /// as when the line changes or another line asks for a result first,
+    /// leaves the answer as it was, and the next tap asks again, as does one
+    /// after an undo gives the answer back without them. A reply with no
+    /// other form, or one set aside while the answer stands
+    /// (`FormsRequest`), leaves it as it was, and no later tap on it asks.
     public func turn(_ line: Worksheet::Line) {
-        shown.turn(line)
+        guard let forms = line.state.formsToAsk, case .answered(_, let request) = line.state else {
+            shown.turn(line)
+            return
+        }
+        guard formsAsked[line.id] != forms else { return }
+        formsAsked[line.id] = forms
+        let recalculation = recalculation
+        start {
+            let found = await recalculation.forms(forms, for: line.id)
+            let before = self.history.present.line(line.id)?.state
+            if let found { self.history = self.history.takingForms(line.id, of: request, found) }
+            let after = self.history.present.line(line.id)
+            if found == nil || after?.state.formsToAsk != forms, self.formsAsked[line.id] == forms {
+                self.formsAsked[line.id] = nil
+            }
+            guard let after, after.state != before else { return }
+            self.shown.turnToSecond(after)
+            self.save()
+        }
     }
 
     /// Returns once everything the session has started has finished.

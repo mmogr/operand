@@ -18,4 +18,8 @@ struct AbsentEngine: Engine {
     func calculate(_ request: EngineRequest) async throws(EngineError) -> EngineResult {
         throw .failed(.engineDidNotLoad)
     }
+
+    func forms(_ request: FormsRequest) async throws(EngineError) -> EngineResult {
+        throw .failed(.engineDidNotLoad)
+    }
 }

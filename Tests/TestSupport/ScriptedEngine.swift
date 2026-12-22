@@ -37,14 +37,22 @@ public actor ScriptedEngine: Engine {
     public private(set) var mostAtOnce = 0
     private var atOnce = 0
     private var script: [EngineRequest: Reply]
+    /// What the script says to each request for a result's other forms.
+    private var formsScript: [FormsRequest: Reply]
+    /// The requests for other forms the engine was given, in order.
+    public private(set) var formsAsked: [FormsRequest] = []
     private let gates = Gates<EngineRequest>()
+    private let formsGates = Gates<FormsRequest>()
     private let loaded = Gates<Int>()
     private let happened = Gates<Event>()
     private var watchers: [AsyncStream<EngineState>.Continuation] = []
 
-    public init(state: EngineState = .ready, script: [EngineRequest: Reply] = [:]) {
+    public init(
+        state: EngineState = .ready, script: [EngineRequest: Reply] = [:], forms: [FormsRequest: Reply] = [:]
+    ) {
         self.state = state
         self.script = script
+        formsScript = forms
     }
 
     /// An engine that answers each worked example of the operation table
@@ -71,6 +79,31 @@ public actor ScriptedEngine: Engine {
         if case .failed(let sentence) = state { throw .failed(sentence) }
         await record(.began(request))
         return try await give(script[request] ?? .failure(Self.unscripted), to: request)
+    }
+
+    public func forms(_ request: FormsRequest) async throws(EngineError) -> EngineResult {
+        if state == .loading, await !loaded.wait(for: 0, cancellable: true) { throw .cancelled }
+        if case .failed(let sentence) = state { throw .failed(sentence) }
+        formsAsked.append(request)
+        return try await give(formsScript[request] ?? .failure(Self.unscripted), toForms: request)
+    }
+
+    private func give(_ reply: Reply, toForms request: FormsRequest) async throws(EngineError) -> EngineResult {
+        switch reply {
+        case .result(let result): return result
+        case .failure(let sentence): throw .failed(sentence)
+        case .held(let reply):
+            guard await formsGates.wait(for: request, cancellable: true) else { throw .cancelled }
+            return try await give(reply, toForms: request)
+        case .heldPastCancel(let reply):
+            _ = await formsGates.wait(for: request, cancellable: false)
+            return try await give(reply, toForms: request)
+        }
+    }
+
+    /// Lets a held reply to a request for other forms be given.
+    public func release(_ request: FormsRequest) async {
+        await formsGates.release(request)
     }
 
     private func give(_ reply: Reply, to request: EngineRequest) async throws(EngineError) -> EngineResult {

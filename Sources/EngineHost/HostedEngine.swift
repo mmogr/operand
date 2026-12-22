@@ -82,15 +82,31 @@ public actor HostedEngine: Engine {
     }
 
     public func calculate(_ request: EngineRequest) async throws(EngineError) -> EngineResult {
-        load()
-        if state == .loading, await !loaded() { throw .cancelled }
-        if case .failed(let sentence) = state { throw .failed(sentence) }
         let bytes: [UInt8]
         do {
             bytes = try request.encoded()
         } catch {
             throw .failed(.tooLarge)
         }
+        return try await send(bytes)
+    }
+
+    public func forms(_ request: FormsRequest) async throws(EngineError) -> EngineResult {
+        let bytes: [UInt8]
+        do {
+            bytes = try request.encoded()
+        } catch {
+            throw .failed(.tooLarge)
+        }
+        return try await send(bytes)
+    }
+
+    /// Sends a request's encoded `bytes` in its turn, once the engine has
+    /// loaded, and gives the reply's result.
+    private func send(_ bytes: [UInt8]) async throws(EngineError) -> EngineResult {
+        load()
+        if state == .loading, await !loaded() { throw .cancelled }
+        if case .failed(let sentence) = state { throw .failed(sentence) }
         guard await turn() else {
             if case .failed(let sentence) = state, !Task.isCancelled { throw .failed(sentence) }
             throw .cancelled

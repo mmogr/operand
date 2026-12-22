@@ -52,6 +52,25 @@ struct CheckedResultTests {
         }
     }
 
+    /// The other forms of a checked antiderivative are of a value already
+    /// checked, and come unchecked; and the line's next request supersedes
+    /// a request for them.
+    @Test func theOtherFormsOfACheckedResultAreGivenUncheckedAndSupersededByTheLinesNext() async throws {
+        let cube = try Typed.structure(#"["div",["pow","x",3],3]"#)
+        let forms = EngineResult(
+            EngineResult.Form(cube),
+            otherForms: [EngineResult.Form(try Typed.structure(#"["mul",["div",1,3],["pow","x",3]]"#))],
+            check: .unchecked)
+        let engine = ScriptedEngine(forms: [FormsRequest(cube): .result(forms)])
+        let queue = EngineQueue(engine)
+        #expect(try await queue.submit(FormsRequest(cube), for: Self.one).result == forms)
+        let held = ScriptedEngine(forms: [FormsRequest(cube): .held(.result(forms))])
+        let line = EngineQueue(held)
+        let asked = await line.submit(FormsRequest(cube), for: Self.one)
+        _ = await line.submit(try Self.integrate(), for: Self.one)
+        await #expect(throws: EngineError.superseded) { try await asked.result }
+    }
+
     @Test func anOperationThatIsNotCheckedIsGivenUnchecked() async throws {
         let request = EngineRequest(
             operation: .differentiate, expression: try Typed.structure(#"["pow","x",2]"#),

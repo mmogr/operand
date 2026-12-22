@@ -9,7 +9,7 @@ from bridge.tests.test_coding import request
 
 
 def exact(structure):
-    return ('{"version":2,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}'
+    return ('{"version":3,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}'
             % structure).encode("utf-8")
 
 

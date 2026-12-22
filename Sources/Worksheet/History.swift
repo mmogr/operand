@@ -116,6 +116,14 @@ public struct History: Hashable, Sendable {
         history.present = present.stopping(id, request)
         return history
     }
+
+    /// The history with other forms taken into the present worksheet
+    /// (`Worksheet.takingForms(_:of:_:)`), and no step made.
+    public func takingForms(_ id: LineID, of request: EngineRequest, _ found: EngineResult) -> History {
+        var history = self
+        history.present = present.takingForms(id, of: request, found)
+        return history
+    }
 }
 
 /// What a change is made as part of, such as one drag of a slider: changes

@@ -8,6 +8,9 @@ import Operations
 ///   `.superseded`. If the engine had not been given it, it never is, and
 ///   the result throws without waiting for the requests before it; if the
 ///   engine had it, the result throws once the engine has stopped it.
+/// - A request for a result's other forms (`FormsRequest`) gives way: a
+///   request for a result, for any owner, supersedes every one that has not
+///   ended. So a slow one never holds up what a line waits for.
 /// - A cancelled request's result throws `.cancelled`, on the same terms.
 /// - A request with an expression or an argument past the encoded form's
 ///   bounds throws `.failed(.tooLarge)` at once, and one without an argument
@@ -36,6 +39,8 @@ public actor EngineQueue {
     private var latest: [RequestOwner: (ticket: Int, task: Task<Result<EngineResult, EngineError>, Never>)] = [:]
     /// Requests superseded before they ended.
     private var superseded: Set<Int> = []
+    /// The requests for other forms that have not ended, by ticket.
+    private var fetches: [Int: Task<Result<EngineResult, EngineError>, Never>] = [:]
     private var tickets = 0
 
     public init(_ engine: any Engine) {
@@ -47,37 +52,70 @@ public actor EngineQueue {
     }
 
     /// Puts `request` in line for the engine, after every request submitted
-    /// before it.
+    /// before it but those for other forms, which it supersedes.
     public func submit(_ request: EngineRequest, for owner: RequestOwner) -> Calculation {
+        var refusal: Sentence?
+        if !request.fitsItsOperation {
+            refusal = .argumentsDoNotFit
+        } else if !request.isWithinBounds {
+            refusal = .tooLarge
+        }
+        if refusal == nil {
+            for (ticket, fetch) in fetches {
+                superseded.insert(ticket)
+                fetch.cancel()
+            }
+        }
+        return enqueue(for: owner, refusal: refusal) { engine throws(EngineError) in
+            let result = try await engine.calculate(request)
+            // An answer that could not be confirmed is not given.
+            if result.check == .unchecked, Self.mustBeChecked.contains(request.operation) {
+                throw .failed(.checkFailed)
+            }
+            return result
+        }
+    }
+
+    /// Puts a request for the other forms of a result in line, as `submit`
+    /// does a request for a result. It supersedes its owner's earlier
+    /// request; its owner's next, and a request for a result for any owner,
+    /// supersede it.
+    public func submit(_ request: FormsRequest, for owner: RequestOwner) -> Calculation {
+        let refusal: Sentence? = request.isWithinBounds ? nil : .tooLarge
+        let fetch = enqueue(for: owner, refusal: refusal) { engine throws(EngineError) in
+            try await engine.forms(request)
+        }
+        if refusal == nil { fetches[tickets] = fetch.task }
+        return fetch
+    }
+
+    /// Puts `ask` in line for `owner`, superseding the owner's earlier
+    /// request, or refuses it at once with `refusal`.
+    private func enqueue(
+        for owner: RequestOwner, refusal: Sentence?,
+        _ ask: @escaping @Sendable (any Engine) async throws(EngineError) -> EngineResult
+    ) -> Calculation {
         if let earlier = latest.removeValue(forKey: owner) {
             superseded.insert(earlier.ticket)
             earlier.task.cancel()
         }
-        guard request.fitsItsOperation else { return Calculation(task: Task { .failure(.failed(.argumentsDoNotFit)) }) }
-        guard request.isWithinBounds else { return Calculation(task: Task { .failure(.failed(.tooLarge)) }) }
+        if let refusal { return Calculation(task: Task { .failure(.failed(refusal)) }) }
         tickets += 1
         let ticket = tickets
         pending.append(ticket)
-        let task = Task { await self.work(request, ticket: ticket, owner: owner) }
+        let task = Task { await self.work(ask, ticket: ticket, owner: owner) }
         latest[owner] = (ticket, task)
         return Calculation(task: task)
     }
 
     private func work(
-        _ request: EngineRequest, ticket: Int, owner: RequestOwner
-    ) async -> Result<
-        EngineResult, EngineError
-    > {
+        _ ask: @Sendable (any Engine) async throws(EngineError) -> EngineResult, ticket: Int, owner: RequestOwner
+    ) async -> Result<EngineResult, EngineError> {
         var outcome: Result<EngineResult, EngineError> = .failure(.cancelled)
         if await turn(ticket) {
             if !Task.isCancelled {
                 do throws(EngineError) {
-                    let result = try await engine.calculate(request)
-                    // An answer that could not be confirmed is not given.
-                    if result.check == .unchecked, Self.mustBeChecked.contains(request.operation) {
-                        throw .failed(.checkFailed)
-                    }
-                    outcome = .success(result)
+                    outcome = .success(try await ask(engine))
                 } catch {
                     outcome = .failure(error)
                 }
@@ -86,6 +124,7 @@ public actor EngineQueue {
             advance()
         }
         if latest[owner]?.ticket == ticket { latest[owner] = nil }
+        fetches[ticket] = nil
         if superseded.remove(ticket) != nil { return .failure(.superseded) }
         return Task.isCancelled ? .failure(.cancelled) : outcome
     }

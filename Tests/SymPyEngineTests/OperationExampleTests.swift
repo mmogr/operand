@@ -114,4 +114,31 @@ struct OperationExampleTests {
             try await queue.submit(absolute, for: Self.owner).result
         }
     }
+
+    @Test func everyRequestForOtherFormsGivesItsFormsThroughTheRealEngine() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        for example in try FormsExample.all {
+            #expect(
+                try await queue.submit(example.request, for: Self.owner).result == example.result, "\(example.name)")
+        }
+    }
+
+    /// Factoring the expanded form of a sum of six names to the eighth
+    /// power, 1,287 terms, takes seconds: a cancel stops it, and the engine
+    /// takes the next request.
+    @Test func aRequestForOtherFormsThatIsCancelledStopsAndTheEngineTakesTheNext() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let power = Structure.operation(.pow, [EngineContractTests.sum, .whole(WholeNumber(digits: "8")!)])
+        let expanded = try await queue.submit(
+            EngineRequest(operation: .expand, expression: power, arguments: []), for: Self.owner
+        ).result
+        let slow = FormsRequest(try #require(expanded.forms.first).expression)
+        let asked = await queue.submit(slow, for: Self.owner)
+        let seven = FormsRequest(try Self.structure("7"))
+        let after = await queue.submit(seven, for: RequestOwner(2))
+        asked.cancel()
+        await #expect(throws: EngineError.cancelled) { try await asked.result }
+        let next = try await after.result
+        #expect(next == EngineResult(EngineResult.Form(try Self.structure("7")), check: .unchecked))
+    }
 }
