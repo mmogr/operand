@@ -35,6 +35,11 @@ struct EngineContractTests {
     }
 
     @Test(arguments: engines)
+    func heightsAreOneForEachPointInOrderAndNoneWhereThereIsNoValue(engine: EngineUnderTest) async throws {
+        try await EngineContract.heightsAreOneForEachPointInOrder(engine)
+    }
+
+    @Test(arguments: engines)
     func aCancelledRequestThrowsCancelledAndTheEngineTakesTheNext(engine: EngineUnderTest) async throws {
         try await EngineContract.aCancelledRequestThrowsCancelled(engine)
     }

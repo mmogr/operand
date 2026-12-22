@@ -1,5 +1,6 @@
 import EngineInterface
 import ExpressionCore
+import TestSupport
 import Testing
 
 /// A curve's heights through the real engine, and how long they take.
@@ -77,6 +78,44 @@ struct HeightsTests {
             // The first is not warm.
             let warm = times.dropFirst().sorted()
             Self.record("1,000 points of \(name), warm: median \(Self.text(warm[25])), slowest \(Self.text(warm[49]))")
+        }
+    }
+
+    /// The most a curve asks for, 2,000 points in 13 calls, each with a turn
+    /// of its own in the queue.
+    @Test func theTimeForAWholeCurveIsRead() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let sine = try Self.structure(#"["sin",["mul","a","x"]]"#)
+        let calls = Array(repeating: 400, count: 1) + Array(repeating: 133, count: 11) + [137]
+        #expect(calls.count == 13 && calls.reduce(0, +) == HeightsRequest.maximumPoints)
+        var times: [Duration] = []
+        for _ in 0..<51 {
+            times.append(
+                try await ContinuousClock().measure {
+                    let window = await queue.window(for: RequestOwner(1))
+                    for count in calls {
+                        let points = (0..<count).map { Double($0) / 10 }
+                        _ = try await queue.heights(
+                            HeightsRequest(sine, of: Self.nameX, values: [Name("a")!: 1.7], at: points),
+                            in: window)
+                    }
+                })
+        }
+        let warm = times.dropFirst().sorted()
+        Self.record(
+            "2,000 points of sin(ax) in 13 calls through the queue, warm: median \(Self.text(warm[25])), "
+                + "slowest \(Self.text(warm[49]))")
+    }
+
+    @Test func aLineAskedForWhileACurveIsSampledHasItsResultAndTheCurveItsHeights() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let example = ExampleRequest.all[0]
+        for _ in 0..<20 {
+            async let heights = queue.heights(
+                HeightsRequest(.name(Self.nameX), of: Self.nameX, at: [1, 2]), in: queue.window(for: RequestOwner(1)))
+            let line = await queue.submit(example.request, for: RequestOwner(2))
+            #expect(try await line.result == example.result)
+            #expect(try await heights == [1, 2])
         }
     }
 

@@ -34,4 +34,20 @@ struct HostedHeightsTests {
             .name(Name("x")!), of: Name("x")!, at: Array(repeating: 0, count: HeightsRequest.maximumPoints + 1))
         await #expect(throws: EngineError.failed(.tooLarge)) { try await Self.engine("").heights(many) }
     }
+
+    /// Heights the interpreter has are left to end, but none it has not been
+    /// given is sent.
+    @Test func heightsCancelledWhileTheEngineLoadsAreNeverSent() async throws {
+        let interpreter = ScriptedInterpreter(holdsStart: true)
+        let queue = EngineQueue(HostedEngineTests.engine(interpreter))
+        let window = await queue.window(for: RequestOwner(1))
+        let heights = Task { try await queue.heights(Self.request, in: window) }
+        try await eventually { interpreter.holdsStart }
+        heights.cancel()
+        // It ends though the engine is loading still.
+        await #expect(throws: EngineError.cancelled) { try await heights.value }
+        interpreter.finishStarting()
+        try await eventually { await queue.state == .ready }
+        #expect(interpreter.events == [.started])
+    }
 }

@@ -74,6 +74,8 @@ final class ScriptedInterpreter: PythonInterpreter {
         for example in ExampleRequest.all {
             script[encoded(example.request)] = .bytes((try? EngineReply.result(example.result).encoded()) ?? [])
         }
+        script[(try? EngineContract.reciprocal.encoded()) ?? []] = .bytes(
+            Array(#"{"version":3,"heights":[2.0,null,-0.5]}"#.utf8))
         return script
     }
 

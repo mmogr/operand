@@ -489,6 +489,30 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineInterfaceTests.neitherReplyIsReadAsTheOther -->
   <!-- test: EngineInterfaceTests.aReplyIsOneHeightOrNoneForEachPointOrASentence -->
   <!-- test: EngineHostTests.aFailureIsItsSentenceAndAnyOtherReplyTheGeneralOne -->
+- A request for heights waits while any other request does, and is not
+  stopped by one: a line goes ahead of a curve, and the curve is finished
+  after it. Lines that ask without a pause hold a curve back for as long as
+  they do. A call for heights the engine has already begun is left to end,
+  and the engine refuses one that is too much work. One cancelled before
+  then is not given to the engine, but for one cancelled just as its turn
+  comes, which may be.
+  <!-- test: EngineInterfaceTests.aLineGoesAheadOfACurveThatWaitedLonger -->
+  <!-- test: EngineInterfaceTests.heightsTheEngineHasAreLeftToEndAndALineIsNext -->
+  <!-- test: EngineInterfaceTests.aCancelledSamplingThrowsCancelledAndTheEngineTakesTheNext -->
+  <!-- test: EngineInterfaceTests.heightsCancelledWhileTheyWaitNeverReachTheEngine -->
+  <!-- test: EngineHostTests.heightsCancelledWhileTheEngineLoadsAreNeverSent -->
+  <!-- test: PlottingTests.aCurveIsWholeThoughLinesAskForResultsAllTheWhile -->
+  <!-- test: SymPyEngineTests.aLineAskedForWhileACurveIsSampledHasItsResultAndTheCurveItsHeights -->
+- A curve's windows have an order. Once a newer one has asked for heights,
+  the older is superseded, whether or not it was cancelled, and its next call
+  never displaces the newer's. A curve and a line never supersede each other,
+  though their owners be equal.
+  <!-- test: EngineInterfaceTests.anOlderWindowsCallNeverDisplacesANewersThatTheEngineHasOrThatWaits -->
+  <!-- test: EngineInterfaceTests.aNewerWindowSupersedesAnOlderOneThatWaitsAndOneTheEngineHas -->
+  <!-- test: EngineInterfaceTests.aWindowThatHasNotAskedSupersedesNothing -->
+  <!-- test: EngineInterfaceTests.aCallFromACancelledTaskSupersedesNothing -->
+  <!-- test: EngineInterfaceTests.aCurveAndALineOfOneOwnerDoNotSupersedeEachOther -->
+  <!-- test: PlottingTests.anOlderWindowsNextCallLeavesTheNewersCurveWhole -->
 
 ## Worksheet
 
@@ -776,8 +800,8 @@ in the README, that names a test that does not exist or a check that
 
 ## Plotting
 
-Nothing in the app plots a curve yet: the heights come from a function the
-caller gives, and none gives the engine's. The Graph button shows axes
+Nothing in the app plots a curve yet: a curve's heights can come from the
+engine, but no line is given to it. The Graph button shows axes
 with no curve.
 
 - A curve is a set of separate runs of points over a window. A run ends where
