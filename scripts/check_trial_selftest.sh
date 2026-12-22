@@ -68,6 +68,17 @@ edit $app_project '^\t\t\t\t[0-9A-F]{24} /\* Python\.xcframework in Embed Framew
 judge check-trial "${reach}App/Operand\\.xcodeproj/project\\.pbxproj does not embed Python\\.xcframework in the app" "the framework left out of the app's embed"
 edit $app_project '^\t\t[0-9A-F]{24} /\* Python\.xcframework \*/ = \{isa = PBXFileReference;.*\n' ''
 judge check-trial "${reach}App/Operand\\.xcodeproj/project\\.pbxproj holds 0 file references to Python\\.xcframework" "no file reference to the framework"
+# The app's framework search paths and linker flags, held to what they may
+# hold however they are written.
+edit $app_project '^(\t\t\t\tPRODUCT_NAME = Operand;)$' '\1\n\t\t\t\tFRAMEWORK_SEARCH_PATHS = "/opt/homebrew/Frameworks";'
+judge check-trial "${reach}App/Operand\\.xcodeproj/project\\.pbxproj:[0-9]+: FRAMEWORK_SEARCH_PATHS holds /opt/homebrew/Frameworks" "another framework folder searched by the app's project"
+# The plant is the literal text $(E), a build setting.
+# shellcheck disable=SC2016
+edit $app_project '^(\t\t\t\tPRODUCT_NAME = Operand;)$' '\1\n\t\t\t\tOTHER_LDFLAGS = "-framework Py$(E)thon";'
+judge check-trial "${reach}App/Operand\\.xcodeproj/project\\.pbxproj:[0-9]+: OTHER_LDFLAGS holds -framework" "a framework linked by a name with a variable in it"
+edit App/project.yml '^(        PRODUCT_NAME: Operand)$' '\1\n        FRAMEWORK_SEARCH_PATHS:\n          - /opt/homebrew/Frameworks'
+judge check-trial "${reach}App/project\\.yml:[0-9]+: FRAMEWORK_SEARCH_PATHS holds /opt/homebrew/Frameworks" "another framework folder in a list in the app's spec"
+plant check-trial "${reach}Config/Version\\.xcconfig:[0-9]+: OTHER_LDFLAGS holds -F/opt/homebrew" Config/Version.xcconfig 'OTHER_LDFLAGS[sdk=iphoneos*] = -F/opt/homebrew'
 xcrun python3 -I -c 'import re, sys
 path = sys.argv[1]
 text = open(path).read()
