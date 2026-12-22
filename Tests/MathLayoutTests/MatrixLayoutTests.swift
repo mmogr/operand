@@ -40,6 +40,54 @@ struct MatrixLayoutTests {
         }
     }
 
+    /// A matrix of `cells` laid out, and each cell's box, row by row.
+    private func rows(_ cells: [[Slot]], as matrix: Node) throws -> (layout: Layout, boxes: [[LayoutBox]]) {
+        let layout = Layout(try Trees.tree([matrix]), metrics: TestFont.metrics)
+        let boxes = try cells.indices.map { row in
+            try cells[row].indices.map { try #require(layout.box(cell(row, $0, of: matrix))) }
+        }
+        return (layout, boxes)
+    }
+
+    @Test func rowsOfFractionsAreAGapApartAndTheBracketsCoverThem() throws {
+        let trees = Trees()
+        let half = { Slot([trees.node(.fraction(numerator: trees.row("1"), denominator: trees.row("2")))]) }
+        let cells = [[half(), half()], [half(), trees.row("1")], [half(), half()]]
+        let matrix = trees.node(.matrix(MatrixCells(cells)!))
+        let (layout, boxes) = try rows(cells, as: matrix)
+        for (above, below) in zip(boxes, boxes.dropFirst()) {
+            let gap = below.map(\.frame.top).min()! - above.map(\.frame.bottom).max()!
+            #expect(near(gap, NodeLayout.rowGap))
+        }
+        for bracket in layout.pieces(of: .node(matrix.id)) {
+            #expect(bracket.frame.top <= boxes[0][0].frame.top + 1e-9)
+            #expect(bracket.frame.bottom >= boxes[2][0].frame.bottom - 1e-9)
+        }
+    }
+
+    @Test func rowsOfNumbersAreSetByTheirStrutsAlone() throws {
+        let trees = Trees()
+        let cells = [[trees.row("1"), trees.row("-2")], [trees.row("3.5"), trees.row("40")]]
+        let (_, boxes) = try rows(cells, as: trees.node(.matrix(MatrixCells(cells)!)))
+        let strut = NodeLayout.strut.ascent + NodeLayout.strut.descent
+        #expect(near(boxes[1][0].baseline - boxes[0][0].baseline, strut))
+        #expect(boxes[1][0].frame.top - boxes[0][0].frame.bottom > NodeLayout.rowGap)
+    }
+
+    @Test func aTapBetweenTwoRowsOfFractionsIsInTheNearerOne() throws {
+        let trees = Trees()
+        let half = { Slot([trees.node(.fraction(numerator: trees.row("1"), denominator: trees.row("2")))]) }
+        let cells = [[half()], [half()]]
+        let matrix = trees.node(.matrix(MatrixCells(cells)!))
+        let (layout, boxes) = try rows(cells, as: matrix)
+        let tree = try Trees.tree([matrix])
+        let (above, below) = (boxes[0][0].frame, boxes[1][0].frame)
+        for (row, down) in [(0, above.bottom + NodeLayout.rowGap / 4), (1, below.top - NodeLayout.rowGap / 4)] {
+            let cursor = layout.cursor(nearest: Point(across: above.left + above.width / 2, down: down))
+            #expect(isIn(cursor.slot, cell: .slot(.cell(row: row, column: 0), template: matrix.id), tree), "\(row)")
+        }
+    }
+
     @Test func squareBracketsAreGrownToCoverTheGrid() throws {
         let (tree, matrix) = try Self.matrix()
         let layout = Layout(tree, metrics: TestFont.metrics)
