@@ -19,6 +19,9 @@ public enum Change: Hashable, Sendable {
     /// section before it, or the start of the one after it if it is the
     /// first. The one section of a worksheet is not removed.
     case removeSection(SectionID)
+    /// A divider before the line: a new untitled section after the line's,
+    /// holding the line and the lines after it there (`Divider`).
+    case divideSection(before: LineID)
 }
 
 /// Why a change was refused. A refused change leaves the worksheet as it
@@ -72,6 +75,7 @@ extension Worksheet {
             sections[section].lines.remove(at: index)
         case .moveLine(let id, let section, let index): try move(id, to: section, at: index)
         case .insertSection, .retitleSection, .removeSection: try applyToSection(change)
+        case .divideSection(let line): try divide(before: line)
         }
     }
 
@@ -105,7 +109,7 @@ extension Worksheet {
             } else {
                 sections[index - 1].lines += lines
             }
-        case .insertLine, .editLine, .removeLine, .moveLine: break
+        case .insertLine, .editLine, .removeLine, .moveLine, .divideSection: break
         }
     }
 

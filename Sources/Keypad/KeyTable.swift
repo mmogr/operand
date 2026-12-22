@@ -11,12 +11,13 @@ import ExpressionCore
 /// then power gives `x` to a power; every other template key inserts its
 /// template empty, or wraps the selection. The template row's pages hold
 /// the other templates and the degree key, which marks the number before
-/// the cursor as degrees, and its last column is the pages key.
+/// the cursor as degrees; its last page holds the section divider's key;
+/// and its last column is the pages key.
 public enum KeyTable {
     public static let keys: [Key] = grid + templates
 
     /// The number of pages of the template row.
-    public static let pageCount = 3
+    public static let pageCount = 4
 
     private static func edit(_ edit: Edit) -> KeyAction { .edit(edit) }
 
@@ -86,5 +87,6 @@ public enum KeyTable {
             function("cos", page(2, 0)), function("tan", page(2, 1)), function("ln", page(2, 2)),
             function("log", page(2, 3)),
             key("°", "degrees", page(2, 4), edit(.insert(.degree))),
+            key("§", "section divider", page(3, 0), .keypad(.insertDivider)),
         ] + (0..<pageCount).map { key("⊞", "more templates", page($0, 5), .keypad(.nextPage)) }
 }

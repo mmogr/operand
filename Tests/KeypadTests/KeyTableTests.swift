@@ -113,6 +113,13 @@ struct KeyTableTests {
         let edited = try line.applying(edit, at: Cursor(slot: .root, offset: 2), ids: IdentitySource(after: line))
         #expect(try edited.tree.read() == .operation(.degrees, [.whole(WholeNumber(digits: "30")!)]))
     }
+
+    /// The section divider's key is on the template row's last page.
+    @Test func theDividerKeyIsOnTheLastPage() throws {
+        let divider = try #require(KeyTable.keys.first { $0.action == .keypad(.insertDivider) })
+        #expect(divider.name == "section divider" && divider.label == "§")
+        #expect(divider.place.part == .templates(page: KeyTable.pageCount - 1))
+    }
 }
 
 enum KeyTableError: Error {

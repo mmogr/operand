@@ -1,0 +1,72 @@
+import ExpressionCore
+import Keypad
+import SwiftUI
+import Testing
+
+@testable import AppUI
+@testable import Worksheet
+
+/// A divider is put in from the template row's last page, its title is
+/// edited in place as one step, and a tap on it folds its section away and
+/// unfolds it.
+@MainActor @Suite(.timeLimit(.minutes(1)))
+struct SectionsSessionTests {
+    /// `x := 2`, then on a new line the divider key from the last page,
+    /// and `x + 1` typed in the new section.
+    static func divided() throws -> Session {
+        try WorksheetSessionTests.pressing(
+            ["x", "defined as", "2", "execute"] + Array(repeating: "more templates", count: KeyTable.pageCount - 1)
+                + ["section divider", "x", "plus", "1"])
+    }
+
+    @Test func theDividerKeyOnTheLastPageStartsASectionWhereTheNamesStartAfresh() async throws {
+        let session = try Self.divided()
+        await session.settle()
+        let sections = session.history.present.sections
+        #expect(sections.count == 2 && sections.map(\.lines.count) == [1, 1])
+        #expect(session.editing == sections[1].lines[0].id)
+        #expect(session.editor.page == KeyTable.pageCount - 1)
+        #expect(sections[1].lines[0].state.sentence == "The engine could not do this.")
+        session.undo()
+        session.undo()
+        session.undo()
+        session.undo()
+        #expect(session.history.present.sections.count == 1)
+    }
+
+    @Test func aTitleIsEditedInPlaceAsOneStepAndOneNotAllowedIsRefused() throws {
+        let session = try Self.divided()
+        let second = session.history.present.sections[1].id
+        for title in ["F", "Fo", "For", "Forces"] { session.retitle(second, title) }
+        #expect(session.history.present.sections[1].title == "Forces")
+        session.retitle(second, "Two\nlines")
+        #expect(session.history.present.sections[1].title == "Forces")
+        session.undo()
+        #expect(session.history.present.sections[1].title.isEmpty)
+        session.redo()
+        session.press(try LineTests.key("2"))
+        session.retitle(second, "Force")
+        session.undo()
+        #expect(session.history.present.sections[1].title == "Forces")
+    }
+
+    @Test func aTapOnTheDividerFoldsTheSectionAndAKeyForALineInItUnfoldsIt() throws {
+        let session = try Self.divided()
+        let (first, second) = (session.history.present.sections[0].id, session.history.present.sections[1].id)
+        session.toggle(first)
+        session.toggle(second)
+        #expect(session.folding.isFolded(first) && session.folding.isFolded(second))
+        session.toggle(first)
+        #expect(!session.folding.isFolded(first))
+        session.press(try LineTests.key("2"))
+        #expect(!session.folding.isFolded(second))
+        #expect(DividerRow.folded(1) == "1 line folded" && DividerRow.folded(3) == "3 lines folded")
+    }
+
+    @Test func theWorksheetRendersWithAFoldedSection() throws {
+        let session = try Self.divided()
+        session.toggle(session.history.present.sections[0].id)
+        let renderer = ImageRenderer(content: WorksheetView(session: session).frame(width: 390, height: 844))
+        #expect(renderer.cgImage != nil)
+    }
+}

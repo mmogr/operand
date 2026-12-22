@@ -9,7 +9,9 @@ import Worksheet
 /// makes it the one the keypad edits, drawn with its caret and any
 /// selection. With a selection the context row shows the operations
 /// offered on it as badges, then its path as chips; with none, the
-/// suggestions for the empty slot the cursor is in. The toolbar holds
+/// suggestions for the empty slot the cursor is in. Each section after a
+/// division has a divider, its title edited in place, and a tap on the
+/// divider folds the section away or unfolds it. The toolbar holds
 /// Graph, Variables and Undo, where the system puts an app's toolbar; there
 /// is no tab bar. Variables opens the Variables panel, and a tap on a name
 /// there scrolls the worksheet to the line that defines it. Keys, taps, chips, badges and the toolbar go to
@@ -39,7 +41,9 @@ public struct WorksheetView: View {
                     ScrollViewReader { proxy in
                         ScrollView {
                             LazyVStack(alignment: .leading, spacing: size / 2) {
-                                ForEach(session.lines, id: \.id) { line in row(line, size: size).id(line.id) }
+                                ForEach(session.history.present.sections, id: \.id) { section in
+                                    self.section(section, size: size)
+                                }
                             }
                             .padding()
                         }
@@ -70,6 +74,21 @@ public struct WorksheetView: View {
                 }
                 .presentationDetents([.medium, .large])
             }
+        }
+    }
+
+    /// A section: its divider, if it has one, and its lines unless it is
+    /// folded away.
+    @ViewBuilder
+    private func section(_ section: Worksheet::Section, size: Double) -> some View {
+        let isFolded = session.folding.isFolded(section.id)
+        if session.history.present.hasDivider(section.id) {
+            DividerRow(
+                title: section.title, isFolded: isFolded, lineCount: section.lines.count,
+                retitle: { session.retitle(section.id, $0) }, toggle: { session.toggle(section.id) })
+        }
+        if !isFolded {
+            ForEach(section.lines, id: \.id) { line in row(line, size: size).id(line.id) }
         }
     }
 
