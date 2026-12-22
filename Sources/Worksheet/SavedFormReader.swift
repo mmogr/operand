@@ -116,9 +116,9 @@ private struct SavedFormReader {
     private mutating func origin() throws(SavedFormRefusal) -> Origin {
         try expect(#"{"operation":""#)
         let start = position
-        while position < bytes.count, (UInt8(ascii: "a")...UInt8(ascii: "z")).contains(bytes[position]) {
-            position += 1
-        }
+        // The name is what the quotes hold, whatever its characters, and the
+        // table says whether it is an operation's.
+        while position < bytes.count, bytes[position] != UInt8(ascii: "\"") { position += 1 }
         guard let name = AnswerReader.text(bytes[start..<position]), let operation = OperationID(rawValue: name) else {
             throw .unreadable(start)
         }
