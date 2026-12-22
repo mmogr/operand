@@ -12,6 +12,7 @@
 		5BFF8F41BDDD7652160DFC94 /* interrupt.c in Sources */ = {isa = PBXBuildFile; fileRef = 1638DE2AD4F97550D63E3D52 /* interrupt.c */; };
 		7227CAAA0AE567529041DA50 /* libSymPyEngine.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 9C839A322B110CFBB57DE054 /* libSymPyEngine.a */; };
 		8541BB24090EB8F3F53BB198 /* InterpreterThread.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E9EE36DC737FDED2560183 /* InterpreterThread.swift */; };
+		8B815D8A8EF2968C60050457 /* WorksheetStore in Frameworks */ = {isa = PBXBuildFile; productRef = B90B1D43CFCC7678620A69F3 /* WorksheetStore */; };
 		8C38A9ED9D29408CBE673F48 /* TestSupport in Frameworks */ = {isa = PBXBuildFile; productRef = F06B9CDDCEE3EA2582EEDF1D /* TestSupport */; };
 		AADC00B06E6070D534ACF8A6 /* EngineHost in Frameworks */ = {isa = PBXBuildFile; productRef = 11E31BA36FBDCAA34BA9B2EE /* EngineHost */; };
 		BE3AD4BF678F0054E69DB962 /* CPythonInterpreter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C098B15F17A95D29020933 /* CPythonInterpreter.swift */; };
@@ -103,6 +104,7 @@
 			files = (
 				3A5AE356736F533677912089 /* AppUI in Frameworks */,
 				AADC00B06E6070D534ACF8A6 /* EngineHost in Frameworks */,
+				8B815D8A8EF2968C60050457 /* WorksheetStore in Frameworks */,
 				7227CAAA0AE567529041DA50 /* libSymPyEngine.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -219,6 +221,7 @@
 			packageProductDependencies = (
 				C5DAD3D1753D072714788DFA /* AppUI */,
 				11E31BA36FBDCAA34BA9B2EE /* EngineHost */,
+				B90B1D43CFCC7678620A69F3 /* WorksheetStore */,
 			);
 			productName = Operand;
 			productReference = DB3BA924CDAD094CD33F99F0 /* Operand.app */;
@@ -716,6 +719,10 @@
 		8418AB8622B57F367DD8350B /* EngineHost */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = EngineHost;
+		};
+		B90B1D43CFCC7678620A69F3 /* WorksheetStore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WorksheetStore;
 		};
 		C5DAD3D1753D072714788DFA /* AppUI */ = {
 			isa = XCSwiftPackageProductDependency;

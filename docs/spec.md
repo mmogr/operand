@@ -110,8 +110,6 @@ and the [log of the engine trial](adr/log-0003.md).
 - The Variables panel lists each section's names and values.
 - A matrix is built by touch: a grid of slots with keys that add and remove
   a row or a column.
-- The worksheet is saved as it changes and is on screen at the next launch
-  before the engine has loaded.
 
 ## Graph
 
@@ -208,6 +206,7 @@ above it. `scripts/check_boundaries.sh` holds each rule.
 | `Operations` | The operation list | `ExpressionCore` |
 | `EngineInterface` | The engine protocol, a request, a result, the engine's state | `ExpressionCore`, `Operations` |
 | `Worksheet` | Lines, sections, variables, recalculation, undo, the saved format | the four above |
+| `WorksheetStore` | The saved worksheet's file: read at launch, saved as it changes, a file that cannot be opened kept aside | `Worksheet`, Foundation for the file, and `os` for a signpost |
 | `Plotting` | Sampling through the engine, the window, marked points | `ExpressionCore`, `EngineInterface` |
 | `EngineHost` | The engine over an interpreter: requests in their encoded form, loading, cancelling and putting state back | `EngineInterface`, `Operations`, `ExpressionCore`, and `os` for a lock and a signpost |
 | `SymPyEngine` | The embedded interpreter. The only module that links Python | `EngineHost` and above |
@@ -216,9 +215,9 @@ above it. `scripts/check_boundaries.sh` holds each rule.
 | `Editor` | The expression view, the cursor, selection by touch | SwiftUI, Core Text, `MathLayout` and above |
 | `Graph` | The graph view | SwiftUI, `Plotting` and above |
 | `AppUI` | The worksheet view, the layout, the composition of everything | everything above |
-| the app target | One Swift file with `@main` | SwiftUI, `AppUI` |
+| the app target | One Swift file with `@main` | SwiftUI, `AppUI`, `WorksheetStore`, and `os` for a signpost |
 
-The first six, and `EngineHost`, import no UI framework, so they build and
+The first six, `EngineHost` and `WorksheetStore` import no UI framework, so they build and
 test from the command line. A module is added by the change that first needs it, not
 before.
 

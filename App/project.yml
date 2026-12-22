@@ -18,6 +18,8 @@ targets:
         product: AppUI
       - package: Operand
         product: EngineHost
+      - package: Operand
+        product: WorksheetStore
       - target: SymPyEngine
       # Installed by `make app-engine` at the version and checksum
       # python.lock pins; not committed. Embedded here, and linked only by

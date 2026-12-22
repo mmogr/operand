@@ -73,7 +73,8 @@ import tree  # noqa: E402
 # The rows of the module table in docs/spec.md for the modules that exist:
 # each module, its folder, and what it may import. The app's one file uses
 # SwiftUI's App and WindowGroup, and shows AppUI's first view over
-# SymPyEngine's interpreter, with the clock it gives the engine.
+# SymPyEngine's interpreter, with the clock it gives the engine, and over the
+# worksheet WorksheetStore saves.
 MODULES = [
     ("ExpressionCore", "Sources/ExpressionCore", ["Foundation"]),
     ("MathLayout", "Sources/MathLayout", ["ExpressionCore"]),
@@ -83,6 +84,9 @@ MODULES = [
     # interrupt is sent under and the signpost of the engine's loading.
     ("EngineHost", "Sources/EngineHost", ["os", "EngineInterface", "Operations", "ExpressionCore"]),
     ("Worksheet", "Sources/Worksheet", ["ExpressionCore", "MathLayout", "Operations", "EngineInterface"]),
+    # Foundation reads and writes the saved worksheet's file, and os marks
+    # its reading at launch with a signpost.
+    ("WorksheetStore", "Sources/WorksheetStore", ["Foundation", "os", "Worksheet"]),
     ("Keypad", "Sources/Keypad", ["SwiftUI", "ExpressionCore", "Operations"]),
     # The editor reads its bundled maths font with Core Text, which SwiftUI
     # does not expose: the glyphs' outlines and metrics and the font's MATH
@@ -95,7 +99,9 @@ MODULES = [
     # thread the interpreter runs on and the bundle its home is in, os the
     # lock its jobs wait under.
     ("SymPyEngine", "SymPyEngine/Sources", ["CPython", "Foundation", "os", "EngineHost"]),
-    ("the app target", "App/Operand", ["SwiftUI", "AppUI", "SymPyEngine", "EngineHost"]),
+    # The app target makes the store of its worksheet, and os marks its
+    # first frame with a signpost.
+    ("the app target", "App/Operand", ["SwiftUI", "AppUI", "SymPyEngine", "EngineHost", "WorksheetStore", "os"]),
 ]
 # SymPyEngine's tests run the engine's contract in the app, against the real
 # interpreter.

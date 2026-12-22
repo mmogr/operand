@@ -18,7 +18,11 @@ import Worksheet
 /// loading, with Cancel. The toolbar holds
 /// Graph, Variables and Undo, where the system puts an app's toolbar; there
 /// is no tab bar. Variables opens the Variables panel, and a tap on a name
-/// there scrolls the worksheet to the line that defines it. Keys, taps, chips, badges and the toolbar go to
+/// there scrolls the worksheet to the line that defines it. What was opened
+/// is drawn before anything is worked out, which starts once it is on
+/// screen; a sentence about its file, or about saving, is shown above the
+/// lines, and the worksheet is saved at once when the app leaves the
+/// screen. Keys, taps, chips, badges and the toolbar go to
 /// `Session`, which holds the state and sends every rule to the model; this
 /// view only draws it.
 public struct WorksheetView: View {
@@ -27,16 +31,19 @@ public struct WorksheetView: View {
     /// there asked to be shown: what the view shows, not the worksheet.
     @State private var showsVariables = false
     @State private var revealed: LineID?
+    @Environment(\.scenePhase) private var phase
 
-    /// The worksheet with no engine, for a build or a test with no Python.
+    /// A new worksheet with no engine and nowhere to save, for a build or a
+    /// test with no Python.
     public init() {
-        self.init(engine: AbsentEngine(), clock: ContinuousClock())
+        self.init(.started, engine: AbsentEngine(), clock: ContinuousClock(), saving: UnsavedWorksheet())
     }
 
-    /// The worksheet over `engine`, with the delay before a line shows that
-    /// it is working measured on `clock`.
-    public init(engine: any Engine, clock: any Clock<Duration>) {
-        self.init(session: Session(engine: engine, clock: clock))
+    /// The worksheet `opening` holds, drawn as it was read, worked out over
+    /// `engine` once it is on screen, with the delay before a line shows that
+    /// it is working measured on `clock`, and saved through `saving`.
+    public init(_ opening: Opening, engine: any Engine, clock: any Clock<Duration>, saving: any WorksheetSaving) {
+        self.init(session: Session(opening, engine: engine, clock: clock, saving: saving))
     }
 
     init(session: Session) {
@@ -51,6 +58,10 @@ public struct WorksheetView: View {
                     ScrollViewReader { proxy in
                         ScrollView {
                             LazyVStack(alignment: .leading, spacing: size / 2) {
+                                if let sentence = session.openingSentence {
+                                    NoticeRow(sentence: sentence) { session.dismissOpeningSentence() }
+                                }
+                                if let sentence = session.savingSentence { NoticeRow(sentence: sentence, dismiss: nil) }
                                 ForEach(session.history.present.sections, id: \.id) { section in
                                     self.section(section, size: size)
                                 }
@@ -70,6 +81,10 @@ public struct WorksheetView: View {
                     }
                     .frame(height: space.size.height * Self.keypadShare)
                 }
+            }
+            .task { session.start() }
+            .onChange(of: phase) { _, phase in
+                if phase != .active { session.saveNow() }
             }
             .background(KeypadView.graphite)
             .foregroundStyle(.white)

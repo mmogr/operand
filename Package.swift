@@ -16,6 +16,8 @@ let package = Package(
         // The app's engine target, SymPyEngine, builds on EngineHost, and its
         // tests run the contract in TestSupport.
         .library(name: "EngineHost", targets: ["EngineHost"]),
+        // The app target reads and saves its worksheet through it.
+        .library(name: "WorksheetStore", targets: ["WorksheetStore"]),
         .library(name: "TestSupport", targets: ["TestSupport"]),
     ],
     targets: [
@@ -50,6 +52,10 @@ let package = Package(
         .testTarget(
             name: "WorksheetTests",
             dependencies: ["Worksheet", "TestSupport", "EngineInterface", "Operations", "ExpressionCore"],
+            swiftSettings: strict),
+        .target(name: "WorksheetStore", dependencies: ["Worksheet"], swiftSettings: strict),
+        .testTarget(
+            name: "WorksheetStoreTests", dependencies: ["WorksheetStore", "Worksheet", "TestSupport"],
             swiftSettings: strict),
         .target(name: "Keypad", dependencies: ["ExpressionCore"], swiftSettings: strict),
         .testTarget(name: "KeypadTests", dependencies: ["Keypad", "ExpressionCore"], swiftSettings: strict),
