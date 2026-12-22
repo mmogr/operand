@@ -11,8 +11,9 @@ by its own variable.
   is given as `variable = root`, several as a list of those, in the order,
   checked and in the form roots.py gives them. An equation with no root,
   such as |x| = −1, says no-solution, and one every number solves, such as
-  x = x, says every-number; any other set, such as a family, says
-  cannot-solve. Neither is said on SymPy's word alone: the sides as typed
+  x = x, says every-number; any other set says cannot-solve, unless it is
+  families of real solutions, as below. Neither is said on SymPy's word
+  alone: the sides as typed
   must differ, or be equal, at each of samples.py's numbers, and for
   every-number their difference be shown to be zero as well, so √(x²) = x,
   false of −1, says cannot-solve. Each root is substituted back, into the
@@ -31,10 +32,15 @@ by its own variable.
   undo over the complex numbers, gives x = −2, x = 2, and 2ˣ = 8, whose
   complex roots have no end, x = 3. The result then says that it lists the
   real solutions only (REAL_ONLY). An equation with no real root, as
-  eˣ = −1, says no-real-solution, never no-solution; one whose real roots
-  have no end, or that SymPy cannot list, or one reals.py cannot be sure of,
-  as |x| = a, says cannot-solve. Each root is checked against the equation
-  as typed, in its own variable, as any root is.
+  eˣ = −1, says no-real-solution, never no-solution; one SymPy cannot list,
+  or one reals.py cannot be sure of, as |x| = a, says cannot-solve. Each
+  root is checked against the equation as typed, in its own variable, as
+  any root is.
+- An equation whose real roots have no end, as sin x = 0, gives them as
+  families, each an offset plus a step times any whole number, as x = kπ,
+  when SymPy's real solver gives families and families.py can hold each to
+  the equation as typed; the result says what its whole number is, and
+  whether it lists the real solutions only. Any other says cannot-solve.
 - partial fractions writes a quotient of polynomials in the variable as a
   sum of quotients, each with a denominator SymPy cannot factor further over
   the rationals. Anything else says not-rational.
@@ -76,7 +82,7 @@ by its own variable.
 
 import sympy
 
-from . import coding, gaps, matrices, reals, roots, samples
+from . import coding, families, gaps, matrices, reals, roots, samples
 from .check import simplified_to_zero
 from .sentences import Failed
 from .templates import TEMPLATES, settle
@@ -119,7 +125,7 @@ def _solve(checks, equation, variable, typed):
             raise reals.TryReals(raised=False)
     if found is not sympy.S.EmptySet and not isinstance(found, sympy.FiniteSet):
         if checks.over_reals:
-            raise Failed("cannot-solve")
+            return families.given(checks, found, typed, difference, variable)
         raise reals.TryReals(raised=False)
     kept = [root for root in found if _defined(difference.subs(variable, root))]
     if not kept:
@@ -323,7 +329,8 @@ def work(operation, expression, arguments, checks, typed):
         return [(found, not found.is_Rational)]
     # A result with a decimal in it, as roots given as decimals are, is
     # approximate, and has no other form.
-    approximate = any(item.has(sympy.Float) for item in (found if isinstance(found, list) else [found]))
+    approximate = any(isinstance(item, sympy.Basic) and item.has(sympy.Float)
+                      for item in (found if isinstance(found, list) else [found]))
     return [(found, approximate)]
 
 

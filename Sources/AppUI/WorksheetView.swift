@@ -225,9 +225,10 @@ public struct WorksheetView: View {
                         .foregroundStyle(.secondary)
                         .accessibilityLabel(Text("Worked out, the same as the line"))
                 } else {
+                    let wholeNumber = session.history.present.wholeNumberName(for: line)
                     AnswerView(
-                        form: session.shown.form(of: line), sentence: line.state.sentence, remark: line.state.remark,
-                        pointSize: size
+                        form: session.shown.form(of: line, wholeNumber: wholeNumber), sentence: line.state.sentence,
+                        remark: line.state.remark, wholeNumber: wholeNumber, pointSize: size
                     ) { session.turn(line) }
                 }
             }

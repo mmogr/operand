@@ -173,6 +173,7 @@ extension Constant {
         case .euler: .euler
         case .imaginaryUnit: .imaginaryUnit
         case .infinity: .infinity
+        case .wholeNumber: .wholeNumber
         }
     }
 }

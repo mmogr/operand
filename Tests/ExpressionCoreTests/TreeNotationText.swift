@@ -47,6 +47,7 @@ extension TreeNotation {
         case .constant(.euler): return "ℯ"
         case .constant(.imaginaryUnit): return "ⅈ"
         case .constant(.infinity): return "∞"
+        case .constant(.wholeNumber): return "ℤ"
         case .plus: return "+"
         case .minus: return "-"
         case .times: return "*"

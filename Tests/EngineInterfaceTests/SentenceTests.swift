@@ -1,20 +1,26 @@
 import EngineInterface
+import ExpressionCore
 import Testing
 
 /// What is said in place of a result comes from the fixed table: every
 /// sentence in it has a sentence's shape, and a key the table does not have,
 /// such as an engine's message, is said as the one general sentence.
 struct SentenceTests {
-    @Test func everySentenceOfTheTableIsOneLineThatStartsWithACapitalAndEndsWithAFullStop() {
-        let texts =
-            Sentence.allCases.map(\.text)
-            + EngineResult.Remark.allCases.map { $0.leads ? $0.text + " x = 0." : $0.text }
+    @Test func everySentenceOfTheTableIsOneLineThatStartsWithACapitalAndEndsWithAFullStop() throws {
+        let letter = try #require(Name("n"))
+        let remarks = EngineResult.Remark.allCases.map { $0.text(wholeNumber: letter) + ($0.leads ? " x = 0." : "") }
+        let texts = Sentence.allCases.map(\.text) + remarks
         for text in texts {
             #expect(text.count <= Sentence.maximumLength, "\(text)")
             #expect(text.first?.isUppercase == true && text.last == ".", "\(text)")
             #expect(text.unicodeScalars.allSatisfy(Self.isAllowed), "\(text)")
         }
         #expect(Set(texts).count == texts.count)
+        // A remark on a family of solutions names the letter it is given.
+        #expect(remarks.count { $0.hasPrefix("Here n is any whole number") } == 4)
+        #expect(
+            EngineResult.Remark.anyWholeNumberButZero.text(wholeNumber: letter)
+                == "Here n is any whole number except 0.")
     }
 
     @Test func everyKeyIsLowerCaseWordsJoinedByHyphens() {

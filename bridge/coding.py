@@ -18,7 +18,8 @@ VERSION = 3
 # How a result was checked, as check.py records it.
 CHECKS = ("no", "symbolically", "numerically")
 # What a reply may say beside a result, EngineResult.Remark's raw values.
-REMARKS = ("real-solutions-only", "every-number-except")
+REMARKS = ("real-solutions-only", "every-number-except", "any-whole-number", "any-whole-number-real-solutions-only",
+           "any-whole-number-except-zero", "any-whole-number-except-zero-real-solutions-only")
 MAXIMUM_BYTES = 2_000_000
 MAXIMUM_DEPTH = 128
 MAXIMUM_NODES = 20_000
@@ -29,7 +30,7 @@ MAXIMUM_NAME = 32
 OPERATIONS = ("simplify", "expand", "factor", "partial-fractions", "solve", "differentiate", "integrate", "limit",
               "sum", "product", "series", "substitute", "approximate", "determinant", "inverse", "transpose",
               "eigenvalues", "row-reduce")
-CONSTANTS = ("pi", "e", "i", "infinity")
+CONSTANTS = ("pi", "e", "i", "infinity", "whole-number")
 # Each head and the counts of children it takes, as Head.takes holds them.
 HEADS = {
     "add": range(2, MAXIMUM_NODES + 1), "mul": range(2, MAXIMUM_NODES + 1),
@@ -142,6 +143,20 @@ def structure(value):
                 raise Refused("not a head or a function: " + head)
             pending += [(item, column, depth + 1) for column in range(1, len(item))]
     return root[0]
+
+
+def holds(value, constant):
+    """Whether a structure holds the constant named `constant`."""
+    pending = [value]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, list):
+            if item[0] == "constant":
+                if item[1] == constant:
+                    return True
+            else:
+                pending += [entry for part in item[1:] for entry in (part if item[0] == "matrix" else [part])]
+    return False
 
 
 def write(value, out):

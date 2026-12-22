@@ -154,6 +154,7 @@ extension Constant {
         case .euler: "e"
         case .imaginaryUnit: "i"
         case .infinity: "∞"
+        case .wholeNumber: "k"
         }
     }
 }

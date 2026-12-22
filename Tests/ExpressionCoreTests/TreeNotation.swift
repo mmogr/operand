@@ -82,7 +82,7 @@ struct TreeNotation {
         let atoms: [Character: NodeKind] = [
             ".": .decimalPoint, "+": .plus, "-": .minus, "*": .times, "/": .divide, "=": .equals, "!": .factorial,
             "°": .degree, ",": .comma, "π": .constant(.pi), "ℯ": .constant(.euler), "ⅈ": .constant(.imaginaryUnit),
-            "∞": .constant(.infinity),
+            "∞": .constant(.infinity), "ℤ": .constant(.wholeNumber),
         ]
         if let value = character.wholeNumberValue, let digit = Digit(value) {
             return Node(id: id, kind: .digit(digit))

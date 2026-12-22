@@ -20,6 +20,7 @@
 		AADC00B06E6070D534ACF8A6 /* EngineHost in Frameworks */ = {isa = PBXBuildFile; productRef = 11E31BA36FBDCAA34BA9B2EE /* EngineHost */; };
 		BE3AD4BF678F0054E69DB962 /* CPythonInterpreter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C098B15F17A95D29020933 /* CPythonInterpreter.swift */; };
 		D1AEEDAB593074EF711843FB /* EngineContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38BCC6FABB70C299710D97B8 /* EngineContractTests.swift */; };
+		E53868D8915E0ADFC93018F3 /* FamilyOfSolutionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 534F54497856FD5F88EE6A5F /* FamilyOfSolutionsTests.swift */; };
 		E97F775B82DA4B74EF512A69 /* module.modulemap in CopyFiles */ = {isa = PBXBuildFile; fileRef = 2595D168FE788DA9F1A42C64 /* module.modulemap */; };
 		EC5EB2F99465D019D832A88D /* OperandApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD68D1ECFF26F54BAB6543AC /* OperandApp.swift */; };
 		ED0F9CDE1808BA8CEA7EF773 /* SymPy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D1128196230E43D20E309F5 /* SymPy.swift */; };
@@ -84,6 +85,7 @@
 		348CFB1CDADDD6A95EB0AD3A /* Operand */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Operand; path = ..; sourceTree = SOURCE_ROOT; };
 		37C098B15F17A95D29020933 /* CPythonInterpreter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CPythonInterpreter.swift; sourceTree = "<group>"; };
 		38BCC6FABB70C299710D97B8 /* EngineContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineContractTests.swift; sourceTree = "<group>"; };
+		534F54497856FD5F88EE6A5F /* FamilyOfSolutionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyOfSolutionsTests.swift; sourceTree = "<group>"; };
 		59D4A0792063FDDF0192AAAC /* OperationExampleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OperationExampleTests.swift; sourceTree = "<group>"; };
 		78ABFDCA6E8B84320F8E95EE /* SymPyEngineTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SymPyEngineTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B01E2C526DB05599BD48CCC /* shim.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = shim.h; sourceTree = "<group>"; };
@@ -202,6 +204,7 @@
 			children = (
 				38BCC6FABB70C299710D97B8 /* EngineContractTests.swift */,
 				B101B7C0E9BF1EDBE8CC2D8B /* ExamplesAfterCancelTests.swift */,
+				534F54497856FD5F88EE6A5F /* FamilyOfSolutionsTests.swift */,
 				59D4A0792063FDDF0192AAAC /* OperationExampleTests.swift */,
 				100BAF79F891C1ADD688E880 /* WatchedInterpreter.swift */,
 			);
@@ -369,6 +372,7 @@
 			files = (
 				D1AEEDAB593074EF711843FB /* EngineContractTests.swift in Sources */,
 				080F9DC76F9B7E902F927158 /* ExamplesAfterCancelTests.swift in Sources */,
+				E53868D8915E0ADFC93018F3 /* FamilyOfSolutionsTests.swift in Sources */,
 				09F46F7A76D0144F3A4BD128 /* OperationExampleTests.swift in Sources */,
 				401CCE7058EBE1107A0269E1 /* WatchedInterpreter.swift in Sources */,
 			);

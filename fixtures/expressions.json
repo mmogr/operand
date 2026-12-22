@@ -9,6 +9,7 @@
 {"name":"the constant e","expression":["constant","e"]},
 {"name":"the constant i","expression":["constant","i"]},
 {"name":"the constant infinity","expression":["constant","infinity"]},
+{"name":"the constant whole-number","expression":["constant","whole-number"]},
 {"name":"the head add, with 2 children","expression":["add","x",1]},
 {"name":"the head add, with 3 children","expression":["add","x",2,"y"]},
 {"name":"the head mul, with 2 children","expression":["mul","x",1]},

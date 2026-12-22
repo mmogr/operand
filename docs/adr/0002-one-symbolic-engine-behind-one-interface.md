@@ -45,8 +45,9 @@ only `ExpressionCore` and `Operations`:
 - `EngineResult` is one or more forms, each a `Structure` marked exact or
   approximate, how the engine checked it: symbolically, numerically or
   not at all, and at most one `Remark`, from a fixed table as a `Sentence`
-  is: that a list of roots holds the real ones only, or that the form names
-  the numbers an equation every other number solves has no value at. `EngineQueue` gives no result of solve,
+  is: that a list of roots holds the real ones only, that the form names
+  the numbers an equation every other number solves has no value at, or
+  what the whole number in a family of solutions is. `EngineQueue` gives no result of solve,
   integrate or eigenvalues that was not checked. Without a result there is
   `EngineError`: a `Sentence`, or that the request was cancelled or
   superseded.

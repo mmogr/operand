@@ -3,8 +3,10 @@ encoded form out (Sources/EngineInterface/EngineCoding.swift). The request
 is read as data and built into SymPy's objects node by node; no string is
 ever read as an expression or as code, which scripts/check_bridge.sh holds.
 A failure leaves as the key of a sentence, never as an exception's text or
-a traceback. After a request that raised, SymPy's state is put back
-(`state.py`); after one that ran to its end, the record of it is kept current.
+a traceback. A request for the other forms of a family of solutions is
+answered with the family alone, as it was sent. After a request that raised,
+SymPy's state is put back (`state.py`); after one that ran to its end, the
+record of it is kept current.
 """
 
 from . import build, check, coding, operations, reals, sentences, state, write
@@ -17,7 +19,13 @@ def reply(data):
     try:
         operation, expression, arguments = coding.request(bytes(data))
         checks = check.Checks(check.Points(check.SEED))
-        if operation is None:
+        if operation is None and coding.holds(expression, "whole-number"):
+            # A family of solutions has no other form: a decimal of one
+            # would be of no one member, and it is written in an order of
+            # its own, which building it again would lose.
+            build.build(expression)
+            written = [(expression, False)]
+        elif operation is None:
             # The other forms of a result's first form: one that cannot be
             # written is left out.
             first, *others = operations.forms(build.build(expression))

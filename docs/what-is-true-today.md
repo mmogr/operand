@@ -1114,11 +1114,53 @@ The curves here are functions written in Swift, as no line can be plotted.
   by case, so `||x| − 1| = 2` gives `x = −3, x = 3`. So is one whose list over the
   complex numbers may be short, as x is in an exponent: `(3/2)ˣ = 9/4` gives
   `x = 2` and says the same.
-  `eˣ = −1` says there is no real solution, and one whose real solutions have
-  no end, as `sin x = 0`, that the engine cannot solve it.
+  `eˣ = −1` says there is no real solution.
   <!-- test: SymPyEngineTests.anEquationWithNoFiniteListOverTheComplexNumbersGivesItsRealRootsAndSaysSo -->
   <!-- test: AppUITests.aListOfTheRealSolutionsOnlySaysSoOnScreenAndToVoiceOver -->
   <!-- test: WorksheetTests.aResultKeepsItsRemarkAsItsOtherFormsAreTakenInAndInTheSavedForm -->
+- An equation whose real solutions have no end gives them as families, each
+  an offset plus a step times any whole number: Solve for x on `sin x = 0`
+  gives `x = kπ` and says "Here k is any whole number." beneath, and
+  VoiceOver reads it after the family. `cos x = 0` gives `x = π/2 + kπ`,
+  `sin x = ½` gives `x = π/6 + 2kπ, x = 5π/6 + 2kπ`, `tan x = 1` gives
+  `x = π/4 + kπ`, `sin 2x = 0` and `2 sin x cos x = 0` give `x = kπ/2`,
+  `sin² x = 1` gives `x = π/2 + kπ`, and `x·sin x = 0` gives `x = kπ`.
+  Families whose members are shown to be evenly spaced are given as one,
+  least offset first, after any root that belongs to none, as `x = 1, x = kπ`
+  for `(x − 1)·sin x = 0`; families not shown to be are given apart. An
+  offset SymPy writes with an inverse function is written as a multiple of π
+  once it is shown to be one, so `sin 3x = cos x` gives
+  `x = π/8 + kπ/2, x = π/4 + kπ`. No member is given on SymPy's word: the
+  members at which the equation as typed has no value are found exactly,
+  each family is tried as typed at whole numbers small, negative and large
+  and at one member of each class its functions repeat over, and the real
+  line is scanned for a solution that is no member.
+  <!-- test: SymPyEngineTests.anEquationWhoseRealSolutionsHaveNoEndGivesThemAsFamilies -->
+  <!-- test: SymPyEngineTests.aFamilySaysWhenAMemberIsLeftOutAndWhenOnlyTheRealSolutionsAreListed -->
+  <!-- test: AppUITests.aFamilyOfSolutionsNamesItsWholeNumberOnScreenAndToVoiceOver -->
+- A family with one member at which the equation has no value is given from
+  that member, and says so: `sin x / x = 0` gives `x = kπ` and "Here k is any
+  whole number except 0." An equation not shown to have no solution off the
+  real line, as `sin x = cos x`, also says that only the real solutions are
+  listed. One with another name in it, as `sin(ax) = 0`, one whose two sides
+  cross where no family is, as `sin x = x/10`, and one whose members SymPy
+  gives where it has no value, as `sin x / tan x = 0`, say the engine cannot
+  solve it.
+  <!-- test: SymPyEngineTests.aFamilySaysWhenAMemberIsLeftOutAndWhenOnlyTheRealSolutionsAreListed -->
+  <!-- test: AppUITests.twoFamiliesAreAListAndEachRemarkSaysWhatItsWholeNumberIs -->
+- The whole number of a family is a constant, and no name: no line defines
+  it, puts a value in its place or takes it for a name of its own. Where the
+  answer is shown it is written as the first of k, n, m, j and then the
+  other small letters that no line of the worksheet uses, so with `k := 3`
+  on a line, or for Solve for k on `sin k = 0`, the family reads `nπ`. The
+  saved worksheet holds the constant. A family has no other form, so a tap
+  on it shows no decimal.
+  <!-- test: WorksheetTests.theLetterIsKUntilALineUsesItAndThenTheNextNoLineUses -->
+  <!-- test: WorksheetTests.aLineInKHasItsFamilyShownWithAnotherLetter -->
+  <!-- test: WorksheetTests.aFamilyIsSavedWithItsConstantAndItsRemarkAndAsksForNoOtherLetter -->
+  <!-- test: ExpressionCoreTests.theLetterIsTheFirstOfKNMJAndThenTheAlphabetThatIsNotUsed -->
+  <!-- test: ExpressionCoreTests.aFamilyIsShownWithTheLetterInPlaceOfTheConstantAndHoldsNoNameOfItsOwn -->
+  <!-- test: SymPyEngineTests.aFamilyHasNoOtherFormAndAnEquationSolvedOverTheRealNumbersIsAnsweredAsItWas -->
 - Through it, an improper integral that diverges, an integral with no
   antiderivative, a limit whose sides disagree and a sum that diverges each
   say why in a sentence, and the series of 1/sin x about 0 is its Laurent
@@ -1230,12 +1272,25 @@ What the engine does not yet do, or does wrongly, that a test does not
 hold. None of it is a claim; each sentence here is true today and is to
 leave this section in the change that makes it untrue.
 
-An equation whose real roots are a family, as sin x = 0 and sin(x°) = ½
-are, says it cannot be solved. So does one with no finite list of roots over
-the complex numbers that has a part the engine cannot tell is real at every
-real x, as |x| = a, |√x| = 2 and (−2)ˣ = 4 have, or a root of x in it, as
-x^(2/3) = 4 and ∛x = |x| have, which SymPy's real solver can list short, and
-one with a real root that a scan of real points finds and the solver does not
+An equation whose real roots are families says it cannot be solved when
+it holds another name, as sin(ax) = 0, or an absolute value, as
+|sin x| = ½; when more than one member has no value, as for
+sin x / (x(x − π)) = 0, or one has none and there is more than one family;
+and when x is under a function other than as a real multiple of it, as in
+sin(x²) = 0. Its complex solutions are not listed: where it is not shown
+to have none, the answer says only the real ones are. One in which x is
+also outside sin, cos, tan, cot, sec and csc, as x·sin x = 0, or under them
+at rates that are in no ratio of whole numbers, as sin x · sin(√2·x) = 0,
+does not repeat, and is scanned for a solution no family holds only as far
+as the scan reaches. Families are joined only where they are shown to be
+evenly spaced, so an answer can list more families than it needs:
+sin 6x · tan(x/2 + π/4) = 0 lists four. The whole number of a family is shown as a letter no line
+uses, and a letter typed later moves it. An equation with no finite list of
+roots over the complex numbers says it cannot be solved when it has a part
+the engine cannot tell is real at every real x, as |x| = a, |√x| = 2 and
+(−2)ˣ = 4 have, or a root of x in it, as x^(2/3) = 4 and ∛x = |x| have, which
+SymPy's real solver can list short, and when it has a real root that a scan
+of real points finds and the solver does not
 list. a·x = b gives only b/a, with no word that a must not be 0. An equation
 true wherever it has a value whose exceptions depend on another name's being
 0, as a·x/(a·x) = 1, or have no exact form, as

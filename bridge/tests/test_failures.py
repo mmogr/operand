@@ -66,10 +66,11 @@ class FailureTests(unittest.TestCase):
         self.assertEqual(solve('["eq","x",["add","x",1]]'), failed("no-solution"))
         self.assertEqual(solve('["eq","x","x"]'), failed("every-number"))
         self.assertEqual(solve('["eq",["add","x",["mul",-1,"x"]],0]'), failed("every-number"))
-        self.assertEqual(solve('["eq",["sin","x"],["div",1,2]]'), failed("cannot-solve"))
+        self.assertEqual(solve('["eq",["sin","x"],["div","x",2]]'), failed("cannot-solve"))
         # An angle in degrees is its number times pi/180, as in any request.
         self.assertEqual(solve('["eq",["mul",2,"x"],["degrees",90]]'), roots('["div",["constant","pi"],4]'))
-        self.assertEqual(solve('["eq",["sin","x"],["sin",["degrees",30]]]'), failed("cannot-solve"))
+        self.assertIn(b'["eq","x",["add",["div",["constant","pi"],6],["mul",2,["constant","whole-number"],'
+                      b'["constant","pi"]]]]', solve('["eq",["sin","x"],["sin",["degrees",30]]]'))
         self.assertEqual(bridge.reply(request('["add","x",1]', "solve", '"x"')), failed("arguments-do-not-fit"))
         for arguments in ("", '"x","y"', "2"):
             with self.subTest(arguments=arguments):

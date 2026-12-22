@@ -113,6 +113,8 @@ struct StructureFixtureTests {
         "a name in Greek": 0xA21D_EE14_CA0F_9BB0,
         "a function of two arguments": 0x00A4_3E7C_5C78_BEE2,
         "an angle in degrees": 0x6455_440C_6FB5_AF88,
+        "any whole number": 0x57B8_F319_E70C_494B,
+        "a family of solutions": 0xAE75_6AD4_81E0_18D5,
     ]
 
     @Test func noCaseOfTheFixtureChangesWithinItsVersion() throws {
