@@ -11,11 +11,26 @@
 #   Tests/FixtureWriter, imports a module of test support, such as the
 #   scripted engine in Tests/TestSupport, and a module's row may not allow
 #   one. Otherwise code that ships is built on a fake.
-# - Only SymPyEngine imports Python or PythonKit, and only Intelligence
-#   imports a model framework, FoundationModels or CoreML, whatever a row
-#   allows: a row that allows one elsewhere fails as well. Otherwise the
-#   interpreter spreads past the one module that can be replaced whole
-#   (ADR 0002), or a model reaches code that computes a result (ADR 0004).
+# - Only SymPyEngine imports CPython (its module of the CPython API),
+#   Python or PythonKit, and only Intelligence imports a model framework,
+#   FoundationModels or CoreML, whatever a row allows: a row that allows one
+#   elsewhere fails as well. Otherwise the interpreter spreads past the one
+#   module that can be replaced whole (ADR 0002), or a model reaches code
+#   that computes a result (ADR 0004). SymPyEngine is the one module that
+#   links Python, and the app target only embeds the framework;
+#   App/project.yml builds it, as it is iOS alone.
+# - SymPyEngine's folder holds Sources, its Swift; CPython, the C it needs;
+#   and Notices, the licences the app carries, which is data.
+# - Every C, Objective-C or C++ source, header and module map git lists,
+#   outside Trial, is a file NATIVE names, and includes only what NATIVE
+#   lists for it, read once comments are taken out: so only SymPyEngine's
+#   shim.h, and scripts/engine_python.c, the program the bridge's tests run
+#   in, include Python.h, and the module map names shim.h and links Python,
+#   and nothing else. Otherwise C that this check does not read could reach
+#   the interpreter from elsewhere.
+# - Neither SymPyEngine's C nor its Swift names PyRun_ or Py_CompileString,
+#   which run Python given as text: the engine calls the bridge's functions
+#   and gives them bytes.
 # - The app target, App/Operand, holds exactly one Swift file, its @main, so
 #   no code sits where the package's tests do not reach it.
 # - Every Swift file is in the folder of a row, and every folder of Sources
@@ -29,9 +44,9 @@
 #   with its module, in the change that adds the folder, so the table never
 #   names a module that is not there and no rule checks nothing. A module
 #   need not have a test target; a test folder that exists holds Swift.
-# - Every file under Sources, Tests and App/Operand, the folders the package
-#   and the app compile, is Swift, because this check does not read what another
-#   language includes or imports. A kind of file a target needs, such as an
+# - Every file under Sources, Tests, App/Operand and SymPyEngine/Sources,
+#   the folders the package and the app compile, is Swift, because this
+#   check does not read what another language includes or imports. A kind of file a target needs, such as an
 #   asset catalogue, joins ALLOWED in the change that needs it. A file that
 #   is data and not code joins RESOURCES by its path, as the editor's maths
 #   font and its licence do (ADR 0001, amended 2026-12-21).
@@ -46,6 +61,7 @@ set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 exec xcrun python3 -I - "$root" <<'PY'
 import os
+import re
 import sys
 
 root = sys.argv[1]
@@ -56,7 +72,8 @@ import tree  # noqa: E402
 
 # The rows of the module table in docs/spec.md for the modules that exist:
 # each module, its folder, and what it may import. The app's one file uses
-# SwiftUI's App and WindowGroup, and shows AppUI's first view.
+# SwiftUI's App and WindowGroup, and shows AppUI's first view over
+# SymPyEngine's interpreter, with the clock it gives the engine.
 MODULES = [
     ("ExpressionCore", "Sources/ExpressionCore", ["Foundation"]),
     ("MathLayout", "Sources/MathLayout", ["ExpressionCore"]),
@@ -74,8 +91,16 @@ MODULES = [
     # Observation makes the state the views draw observable without SwiftUI.
     ("AppUI", "Sources/AppUI",
      ["SwiftUI", "Observation", "ExpressionCore", "MathLayout", "Operations", "EngineInterface", "Worksheet", "Keypad", "Editor"]),
-    ("the app target", "App/Operand", ["SwiftUI", "AppUI"]),
+    # The CPython API behind EngineHost's interpreter: Foundation gives the
+    # thread the interpreter runs on and the bundle its home is in, os the
+    # lock its jobs wait under.
+    ("SymPyEngine", "SymPyEngine/Sources", ["CPython", "Foundation", "os", "EngineHost"]),
+    ("the app target", "App/Operand", ["SwiftUI", "AppUI", "SymPyEngine", "EngineHost"]),
 ]
+# SymPyEngine's tests run the engine's contract in the app, against the real
+# interpreter.
+ENGINE_TESTS = ("SymPyEngineTests", "Tests/SymPyEngineTests",
+                ["Testing", "SymPyEngine", "EngineHost", "EngineInterface", "ExpressionCore"])
 # The modules of test support: what the tests share, each with its folder and
 # what it may import. Every test target may import each of them.
 SUPPORT = [
@@ -88,10 +113,24 @@ TOOLS = [
     ("FixtureWriter", "Tests/FixtureWriter", ["Foundation", "TestSupport"]),
 ]
 APP = "App/Operand"
-ONLY = {"Python": "SymPyEngine", "PythonKit": "SymPyEngine",
+ONLY = {"CPython": "SymPyEngine", "Python": "SymPyEngine", "PythonKit": "SymPyEngine",
         "FoundationModels": "Intelligence", "CoreML": "Intelligence"}
 EXCLUDED = "Trial"
-COMPILED = ("Sources/", "Tests/", APP + "/")
+COMPILED = ("Sources/", "Tests/", APP + "/", "SymPyEngine/Sources/", "SymPyEngine/CPython/")
+ENGINE = "SymPyEngine"
+ENGINE_FOLDERS = {"SymPyEngine/Sources", "SymPyEngine/CPython", "SymPyEngine/Notices"}
+# The C of SymPyEngine, each file by its path with what it may include. The
+# module map's lines, less comments, are MODULE_MAP's.
+NATIVE = {
+    "SymPyEngine/CPython/shim.h": {"Python/Python.h", "stdbool.h"},
+    "SymPyEngine/CPython/interrupt.c": {"shim.h", "signal.h"},
+    "SymPyEngine/CPython/module.modulemap": set(),
+    "scripts/engine_python.c": {"Python/Python.h"},
+}
+NATIVE_KINDS = (".c", ".h", ".m", ".mm", ".cc", ".cpp", ".hpp", ".modulemap")
+MODULE_MAP = ["module CPython [system] {", 'header "shim.h"', 'link framework "Python"', "export *", "}"]
+# What runs Python given as text, which the engine never does.
+RUNS_TEXT = re.compile(r"\b(PyRun_\w*|Py_CompileString\w*)")
 ALLOWED = (".swift",)
 # Each file a target copies into its bundle as data, by its path.
 RESOURCES = {"Sources/Editor/Resources/STIXTwoMath-Regular.otf", "Sources/Editor/Resources/OFL.txt"}
@@ -125,16 +164,77 @@ for module, folder, allowed in MODULES + SUPPORT + TOOLS:
     rows.append((module, folder, set(allowed)))
     if folder.startswith("Sources/"):
         rows.append((module + "Tests", "Tests/%sTests" % module, set(allowed) | {module, "Testing"} | support))
+rows.append((ENGINE_TESTS[0], ENGINE_TESTS[1], set(ENGINE_TESTS[2]) | support))
 row_folders = {folder for _, folder, _ in rows}
 for folder in folders("Sources") + folders("Tests"):
     if folder not in row_folders:
         problem("%s: no row in the table in scripts/check_boundaries.sh" % folder)
+for folder in folders(ENGINE):
+    if folder not in ENGINE_FOLDERS:
+        problem("%s: SymPyEngine holds Sources, CPython and Notices, and nothing else" % folder)
+
+
+def without_comments(path):
+    """The C file <path> with its comments blanked, its lines kept."""
+    text = open(os.path.join(root, path), encoding="utf-8").read()
+    text = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+def includes(path):
+    """Each file the C file <path> includes, as (line, name), and each line
+    that includes in a form this check does not read."""
+    found, unread = [], []
+    for number, line in enumerate(without_comments(path).splitlines(), 1):
+        stripped = line.strip()
+        if not stripped.startswith("#"):
+            continue
+        words = stripped[1:].strip()
+        if not words.startswith(("include", "import")):
+            continue
+        name = words.split(None, 1)[1].strip() if len(words.split(None, 1)) == 2 else ""
+        if words.split()[0] not in ("include", "import") or len(name) < 2 or name[0] + name[-1] not in ('""', "<>"):
+            unread.append(number)
+        else:
+            found.append((number, name[1:-1]))
+    return found, unread
+
+
+def native(path):
+    """The problems of the C file <path> against NATIVE."""
+    if path not in NATIVE:
+        problem("%s: not Swift, and not a C file that NATIVE names" % path)
+        return
+    if path.startswith(ENGINE + "/"):
+        for number, line in enumerate(without_comments(path).splitlines(), 1):
+            if RUNS_TEXT.search(line):
+                problem("%s:%d: %s runs Python given as text" % (path, number, RUNS_TEXT.search(line).group(1)))
+    if path.endswith(".modulemap"):
+        lines = [line.split("//")[0].strip() for line in open(os.path.join(root, path), encoding="utf-8")]
+        if [line for line in lines if line] != MODULE_MAP:
+            problem("%s: a module map other than the one of shim.h, linking Python, that MODULE_MAP gives" % path)
+        return
+    found, unread = includes(path)
+    for number in unread:
+        problem("%s:%d: an include this check does not read" % (path, number))
+    for number, name in found:
+        if name not in NATIVE[path]:
+            problem("%s:%d: includes %s, which NATIVE does not allow it (it allows %s)"
+                    % (path, number, name, ", ".join(sorted(NATIVE[path]))))
 
 counts = {folder: 0 for _, folder, _ in rows}
 swift = excluded = 0
 for path in tree.files(root, "check_boundaries"):
     if path.startswith(EXCLUDED + "/"):
         excluded += 1
+        continue
+    if path.startswith(ENGINE + "/") and not any(path.startswith(f + "/") for f in ENGINE_FOLDERS):
+        problem("%s: SymPyEngine holds Sources, CPython and Notices, and nothing else" % path)
+    # Notices is data; a Swift file there is in no module's folder.
+    if path.startswith(ENGINE + "/") and not path.startswith(COMPILED) and not path.endswith(".swift"):
+        continue
+    if path.endswith(NATIVE_KINDS) or path.startswith(ENGINE + "/CPython/"):
+        native(path)
         continue
     if path.startswith(COMPILED) and not path.endswith(ALLOWED) and path not in RESOURCES:
         problem("%s: not Swift, and this check does not read what it includes or imports" % path)
@@ -150,6 +250,10 @@ for path in tree.files(root, "check_boundaries"):
     source = swift_source.load(root, path, problems, "check_boundaries")
     if source is None:
         continue
+    if module == ENGINE:
+        for number, line in enumerate(source.code(), 1):
+            if RUNS_TEXT.search(line):
+                problem("%s:%d: %s runs Python given as text" % (path, number, RUNS_TEXT.search(line).group(1)))
     found, refused = swift_imports.imports(source.code(), path)
     for message in refused:
         swift_source.report(problems, "check_boundaries", message)

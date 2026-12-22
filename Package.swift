@@ -10,8 +10,14 @@ let strict: [SwiftSetting] = [.treatAllWarnings(as: .error)]
 let package = Package(
     name: "Operand",
     platforms: [.iOS("27.1"), .macOS("14.0")],
-    // The app target depends on this product, which composes the rest.
-    products: [.library(name: "AppUI", targets: ["AppUI"])],
+    // The app target depends on AppUI, which composes the rest.
+    products: [
+        .library(name: "AppUI", targets: ["AppUI"]),
+        // The app's engine target, SymPyEngine, builds on EngineHost, and its
+        // tests run the contract in TestSupport.
+        .library(name: "EngineHost", targets: ["EngineHost"]),
+        .library(name: "TestSupport", targets: ["TestSupport"]),
+    ],
     targets: [
         .target(name: "ExpressionCore", swiftSettings: strict),
         .testTarget(

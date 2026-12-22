@@ -3,7 +3,7 @@
 # app has no server to talk to, and what a person types, plots or
 # photographs stays on the device. It fails on:
 #
-# - a Swift file under Sources or App that imports a module in IMPORTS;
+# - a Swift file under Sources, App or SymPyEngine that imports a module in IMPORTS;
 #   names, as code, anything in NAMES, in backticks or not; or calls one of
 #   the socket functions in SOCKETS as a free function, or as a member of a
 #   capitalised name or of `os`, a module or a type, with white space or a
@@ -20,7 +20,7 @@
 # while the ADR names it fails: the ADR's names, in the backticks of its first
 # two bullets, must each be in a list.
 #
-# It refuses to pass on nothing to read: Sources or App missing, no Swift
+# It refuses to pass on nothing to read: Sources, App or SymPyEngine missing, no Swift
 # file in either, or a bridge/ that holds no Python file. bridge/, the
 # engine's Python, does not exist until the engine lands; while it does not,
 # the check says so and reads the Swift alone. The files are those
@@ -126,7 +126,7 @@ def python(path):
 
 
 paths = tree.files(root, "check_no_network")
-counts = {"Sources": 0, "App": 0}
+counts = {"Sources": 0, "App": 0, "SymPyEngine": 0}
 for folder in counts:
     if not os.path.isdir(os.path.join(root, folder)):
         problem("%s does not exist, so its Swift cannot be read" % folder)
@@ -159,13 +159,13 @@ named = set(re.findall(r"`([^`]+)`", bullets.group(0))) if bullets else set()
 if not named:
     problem("%s: cannot find the names it lists" % ADR)
 held = set(IMPORTS + NAMES + SOCKETS + PYTHON + DYNAMIC_MODULES + DYNAMIC_NAMES + DYNAMIC_ATTRIBUTES)
-for name in sorted(named - held - {"Sources", "App", "bridge/", "os"}):
+for name in sorted(named - held - {"Sources", "App", "SymPyEngine", "bridge/", "os"}):
     problem("%s names %s, which no list here holds" % (ADR, name))
 
 for line in problems:
     print(line, file=sys.stderr)
 if problems:
     sys.exit(1)
-print("check_no_network: %d Swift files under Sources and App, %s%s"
+print("check_no_network: %d Swift files under Sources, App and SymPyEngine, %s%s"
       % (sum(counts.values()) - len(swift_source.LEFT), read, swift_source.left()))
 PY

@@ -7,23 +7,103 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		33DBA4FD41AD821EAB09CACE /* shim.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 7B01E2C526DB05599BD48CCC /* shim.h */; };
 		3A5AE356736F533677912089 /* AppUI in Frameworks */ = {isa = PBXBuildFile; productRef = C5DAD3D1753D072714788DFA /* AppUI */; };
+		5BFF8F41BDDD7652160DFC94 /* interrupt.c in Sources */ = {isa = PBXBuildFile; fileRef = 1638DE2AD4F97550D63E3D52 /* interrupt.c */; };
+		7227CAAA0AE567529041DA50 /* libSymPyEngine.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 9C839A322B110CFBB57DE054 /* libSymPyEngine.a */; };
+		8541BB24090EB8F3F53BB198 /* InterpreterThread.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E9EE36DC737FDED2560183 /* InterpreterThread.swift */; };
+		8C38A9ED9D29408CBE673F48 /* TestSupport in Frameworks */ = {isa = PBXBuildFile; productRef = F06B9CDDCEE3EA2582EEDF1D /* TestSupport */; };
+		AADC00B06E6070D534ACF8A6 /* EngineHost in Frameworks */ = {isa = PBXBuildFile; productRef = 11E31BA36FBDCAA34BA9B2EE /* EngineHost */; };
+		BE3AD4BF678F0054E69DB962 /* CPythonInterpreter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C098B15F17A95D29020933 /* CPythonInterpreter.swift */; };
+		D1AEEDAB593074EF711843FB /* EngineContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38BCC6FABB70C299710D97B8 /* EngineContractTests.swift */; };
+		E97F775B82DA4B74EF512A69 /* module.modulemap in CopyFiles */ = {isa = PBXBuildFile; fileRef = 2595D168FE788DA9F1A42C64 /* module.modulemap */; };
 		EC5EB2F99465D019D832A88D /* OperandApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD68D1ECFF26F54BAB6543AC /* OperandApp.swift */; };
+		ED0F9CDE1808BA8CEA7EF773 /* SymPy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D1128196230E43D20E309F5 /* SymPy.swift */; };
+		ED6589AC34CF8F401B61F281 /* Python.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = D443FBE321BE81DEB6AD1D17 /* Python.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		84FB91D1FE8486E376FB8144 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DB6C2B98138975F7B6FD1C74 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 14554C07DAABC41CAF4A98FC;
+			remoteInfo = Operand;
+		};
+		D71180481C3D527A37D02517 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DB6C2B98138975F7B6FD1C74 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FA6F0FC7A7855AF91E8AACED;
+			remoteInfo = SymPyEngine;
+		};
+		D9295E0F4436EAB5FBEE2F39 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DB6C2B98138975F7B6FD1C74 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FA6F0FC7A7855AF91E8AACED;
+			remoteInfo = SymPyEngine;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		1E367A7A8B654F7BF1F2AE0A /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "include/$(PRODUCT_NAME)";
+			dstSubfolderSpec = 16;
+			files = (
+				E97F775B82DA4B74EF512A69 /* module.modulemap in CopyFiles */,
+				33DBA4FD41AD821EAB09CACE /* shim.h in CopyFiles */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AD2B5C88C4798C9EF83C82A6 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				ED6589AC34CF8F401B61F281 /* Python.xcframework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		05E9EE36DC737FDED2560183 /* InterpreterThread.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterpreterThread.swift; sourceTree = "<group>"; };
+		1638DE2AD4F97550D63E3D52 /* interrupt.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = interrupt.c; sourceTree = "<group>"; };
+		2595D168FE788DA9F1A42C64 /* module.modulemap */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.module-map"; path = module.modulemap; sourceTree = "<group>"; };
+		2D1128196230E43D20E309F5 /* SymPy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymPy.swift; sourceTree = "<group>"; };
 		348CFB1CDADDD6A95EB0AD3A /* Operand */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Operand; path = ..; sourceTree = SOURCE_ROOT; };
+		37C098B15F17A95D29020933 /* CPythonInterpreter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CPythonInterpreter.swift; sourceTree = "<group>"; };
+		38BCC6FABB70C299710D97B8 /* EngineContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineContractTests.swift; sourceTree = "<group>"; };
+		78ABFDCA6E8B84320F8E95EE /* SymPyEngineTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SymPyEngineTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7B01E2C526DB05599BD48CCC /* shim.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = shim.h; sourceTree = "<group>"; };
+		9C839A322B110CFBB57DE054 /* libSymPyEngine.a */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = archive.ar; path = libSymPyEngine.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		AD68D1ECFF26F54BAB6543AC /* OperandApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OperandApp.swift; sourceTree = "<group>"; };
+		D443FBE321BE81DEB6AD1D17 /* Python.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Python.xcframework; path = ../.build/python/python/Python.xcframework; sourceTree = "<group>"; };
 		DB3BA924CDAD094CD33F99F0 /* Operand.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Operand.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E4E63BF16EFF4B0C0DC62D79 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		2C38FB38FA92B70A8ACAFB32 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8C38A9ED9D29408CBE673F48 /* TestSupport in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9628DF8501A554B063921C24 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				3A5AE356736F533677912089 /* AppUI in Frameworks */,
+				AADC00B06E6070D534ACF8A6 /* EngineHost in Frameworks */,
+				7227CAAA0AE567529041DA50 /* libSymPyEngine.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -38,10 +118,31 @@
 			name = Packages;
 			sourceTree = "<group>";
 		};
+		294CFB521643856FA306D6BC /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				D443FBE321BE81DEB6AD1D17 /* Python.xcframework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		4F54E755ECA80D4AC103629B /* CPython */ = {
+			isa = PBXGroup;
+			children = (
+				1638DE2AD4F97550D63E3D52 /* interrupt.c */,
+				2595D168FE788DA9F1A42C64 /* module.modulemap */,
+				7B01E2C526DB05599BD48CCC /* shim.h */,
+			);
+			name = CPython;
+			path = ../SymPyEngine/CPython;
+			sourceTree = "<group>";
+		};
 		617E63D03EE051E7AA3BBE9A /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				9C839A322B110CFBB57DE054 /* libSymPyEngine.a */,
 				DB3BA924CDAD094CD33F99F0 /* Operand.app */,
+				78ABFDCA6E8B84320F8E95EE /* SymPyEngineTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -54,12 +155,27 @@
 			path = Operand;
 			sourceTree = "<group>";
 		};
+		740BCB4320EACAB755EFDAA5 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				37C098B15F17A95D29020933 /* CPythonInterpreter.swift */,
+				05E9EE36DC737FDED2560183 /* InterpreterThread.swift */,
+				2D1128196230E43D20E309F5 /* SymPy.swift */,
+			);
+			name = Sources;
+			path = ../SymPyEngine/Sources;
+			sourceTree = "<group>";
+		};
 		88D398CE0045B5575A42CE8E = {
 			isa = PBXGroup;
 			children = (
 				CF6097F84992055C139ACFF7 /* Config */,
+				4F54E755ECA80D4AC103629B /* CPython */,
 				72DD8D0DB544D00AA7CAF4EA /* Operand */,
 				1BAB372E225070B5AAB4EAB6 /* Packages */,
+				740BCB4320EACAB755EFDAA5 /* Sources */,
+				FF18DEF96E90BD779B69426E /* SymPyEngineTests */,
+				294CFB521643856FA306D6BC /* Frameworks */,
 				617E63D03EE051E7AA3BBE9A /* Products */,
 			);
 			sourceTree = "<group>";
@@ -73,6 +189,15 @@
 			path = ../Config;
 			sourceTree = "<group>";
 		};
+		FF18DEF96E90BD779B69426E /* SymPyEngineTests */ = {
+			isa = PBXGroup;
+			children = (
+				38BCC6FABB70C299710D97B8 /* EngineContractTests.swift */,
+			);
+			name = SymPyEngineTests;
+			path = ../Tests/SymPyEngineTests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -82,18 +207,64 @@
 			buildPhases = (
 				8A9ABC3B4C3C87454D311B6B /* Sources */,
 				9628DF8501A554B063921C24 /* Frameworks */,
+				AD2B5C88C4798C9EF83C82A6 /* Embed Frameworks */,
+				BA0E1B4DB4628AC8CEC44794 /* Install the engine, its notices, and check the bundle */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				BA0C70CEB0679A1D724BF728 /* PBXTargetDependency */,
 			);
 			name = Operand;
 			packageProductDependencies = (
 				C5DAD3D1753D072714788DFA /* AppUI */,
+				11E31BA36FBDCAA34BA9B2EE /* EngineHost */,
 			);
 			productName = Operand;
 			productReference = DB3BA924CDAD094CD33F99F0 /* Operand.app */;
 			productType = "com.apple.product-type.application";
+		};
+		2D848163BAD386AC19AF7671 /* SymPyEngineTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 77C3A03C6B281EF147E3D8D2 /* Build configuration list for PBXNativeTarget "SymPyEngineTests" */;
+			buildPhases = (
+				D24FC3DCFC561185A3AB2069 /* Sources */,
+				2C38FB38FA92B70A8ACAFB32 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				55C3787AC09A170724EDD9A2 /* PBXTargetDependency */,
+				70CC295B6C08273751A982C7 /* PBXTargetDependency */,
+			);
+			name = SymPyEngineTests;
+			packageProductDependencies = (
+				F06B9CDDCEE3EA2582EEDF1D /* TestSupport */,
+			);
+			productName = SymPyEngineTests;
+			productReference = 78ABFDCA6E8B84320F8E95EE /* SymPyEngineTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		FA6F0FC7A7855AF91E8AACED /* SymPyEngine */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A738C2378A74A8D49CD3D263 /* Build configuration list for PBXNativeTarget "SymPyEngine" */;
+			buildPhases = (
+				1E367A7A8B654F7BF1F2AE0A /* CopyFiles */,
+				EE9BD40199D2FF938B579017 /* Sources */,
+				D2521ABB01EFA0DFD3E58014 /* Copy Swift Objective-C Interface Header */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B12F154F3BAE0283A7A97C56 /* PBXTargetDependency */,
+			);
+			name = SymPyEngine;
+			packageProductDependencies = (
+				8418AB8622B57F367DD8350B /* EngineHost */,
+			);
+			productName = SymPyEngine;
+			productReference = 9C839A322B110CFBB57DE054 /* libSymPyEngine.a */;
+			productType = "com.apple.product-type.library.static";
 		};
 /* End PBXNativeTarget section */
 
@@ -127,9 +298,49 @@
 			projectRoot = "";
 			targets = (
 				14554C07DAABC41CAF4A98FC /* Operand */,
+				FA6F0FC7A7855AF91E8AACED /* SymPyEngine */,
+				2D848163BAD386AC19AF7671 /* SymPyEngineTests */,
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		BA0E1B4DB4628AC8CEC44794 /* Install the engine, its notices, and check the bundle */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Install the engine, its notices, and check the bundle";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$PROJECT_DIR/../scripts/embed_engine.sh\"";
+		};
+		D2521ABB01EFA0DFD3E58014 /* Copy Swift Objective-C Interface Header */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(DERIVED_SOURCES_DIR)/$(SWIFT_OBJC_INTERFACE_HEADER_NAME)",
+			);
+			name = "Copy Swift Objective-C Interface Header";
+			outputPaths = (
+				"$(BUILT_PRODUCTS_DIR)/include/$(PRODUCT_MODULE_NAME)/$(SWIFT_OBJC_INTERFACE_HEADER_NAME)",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "ditto \"${SCRIPT_INPUT_FILE_0}\" \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		8A9ABC3B4C3C87454D311B6B /* Sources */ = {
@@ -140,9 +351,71 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D24FC3DCFC561185A3AB2069 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D1AEEDAB593074EF711843FB /* EngineContractTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EE9BD40199D2FF938B579017 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BE3AD4BF678F0054E69DB962 /* CPythonInterpreter.swift in Sources */,
+				8541BB24090EB8F3F53BB198 /* InterpreterThread.swift in Sources */,
+				ED0F9CDE1808BA8CEA7EF773 /* SymPy.swift in Sources */,
+				5BFF8F41BDDD7652160DFC94 /* interrupt.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		55C3787AC09A170724EDD9A2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 14554C07DAABC41CAF4A98FC /* Operand */;
+			targetProxy = 84FB91D1FE8486E376FB8144 /* PBXContainerItemProxy */;
+		};
+		70CC295B6C08273751A982C7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FA6F0FC7A7855AF91E8AACED /* SymPyEngine */;
+			targetProxy = D71180481C3D527A37D02517 /* PBXContainerItemProxy */;
+		};
+		B12F154F3BAE0283A7A97C56 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			productRef = 8418AB8622B57F367DD8350B /* EngineHost */;
+		};
+		BA0C70CEB0679A1D724BF728 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FA6F0FC7A7855AF91E8AACED /* SymPyEngine */;
+			targetProxy = D9295E0F4436EAB5FBEE2F39 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		2B8E427FD86DC3BA36AEA559 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.mattogrady.operand.engine-tests";
+				SDKROOT = iphoneos;
+				SWIFT_INCLUDE_PATHS = "$(PROJECT_DIR)/../SymPyEngine/CPython";
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Operand.app/Operand";
+			};
+			name = Debug;
+		};
 		2D9720420FD6DC622C11CD9F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -206,13 +479,42 @@
 			};
 			name = Debug;
 		};
+		3F3DB70A5182A94202450CFE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited) $(BUILT_PRODUCTS_DIR)/PackageFrameworks",
+					"\"../.build/python/python\"",
+				);
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_INCLUDE_PATHS = "$(PROJECT_DIR)/../SymPyEngine/CPython";
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		71984F67771BC87E54B4B6BF /* Release */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E4E63BF16EFF4B0C0DC62D79 /* Version.xcconfig */;
 			buildSettings = {
+				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"../.build/python/python\"",
+				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -222,6 +524,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.mattogrady.operand;
 				PRODUCT_NAME = Operand;
 				SDKROOT = iphoneos;
+				SWIFT_INCLUDE_PATHS = "$(PROJECT_DIR)/../SymPyEngine/CPython";
 				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -284,13 +587,42 @@
 			};
 			name = Release;
 		};
+		8EACDB3FADDEE3C3D428C499 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited) $(BUILT_PRODUCTS_DIR)/PackageFrameworks",
+					"\"../.build/python/python\"",
+				);
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_INCLUDE_PATHS = "$(PROJECT_DIR)/../SymPyEngine/CPython";
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 		EAD49F37745237AA5FEB18E0 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E4E63BF16EFF4B0C0DC62D79 /* Version.xcconfig */;
 			buildSettings = {
+				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"../.build/python/python\"",
+				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -300,11 +632,33 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.mattogrady.operand;
 				PRODUCT_NAME = Operand;
 				SDKROOT = iphoneos;
+				SWIFT_INCLUDE_PATHS = "$(PROJECT_DIR)/../SymPyEngine/CPython";
 				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
+		};
+		EE705FA5E46B91CC67BEAC18 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.mattogrady.operand.engine-tests";
+				SDKROOT = iphoneos;
+				SWIFT_INCLUDE_PATHS = "$(PROJECT_DIR)/../SymPyEngine/CPython";
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Operand.app/Operand";
+			};
+			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
@@ -314,6 +668,24 @@
 			buildConfigurations = (
 				EAD49F37745237AA5FEB18E0 /* Debug */,
 				71984F67771BC87E54B4B6BF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		77C3A03C6B281EF147E3D8D2 /* Build configuration list for PBXNativeTarget "SymPyEngineTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2B8E427FD86DC3BA36AEA559 /* Debug */,
+				EE705FA5E46B91CC67BEAC18 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A738C2378A74A8D49CD3D263 /* Build configuration list for PBXNativeTarget "SymPyEngine" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8EACDB3FADDEE3C3D428C499 /* Debug */,
+				3F3DB70A5182A94202450CFE /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -337,9 +709,21 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		11E31BA36FBDCAA34BA9B2EE /* EngineHost */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = EngineHost;
+		};
+		8418AB8622B57F367DD8350B /* EngineHost */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = EngineHost;
+		};
 		C5DAD3D1753D072714788DFA /* AppUI */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = AppUI;
+		};
+		F06B9CDDCEE3EA2582EEDF1D /* TestSupport */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TestSupport;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

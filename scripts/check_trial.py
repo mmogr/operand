@@ -16,8 +16,11 @@ from Trial/project.yml. This fails when:
   its spec as a framework dependency's path; its project in a file
   reference of that path, the comments Xcode writes that name it, and the
   framework search path xcodegen writes for it, its folder
-  `../.build/python/python`. The project holds at most one such file
-  reference;
+  `../.build/python/python`. The project holds exactly one such file
+  reference, and uses it only to embed the framework in the app and, if at
+  all, to link it in SymPyEngine: each build file of it is in the app
+  target's Embed Frameworks phase or SymPyEngine's Frameworks phase, and the
+  app's is there;
 - the app's spec, its project, Package.swift or a file under Config links
   Python itself (`-framework Python`, `-lpython`), searches
   /Library/Frameworks for a framework, or writes a variable, `$(`, in a
@@ -247,6 +250,49 @@ def identifiers(root, spec, project):
 APP_SPEC = "App/project.yml"
 
 
+def project_objects(text):
+    """Each object of a project file by its identifier, as the text of its
+    entry: one line, or the lines of its block."""
+    found, current = {}, None
+    for line in text.splitlines():
+        start = re.match(r"^\t\t([0-9A-F]{24}) /\*.*?\*/ = \{(.*)$", line)
+        if start and start.group(2).endswith("};"):
+            found[start.group(1)] = line
+        elif start:
+            current = start.group(1)
+            found[current] = line
+        elif current:
+            found[current] += "\n" + line
+            if line == "\t\t};":
+                current = None
+    return found
+
+
+def framework_uses(text):
+    """Where the project uses its file reference to the framework: for each
+    build file of it, the target and the phase that hold it, as (target,
+    isa, phase name)."""
+    objects = project_objects(text)
+    references = [key for key, entry in objects.items() if FRAMEWORK_REFERENCE.search(entry)]
+    uses = []
+    for key, entry in objects.items():
+        if "isa = PBXBuildFile;" not in entry or not any("fileRef = %s " % r in entry for r in references):
+            continue
+        phases = [phase for phase, block in objects.items() if "files = (" in block and key in block]
+        for phase in phases or [None]:
+            block = objects.get(phase, "")
+            targets = [re.search(r"name = (\w+);", t) for t in objects.values()
+                       if "isa = PBXNativeTarget;" in t and phase and phase in t]
+            isa = re.search(r"isa = (\w+);", block)
+            name = re.search(r"name = \"?([^\";]+)\"?;", block)
+            uses.append((targets[0].group(1) if targets and targets[0] else None,
+                         isa.group(1) if isa else None, name.group(1) if name else None))
+    return uses
+
+
+ALLOWED_USES = {("Operand", "PBXCopyFilesBuildPhase", "Embed Frameworks"), ("SymPyEngine", "PBXFrameworksBuildPhase", None)}
+
+
 def main(root):
     app_spec, app_project = APP_SPEC, "App/Operand.xcodeproj/project.pbxproj"
     trial_spec, trial_project = "Trial/project.yml", "Trial/EngineTrial.xcodeproj/project.pbxproj"
@@ -280,9 +326,16 @@ def main(root):
             if ".build" in target.split("/"):
                 problem("%s is a symbolic link into .build: %s" % (path, target))
     references = len(FRAMEWORK_REFERENCE.findall(read(root, app_project) or ""))
-    if references > 1:
-        problem("%s holds %d file references to Python.xcframework, and may hold one, to %s"
+    if references != 1:
+        problem("%s holds %d file references to Python.xcframework, and is to hold one, to %s"
                 % (app_project, references, APP_FRAMEWORK))
+    uses = framework_uses(read(root, app_project) or "")
+    for use in uses:
+        if use not in ALLOWED_USES:
+            problem("%s uses Python.xcframework in %s's %s, and may only embed it in the app or link it in SymPyEngine"
+                    % (app_project, use[0], use[2] or use[1]))
+    if ("Operand", "PBXCopyFilesBuildPhase", "Embed Frameworks") not in uses:
+        problem("%s does not embed Python.xcframework in the app" % app_project)
 
     for relative in (app_spec, trial_spec):
         plain_only(root, relative, "spec")

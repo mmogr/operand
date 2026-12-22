@@ -21,7 +21,7 @@ app=App/Operand/OperandApp.swift
 used() {
 	# The placeholder of every other module of the fixture is used by nothing,
 	# so it carries an exception and only this self-test's plants are judged.
-	for other in "$fixture"/Sources/*/Fixture.swift "$fixture"/Tests/*/Fixture.swift; do
+	for other in "$fixture"/Sources/*/Fixture.swift "$fixture"/Tests/*/Fixture.swift "$fixture"/SymPyEngine/*/Fixture.swift; do
 		printf '%s\n' '// periphery:ignore - a placeholder of the fixture' 'let fixture = 0' > "$other"
 	done
 	cat > "$fixture/$core/Fixture.swift" <<'SWIFT'

@@ -2,7 +2,8 @@
 # Sourced by a self-test after it sets `selftest` to its own name. It builds
 # the fixture the checks run on: a copy of the working tree in which every
 # Swift file but Package.swift is replaced: by one file that declares a
-# constant in each folder of Sources, Tests and Trial that held any, and by the
+# constant in each folder of Sources, Tests, SymPyEngine and Trial that held
+# any, and by the
 # app's one file, an app that shows an empty window. The configuration, the
 # Makefile and the scripts are the tree's own, and what is wrong inside a
 # Swift file of the tree cannot reach a plant, so a violation fails its own
@@ -25,8 +26,9 @@ mkdir -p "$fixture"
 # The tracked files and the untracked ones git does not ignore.
 (cd "$root" && git ls-files -z --cached --others --exclude-standard | tar --null -T - -cf -) | tar -xf - -C "$fixture"
 
-# One Swift file in each folder of Sources, Tests and Trial that held any.
-find "$fixture/Sources" "$fixture/Tests" "$fixture/Trial" -name '*.swift' -exec dirname {} \; | sort -u > "$scratch/folders"
+# One Swift file in each folder of Sources, Tests, SymPyEngine and Trial that
+# held any.
+find "$fixture/Sources" "$fixture/Tests" "$fixture/SymPyEngine" "$fixture/Trial" -name '*.swift' -exec dirname {} \; | sort -u > "$scratch/folders"
 find "$fixture" -name '*.swift' ! -path "$fixture/Package.swift" -exec rm {} +
 while read -r folder; do
 	printf 'let fixture = 0\n' > "$folder/Fixture.swift"
@@ -46,12 +48,17 @@ struct FixtureApp: App {
 }
 APP
 
-# A copy of the installed tools, cloned where the file system allows, so
-# nothing run in the fixture can change the tree's own.
-if [ -d "$root/.build/tools" ]; then
+# A copy of the installed tools, and of what the app embeds, cloned where the
+# file system allows, so nothing run in the fixture can change the tree's own
+# and a build of the app in it downloads nothing. What the app embeds is
+# installed in the tree first, which downloads it on the first run.
+make -C "$root" -s app-engine > "$scratch/install" 2>&1 || { cat "$scratch/install" >&2; exit 1; }
+for installed in tools python; do
+	[ -d "$root/.build/$installed" ] || continue
 	mkdir -p "$fixture/.build"
-	cp -Rc "$root/.build/tools" "$fixture/.build/tools" 2> /dev/null || cp -R "$root/.build/tools" "$fixture/.build/tools"
-fi
+	cp -Rc "$root/.build/$installed" "$fixture/.build/$installed" 2> /dev/null ||
+		cp -R "$root/.build/$installed" "$fixture/.build/$installed"
+done
 
 # The projects list the trial's Swift files by name, so they are written again
 # for the fixture's. Where that fails, they stay as they are in the tree.

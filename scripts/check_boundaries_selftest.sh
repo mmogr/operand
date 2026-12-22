@@ -35,7 +35,7 @@ import Foundation
 #else
 import AppKit
 #endif'
-for module in Python PythonKit; do
+for module in CPython Python PythonKit; do
 	expect "$dir/$module.swift" ":1: ExpressionCore imports $module, which only SymPyEngine may import" "import $module"
 done
 for module in FoundationModels CoreML; do
@@ -65,6 +65,38 @@ expect Sources/Editor/Resources/Planted.otf ': not Swift' 'planted'
 expect $dir/OFL.txt ': not Swift' 'planted'
 refuses check-boundaries
 
+# SymPyEngine, its tests, and its folder.
+expect SymPyEngine/Sources/Planted.swift ':1: SymPyEngine imports SwiftUI, which its row does not allow' 'import SwiftUI'
+expect Tests/SymPyEngineTests/Planted.swift ':1: SymPyEngineTests imports SwiftUI, which its row does not allow' 'import SwiftUI'
+expect SymPyEngine/Notices/Planted.swift ': in no module' 'let planted = 0'
+# SymPyEngine's C: only the files NATIVE names, each including only what it
+# lists, and Python.h from shim.h alone.
+expect SymPyEngine/CPython/planted.c ": not Swift, and not a C file that NATIVE names" 'void planted(void) {}'
+expect SymPyEngine/CPython/interrupt.c ':[0-9]+: includes Python/Python.h, which NATIVE does not allow' '#include <Python/Python.h>'
+expect SymPyEngine/Sources/planted.h ': not Swift' '#include <Python/Python.h>'
+expect SymPyEngine/Planted/planted.txt ': SymPyEngine holds Sources, CPython and Notices, and nothing else' 'planted'
+refuses check-boundaries
+expect SymPyEngine/CPython/shim.h ':[0-9]+: an include this check does not read' '#include PLANTED'
+expect SymPyEngine/CPython/module.modulemap ': a module map other than the one of shim.h, linking Python' 'module Planted { link "planted" }'
+refuses check-boundaries
+# Every C file in the repository, outside Trial, read once its comments are
+# taken out; and nothing of SymPyEngine's runs Python given as text.
+expect scripts/planted.c ": not Swift, and not a C file that NATIVE names" '#include <Python/Python.h>'
+expect docs/planted.h ": not Swift, and not a C file that NATIVE names" '#include <Python/Python.h>'
+expect scripts/engine_python.c ':[0-9]+: includes Python/abstract.h, which NATIVE does not allow' '#include <Python/abstract.h>'
+expect SymPyEngine/CPython/interrupt.c ':[0-9]+: includes Python/Python.h' '/* a comment */ #include <Python/Python.h>'
+expect SymPyEngine/CPython/shim.h ':[0-9]+: PyRun_SimpleString runs Python given as text' 'int planted(void) { return PyRun_SimpleString("1"); }'
+expect SymPyEngine/Sources/Planted.swift ':[0-9]+: Py_CompileString runs Python given as text' 'let planted = Py_CompileString'
+refuses check-boundaries
+edit SymPyEngine/CPython/module.modulemap '^    link framework "Python"\n' ''
+judge check-boundaries "${c}SymPyEngine/CPython/module\\.modulemap: a module map other than" "a module map that does not link Python"
+passes check-boundaries "an include and a call in comments" SymPyEngine/CPython/interrupt.c '// #include <Python/Python.h>
+/* #include <Python/Python.h>
+   PyRun_SimpleString("1"); */'
+passes check-boundaries "the name in a Swift comment" SymPyEngine/Sources/Planted.swift '// PyRun_SimpleString'
+passes check-boundaries "a notice in SymPyEngine's Notices" SymPyEngine/Notices/planted.txt 'planted'
+passes check-boundaries "the app importing SymPyEngine" App/Operand/OperandApp.swift 'import SymPyEngine'
+
 # The folders against the table, both ways, and the app's one file.
 expect Sources/Planted/Planted.swift ': in no module' 'let planted = 0'
 expect Tests/PlantedTests/Planted.swift ': in no module' 'let planted = 0'
@@ -75,6 +107,8 @@ plant check-boundaries "${c}the app target, App/Operand, holds 2 Swift files" Ap
 table='^    \("ExpressionCore", "Sources/ExpressionCore", \["Foundation"\]\),$'
 edit scripts/check_boundaries.sh "$table" '    ("ExpressionCore", "Sources/ExpressionCore", ["Foundation", "FoundationModels"]),'
 judge check-boundaries "${c}the row for ExpressionCore allows FoundationModels, which only Intelligence" "a row that allows a model framework"
+edit scripts/check_boundaries.sh "$table" '    ("ExpressionCore", "Sources/ExpressionCore", ["Foundation", "CPython"]),'
+judge check-boundaries "${c}the row for ExpressionCore allows CPython, which only SymPyEngine" "a row that allows the CPython API"
 edit scripts/check_boundaries.sh "$table" '    ("ExpressionCore", "Sources/ExpressionCore", ["Foundation", "TestSupport"]),'
 judge check-boundaries "${c}the row for ExpressionCore allows TestSupport, which only a test target may import" "a row that allows test support"
 edit scripts/check_boundaries.sh "$table" '\g<0>\n    ("Plotting", "Sources/Plotting", ["ExpressionCore"]),'

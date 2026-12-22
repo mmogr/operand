@@ -1,17 +1,18 @@
 #!/bin/sh
-# For Swift nothing uses: a declaration under Sources, Tests or App/Operand
-# that is never used, and an import of a module of the package that its file
+# For Swift nothing uses: a declaration under Sources, Tests, App/Operand or
+# SymPyEngine/Sources that is never used, and an import of a module of the package that its file
 # does not need. periphery
 # reports them from the index a compiler writes while it builds, with
 # .periphery.yml's settings.
 #
 # An index holds what was compiled when it was written. So this builds the
-# package with its tests, and the app for the simulator, into
-# .build/unused, emptied first, and scans those two stores and no other.
-# periphery finds no unused code in an empty store, so each folder of Sources
-# and Tests, and App/Operand, that holds a Swift file must have a unit in the
-# index that names an object file of its target, or the check fails before it
-# scans.
+# package with its tests, and the app with SymPyEngine and its tests for the
+# simulator, into .build/unused, emptied first, and scans those two stores
+# and no other. periphery finds no unused code in an empty store, so each
+# folder of Sources and Tests, App/Operand, and SymPyEngine/Sources, that
+# holds a Swift file must have a unit in the index that names an object file
+# of its target, or the check fails before it scans. SymPyEngine's tests are
+# the app project's, not the package's.
 #
 # A declaration that only a test uses counts as used, through `@testable
 # import` too: a module is built and tested before the app calls it. So does a
@@ -37,8 +38,12 @@ indexed() {
 
 rm -rf "$out"
 swift build --quiet --build-tests --enable-index-store --scratch-path "$out/package"
-for folder in Sources/* Tests/*; do indexed "$package" "$(basename "$folder")" "$folder"; done
-xcodebuild build -project App/Operand.xcodeproj -scheme Operand -configuration Debug \
+for folder in Sources/* Tests/*; do
+	[ "$folder" = Tests/SymPyEngineTests ] || indexed "$package" "$(basename "$folder")" "$folder"
+done
+xcodebuild build-for-testing -project App/Operand.xcodeproj -scheme Operand -configuration Debug \
 	-destination 'generic/platform=iOS Simulator' -derivedDataPath "$out/app" -quiet COMPILER_INDEX_STORE_ENABLE=YES
 indexed "$app" Operand App/Operand
+indexed "$app" SymPyEngine SymPyEngine/Sources
+indexed "$app" SymPyEngineTests Tests/SymPyEngineTests
 "$tools/bin/periphery" scan --strict --quiet --index-store-path "$package" "$app"
