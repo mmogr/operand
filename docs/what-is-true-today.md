@@ -890,6 +890,12 @@ in the README, that names a test that does not exist or a check that
   <!-- test: AppUITests.aTapOnAThirdTurnsItToItsApproximateDecimalAndBack -->
   <!-- test: AppUITests.aQuartersDecimalIsExactAndDrawnWithNoMark -->
   <!-- test: AppUITests.theScreenRendersWithABadgesLine -->
+- A line an operation made shows the operation's name, small, above what
+  it holds, as its badge gave it: "Factor", or "Differentiate by x". The
+  name is an element of its own before the expression, so VoiceOver reads
+  it first.
+  <!-- test: OperationsTests.anOperationWithItsArgumentsIsCalledWhatItsBadgeSays -->
+  <!-- test: AppUITests.aLineABadgeMadeSaysItsOperationAndALineTypedSaysNone -->
 - The app embeds CPython 3.15 with SymPy and mpmath, and its engine is
   SymPy, run by the bridge in that interpreter: in a simulator, every worked
   example gives its result through it, and a cancel stops a request that

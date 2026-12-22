@@ -40,7 +40,7 @@ extension OperationTable {
         return lists.map { list in
             Offer(
                 operation: operation.id, arguments: list.arguments,
-                badge: list.variable.map { "\(operation.name) \($0.text)" } ?? operation.name)
+                badge: operation.badge(for: list.variable))
         }
     }
 }
