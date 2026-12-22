@@ -12,7 +12,12 @@ import Testing
 /// sent a request here, may have started already.
 @Suite(.serialized, .timeLimit(.minutes(5)))
 struct EngineContractTests {
-    static let engine = HostedEngine(SymPy.interpreter, clock: ContinuousClock())
+    static let engine = HostedEngine(interpreter, clock: ContinuousClock())
+    /// The process's one interpreter, watched. `engine` alone sends to it,
+    /// for every test here: a second engine's calls could come between a
+    /// call of the first and the putting back of the state after it, and take
+    /// its interrupts.
+    static let interpreter = WatchedInterpreter(SymPy.interpreter)
 
     /// A request that runs for minutes and looks for an interrupt all the
     /// while: the expansion of a sum of six names to the 40th power.
