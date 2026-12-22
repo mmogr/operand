@@ -57,8 +57,9 @@ only `ExpressionCore` and `Operations`:
   engine maps each error it can name to a key, and adds a key to the table
   when it needs one.
 - `Engine` is the protocol an engine meets: its `EngineState` (loading,
-  ready, or failed with a sentence) and an async `calculate`, which stops
-  when its task is cancelled.
+  ready, or failed with a sentence), an async `calculate`, and an async
+  `forms` for a result's other forms, each of which stops when its task is
+  cancelled.
 - `EngineQueue` is what the rest of the app calls. It gives the engine one
   request at a time in the order submitted, refuses a request past the
   encoded form's bounds or without an argument for each of its operation's
@@ -83,12 +84,24 @@ only `ExpressionCore` and `Operations`:
   interpreter that calls CPython is SymPyEngine, the one module that links
   Python.
 - A request and a reply cross to the engine in one encoded form, version
-  2, documented in `EngineCoding.swift`: JSON in one spelling, with each
+  3, documented in `EngineCoding.swift`: JSON in one spelling, with each
   structure as `StructureCoding.swift` writes it (ADR 0008), and a
   failure as a key of the table of sentences, with no text.
   `fixtures/expressions.json` holds a case of every kind of structure,
-  every worked example and every key of the table in that form. `make fixtures` writes it from the
+  every worked example, requests for other forms and every key of the table in that form. `make fixtures` writes it from the
   Swift definitions, and `make check-fixtures` fails when it is stale.
+
+## Amendment, 2026-12-22: a result's other forms on a request of their own
+
+Issue #121. The engine gives a result's first form alone, and its other
+forms (its decimal, factored and expanded forms, each where it differs) on
+a second request, `FormsRequest`, which carries only that first form, so
+the engine never works the first request out again. `Engine` gains
+`forms`, and `EngineQueue` puts such a request in line as it does any
+other, with the line as its owner, and any request for a result
+supersedes it, whichever line asks. The encoded form goes to version 3, which writes the request as
+`{"version":3,"forms":E}`; `fixtures/expressions.json` holds a case of it
+in a section of its own. The decision is unchanged.
 
 ## Evidence and its scope
 

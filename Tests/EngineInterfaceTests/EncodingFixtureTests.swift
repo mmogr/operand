@@ -30,7 +30,8 @@ struct EncodingFixtureTests {
     }
 
     @Test func everyRequestAndReplyDecodesAndEncodesAgainUnchanged() throws {
-        let cases = try Self.cases().filter { $0.values.first?.key == "request" }
+        // The worked examples' requests come before the requests for forms.
+        let cases = try Self.cases().filter { $0.values.first?.key == "request" }.prefix(ExampleRequest.all.count)
         #expect(cases.map(\.name) == ExampleRequest.all.map(\.name))
         for (found, example) in zip(cases, ExampleRequest.all) {
             let (name, request, result) = (example.name, example.request, example.result)
@@ -40,6 +41,18 @@ struct EncodingFixtureTests {
             #expect(try EngineRequest(encoded: requestBytes).encoded() == requestBytes, "\(name)")
             #expect(try EngineReply(encoded: replyBytes) == .result(result), "\(name)")
             #expect(try EngineReply(encoded: replyBytes).encoded() == replyBytes, "\(name)")
+        }
+    }
+
+    @Test func everyRequestForOtherFormsAndItsReplyDecodesAndEncodesAgainUnchanged() throws {
+        let examples = try FormsExample.all
+        let cases = try Self.cases().filter { $0.values.first?.key == "request" }.dropFirst(ExampleRequest.all.count)
+        #expect(cases.map(\.name) == examples.map(\.name))
+        for (found, example) in zip(cases, examples) {
+            let (requestBytes, replyBytes) = (found.values[0].bytes, found.values[1].bytes)
+            #expect(try FormsRequest(encoded: requestBytes) == example.request, "\(example.name)")
+            #expect(try FormsRequest(encoded: requestBytes).encoded() == requestBytes, "\(example.name)")
+            #expect(try EngineReply(encoded: replyBytes) == .result(example.result), "\(example.name)")
         }
     }
 

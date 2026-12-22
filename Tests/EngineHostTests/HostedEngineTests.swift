@@ -76,8 +76,8 @@ struct HostedEngineTests {
     @Test func aFailureTheBridgeNamesIsItsSentenceAndAnyOtherReplyIsTheGeneralOne() async throws {
         let request = Self.example.request
         let replies: [([UInt8], Sentence)] = [
-            (Array(#"{"version":2,"failed":"no-solution"}"#.utf8), .noSolution),
-            (Array(#"{"version":2,"failed":"Traceback (most recent call last)"}"#.utf8), .couldNotDoThis),
+            (Array(#"{"version":3,"failed":"no-solution"}"#.utf8), .noSolution),
+            (Array(#"{"version":3,"failed":"Traceback (most recent call last)"}"#.utf8), .couldNotDoThis),
             (Array("not the encoded form".utf8), .couldNotDoThis),
             (Array(repeating: UInt8(ascii: " "), count: EngineCoding.maximumEncodedBytes + 1), .couldNotDoThis),
             ([], .couldNotDoThis),

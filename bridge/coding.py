@@ -14,7 +14,7 @@ what it read and refuses the bytes unless they are what it would write.
 
 import json
 
-VERSION = 2
+VERSION = 3
 # How a result was checked, as check.py records it.
 CHECKS = ("no", "symbolically", "numerically")
 MAXIMUM_BYTES = 2_000_000
@@ -173,8 +173,15 @@ def encoded_structure(value):
 
 
 def request(data):
-    """The operation, the expression and the arguments `data` encodes."""
+    """The operation, the expression and the arguments `data` encodes; or,
+    for a request for a result's other forms, None, the expression and no
+    arguments."""
     found = _load(data)
+    if isinstance(found, dict) and list(found) == ["version", "forms"] and found["version"] == VERSION:
+        expression = structure(found["forms"])
+        if encoded_forms_request(expression) != data:
+            raise Refused("not the one spelling")
+        return None, expression, []
     if not isinstance(found, dict) or list(found) != ["version", "operation", "expression", "arguments"]:
         raise Refused("not a request")
     if found["version"] != VERSION:
@@ -186,6 +193,10 @@ def request(data):
     if encoded_request(found["operation"], expression, arguments) != data:
         raise Refused("not the one spelling")
     return found["operation"], expression, arguments
+
+
+def encoded_forms_request(expression):
+    return ('{"version":%d,"forms":%s}' % (VERSION, encoded_structure(expression))).encode("utf-8")
 
 
 def encoded_request(operation, expression, arguments):

@@ -7,13 +7,15 @@ import Operations
 /// `false` for a flag, and every structure written as `StructureCoding.swift`
 /// writes the expression inside its version (`E` below).
 ///
-///     {"version":2,"operation":"solve","expression":E,"arguments":[E,...]}
-///     {"version":2,"forms":[{"expression":E,"approximate":false},...],"checked":"symbolically"}
-///     {"version":2,"failed":"no-solution"}
+///     {"version":3,"operation":"solve","expression":E,"arguments":[E,...]}
+///     {"version":3,"forms":E}
+///     {"version":3,"forms":[{"expression":E,"approximate":false},...],"checked":"symbolically"}
+///     {"version":3,"failed":"no-solution"}
 ///
 /// A request names its operation by `OperationID`'s raw value, and has one
 /// argument for each of the operation's parameters in `OperationTable`, so
-/// none, as `[]`, for most. A reply is a result, with one or more forms in
+/// none, as `[]`, for most; or it asks for the other forms of a result's
+/// first form (`FormsRequest`). A reply is a result, with one or more forms in
 /// the order a tap turns through them and how it was checked, as
 /// `EngineResult.Check`'s raw value writes it, or a failure, which names a sentence
 /// of the fixed table (`Sentence`) by its key and carries no text of its
@@ -26,13 +28,15 @@ import Operations
 /// Versions follow the structure's policy (`StructureCoding.swift`): until
 /// the app's first release, a version may gain an operation, a head or a
 /// constant. Version 2 says how a result was checked, where version 1 said
-/// only whether it was. After it, a change to this form, or to the structure's encoded
+/// only whether it was. Version 3 gives a result's first form alone, and
+/// its other forms on a request of their own, where version 2 gave a
+/// number's decimal with it. After it, a change to this form, or to the structure's encoded
 /// form inside it, which carries no version of its own here, is a new
 /// version of this form. The reader refuses more than `maximumEncodedBytes`
 /// before it reads, another version before it reads on, and anything not
 /// written in this spelling.
 public enum EngineCoding {
-    public static let version = 2
+    public static let version = 3
     /// The most bytes a request or a reply may take: what one structure may.
     public static let maximumEncodedBytes = Structure.maximumEncodedBytes
 }

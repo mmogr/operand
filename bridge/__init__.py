@@ -18,9 +18,16 @@ def reply(data):
         operation, expression, arguments = coding.request(bytes(data))
         built = build.build(expression)
         checks = check.Checks(check.Points(check.SEED))
-        forms = operations.work(operation, built, [build.build(argument) for argument in arguments], checks,
-                                build.as_typed(expression) if operation == "solve" else None)
-        written = [(write.write(form), approximate) for form, approximate in forms]
+        if operation is None:
+            # The other forms of a result's first form: one that cannot be
+            # written is left out.
+            first, *others = operations.forms(built)
+            written = [(write.write(first[0]), first[1])] + [
+                (structure, approximate) for structure, approximate in map(_written, others) if structure is not None]
+        else:
+            forms = operations.work(operation, built, [build.build(argument) for argument in arguments], checks,
+                                    build.as_typed(expression) if operation == "solve" else None)
+            written = [(write.write(form), approximate) for form, approximate in forms]
         answer = coding.result(written, checks.how())
         if len(answer) > coding.MAXIMUM_BYTES:
             raise sentences.Failed("too-large")
@@ -40,3 +47,12 @@ def reply(data):
         # SymPy raised partway, and may have left its state half done.
         state.restore()
         return coding.failure(sentences.key(error, operation))
+
+
+def _written(form):
+    """A form and whether it is approximate, written; or None for a form the
+    encoded form has no place for."""
+    try:
+        return write.write(form[0]), form[1]
+    except sentences.Failed:
+        return None, form[1]

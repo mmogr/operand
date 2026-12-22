@@ -391,12 +391,14 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineInterfaceTests.aFailureCarriesOnlyAKeyAndAKeyTheTableDoesNotHaveIsReadAsTheGeneralSentence -->
 - `fixtures/expressions.json` holds a case of every kind of structure,
   every worked example of the operation table as a request and its reply,
-  and every key of the table of sentences as a failure, in that form. It is what `make fixtures` writes from the Swift
+  requests for a result's other forms with their replies, and every key of
+  the table of sentences as a failure, in that form. It is what `make fixtures` writes from the Swift
   definitions, and every case in it decodes and encodes again unchanged.
   <!-- gate: scripts/check_fixtures_are_current.sh -->
   <!-- test: EngineInterfaceTests.everyKindOfStructureHasACase -->
   <!-- test: EngineInterfaceTests.everyStructureDecodesAndEncodesAgainUnchanged -->
   <!-- test: EngineInterfaceTests.everyRequestAndReplyDecodesAndEncodesAgainUnchanged -->
+  <!-- test: EngineInterfaceTests.everyRequestForOtherFormsAndItsReplyDecodesAndEncodesAgainUnchanged -->
   <!-- test: EngineInterfaceTests.everyKeyOfTheTableOfSentencesIsAReplyThatDecodesAndEncodesAgainUnchanged -->
 
 - The engine runs over an interpreter that holds the bridge, each request
@@ -929,6 +931,38 @@ in the README, that names a test that does not exist or a check that
   <!-- test: AppUITests.whatIsSaidOfTheFileIsShownUntilDismissedAndOfSavingWhileItFails -->
   <!-- test: AppUITests.saveNowReachesTheStoreAfterTheChangesBeforeIt -->
   <!-- test: AppUITests.theScreenRendersWithASentenceAboutItsFile -->
+- A result from the engine comes in its first form alone, exact unless it
+  was asked to approximate. A tap on it asks the engine, once, for its other
+  forms, from that form alone: its decimal where it is a number that is not
+  rational, then its factored and its expanded forms where each differs;
+  they are taken in, with no step to undo, only while the line still holds
+  that result, and the tap lands on the second. They are given to be saved,
+  so the next launch has them. A second tap while they are on their way asks
+  nothing. A request for a result, from any line, supersedes one for forms,
+  so a slow one never holds the engine up; asking that ends with no reply
+  leaves the answer as it was, and the next tap asks again, as does one once
+  the same answer is given again without them, by Undo or typed again. A
+  reply with no other form, or that writes the first another way, as for the
+  derivative of `acos(x/2)`, leaves the answer as it was, and no later tap
+  on it asks. Through the real engine, `x² − 1` gives
+  `(x − 1)(x + 1)` and `2√2` its decimal, and a slow request for forms
+  stops at a cancel.
+  <!-- test: WorksheetTests.onlyAnExactResultTheEngineGaveAloneAsksForItsOtherForms -->
+  <!-- test: WorksheetTests.theFormsAreTakenInAfterTheFirstAndMakeNoStepToUndo -->
+  <!-- test: WorksheetTests.formsForAnotherQuestionOrAnotherFirstFormAreSetAside -->
+  <!-- test: WorksheetTests.theTapThatAskedForTheFormsLandsOnTheSecond -->
+  <!-- test: AppUITests.aTapOnAResultGivenAloneAsksForItsFormsAndTurnsToTheNext -->
+  <!-- test: AppUITests.aSecondTapWhileTheFormsAreOnTheirWayAsksNothing -->
+  <!-- test: AppUITests.formsThatDoNotComeLeaveTheAnswerAndTheNextTapAsksAgain -->
+  <!-- test: AppUITests.theFormsTakenInAreSavedAndTheNextLaunchTurnsToThemWithoutAsking -->
+  <!-- test: AppUITests.aResultUndoGivesBackWithoutItsFormsAsksForThemAgain -->
+  <!-- test: AppUITests.twoLinesWithTheSameResultEachTakeItsForms -->
+  <!-- test: AppUITests.anAnswerTypedAgainAsksForItsFormsAgain -->
+  <!-- test: AppUITests.formsThatComeOnceTheLineHasChangedAreSetAside -->
+  <!-- test: AppUITests.aReplyWithNoFormToTakeInLeavesTheAnswerAndIsNotAskedForAgain -->
+  <!-- test: AppUITests.aSlowRequestForFormsGivesWayToAnotherLinesAndTheNextTapAsksAgain -->
+  <!-- test: SymPyEngineTests.everyRequestForOtherFormsGivesItsFormsThroughTheRealEngine -->
+  <!-- test: SymPyEngineTests.aRequestForOtherFormsThatIsCancelledStopsAndTheEngineTakesTheNext -->
 - With nothing selected and the cursor in a matrix, the context row offers
   Add row, Add column, Remove row and Remove column, those that can be
   made, and a tap makes one: from the matrix key, Add row and Add column
@@ -970,4 +1004,7 @@ and the product of ½ to infinity gives 0. Some requests take minutes, and
 hold the engine until they are cancelled. An odd root of a name is its real
 root only in solve: elsewhere SymPy's principal root stands, so −8 put in
 place of x in ∛x gives 2∛(−1), not −2, as the real root of a name has no
-form the encoded form can write.
+form the encoded form can write. Factoring a result for its other forms has no
+guard on its size, as expanding has, and shows no working mark. A whole
+part of a complex number's decimal is shown with a bare point, as the `1.`
+of `1. + 1.414213562i`.

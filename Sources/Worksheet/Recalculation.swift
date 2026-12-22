@@ -78,6 +78,21 @@ public actor Recalculation {
         return answer
     }
 
+    /// The engine's reply to `request`, the other forms of the line
+    /// `line`'s result (`LineState.formsToAsk`), put to the queue in the
+    /// order requests were started and with the line as its owner, so a
+    /// newer request for the line supersedes it; `nil` if it has none, as
+    /// when it is superseded, cancelled or fails.
+    public func forms(_ request: FormsRequest, for line: LineID) async -> EngineResult? {
+        let (queue, previous) = (queue, lastSubmitted)
+        let submitted = Task {
+            _ = await previous?.value
+            return await queue.submit(request, for: RequestOwner(line.value))
+        }
+        lastSubmitted = submitted
+        return try? await submitted.value.result
+    }
+
     /// Puts `request` to the queue for `line`, once every request started
     /// before it has been put.
     private func submit(_ request: EngineRequest, for line: LineID) -> Task<Calculation, Never> {

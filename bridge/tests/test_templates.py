@@ -16,18 +16,16 @@ def reply(expression, operation="simplify", arguments=""):
     return bridge.reply(request(expression, operation, arguments))
 
 
-def exact(structure, decimal=None, checked="no"):
+def exact(structure, checked="no"):
     forms = '{"expression":%s,"approximate":false}' % structure
-    if decimal:
-        forms += ',{"expression":["decimal",%s,%d],"approximate":true}' % decimal
-    return ('{"version":2,"forms":[%s],"checked":"%s"}' % (forms, checked)).encode("utf-8")
+    return ('{"version":3,"forms":[%s],"checked":"%s"}' % (forms, checked)).encode("utf-8")
 
 
 class IntegralTests(unittest.TestCase):
     def test_a_definite_integral_over_an_infinite_range_has_its_value(self):
         self.assertEqual(reply('["integral",["exp",["mul",-1,["pow","x",2]]],"x",["mul",-1,%s],%s]'
                                % (INFINITY, INFINITY)),
-                         exact('["sqrt",["constant","pi"]]', ("177245385090551602729816748334", 29)))
+                         exact('["sqrt",["constant","pi"]]'))
         self.assertEqual(reply('["integral",["div",1,["pow","x",2]],"x",1,%s]' % INFINITY), exact("1"))
 
     def test_an_improper_integral_that_diverges_says_so(self):
@@ -57,7 +55,7 @@ class IntegralTests(unittest.TestCase):
 
     def test_approximate_works_out_in_decimals_what_cannot_be_done_exactly_but_not_what_diverges(self):
         self.assertEqual(reply('["integral",["pow","x","x"],"x",0,1]', "approximate", "10"),
-                         b'{"version":2,"forms":[{"expression":["decimal",783430510712134407059264386527,30],'
+                         b'{"version":3,"forms":[{"expression":["decimal",783430510712134407059264386527,30],'
                          b'"approximate":true}],"checked":"no"}')
         self.assertEqual(reply('["integral",["div",1,"x"],"x",1,%s]' % INFINITY, "approximate", "10"),
                          coding.failure("does-not-converge"))
@@ -66,7 +64,7 @@ class IntegralTests(unittest.TestCase):
 class LimitTests(unittest.TestCase):
     def test_a_limit_is_taken_from_both_sides(self):
         self.assertEqual(reply('["limit",["pow",["add",1,["div",1,"n"]],"n"],"n",%s]' % INFINITY, "limit"),
-                         exact('["constant","e"]', ("271828182845904523536028747135", 29)))
+                         exact('["constant","e"]'))
         self.assertEqual(reply('["limit",["div",1,["pow","x",2]],"x",0]', "limit"), exact(INFINITY))
 
     def test_a_limit_whose_sides_disagree_or_that_has_no_value_does_not_exist(self):
@@ -79,7 +77,7 @@ class LimitTests(unittest.TestCase):
 class SumAndProductTests(unittest.TestCase):
     def test_an_infinite_sum_that_converges_has_its_value(self):
         self.assertEqual(reply('["sum",["div",1,["pow","k",2]],"k",1,%s]' % INFINITY, "sum"),
-                         exact('["div",["pow",["constant","pi"],2],6]', ("164493406684822643647241516665", 29)))
+                         exact('["div",["pow",["constant","pi"],2],6]'))
 
     def test_a_sum_that_diverges_says_so_whether_sympy_works_it_out_or_not(self):
         for body in ('["div",1,"k"]', '["pow",-1,"k"]', '["div",["pow","k","k"],["factorial","k"]]'):
@@ -91,7 +89,7 @@ class SumAndProductTests(unittest.TestCase):
         product = '["product",["add",1,["div",1,["pow","k",2]]],"k",1,%s]' % INFINITY
         self.assertEqual(reply(product, "product"), coding.failure("could-not-do-this"))
         self.assertEqual(reply(product, "approximate", "10"),
-                         b'{"version":2,"forms":[{"expression":["decimal",367607791037497772069569749203,29],'
+                         b'{"version":3,"forms":[{"expression":["decimal",367607791037497772069569749203,29],'
                          b'"approximate":true}],"checked":"no"}')
 
 
@@ -109,7 +107,7 @@ class SettlingTests(unittest.TestCase):
         self.assertEqual(reply('["integral",["sum",["pow","x","k"],"k",0,2],"x",0,1]'), exact('["div",11,6]'))
         self.assertEqual(reply('["add",1,["sum","k","k",1,3]]'), exact("7"))
         self.assertEqual(reply('["eq",["integral","t","t",0,"x"],2]', "solve", '"x"'),
-                         b'{"version":2,"forms":[{"expression":["list",["eq","x",-2],["eq","x",2]],'
+                         b'{"version":3,"forms":[{"expression":["list",["eq","x",-2],["eq","x",2]],'
                          b'"approximate":false}],"checked":"symbolically"}')
 
 
