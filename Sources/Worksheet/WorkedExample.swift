@@ -11,7 +11,7 @@ public struct WorkedExample: Hashable, Sendable {
     public let name: String
     public let expression: ExpressionTree
     /// For an operation that puts an expression in place of a name, the two
-    /// as a definition, `x := 2`, as the name alone does not say it.
+    /// as an equation, `x = 2` (`Origin.replacement`).
     public let replacement: ExpressionTree?
     public let answer: AnswerForm
 
@@ -29,10 +29,6 @@ public struct WorkedExample: Hashable, Sendable {
         self.name = name
         self.expression = expression
         self.answer = answer
-        if let index = operation.parameters.firstIndex(of: .replacement), index > 0 {
-            replacement = LineState.tree(.operation(.define, [example.arguments[index - 1], example.arguments[index]]))
-        } else {
-            replacement = nil
-        }
+        replacement = Origin(operation: operation.id, arguments: example.arguments, source: LineID(0)).replacement
     }
 }

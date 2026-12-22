@@ -30,7 +30,9 @@ import ExpressionCore
 /// The answers kept are the engine's: its result, or the sentence it said,
 /// by its key, with the expression it was asked about. A sentence about the
 /// engine rather than the question (`SavedForm.notKept`), as that it could
-/// not load, is not kept, so the line asks again. What the native
+/// not load, is not kept, so the line asks again; nor is the answer to an
+/// operation asked with a name in its arguments replaced by its value, as
+/// the arguments are saved as they were given. What the native
 /// arithmetic answers and why a line is refused are worked out again when
 /// the worksheet is read, as is any line that waited, but not by the
 /// reader: it only reads and checks, in time bounded by the bytes, and

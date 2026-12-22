@@ -2,13 +2,17 @@ import ExpressionCore
 
 /// An operation offered on a selection, as a badge: the operation, the
 /// arguments it is to be given beside the selection's meaning, one for each
-/// of its parameters, and the badge's text.
+/// of its parameters but a replacement, and the badge's text.
 public struct Offer: Hashable, Sendable {
     public let operation: OperationID
     public let arguments: [Structure]
     /// The operation's name, then the variable's for one that takes a
     /// variable, as "Solve for x".
     public let badge: String
+    /// The name the operation puts an expression in place of, when it takes
+    /// one. No selection gives that expression, so the arguments are those
+    /// before it, and a tap on the badge asks for it.
+    public internal(set) var replacing: Name?
 }
 
 extension OperationTable {
@@ -23,8 +27,8 @@ extension OperationTable {
     }
 
     /// The badges of an operation that applies, for a meaning in which
-    /// `names` are free: none for one that takes a replacement, which no
-    /// selection gives.
+    /// `names` are free. A replacement, the last parameter of an operation
+    /// that takes one, is left to be asked for.
     private static func offers(of operation: Operation, names: [Name]) -> [Offer] {
         var lists: [(arguments: [Structure], variable: Name?)] = [([], nil)]
         for parameter in operation.parameters {
@@ -34,13 +38,14 @@ extension OperationTable {
             case .significantDigits(let count), .order(let count):
                 let number = Structure.whole(WholeNumber(digits: String(count))!)
                 lists = lists.map { ($0.arguments + [number], $0.variable) }
-            case .replacement: lists = []
+            case .replacement: break
             }
         }
         return lists.map { list in
             Offer(
                 operation: operation.id, arguments: list.arguments,
-                badge: operation.badge(for: list.variable))
+                badge: operation.badge(for: list.variable),
+                replacing: operation.parameters.contains(.replacement) ? list.variable : nil)
         }
     }
 }

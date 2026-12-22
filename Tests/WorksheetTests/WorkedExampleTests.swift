@@ -36,6 +36,6 @@ struct WorkedExampleTests {
     @Test func substituteShowsWhatIsPutInPlaceOfTheName() throws {
         let example = try #require(WorkedExample.examples(of: try Self.operation(.substitute)).first)
         #expect(example.name == "Substitute for x")
-        #expect(try example.replacement?.read() == (try Typed.structure(#"["define","x",2]"#)))
+        #expect(try example.replacement?.read() == (try Typed.structure(#"["eq","x",2]"#)))
     }
 }

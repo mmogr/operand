@@ -87,6 +87,29 @@ struct OperationExampleTests {
         #expect(result.check == .numeric)
     }
 
+    /// What goes in place of a name goes there once, though it holds the
+    /// name itself, and a name in it is not taken for one a template binds:
+    /// the sum of kx for k from 1 to n, with k + 1 in place of x, keeps the
+    /// two apart.
+    @Test func whatGoesInPlaceOfANameGoesThereOnceAndIsNotBoundByATemplate() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        for (expression, replacement, result) in [
+            (#"["add",["pow","x",2],["mul",3,"x"]]"#, #"["add","x",1]"#, #"["add",["pow","x",2],["mul",5,"x"],4]"#),
+            (#"["sum",["mul","k","x"],"k",1,3]"#, #"["add","k",1]"#, #"["add",["mul",6,"k"],6]"#),
+            (#"["integral",["mul","t","x"],"t",0,2]"#, #""t""#, #"["mul",2,"t"]"#),
+        ] {
+            let substitute = EngineRequest(
+                operation: .substitute, expression: try Self.structure(expression),
+                arguments: [try Self.structure(#""x""#), try Self.structure(replacement)])
+            let given = try await queue.submit(substitute, for: Self.owner).result
+            let expanded = EngineRequest(
+                operation: .expand, expression: try #require(given.forms.first).expression, arguments: [])
+            #expect(
+                try await queue.submit(expanded, for: Self.owner).result.forms.first?.expression
+                    == (try Self.structure(result)), "\(expression)")
+        }
+    }
+
     @Test func aTemplateWithNoValueSaysWhyAndASeriesAboutAPoleIsALaurentSeries() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         let infinity = #"["constant","infinity"]"#

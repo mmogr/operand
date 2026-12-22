@@ -21,7 +21,8 @@ import Worksheet
 /// loading, with Cancel. The toolbar holds
 /// Graph, Variables, Help and Undo, where the system puts an app's toolbar;
 /// there is no tab bar. Help lists every operation's example, and a long
-/// press on a badge shows its own. Undo, its Redo, and the system's undo
+/// press on a badge shows its own. A badge that asks what goes in place of
+/// a name opens a row above the keypad to fill it in (`ReplacementRow`). Undo, its Redo, and the system's undo
 /// gestures go through the window's undo manager, kept to the session's history (`SystemUndo`).
 /// Variables opens the Variables panel, and a tap on a name there scrolls
 /// the worksheet to the line that defines it. What was opened
@@ -90,6 +91,9 @@ public struct WorksheetView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    if let asked = session.replacing {
+                        ReplacementRow(session: session, replacement: asked.replacement, pointSize: size)
+                    }
                     KeypadView(
                         page: session.editor.page, isEnabled: Line.carriesOut, context: context, letter: Self.letter
                     ) {
@@ -102,6 +106,7 @@ public struct WorksheetView: View {
             .onAppear { systemUndo.use(undoManager) }
             .onChange(of: undoManager.map(ObjectIdentifier.init)) { systemUndo.use(undoManager) }
             .onChange(of: session.history.stepsMade) { systemUndo.follow() }
+            .onChange(of: session.replacing == nil) { systemUndo.follow() }
             .onChange(of: phase) { _, phase in
                 if phase != .active { session.saveNow() }
             }
@@ -158,11 +163,14 @@ public struct WorksheetView: View {
     private func row(_ line: Worksheet::Line, size: Double) -> some View {
         let isEdited = line.id == session.editing
         return VStack(alignment: .leading, spacing: 2) {
-            if let name = line.origin.flatMap(OperationCaption.name) { OperationCaption(name: name) }
+            if let name = line.origin.flatMap(OperationCaption.name) {
+                OperationCaption(name: name, replacement: line.origin?.replacement)
+            }
             HStack(alignment: .center) {
                 ExpressionView(
-                    isEdited ? session.editor.tree : line.expression, cursor: isEdited ? session.editor.cursor : nil,
-                    selection: isEdited ? session.editor.selection : nil, mark: line.state.unreadablePart,
+                    isEdited ? session.lineEditor.tree : line.expression,
+                    cursor: isEdited && session.replacing == nil ? session.editor.cursor : nil,
+                    selection: isEdited ? session.lineEditor.selection : nil, mark: line.state.unreadablePart,
                     pointSize: size,
                     onDoubleTap: { session.doubleTap(line.id, at: $0) },
                     onDrag: { session.drag(line.id, from: $0, to: $1) },

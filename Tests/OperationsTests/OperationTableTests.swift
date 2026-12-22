@@ -34,17 +34,19 @@ struct OperationTableTests {
 
     /// No selection gives a replacement, so an operation that takes one is
     /// not offered, even on its own example's input.
-    @Test func eachExampleIsOfferedOnItsOwnInputUnlessItsOperationTakesAReplacement() throws {
+    @Test func eachExampleIsOfferedOnItsOwnInputWithAllItsArgumentsButAReplacement() throws {
         for operation in OperationTable.operations {
-            let offerable = !operation.parameters.contains(.replacement)
+            // A replacement, the last argument, is asked for once the badge is tapped.
+            let asked = operation.parameters.contains(.replacement) ? 1 : 0
+            #expect(!operation.parameters.dropLast().contains(.replacement), "\(operation.id)")
             for example in operation.examples {
                 let level = try Spelt.line(example.input)
                 let line = try #require(level, "\(operation.id)")
                 #expect(line.meaning == example.input, "\(operation.id)")
                 let offered = OperationTable.offers(for: line).map { ($0.operation, $0.arguments) }
                 #expect(
-                    offered.contains { $0 == operation.id && $1 == example.arguments } == offerable, "\(operation.id)")
-                #expect(offered.contains { $0.0 == operation.id } == offerable, "\(operation.id)")
+                    offered.contains { $0 == operation.id && $1 == example.arguments.dropLast(asked) },
+                    "\(operation.id)")
             }
         }
         #expect(OperationTable.operations.contains { $0.parameters.contains(.replacement) })

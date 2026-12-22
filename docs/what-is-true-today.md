@@ -313,18 +313,19 @@ in the README, that names a test that does not exist or a check that
   series, substitute and approximate, and on a matrix determinant, inverse,
   transpose, eigenvalues and row reduction, each with the name its badge shows, what it applies to, what
   it takes beside the selection, and a worked example; an operation with no
-  example fails a test. Each example is offered on its own input, but
-  substitute's, and its input and result are written as trees that read
+  example fails a test. Each example is offered on its own input, and its
+  input and result are written as trees that read
   back the same.
   <!-- test: OperationsTests.theTableHoldsTheFirstOperationsEachOnceInOrder -->
   <!-- test: OperationsTests.everyOperationHasAWorkedExample -->
-  <!-- test: OperationsTests.eachExampleIsOfferedOnItsOwnInputUnlessItsOperationTakesAReplacement -->
+  <!-- test: OperationsTests.eachExampleIsOfferedOnItsOwnInputWithAllItsArgumentsButAReplacement -->
   <!-- test: OperationsTests.eachExamplesInputAndResultAreWrittenAsTreesThatReadBack -->
 - Partial fractions is offered on a quotient, once for each name free in
-  it. Substitute takes a variable and what is put in its place, and no
-  selection gives the second, so it is offered on none.
+  it. Substitute is offered on an expression, once for each name free in
+  it, and asks for what goes in place of the name, which no selection
+  gives.
   <!-- test: OperationsTests.aQuotientIsOfferedPartialFractionsOnceForEachFreeNameAndNothingElseIs -->
-  <!-- test: OperationsTests.substituteIsOfferedOnNoSelectionAsNoneGivesItsReplacement -->
+  <!-- test: OperationsTests.substituteIsOfferedOnceForEachFreeNameAndAsksForItsReplacement -->
 - A limit, a sum or a product is offered the operation that works it out.
   An expression that is more than a lone name is offered a series in each
   name free in it, about 0, up to the name's sixth power.
@@ -607,7 +608,9 @@ in the README, that names a test that does not exist or a check that
   version, which `SavedForm.swift` documents: each line's tree in the
   tree's own encoded form, read back by the tree's reader, and each answer
   of the engine with what it was asked, but a sentence about the engine
-  rather than the question, as that it could not load. Reading works
+  rather than the question, as that it could not load, and the answer to a
+  Substitute whose replacement uses a name the worksheet defines, which is
+  asked again. Reading works
   nothing out, so a file of long lines of fractions is read at once: what
   the native arithmetic gives is worked out afterwards by the
   recalculation, each line waiting until then. It reads back as the
@@ -627,6 +630,7 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aWorksheetIsReadBackWithTheEnginesAnswersAndWorksOutTheRestAgain -->
   <!-- test: WorksheetTests.anAnswerIsTakenBackOnlyForTheSameQuestionAndOnlyFromTheEngine -->
   <!-- test: WorksheetTests.aSentenceAboutTheEngineRatherThanTheQuestionIsNotKept -->
+  <!-- test: WorksheetTests.anAnswerAskedWithANamesValueInPlaceIsNotSavedAndIsAskedAgain -->
   <!-- test: WorksheetTests.readingWorksNothingOutSoALongLineOfFractionsIsReadAtOnce -->
 - A saved file past 32,000,000 bytes is refused before anything in it is
   read; within that, one of a newer version is refused with a sentence
@@ -908,12 +912,49 @@ in the README, that names a test that does not exist or a check that
   it first.
   <!-- test: OperationsTests.anOperationWithItsArgumentsIsCalledWhatItsBadgeSays -->
   <!-- test: AppUITests.aLineABadgeMadeSaysItsOperationAndALineTypedSaysNone -->
+- A tap on "Substitute for x" asks what goes in place of `x`: a row above
+  the keypad shows `x =` and an empty slot, which the keypad fills in the
+  editor a line is typed in, and the line acted on stays as it is. `EXE`
+  adds the line, in one step to undo. It does nothing while the slot is
+  empty, or holds what does not read or is not an expression, and the last
+  two say what is wrong. Cancel or a touch on any line closes the row and
+  adds nothing; a section folded, a title edited, a divider and an answer
+  that comes leave it open. Undo, from the toolbar or the system, closes
+  the row and leaves the worksheet and its steps as they are, and the next
+  takes a step back; Redo does nothing while the row is open. The row is no part of the
+  worksheet: what is typed in it is not saved.
+  <!-- test: AppUITests.aTapOnTheBadgeAsksAndTheKeypadFillsTheSlotAndNotTheLine -->
+  <!-- test: AppUITests.exeAddsTheLineInOneStepToUndoAndGivesTheKeypadBackTheLineActedOn -->
+  <!-- test: AppUITests.exeDoesNothingWhileTheSlotIsEmptyOrDoesNotRead -->
+  <!-- test: AppUITests.cancelOrATouchOnAnyLineClosesItAndAddsNothing -->
+  <!-- test: AppUITests.anUndoClosesItAloneAndTheNextUndoTakesAStepBack -->
+  <!-- test: AppUITests.aRedoWhileItIsOpenDoesNothingAndTheStepIsThereToRedoOnceItIsClosed -->
+  <!-- test: AppUITests.theSystemsUndoClosesWhatIsFilledInAndLeavesEveryStepToUndoAndRedo -->
+  <!-- test: AppUITests.whatClosesWhatIsFilledInOtherwiseLeavesNoActionOfIt -->
+  <!-- test: AppUITests.aStepMadeWhileItIsFilledInIsBeneathIt -->
+  <!-- test: AppUITests.aWorksheetJustOpenedHasNothingToUndoButWhatIsFilledIn -->
+  <!-- test: AppUITests.whatElseHappensLeavesItOpenAndTheLineAsItWas -->
+  <!-- test: AppUITests.leavingTheAppSavesTheWorksheetWithoutWhatIsAskedFor -->
+  <!-- test: AppUITests.whileTheEngineLoadsTheSlotIsFilledAndTheLineWaits -->
+  <!-- test: WorksheetTests.whatIsPutInPlaceIsAnyExpressionAndNothingElse -->
+- The line Substitute makes shows its name and, beside it, what was put in
+  place of what, as `x = 2`, which VoiceOver reads after the name; it still
+  does once saved and opened again. It is drawn as an equation, not as
+  `x := 2`, as it defines no name for the lines below. A name the worksheet
+  defines is read in what goes in place as in any line, and the line is
+  worked out again when its value changes. What goes in place goes there
+  once, though it holds the name itself.
+  <!-- test: WorksheetTests.theLineSaysWhatWasPutInPlaceOfWhatAndAsksTheEngineForIt -->
+  <!-- test: WorksheetTests.aNameTheWorksheetDefinesIsReadInTheReplacementAsInAnyLine -->
+  <!-- test: WorksheetTests.aDefinedNameWithNoValueYetOrNoneAtAllIsSaidOfTheReplacementAsOfAnyLine -->
+  <!-- test: WorksheetTests.theLineIsSavedAndReopenedWithWhatWasPutInPlaceAndItsAnswer -->
+  <!-- test: SymPyEngineTests.whatGoesInPlaceOfANameGoesThereOnceAndIsNotBoundByATemplate -->
 - Help, opened from the toolbar, lists every operation of the table as its
   worked examples, and a long press on a badge shows that operation's. Each
   is drawn by the views a worksheet line is drawn by: the operation's name,
   the expression, and the answer the table gives, so none waits for the
   engine. Substitute also shows what is put in place of the name, as
-  `x := 2`. An answer too wide to sit beside its expression is beneath it,
+  `x = 2`, as the line it makes does. An answer too wide to sit beside its expression is beneath it,
   and scrolls sideways.
   <!-- test: WorksheetTests.everyExampleOfTheTableIsShownWithItsInputAndItsResult -->
   <!-- test: WorksheetTests.piIsApproximatedToTheBadgesTenDigits -->

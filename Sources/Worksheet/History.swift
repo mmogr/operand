@@ -33,6 +33,9 @@ public struct History: Hashable, Sendable {
 
     public var canUndo: Bool { !past.isEmpty }
     public var canRedo: Bool { !future.isEmpty }
+    /// The depth of each step kept, those to undo and then those undone, as
+    /// `depth` is once each is made.
+    public var depthsKept: Range<Int> { (depth - past.count + 1)..<(depth + future.count + 1) }
     /// How many steps there are to undo, counting those let go past
     /// `maximumSteps`: one more after a step or a redo, one fewer after an
     /// undo, or after a change that takes a step back to where it began.

@@ -20,6 +20,7 @@ struct OfferTests {
         #expect(
             try badges(#"["add",["pow","x",2],1]"#) == [
                 "Simplify", "Expand", "Factor", "Differentiate by x", "Integrate by x", "Series in x",
+                "Substitute for x",
             ])
     }
 
@@ -28,7 +29,7 @@ struct OfferTests {
         #expect(
             try badges(#"["mul","b",["sin","a"],"b"]"#) == [
                 "Simplify", "Expand", "Factor", "Differentiate by b", "Differentiate by a", "Integrate by b",
-                "Integrate by a", "Series in b", "Series in a",
+                "Integrate by a", "Series in b", "Series in a", "Substitute for b", "Substitute for a",
             ])
         #expect(
             try offers(#"["eq","y","x"]"#).map(\.arguments) == [
@@ -48,7 +49,7 @@ struct OfferTests {
     @Test func aNumberOrANameAloneIsOfferedOnlyWhatChangesIt() throws {
         #expect(try badges("12").isEmpty)
         #expect(try badges(#"["decimal",15,1]"#).isEmpty)
-        #expect(try badges(#""x""#) == ["Differentiate by x", "Integrate by x"])
+        #expect(try badges(#""x""#) == ["Differentiate by x", "Integrate by x", "Substitute for x"])
     }
 
     @Test func anEquationIsOfferedOnlySolveAndOnlyForAFreeName() throws {
@@ -61,7 +62,7 @@ struct OfferTests {
             try badges(#"["div",1,["add",["pow","x",2],["mul",-1,"a"]]]"#) == [
                 "Simplify", "Expand", "Factor", "Partial fractions in x", "Partial fractions in a",
                 "Differentiate by x", "Differentiate by a", "Integrate by x", "Integrate by a", "Series in x",
-                "Series in a",
+                "Series in a", "Substitute for x", "Substitute for a",
             ])
         #expect(
             try offers(#"["div",1,"x"]"#).filter { $0.operation == .partialFractions }.map(\.arguments) == [
@@ -91,8 +92,14 @@ struct OfferTests {
         #expect(try offers(#""x""#).allSatisfy { $0.operation != .series })
     }
 
-    @Test func substituteIsOfferedOnNoSelectionAsNoneGivesItsReplacement() throws {
-        for expression in [#""x""#, #"["add",["pow","x",2],1]"#, #"["div",1,"x"]"#, #"["eq","x",2]"#, "12"] {
+    @Test func substituteIsOfferedOnceForEachFreeNameAndAsksForItsReplacement() throws {
+        let offered = try offers(#"["add",["mul","a","x"],["sum","k","k",1,3]]"#)
+        let substitute = offered.filter { $0.operation == .substitute }
+        #expect(substitute.map(\.badge) == ["Substitute for a", "Substitute for x"])
+        #expect(substitute.map(\.replacing) == [Name("a"), Name("x")])
+        #expect(substitute.map(\.arguments) == [[try Spelt.structure(#""a""#)], [try Spelt.structure(#""x""#)]])
+        #expect(offered.allSatisfy { ($0.replacing != nil) == ($0.operation == .substitute) })
+        for expression in [#"["eq","x",2]"#, "12", #"["add",1,2]"#, #"["matrix",["x",1]]"#] {
             #expect(try offers(expression).allSatisfy { $0.operation != .substitute }, "\(expression)")
         }
     }
@@ -121,10 +128,13 @@ struct OfferTests {
         #expect(
             try badges(#"["sum","k","k",1,"n"]"#) == [
                 "Simplify", "Expand", "Factor", "Differentiate by n", "Integrate by n", "Sum", "Series in n",
+                "Substitute for n",
             ])
         #expect(try badges(#"["integral","x","x",0,1]"#).last == "Approximate")
         #expect(
-            try badges(#"["integral","x","x"]"#).suffix(3) == ["Differentiate by x", "Integrate by x", "Series in x"])
+            try badges(#"["integral","x","x"]"#).suffix(4) == [
+                "Differentiate by x", "Integrate by x", "Series in x", "Substitute for x",
+            ])
     }
 
     @Test func aPartOfALineIsOfferedWhatAppliesToItsMeaning() throws {
@@ -133,6 +143,7 @@ struct OfferTests {
         #expect(
             OperationTable.offers(for: side).map(\.badge) == [
                 "Simplify", "Expand", "Factor", "Differentiate by x", "Integrate by x", "Series in x",
+                "Substitute for x",
             ])
         #expect(OperationTable.offers(for: try #require(path.last)).map(\.badge) == ["Solve for x"])
     }
@@ -150,6 +161,7 @@ struct OfferTests {
             try badges(#"["add",["mul","b","a"],"c"]"#) == [
                 "Simplify", "Expand", "Factor", "Differentiate by b", "Differentiate by a", "Differentiate by c",
                 "Integrate by b", "Integrate by a", "Integrate by c", "Series in b", "Series in a", "Series in c",
+                "Substitute for b", "Substitute for a", "Substitute for c",
             ])
     }
 }
