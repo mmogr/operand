@@ -123,6 +123,8 @@ and the [log of the engine trial](adr/log-0003.md).
 - Curves are sampled through the engine, by a function it writes once for
   each tree and calls for each point. See
   [ADR 0006](adr/0006-curves-are-sampled-natively.md), which is rejected.
+- A curve is drawn over the real numbers. Where any part of the expression
+  is imaginary it has no point, so (√x)² is blank at −4.
 
 ## Layout
 
@@ -218,9 +220,9 @@ above it. `scripts/check_boundaries.sh` holds each rule.
 | `AppUI` | The worksheet view, the layout, the composition of everything | everything above |
 | the app target | One Swift file with `@main` | SwiftUI, `AppUI`, `WorksheetStore`, and `os` for a signpost |
 
-The first six, `EngineHost` and `WorksheetStore` import no UI framework, so they build and
-test from the command line. A module is added by the change that first needs it, not
-before.
+The first six, `Plotting`, `EngineHost` and `WorksheetStore` import no UI
+framework, so they build and test from the command line. A module is added by
+the change that first needs it, not before.
 
 ## One source of truth
 

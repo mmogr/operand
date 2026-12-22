@@ -32,6 +32,7 @@ PATHS = [
     ("SymPyEngine/", "engine"),
     ("Sources/Worksheet/", "core"),
     ("Sources/WorksheetStore/", "app"),
+    ("Sources/Plotting/", "core"),
     ("Sources/Keypad/", "ui"),
     ("Sources/Editor/", "ui"),
     ("Sources/AppUI/", "ui"),
