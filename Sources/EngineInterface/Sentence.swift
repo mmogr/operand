@@ -28,6 +28,8 @@ public enum Sentence: String, Hashable, Sendable, CaseIterable {
     case noInverse = "no-inverse"
     case notRational = "not-rational"
     case noSeries = "no-series"
+    case notSquare = "not-square"
+    case shapesDoNotFit = "shapes-do-not-fit"
 
     /// The most characters in a sentence: about two lines on the narrowest
     /// screen.
@@ -53,6 +55,8 @@ public enum Sentence: String, Hashable, Sendable, CaseIterable {
         case .noInverse: "This matrix has no inverse."
         case .notRational: "Partial fractions apply only to a quotient of two polynomials."
         case .noSeries: "The engine cannot give a series of this about 0."
+        case .notSquare: "This needs a square matrix."
+        case .shapesDoNotFit: "These matrices are not the right sizes for this."
         }
     }
 

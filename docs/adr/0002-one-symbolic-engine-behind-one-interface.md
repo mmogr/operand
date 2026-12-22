@@ -44,8 +44,8 @@ only `ExpressionCore` and `Operations`:
   structure it acts on, and its arguments, each a `Structure`.
 - `EngineResult` is one or more forms, each a `Structure` marked exact or
   approximate, and how the engine checked it: symbolically, numerically or
-  not at all. `EngineQueue` gives no result of solve or integrate that was
-  not checked. Without a result there is
+  not at all. `EngineQueue` gives no result of solve,
+  integrate or eigenvalues that was not checked. Without a result there is
   `EngineError`: a `Sentence`, or that the request was cancelled or
   superseded.
 - `Sentence` is a fixed table in `EngineInterface`, each entry a key and
@@ -116,8 +116,9 @@ attaches to its result in `make test-engine` as `skipped-as-unsupported.txt`:
 .build/xcode/Logs/Test> --output-path <a folder>` writes it out. The test
 skips an example the engine answers with a sentence rather than fail on it.
 At acceptance it is 0 of 9: no example is skipped. Since acceptance, issue
-#119 added limit, sum, product and series, and the reading is 0 of 13. The
-decision is revisited when an
+#119 added limit, sum, product and series, and the reading is 0 of 13;
+issue #147 added determinant, inverse, transpose, eigenvalues and row
+reduction, and it is 0 of 18. The decision is revisited when an
 operation the spec lists stays in that count after the engine trial closes,
 and another engine, under a licence the app can ship, passes the same
 example. The first answer is to replace the one engine, not to add a second.

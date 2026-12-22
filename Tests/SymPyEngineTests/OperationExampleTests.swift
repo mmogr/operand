@@ -44,7 +44,7 @@ struct OperationExampleTests {
             "\(unsupported.count) of \(operations.count) operations skipped as unsupported"
             + (unsupported.isEmpty ? "" : ": " + unsupported.sorted().joined(separator: ", "))
         Attachment.record(reading, named: "skipped-as-unsupported.txt")
-        #expect(operations.count == 13)
+        #expect(operations.count == 18)
     }
 
     @Test func anOddRootOfANameIsItsRealRoot() async throws {
@@ -140,5 +140,46 @@ struct OperationExampleTests {
         await #expect(throws: EngineError.cancelled) { try await asked.result }
         let next = try await after.result
         #expect(next == EngineResult(EngineResult.Form(try Self.structure("7")), check: .unchecked))
+    }
+
+    /// atan 1 + atan 2 + atan 3 is π, which SymPy cannot show, so the
+    /// determinant is zero and SymPy cannot say so.
+    @Test func aSingularMatrixWhoseZeroIsHiddenHasNoInverseAndNoReduction() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let hidden = try Self.structure(
+            #"["matrix",[["add",["atan",1],["atan",2],["atan",3]],["constant","pi"]],[1,1]]"#)
+        let requests = [
+            EngineRequest(operation: .inverse, expression: hidden, arguments: []),
+            EngineRequest(operation: .rowReduce, expression: hidden, arguments: []),
+        ]
+        for request in requests {
+            await #expect(throws: EngineError.failed(.couldNotDoThis), "\(request.operation)") {
+                try await queue.submit(request, for: Self.owner).result
+            }
+        }
+    }
+
+    @Test func aMatrixThatDoesNotAllowAnOperationSaysWhyAndMatricesMultiply() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let singular = EngineRequest(
+            operation: .inverse, expression: try Self.structure(#"["matrix",[1,2],[2,4]]"#), arguments: [])
+        let wide = EngineRequest(
+            operation: .determinant, expression: try Self.structure(#"["matrix",[1,2,3],[4,5,6]]"#), arguments: [])
+        for (request, sentence) in [(singular, Sentence.noInverse), (wide, .notSquare)] {
+            await #expect(throws: EngineError.failed(sentence), "\(request.operation)") {
+                try await queue.submit(request, for: Self.owner).result
+            }
+        }
+        let product = EngineRequest(
+            operation: .simplify,
+            expression: try Self.structure(#"["mul",["matrix",[1,2],[3,4]],["matrix",[0,1],[1,0]]]"#), arguments: [])
+        let result = try await queue.submit(product, for: Self.owner).result
+        #expect(result.forms.first?.expression == (try Self.structure(#"["matrix",[2,1],[4,3]]"#)))
+        let mismatched = EngineRequest(
+            operation: .simplify,
+            expression: try Self.structure(#"["add",["matrix",[1,2],[3,4]],["matrix",[1,2,3]]]"#), arguments: [])
+        await #expect(throws: EngineError.failed(.shapesDoNotFit)) {
+            try await queue.submit(mismatched, for: Self.owner).result
+        }
     }
 }

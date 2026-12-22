@@ -51,7 +51,7 @@ public enum EngineContract {
             // checked before they are given.
             let approximate = example.request.operation == .approximate
             try require(result.forms.first?.isApproximate == approximate, "\(example.name): approximate")
-            if [.solve, .integrate].contains(example.request.operation) {
+            if [.solve, .integrate, .eigenvalues].contains(example.request.operation) {
                 try require(result.check != .unchecked, "\(example.name): checked")
             }
         }

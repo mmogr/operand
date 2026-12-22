@@ -51,7 +51,8 @@ extension Operation.Target {
     func holds(_ meaning: Structure, freeNames: [Name]) -> Bool {
         switch meaning {
         case .operation(.equation, _): return self == .equation
-        case .operation(.define, _), .operation(.list, _), .operation(.tuple, _), .matrix: return false
+        case .matrix(let rows): return self == .matrix || (self == .squareMatrix && rows.count == rows[0].count)
+        case .operation(.define, _), .operation(.list, _), .operation(.tuple, _): return false
         case .whole, .decimal: return self == .expression
         case .name, .constant: return self == .expression || (self == .closedExpression && freeNames.isEmpty)
         case .operation(let head, _) where self == .head(head): return true

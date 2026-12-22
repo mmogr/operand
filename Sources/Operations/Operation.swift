@@ -18,7 +18,9 @@ public struct Operation: Sendable {
     public let examples: [Example]
 
     /// What a selection's meaning must be. An expression is any meaning but
-    /// an equation, a definition, a list, a tuple or a matrix.
+    /// an equation, a definition, a list, a tuple or a matrix; a sum, a
+    /// product or a power of matrices is an expression, worked out by the
+    /// ordinary operations.
     public enum Target: Hashable, Sendable {
         /// An expression that is more than one number, name or constant.
         case compoundExpression
@@ -27,6 +29,10 @@ public struct Operation: Sendable {
         /// An expression whose meaning is an operation of the head: a
         /// quotient for `.div`, or a template such as a limit.
         case head(Head)
+        /// A matrix of any shape.
+        case matrix
+        /// A matrix with as many rows as columns.
+        case squareMatrix
         /// An equation.
         case equation
         /// An expression in which no name is free, other than one whole
@@ -63,7 +69,8 @@ public struct Operation: Sendable {
 /// An operation's identifier. The raw value is the command the engine is
 /// asked for: the name the engine trial's requests in `fixtures/trial.json`
 /// give the operation, but for approximate, which the trial calls
-/// `digits`, and partial fractions, which it spells with a space.
+/// `digits`, partial fractions, which it spells with a space, and row
+/// reduction, which it calls `row reduce`.
 public enum OperationID: String, Hashable, Sendable, CaseIterable {
     case simplify
     case expand
@@ -78,4 +85,9 @@ public enum OperationID: String, Hashable, Sendable, CaseIterable {
     case series
     case substitute
     case approximate
+    case determinant
+    case inverse
+    case transpose
+    case eigenvalues
+    case rowReduce = "row-reduce"
 }

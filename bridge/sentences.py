@@ -4,13 +4,14 @@ exception's message and its traceback never do.
 """
 
 import sympy
+from sympy.matrices.exceptions import NonInvertibleMatrixError, NonSquareMatrixError, ShapeError
 
 # Every key the bridge can give. bridge/tests/test_fixture.py holds each to
 # a key of the table, through fixtures/expressions.json.
 KEYS = (
     "could-not-do-this", "too-large", "arguments-do-not-fit", "no-solution", "every-number", "cannot-solve",
     "no-antiderivative", "check-failed", "not-defined", "not-finite", "not-rational",
-    "limit-does-not-exist", "does-not-converge", "no-series",
+    "limit-does-not-exist", "does-not-converge", "no-series", "no-inverse", "not-square", "shapes-do-not-fit",
 )
 
 
@@ -38,6 +39,13 @@ def key(error, operation):
         return error.key
     if isinstance(error, ZeroDivisionError):
         return "not-defined"
+    # A matrix's own errors, from the ordinary operations on matrices.
+    if isinstance(error, NonInvertibleMatrixError):
+        return "no-inverse"
+    if isinstance(error, NonSquareMatrixError):
+        return "not-square"
+    if isinstance(error, ShapeError):
+        return "shapes-do-not-fit"
     if isinstance(error, (RecursionError, MemoryError, OverflowError)):
         return "too-large"
     if isinstance(error, (NotImplementedError, sympy.PolynomialError, sympy.PoleError)):

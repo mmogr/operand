@@ -11,7 +11,8 @@ struct OperationTableTests {
         #expect(
             OperationTable.operations.map(\.id) == [
                 .simplify, .expand, .factor, .partialFractions, .solve, .differentiate, .integrate, .limit, .sum,
-                .product, .series, .substitute, .approximate,
+                .product, .series, .substitute, .approximate, .determinant, .inverse, .transpose, .eigenvalues,
+                .rowReduce,
             ])
         #expect(OperationTable.operations.map(\.id) == OperationID.allCases)
         #expect(OperationTable.operations.map(\.id.rawValue) == OperationID.allCases.map(\.rawValue))

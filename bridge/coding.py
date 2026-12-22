@@ -25,7 +25,8 @@ MAXIMUM_NAME = 32
 # bridge/tests/test_fixture.py holds them to the table's, through the worked
 # examples of fixtures/expressions.json.
 OPERATIONS = ("simplify", "expand", "factor", "partial-fractions", "solve", "differentiate", "integrate", "limit",
-              "sum", "product", "series", "substitute", "approximate")
+              "sum", "product", "series", "substitute", "approximate", "determinant", "inverse", "transpose",
+              "eigenvalues", "row-reduce")
 CONSTANTS = ("pi", "e", "i", "infinity")
 # Each head and the counts of children it takes, as Head.takes holds them.
 HEADS = {

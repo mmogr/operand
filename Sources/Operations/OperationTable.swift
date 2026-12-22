@@ -38,6 +38,14 @@ public enum OperationTable {
         Operation(
             id: .approximate, name: "Approximate", target: .closedExpression, parameters: [.significantDigits(10)],
             examples: [approximated]),
+        Operation(
+            id: .determinant, name: "Determinant", target: .squareMatrix, parameters: [], examples: [determinant]),
+        Operation(id: .inverse, name: "Inverse", target: .squareMatrix, parameters: [], examples: [inverted]),
+        Operation(id: .transpose, name: "Transpose", target: .matrix, parameters: [], examples: [transposed]),
+        Operation(
+            id: .eigenvalues, name: "Eigenvalues", target: .squareMatrix, parameters: [],
+            examples: [eigenvalues, repeatedEigenvalue]),
+        Operation(id: .rowReduce, name: "Row reduce", target: .matrix, parameters: [], examples: [rowReduced]),
     ]
 
     /// The trial's "simplify sin^2 x + cos^2 x".
@@ -127,6 +135,51 @@ public enum OperationTable {
         input: .constant(.pi), arguments: [number(10)],
         result: .decimal(WholeNumber(digits: "314159265358979323846264338328")!, scale: 29))
 
+    /// The determinant of a 2×2 of names, ad − bc. The trial's is of a 3×3
+    /// of names, among them `e` and `i`, which a row reads as constants.
+    private static let determinant = Operation.Example(
+        input: matrix([name("a"), name("b")], [name("c"), name("d")]), arguments: [],
+        result: add(mul(name("a"), name("d")), mul(number(-1), name("b"), name("c"))))
+
+    /// The trial's "inverse of a 3x3".
+    private static let inverted = Operation.Example(
+        input: tridiagonal, arguments: [],
+        result: matrix(
+            [div(number(3), number(4)), div(number(1), number(2)), div(number(1), number(4))],
+            [div(number(1), number(2)), number(1), div(number(1), number(2))],
+            [div(number(1), number(4)), div(number(1), number(2)), div(number(3), number(4))]))
+
+    /// A 2×3 turned to a 3×2. The trial has no transpose.
+    private static let transposed = Operation.Example(
+        input: matrix([number(1), number(2), number(3)], [number(4), number(5), number(6)]), arguments: [],
+        result: matrix([number(1), number(4)], [number(2), number(5)], [number(3), number(6)]))
+
+    /// The trial's "eigenvalues of a 3x3", the least first.
+    private static let eigenvalues = Operation.Example(
+        input: tridiagonal, arguments: [],
+        result: .operation(
+            .list,
+            [
+                add(number(2), mul(number(-1), sqrt(number(2)))), number(2), add(sqrt(number(2)), number(2)),
+            ]))
+
+    /// An eigenvalue is given as often as its algebraic multiplicity.
+    private static let repeatedEigenvalue = Operation.Example(
+        input: matrix([number(2), number(1)], [number(0), number(2)]), arguments: [],
+        result: .operation(.list, [number(2), number(2)]))
+
+    /// The trial's "row-reduced form of a 3x3".
+    private static let rowReduced = Operation.Example(
+        input: matrix(
+            [number(1), number(2), number(3)], [number(4), number(5), number(6)], [number(7), number(8), number(9)]),
+        arguments: [],
+        result: matrix(
+            [number(1), number(0), number(-1)], [number(0), number(1), number(2)], [number(0), number(0), number(0)]))
+
+    /// The trial's 3×3 with 2 down the diagonal and −1 beside it.
+    private static let tridiagonal = matrix(
+        [number(2), number(-1), number(0)], [number(-1), number(2), number(-1)], [number(0), number(-1), number(2)])
+
     // The spellings the examples are written in. The names are written as
     // the examples write them, though the lint asks for three letters.
     private static let x = Structure.name(Name("x")!)  // swiftlint:disable:this identifier_name
@@ -141,6 +194,9 @@ public enum OperationTable {
         .function(Name(function)!, [argument])
     }
 
+    private static func name(_ text: String) -> Structure { .name(Name(text)!) }
+    private static func matrix(_ rows: [Structure]...) -> Structure { .matrix(rows) }
+    private static func sqrt(_ radicand: Structure) -> Structure { .operation(.sqrt, [radicand]) }
     private static func add(_ terms: Structure...) -> Structure { .operation(.add, terms) }
     private static func mul(_ factors: Structure...) -> Structure { .operation(.mul, factors) }
     private static func div(_ over: Structure, _ under: Structure) -> Structure { .operation(.div, [over, under]) }

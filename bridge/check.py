@@ -77,6 +77,33 @@ def numerically_zero(value, points):
     return False
 
 
+def is_zero(value):
+    """Whether `value` is zero, as a matrix's determinant or a pivot must not
+    be taken for something it is not: True or False once it is shown, and
+    None when it is not. It is False once its magnitude, to DIGITS
+    significant digits, is more than TOLERANCE, at a point in its names if it
+    has any: a value with names in it is read as they are in general, and may
+    be zero at some value of theirs. A value within TOLERANCE is True only if
+    SymPy simplifies it to 0, and None if SymPy does not. The points are the
+    same every time."""
+    if value.is_zero is not None:
+        return value.is_zero
+    names = sorted(value.free_symbols, key=lambda name: name.name)
+    points, finite = Points(SEED), False
+    for _ in range(AGREEING if names else 1):
+        found = sympy.N(value.subs({name: points.draw() for name in names}), DIGITS)
+        if not found.is_number or found.has(sympy.nan, sympy.zoo, sympy.oo, -sympy.oo):
+            continue
+        if abs(found) > TOLERANCE:
+            return False
+        finite = True
+    if simplified_to_zero(value):
+        return True
+    # A value in names SymPy cannot work out at a point, as f(a) is, is read
+    # as they are in general.
+    return False if names and not finite else None
+
+
 class Checks:
     """The checks one request's result passes, and the points a check that
     falls back on numbers draws from."""
@@ -99,8 +126,15 @@ class Checks:
 
     def root(self, difference, variable, root):
         """`root`, once substituted into `difference`, the two sides of its
-        equation taken one from the other, it gives zero."""
-        if not self.zero(difference.subs(variable, root)):
+        equation taken one from the other, it gives zero. A number put into a
+        polynomial is multiplied out first: SymPy can take minutes to
+        simplify the powers of a cubic's complex root as they stand, and
+        hundredths of a second once they are."""
+        value = difference.subs(variable, root)
+        if root.is_number and difference.is_polynomial(variable):
+            multiplied = sympy.expand(value)
+            value = multiplied if simplified_to_zero(multiplied) else value
+        if not self.zero(value):
             raise Failed("check-failed")
         return root
 
