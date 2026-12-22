@@ -740,6 +740,52 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aLineWithOneFormOrNoneIsNotTurned -->
   <!-- test: WorksheetTests.aLineWhoseAnswerChangesIsShownInItsFirstFormAgain -->
 
+## Plotting
+
+Nothing in the app plots a curve yet, and the engine samples none: the
+heights come from a function the caller gives.
+
+- A curve is a set of separate runs of points over a window. A run ends where
+  the function has no value, so √x starts at 0.
+  <!-- test: PlottingTests.aRunEndsWhereTheFunctionHasNoValue -->
+- 1/(x − p) and 1/(x − p)² have two runs, and tan x breaks at each
+  asymptote, over poles spread across windows 2 to 200 across and 4 to 100
+  tall. ⌊x⌋ breaks at each step over ±10 by ±5 and over ±100 by ±100.
+  <!-- test: PlottingTests.aPoleBreaksAt40PlacesInEachOf45Windows -->
+  <!-- test: PlottingTests.aPoleBreaksAtAThousandPlacesInAWideTallWindow -->
+  <!-- test: PlottingTests.aTangentBreaksAtEachAsymptoteIn45WindowShapes -->
+  <!-- test: PlottingTests.aReciprocalHasTwoRunsAboutEachOfSixPoles -->
+  <!-- test: PlottingTests.aPoleWithBothSidesUpBreaks -->
+  <!-- test: PlottingTests.aTangentBreaksAtEachAsymptoteIn96Windows -->
+  <!-- test: PlottingTests.aJumpBreaksAndEachSideIsLevelToIt -->
+- A curve that is steep but continuous, such as e^(20x) or atan(1000x), is
+  one run, as are atan(1000(x − p)) and the cube root of x − p in the same
+  windows, and each of 150 sine waves from sin 5x to sin 10⁷x.
+  <!-- test: PlottingTests.aSteepPieceThatCrossesZeroIsJoinedIn45WindowShapes -->
+  <!-- test: PlottingTests.aSteepButContinuousCurveIsOneRun -->
+  <!-- test: PlottingTests.aSineWaveHoweverFastIsOneRun -->
+- A curve asks for at most 2,000 points in at most 13 calls, and the same
+  function in the same window gives the same curve.
+  <!-- test: PlottingTests.aCurveAsksForNoMoreThanItsMostPointsAndCalls -->
+  <!-- test: PlottingTests.theSameFunctionInTheSameWindowGivesTheSameCurve -->
+- A window pans, and zooms about a point that stays where it is.
+  <!-- test: PlottingTests.aPanMovesBothSpans -->
+  <!-- test: PlottingTests.aZoomKeepsItsPointWhereItIs -->
+
+Breaks are found from samples, so some are missed, and there the curve is
+joined: a jump less than about two and a half times the curve's own change
+over a step of the first samples; poles or steps too many to search for, as
+in most windows 320 across for tan x and many 200 across for 1/cos²x; steps
+that are off the screen; and, with both sides up, some poles gentler than
+1/|x| and one within a step of the window's edge, drawn as a spike. Two
+poles close together may be joined as well, about half of such pairs at 0.4% of
+the window's width apart and almost none at 0.8%, and so may a pole so weak
+that it stands out from the curve about it only within a step, as the second
+of 1/((x − 2.18)(x − 56.37)) in a window ±90 by ±19. A spike or a hole narrower
+than a step may not be seen. A continuous curve can be parted where it is too
+steep to tell from a jump, as the 21st root of x is at 0, and by chance a wave
+far too fast for the samples.
+
 ## Editor
 
 - STIX Two Math 2.13 b171 is bundled with its licence. Its MATH table is

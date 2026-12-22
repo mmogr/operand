@@ -87,6 +87,7 @@ MODULES = [
     # Foundation reads and writes the saved worksheet's file, and os marks
     # its reading at launch with a signpost.
     ("WorksheetStore", "Sources/WorksheetStore", ["Foundation", "os", "Worksheet"]),
+    ("Plotting", "Sources/Plotting", ["ExpressionCore", "EngineInterface"]),
     ("Keypad", "Sources/Keypad", ["SwiftUI", "ExpressionCore", "Operations"]),
     # The editor reads its bundled maths font with Core Text, which SwiftUI
     # does not expose: the glyphs' outlines and metrics and the font's MATH
