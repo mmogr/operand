@@ -104,8 +104,17 @@ struct SavedFormRefusalTests {
         file += many
         file += SavedExample.bytes(#"1],"source":2}}]}]}"#)
         #expect(file.count < SavedForm.maximumEncodedBytes)
-        let elapsed = ContinuousClock().measure { #expect(SavedExample.refusal(file) == "unreadable") }
-        #expect(elapsed < .seconds(1))
+        // Expand takes none, so it is refused where the first one starts.
+        let refusing = ProcessorTime.ofThread {
+            #expect(throws: SavedFormRefusal.unreadable(start.count)) { try Worksheet(saved: file) }
+        }
+        // And in less of the processor's time than a hundredth of the
+        // arguments take to read.
+        let reading = try ProcessorTime.ofThread {
+            var position = start.count
+            for _ in 0..<20_000 { position = try Structure.decodeExpression(in: file, at: position).1 + 1 }
+        }
+        #expect(refusing < reading)
     }
 
     @Test func aWorksheetAtTheBoundsIsSavedAndReadAndOnePastThemIsRefused() async throws {

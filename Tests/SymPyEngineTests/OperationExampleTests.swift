@@ -191,7 +191,8 @@ struct OperationExampleTests {
     /// Each takes SymPy longer than 20 seconds on a Mac, the first in the
     /// check of a root found over the real numbers and the others as it
     /// looks for roots over the complex ones: a cancel stops each, once it
-    /// is under way, and the engine takes the next request.
+    /// is under way, and the engine takes the next request, in less than 5
+    /// seconds of the processor's time.
     @Test func aSolveThatTakesLongIsStoppedByACancelAndTheEngineTakesTheNext() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         for equation in [
@@ -199,14 +200,11 @@ struct OperationExampleTests {
             #"["eq",["add",["root","x",3],["div","x",["add",["mul",2,"x"],4]]],4]"#,
             #"["eq",["div",["add",["mul",-2,"x"],3],["add","x",-1]],["sqrt",["add",["pow","x",2],["mul",-2,"x"],-2]]]"#,
         ] {
-            let asked = await queue.submit(try Self.solve(equation), for: Self.owner)
-            try await Task.sleep(for: .seconds(3))
-            let cancelled = ContinuousClock.now
-            asked.cancel()
-            await #expect(throws: EngineError.cancelled, "\(equation)") { try await asked.result }
+            let solve = try ExamplesAfterCancelTests.Slow(try Self.solve(equation))
+            let cancelled = try await ExamplesAfterCancelTests.cancel(solve, at: .seconds(3), in: queue)
             let next = try await queue.submit(try Self.solve(#"["eq",["abs","x"],2]"#), for: Self.owner).result
             #expect(next.remark == .realSolutionsOnly)
-            #expect(ContinuousClock.now - cancelled < .seconds(5), "\(equation)")
+            #expect(ProcessorTime.ofProcess - cancelled < .seconds(5), "\(equation)")
         }
     }
 
