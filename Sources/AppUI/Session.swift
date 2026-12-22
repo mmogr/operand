@@ -123,6 +123,14 @@ public final class Session {
         commit()
     }
 
+    /// Makes the matrix edit `edit` at the cursor, if the editor offers it,
+    /// and unfolds the edited line's section, as a key does.
+    public func apply(_ edit: MatrixEdit) {
+        editor.apply(edit)
+        commit()
+        folding.reveal(editing, in: history.present)
+    }
+
     /// A tap on `offer`'s badge: a line beneath the edited one, made by the
     /// operation on the selection. The edited line stays as it is.
     public func run(_ offer: Offer) {

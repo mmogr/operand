@@ -14,7 +14,7 @@ import Keypad
 /// and a suggestion for the cursor's slot is typed as its key would be
 /// (`choose(_:)`).
 public struct Line {
-    public private(set) var tree = ExpressionTree.empty
+    public internal(set) var tree = ExpressionTree.empty
     public internal(set) var cursor = Cursor(slot: .root, offset: 0)
     public private(set) var page = 0
     /// The selected run, or `nil`.

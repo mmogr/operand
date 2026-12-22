@@ -9,7 +9,9 @@ import ExpressionCore
 /// brackets. The power key is the one key that takes the operand before
 /// the cursor into its template (`Edit.insertTemplateOverOperand`), so `x`
 /// then power gives `x` to a power; every other template key inserts its
-/// template empty, or wraps the selection. The template row's pages hold
+/// template empty, or wraps the selection; the matrix key's template is a
+/// 2×2 of empty cells, which the context row then grows or shrinks. The
+/// template row's pages hold
 /// the other templates and the degree key, which marks the number before
 /// the cursor as degrees; its last page holds the section divider's key;
 /// and its last column is the pages key.
@@ -79,6 +81,7 @@ public enum KeyTable {
                 limits: KeyLimits(upper: "b", lower: "a")),
             key("Σ", "sum", page(0, 2), edit(.insertTemplate(.sum))),
             key("lim", "limit", page(0, 3), edit(.insertTemplate(.limit))),
+            key("[□]", "matrix", page(0, 4), edit(.insertTemplate(.matrix(MatrixSize(rows: 2, columns: 2)!)))),
             key("∫", "integral", page(1, 0), edit(.insertTemplate(.integral))),
             key("Π", "product", page(1, 1), edit(.insertTemplate(.product))),
             key("|□|", "absolute value", page(1, 2), edit(.insertTemplate(.absoluteValue))),
