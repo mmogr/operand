@@ -10,10 +10,13 @@ by its own variable.
 - solve finds every root of an equation over the complex numbers. One root
   is given as `variable = root`, several as a list of those, in the order,
   checked and in the form roots.py gives them. An equation with no root,
-  such as |x| = −1, says no-solution; one every number solves, such as
-  x = x, says every-number, as do one SymPy has already found true and one
-  whose roots are every complex number; any other set, such as a family,
-  says cannot-solve. Each root is substituted back, into the equation as
+  such as |x| = −1, says no-solution, and one every number solves, such as
+  x = x, says every-number; any other set, such as a family, says
+  cannot-solve. Neither is said on SymPy's word alone: the sides as typed
+  must differ, or be equal, at each of samples.py's numbers, and for
+  every-number their difference be shown to be zero as well. √(x²) = x,
+  false of −1, and (2x + 2)/(x + 1) = 2, true but at −1, say cannot-solve.
+  Each root is substituted back, into the equation as
   typed, with nothing cancelled, before it is given, and a root at which
   that equation has no value, as 0 for x²/x = 0, is no root. An equation
   that is true wherever it has a value, as x/x = 1, says every-number only
@@ -61,9 +64,10 @@ by its own variable.
 
 import sympy
 
-from . import coding, matrices, roots
+from . import coding, matrices, roots, samples
+from .check import simplified_to_zero
 from .sentences import Failed
-from .templates import settle
+from .templates import TEMPLATES, settle
 
 DIGITS = 30
 # The functions with a value at every complex number.
@@ -82,28 +86,31 @@ def _solve(checks, equation, variable, typed):
     variable = _variable(variable)
     if not isinstance(typed, sympy.Equality):
         raise Failed("arguments-do-not-fit")
-    # The equation as typed, with nothing cancelled, and odd roots real.
+    # The equation as typed, with nothing cancelled, its templates worked out.
+    with sympy.evaluate(False):
+        typed = typed.replace(lambda part: isinstance(part, TEMPLATES), lambda part: _worked(part, checks))
+    if samples.always_equal(typed, variable):
+        raise Failed(_every_number(typed, equation, variable))
+    # And with odd roots real.
     with sympy.evaluate(False):
         difference = _real_roots(sympy.Add(typed.lhs, sympy.Mul(-1, typed.rhs)))
-    # SymPy decides some equations as they are built: x = x is true, and
-    # |x| = -1 false.
-    if equation is sympy.S.true:
-        raise Failed(_every_number(difference, variable))
-    if equation is sympy.S.false:
-        raise Failed("no-solution")
-    found = sympy.solveset(_real_roots(equation), variable, sympy.S.Complexes)
-    if found is sympy.S.EmptySet:
-        raise Failed("no-solution")
-    if found == sympy.S.Complexes:
-        raise Failed(_every_number(difference, variable))
-    if not isinstance(found, sympy.FiniteSet):
+    # SymPy decides some equations as they are built, as |x| = -1.
+    if equation is sympy.S.true or equation is sympy.S.false:
+        found = sympy.S.Complexes if equation is sympy.S.true else sympy.S.EmptySet
+    else:
+        found = sympy.solveset(_real_roots(equation), variable, sympy.S.Complexes)
+    if found is not sympy.S.EmptySet and not isinstance(found, sympy.FiniteSet):
         raise Failed("cannot-solve")
-    # The equation as typed, its templates worked out.
-    difference = settle(difference, checks)
     kept = [root for root in found if _defined(difference.subs(variable, root))]
     if not kept:
-        raise Failed("no-solution")
+        raise Failed("no-solution" if samples.never_equal(typed, variable) else "cannot-solve")
     return [sympy.Eq(variable, root) for root in roots.given(checks, difference, variable, kept)]
+
+
+def _worked(template, checks):
+    """A template worked out, though what holds it is left as typed."""
+    with sympy.evaluate(True):
+        return settle(template, checks)
 
 
 def _real_roots(value):
@@ -133,15 +140,24 @@ def _defined(value):
     return not value.has(sympy.nan, sympy.zoo, sympy.oo, -sympy.oo)
 
 
-def _every_number(difference, variable):
-    """The key for an equation every number solves once worked out: every
-    number only if the equation as typed has a value at every number, which
-    is so when nothing in it can be undefined but a quotient or a logarithm
-    of something with no zero. Anything else, as x/x = 1, undefined at 0, or
-    tan x = tan x, undefined where tan x is, which the engine cannot yet say,
-    says it cannot solve it."""
-    for part in sympy.preorder_traversal(difference):
-        if isinstance(part, sympy.Pow) and part.exp.is_negative:
+def _every_number(typed, equation, variable):
+    """The key for an equation whose sides are equal at every sample: every
+    number only if it is also shown to be true, SymPy having found it so as
+    it built it or simplified the difference of its sides to zero, and if as
+    typed it has a value at every number, which is so when nothing in it can
+    be undefined but a power or a logarithm of something with no zero.
+    Anything else, as x/x = 1, undefined at 0, or tan x = tan x, undefined
+    where tan x is, which the engine cannot yet say, says it cannot solve
+    it."""
+    # As built, √x·∛x is a power to 5/6, which is not so of real odd roots.
+    real = _real_roots(typed)
+    if real != typed:
+        equation = real if real is sympy.S.true else sympy.Eq(real.lhs, real.rhs)
+    if equation is not sympy.S.true and not (
+            isinstance(equation, sympy.Equality) and simplified_to_zero(equation.lhs - equation.rhs)):
+        return "cannot-solve"
+    for part in sympy.preorder_traversal(typed):
+        if isinstance(part, sympy.Pow) and not part.exp.doit().is_nonnegative:
             under = part.base
         elif isinstance(part, sympy.log):
             under = part.args[0]

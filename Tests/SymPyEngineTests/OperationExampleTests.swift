@@ -61,10 +61,13 @@ struct OperationExampleTests {
         #expect(roots.forms.first?.expression == (try Self.structure(#"["list",["eq","x",-2],["eq","x",2]]"#)))
         #expect(roots.check == .symbolic)
         // As typed, x²/x has no value at 0, and x/x none at 0, where
-        // SymPy cancels both.
+        // SymPy cancels both. √(x²) = x is false of −1, and (2x + 2)/(x + 1)
+        // = 2 true but at −1, where SymPy says every number and none.
         for (equation, sentence) in [
             (#"["eq",["abs","x"],-1]"#, Sentence.noSolution), (#"["eq","x","x"]"#, .everyNumber),
             (#"["eq",["div",["pow","x",2],"x"],0]"#, .noSolution), (#"["eq",["div","x","x"],1]"#, .cannotSolve),
+            (#"["eq",["sqrt",["pow","x",2]],"x"]"#, .cannotSolve),
+            (#"["eq",["div",["add",["mul",2,"x"],2],["add","x",1]],2]"#, .cannotSolve),
         ] {
             await #expect(throws: EngineError.failed(sentence), "\(equation)") {
                 try await queue.submit(try Self.solve(equation), for: Self.owner).result

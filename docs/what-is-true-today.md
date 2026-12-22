@@ -935,7 +935,10 @@ in the README, that names a test that does not exist or a check that
   one every number solves, says so in a sentence. A root is checked against
   the equation as typed, so `x²/x = 0`, which SymPy cancels to `x = 0`, has
   no solution, and `x/x = 1`, true but at 0, says the engine cannot solve
-  it rather than that every number is a solution. An odd root of a name is
+  it rather than that every number is a solution, or none. Neither is said
+  of an equation false of some numbers and true of others: `√(x²) = x`,
+  false of −1, and `(2x + 2)/(x + 1) = 2`, true but at −1, say the engine
+  cannot solve them. An odd root of a name is
   its real root: `∛x = −2` gives `x = −8`.
   <!-- test: SymPyEngineTests.everyExampleOfTheTableGivesItsResultThroughTheRealEngine -->
   <!-- test: SymPyEngineTests.anEquationWithSeveralRootsGivesThemAllAsAListAndOneWithNoneSaysSo -->
@@ -1056,7 +1059,8 @@ family, as 2ˣ = 8, eˣ = −1, sin x = 0 and sin(x°) = ½ are, says it cannot
 be solved. |x| = 2 says the engine could not do it. a·x = b gives only
 b/a, with no word that a must not be 0. An equation true wherever it has a
 value but not everywhere, as x/x = 1, says it cannot be solved rather than
-every number but 0. When one root has no exact form to give, every root is
+every number but 0. So does one false only of some, as √(x²) = x, rather than
+which numbers solve it. When one root has no exact form to give, every root is
 given as a decimal, as for (x − ½)(x⁵ − x + 1) = 0. An integral SymPy
 gives in pieces says the engine could not do it, and ∫₀^∞ e^(−ax) dx gives
 the wrong reason. A limit cannot be asked for from one side. A sum with a
