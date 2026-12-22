@@ -13,33 +13,39 @@ struct RecalculationRaceTests {
     private static let two = #"["define","a",["sqrt",2]]"#
     private static let three = #"["define","a",["sqrt",3]]"#
 
-    @Test func overlappingFollowsLeaveNoStaleRequestAndTheLatestIsAnswered() async throws {
-        for _ in 1...20 {
-            let (asked2, asked3) = (
-                try RecalculationTests.ask(#"["sqrt",2]"#), try RecalculationTests.ask(#"["sqrt",3]"#)
-            )
-            let engine = ScriptedEngine(script: [
-                asked2: .held(.result(try RecalculationTests.result(#"["sqrt",2]"#))),
-                asked3: .result(try RecalculationTests.result(#"["sqrt",3]"#)),
-            ])
-            let recalculation = Recalculation(EngineQueue(engine))
-            let typed = try await Worksheet().typing(Self.two)
-            let edited = try typed.applying(.editLine(typed.lines[0].id, try Typed.tree(Self.three)))
-            async let older = recalculation.follow(typed)
-            async let newer = recalculation.follow(edited)
-            var worksheet = edited
-            var pending = await older + newer
-            while !pending.isEmpty {
-                let next = pending.removeFirst()
-                if let answer = await recalculation.answer(to: next) {
-                    worksheet = worksheet.answering(next.line, next.request, with: answer)
-                }
-                pending += await recalculation.follow(worksheet)
+    /// Two follows from different tasks end in either order. Whichever ends
+    /// last is what the line was last started on, so the holder follows its
+    /// latest worksheet once both have ended. Each order is run, rather than
+    /// left to the scheduler: with the older ended last, its request is the
+    /// one the engine holds until that last follow cancels it.
+    @Test(arguments: [false, true])
+    func overlappingFollowsLeaveNoStaleRequestAndTheLatestIsAnswered(olderEndsLast: Bool) async throws {
+        let (asked2, asked3) = (try RecalculationTests.ask(#"["sqrt",2]"#), try RecalculationTests.ask(#"["sqrt",3]"#))
+        let engine = ScriptedEngine(script: [
+            asked2: .held(.result(try RecalculationTests.result(#"["sqrt",2]"#))),
+            asked3: .result(try RecalculationTests.result(#"["sqrt",3]"#)),
+        ])
+        let recalculation = Recalculation(EngineQueue(engine))
+        let typed = try await Worksheet().typing(Self.two)
+        let edited = try typed.applying(.editLine(typed.lines[0].id, try Typed.tree(Self.three)))
+        let (first, second) = olderEndsLast ? (edited, typed) : (typed, edited)
+        var pending = await recalculation.follow(first)
+        pending += await recalculation.follow(second)
+        var worksheet = edited
+        pending += await recalculation.follow(worksheet)
+        while !pending.isEmpty {
+            let next = pending.removeFirst()
+            if let answer = await recalculation.answer(to: next) {
+                worksheet = worksheet.answering(next.line, next.request, with: answer)
             }
-            #expect(
-                worksheet.lines[0].state
-                    == .answered(.result(try RecalculationTests.result(#"["sqrt",3]"#)), for: asked3))
+            pending += await recalculation.follow(worksheet)
         }
+        #expect(
+            worksheet.lines[0].state == .answered(.result(try RecalculationTests.result(#"["sqrt",3]"#)), for: asked3))
+        #expect(worksheet.asking.isEmpty)
+        // The stale request never ran to its end: it was superseded, or
+        // cancelled before or after the engine began it.
+        #expect(!(await engine.events).contains(.ended(asked2)))
     }
 
     @Test func aLongNativeWorkingOutIsStoppedOnceItsLineChanges() async throws {

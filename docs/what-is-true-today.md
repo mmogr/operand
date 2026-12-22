@@ -492,9 +492,11 @@ in the README, that names a test that does not exist or a check that
   while its line waits is asked again. A line typed of the native
   arithmetic's shape is worked out by it on a task of its own, stopped
   between steps once the line changes, and is never asked of the engine.
-  Requests reach the queue in the order they were started, and a follow
-  does its bookkeeping without waiting, so two at once leave no stale
-  request. A change asks nothing again of a line it does not reach.
+  Requests reach the queue in the order they were started. A follow does
+  its bookkeeping without waiting, so two from different tasks never
+  interleave, and once the holder follows its latest worksheet after them,
+  in either order, no stale request is left. A change asks nothing again
+  of a line it does not reach.
   <!-- test: WorksheetTests.aChainOfThreeIsWorkedOutInOrderEachLineOnceTheLineAboveHasItsValue -->
   <!-- test: WorksheetTests.aFailedMiddleLineSaysSoAndTheLineBelowItSaysWhichInputFailed -->
   <!-- test: WorksheetTests.aLineChangedWhileTheEngineWorksSupersedesWhatItAskedAndShowsNoEarlierValue -->
