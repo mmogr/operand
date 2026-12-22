@@ -42,11 +42,15 @@ in the README, that names a test that does not exist or a check that
   <!-- test: ExpressionCoreTests.everyExpressionIsBuiltAsAWellFormedTree -->
 - A matrix of up to 10 rows by 10 columns is held in the tree, read and
   written as a matrix, spoken by its size and rows, and laid out as a grid
-  of aligned columns in square brackets; a ragged or oversized one is
-  refused by name.
+  of aligned columns in square brackets, with a clear gap between what one
+  row holds and what the next does; a ragged or oversized one is refused by
+  name.
   <!-- test: ExpressionCoreTests.theReaderRefusesARaggedOrOversizedMatrixByName -->
   <!-- test: ExpressionCoreTests.aMatrixOfTheLargestSizeIsHeldReadWrittenAndSpoken -->
   <!-- test: MathLayoutTests.columnsAreAlignedAndRowsShareABaseline -->
+  <!-- test: MathLayoutTests.rowsOfFractionsAreAGapApartAndTheBracketsCoverThem -->
+  <!-- test: MathLayoutTests.rowsOfNumbersAreSetByTheirStrutsAlone -->
+  <!-- test: MathLayoutTests.aTapBetweenTwoRowsOfFractionsIsInTheNearerOne -->
 - With the cursor anywhere in a cell of a matrix, a row is added below its
   row and a column to the right of its column, each of empty cells, with
   the cursor at the start of the new cell, and its row or column is removed
