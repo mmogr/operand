@@ -32,7 +32,8 @@ the marks in [docs/adr/log-0003.md](docs/adr/log-0003.md). A phone also needs
 `make engine-cancels` is not a check either, as it takes some minutes: it
 cancels requests at random in fresh processes of the trial's interpreter on
 the Mac, and fails when a later answer is spoilt. Run it after a change to
-`Trial/Python`, or to a version in `python.lock`. `make engine-sympy-tests` is not a check either: it runs SymPy's own tests
+`Trial/Python`, or to a version in `python.lock`. It measures the trial's
+own restore, not `bridge/state.py`, which has no committed reading. `make engine-sympy-tests` is not a check either: it runs SymPy's own tests
 with pytest on the pinned interpreter on the Mac, one subpackage to a
 process, and prints the counts that [docs/adr/log-0003.md](docs/adr/log-0003.md)
 records. Run it after a change to a version in `python.lock`.
@@ -111,7 +112,7 @@ seen.
 | A Swift file holds at most 250 lines of code and 400 lines in all, comments not counted as code | `scripts/check_file_size.sh`, in `make enforce` |
 | The two Xcode projects are what `make project` writes | `scripts/check_project_is_current.sh`, in `make enforce` |
 | `fixtures/expressions.json` is what `make fixtures` writes from the Swift definitions | `scripts/check_fixtures_are_current.sh`, in `make enforce` |
-| The bridge reads no string as an expression or as code: no sympify, parser, `S("…")`, symbols, lambdify or getattr, and no import it does not list | `scripts/check_bridge.sh`, in `make enforce` |
+| The bridge reads no string as an expression or as code: no sympify, parser, `S("…")`, symbols, lambdify, getattr or its kin named at all, `__dict__`, `__getattribute__` or `.sys`, and no import it does not list. `bridge/state.py`, which puts SymPy's state back, is held instead to an allowlist of the imports, names, attributes, calls, subscripts and strings it may use, and reads the table of modules only in the two functions the check pins | `scripts/check_bridge.sh`, in `make enforce` |
 | The bridge answers every request of `fixtures/expressions.json` with its reply, byte for byte, and a failure only by a sentence's key, on the pinned interpreter | `make test-bridge` |
 | Every claim in `docs/what-is-true-today.md`, and every marker there and in the README, names a test that exists or a check `make enforce` runs | `scripts/check_readme_claims.sh`, in `make enforce` |
 | `docs/adr/README.md` lists every decision and log by its title | `scripts/check_adr_index.sh`, in `make enforce` |
