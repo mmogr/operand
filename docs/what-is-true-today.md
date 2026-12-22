@@ -1016,6 +1016,19 @@ far too fast for the samples.
   <!-- test: SymPyEngineTests.everyExampleGivesItsResult -->
   <!-- test: SymPyEngineTests.aCancelledRequestThrowsCancelledAndTheEngineTakesTheNext -->
   <!-- test: AppUITests.withTheEngineThisBuildHasALineThatNeedsItSaysSoAndArithmeticIsWorkedOut -->
+- A calculation cancelled partway leaves that engine whole: in a
+  simulator, after a solve, an integral, a simplify, a request for
+  eigenvalues and a request for a result's other forms are each stopped
+  while Python works on them, by cancels sent 10 ms to 640 ms after the
+  interpreter is given the call, and after a solve is stopped by 600 cancels
+  sent within 4 ms of it, every worked example still gives the table's
+  result.
+  <!-- test: SymPyEngineTests.everyExampleGivesItsResultAfterASolveIsCancelledPartway -->
+  <!-- test: SymPyEngineTests.everyExampleGivesItsResultAfterASolveIsCancelledAtManyPointsOfItsStart -->
+  <!-- test: SymPyEngineTests.everyExampleGivesItsResultAfterAnIntegralIsCancelledPartway -->
+  <!-- test: SymPyEngineTests.everyExampleGivesItsResultAfterASimplifyIsCancelledPartway -->
+  <!-- test: SymPyEngineTests.everyExampleGivesItsResultAfterEigenvaluesAreCancelledPartway -->
+  <!-- test: SymPyEngineTests.everyExampleGivesItsResultAfterARequestForFormsIsCancelledPartway -->
 - Through that engine, every worked example of the operation table gives
   the table's result, form for form, and none is skipped as unsupported;
   `x² = 4` gives both roots as a list, and an equation with no solution, or
