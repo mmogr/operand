@@ -30,7 +30,7 @@ struct SessionTests {
 
     /// Selects the whole of the edited line.
     static func selectAll(_ session: Session) throws {
-        session.tap(session.editor.cursor)
+        session.tap(session.editing, at: session.editor.cursor)
         session.select(try #require(session.editor.path.last))
     }
 
@@ -64,8 +64,8 @@ struct SessionTests {
         #expect(session.offers.isEmpty)
         try Self.selectAll(session)
         let offer = try #require(session.offers.first)
-        session.tap(session.editor.cursor)
-        session.tap(Cursor(slot: .root, offset: 0))
+        session.tap(session.editing, at: session.editor.cursor)
+        session.tap(session.editing, at: Cursor(slot: .root, offset: 0))
         #expect(session.offers.isEmpty)
         session.run(offer)
         await session.settle()
@@ -116,7 +116,7 @@ struct SessionTests {
         try Self.selectAll(session)
         session.run(try #require(session.offers.first))
         await session.settle()
-        let renderer = ImageRenderer(content: FirstLineView(session: session).frame(width: 390, height: 844))
+        let renderer = ImageRenderer(content: WorksheetView(session: session).frame(width: 390, height: 844))
         #expect(renderer.cgImage != nil)
     }
 

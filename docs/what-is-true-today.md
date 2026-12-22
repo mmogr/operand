@@ -557,6 +557,12 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aWorksheetPastTheBytesItMayTakeIsNotSaved -->
   <!-- test: WorksheetTests.aHostileFileNeverTraps -->
 
+- `EXE` on a line moves to the line after it, through every section; on
+  the last line it is one change, a new empty line after it, and on an
+  empty last line it does nothing.
+  <!-- test: WorksheetTests.onAnyLineButTheLastItMovesToTheLineAfterThroughSections -->
+  <!-- test: WorksheetTests.onTheLastLineItStartsANewEmptyLineAfterItWhichOneUndoTakesAway -->
+  <!-- test: WorksheetTests.onAnEmptyLastLineOrALineNotThereItDoesNothing -->
 - A tap on an operation's badge, with a selection in a line, is one change:
   a new line beneath it, and beneath the lines badges made from it before,
   holding what the selection means as the whole line reads, made by the
@@ -652,18 +658,32 @@ in the README, that names a test that does not exist or a check that
 
 ## App
 
-- The app opens on one line of maths above the keypad, the first line of a
-  worksheet. Keys edit the line and move its cursor through the
-  expression's edits and moves, a tap on the line moves the caret, and
-  `ans` and `EXE` are dimmed until the worksheet gives them a function. The
-  line's size is a fourteenth of the width, from 22 to 44 points. It is a
-  first composition, not the worksheet's own view.
+- The app opens on a worksheet of one empty line above the keypad. Its
+  lines scroll, each with its expression on the left and its answer on the
+  right. A tap on a line makes it the one the keypad edits, with the caret
+  where it was tapped, and keys edit it and move its cursor through the
+  expression's edits and moves. `EXE` moves to the line after, and on the
+  last line starts a new one, unless that line is empty. A change to a line
+  is worked out down the lines that use it: with `x := 2`, `y := x + 1` and
+  `y × 2`, editing the first to `x := 5` makes the third 12. `ans` is dimmed
+  until there is a result to recall. The lines' size is a fourteenth of the
+  width, from 22 to 44 points.
   <!-- test: AppUITests.oneThenPlusThenAFractionOfTwoOverThreeIsTyped -->
   <!-- test: AppUITests.theCloseBracketsKeyLeavesTheBrackets -->
   <!-- test: AppUITests.backspaceAtTheStartDoesNothingAndThePagesKeyTurnsThePage -->
-  <!-- test: AppUITests.answerAndExecuteAreNotCarriedOutYet -->
+  <!-- test: AppUITests.answerIsNotCarriedOutYet -->
   <!-- test: AppUITests.aTapAtACaretPutsTheCursorAtItsPlace -->
   <!-- test: AppUITests.theLinesSizeFollowsTheWidthBetweenItsBounds -->
+  <!-- test: AppUITests.threeLinesTheFirstEditedAndTheThirdsResultChanges -->
+  <!-- test: AppUITests.aTapOnALineMakesItTheOneTheKeypadEditsWithTheCaretWhereItWasTapped -->
+  <!-- test: AppUITests.aLineOpenedForEditingHasItsCaretWhereItWasTappedOrAtItsEnd -->
+  <!-- test: AppUITests.executeMovesToTheLineAfterAndOnTheLastStartsOneButNotFromAnEmptyLine -->
+- There is no tab bar. The toolbar holds Graph, Variables and Undo; Graph
+  and Variables are dimmed. Undo undoes the latest step, and its menu holds
+  Redo; the keypad then edits the same line as it is there, or the last
+  line if it is gone.
+  <!-- test: AppUITests.undoAndRedoGoThroughTheHistoryAndTheKeypadFollows -->
+  <!-- test: AppUITests.theWorksheetRendersWithItsToolbar -->
 - A tap where the cursor is selects the node there, each further tap there
   widens the selection by one level, and the context row shows the levels
   from that node to the line as chips, a tap on one selecting it; on

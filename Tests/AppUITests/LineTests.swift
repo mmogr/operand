@@ -49,12 +49,24 @@ struct LineTests {
         #expect(turned.page == 1)
     }
 
-    @Test func answerAndExecuteAreNotCarriedOutYet() throws {
+    @Test func answerIsNotCarriedOutYet() throws {
         let line = try Self.typed(["7", "answer", "execute"])
         #expect(line.tree.root.nodes.count == 1)
-        #expect(!Line.carriesOut(.keypad(.answer)) && !Line.carriesOut(.keypad(.execute)))
-        let others = KeyTable.keys.map(\.action).filter { $0 != .keypad(.answer) && $0 != .keypad(.execute) }
+        #expect(!Line.carriesOut(.keypad(.answer)))
+        let others = KeyTable.keys.map(\.action).filter { $0 != .keypad(.answer) }
         #expect(others.allSatisfy(Line.carriesOut))
+    }
+
+    @Test func aLineOpenedForEditingHasItsCaretWhereItWasTappedOrAtItsEnd() throws {
+        let typed = try Self.typed(["1", "plus", "fraction", "2", "next slot", "3"])
+        let start = Cursor(slot: .root, offset: 0)
+        #expect(Line(editing: typed.tree, at: start).cursor == start)
+        #expect(Line(editing: typed.tree).cursor == typed.tree.places.last)
+        #expect(Line(editing: typed.tree, at: Cursor(slot: .root, offset: 99)).cursor == typed.tree.places.last)
+        var opened = Line(editing: typed.tree, page: 2)
+        #expect(opened.page == 2 && opened.selection == nil)
+        opened.press(try Self.key("4"))
+        #expect(opened.tree.root.nodes.count == 4 && opened.cursor == opened.tree.places.last)
     }
 
     @Test func aTapAtACaretPutsTheCursorAtItsPlace() throws {
@@ -71,8 +83,8 @@ struct LineTests {
     }
 
     @Test func theLinesSizeFollowsTheWidthBetweenItsBounds() {
-        #expect(FirstLineView.lineSize(width: 200) == 22)
-        #expect(FirstLineView.lineSize(width: 420) == 30)
-        #expect(FirstLineView.lineSize(width: 1_000) == 44)
+        #expect(WorksheetView.lineSize(width: 200) == 22)
+        #expect(WorksheetView.lineSize(width: 420) == 30)
+        #expect(WorksheetView.lineSize(width: 1_000) == 44)
     }
 }

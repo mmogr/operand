@@ -1,11 +1,11 @@
 import ExpressionCore
 import Keypad
 
-/// One line of maths as it is typed: its tree, its cursor, the source of
-/// its nodes' identities, and the page the template row shows. It is the
-/// app's first composition, kept small so the editor and the keypad can be
-/// tried together: one line, with no result, nothing saved and no undo. The
-/// worksheet replaces it.
+/// The line the keypad edits, as the editor holds it: its tree, its cursor,
+/// any selection and its path, the source of its nodes' identities, and the
+/// page the template row shows. `Session` takes each change to its tree
+/// into the worksheet line it is, which holds the result, the saved form
+/// and undo.
 ///
 /// A key's action goes to `ExpressionCore`: an edit to `applying(_:at:ids:)`,
 /// or to `applying(_:over:ids:)` over the selection when there is one,
@@ -22,15 +22,25 @@ public struct Line {
     /// The levels from the node first selected out to the line's own row,
     /// which the context row shows as chips; empty with no selection.
     public internal(set) var path: [SelectionLevel] = []
-    private let ids = IdentitySource()
+    private let ids: IdentitySource
 
-    public init() {}
+    public init() {
+        ids = IdentitySource()
+    }
 
-    /// Whether the line carries `action` out. `ans` and `EXE` wait for the
-    /// worksheet, which gives a line a result to recall and to work out;
-    /// no issue for it is filed yet.
+    /// The editor of `tree`, with the cursor at `place`, or at its end when
+    /// `place` is not one of its places, on template page `page`.
+    public init(editing tree: ExpressionTree, at place: Cursor? = nil, page: Int = 0) {
+        self.tree = tree
+        ids = IdentitySource(after: tree)
+        cursor = place.flatMap { tree.contains($0) ? $0 : nil } ?? tree.places.last ?? cursor
+        self.page = page
+    }
+
+    /// Whether the keypad carries `action` out. `ans` waits for a result to
+    /// recall, which no issue gives it yet; `EXE` is the session's.
     public static func carriesOut(_ action: KeyAction) -> Bool {
-        action != .keypad(.answer) && action != .keypad(.execute)
+        action != .keypad(.answer)
     }
 
     /// The line after a key with `action` is pressed. The key acts over the

@@ -5,7 +5,7 @@ import SwiftUI
 struct OperandApp: App {
     var body: some Scene {
         WindowGroup {
-            FirstLineView()
+            WorksheetView()
         }
     }
 }

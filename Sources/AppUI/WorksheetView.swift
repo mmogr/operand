@@ -1,0 +1,107 @@
+import Editor
+import Keypad
+import SwiftUI
+import Worksheet
+
+/// The worksheet: its lines in a list that scrolls, each with its
+/// expression on the left and its answer on the right, a line a badge made
+/// set in under the line it came from, above the keypad. A tap on a line
+/// makes it the one the keypad edits, drawn with its caret and any
+/// selection. With a selection the context row shows the operations
+/// offered on it as badges, then its path as chips; with none, the
+/// suggestions for the empty slot the cursor is in. The toolbar holds
+/// Graph, Variables and Undo, where the system puts an app's toolbar; there
+/// is no tab bar. Keys, taps, chips, badges and the toolbar go to
+/// `Session`, which holds the state and sends every rule to the model; this
+/// view only draws it.
+public struct WorksheetView: View {
+    @State private var session: Session
+
+    /// The worksheet over the engine this build has.
+    public init() {
+        self.init(session: Session(engine: AbsentEngine()))
+    }
+
+    init(session: Session) {
+        _session = State(initialValue: session)
+    }
+
+    public var body: some View {
+        NavigationStack {
+            GeometryReader { space in
+                let size = Self.lineSize(width: space.size.width)
+                VStack(spacing: 0) {
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: size / 2) {
+                            ForEach(session.lines, id: \.id) { line in row(line, size: size) }
+                        }
+                        .padding()
+                    }
+                    .defaultScrollAnchor(.bottom)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    KeypadView(page: session.editor.page, isEnabled: Line.carriesOut, context: context) {
+                        session.press($0)
+                    }
+                    .frame(height: space.size.height * Self.keypadShare)
+                }
+            }
+            .background(KeypadView.graphite)
+            .foregroundStyle(.white)
+            .toolbar { WorksheetToolbar(session: session) }
+        }
+    }
+
+    /// One line: its expression, the edited one with its caret and
+    /// selection, a line a badge made set in by one em, and its answer on
+    /// the right.
+    private func row(_ line: Worksheet::Line, size: Double) -> some View {
+        let isEdited = line.id == session.editing
+        return HStack(alignment: .center) {
+            ExpressionView(
+                isEdited ? session.editor.tree : line.expression, cursor: isEdited ? session.editor.cursor : nil,
+                selection: isEdited ? session.editor.selection : nil, pointSize: size
+            ) { session.tap(line.id, at: $0) }
+            Spacer(minLength: size)
+            AnswerView(form: session.shown.form(of: line), sentence: line.state.sentence, pointSize: size) {
+                session.turn(line)
+            }
+        }
+        .padding(.leading, line.origin == nil ? 0 : size)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(isEdited ? .isSelected : [])
+    }
+
+    /// The context row: the badges and the path of the selection, or with
+    /// nothing selected the suggestions for the cursor's slot, which the
+    /// editor gives only then.
+    private var context: AnyView {
+        if session.editor.selection == nil {
+            AnyView(SuggestionChips(suggestions: session.editor.suggestions) { session.choose($0) })
+        } else {
+            AnyView(
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        BadgeChips(offers: session.offers) { session.run($0) }
+                        PathChips(
+                            levels: session.editor.path, selected: session.editor.selection
+                        ) { session.select($0) }
+                    }
+                })
+        }
+    }
+
+    /// The part of the height the keypad takes; the lines have the rest.
+    static let keypadShare = 0.62
+
+    /// The line's font size in points for `width` points across: a
+    /// fourteenth of the width, so a line of some twenty characters fits,
+    /// and from 22 points, a little above the body text, to 44, the size of
+    /// a large title twice over, so a wide screen does not make it huge.
+    static func lineSize(width: Double) -> Double {
+        min(max(width / 14, 22), 44)
+    }
+}
+
+#Preview {
+    WorksheetView()
+}
