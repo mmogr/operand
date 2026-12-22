@@ -2,22 +2,41 @@ import AppUI
 import EngineHost
 import SwiftUI
 import SymPyEngine
+import WorksheetStore
+import os
 
 @main
 struct OperandApp: App {
     /// SymPy, run by the bridge in the embedded CPython. It starts loading
     /// once the first frame is up, and nothing on screen waits for it.
     private let engine: HostedEngine
-    /// The clock the engine and the worksheet measure their delays on.
+    /// The worksheet saved last, read before anything else, and saved again
+    /// as it changes.
+    private let store: WorksheetStore
+    /// The clock the engine, the worksheet and its store measure their
+    /// delays on.
     private let clock = ContinuousClock()
+    /// From the app's start until the worksheet first appears, a signpost
+    /// interval named `First frame`; reading the worksheet is one of its own
+    /// inside it, and the engine's loading, `Engine ready`, follows.
+    private let firstFrame: OSSignpostIntervalState
+    @State private var drawn = false
+    private static let signposter = OSSignposter(subsystem: "com.mattogrady.operand", category: "launch")
 
     init() {
+        firstFrame = Self.signposter.beginInterval("First frame", id: Self.signposter.makeSignpostID())
         engine = HostedEngine(SymPy.interpreter, clock: clock)
+        store = WorksheetStore(folder: WorksheetStore.appFolder, clock: clock)
     }
 
     var body: some Scene {
         WindowGroup {
-            WorksheetView(engine: engine, clock: clock)
+            WorksheetView(store.opening, engine: engine, clock: clock, saving: store)
+                .onAppear {
+                    guard !drawn else { return }
+                    drawn = true
+                    Self.signposter.endInterval("First frame", firstFrame)
+                }
                 .task { await engine.load() }
         }
     }

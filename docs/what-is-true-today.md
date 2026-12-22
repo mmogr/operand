@@ -592,6 +592,22 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aWorksheetAtTheBoundsIsSavedAndReadAndOnePastThemIsRefused -->
   <!-- test: WorksheetTests.aWorksheetPastTheBytesItMayTakeIsNotSaved -->
   <!-- test: WorksheetTests.aHostileFileNeverTraps -->
+- The worksheet is saved in a folder of the app's own, off the main
+  actor, once no newer change has come for a second on the clock the store
+  is given, and at once when the app leaves the screen. A write puts the
+  bytes beside the file, flushed to the disk, and renames them over it, so
+  a write cut short leaves the last good file; one the disk refuses leaves
+  the file as it was, and says so until a save succeeds. A file that
+  cannot be opened, as one damaged, hostile or of a newer version, is kept
+  aside under a name no earlier kept file has, beside a new worksheet, and
+  a sentence says so; one that cannot be kept aside is never written over.
+  <!-- test: WorksheetStoreTests.withNoFileANewWorksheetOfOneEmptyLineIsOpenedAndNothingIsSaid -->
+  <!-- test: WorksheetStoreTests.aChangeIsSavedOnceNoNewerOneHasComeForTheDelayAndTheNextLaunchOpensIt -->
+  <!-- test: WorksheetStoreTests.aWriteCutShortLeavesTheLastGoodFileAndTheNextSaveWritesOverIt -->
+  <!-- test: WorksheetStoreTests.aWriteTheDiskRefusesLeavesTheFileAndSaysSoUntilASaveSucceeds -->
+  <!-- test: WorksheetStoreTests.aFileOfANewerVersionIsKeptBesideANewWorksheetAndNotWrittenOver -->
+  <!-- test: WorksheetStoreTests.aHostileFileIsKeptAndNeverOverAnEarlierKeptFile -->
+  <!-- test: WorksheetStoreTests.aFileThatCannotBeKeptAsideIsNeverWrittenOver -->
 
 - Each section lists the names its lines define, in order, once each, from
   the definition that stands: with its value, the first form of its line's
@@ -719,8 +735,8 @@ in the README, that names a test that does not exist or a check that
 
 ## App
 
-- The app opens on a worksheet of one empty line above the keypad. Its
-  lines scroll, each with its expression on the left and its answer on the
+- The app opens, the first time, on a worksheet of one empty line above
+  the keypad. Its lines scroll, each with its expression on the left and its answer on the
   right. A tap on a line makes it the one the keypad edits, with the caret
   where it was tapped, and keys edit it and move its cursor through the
   expression's edits and moves. `EXE` moves to the line after, and on the
@@ -801,6 +817,22 @@ in the README, that names a test that does not exist or a check that
   <!-- test: AppUITests.whileTheEngineLoadsALineThatNeedsItSaysSoAndArithmeticIsWorkedOut -->
   <!-- test: AppUITests.aLineCancelledWhileTheEngineLoadsIsNeverAsked -->
   <!-- test: AppUITests.theScreenRendersWithALineThatIsWorking -->
+- At launch the worksheet saved last is read, in a signpost interval
+  named `Read worksheet` within one named `First frame`, and drawn with the
+  engine's answers it stored before the engine is asked anything; what it
+  waits for is worked out once it is on screen. The keypad edits its last
+  line. A sentence about its file is shown above the lines until it is
+  dismissed, and one about saving while the latest save has failed. Every
+  change and every answer is given to be saved, in order, and what was
+  saved opens as the same lines with the same answers. A line cancelled
+  is not saved as cancelled, so the next launch asks it again; until the
+  engine has loaded, it says the engine is loading.
+  <!-- test: AppUITests.aRelaunchDrawsTheSameLinesWithTheirStoredAnswersBeforeTheEngineIsAsked -->
+  <!-- test: AppUITests.aRelaunchWhileTheEngineLoadsSaysSoOfAWaitingLineAndAsksAStoppedLineAgain -->
+  <!-- test: AppUITests.aWorksheetWithNoLineIsOpenedWithAnEmptyOne -->
+  <!-- test: AppUITests.whatIsSaidOfTheFileIsShownUntilDismissedAndOfSavingWhileItFails -->
+  <!-- test: AppUITests.saveNowReachesTheStoreAfterTheChangesBeforeIt -->
+  <!-- test: AppUITests.theScreenRendersWithASentenceAboutItsFile -->
 - With nothing selected and the cursor in a matrix, the context row offers
   Add row, Add column, Remove row and Remove column, those that can be
   made, and a tap makes one: from the matrix key, Add row and Add column
