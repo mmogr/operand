@@ -10,8 +10,8 @@ struct OperationTableTests {
     @Test func theTableHoldsTheFirstOperationsEachOnceInOrder() {
         #expect(
             OperationTable.operations.map(\.id) == [
-                .simplify, .expand, .factor, .partialFractions, .solve, .differentiate, .integrate, .substitute,
-                .approximate,
+                .simplify, .expand, .factor, .partialFractions, .solve, .differentiate, .integrate, .limit, .sum,
+                .product, .series, .substitute, .approximate,
             ])
         #expect(OperationTable.operations.map(\.id) == OperationID.allCases)
         #expect(OperationTable.operations.map(\.id.rawValue) == OperationID.allCases.map(\.rawValue))

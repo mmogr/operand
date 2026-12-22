@@ -43,7 +43,7 @@ struct OperationExampleTests {
             "\(unsupported.count) of \(operations.count) operations skipped as unsupported"
             + (unsupported.isEmpty ? "" : ": " + unsupported.sorted().joined(separator: ", "))
         Attachment.record(reading, named: "skipped-as-unsupported.txt")
-        #expect(operations.count == 9)
+        #expect(operations.count == 13)
     }
 
     @Test func anOddRootOfANameIsItsRealRoot() async throws {
@@ -68,6 +68,34 @@ struct OperationExampleTests {
             await #expect(throws: EngineError.failed(sentence), "\(equation)") {
                 try await queue.submit(try Self.solve(equation), for: Self.owner).result
             }
+        }
+    }
+
+    @Test func aTemplateWithNoValueSaysWhyAndASeriesAboutAPoleIsALaurentSeries() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let infinity = #"["constant","infinity"]"#
+        for (expression, sentence) in [
+            (#"["integral",["div",1,"x"],"x",1,\#(infinity)]"#, Sentence.doesNotConverge),
+            (#"["integral",["pow","x","x"],"x"]"#, .noAntiderivative),
+            (#"["limit",["div",["abs","x"],"x"],"x",0]"#, .limitDoesNotExist),
+            (#"["sum",["div",1,"k"],"k",1,\#(infinity)]"#, .doesNotConverge),
+        ] {
+            let request = EngineRequest(operation: .simplify, expression: try Self.structure(expression), arguments: [])
+            await #expect(throws: EngineError.failed(sentence), "\(expression)") {
+                try await queue.submit(request, for: Self.owner).result
+            }
+        }
+        let series = EngineRequest(
+            operation: .series, expression: try Self.structure(#"["div",1,["sin","x"]]"#),
+            arguments: [try Self.structure(#""x""#), try Self.structure("3")])
+        let laurent = try Self.structure(#"["add",["div",["mul",7,["pow","x",3]],360],["div","x",6],["div",1,"x"]]"#)
+        #expect(try await queue.submit(series, for: Self.owner).result.forms.first?.expression == laurent)
+        // From the right of 0 alone, the series of |x| would be x.
+        let absolute = EngineRequest(
+            operation: .series, expression: try Self.structure(#"["abs","x"]"#),
+            arguments: [try Self.structure(#""x""#), try Self.structure("3")])
+        await #expect(throws: EngineError.failed(.noSeries)) {
+            try await queue.submit(absolute, for: Self.owner).result
         }
     }
 }

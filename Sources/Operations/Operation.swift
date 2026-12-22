@@ -24,9 +24,9 @@ public struct Operation: Sendable {
         case compoundExpression
         /// Any expression.
         case expression
-        /// A quotient: an expression whose meaning is a division, as a
-        /// fraction's is.
-        case quotient
+        /// An expression whose meaning is an operation of the head: a
+        /// quotient for `.div`, or a template such as a limit.
+        case head(Head)
         /// An equation.
         case equation
         /// An expression in which no name is free, other than one whole
@@ -42,6 +42,9 @@ public struct Operation: Sendable {
         /// How many significant digits a decimal result is given to. Its
         /// badge asks for `count`.
         case significantDigits(Int)
+        /// The highest power of the variable a series is given to. Its
+        /// badge asks for `count`.
+        case order(Int)
         /// An expression put in place of the variable before it. Nothing in
         /// a selection gives one, so an operation that takes one is offered
         /// on no selection, and is reached only through its example.
@@ -69,6 +72,10 @@ public enum OperationID: String, Hashable, Sendable, CaseIterable {
     case solve
     case differentiate
     case integrate
+    case limit
+    case sum
+    case product
+    case series
     case substitute
     case approximate
 }

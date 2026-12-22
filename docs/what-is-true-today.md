@@ -305,8 +305,8 @@ in the README, that names a test that does not exist or a check that
 ## Operations
 
 - What can be done to a selection is one table: simplify, expand, factor,
-  partial fractions, solve, differentiate, integrate, substitute and
-  approximate, each with the name its badge shows, what it applies to, what
+  partial fractions, solve, differentiate, integrate, limit, sum, product,
+  series, substitute and approximate, each with the name its badge shows, what it applies to, what
   it takes beside the selection, and a worked example; an operation with no
   example fails a test. Each example is offered on its own input, but
   substitute's, and its input and result are written as trees that read
@@ -320,6 +320,11 @@ in the README, that names a test that does not exist or a check that
   selection gives the second, so it is offered on none.
   <!-- test: OperationsTests.aQuotientIsOfferedPartialFractionsOnceForEachFreeNameAndNothingElseIs -->
   <!-- test: OperationsTests.substituteIsOfferedOnNoSelectionAsNoneGivesItsReplacement -->
+- A limit, a sum or a product is offered the operation that works it out.
+  An expression that is more than a lone name is offered a series in each
+  name free in it, about 0, up to the name's sixth power.
+  <!-- test: OperationsTests.aLimitASumOrAProductIsOfferedTheOperationThatWorksItOut -->
+  <!-- test: OperationsTests.seriesIsOfferedOnceForEachFreeNameAndAsksForTheSixthPower -->
 - A selection is offered the operations that apply to what it means, in
   the table's order, and one that takes a variable once for each name free
   in it, in the order the names first appear, as "Solve for y" and then
@@ -872,6 +877,12 @@ in the README, that names a test that does not exist or a check that
   <!-- test: SymPyEngineTests.everyExampleOfTheTableGivesItsResultThroughTheRealEngine -->
   <!-- test: SymPyEngineTests.anEquationWithSeveralRootsGivesThemAllAsAListAndOneWithNoneSaysSo -->
   <!-- test: SymPyEngineTests.anOddRootOfANameIsItsRealRoot -->
+- Through it, an improper integral that diverges, an integral with no
+  antiderivative, a limit whose sides disagree and a sum that diverges each
+  say why in a sentence, and the series of 1/sin x about 0 is its Laurent
+  series. A series is taken from both sides of 0, so that of |x|, which
+  differs on the two, says there is none.
+  <!-- test: SymPyEngineTests.aTemplateWithNoValueSaysWhyAndASeriesAboutAPoleIsALaurentSeries -->
 - A line that has waited 300 ms on the app's clock shows a working mark
   and Cancel in place of its answer, and one answered sooner never does.
   While the engine loads, a line that needs it says "The engine is

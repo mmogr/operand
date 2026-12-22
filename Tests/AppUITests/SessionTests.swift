@@ -42,7 +42,9 @@ struct SessionTests {
         let session = try Self.typed(Self.squareLessOne, over: engine)
         try Self.selectAll(session)
         #expect(
-            session.offers.map(\.badge) == ["Simplify", "Expand", "Factor", "Differentiate by x", "Integrate by x"])
+            session.offers.map(\.badge) == [
+                "Simplify", "Expand", "Factor", "Differentiate by x", "Integrate by x", "Series in x",
+            ])
         let typed = session.lines[0]
         session.run(try #require(session.offers.first { $0.badge == "Factor" }))
         await session.settle()

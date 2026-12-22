@@ -22,8 +22,8 @@ MAXIMUM_NAME = 32
 # The identifiers of the operation table, OperationID's raw values.
 # bridge/tests/test_fixture.py holds them to the table's, through the worked
 # examples of fixtures/expressions.json.
-OPERATIONS = ("simplify", "expand", "factor", "partial-fractions", "solve", "differentiate", "integrate",
-              "substitute", "approximate")
+OPERATIONS = ("simplify", "expand", "factor", "partial-fractions", "solve", "differentiate", "integrate", "limit",
+              "sum", "product", "series", "substitute", "approximate")
 CONSTANTS = ("pi", "e", "i", "infinity")
 # Each head and the counts of children it takes, as Head.takes holds them.
 HEADS = {
