@@ -123,6 +123,32 @@ struct SessionTests {
         #expect(renderer.cgImage != nil)
     }
 
+    @Test func aListOfTheRealSolutionsOnlySaysSoOnScreenAndToVoiceOver() async throws {
+        let keys = ["2", "power", "x", "next slot", "equals", "8"]
+        let meaning = try LineTests.typed(keys).tree.read()
+        let solve = EngineRequest(operation: .solve, expression: meaning, arguments: [try Self.structure(#""x""#)])
+        let root = EngineResult.Form(try Self.structure(#"["eq","x",3]"#))
+        let engine = ScriptedEngine(
+            script: [solve: .result(EngineResult(root, check: .symbolic, remark: .realSolutionsOnly))])
+        let session = try Self.typed(keys, over: engine)
+        try Self.selectAll(session)
+        session.run(try #require(session.offers.first { $0.badge == "Solve for x" }))
+        await session.settle()
+        let line = session.lines[1]
+        #expect(line.state.remark == "Only the real solutions are listed. There may be complex ones.")
+        #expect(session.lines[0].state.remark == nil)
+        let form = try #require(session.shown.form(of: line))
+        #expect(
+            AnswerView.spoken(form, remark: line.state.remark)
+                == "x equals 3. Only the real solutions are listed. There may be complex ones.")
+        let plain = AnswerView(form: form, sentence: nil, pointSize: 20) {}
+        let remarked = AnswerView(form: form, sentence: nil, remark: line.state.remark, pointSize: 20) {}
+        let heights = [
+            ImageRenderer(content: plain).cgImage?.height, ImageRenderer(content: remarked).cgImage?.height,
+        ].compactMap(\.self)
+        #expect(heights.count == 2 && heights[0] < heights[1])
+    }
+
     @Test func withTheEngineThisBuildHasALineThatNeedsItSaysSoAndArithmeticIsWorkedOut() async throws {
         let symbolic = try Self.typed(["x", "plus", "1"], over: AbsentEngine())
         await symbolic.settle()

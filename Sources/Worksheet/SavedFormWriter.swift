@@ -66,7 +66,9 @@ private struct SavedFormWriter {
                 try append(form.expression)
                 append(",\"approximate\":\(form.isApproximate)}")
             }
-            append("],\"checked\":\"\(result.check.rawValue)\"}")
+            append("],\"checked\":\"\(result.check.rawValue)\"")
+            if let remark = result.remark { append(",\"remark\":\"\(remark.rawValue)\"") }
+            append("}")
         case .failed(let sentence) where !SavedForm.notKept.contains(sentence):
             append(",\"answer\":{\"asked\":")
             try append(asked)

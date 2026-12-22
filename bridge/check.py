@@ -52,9 +52,21 @@ class Points:
         return sympy.Rational((state >> 16) % (4 * under + 1) - 2 * under, under)
 
 
+def with_powers_of_e(value):
+    """The number `value` with each hyperbolic function and each power of a
+    positive number written as powers of e, and each logarithm split into
+    those of primes: so SymPy can see that (3/2)^(ln 4/ln(3/2)) is 4."""
+    def power(part):
+        return isinstance(part, sympy.Pow) and part.base.is_positive and not part.exp.is_Rational
+    return sympy.expand_log(value.rewrite(sympy.exp).replace(
+        power, lambda part: sympy.exp(sympy.simplify(sympy.expand_log(part.exp * sympy.log(part.base), factor=True)))),
+        factor=True)
+
+
 def simplified_to_zero(value):
-    """Whether SymPy simplifies `value` to 0."""
-    return sympy.simplify(value) == 0
+    """Whether SymPy simplifies `value` to 0. It is worked out as it stands
+    first: SymPy takes minutes to simplify 2^(1/100) - 2^(1/100)."""
+    return value.doit() == 0 or sympy.simplify(value) == 0
 
 
 def numerically_zero(value, points):
@@ -108,8 +120,9 @@ class Checks:
     """The checks one request's result passes, and the points a check that
     falls back on numbers draws from."""
 
-    def __init__(self, points):
+    def __init__(self, points, over_reals=False):
         self.points = points
+        self.over_reals = over_reals
         self.passed = []
 
     def zero(self, value):
@@ -129,11 +142,14 @@ class Checks:
         equation taken one from the other, it gives zero. A number put into a
         polynomial is multiplied out first: SymPy can take minutes to
         simplify the powers of a cubic's complex root as they stand, and
-        hundredths of a second once they are."""
+        hundredths of a second once they are. A root found over the real
+        numbers, which is a number, is tried as powers of e too."""
         value = difference.subs(variable, root)
         if root.is_number and difference.is_polynomial(variable):
             multiplied = sympy.expand(value)
             value = multiplied if simplified_to_zero(multiplied) else value
+        elif self.over_reals and not simplified_to_zero(value):
+            value = with_powers_of_e(value)
         if not self.zero(value):
             raise Failed("check-failed")
         return root

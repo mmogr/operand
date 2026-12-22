@@ -41,6 +41,26 @@ struct OtherFormsTests {
         }
     }
 
+    @Test func aResultKeepsItsRemarkAsItsOtherFormsAreTakenInAndInTheSavedForm() async throws {
+        let typed = try await Worksheet().typing(#"["sqrt",8]"#)
+        let request = try Self.simplify(#"["sqrt",8]"#)
+        let form = EngineResult.Form(try Typed.structure(#"["mul",2,["sqrt",2]]"#))
+        let worksheet = typed.answering(
+            typed.lines[0].id, request,
+            with: .result(EngineResult(form, check: .symbolic, remark: .realSolutionsOnly)))
+        let found = try Self.result([(#"["mul",2,["sqrt",2]]"#, false), Self.decimal])
+        let taken = worksheet.takingForms(worksheet.lines[0].id, of: request, found)
+        #expect(taken.lines[0].state.forms.count == 2)
+        #expect(taken.lines[0].state.remark == "Only the real solutions are listed. There may be complex ones.")
+        let saved = try taken.saved()
+        #expect(try Worksheet(saved: saved).lines[0].state == taken.lines[0].state)
+        // One this reader does not have is let go, and the line asks again.
+        let text = SavedExample.text(saved)
+        let planted = text.replacing("real-solutions-only", with: "planted")
+        #expect(planted != text)
+        #expect(try Worksheet(saved: SavedExample.bytes(planted)).lines[0].state == .waiting(request))
+    }
+
     @Test func theFormsAreTakenInAfterTheFirstAndMakeNoStepToUndo() async throws {
         let worksheet = try await Self.rootOfEight()
         let history = History(worksheet)

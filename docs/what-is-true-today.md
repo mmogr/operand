@@ -984,6 +984,20 @@ in the README, that names a test that does not exist or a check that
   <!-- test: SymPyEngineTests.everyExampleOfTheTableGivesItsResultThroughTheRealEngine -->
   <!-- test: SymPyEngineTests.anEquationWithSeveralRootsGivesThemAllAsAListAndOneWithNoneSaysSo -->
   <!-- test: SymPyEngineTests.anOddRootOfANameIsItsRealRoot -->
+- An equation with no finite list of roots over the complex numbers is
+  solved over the real numbers, and the answer says "Only the real
+  solutions are listed. There may be complex ones." beneath the roots, and
+  VoiceOver reads it after them: `|x| = 2` gives `x = −2, x = 2`, and
+  `2ˣ = 8` gives `x = 3`. Each root is checked against the equation as typed,
+  and a scan of real points finds no other. An absolute value is solved case
+  by case, so `||x| − 1| = 2` gives `x = −3, x = 3`. So is one whose list over the
+  complex numbers may be short, as x is in an exponent: `(3/2)ˣ = 9/4` gives
+  `x = 2` and says the same.
+  `eˣ = −1` says there is no real solution, and one whose real solutions have
+  no end, as `sin x = 0`, that the engine cannot solve it.
+  <!-- test: SymPyEngineTests.anEquationWithNoFiniteListOverTheComplexNumbersGivesItsRealRootsAndSaysSo -->
+  <!-- test: AppUITests.aListOfTheRealSolutionsOnlySaysSoOnScreenAndToVoiceOver -->
+  <!-- test: WorksheetTests.aResultKeepsItsRemarkAsItsOtherFormsAreTakenInAndInTheSavedForm -->
 - Through it, an improper integral that diverges, an integral with no
   antiderivative, a limit whose sides disagree and a sum that diverges each
   say why in a sentence, and the series of 1/sin x about 0 is its Laurent
@@ -1095,10 +1109,13 @@ What the engine does not yet do, or does wrongly, that a test does not
 hold. None of it is a claim; each sentence here is true today and is to
 leave this section in the change that makes it untrue.
 
-Solve works over the complex numbers, so an equation whose roots are a
-family, as 2ˣ = 8, eˣ = −1, sin x = 0 and sin(x°) = ½ are, says it cannot
-be solved. |x| = 2 says the engine could not do it. a·x = b gives only
-b/a, with no word that a must not be 0. An equation true wherever it has a
+An equation whose real roots are a family, as sin x = 0 and sin(x°) = ½
+are, says it cannot be solved. So does one with no finite list of roots over
+the complex numbers that has a part the engine cannot tell is real at every
+real x, as |x| = a, |√x| = 2 and (−2)ˣ = 4 have, or a root of x in it, as
+x^(2/3) = 4 and ∛x = |x| have, which SymPy's real solver can list short, and
+one with a real root that a scan of real points finds and the solver does not
+list. a·x = b gives only b/a, with no word that a must not be 0. An equation true wherever it has a
 value but not everywhere, as x/x = 1, says it cannot be solved rather than
 every number but 0. So does one false only of some, as √(x²) = x, rather than
 which numbers solve it. When one root has no exact form to give, every root is
@@ -1107,7 +1124,9 @@ gives in pieces says the engine could not do it, and ∫₀^∞ e^(−ax) dx giv
 the wrong reason. A limit cannot be asked for from one side. A sum with a
 term that has no value, as Σ 1/n² from 0 to 3, says it does not converge,
 and the product of ½ to infinity gives 0. Some requests take minutes, and
-hold the engine until they are cancelled. An odd root of a name is its real
+hold the engine until they are cancelled: among them, solving for x an
+equation with a root of x added to or multiplied by a quotient or an absolute
+value, as ∛x + x/(2x + 4) = 4. An odd root of a name is its real
 root only in solve: elsewhere SymPy's principal root stands, so −8 put in
 place of x in ∛x gives 2∛(−1), not −2, as the real root of a name has no
 form the encoded form can write. Factoring a result for its other forms has no

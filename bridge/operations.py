@@ -16,13 +16,23 @@ by its own variable.
   must differ, or be equal, at each of samples.py's numbers, and for
   every-number their difference be shown to be zero as well. √(x²) = x,
   false of −1, and (2x + 2)/(x + 1) = 2, true but at −1, say cannot-solve.
-  Each root is substituted back, into the equation as
-  typed, with nothing cancelled, before it is given, and a root at which
-  that equation has no value, as 0 for x²/x = 0, is no root. An equation
+  Each root is substituted back, into the equation as typed, with nothing
+  cancelled, before it is given, and a root at which that equation has no
+  value, as 0 for x²/x = 0, is no root. An equation
   that is true wherever it has a value, as x/x = 1, says every-number only
   if nothing in it can be undefined; one that might be says cannot-solve. A
   power to a rational exponent whose denominator is odd, as ∛x, is its real
   power, so ∛x = −2 has the root −8.
+- When SymPy gives no finite list of roots over the complex numbers, or one
+  that may be short (`reals.may_be_short`), as for (3/2)ˣ = 9/4, solve is
+  tried over the real numbers (reals.py): |x| = 2, which SymPy does not
+  undo over the complex numbers, gives x = −2, x = 2, and 2ˣ = 8, whose
+  complex roots have no end, x = 3. The result then says that it lists the
+  real solutions only (REAL_ONLY). An equation with no real root, as
+  eˣ = −1, says no-real-solution, never no-solution; one whose real roots
+  have no end, or that SymPy cannot list, or one reals.py cannot be sure of,
+  as |x| = a, says cannot-solve. Each root is checked against the equation
+  as typed, in its own variable, as any root is.
 - partial fractions writes a quotient of polynomials in the variable as a
   sum of quotients, each with a denominator SymPy cannot factor further over
   the rationals. Anything else says not-rational.
@@ -64,12 +74,14 @@ by its own variable.
 
 import sympy
 
-from . import coding, matrices, roots, samples
+from . import coding, matrices, reals, roots, samples
 from .check import simplified_to_zero
 from .sentences import Failed
 from .templates import TEMPLATES, settle
 
 DIGITS = 30
+# What a result says of a list of roots that holds the real ones alone.
+REAL_ONLY = "real-solutions-only"
 # The functions with a value at every complex number.
 DEFINED_EVERYWHERE = (sympy.sin, sympy.cos, sympy.exp, sympy.sinh, sympy.cosh, sympy.Abs, sympy.Piecewise)
 # The highest order of a series that is given.
@@ -94,16 +106,20 @@ def _solve(checks, equation, variable, typed):
     # And with odd roots real.
     with sympy.evaluate(False):
         difference = _real_roots(sympy.Add(typed.lhs, sympy.Mul(-1, typed.rhs)))
-    # SymPy decides some equations as they are built, as |x| = -1.
-    if equation is sympy.S.true or equation is sympy.S.false:
-        found = sympy.S.Complexes if equation is sympy.S.true else sympy.S.EmptySet
+    if checks.over_reals:
+        found, none = reals.roots(_real_roots(equation), typed, variable), "no-real-solution"
     else:
-        found = sympy.solveset(_real_roots(equation), variable, sympy.S.Complexes)
+        found, none = _complex_set(equation, variable), "no-solution"
+        if (found is sympy.S.EmptySet or isinstance(found, sympy.FiniteSet)) \
+                and reals.may_be_short(equation, variable):
+            raise reals.TryReals(raised=False)
     if found is not sympy.S.EmptySet and not isinstance(found, sympy.FiniteSet):
-        raise Failed("cannot-solve")
+        if checks.over_reals:
+            raise Failed("cannot-solve")
+        raise reals.TryReals(raised=False)
     kept = [root for root in found if _defined(difference.subs(variable, root))]
     if not kept:
-        raise Failed("no-solution" if samples.never_equal(typed, variable) else "cannot-solve")
+        raise Failed(none if samples.never_equal(typed, variable) else "cannot-solve")
     return [sympy.Eq(variable, root) for root in roots.given(checks, difference, variable, kept)]
 
 
@@ -111,6 +127,17 @@ def _worked(template, checks):
     """A template worked out, though what holds it is left as typed."""
     with sympy.evaluate(True):
         return settle(template, checks)
+
+
+def _complex_set(equation, variable):
+    """The roots of `equation` over the complex numbers, as SymPy has them."""
+    # SymPy decides some equations as they are built, as |x| = -1.
+    if equation is sympy.S.true or equation is sympy.S.false:
+        return sympy.S.Complexes if equation is sympy.S.true else sympy.S.EmptySet
+    try:
+        return sympy.solveset(_real_roots(equation), variable, sympy.S.Complexes)
+    except reals.NO_WAY as error:
+        raise reals.TryReals(raised=True) from error
 
 
 def _real_roots(value):
@@ -269,7 +296,9 @@ def work(operation, expression, arguments, checks, typed):
     """The forms of the result of `operation`, each a SymPy object and whether
     it is approximate. What it checks, it records in `checks`. `typed` is the
     expression as typed, built with nothing worked out (build.as_typed),
-    which solve checks its roots against."""
+    which solve checks its roots against. Solve raises TryReals to be
+    asked again with checks that are `over_reals`, which solve over the real
+    numbers."""
     if len(arguments) != ARGUMENTS[operation]:
         raise Failed("arguments-do-not-fit")
     settled = _settled(operation, expression, checks)

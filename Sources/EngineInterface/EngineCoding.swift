@@ -10,6 +10,7 @@ import Operations
 ///     {"version":3,"operation":"solve","expression":E,"arguments":[E,...]}
 ///     {"version":3,"forms":E}
 ///     {"version":3,"forms":[{"expression":E,"approximate":false},...],"checked":"symbolically"}
+///     {"version":3,"forms":[...],"checked":"symbolically","remark":"real-solutions-only"}
 ///     {"version":3,"failed":"no-solution"}
 ///
 /// A request names its operation by `OperationID`'s raw value, and has one
@@ -17,7 +18,8 @@ import Operations
 /// none, as `[]`, for most; or it asks for the other forms of a result's
 /// first form (`FormsRequest`). A reply is a result, with one or more forms in
 /// the order a tap turns through them and how it was checked, as
-/// `EngineResult.Check`'s raw value writes it, or a failure, which names a sentence
+/// `EngineResult.Check`'s raw value writes it, then what is said beside it,
+/// as `EngineResult.Remark`'s does, if anything is; or a failure, which names a sentence
 /// of the fixed table (`Sentence`) by its key and carries no text of its
 /// own. A key the table does not have is read as `could-not-do-this`, never
 /// as the key's text, and is so not written back as it came.
@@ -26,11 +28,11 @@ import Operations
 /// table, in this form, for the Swift tests and the engine's own to read.
 ///
 /// Versions follow the structure's policy (`StructureCoding.swift`): until
-/// the app's first release, a version may gain an operation, a head or a
-/// constant. Version 2 says how a result was checked, where version 1 said
-/// only whether it was. Version 3 gives a result's first form alone, and
-/// its other forms on a request of their own, where version 2 gave a
-/// number's decimal with it. After it, a change to this form, or to the structure's encoded
+/// the app's first release, a version may gain an operation, a head, a
+/// constant, a sentence or a remark. Version 2 says how a result was
+/// checked, where version 1 said only whether it was. Version 3 gives a
+/// result's first form alone, and its other forms on a request of their
+/// own, where version 2 gave a number's decimal with it. After it, a change to this form, or to the structure's encoded
 /// form inside it, which carries no version of its own here, is a new
 /// version of this form. The reader refuses more than `maximumEncodedBytes`
 /// before it reads, another version before it reads on, and anything not
@@ -116,7 +118,9 @@ extension EngineReply {
                 bytes += Array(#"{"expression":"#.utf8) + (try EngineRequest.expression(form.expression))
                 bytes += Array(#","approximate":\#(form.isApproximate)}"#.utf8)
             }
-            bytes += Array(#"],"checked":"\#(result.check.rawValue)"}"#.utf8)
+            bytes += Array(#"],"checked":"\#(result.check.rawValue)""#.utf8)
+            if let remark = result.remark { bytes += Array(#","remark":"\#(remark.rawValue)""#.utf8) }
+            bytes.append(UInt8(ascii: "}"))
         case .failed(let sentence):
             bytes += Array(#""failed":"\#(sentence.rawValue)"}"#.utf8)
         }
@@ -147,7 +151,13 @@ extension EngineReply {
         try reader.expect(#","checked":"#)
         let start = reader.position
         guard let check = EngineResult.Check(rawValue: try reader.string()) else { throw .unreadable(start) }
+        var remark: EngineResult.Remark?
+        if reader.take(#","remark":"#) {
+            let start = reader.position
+            remark = EngineResult.Remark(rawValue: try reader.string())
+            guard remark != nil else { throw .unreadable(start) }
+        }
         try reader.end()
-        self = .result(EngineResult(forms[0], otherForms: Array(forms.dropFirst()), check: check))
+        self = .result(EngineResult(forms[0], otherForms: Array(forms.dropFirst()), check: check, remark: remark))
     }
 }

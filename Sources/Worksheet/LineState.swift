@@ -44,6 +44,13 @@ public enum LineState: Hashable, Sendable {
         case .stopped: "Cancelled before it was worked out."
         }
     }
+
+    /// What the line says beside its result, as that a list of solutions
+    /// holds the real ones only; `nil` when it says nothing.
+    public var remark: String? {
+        guard case .answered(.result(let result), _) = self, !forms.isEmpty else { return nil }
+        return result.remark?.text
+    }
 }
 
 /// An answer to what a line asks.
