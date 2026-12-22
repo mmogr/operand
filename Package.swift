@@ -66,16 +66,20 @@ let package = Package(
             resources: [.copy("Resources/STIXTwoMath-Regular.otf"), .copy("Resources/OFL.txt")], swiftSettings: strict),
         .testTarget(
             name: "EditorTests", dependencies: ["Editor", "MathLayout", "ExpressionCore"], swiftSettings: strict),
+        .target(name: "Graph", dependencies: ["Plotting", "EngineInterface"], swiftSettings: strict),
+        .testTarget(name: "GraphTests", dependencies: ["Graph", "Plotting", "EngineInterface"], swiftSettings: strict),
         .target(
             name: "AppUI",
             dependencies: [
-                "Editor", "Keypad", "Worksheet", "EngineInterface", "Operations", "MathLayout", "ExpressionCore",
+                "Graph", "Editor", "Keypad", "Worksheet", "EngineInterface", "Operations", "MathLayout",
+                "ExpressionCore",
             ],
             swiftSettings: strict),
         .testTarget(
             name: "AppUITests",
             dependencies: [
-                "AppUI", "TestSupport", "Editor", "Keypad", "Worksheet", "EngineInterface", "Operations", "MathLayout",
+                "AppUI", "TestSupport", "Graph", "Editor", "Keypad", "Worksheet", "EngineInterface", "Operations",
+                "MathLayout",
                 "ExpressionCore",
             ],
             swiftSettings: strict),

@@ -93,9 +93,12 @@ MODULES = [
     # does not expose: the glyphs' outlines and metrics and the font's MATH
     # table; Foundation gives the bundle the font is in.
     ("Editor", "Sources/Editor", ["SwiftUI", "CoreText", "Foundation", "MathLayout", "ExpressionCore"]),
+    # Observation makes the window and the curves observable, and os marks
+    # each redraw and each sampling with a signpost.
+    ("Graph", "Sources/Graph", ["SwiftUI", "Observation", "os", "EngineInterface", "Plotting"]),
     # Observation makes the state the views draw observable without SwiftUI.
     ("AppUI", "Sources/AppUI",
-     ["SwiftUI", "Observation", "ExpressionCore", "MathLayout", "Operations", "EngineInterface", "Worksheet", "Keypad", "Editor"]),
+     ["SwiftUI", "Observation", "ExpressionCore", "MathLayout", "Operations", "EngineInterface", "Worksheet", "Keypad", "Editor", "Graph"]),
     # The CPython API behind EngineHost's interpreter: Foundation gives the
     # thread the interpreter runs on and the bundle its home is in, os the
     # lock its jobs wait under.

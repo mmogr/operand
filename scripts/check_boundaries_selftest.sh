@@ -111,8 +111,8 @@ edit scripts/check_boundaries.sh "$table" '    ("ExpressionCore", "Sources/Expre
 judge check-boundaries "${c}the row for ExpressionCore allows CPython, which only SymPyEngine" "a row that allows the CPython API"
 edit scripts/check_boundaries.sh "$table" '    ("ExpressionCore", "Sources/ExpressionCore", ["Foundation", "TestSupport"]),'
 judge check-boundaries "${c}the row for ExpressionCore allows TestSupport, which only a test target may import" "a row that allows test support"
-edit scripts/check_boundaries.sh "$table" '\g<0>\n    ("Graph", "Sources/Graph", ["ExpressionCore"]),'
-judge check-boundaries "${c}the table names Sources/Graph for Graph, which does not exist" "a row with no folder"
+edit scripts/check_boundaries.sh "$table" '\g<0>\n    ("Intelligence", "Sources/Intelligence", ["ExpressionCore"]),'
+judge check-boundaries "${c}the table names Sources/Intelligence for Intelligence, which does not exist" "a row with no folder"
 
 passes check-boundaries "test support imported by a test target" Tests/ExpressionCoreTests/Planted.swift 'import TestSupport'
 

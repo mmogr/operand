@@ -35,6 +35,7 @@ PATHS = [
     ("Sources/Plotting/", "core"),
     ("Sources/Keypad/", "ui"),
     ("Sources/Editor/", "ui"),
+    ("Sources/Graph/", "ui"),
     ("Sources/AppUI/", "ui"),
     ("App/", "app"),
     ("Config/", "app"),
