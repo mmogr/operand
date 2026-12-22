@@ -16,9 +16,25 @@ targets:
     dependencies:
       - package: Operand
         product: AppUI
+      - package: Operand
+        product: EngineHost
+      - target: SymPyEngine
+      # Installed by `make app-engine` at the version and checksum
+      # python.lock pins; not committed. Embedded here, and linked only by
+      # SymPyEngine, whose module map links it.
+      - framework: ../.build/python/python/Python.xcframework
+        link: false
+        embed: true
+        codeSign: true
+    postBuildScripts:
+      - name: Install the engine, its notices, and check the bundle
+        script: '"$PROJECT_DIR/../scripts/embed_engine.sh"'
+        basedOnDependencyAnalysis: false
     # A shared scheme, committed with the project, so `xcodebuild -scheme
     # Operand` finds it on a fresh clone.
-    scheme: {}
+    scheme:
+      testTargets:
+        - SymPyEngineTests
     configFiles:
       Debug: ../Config/Version.xcconfig
       Release: ../Config/Version.xcconfig
@@ -32,3 +48,70 @@ targets:
         SWIFT_VERSION: "6.0"
         SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
         CODE_SIGN_STYLE: Automatic
+        # SymPyEngine imports the CPython API internally, which a module
+        # built without library evolution still loads in its clients.
+        SWIFT_INCLUDE_PATHS: $(PROJECT_DIR)/../SymPyEngine/CPython
+        # The build phase copies the standard library from what `make
+        # app-engine` installed, outside the files the sandbox lets a script
+        # read.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        # The interpreter's build script copies one architecture's half of
+        # the standard library, so a build holds one architecture: arm64,
+        # the phone's and the Mac's and the runner's.
+        ARCHS: arm64
+  # The engine's interpreter: the CPython API behind EngineHost's
+  # PythonInterpreter, iOS alone, and the one module that links Python; the
+  # app target only embeds the framework.
+  # It is a static library, so its code is linked into the app's binary,
+  # where the package's modules already are. The copies of them Xcode puts in
+  # its archive are not loaded, as nothing links it with -ObjC.
+  SymPyEngine:
+    type: library.static
+    platform: iOS
+    requiresObjCLinking: false
+    sources:
+      - path: ../SymPyEngine/Sources
+      - path: ../SymPyEngine/CPython
+    dependencies:
+      - package: Operand
+        product: EngineHost
+      - framework: ../.build/python/python/Python.xcframework
+        embed: false
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+        GCC_TREAT_WARNINGS_AS_ERRORS: YES
+        # The module map of the CPython API, which the framework lacks.
+        SWIFT_INCLUDE_PATHS: $(PROJECT_DIR)/../SymPyEngine/CPython
+        # Where Xcode puts the package's modules it builds as frameworks, as
+        # in Debug, which it does not search for a static library itself.
+        FRAMEWORK_SEARCH_PATHS: $(inherited) $(BUILT_PRODUCTS_DIR)/PackageFrameworks
+        # The framework's headers include each other in quotes, which this
+        # warning, an error here, refuses in a framework header.
+        CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER: NO
+        ARCHS: arm64
+  # The engine's contract, run against the real interpreter in a simulator,
+  # inside the app, whose bundle holds the standard library and SymPy.
+  SymPyEngineTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ../Tests/SymPyEngineTests
+    dependencies:
+      - target: Operand
+      # In the app the tests run in, which links it.
+      - target: SymPyEngine
+        link: false
+      - package: Operand
+        product: TestSupport
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mattogrady.operand.engine-tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "6.0"
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+        SWIFT_INCLUDE_PATHS: $(PROJECT_DIR)/../SymPyEngine/CPython
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Operand.app/Operand
+        BUNDLE_LOADER: $(TEST_HOST)
+        ARCHS: arm64

@@ -1,7 +1,7 @@
 #!/bin/sh
 # For an app bundle that carries what the engine must not ship, or lacks a
-# notice the licences of what it carries ask for. It is to run on the built
-# bundle in the app's build, so the build fails. It fails on:
+# notice the licences of what it carries ask for. Run on the built bundle by
+# scripts/embed_engine.sh, so the build fails. It fails on:
 #
 # - a development tool python.lock pins for SymPy's own tests, at the top of
 #   the site-packages: pytest, pluggy, iniconfig, packaging, pygments,

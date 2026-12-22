@@ -3,7 +3,7 @@
 # output then differs from run to run for the same input, and a test of it
 # cannot be repeated. Time and randomness are passed in as arguments.
 #
-# A Swift file under Sources or App that imports neither SwiftUI nor UIKit
+# A Swift file under Sources, App or SymPyEngine that imports neither SwiftUI nor UIKit
 # fails if its code holds one of these, in backticks or not, and with white
 # space or a line break around a dot or not:
 #
@@ -29,7 +29,7 @@
 # another module; and the order of a Set or a Dictionary, which Swift varies
 # from run to run.
 #
-# It refuses to pass on nothing to read: Sources or App missing, or no Swift
+# It refuses to pass on nothing to read: Sources, App or SymPyEngine missing, or no Swift
 # file in either. The files are those scripts/tree.py lists; Swift is read by
 # scripts/swift_source.py.
 set -eu
@@ -98,7 +98,7 @@ def findings(text):
 
 
 problems = []
-counts = {"Sources": 0, "App": 0}
+counts = {"Sources": 0, "App": 0, "SymPyEngine": 0}
 held = 0
 for folder in counts:
     if not os.path.isdir(os.path.join(root, folder)):
@@ -130,6 +130,6 @@ for line in problems:
     print(line, file=sys.stderr)
 if problems:
     sys.exit(1)
-print("check_time_is_an_argument: %d Swift files under Sources and App, %d of them outside a view, read no clock "
+print("check_time_is_an_argument: %d Swift files under Sources, App and SymPyEngine, %d of them outside a view, read no clock "
       "and draw no random number%s" % (sum(counts.values()) - len(swift_source.LEFT), held, swift_source.left()))
 PY

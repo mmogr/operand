@@ -30,6 +30,7 @@ JOBS = {
     "build-trial": ("build-trial", "Build Trial", 30, [("Build the engine trial for the iOS Simulator", "make build-trial")]),
     "test": ("test", "Test", 20, [("Run the tests", "make test")]),
     "test-bridge": ("test-bridge", "Test Bridge", 20, [("Run the bridge tests on the pinned interpreter", "make test-bridge")]),
+    "test-engine": ("test-engine", "Test Engine", 30, [("Run the engine contract on SymPy in the app", "make test-engine")]),
     "unused": ("unused", "Unused Code", 20, [("Look for code nothing uses", "make unused")]),
     "selftest": ("selftest", "Self-test", 30, [("Plant a violation for each check", "make selftest")]),
 }

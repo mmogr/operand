@@ -16,7 +16,8 @@ make ci          # everything CI requires
 
 `make ci` runs, in order: `make toolchain`, `make fmt-check`, `make lint`,
 `make enforce`, `make build`, `make build-app`, `make build-trial`,
-`make test`, `make test-bridge`, `make unused`, `make selftest`. Run it
+`make test`, `make test-bridge`, `make test-engine`, `make unused`,
+`make selftest`. Run it
 before you push. CI runs the same legs: a job for each leg after
 `make toolchain`, and `make toolchain` first in every job.
 `make build-trial` runs `make engine-bootstrap` first, which downloads the
@@ -24,6 +25,11 @@ engine trial's interpreter, SymPy and mpmath the first time, and then
 `make engine-bytecode`, which compiles them in an installed iOS simulator.
 `make test-bridge` runs `make engine-bootstrap` too, then the bridge's tests
 on that interpreter, in a simulator, as the app will run the bridge.
+`make build-app`, `make test-engine` and `make unused` run `make app-engine`
+first, which installs the interpreter, SymPy and mpmath the app embeds into
+`.build/python`, from the same pins, downloading them the first time.
+`make test-engine` runs the engine's contract against SymPy in the app, in a
+simulator.
 
 `make engine-trial DEVICE=<name>` is not a check. It takes the engine
 trial's readings on a simulator or a paired iPhone and prints them beside
@@ -55,8 +61,10 @@ Sources/Worksheet/        lines in sections, each worked out again after every c
 Sources/Keypad/           the key table, the keys' places and actions
 Sources/Editor/           the expression view, and the maths font it draws with, in Resources
 Sources/AppUI/            the composition the app shows: the worksheet above the keypad
+SymPyEngine/              the interpreter the engine runs SymPy in, built by App/project.yml: its Swift, the C of the CPython API it uses, and the notices the app carries
 Tests/TestSupport/        what the tests share, such as the scripted engine; only a test target imports it
 Tests/FixtureWriter/      the program `make fixtures` runs to write fixtures/expressions.json
+Tests/SymPyEngineTests/   the engine's contract against SymPy, run in the app
 App/                      the xcodegen spec, the generated project, one @main file
 Trial/                    the engine trial: a scratch app of its own that embeds CPython
 bridge/                   the engine's Python: a request's tree built into SymPy's objects, and the reply
@@ -98,22 +106,24 @@ seen.
 | A pin is written only from a verified archive | `scripts/pin_tool_selftest.sh`, in `make selftest` |
 | The engine trial is built from the archives `python.lock` pins | `make engine-bootstrap`, in `make build-trial` |
 | A pin in `python.lock` is written only from a verified archive | `scripts/pin_python_selftest.sh`, in `make selftest` |
-| The app's spec, its project, `Package.swift` and `Config/` do not name the trial or its interpreter, and name the app's own interpreter only by its one path, `../.build/python/python/Python.xcframework`, in at most one file reference; nothing of the app's links Python itself, searches `/Library/Frameworks`, writes a variable in a path into `.build`, or refers to a folder there, and no committed link points into `.build`; the bundle identifiers in the two specs and projects are readable and the trial's are not the app's; every configuration of the trial's target makes a warning an error; `build-trial` installs the interpreter first. `scripts/check_trial.py` lists what it does not see | `scripts/check_trial.sh`, in `make lint` |
+| The app's spec, its project, `Package.swift` and `Config/` do not name the trial or its interpreter, and name the app's own interpreter only by its one path, `../.build/python/python/Python.xcframework`, in exactly one file reference, used only to embed it in the app; nothing of the app's links Python itself, searches `/Library/Frameworks`, writes a variable in a path into `.build`, or refers to a folder there, and no committed link points into `.build`; the bundle identifiers in the two specs and projects are readable and the trial's are not the app's; every configuration of the trial's target makes a warning an error; `build-trial` installs the interpreter first. `scripts/check_trial.py` lists what it does not see | `scripts/check_trial.sh`, in `make lint` |
 | Formatting | `make fmt-check` |
 | Lint, warnings as errors; workflows | `make lint` |
 | Shell scripts pass shellcheck | `make lint` |
 | A module imports only what its row of the module table allows, and only a test target, or the program that writes a fixture, imports `Tests/TestSupport`. `Trial/` is outside the table; `scripts/check_trial.py` holds it apart from the app | `scripts/check_boundaries.sh`, in `make enforce` |
-| Outside `Trial/`, only `SymPyEngine` imports Python; only `Intelligence` imports a model framework | `scripts/check_boundaries.sh`, in `make enforce` |
+| Outside `Trial/`, only `SymPyEngine` imports Python or the CPython API; only `Intelligence` imports a model framework | `scripts/check_boundaries.sh`, in `make enforce` |
+| `SymPyEngine` holds only its Swift, its C and its notices. Every C file and module map outside `Trial/` is one the check names, including only what it lists once comments are taken out, so only `shim.h` and `scripts/engine_python.c` include `Python.h`; nothing of `SymPyEngine`'s names `PyRun_` or `Py_CompileString`. `SymPyEngine` is the one module that links Python; the app target only embeds the framework | `scripts/check_boundaries.sh`, in `make enforce` |
+| The app's bundle carries no development tool; no test code by name (`_test*`, `_xxtest*` or `*_test` modules and frameworks, folders named `test`, `tests`, `Tests`, `testing` or `idle_test`, `conftest.py`, `isympy.py`); no `idlelib`, `tkinter`, `ensurepip`, `_socket` or `_ssl`; and carries the licences of CPython, SymPy and mpmath whole, as installed, and each notice of `SymPyEngine/Notices` as fetched | `scripts/check_engine_bundle.sh`, in the app's build; `scripts/check_engine_bundle_selftest.sh`, in `make selftest` |
+| The engine keeps its contract with SymPy in the embedded interpreter | `make test-engine` |
 | The app target holds one Swift file, and every file in the folders the package and the app compile is Swift, but the data files the check lists by path | `scripts/check_boundaries.sh`, in `make enforce` |
-| Swift under `Sources` and `App`, and Python in `bridge/`, use none of the network APIs [ADR 0001](docs/adr/0001-the-app-opens-no-network-connection.md) lists | `scripts/check_no_network.sh`, in `make enforce` |
-| No free or `Swift.` `print` or `debugPrint` in `Sources` or `App` | `scripts/check_no_print.sh`, in `make enforce` |
-| A Swift file under `Sources` or `App` that imports neither SwiftUI nor UIKit reads no clock and draws no random number, in the forms the script lists | `scripts/check_time_is_an_argument.sh`, in `make enforce` |
+| Swift under `Sources`, `App` and `SymPyEngine`, and Python in `bridge/`, use none of the network APIs [ADR 0001](docs/adr/0001-the-app-opens-no-network-connection.md) lists | `scripts/check_no_network.sh`, in `make enforce` |
+| No free or `Swift.` `print` or `debugPrint` in `Sources`, `App` or `SymPyEngine` | `scripts/check_no_print.sh`, in `make enforce` |
+| A Swift file under `Sources`, `App` or `SymPyEngine` that imports neither SwiftUI nor UIKit reads no clock and draws no random number, in the forms the script lists | `scripts/check_time_is_an_argument.sh`, in `make enforce` |
 | No Swift file in `Sources/Keypad` but `KeyTable.swift` holds a string literal, so a key's label is written only in the table | `scripts/check_one_key_table.sh`, in `make enforce` |
 | A Swift file holds at most 250 lines of code and 400 lines in all, comments not counted as code | `scripts/check_file_size.sh`, in `make enforce` |
 | The two Xcode projects are what `make project` writes | `scripts/check_project_is_current.sh`, in `make enforce` |
 | `fixtures/expressions.json` is what `make fixtures` writes from the Swift definitions | `scripts/check_fixtures_are_current.sh`, in `make enforce` |
 | The bridge reads no string as an expression or as code: no sympify, parser, `S("…")`, symbols, lambdify, getattr or its kin named at all, `__dict__`, `__getattribute__` or `.sys`, and no import it does not list. `bridge/state.py`, which puts SymPy's state back, is held instead to an allowlist of the imports, names, attributes, calls, subscripts and strings it may use, and reads the table of modules only in the two functions the check pins | `scripts/check_bridge.sh`, in `make enforce` |
-| An app bundle carries no development tool; no test code by name (`_test*`, `_xxtest*` or `*_test` modules and frameworks, folders named `test`, `tests`, `Tests`, `testing` or `idle_test`, `conftest.py`, `isympy.py`); no `idlelib`, `tkinter`, `ensurepip`, `_socket` or `_ssl`; and carries the licences of CPython, SymPy and mpmath whole, as installed, and each notice of `SymPyEngine/Notices` as fetched | `scripts/check_engine_bundle_selftest.sh`, in `make selftest` |
 | The bridge answers every request of `fixtures/expressions.json` with its reply, byte for byte, and a failure only by a sentence's key, on the pinned interpreter | `make test-bridge` |
 | Every claim in `docs/what-is-true-today.md`, and every marker there and in the README, names a test that exists or a check `make enforce` runs | `scripts/check_readme_claims.sh`, in `make enforce` |
 | `docs/adr/README.md` lists every decision and log by its title | `scripts/check_adr_index.sh`, in `make enforce` |
@@ -123,7 +133,7 @@ seen.
 | A job that can write runs nothing of a pull request; `scripts/workflow_trust.py` lists the rules and what it does not see | `scripts/check_workflows.sh`, in `make lint` |
 | An issue or a pull request is given only labels the issue form lists, or `needs-triage`; every file has a component | `scripts/labels_selftest.sh`, in `make selftest` |
 | Workflows keep the CI rules below | `scripts/check_workflows.sh`, in `make lint` |
-| No unused code in the package, its tests or the app; code only a test uses is used, and `Trial/` is not scanned | `scripts/check_unused.sh`, in `make unused` |
+| No unused code in the package, its tests, the app or `SymPyEngine`; code only a test uses is used, and `Trial/` is not scanned | `scripts/check_unused.sh`, in `make unused` |
 | A check refuses the violation it exists for | `make selftest` |
 | `make selftest` fails on a failing, silent or missing self-test | `scripts/selftest_loop_selftest.sh`, in `make selftest` |
 

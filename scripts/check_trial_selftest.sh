@@ -59,6 +59,15 @@ ln -s ../.build/python "$fixture/App/planted"
 git -C "$fixture" add App/planted
 judge check-trial "${reach}App/planted is a symbolic link into \\.build" "a committed link into .build"
 passes check-trial "the framework's folder as xcodegen writes it in the search path" $app_project '					"\"../.build/python/python\"",'
+# The app's one file reference: used only to embed the framework in the
+# app, which must, and never to link it in the app.
+edit $app_project '^(\t\t)[0-9A-F]{24} /\* Python\.xcframework in Embed Frameworks \*/ = \{isa = PBXBuildFile; fileRef = ([0-9A-F]{24}) .*$' '\g<0>\n\1D3D3D3D3D3D3D3D3D3D3D3D3 /* Python.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = \2 /* Python.xcframework */; };'
+edit $app_project '^(\t\t\t\t[0-9A-F]{24} /\* AppUI in Frameworks \*/,)$' '\1\n\t\t\t\tD3D3D3D3D3D3D3D3D3D3D3D3 /* Python.xcframework in Frameworks */,'
+judge check-trial "${reach}App/Operand\\.xcodeproj/project\\.pbxproj uses Python\\.xcframework in Operand's PBXFrameworksBuildPhase" "the framework linked in the app"
+edit $app_project '^\t\t\t\t[0-9A-F]{24} /\* Python\.xcframework in Embed Frameworks \*/,\n' ''
+judge check-trial "${reach}App/Operand\\.xcodeproj/project\\.pbxproj does not embed Python\\.xcframework in the app" "the framework left out of the app's embed"
+edit $app_project '^\t\t[0-9A-F]{24} /\* Python\.xcframework \*/ = \{isa = PBXFileReference;.*\n' ''
+judge check-trial "${reach}App/Operand\\.xcodeproj/project\\.pbxproj holds 0 file references to Python\\.xcframework" "no file reference to the framework"
 xcrun python3 -I -c 'import re, sys
 path = sys.argv[1]
 text = open(path).read()

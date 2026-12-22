@@ -1,7 +1,7 @@
 # `make ci` runs every check, in order. Each check below says what failure it
 # exists for.
 
-SWIFT_SOURCES := Package.swift Sources Tests App/Operand Trial/EngineTrial
+SWIFT_SOURCES := Package.swift Sources Tests App/Operand SymPyEngine/Sources Trial/EngineTrial
 
 # The tools tools.lock pins, as `make bootstrap` installs them. Each is run by
 # its path here, so a missing tool fails the check that needs it rather than
@@ -171,11 +171,13 @@ check-version:
 build:
 	swift build
 
-# For a compiler warning in the app target, which App/project.yml makes an
-# error, and for an app target that does not build for the simulator. Its
-# DerivedData is kept under .build, so a copy of the tree builds in a folder
-# of its own.
-build-app:
+# For a compiler warning in the app target or SymPyEngine, which
+# App/project.yml makes an error, for an app target that does not build for
+# the simulator, and for an app bundle scripts/check_engine_bundle.sh
+# refuses. It installs what the app embeds first, which downloads it on the
+# first run. Its DerivedData is kept under .build, so a copy of the tree
+# builds in a folder of its own.
+build-app: app-engine
 	xcodebuild build -project App/Operand.xcodeproj -scheme Operand -configuration Debug \
 		-destination 'generic/platform=iOS Simulator' -derivedDataPath .build/xcode -quiet
 
@@ -226,9 +228,17 @@ test-bridge: engine-bootstrap
 test:
 	swift test
 
+# For an engine that breaks its contract (TestSupport's EngineContract) with
+# SymPy in the embedded CPython: SymPyEngine's tests, in the app, on an iOS
+# simulator. It installs what the app embeds first.
+.PHONY: test-engine
+test-engine: app-engine
+	scripts/test_engine.sh
+
 # For Swift in the package, its tests or the app that nothing uses. It builds
-# both afresh, for the index periphery reads.
-unused:
+# both afresh, for the index periphery reads, so it installs what the app
+# embeds first.
+unused: app-engine
 	@scripts/check_unused.sh
 
 # For a check that passes what it exists to refuse. Every scripts/*_selftest.sh
@@ -250,4 +260,4 @@ selftest:
 	done; \
 	[ "$$found" = 1 ] || { echo 'selftest: no scripts/*_selftest.sh, so no check was tested' >&2; exit 1; }
 
-ci: toolchain fmt-check lint enforce build build-app build-trial test test-bridge unused selftest
+ci: toolchain fmt-check lint enforce build build-app build-trial test test-bridge test-engine unused selftest

@@ -4,6 +4,7 @@ included:
   - Sources
   - Tests
   - App/Operand
+  - SymPyEngine/Sources
   - Trial/EngineTrial
 excluded:
   - .build

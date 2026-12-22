@@ -40,6 +40,34 @@ the versions of the code CPython keeps in its own tree in
 | HACL* | `_md5`, `_sha1`, `_sha2`, `_sha3`, `_blake2`, `_hmac` | commit `8ba599b2f6c9701b3dc961db895b0856a2210f76` | CPython's SBOM | MIT for its generated C, which is what CPython carries; Apache-2.0 for the rest of its repository | [HACL*'s `README.md` at that commit](https://github.com/hacl-star/hacl-star/blob/8ba599b2f6c9701b3dc961db895b0856a2210f76/README.md): "All the code in this repository is released under an Apache 2.0 license. The generated C code from HACL\* is also released under an MIT license." In CPython's copy, `Modules/_hacl` at v3.15.3, 40 of the 47 C files and headers open with the MIT licence; the other 7 carry no licence, two of them saying they are not part of a standard HACL source tree |
 | mimalloc | `Python.framework/Python` | 2.5.2 | `MI_MALLOC_VERSION 20502` in CPython's [`Include/internal/mimalloc/mimalloc.h` at v3.15.3](https://github.com/python/cpython/blob/v3.15.3/Include/internal/mimalloc/mimalloc.h) | MIT | The same file's header, and the mimalloc section of CPython's [`Doc/license.rst` at v3.15.3](https://github.com/python/cpython/blob/v3.15.3/Doc/license.rst) |
 
+## The notices the app carries
+
+The app's `Acknowledgements` folder holds the licences of CPython, SymPy
+and mpmath, taken from what `make app-engine` installed; this document; and
+the files of `SymPyEngine/Notices`. Those were each fetched once, from the
+tag of the version in the table above, and `SymPyEngine/Notices/sources.txt`
+gives each one's source, tag and sha256 as fetched:
+
+- OpenSSL's `LICENSE.txt`, libffi's `LICENSE`, Zstandard's `LICENSE` (its
+  BSD licence, which the app takes of the two), Expat's `expat/COPYING`,
+  and mimalloc's `LICENSE` at `v2.5.2`, each at its tag.
+- XZ Utils' `COPYING.0BSD` at `v5.6.4`, the licence `COPYING` gives liblzma.
+- HACL*'s `dist/LICENSE.txt` at the commit above, the MIT licence of its
+  generated C.
+- mpdecimal's `COPYRIGHT.txt`: mpdecimal has no repository with tags, so
+  this is the file of that name in the release archive above.
+- CPython's `Doc/license.rst` at `v3.15.3`, for the code CPython took into
+  its own sources (the list under "Not listed here").
+
+The archive's own `LICENSE.txt` carries none of these libraries' notices.
+`Doc/license.rst` carries OpenSSL's, libffi's, libmpdec's and mimalloc's,
+and Expat's only as a reference to a file in CPython's tree. Its copies of
+libffi's and libmpdec's give earlier years than those libraries' own files
+at the versions built in, so each library's own file is carried as well.
+`scripts/check_engine_bundle.sh` fails the build when a notice of
+`SymPyEngine/Notices` differs from its recorded sha256, or the app's copy
+differs from it.
+
 ## Linked from the system, not carried
 
 `_bz2` links `/usr/lib/libbz2.1.0.dylib`; `zlib` and `binascii` link
@@ -57,7 +85,7 @@ this archive links the system's.
   `LICENSE.txt` says the licences "are listed with code falling under that
   license", and holds none of them.
 - The pip wheel in `ensurepip`, whose vendored packages each carry a licence
-  file inside the wheel.
+  file inside the wheel. The app leaves `ensurepip` out.
 
 None of these notices is copied into the trial's app, and the app shows
 none.

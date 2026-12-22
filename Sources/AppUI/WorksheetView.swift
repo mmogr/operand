@@ -1,4 +1,5 @@
 import Editor
+import EngineInterface
 import Keypad
 import SwiftUI
 import Worksheet
@@ -25,9 +26,14 @@ public struct WorksheetView: View {
     @State private var showsVariables = false
     @State private var revealed: LineID?
 
-    /// The worksheet over the engine this build has.
+    /// The worksheet with no engine, for a build or a test with no Python.
     public init() {
-        self.init(session: Session(engine: AbsentEngine()))
+        self.init(engine: AbsentEngine())
+    }
+
+    /// The worksheet over `engine`.
+    public init(engine: any Engine) {
+        self.init(session: Session(engine: engine))
     }
 
     init(session: Session) {

@@ -1,0 +1,59 @@
+#!/bin/sh
+# Run by the app's build phase in Xcode, after `make app-engine`. With the
+# build script that comes in the interpreter's archive, copies the standard
+# library of the Python.xcframework in .build/python into the app's `python`
+# folder, turns each binary module into a framework and signs it; then copies
+# SymPy, mpmath and the bridge as the app's site-packages. It leaves out test
+# code, by the names scripts/check_engine_bundle.sh refuses, such as the
+# _testcapi module, idle_test and sympy/testing, which SymPy imports only
+# for its own tests; and idlelib, tkinter and ensurepip. Into the app's
+# Acknowledgements folder it copies the licences of CPython, SymPy and mpmath
+# from what was installed, and docs/python-licences.md with the notices in
+# SymPyEngine/Notices of the code built into CPython. Then the bundle check
+# fails the build on a bundle that carries what it refuses.
+set -eu
+
+install=../.build/python
+framework=$install/python/Python.xcframework
+# The script is in the archive python.lock pins, verified before it was
+# unpacked.
+# shellcheck source=/dev/null
+. "$PROJECT_DIR/$framework/build/utils.sh"
+# leave_out <folder>: takes test code, by name, out of <folder>.
+leave_out() {
+	find "$1" \( -name '_test*' -o -name '_xxtest*' -o -name '*_test' -o -name '*_test.*' \
+		-o -type d \( -name test -o -name tests -o -name Tests -o -name testing \) \
+		-o -name conftest.py -o -name isympy.py \) -prune -exec rm -rf {} +
+}
+
+# The standard library, less test code and what a phone has no use for:
+# pip's wheel, which ensurepip installs from, carries packages of its own.
+# Taken out before its binary modules are made frameworks, and any framework
+# an earlier build made of one is taken out too.
+install_stdlib "$framework"
+for stdlib in "$CODESIGNING_FOLDER_PATH"/python/lib/python3.*; do break; done
+leave_out "$stdlib"
+rm -rf "$stdlib/idlelib" "$stdlib/tkinter" "$stdlib/ensurepip"
+leave_out "$CODESIGNING_FOLDER_PATH/Frameworks"
+process_dylibs "$framework" "python/lib/${stdlib##*/}/lib-dynload"
+
+packages="$CODESIGNING_FOLDER_PATH/app_packages"
+rm -rf "$packages"
+mkdir -p "$packages"
+for package in sympy mpmath; do
+	rsync -a --exclude .sha256 --exclude .bytecode --exclude __pycache__ "$PROJECT_DIR/$install/$package/" "$packages/"
+done
+rsync -a --exclude __pycache__ "$PROJECT_DIR/../bridge" "$packages/"
+leave_out "$packages"
+install_site_packages "$framework" app_packages
+
+notices="$CODESIGNING_FOLDER_PATH/Acknowledgements"
+rm -rf "$notices"
+mkdir -p "$notices"
+cp "$PROJECT_DIR/$framework"/lib/python3*/LICENSE.txt "$notices/CPython-LICENSE.txt"
+cp "$PROJECT_DIR/$install"/sympy/sympy-*.dist-info/licenses/LICENSE "$notices/SymPy-LICENSE"
+cp "$PROJECT_DIR/$install"/mpmath/mpmath-*.dist-info/LICENSE "$notices/mpmath-LICENSE"
+cp "$PROJECT_DIR/../docs/python-licences.md" "$notices/"
+cp "$PROJECT_DIR"/../SymPyEngine/Notices/* "$notices/"
+
+"$PROJECT_DIR/../scripts/check_engine_bundle.sh" "$CODESIGNING_FOLDER_PATH"

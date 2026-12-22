@@ -761,9 +761,14 @@ in the README, that names a test that does not exist or a check that
   <!-- test: AppUITests.aTapOnAThirdTurnsItToItsApproximateDecimalAndBack -->
   <!-- test: AppUITests.aQuartersDecimalIsExactAndDrawnWithNoMark -->
   <!-- test: AppUITests.theScreenRendersWithABadgesLine -->
-- The app's build has no engine: a line that needs one says "The engine
-  could not be loaded.", and whole numbers and fractions are worked out
-  natively.
+- The app embeds CPython 3.15 with SymPy and mpmath, and its engine is
+  SymPy, run by the bridge in that interpreter: in a simulator, every worked
+  example gives its result through it, and a cancel stops a request that
+  would run for minutes and leaves it free for the next. A screen with no
+  engine says "The engine could not be loaded." on a line that needs one,
+  and works out whole numbers and fractions natively.
+  <!-- test: SymPyEngineTests.everyExampleGivesItsResult -->
+  <!-- test: SymPyEngineTests.aCancelledRequestThrowsCancelledAndTheEngineTakesTheNext -->
   <!-- test: AppUITests.withTheEngineThisBuildHasALineThatNeedsItSaysSoAndArithmeticIsWorkedOut -->
 - With nothing selected and the cursor in a matrix, the context row offers
   Add row, Add column, Remove row and Remove column, those that can be

@@ -1,0 +1,10 @@
+// The CPython API, for SymPyEngine's Swift: python.org's framework ships no
+// module map of its own. It links Python, so the app, which embeds the
+// framework, links it only through SymPyEngine. scripts/check_boundaries.sh
+// lets only SymPyEngine import this module, and only shim.h, besides the
+// program the bridge's tests run in, include Python.h.
+module CPython [system] {
+    header "shim.h"
+    link framework "Python"
+    export *
+}
