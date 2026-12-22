@@ -391,6 +391,13 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineHostTests.anInterruptIsSentAgainOnEachTickUntilOneLands -->
   <!-- test: EngineHostTests.aCallThatNeverStopsIsInterruptedUntilItEndsAndTheEngineIsBusyMeanwhile -->
   <!-- test: EngineHostTests.aSupersededCallIsInterruptedAndRestoredBeforeTheNewerIsSent -->
+- After the deliberately endless request is cancelled, every worked
+  example still gives its result; a request superseded before it starts is
+  never sent; a cancel's first interrupt goes out at once, and each after it
+  one tick of the engine's clock later.
+  <!-- test: EngineHostTests.afterTheEndlessRequestIsCancelledEveryExampleStillGivesItsResult -->
+  <!-- test: EngineHostTests.aRequestSupersededBeforeItStartsIsNeverSent -->
+  <!-- test: EngineHostTests.theFirstInterruptGoesOutAtOnceAndEachAfterItOneTickLater -->
 - What the interpreter gives that is not a reply in the encoded form, a
   call that fails, and a failure the bridge names by a key the table does
   not have, are said as "The engine could not do this."; an engine whose
