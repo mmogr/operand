@@ -16,9 +16,11 @@ import Worksheet
 /// Every change and every answer is followed through `Recalculation`, as it
 /// asks, over the engine the session is given; the follows reach it in the
 /// order they were made. An answer is taken into the history as it is then.
+/// A line that waits shows its `LineProgress`, measured on the clock the session
+/// is given, and can be cancelled (`SessionProgress.swift`).
 @MainActor @Observable
 public final class Session {
-    public private(set) var history: History
+    public internal(set) var history: History
     /// The line the keypad edits, as the editor holds it.
     public private(set) var editor = Line()
     /// The worksheet line the editor's line is.
@@ -36,15 +38,26 @@ public final class Session {
     /// What the session has started and not finished, by ticket.
     @ObservationIgnored private var working: [Int: Task<Void, Never>] = [:]
     @ObservationIgnored private var tickets = 0
+    /// The lines that have waited `LineProgress.delay` for what they wait for.
+    public internal(set) var overdue = Overdue()
+    /// The engine's state, as it last said.
+    public internal(set) var engineState = EngineState.loading
+    /// What each waiting line's delay is measured for, and the sleep that
+    /// measures it.
+    @ObservationIgnored var delays: [LineID: (request: EngineRequest, sleep: Task<Void, Never>)] = [:]
+    @ObservationIgnored let clock: any Clock<Duration>
 
-    /// A worksheet of one empty line, worked out over `engine`.
-    public init(engine: any Engine) {
+    /// A worksheet of one empty line, worked out over `engine`, with the
+    /// delay before a line shows that it is working measured on `clock`.
+    public init(engine: any Engine, clock: any Clock<Duration>) {
         recalculation = Recalculation(EngineQueue(engine))
+        self.clock = clock
         let start = Worksheet()
         let worksheet =
             (try? start.applying(.insertLine(.empty, origin: nil, section: start.sections[0].id, index: 0))) ?? start
         history = History(worksheet)
         editing = worksheet.sections[0].lines.first?.id ?? LineID(0)
+        watch(engine)
     }
 
     /// The lines of the worksheet, in order, through every section.
@@ -187,8 +200,9 @@ public final class Session {
     }
 
     /// Starts what the present worksheet waits for, once the follow before
-    /// has.
-    private func follow() {
+    /// has, and measures each waiting line's delay.
+    func follow() {
+        measure()
         let (worksheet, previous, recalculation) = (history.present, lastFollow, recalculation)
         let follow = start {
             await previous?.value

@@ -27,3 +27,21 @@ extension Worksheet {
         return answered.worked()
     }
 }
+
+extension Worksheet {
+    /// The worksheet with the line `id`'s working out of `request`
+    /// cancelled (`LineState.stopped`), and every line worked out again, so
+    /// a line that uses a name it defines says that the definition has no
+    /// value. It then asks nothing, so `Recalculation` cancels what it was
+    /// started on, and an answer that comes anyway is set aside by
+    /// `answering(_:_:with:)`. A line that no longer waits for `request` is
+    /// left as it is.
+    public func stopping(_ id: LineID, _ request: EngineRequest) -> Worksheet {
+        guard let (section, index) = place(of: id), sections[section].lines[index].state == .waiting(request) else {
+            return self
+        }
+        var stopped = self
+        stopped.sections[section].lines[index].state = .stopped(request)
+        return stopped.worked()
+    }
+}

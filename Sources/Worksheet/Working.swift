@@ -39,14 +39,16 @@ extension Worksheet {
 }
 
 extension Line {
-    /// The line's state once it asks about `structure`, keeping its answer
-    /// if it asks the same question as when it was answered, or taking one
-    /// read from a saved worksheet for that question; otherwise it waits.
+    /// The line's state once it asks about `structure`, keeping its answer,
+    /// or its cancel, if it asks the same question as when it was answered
+    /// or cancelled, or taking one read from a saved worksheet for that
+    /// question; otherwise it waits.
     func working(_ structure: Structure) -> LineState {
         if origin == nil, structure.isShownAsTyped { return .asTyped }
         let request = EngineRequest(
             operation: origin?.operation ?? .simplify, expression: structure, arguments: origin?.arguments ?? [])
         if case .answered(_, let asked) = state, asked == request { return state }
+        if case .stopped(let asked) = state, asked == request { return state }
         if let saved, case .answered(_, let asked) = saved, asked == request { return saved }
         return .waiting(request)
     }
