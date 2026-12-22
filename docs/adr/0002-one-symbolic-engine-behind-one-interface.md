@@ -43,8 +43,10 @@ only `ExpressionCore` and `Operations`:
 - `EngineRequest` is an operation of the table in `Operations`, the
   structure it acts on, and its arguments, each a `Structure`.
 - `EngineResult` is one or more forms, each a `Structure` marked exact or
-  approximate, and how the engine checked it: symbolically, numerically or
-  not at all. `EngineQueue` gives no result of solve,
+  approximate, how the engine checked it: symbolically, numerically or
+  not at all, and at most one `Remark`, from a fixed table as a `Sentence`
+  is: that a list of roots holds the real ones only, or that the form names
+  the numbers an equation every other number solves has no value at. `EngineQueue` gives no result of solve,
   integrate or eigenvalues that was not checked. Without a result there is
   `EngineError`: a `Sentence`, or that the request was cancelled or
   superseded.

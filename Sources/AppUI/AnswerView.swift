@@ -1,4 +1,5 @@
 import Editor
+import EngineInterface
 import SwiftUI
 import Worksheet
 
@@ -6,13 +7,15 @@ import Worksheet
 /// draws a line, a list of maths with a comma after each item but the last,
 /// or a number as text, with ≈ before a form that is
 /// approximate. Below it is what the line says beside it, its remark, if it
-/// has one. A tap on it sends `turn`, which turns it to its next form;
-/// with no `turn`, as in an example, it is not a button.
-/// With no form it shows the line's sentence, if it has one.
+/// has one; a remark that leads is above it instead, and the form ends its
+/// sentence, as "Every number except x = −1 and x = 1." does. A tap on it
+/// sends `turn`, which turns it to its next form; with no `turn`, as in an
+/// example, it is not a button. With no form it shows the line's sentence,
+/// if it has one.
 struct AnswerView: View {
     let form: AnswerForm?
     let sentence: String?
-    var remark: String?
+    var remark: EngineResult.Remark?
     let pointSize: Double
     let turn: (() -> Void)?
 
@@ -34,9 +37,10 @@ struct AnswerView: View {
     /// The form, with its remark, if it has one.
     private func drawn(_ form: AnswerForm, _ turn: @escaping () -> Void) -> some View {
         VStack(alignment: .trailing, spacing: pointSize / 8) {
+            if let remark, remark.leads { Text(remark.text).font(.callout).foregroundStyle(.secondary) }
             marked(form, turn)
-            if let remark {
-                Text(remark).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+            if let remark, !remark.leads {
+                Text(remark.text).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -53,11 +57,14 @@ struct AnswerView: View {
             case .list(let trees):
                 ForEach(trees.indices, id: \.self) { index in
                     ExpressionView(trees[index], pointSize: pointSize) { _ in turn() }
-                    if index < trees.count - 1 { Text(",").font(.system(size: pointSize, design: .serif)) }
+                    if let mark = Self.separator(after: index, of: trees.count, remark: remark) {
+                        Text(mark).font(.system(size: pointSize, design: .serif))
+                    }
                 }
             case .text(let text):
                 Text(text).font(.system(size: pointSize, design: .serif)).onTapGesture(perform: turn)
             }
+            if remark?.leads == true { Text(".").font(.system(size: pointSize, design: .serif)) }
         }
     }
 
@@ -66,15 +73,29 @@ struct AnswerView: View {
         form.isApproximate ? "≈" : nil
     }
 
+    /// What is drawn after the item at `index` of a list of `count`: a comma,
+    /// "and" before the last item of a list that ends a sentence, and
+    /// nothing after the last.
+    nonisolated static func separator(after index: Int, of count: Int, remark: EngineResult.Remark?) -> String? {
+        if index == count - 1 { return nil }
+        return remark?.leads == true && index == count - 2 ? "and" : ","
+    }
+
     /// What VoiceOver reads: the form, after "approximately" when it is
-    /// approximate, then its remark.
-    nonisolated static func spoken(_ form: AnswerForm, remark: String? = nil) -> String {
+    /// approximate, then its remark, or the remark first when it leads.
+    nonisolated static func spoken(_ form: AnswerForm, remark: EngineResult.Remark? = nil) -> String {
         let read =
             switch form.content {
             case .maths(let tree): tree.spokenForm()
-            case .list(let trees): trees.map { $0.spokenForm() }.joined(separator: ", ")
+            case .list(let trees):
+                trees.indices.map { index in
+                    let mark = separator(after: index, of: trees.count, remark: remark)
+                    return trees[index].spokenForm() + (mark.map { $0 == "," ? ", " : " \($0) " } ?? "")
+                }.joined()
             case .text(let text): text
             }
-        return (form.isApproximate ? "approximately " + read : read) + (remark.map { ". " + $0 } ?? "")
+        let value = form.isApproximate ? "approximately " + read : read
+        guard let remark else { return value }
+        return remark.leads ? "\(remark.text) \(value)." : "\(value). \(remark.text)"
     }
 }

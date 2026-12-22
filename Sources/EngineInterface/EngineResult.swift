@@ -28,10 +28,20 @@ public struct EngineResult: Hashable, Sendable {
         /// The equation was solved over the real numbers, as over the complex
         /// numbers it has no finite list of solutions the engine can give.
         case realSolutionsOnly = "real-solutions-only"
+        /// Every number, real or complex, solves the equation but those the
+        /// result's form lists, at which the equation as typed has no value:
+        /// the form is what is left out, and not the solutions. An engine
+        /// says it only of an equation it has shown to be true at the rest.
+        case everyNumberExcept = "every-number-except"
+
+        /// Whether the remark comes before the form, as the start of a
+        /// sentence the form ends, rather than after it as its own.
+        public var leads: Bool { self == .everyNumberExcept }
 
         /// The remark, as it is shown.
         public var text: String {
             switch self {
+            case .everyNumberExcept: "Every number except"
             case .realSolutionsOnly: "Only the real solutions are listed. There may be complex ones."
             }
         }

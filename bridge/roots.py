@@ -26,13 +26,23 @@ MAXIMUM_EXACT = 50
 def given(checks, difference, variable, found):
     """The roots `found` of `difference` in `variable`, each as often as it
     is listed, in order and checked, exact or every one a decimal."""
-    ordered = sorted(found, key=_order)
-    if all(sympy.count_ops(root) <= MAXIMUM_EXACT and _writable(root) for root in ordered):
-        return [checks.root(difference, variable, root) for root in ordered]
-    decimals = [sympy.N(root, DIGITS, chop=True) for root in ordered]
+    found = ordered(found)
+    if all(map(exact, found)):
+        return [checks.root(difference, variable, root) for root in found]
+    decimals = [sympy.N(root, DIGITS, chop=True) for root in found]
     if any(decimal.free_symbols or not decimal.is_number for decimal in decimals):
         raise Failed("could-not-do-this")
     return [checks.decimal_root(difference, variable, decimal) for decimal in decimals]
+
+
+def ordered(found):
+    """`found` in the order an answer gives them."""
+    return sorted(found, key=_order)
+
+
+def exact(root):
+    """Whether `root` is given exactly, and not as a decimal."""
+    return sympy.count_ops(root) <= MAXIMUM_EXACT and _writable(root)
 
 
 def _writable(root):

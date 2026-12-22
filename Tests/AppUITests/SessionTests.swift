@@ -135,7 +135,7 @@ struct SessionTests {
         session.run(try #require(session.offers.first { $0.badge == "Solve for x" }))
         await session.settle()
         let line = session.lines[1]
-        #expect(line.state.remark == "Only the real solutions are listed. There may be complex ones.")
+        #expect(line.state.remark == .realSolutionsOnly)
         #expect(session.lines[0].state.remark == nil)
         let form = try #require(session.shown.form(of: line))
         #expect(
@@ -146,6 +146,36 @@ struct SessionTests {
         let heights = [
             ImageRenderer(content: plain).cgImage?.height, ImageRenderer(content: remarked).cgImage?.height,
         ].compactMap(\.self)
+        #expect(heights.count == 2 && heights[0] < heights[1])
+    }
+
+    @Test func theNumbersAnEquationLeavesOutAreNamedInOneSentenceOnScreenAndToVoiceOver() async throws {
+        let keys = ["fraction", "x", "next slot", "x", "next slot", "equals", "1"]
+        let meaning = try LineTests.typed(keys).tree.read()
+        let solve = EngineRequest(operation: .solve, expression: meaning, arguments: [try Self.structure(#""x""#)])
+        let zero = EngineResult.Form(try Self.structure(#"["eq","x",0]"#))
+        let engine = ScriptedEngine(
+            script: [solve: .result(EngineResult(zero, check: .symbolic, remark: .everyNumberExcept))])
+        let session = try Self.typed(keys, over: engine)
+        try Self.selectAll(session)
+        session.run(try #require(session.offers.first { $0.badge == "Solve for x" }))
+        await session.settle()
+        let line = session.lines[1]
+        let form = try #require(session.shown.form(of: line))
+        #expect(AnswerView.spoken(form, remark: line.state.remark) == "Every number except x equals 0.")
+        let trees = try [#"["eq","x",-1]"#, #"["eq","x",0]"#, #"["eq","x",1]"#].map(Self.tree)
+        let two = AnswerForm(content: .list([trees[0], trees[2]]), isApproximate: false)
+        #expect(
+            AnswerView.spoken(two, remark: .everyNumberExcept)
+                == "Every number except x equals negative 1 and x equals 1.")
+        let three = AnswerForm(content: .list(trees), isApproximate: false)
+        #expect(
+            AnswerView.spoken(three, remark: .everyNumberExcept)
+                == "Every number except x equals negative 1, x equals 0 and x equals 1.")
+        let plain = AnswerView(form: form, sentence: nil, pointSize: 20) {}
+        let led = AnswerView(form: form, sentence: nil, remark: line.state.remark, pointSize: 20) {}
+        let heights = [ImageRenderer(content: plain).cgImage?.height, ImageRenderer(content: led).cgImage?.height]
+            .compactMap(\.self)
         #expect(heights.count == 2 && heights[0] < heights[1])
     }
 

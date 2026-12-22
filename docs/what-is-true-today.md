@@ -1021,15 +1021,20 @@ far too fast for the samples.
   `x² = 4` gives both roots as a list, and an equation with no solution, or
   one every number solves, says so in a sentence. A root is checked against
   the equation as typed, so `x²/x = 0`, which SymPy cancels to `x = 0`, has
-  no solution, and `x/x = 1`, true but at 0, says the engine cannot solve
-  it rather than that every number is a solution, or none. Neither is said
-  of an equation false of some numbers and true of others: `√(x²) = x`,
-  false of −1, and `(2x + 2)/(x + 1) = 2`, true but at −1, say the engine
-  cannot solve them. An odd root of a name is
+  no solution. Neither that nor every number is said of an equation false of
+  some numbers and true of others: `√(x²) = x`, false of −1, says the engine
+  cannot solve it. An odd root of a name is
   its real root: `∛x = −2` gives `x = −8`.
   <!-- test: SymPyEngineTests.everyExampleOfTheTableGivesItsResultThroughTheRealEngine -->
   <!-- test: SymPyEngineTests.anEquationWithSeveralRootsGivesThemAllAsAListAndOneWithNoneSaysSo -->
   <!-- test: SymPyEngineTests.anOddRootOfANameIsItsRealRoot -->
+- An equation true wherever it has a value names the numbers at which, as
+  typed, it has none: Solve for x on `x/x = 1` says "Every number except
+  x = 0.", and on `(x² − 1)/(x² − 1) = 1` every number except x = −1 and
+  x = 1. VoiceOver reads the whole sentence. When those numbers cannot all be
+  found, as for `tan x = tan x`, it says the engine cannot solve it.
+  <!-- test: SymPyEngineTests.anEquationTrueWhereverItHasAValueNamesTheNumbersItLeavesOut -->
+  <!-- test: AppUITests.theNumbersAnEquationLeavesOutAreNamedInOneSentenceOnScreenAndToVoiceOver -->
 - An equation with no finite list of roots over the complex numbers is
   solved over the real numbers, and the answer says "Only the real
   solutions are listed. There may be complex ones." beneath the roots, and
@@ -1161,10 +1166,13 @@ the complex numbers that has a part the engine cannot tell is real at every
 real x, as |x| = a, |√x| = 2 and (−2)ˣ = 4 have, or a root of x in it, as
 x^(2/3) = 4 and ∛x = |x| have, which SymPy's real solver can list short, and
 one with a real root that a scan of real points finds and the solver does not
-list. a·x = b gives only b/a, with no word that a must not be 0. An equation true wherever it has a
-value but not everywhere, as x/x = 1, says it cannot be solved rather than
-every number but 0. So does one false only of some, as √(x²) = x, rather than
-which numbers solve it. When one root has no exact form to give, every root is
+list. a·x = b gives only b/a, with no word that a must not be 0. An equation
+true wherever it has a value whose exceptions depend on another name's being
+0, as a·x/(a·x) = 1, or have no exact form, as
+1/(x³ − 3x + 1) = 1/(x³ − 3x + 1), says it cannot be solved; x/a = x/a says
+every number, with no word that a must not be 0. One false only of some, as
+√(x²) = x, says it cannot be solved rather than which numbers solve it. When
+one root has no exact form to give, every root is
 given as a decimal, as for (x − ½)(x⁵ − x + 1) = 0. An integral SymPy
 gives in pieces says the engine could not do it, and ∫₀^∞ e^(−ax) dx gives
 the wrong reason. A limit cannot be asked for from one side. A sum with a

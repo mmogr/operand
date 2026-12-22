@@ -83,10 +83,6 @@ class FailureTests(unittest.TestCase):
         def root(structure):
             return ('{"version":3,"forms":[{"expression":["eq","x",%s],"approximate":false}],'
                     '"checked":"symbolically"}' % structure).encode("utf-8")
-        # SymPy cancels x/x as it builds it; as typed it has no value at 0.
-        self.assertEqual(solve('["eq",["div","x","x"],1]'), failed("cannot-solve"))
-        self.assertEqual(solve('["eq",["div",["add","x",-1],["add","x",-1]],1]'), failed("cannot-solve"))
-        self.assertEqual(solve('["eq",["div",1,"x"],["div",1,"x"]]'), failed("cannot-solve"))
         self.assertEqual(solve('["eq",["div",["pow","x",2],"x"],0]'), failed("no-solution"))
         self.assertEqual(solve('["eq",["div",["add",["pow","x",2],-1],["add","x",-1]],2]'), failed("no-solution"))
         self.assertEqual(solve('["eq",["div",["pow","x",2],"x"],3]'), root("3"))

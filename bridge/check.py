@@ -124,6 +124,8 @@ class Checks:
         self.points = points
         self.over_reals = over_reals
         self.passed = []
+        # What is said beside the result, one of coding.REMARKS.
+        self.remark = None
 
     def zero(self, value):
         """Whether `value` is zero, simplified or at points, as it records."""
