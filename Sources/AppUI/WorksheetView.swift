@@ -83,7 +83,9 @@ public struct WorksheetView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    KeypadView(page: session.editor.page, isEnabled: Line.carriesOut, context: context) {
+                    KeypadView(
+                        page: session.editor.page, isEnabled: Line.carriesOut, context: context, letter: Self.letter
+                    ) {
                         session.press($0)
                     }
                     .frame(height: space.size.height * Self.keypadShare)
@@ -184,6 +186,10 @@ public struct WorksheetView: View {
                 })
         }
     }
+
+    /// A letter key's label, as the worksheet draws a name, or `nil` to
+    /// draw it as text when the maths font cannot be loaded.
+    static let letter: ((String) -> Text)? = MathFont.stixTwo.map { font in { font.italic($0, size: 24) } }
 
     /// The part of the height the keypad takes; the lines have the rest.
     static let keypadShare = 0.62

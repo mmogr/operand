@@ -726,6 +726,13 @@ in the README, that names a test that does not exist or a check that
   <!-- test: KeypadTests.eachKeyIsDrawnWhereTheTablePlacesIt -->
   <!-- test: KeypadTests.aPressSendsTheKeysAction -->
   <!-- test: KeypadTests.keysThatShareALabelAreToldApartWhenDrawn -->
+- A key that types a letter, `x` or `y`, shows it as the worksheet draws
+  a name, in its mathematical italic form in STIX Two Math, and no other
+  key does: the times key keeps an upright `×`, and each key's
+  accessibility label is still its name in the table.
+  <!-- test: KeypadTests.onlyTheKeysThatTypeANameAreLettersAndTimesIsNotOne -->
+  <!-- test: KeypadTests.theLetterKeysAreDrawnByTheCallersLetterAndNoOtherKeyIs -->
+  <!-- test: EditorTests.aLettersFormIsTheWorksheetsItalicGlyphAndTimesStaysUpright -->
 - The degree key is on the template row's third page, beside the
   trigonometric functions, and marks the number before the cursor.
   <!-- test: KeypadTests.theDegreeKeyMarksTheNumberBeforeTheCursor -->
@@ -875,3 +882,11 @@ in the README, that names a test that does not exist or a check that
   <!-- test: AppUITests.oneTapOnASuggestionFillsAnIntegralsVariableSlot -->
   <!-- test: AppUITests.aLimitOfIntegrationIsOfferedZeroOneAndInfinityAndTakesOne -->
   <!-- test: AppUITests.aSelectionHidesTheSuggestionsAndOneNotOfferedIsNotTyped -->
+
+## Known limits
+
+What the app does not yet do well, each for a change of its own. The saved
+worksheet is read on the main actor at launch, before the first frame, so a
+file near the 32,000,000 bytes a saved worksheet may take holds the first
+frame up for as long as the reading takes. That time has not been measured on
+a phone.
