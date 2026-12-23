@@ -20,6 +20,11 @@ import XCTest
     /// A key, a badge or another button.
     func key(_ name: String) -> XCUIElement { app.buttons[name].firstMatch }
 
+    /// The chip `name`, while it is the selected one.
+    func selected(_ name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier == %@ AND selected == true", name)).firstMatch
+    }
+
     func press(_ keys: String...) {
         for name in keys { key(name).tap() }
     }

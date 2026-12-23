@@ -73,6 +73,47 @@ import XCTest
         screen.expect(exact, "a tap on the last form turns it to the first")
     }
 
+    func testTapsPlaceTheCaretAndSelectAndRedoIsInUndosMenu() {
+        let screen = Screen(worksheet: worksheet)
+        screen.press("2", "plus", "x")
+        screen.line("2 plus x").place(across: 0.01).tap()
+        screen.press("7")
+        let line = screen.line("72 plus x")
+        screen.expect(line, "a tap at the start of the line puts the caret there")
+        line.place(across: 0.95).doubleTap()
+        screen.expect(screen.selected("path name"), "a double tap selects the name there")
+        line.place(across: 0.95).tap()
+        screen.expect(screen.selected("path line"), "a tap inside the selection widens it to the line")
+        screen.press("5")
+        screen.expect(screen.line("5"), "a key takes the place of the selection")
+        screen.press("Undo")
+        screen.expect(line, "Undo gives the line back")
+        screen.key("Undo").press(forDuration: 1)
+        screen.expect(screen.key("Redo"), "a press held on Undo shows Redo")
+        screen.press("Redo")
+        screen.expect(screen.line("5"), "Redo makes the change again")
+    }
+
+    func testTheSystemKeyboardGoesWhenALineOrAKeyIsTouched() {
+        let screen = Screen(worksheet: worksheet)
+        screen.press("1", "execute")
+        for _ in 0..<5 where !screen.key("section divider").exists { screen.press("more templates") }
+        screen.press("section divider", "3")
+        let title = screen.app.textFields["Section title"].firstMatch
+        let keyboard = screen.app.keyboards.firstMatch
+        // Away from the rule beside the title, a tap on which folds.
+        title.place(across: 0.2).tap()
+        screen.expect(keyboard, "a tap on a title brings up the system's keyboard")
+        title.typeText("Two")
+        screen.line("3").tap()
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: Screen.patience), "A tap on a line left the keyboard up")
+        XCTAssertEqual(title.value as? String, "Two", "The title is not as it was typed")
+        title.place(across: 0.02).withOffset(CGVector(dx: 30, dy: 0)).tap()
+        screen.expect(keyboard, "a second tap on the title brings the keyboard back")
+        screen.press("4")
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: Screen.patience), "A key left the keyboard up")
+    }
+
     func testPlotPlotsALine() {
         let screen = Screen(worksheet: worksheet)
         screen.press("1", "minus", "x")

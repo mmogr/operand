@@ -57,6 +57,9 @@ struct SliderRow: View {
         }
         .onDisappear {
             if isHeld { session.endSliding() }
+            // On a closed phone a tap on a line takes the graph away, and
+            // this row with it before the end being typed is seen to be left.
+            takeRange()
         }
         .accessibilityElement(children: .contain)
     }
@@ -109,7 +112,8 @@ struct SliderRow: View {
         if isHeld { session.drag(slider.id, to: value) } else { session.set(slider.id, to: value) }
     }
 
-    /// One end of the range, taken once Return is pressed or it is left.
+    /// One end of the range, taken once Return is pressed, it is left, or the
+    /// graph goes.
     private func field(_ which: End) -> some View {
         TextField("", text: which == .lower ? $draft.lower : $draft.upper)
             .textFieldStyle(.plain)
