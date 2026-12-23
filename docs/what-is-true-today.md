@@ -866,34 +866,62 @@ The curves here are functions written in Swift, as no line can be plotted.
 
 ## Keypad
 
-- The keys, their places in the six-column grid or on a page of the
+- The keys, their places in a layer of the six-column grid or in the
   template row, and their actions are one table, with no two keys in one
-  cell, a key for every template, and the first layer the spec names. The
-  matrix key inserts a 2×2 of empty cells.
+  cell, and the digits' layer the spec names. The matrix key inserts a 2×2
+  of empty cells. The eˣ key inserts a power of the constant e with an empty
+  exponent, or makes the selection its exponent.
   <!-- test: KeypadTests.noTwoKeysShareACell -->
-  <!-- test: KeypadTests.everyTemplateHasAKey -->
   <!-- test: KeypadTests.theMatrixKeyInsertsATwoByTwoOfEmptyCells -->
   <!-- test: KeypadTests.theFirstLayerHoldsTheKeysTheSpecNames -->
-- The keypad view draws the context row, the template row with its pages
-  key, and the grid of six columns from the table alone: every key once,
-  where the table places it, each row covering its six columns. Its keys
+  <!-- test: ExpressionCoreTests.eachRowOfTheTableGivesItsTreeAndCursor -->
+- Every kind of atom and of template has a key, as have the constants π, e,
+  i and ∞, each Latin letter in both cases, and each of the 22 functions the
+  engine's bridge names. A test fails when one of them has none.
+  <!-- test: KeypadTests.everyAtomHasAKey -->
+  <!-- test: KeypadTests.everyTemplateHasAKey -->
+  <!-- test: KeypadTests.everyConstantTheEngineTakesHasAKey -->
+  <!-- test: KeypadTests.everyLatinLetterHasAKeyAndNoGreekOneDoes -->
+  <!-- test: KeypadTests.everyFunctionTheEngineTakesHasAKey -->
+- `abc` turns the grid to the letters, where a shift holds for one capital
+  and the layer stays after a letter; `f(x)` turns it to the functions,
+  which go back to the digits once anything is inserted; `123` goes back to
+  the digits. Every layer has backspace, next-slot and `EXE` where the
+  digits have them. Turning the grid or the page keeps the selection, so a
+  function can be put around it.
+  <!-- test: KeypadTests.theLettersStayAndTheDigitsKeyTurnsBack -->
+  <!-- test: KeypadTests.shiftHoldsForOneLetter -->
+  <!-- test: KeypadTests.theFunctionsGoBackToTheDigitsOnceAnythingIsInserted -->
+  <!-- test: KeypadTests.thePagesKeyTurnsThePageAndLeavesTheLayer -->
+  <!-- test: KeypadTests.everyLayerKeepsBackspaceNextSlotAndExecuteWhereTheDigitsHaveThem -->
+  <!-- test: AppUITests.turningTheKeypadKeepsTheSelection -->
+- Typed key by key, `a := 5`, eˣ, 5!, the sum of 1/k² from 1 to ∞, the limit
+  of 1/x at ∞ and at 0 from the right, and asin(½) read as they say. Two
+  letters one after the other are two names, and read as their product.
+  <!-- test: AppUITests.aLineTypedKeyByKeyReadsAsWhatItSays -->
+- The keypad view draws the context row, the template row and the layer of
+  the grid it is given from the table alone: every key once, where the table
+  places it, each row covering its six columns. Its keys
   grow with the space it is given; a press sends the key's action, and
-  each key's accessibility label is its name in the table. The definite
+  each key's accessibility label is its name in the table, which no key that
+  does something else shares. The definite
   integral's key carries small limits, so it is told from the integral's.
   <!-- test: KeypadTests.everyKeyIsDrawnInOneCell -->
   <!-- test: KeypadTests.eachRowCoversItsSixColumnsWithNoGapOrOverlap -->
   <!-- test: KeypadTests.eachKeyIsDrawnWhereTheTablePlacesIt -->
   <!-- test: KeypadTests.aPressSendsTheKeysAction -->
   <!-- test: KeypadTests.keysThatShareALabelAreToldApartWhenDrawn -->
-- A key that types a letter, `x` or `y`, shows it as the worksheet draws
-  a name, in its mathematical italic form in STIX Two Math, and no other
-  key does: the times key keeps an upright `×`, and each key's
-  accessibility label is still its name in the table.
-  <!-- test: KeypadTests.onlyTheKeysThatTypeANameAreLettersAndTimesIsNotOne -->
-  <!-- test: KeypadTests.theLetterKeysAreDrawnByTheCallersLetterAndNoOtherKeyIs -->
+  <!-- test: KeypadTests.noTwoKeysThatTypeDifferentThingsShareAName -->
+- A key that types a letter shows it as the worksheet draws a name, in its
+  mathematical italic form in STIX Two Math, and one that types a constant
+  shows it upright in the same font, so the letters e and i are told from
+  the constants. No other key is drawn so: the times key keeps an upright
+  `×`.
+  <!-- test: KeypadTests.onlyTheKeysThatTypeANameOrAConstantAreLettersAndTimesIsNotOne -->
+  <!-- test: KeypadTests.eachLayersLettersAreDrawnByTheCallerItalicForANameAndUprightForAConstant -->
   <!-- test: EditorTests.aLettersFormIsTheWorksheetsItalicGlyphAndTimesStaysUpright -->
-- The degree key is on the template row's third page, beside the
-  trigonometric functions, and marks the number before the cursor.
+- The degree key is on the template row's third page, and marks the number
+  before the cursor.
   <!-- test: KeypadTests.theDegreeKeyMarksTheNumberBeforeTheCursor -->
 - The section divider's key is on the template row's last page.
   <!-- test: KeypadTests.theDividerKeyIsOnTheLastPage -->
@@ -1311,6 +1339,11 @@ file near the 32,000,000 bytes a saved worksheet may take holds the first
 frame up for as long as the reading takes. That time has not been measured on
 a phone.
 
+No key types a Greek letter, though a name may hold one, or a name of more
+than one letter. A name straight before brackets is refused except where it
+is defined, so a(b + 1) must be typed as a × (b + 1), and once f(x) := x is
+defined no key types f(2).
+
 What the engine does not yet do, or does wrongly, that a test does not
 hold. None of it is a claim; each sentence here is true today and is to
 leave this section in the change that makes it untrue.
@@ -1357,8 +1390,7 @@ from the left. A body with a pole very near the target on that side may be
 refused too. What holds a limit to its side is no proof: with another name
 it tries six numbers, and does not see an answer that rests on the name's
 being a whole number or 0. No key or suggestion offers the raised sign,
-which is typed with the power key, and no key types ∞ outside an
-integral's limits. A sum with a
+which is typed with the power key. A sum with a
 term that has no value, as Σ 1/n² from 0 to 3, says it does not converge,
 and the product of ½ to infinity gives 0. Some requests take minutes, and
 hold the engine until they are cancelled: among them, solving for x an

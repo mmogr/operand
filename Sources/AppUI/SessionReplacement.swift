@@ -38,7 +38,7 @@ extension Session {
     /// Asks for `replacement`: the keypad edits an empty slot.
     func ask(for replacement: Replacement) {
         replacing = Replacing(replacement: replacement, line: editor)
-        editor = Line(editing: .empty, page: editor.page)
+        editor = Line(editing: .empty, face: editor.face)
     }
 
     /// Closes what is asked for, if anything is, and adds nothing: the

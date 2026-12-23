@@ -34,6 +34,15 @@ extension ExpressionTree {
                     .first(where: { $0.slot.nodes.isEmpty })
             else { return Edited(tree: tree, cursor: Cursor(slot: selection.slot, offset: start + 1)) }
             return Edited(tree: tree, cursor: Cursor(slot: .slot(empty.role, template: node.id), offset: 0))
+        case .insertPowerOfE:
+            let base = Slot([Node(id: try Self.make(ids), kind: .constant(.euler))])
+            let power = Node(
+                id: try Self.make(ids), kind: .power(base: base, exponent: Slot(Array(row[selection.range]))))
+            let tree = try replacing(selection.slot, with: Slot(row.replacingRun(selection.range, with: [power])))
+            let exponent = Cursor(slot: .slot(.exponent, template: power.id), offset: 0)
+            return Edited(
+                tree: tree,
+                cursor: selection.range.isEmpty ? exponent : Cursor(slot: selection.slot, offset: start + 1))
         case .backspace:
             guard !selection.range.isEmpty else {
                 return try backspacing(at: Cursor(slot: selection.slot, offset: start))

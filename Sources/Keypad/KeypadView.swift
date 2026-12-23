@@ -4,27 +4,27 @@ import SwiftUI
 /// the grid of six columns, drawn from `KeyTable` through
 /// `KeypadArrangement`, holding no key of its own. Every key grows with the
 /// space the view is given, and the arrangement is the same at every size.
-/// A press sends the key's action to `send`; the page shown is the caller's
-/// state, which the pages key asks it to turn. The context row shows what
+/// A press sends the key's action to `send`; the page and the layer shown
+/// are the caller's state, which a press turns (`KeypadFace`). The context row shows what
 /// the caller gives it, as the path of a selection or the suggestions for
 /// a slot. A key whose action
 /// `isEnabled` refuses, one the caller cannot carry out yet, is drawn
-/// dimmed and sends nothing. A key that types a letter shows it as
-/// `letter` draws it, which the caller gives as the worksheet draws a name,
+/// dimmed and sends nothing. A key that types a letter or a constant shows
+/// it as `letter` draws it, which the caller gives as the worksheet does,
 /// and a key's accessibility label is its name in the table whatever it
 /// shows.
 public struct KeypadView: View {
-    let page: Int
+    let face: KeypadFace
     let isEnabled: (KeyAction) -> Bool
     let context: AnyView?
-    let letter: ((String) -> Text)?
+    let letter: ((String, KeyLetter) -> Text)?
     let send: (KeyAction) -> Void
 
     public init(
-        page: Int, isEnabled: @escaping (KeyAction) -> Bool = { _ in true }, context: AnyView? = nil,
-        letter: ((String) -> Text)? = nil, send: @escaping (KeyAction) -> Void
+        face: KeypadFace, isEnabled: @escaping (KeyAction) -> Bool = { _ in true }, context: AnyView? = nil,
+        letter: ((String, KeyLetter) -> Text)? = nil, send: @escaping (KeyAction) -> Void
     ) {
-        self.page = page
+        self.face = face
         self.isEnabled = isEnabled
         self.context = context
         self.letter = letter
@@ -49,8 +49,8 @@ public struct KeypadView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .gridCellColumns(KeypadArrangement.columns)
             }
-            row(KeypadArrangement.templateRow(page: page))
-            ForEach(Array(KeypadArrangement.grid.enumerated()), id: \.offset) { _, cells in row(cells) }
+            row(KeypadArrangement.templateRow(page: face.page, layer: face.layer))
+            ForEach(Array(KeypadArrangement.grid(face.layer).enumerated()), id: \.offset) { _, cells in row(cells) }
         }
         .padding(Self.spacing)
         .background(Self.graphite)
@@ -85,15 +85,15 @@ public struct KeypadView: View {
     }
 }
 
-/// A key's label, a letter as `letter` draws it, with its limits small at
+/// A key's label, a letter or a constant as `letter` draws it, with its limits small at
 /// its right when it has them.
 private struct KeyLabel: View {
     let key: Key
-    let letter: ((String) -> Text)?
+    let letter: ((String, KeyLetter) -> Text)?
 
     var body: some View {
         HStack(spacing: 1) {
-            if key.isLetter, let letter { letter(key.label) } else { Text(key.label) }
+            if let kind = key.letter, let letter { letter(key.label, kind) } else { Text(key.label) }
             if let limits = key.limits {
                 VStack(spacing: 0) {
                     Text(limits.upper)
@@ -129,5 +129,5 @@ private struct KeyStyle: ButtonStyle {
 }
 
 #Preview {
-    KeypadView(page: 0) { _ in }
+    KeypadView(face: KeypadFace()) { _ in }
 }

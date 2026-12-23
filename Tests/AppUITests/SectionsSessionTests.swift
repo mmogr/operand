@@ -25,7 +25,7 @@ struct SectionsSessionTests {
         let sections = session.history.present.sections
         #expect(sections.count == 2 && sections.map(\.lines.count) == [1, 1])
         #expect(session.editing == sections[1].lines[0].id)
-        #expect(session.editor.page == KeyTable.pageCount - 1)
+        #expect(session.editor.face.page == KeyTable.pageCount - 1)
         #expect(sections[1].lines[0].state.sentence == "The engine could not do this.")
         session.undo()
         session.undo()
