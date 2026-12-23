@@ -1,9 +1,10 @@
 #!/bin/sh
 # For a scripts/test_engine.sh that lets two runs into one simulator at once,
 # keeps a run waiting for one that is gone, passes a run whose tests failed,
-# does not say which, or the steps it took, or builds in the folder that
-# `make build-app` builds in. The script runs as it is, in two folders that
-# stand for two checkouts, with an xcodebuild and a list of simulators that are made up, so
+# does not say which, or the steps it took, or what the simulator logged of a
+# drag, or builds in the folder that `make build-app` builds in. The script
+# runs as it is, in two folders that stand for two checkouts, with an
+# xcodebuild and a list of simulators that are made up, so
 # nothing is built and no simulator is started. The made-up xcodebuild notes
 # when it starts and ends, and stays until it is let go.
 set -eu
@@ -23,7 +24,10 @@ failed=0
 cat > "$scratch/bin/xcrun" <<STUB
 #!/bin/sh
 case "\$1" in
-simctl) echo '{"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-27-1": [{"udid": "$device", "name": "iPhone"}]}}' ;;
+simctl)
+	[ "\$2" != spawn ] || { echo "0000-00-00 11:05:49.000 planted drag \$3"; exit; }
+	[ "\$2" = list ] || exit 0
+	echo '{"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-27-1": [{"udid": "$device", "name": "iPhone"}]}}' ;;
 xcresulttool)
 	case "\$2 \$4" in
 	"get summary") echo '{"testFailures": [{"testName": "planted()", "failureText": "It did not happen", "testIdentifierString": "Planted/planted()"}]}' ;;
@@ -124,6 +128,9 @@ verdict "$status" "it names each test that failed, with what it said"
 status=0
 grep -Fqx '     2.75 s   Find' "$scratch/first.out" || status=1
 verdict "$status" "it gives the steps of a test that failed, with when each came"
+status=0
+grep -Fqx "11:05:49.000 planted drag $device" "$scratch/first.out" || status=1
+verdict "$status" "it gives what the simulator logged of the drags"
 
 # folder: the DerivedData an xcodebuild line names.
 folder() {

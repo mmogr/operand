@@ -48,6 +48,7 @@ fi
 echo "process $$, from $PWD" > "$lock"
 
 results=.build/test-engine.xcresult
+began=$(date '+%Y-%m-%d %H:%M:%S')
 readings=$(mktemp -d)
 runner=
 stop() {
@@ -78,6 +79,24 @@ for name in dict.fromkeys(one["testIdentifierString"] for one in found):
         show(steps, next((step["startTime"] for step in steps if "startTime" in step), 0), 0)
 ' "$results" >&2
 }
+# drags: prints what the simulator logged of each drag since the run began,
+# with the time of day: when the process iOS runs a drag in was started and was
+# ready, and what the app was told. No test sees that process, and a drag it is
+# late for never reaches the app. xcodebuild shuts the simulator down, and its
+# log is read from inside it.
+drags() {
+	booted=0
+	xcrun simctl boot "$device" 2> /dev/null && booted=1
+	echo "test_engine: the drags the simulator logged:" >&2
+	xcrun simctl spawn "$device" log show --start "$began" --style compact --info --predicate '
+		(process == "launchd_sim" AND subsystem CONTAINS "DragUI.druid" AND eventMessage CONTAINS "SPAWN")
+		OR (subsystem == "com.apple.DragUI" AND (eventMessage CONTAINS "Warmed up"
+			OR eventMessage CONTAINS "begin drag" OR eventMessage CONTAINS "setState"))
+		OR (process == "Operand" AND subsystem == "com.apple.UIKit" AND category == "Dragging"
+			AND (eventMessage CONTAINS "state changing" OR eventMessage CONTAINS[c] "timed out"))' 2> /dev/null |
+		sed -n 's/^[0-9]*-[0-9]*-[0-9]* //p' | cut -c1-240 >&2 || true
+	[ "$booted" = 0 ] || xcrun simctl shutdown "$device" || true
+}
 trap 'rm -rf "$readings"' EXIT
 trap stop INT TERM HUP
 rm -rf "$results"
@@ -90,6 +109,7 @@ wait "$runner" || status=$?
 runner=
 if [ "$status" != 0 ]; then
 	failures || echo "test_engine: no test's failure can be read from $results" >&2
+	drags
 	exit "$status"
 fi
 xcrun xcresulttool export attachments --path "$results" --output-path "$readings" --filter 'reading*' > /dev/null

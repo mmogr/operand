@@ -188,6 +188,7 @@ import XCTest
         screen.press("1", "minus", "x")
         screen.selectLine()
         screen.expectAnswers(1)
+        startTheSystemsPartOfADrag(of: screen.line("1 minus x"), in: screen)
         lift(screen.line("1 minus x"), to: screen.graphButton)
         screen.expect(screen.graph, "a line dropped on the Graph button opens the graph")
         screen.expect(screen.graph("1 curve"), "a line dropped on the Graph button is plotted")
@@ -221,13 +222,30 @@ import XCTest
         XCTAssertTrue(slider.waitForNonExistence(timeout: Screen.patience), "The next undo did not take Plot back")
     }
 
+    /// Drags `line`, the only one, to a key, where a drop does nothing, and
+    /// leaves it as it was, selected.
+    ///
+    /// iOS runs a drag in a process of its own, `druid`, which it starts at the
+    /// first touch of something that can be dragged, and which stays. When the
+    /// line moves, UIKit gives `druid` 2.2 s to answer and then cancels the
+    /// drag, and the app is told of none. So where `druid` is slow to start,
+    /// the first drag in a simulator is lost, however long the finger holds the
+    /// target. No test can see whether it is ready, so this only gives it time:
+    /// with it held up by 12 s as it started the next drag came through, and by
+    /// 20 s it did not.
+    private func startTheSystemsPartOfADrag(of line: XCUIElement, in screen: Screen) {
+        lift(line, to: screen.key("execute"))
+        XCTAssertTrue(line.exists && screen.key("badge Plot").exists, "A line dropped on a key is not as it was")
+        XCTAssertFalse(screen.graph.exists, "A line dropped on a key opened the graph")
+    }
+
     /// Holds `line` until it lifts, and drops it on `target`. The gesture is
     /// timed before it starts, so nothing in it can be waited for. The app
     /// lifts a line about 0.6 s after the touch, and the drop is lost when the
     /// finger lifts before the app has answered that the line is over
     /// `target`. Both come late when the app's main thread is held up. With it
     /// held for 400 or 600 ms at a time, 4 drops of 5 came through with these
-    /// times, and none of 8 with 1 s and 0.5 s.
+    /// times, and none of 8 with 1 s and 0.5 s, though `druid` was running.
     private func lift(_ line: XCUIElement, to target: XCUIElement) {
         line.press(forDuration: 3, thenDragTo: target, withVelocity: .default, thenHoldForDuration: 3)
     }
