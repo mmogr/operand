@@ -20,7 +20,12 @@
 root=$(cd "$(dirname "$0")/.." && pwd)
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-fixture="$scratch/fixture"
+# In a folder named .build, where a checkout may be too. A tool that leaves
+# out every path with such a folder in it, to pass over what was built, would
+# read none of it, so each plant is refused there or its check is blind. A
+# self-test of a check that refuses to run there sets `fixture_in` to the name
+# of another folder.
+fixture="$scratch/${fixture_in:-.build}/fixture"
 mkdir -p "$fixture"
 
 # The tracked files and the untracked ones git does not ignore.

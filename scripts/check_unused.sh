@@ -14,6 +14,11 @@
 # of its target, or the check fails before it scans. SymPyEngine's tests and
 # the tests of touch are the app project's, not the package's.
 #
+# Nor does it find any in a file it leaves out, and it leaves out every path
+# with a folder whose name ends in .build, whatever it is told to leave out.
+# So a first scan names each file it reads, and the check fails unless that is
+# every Swift file of those folders; a second reports what is unused.
+#
 # A declaration that only a test uses counts as used, through `@testable
 # import` too: a module is built and tested before the app calls it. So does a
 # property of an Encodable type, which the compiler's encoder reads. The engine trial, the folder Trial, is not
@@ -47,4 +52,15 @@ indexed "$app" Operand App/Operand
 indexed "$app" SymPyEngine SymPyEngine/Sources
 indexed "$app" SymPyEngineTests Tests/SymPyEngineTests
 indexed "$app" TouchTests Tests/TouchTests
+
+"$tools/bin/periphery" scan --verbose --index-store-path "$package" "$app" > "$out/read" 2>&1 ||
+	{ cat "$out/read" >&2; exit 1; }
+git ls-files --cached --others --exclude-standard -- 'Sources/*.swift' 'Tests/*.swift' 'App/Operand/*.swift' 'SymPyEngine/Sources/*.swift' |
+	while read -r file; do
+		[ ! -f "$file" ] || grep -Fq -- "/$file (" "$out/read" || echo "$file"
+	done > "$out/unread"
+if [ -s "$out/unread" ]; then
+	echo "check_unused: $(head -1 "$out/unread"): periphery did not read it, nor $(($(wc -l < "$out/unread") - 1)) other Swift files, so what they leave unused is not known. It leaves out a path with a folder whose name ends in .build; this checkout is $root" >&2
+	exit 1
+fi
 "$tools/bin/periphery" scan --strict --quiet --index-store-path "$package" "$app"
