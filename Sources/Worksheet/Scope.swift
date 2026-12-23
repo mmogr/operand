@@ -31,6 +31,8 @@ struct Scope {
     private(set) var meanings: [Name: NameMeaning] = [:]
     /// The names whose definitions do not read, and so define nothing.
     private var unread: Set<Name> = []
+    /// What the line last worked out says (`Line.reading`).
+    private(set) var reading: Structure?
 
     /// What a definition gives the lines below it.
     private struct Definition {
@@ -43,6 +45,7 @@ struct Scope {
     /// The line's state, worked out with the names defined above it. A
     /// name the line defines is kept for the lines below.
     mutating func work(_ line: Line) -> LineState {
+        reading = nil
         guard !line.expression.root.nodes.isEmpty else { return .empty }
         let structure: Structure
         do {
@@ -88,7 +91,7 @@ struct Scope {
     /// it replaced by their values, there and in what its operation puts in
     /// place of a name; and the structure it asks about, once
     /// they are.
-    private func answer(_ question: Structure, _ line: Line) -> (state: LineState, asked: Structure?) {
+    private mutating func answer(_ question: Structure, _ line: Line) -> (state: LineState, asked: Structure?) {
         if let name = line.origin?.variables.first(where: { definitions[$0] != nil }) {
             return (.refused(.variableIsDefined(name)), nil)
         }
@@ -102,6 +105,7 @@ struct Scope {
         do throws(LineError) {
             let asked = try substitution.apply(to: question)
             if let replacement { arguments[replacement] = try beside.apply(to: arguments[replacement]) }
+            reading = asked
             return (line.working(asked, arguments: arguments), asked)
         } catch {
             return (.refused(error), nil)
@@ -130,6 +134,7 @@ struct Scope {
             functions[name] = Function(
                 parameters: names, body: try substitution.apply(to: body, parameters: Set(names)))
             definitions[name] = Definition(given: .function, reach: reach)
+            reading = functions[name].map { .operation(.define, [.function(name, parameters), $0.body]) }
             return .asTyped
         } catch {
             definitions[name] = Definition(given: .failed, reach: reach)

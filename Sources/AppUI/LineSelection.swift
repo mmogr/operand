@@ -8,14 +8,17 @@ import ExpressionCore
 /// (`ExpressionTree.widening(_:)`) until it is the line's own row, where a
 /// tap where the caret is leaves it; any other tap clears it and puts the
 /// cursor at its place. A tap where the cursor already is selects the
-/// node there too, as a second tap in the same place. The levels are those
+/// node there too, as a second tap in the same place, but not when Plot
+/// put it there (`endSelection()`). The levels are those
 /// `ExpressionTree.path(from:)` gives, from the node first selected out to
 /// the line's own row, and a tap on one of their chips selects that level.
 extension Line {
     /// The line after a tap whose nearest place is `place`.
     public mutating func tap(_ place: Cursor) {
         guard tree.contains(place) else { return }
-        if let selection, tree.holds(selection, place), tree.widening(selection, with: names) != selection {
+        if selection == nil, nextTapPlacesCaret {
+            cursor = place
+        } else if let selection, tree.holds(selection, place), tree.widening(selection, with: names) != selection {
             self.selection = tree.widening(selection, with: names)
         } else if selection != nil, place == cursor {
             return
@@ -74,6 +77,14 @@ extension Line {
         if let selection, !path.contains(where: { $0.selection == selection }) {
             self.selection = path.first?.selection
         }
+    }
+
+    /// Ends the selection, with the caret at the line's end. The next tap
+    /// places the caret, so no key after it replaces what was selected.
+    mutating func endSelection() {
+        clearSelection()
+        cursor = tree.places.last ?? cursor
+        nextTapPlacesCaret = true
     }
 
     mutating func clearSelection() {

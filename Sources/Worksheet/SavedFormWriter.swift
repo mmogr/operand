@@ -33,6 +33,7 @@ private struct SavedFormWriter {
     mutating func write(_ line: Line) throws(SavedFormRefusal) {
         append("{\"id\":\(line.id.value),\"tree\":")
         bytes += line.expression.encoded
+        if let plot = line.plot { append(",\"plot\":\(plot)") }
         if let origin = line.origin {
             append(",\"origin\":{\"operation\":\"\(origin.operation.rawValue)\",\"arguments\":[")
             for (index, argument) in origin.arguments.enumerated() {

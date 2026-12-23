@@ -1,5 +1,6 @@
 import EngineInterface
 import ExpressionCore
+import Graph
 import Keypad
 import Observation
 import Operations
@@ -36,6 +37,9 @@ public final class Session {
     /// share, so a run of edits to one title is one step to undo.
     @ObservationIgnored var retitling: (section: SectionID, gesture: Gesture)?
     @ObservationIgnored var gestures = 0
+    /// The curves of the plotted lines, sampled through the queue the lines
+    /// are worked out through (`SessionPlotting.swift`).
+    @ObservationIgnored let graph: GraphModel
     @ObservationIgnored private let recalculation: Recalculation
     /// The latest follow, which the next waits for.
     @ObservationIgnored private var lastFollow: Task<Void, Never>?
@@ -72,7 +76,9 @@ public final class Session {
     /// `saving`. The keypad edits its last line, with the caret at its end;
     /// a worksheet with no line is given an empty one, as no step.
     public init(_ opening: Opening, engine: any Engine, clock: any Clock<Duration>, saving: any WorksheetSaving) {
-        recalculation = Recalculation(EngineQueue(engine))
+        let queue = EngineQueue(engine)
+        recalculation = Recalculation(queue)
+        graph = GraphModel(queue)
         self.clock = clock
         self.saving = saving
         var worksheet = opening.worksheet
@@ -279,8 +285,10 @@ public final class Session {
     var namesAbove: [Name: NameMeaning] { history.present.line(editing)?.names ?? [:] }
 
     /// Starts what the present worksheet waits for, once the follow before
-    /// has, measures each waiting line's delay, and gives it to be saved.
+    /// has, measures each waiting line's delay, and gives it to be saved and
+    /// its curves to be drawn.
     func follow() {
+        draw()
         measure()
         save()
         let (worksheet, previous, recalculation) = (history.present, lastFollow, recalculation)

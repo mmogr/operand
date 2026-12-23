@@ -730,19 +730,22 @@ in the README, that names a test that does not exist or a check that
   of the engine with what it was asked, but a sentence about the engine
   rather than the question, as that it could not load, and the answer to a
   Substitute whose replacement uses a name the worksheet defines, which is
-  asked again. Reading works
+  asked again; and the number that gives each plotted line its colour, which,
+  when it is not one a worksheet gives, is let go without its line. Reading works
   nothing out, so a file of long lines of fractions is read at once: what
   the native arithmetic gives is worked out afterwards by the
   recalculation, each line waiting until then. It reads back as the
   worksheet that was saved, with how each answer was checked, whichever
   operation made a line and whatever an answer says;
-  `fixtures/worksheet-version-2.json` is read as version 2, and
-  `fixtures/worksheet-version-1.json`, which said only whether an answer was
-  checked, as the same worksheet, each check symbolic, and is saved again
-  as version 2.
-  <!-- test: WorksheetTests.theVersionTwoFixtureReadsAsTheWorksheetItSaves -->
+  `fixtures/worksheet-version-3.json` is read as version 3. The same
+  worksheet in version 2, which has no plotted line, and in version 1, which
+  said only whether an answer was checked and is read as each check symbolic,
+  are read and saved again as version 3.
+  <!-- test: WorksheetTests.theVersionThreeFixtureReadsAsTheWorksheetItSaves -->
+  <!-- test: WorksheetTests.theVersionTwoFixtureReadsAsTheSameWorksheetWithNoLinePlotted -->
+  <!-- test: WorksheetTests.aPlotThatIsNoneAWorksheetGivesIsLetGoAndItsLineIsKept -->
   <!-- test: WorksheetTests.theVersionOneFixtureReadsAsTheSameWorksheetCheckedSymbolically -->
-  <!-- test: WorksheetStoreTests.aFileOfVersionOneIsOpenedAndSavedAgainInTheLatestVersion -->
+  <!-- test: WorksheetStoreTests.aFileOfAnEarlierVersionIsOpenedAndSavedAgainInTheLatestVersion -->
   <!-- test: WorksheetTests.anAnswerCheckedNumericallyIsSavedAndReadBackSo -->
   <!-- test: WorksheetTests.aLineMadeByEachOperationIsReadBackWithItsAnswer -->
   <!-- test: WorksheetTests.anAnswerWithEachSentenceAndEachCheckIsReadBack -->
@@ -865,9 +868,7 @@ in the README, that names a test that does not exist or a check that
 
 ## Plotting
 
-Nothing in the app plots a curve yet: a curve's heights can come from the
-engine, but no line is given to it. The Graph button shows axes
-with no curve.
+A plotted line's curve is sampled through the engine.
 
 - A curve is a set of separate runs of points over a window. A run ends where
   the function has no value, so √x starts at 0.
@@ -919,17 +920,20 @@ far too fast for the samples.
 
 ## Graph
 
-The curves here are functions written in Swift, as no line can be plotted.
+The curves the tests draw are functions written in Swift, but for one test of
+the engine's queue over a scripted engine.
 
 - The graph draws axes, a grid with labels, and each curve cut to the view, in
-  a colour and a dash that no other of the first twelve has. A curve keeps
-  them when another is taken away.
+  a colour and a dash that no other of the first twelve has.
   <!-- test: GraphTests.theStartingWindow -->
   <!-- test: GraphTests.aWindowWithBothAxesOffTheScreen -->
   <!-- test: GraphTests.aWindowAHundredTimesAsWide -->
   <!-- test: GraphTests.aPoleIsCutToTheView -->
   <!-- test: GraphTests.twelveStylesDiffer -->
-  <!-- test: GraphTests.aCurveKeepsItsStyleWhenAnotherIsTakenAwayAndTheNextTakesTheOneFree -->
+- The horizontal axis is x, and has no label of its own, unless a curve drawn
+  is over another name; then every name the curves drawn are over is written
+  at an end of it, as "x, t", and VoiceOver reads them.
+  <!-- test: GraphTests.theHorizontalAxisIsTheNamesTheCurvesAreOver -->
 - Labels are beside their axis, or along the nearest edge when it is off the
   screen, and none is over another.
   <!-- test: GraphTests.labelsAreOnTheScreenAndApart -->
@@ -945,17 +949,23 @@ The curves here are functions written in Swift, as no line can be plotted.
 - What is drawn moves with the window at once, and the curve is sampled for
   the newest window in the background. One sampling of a curve runs at a time,
   a window passed while it runs is not sampled, and no curve is drawn after a
-  newer one. Until a new sampling ends, what a drag brings into view has no
-  curve in it.
+  newer one. Each sampling asks the engine as a newer window of its curve.
+  Until a new sampling ends, what a drag brings into view has no curve in it.
   <!-- test: GraphTests.aDragMovesWhatIsDrawnBeforeItIsSampledAgain -->
   <!-- test: GraphTests.duringALongDragASlowCurveIsStillDrawnAndTheWindowsPassedAreNotSampled -->
   <!-- test: GraphTests.aCurveIsDrawnFromASamplingWhoseWindowHasMovedOnUntilTheNextIsDone -->
   <!-- test: GraphTests.aSamplingWhoseWindowIsLeftBehindIsCancelledAndNeverDrawn -->
-  <!-- test: GraphTests.aCurveWhoseFunctionChangesEveryFrameIsDrawnAsItGoes -->
+  <!-- test: GraphTests.throughTheQueueTheNewestLineAndWindowAreDrawn -->
+- A curve whose line is edited goes at once, with any sampling of it, and is
+  drawn again once the new one is sampled. One whose line stands while a value
+  it uses changes stays drawn until it is sampled with the new value, or goes
+  when it has no curve with it.
+  <!-- test: GraphTests.aCurveWhoseLineIsEditedGoesAtOnceAndIsNeverDrawnAsItWas -->
+  <!-- test: GraphTests.aCurveWithAValueThatChangesEveryFrameIsDrawnAsItGoes -->
   <!-- test: GraphTests.aCurveTakenAwayIsNotDrawnWhenItsSamplingEnds -->
 - VoiceOver reads the graph as its window and how many curves it draws.
   <!-- test: PlottingTests.aWindowIsReadToAHundredthOfItsSpan -->
-  <!-- test: GraphTests.aCurveThatCannotBeSampledIsNotDrawnAndIsNotAskedForAgain -->
+  <!-- test: GraphTests.aCurveThatCannotBeSampledIsNotDrawnAndSaysWhyUntilItCan -->
 
 ## Editor
 
@@ -1091,7 +1101,7 @@ The curves here are functions written in Swift, as no line can be plotted.
   <!-- test: AppUITests.withNoManagerTheToolbarGoesToTheSession -->
   <!-- test: AppUITests.pastTheMostStepsKeptEachActionStillUndoesOnlyItsOwnStep -->
   <!-- test: AppUITests.twoStepsMadeBeforeOneFollowAreEachRegistered -->
-- Graph shows and hides the graph, which has axes and no curve. In regular
+- Graph shows and hides the graph. In regular
   width it is beside the lines and the keypad when the space is wider than
   tall, and above the lines otherwise. In compact width it takes the keypad's
   place, and a tap, a drag or a long press on a line's expression brings the
@@ -1100,6 +1110,40 @@ The curves here are functions written in Swift, as no line can be plotted.
   <!-- test: AppUITests.inRegularWidthTheGraphIsBesideOrAboveTheLinesAndTheKeypadStays -->
   <!-- test: AppUITests.eachPaneIsDrawnWhereItsLayoutPutsIt -->
   <!-- test: AppUITests.theScreenRendersWithTheGraphShownAndHidden -->
+- With a whole line selected that has a curve, the context row starts with
+  Plot. A tap on it plots the line, one step to undo, and shows the graph.
+  It ends the selection with the caret at the line's end, and the next tap on
+  the line only places the caret, so the next key adds to the line. A
+  line has a curve when it says an expression in one free name, or `y = …`
+  with one or none and no y, with the names defined above it given their
+  values. A line a badge made has its result's, when that is an expression.
+  A call of a function defined above has the curve of what it says. A line in
+  two free names is not offered Plot, nor is a function's definition.
+  <!-- test: AppUITests.plotIsOfferedOnTheWholeLineAndDrawsItsCurveInOneStep -->
+  <!-- test: AppUITests.aKeyAfterPlotAddsToTheLineAndUndoAfterPlotLeavesTheLine -->
+  <!-- test: OperationsTests.anExpressionInOneFreeNameAndAnEquationOfYHaveACurve -->
+  <!-- test: OperationsTests.whatIsNotAHeightOverOneNameSaysWhy -->
+  <!-- test: OperationsTests.plotsExampleIsTypedAndHasACurve -->
+  <!-- test: WorksheetTests.aLinesCurveIsOfWhatItSaysWithItsNamesGivenTheirValues -->
+  <!-- test: WorksheetTests.aCallHasTheCurveOfWhatTheFunctionSaysAndItsDefinitionHasNone -->
+  <!-- test: WorksheetTests.aPlottedCallFollowsItsFunctionAndADefinitionPlottedBeforeSaysWhyItIsNot -->
+  <!-- test: WorksheetTests.aLineABadgeMadeHasTheCurveOfItsResultIfThatIsAnExpression -->
+- A plotted line starts with its curve's mark, its colour and its dash, and a
+  tap on it takes the curve away. The curve follows the line through edits,
+  undo and redo and the values it uses. A line that no longer has a curve
+  keeps its mark, faint and crossed, and says why; for a line the engine
+  cannot sample, as an integral or a sum, that is once the graph has been
+  shown. A slow curve holds up no key, and is sampled behind the lines'
+  results. Which lines are plotted, and
+  in which colours, is saved.
+  <!-- test: AppUITests.theCurveFollowsItsLineAndIsNeverOfTheLineAsItWas -->
+  <!-- test: AppUITests.aCurveStaysWhileAValueItUsesChangesUntilItIsSampledAgain -->
+  <!-- test: AppUITests.aLineTheEngineCannotDrawSaysSoAndKeepsItsMark -->
+  <!-- test: AppUITests.aCurveThatIsHeldHoldsUpNoKeyAndALineTypedMeanwhileIsAnswered -->
+  <!-- test: AppUITests.aPlottedLineIsSavedAndTheNextLaunchDrawsItInItsColour -->
+  <!-- test: AppUITests.theScreenRendersWithAPlottedLineAndOneThatIsNotDrawn -->
+  <!-- test: WorksheetTests.aPlottedLineKeepsItsNumberAsItIsEditedAndSaysWhyItHasNoCurve -->
+  <!-- test: WorksheetTests.aPlottedLineWaitsForTheValuesItUses -->
 - The divider key, on the template row's last page, starts a new section
   at the line the keypad edits. A divider's title is edited in place, a run
   of edits to it one step to undo, and a title the worksheet does not allow
@@ -1204,7 +1248,8 @@ The curves here are functions written in Swift, as no line can be plotted.
   <!-- test: WorksheetTests.theLineIsSavedAndReopenedWithWhatWasPutInPlaceAndItsAnswer -->
   <!-- test: SymPyEngineTests.whatGoesInPlaceOfANameGoesThereOnceAndIsNotBoundByATemplate -->
 - Help, opened from the toolbar, lists every operation of the table as its
-  worked examples, and a long press on a badge shows that operation's. Each
+  worked examples, then Plot as a plotted line, and a long press on a badge
+  shows its own. Each operation's
   is drawn by the views a worksheet line is drawn by: the operation's name,
   the expression, and the answer the table gives, so none waits for the
   engine. Substitute also shows what is put in place of the name, as

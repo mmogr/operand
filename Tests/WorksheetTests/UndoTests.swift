@@ -10,8 +10,9 @@ import Worksheet
 struct UndoTests {
     @Test func everyKindOfChangeIsUndoneAndRedone() async throws {
         let start = try await Worksheet().typing("1", #"["define","x",2]"#, #"["add","x",1]"#)
-            .applying(.insertSection(title: "B", index: 1)).typing("4")
+            .applying(.insertSection(title: "B", index: 1)).typing("4", #""t""#)
         let ids = start.lines.map(\.id)
+        let plottable = ids[4]
         let (first, second) = (start.sections[0].id, start.sections[1].id)
         let changes: [Change] = [
             .insertLine(try Typed.tree("5"), origin: nil, section: first, index: 1),
@@ -25,6 +26,7 @@ struct UndoTests {
             .retitleSection(first, title: "A"),
             .removeSection(first),
             .removeSection(second),
+            .plotLine(plottable),
         ]
         for change in changes {
             let before = History(start)

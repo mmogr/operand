@@ -1,4 +1,3 @@
-import Graph
 import SwiftUI
 import TestSupport
 import Testing
@@ -59,7 +58,7 @@ struct ScreenLayoutTests {
     @MainActor @Test func theScreenRendersWithTheGraphShownAndHidden() {
         for showsGraph in [false, true] {
             let view = WorksheetView(
-                session: Session(engine: ScriptedEngine()), graph: GraphModel(), showsGraph: showsGraph)
+                session: Session(engine: ScriptedEngine()), showsGraph: showsGraph)
             #expect(ImageRenderer(content: view.frame(width: 390, height: 844)).cgImage != nil)
         }
     }

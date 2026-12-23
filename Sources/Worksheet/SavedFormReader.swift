@@ -89,8 +89,10 @@ private struct SavedFormReader {
             throw .tree(error, offset: start)
         }
         position = end
+        let plot = version >= 3 && take(#","plot":"#) ? self.plot() : nil
         let origin = take(#","origin":"#) ? try self.origin() : nil
         var line = Line(id: LineID(id), expression: tree, origin: origin)
+        line.plot = plot
         if take(#","answer":"#) {
             let start = position
             position = try span()
@@ -104,6 +106,17 @@ private struct SavedFormReader {
         }
         try expect("}")
         return line
+    }
+
+    /// The number of a line's curve, or `nil` for a value that is not one a
+    /// worksheet gives, which loses the curve and not the line.
+    private mutating func plot() -> Int? {
+        let start = position
+        while position < bytes.count, ![UInt8(ascii: ","), UInt8(ascii: "}")].contains(bytes[position]) {
+            position += 1
+        }
+        guard let number = AnswerReader.text(bytes[start..<position]).flatMap({ Int($0) }) else { return nil }
+        return (0..<Worksheet.maximumLines).contains(number) ? number : nil
     }
 
     /// Whether what a line typed asks is of the native arithmetic's shape,

@@ -22,6 +22,11 @@ public enum Change: Hashable, Sendable {
     /// A divider before the line: a new untitled section after the line's,
     /// holding the line and the lines after it there (`Divider`).
     case divideSection(before: LineID)
+    /// The line's curve is drawn (`Line.plot`), with the lowest number no
+    /// other has.
+    case plotLine(LineID)
+    /// The line's curve is taken away.
+    case unplotLine(LineID)
 }
 
 /// Why a change was refused. A refused change leaves the worksheet as it
@@ -42,8 +47,9 @@ public enum ChangeRefusal: Error, Hashable, Sendable {
     case notATitle
     /// Every identity up to `Worksheet.maximumIdentity` has been given.
     case identitiesExhausted
-    /// The operation is not one a badge offers on the selection, or the
-    /// selection is not a run of the line.
+    /// The operation is not one a badge offers on the selection, the
+    /// selection is not a run of the line, or Plot is not offered on the
+    /// line.
     case notOffered
     /// The selection's meaning cannot be written as a line.
     case notWritten(WritingRefusal)
@@ -74,8 +80,21 @@ extension Worksheet {
             let (section, index) = try lineIndex(id)
             sections[section].lines.remove(at: index)
         case .moveLine(let id, let section, let index): try move(id, to: section, at: index)
-        case .insertSection, .retitleSection, .removeSection: try applyToSection(change)
-        case .divideSection(let line): try divide(before: line)
+        case .insertSection, .retitleSection, .removeSection, .divideSection: try applyToSection(change)
+        case .plotLine, .unplotLine: try applyToPlot(change)
+        }
+    }
+
+    private mutating func applyToPlot(_ change: Change) throws(ChangeRefusal) {
+        switch change {
+        case .plotLine(let id):
+            let (section, index) = try lineIndex(id)
+            guard sections[section].lines[index].isOfferedPlot else { throw .notOffered }
+            sections[section].lines[index].plot = freePlot
+        case .unplotLine(let id):
+            let (section, index) = try lineIndex(id)
+            sections[section].lines[index].plot = nil
+        default: break
         }
     }
 
@@ -100,16 +119,20 @@ extension Worksheet {
             let index = try sectionIndex(id)
             guard Section.isTitle(title) else { throw .notATitle }
             sections[index].title = title
-        case .removeSection(let id):
-            let index = try sectionIndex(id)
-            guard sections.count > 1 else { throw .onlySection }
-            let lines = sections.remove(at: index).lines
-            if index == 0 {
-                sections[0].lines.insert(contentsOf: lines, at: 0)
-            } else {
-                sections[index - 1].lines += lines
-            }
-        case .insertLine, .editLine, .removeLine, .moveLine, .divideSection: break
+        case .removeSection(let id): try removeSection(id)
+        case .divideSection(let line): try divide(before: line)
+        case .insertLine, .editLine, .removeLine, .moveLine, .plotLine, .unplotLine: break
+        }
+    }
+
+    private mutating func removeSection(_ id: SectionID) throws(ChangeRefusal) {
+        let index = try sectionIndex(id)
+        guard sections.count > 1 else { throw .onlySection }
+        let lines = sections.remove(at: index).lines
+        if index == 0 {
+            sections[0].lines.insert(contentsOf: lines, at: 0)
+        } else {
+            sections[index - 1].lines += lines
         }
     }
 

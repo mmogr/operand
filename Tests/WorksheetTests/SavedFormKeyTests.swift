@@ -55,4 +55,20 @@ struct SavedFormKeyTests {
             .insertLine(source.expression, origin: origin, section: typed.sections[0].id, index: 1))
         #expect(try Worksheet(saved: try worksheet.saved()).lines == worksheet.lines)
     }
+
+    @Test func aPlotThatIsNoneAWorksheetGivesIsLetGoAndItsLineIsKept() async throws {
+        let typed = try await Worksheet().typing(#""x""#, #"["mul",2,"x"]"#)
+        let plotted = try typed.applying(.plotLine(typed.lines[0].id)).applying(.plotLine(typed.lines[1].id))
+        let saved = SavedExample.text(try plotted.saved())
+        #expect(try Worksheet(saved: SavedExample.bytes(saved)).lines.map(\.plot) == [0, 1])
+        for (value, plot) in [
+            ("0", 0), ("999", 999), ("1000", nil), ("-1", nil), ("99999999999999999999", nil), ("1.5", nil),
+            (#""amber""#, nil), ("null", nil), ("", nil),
+        ] {
+            let read = try Worksheet(
+                saved: SavedExample.bytes(saved.replacing(#""plot":1"#, with: #""plot":\#(value)"#)))
+            #expect(read.lines.map(\.plot) == [0, plot], "\(value)")
+            #expect(read.lines.map(\.expression) == typed.lines.map(\.expression), "\(value)")
+        }
+    }
 }

@@ -13,12 +13,16 @@ struct GraphSnapshotTests {
 
     /// x²/4 − 3 in the first style, and 1/x in the second.
     static func model() -> GraphModel {
-        let model = GraphModel()
+        let model = GraphModel { _, id in
+            { points in points.map { id == 1 ? $0 * $0 / 4 - 3 : $0 == 0 ? nil : 1 / $0 } }
+        }
         model.resize(to: size)
-        model.show([
-            PlottedCurve(id: 1, revision: 0) { points in points.map { $0 * $0 / 4 - 3 } },
-            PlottedCurve(id: 2, revision: 0) { points in points.map { $0 == 0 ? nil : 1 / $0 } },
-        ])
+        model.show(
+            (1...2).map { id in
+                PlottedCurve(
+                    id: id, style: CurveStyle(slot: id - 1), line: .empty,
+                    height: .init(.name(GraphModel.usualName), over: GraphModel.usualName))
+            })
         return model
     }
 
@@ -78,7 +82,7 @@ struct GraphSnapshotTests {
     /// While a sampler has not answered, a drag has moved what is drawn.
     @Test func aDragMovesWhatIsDrawnBeforeItIsSampledAgain() async throws {
         let sampler = GatedSampler()
-        let model = GraphModelTests.model([GraphModelTests.gated(sampler)])
+        let model = GraphModelTests.model([GraphModelTests.curve()], by: sampler)
         model.resize(to: Self.size)
         await sampler.open()
         await model.settle()

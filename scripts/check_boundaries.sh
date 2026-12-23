@@ -95,7 +95,7 @@ MODULES = [
     ("Editor", "Sources/Editor", ["SwiftUI", "CoreText", "Foundation", "MathLayout", "ExpressionCore"]),
     # Observation makes the window and the curves observable, and os marks
     # each redraw and each sampling with a signpost.
-    ("Graph", "Sources/Graph", ["SwiftUI", "Observation", "os", "EngineInterface", "Plotting"]),
+    ("Graph", "Sources/Graph", ["SwiftUI", "Observation", "os", "ExpressionCore", "EngineInterface", "Plotting"]),
     # Observation makes the state the views draw observable without SwiftUI.
     ("AppUI", "Sources/AppUI",
      ["SwiftUI", "Observation", "ExpressionCore", "MathLayout", "Operations", "EngineInterface", "Worksheet", "Keypad", "Editor", "Graph"]),

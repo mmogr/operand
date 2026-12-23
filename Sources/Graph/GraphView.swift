@@ -4,7 +4,8 @@ import SwiftUI
 /// The graph: a grid, its axes and their labels, and each curve in its own
 /// colour and dash, drawn for the model's window as it is. A drag pans, a
 /// pinch zooms about the fingers, and a double tap shows the starting
-/// window again; nothing is animated, so there is no motion to reduce.
+/// window again; nothing is animated, so there is no motion to reduce. The
+/// horizontal axis is x unless it is labelled with the names it is.
 ///
 /// VoiceOver reads it as one element, whose value is the window and how
 /// many curves are drawn. Its zoom and scroll gestures do what a pinch and
@@ -47,7 +48,16 @@ public struct GraphView: View {
     static func spoken(_ model: GraphModel) -> String {
         let count = model.drawn.count
         let curves = count == 0 ? "No curves" : count == 1 ? "1 curve" : "\(count) curves"
-        return "\(model.window.spoken). \(curves)."
+        let names = model.namesAcross.map(\.text)
+        let across = names.isEmpty ? GraphModel.usualName.text : names.joined(separator: " and ")
+        return "\(model.window.spoken(across: across)). \(curves)."
+    }
+
+    /// What is written at the end of the horizontal axis: the names the
+    /// curves are over, as "x, t", or `nil` when they are over x alone.
+    static func axisName(_ model: GraphModel) -> String? {
+        let names = model.namesAcross
+        return names.allSatisfy { $0 == GraphModel.usualName } ? nil : names.map(\.text).joined(separator: ", ")
     }
 
     /// How far a scroll toward `edge` moves what is shown, in points.
@@ -66,23 +76,25 @@ public struct GraphView: View {
         func resolved(_ text: String) -> GraphicsContext.ResolvedText {
             context.resolve(Text(text).font(.caption).monospacedDigit().foregroundStyle(GraphColors.label))
         }
-        let labels = AxisLabels(projection) { resolved($0).measure(in: CGSize(width: 1_000, height: 1_000)) }
+        let labels = AxisLabels(projection, name: Self.axisName(model)) {
+            resolved($0).measure(in: CGSize(width: 1_000, height: 1_000))
+        }
         let frame = CGRect(origin: .zero, size: size)
         context.stroke(Self.rules(labels.columns, labels.rows, in: frame), with: .color(GraphColors.grid))
         let axes = Self.rules(
             [labels.verticalAxis].compactMap(\.self), [labels.horizontalAxis].compactMap(\.self), in: frame)
         context.stroke(axes, with: .color(GraphColors.axis), lineWidth: 1.5)
-        // Under the curves, which are never broken by a label.
+        for curve in model.curves {
+            guard let points = model.drawn[curve.id]?.curve else { continue }
+            context.stroke(
+                projection.path(of: points), with: .color(curve.style.color),
+                style: curve.style.stroke)
+        }
+        // Over the curves, each on a backing that keeps it readable there.
         for label in labels.labels {
             let plate = Path(roundedRect: label.frame.insetBy(dx: -2, dy: 0), cornerRadius: 3)
             context.fill(plate, with: .color(GraphColors.ground.opacity(0.75)))
             context.draw(resolved(label.text), in: label.frame)
-        }
-        for curve in model.curves {
-            guard let points = model.drawn[curve.id], let style = model.style(of: curve.id) else { continue }
-            context.stroke(
-                projection.path(of: points), with: .color(style.color),
-                style: StrokeStyle(lineWidth: CurveStyle.lineWidth, lineCap: .butt, lineJoin: .round, dash: style.dash))
         }
     }
 
@@ -103,10 +115,12 @@ public struct GraphView: View {
 }
 
 #Preview {
-    let model = GraphModel()
-    model.show([
-        PlottedCurve(id: 1, revision: 0) { points in points.map { $0 * $0 / 4 - 3 } },
-        PlottedCurve(id: 2, revision: 0) { points in points.map { 1 / $0 } },
-    ])
+    let model = GraphModel { _, id in { points in points.map { id == 1 ? $0 * $0 / 4 - 3 : 1 / $0 } } }
+    model.show(
+        (1...2).map {
+            PlottedCurve(
+                id: $0, style: CurveStyle(slot: $0 - 1), line: .empty,
+                height: .init(.name(GraphModel.usualName), over: GraphModel.usualName))
+        })
     return GraphView(model)
 }

@@ -2,7 +2,6 @@ import Editor
 import EngineInterface
 import Graph
 import Keypad
-import Operations
 import SwiftUI
 import Worksheet
 
@@ -23,7 +22,8 @@ import Worksheet
 /// Graph, Variables, Help and Undo, where the system puts an app's toolbar;
 /// there is no tab bar. Graph shows and hides the graph where `ScreenLayout`
 /// puts it; one in the keypad's place goes when a line is touched to be
-/// edited. Help lists every operation's example, and a long
+/// edited. A tap on Plot opens the graph, and a plotted line starts with its
+/// curve's mark, which takes the curve away. Help lists every operation's example, and a long
 /// press on a badge shows its own. A badge that asks what goes in place of
 /// a name opens a row above the keypad to fill it in (`ReplacementRow`). Undo, its Redo, and the system's undo
 /// gestures go through the window's undo manager, kept to the session's history (`SystemUndo`).
@@ -44,11 +44,10 @@ public struct WorksheetView: View {
     /// Whether Help is open, and the operation whose example a long press
     /// on its badge asked for.
     @State private var showsHelp = false
-    @State private var example: Operations.Operation?
-    /// Whether the graph is open, and what it shows, which it keeps while it
-    /// is closed.
+    @State private var example: HelpEntry?
+    /// Whether the graph is open; the session keeps what it shows while it is
+    /// closed.
     @State private var showsGraph: Bool
-    @State private var graph: GraphModel
     @Environment(\.horizontalSizeClass) private var widthClass
     @Environment(\.scenePhase) private var phase
     @Environment(\.undoManager) private var undoManager
@@ -68,9 +67,8 @@ public struct WorksheetView: View {
         self.init(session: Session(opening, engine: engine, clock: clock, saving: saving))
     }
 
-    init(session: Session, graph: GraphModel = GraphModel(), showsGraph: Bool = false) {
+    init(session: Session, showsGraph: Bool = false) {
         _session = State(initialValue: session)
-        _graph = State(initialValue: graph)
         _showsGraph = State(initialValue: showsGraph)
         _systemUndo = State(initialValue: SystemUndo(session))
     }
@@ -86,12 +84,13 @@ public struct WorksheetView: View {
                     lines(size: size, layout: layout)
                 } keypad: {
                     KeypadView(
-                        face: session.editor.face, isEnabled: Line.carriesOut, context: context, letter: Self.letter
+                        face: session.editor.face, isEnabled: Line.carriesOut, context: AnyView(context),
+                        letter: Self.letter
                     ) {
                         session.press($0)
                     }
                 } graph: {
-                    GraphView(graph)
+                    GraphView(session.graph)
                 }
             }
             .task { session.start() }
@@ -113,8 +112,8 @@ public struct WorksheetView: View {
             .sheet(isPresented: $showsHelp) {
                 NavigationStack { HelpScreen() }
             }
-            .sheet(item: $example) { operation in
-                ScrollView { WorkedExampleView(operation: operation, pointSize: 24).padding() }
+            .sheet(item: $example) { entry in
+                ScrollView { HelpEntryView(entry: entry, pointSize: 24).padding() }
                     .padding(.top)
                     .foregroundStyle(.white)
                     .presentationDetents([.medium, .large])
@@ -187,7 +186,8 @@ public struct WorksheetView: View {
     }
 
     /// One line: its expression, the edited one with its caret and
-    /// selection, the part that does not read marked, a line a badge made
+    /// selection, and its curve's mark if it is plotted, with why it has no
+    /// curve beneath, the part that does not read marked, a line a badge made
     /// set in by one em with the operation's name above its expression, and
     /// on the right its answer, a quiet mark when the answer only says the
     /// line again, or, while it waits, what it shows then and Cancel.
@@ -198,6 +198,7 @@ public struct WorksheetView: View {
                 OperationCaption(name: name, replacement: line.origin?.replacement)
             }
             HStack(alignment: .center) {
+                if let plot = line.plot { PlotMark(session: session, line: line, plot: plot) }
                 ExpressionView(
                     isEdited ? session.lineEditor.tree : line.expression,
                     cursor: isEdited && session.replacing == nil && layout.showsKeypad ? session.editor.cursor : nil,
@@ -232,40 +233,22 @@ public struct WorksheetView: View {
                     ) { session.turn(line) }
                 }
             }
+            if let sentence = session.plotSentence(of: line) {
+                Text(sentence).font(.callout).foregroundStyle(.secondary)
+            }
         }
         .padding(.leading, line.origin == nil ? 0 : size)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isEdited ? .isSelected : [])
     }
 
-    /// The context row: the badges and the path of the selection, or with
-    /// nothing selected Select, the matrix edits for the cursor's place and
-    /// the suggestions for its slot, which the editor gives only then.
-    private var context: AnyView {
-        if session.editor.selection == nil {
-            AnyView(
-                HStack(spacing: 6) {
-                    if session.editor.offersSelect {
-                        Chip(text: "Select") { session.selectBesideCaret() }
-                            .accessibilityHint(Text("Selects the part of the line beside the caret."))
-                    }
-                    MatrixChips(edits: session.editor.matrixEdits) { session.apply($0) }
-                    SuggestionChips(suggestions: session.editor.suggestions) { session.choose($0) }
-                })
-        } else {
-            AnyView(
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        BadgeChips(
-                            offers: session.offers,
-                            showExample: { offer in
-                                example = OperationTable.operations.first { $0.id == offer.operation }
-                            }, run: { session.run($0) })
-                        PathChips(
-                            levels: session.editor.path, selected: session.editor.selection
-                        ) { session.select($0) }
-                    }
-                })
+    /// The context row. A tap on Plot opens the graph, which has the curve.
+    private var context: some View {
+        ContextRow(session: session) {
+            session.plot()
+            showsGraph = true
+        } showExample: {
+            example = $0
         }
     }
 

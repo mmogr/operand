@@ -43,6 +43,8 @@ for module in FoundationModels CoreML; do
 done
 expect Tests/ExpressionCoreTests/Planted.swift ': ExpressionCoreTests imports SwiftUI, which its row does not allow \(it allows ExpressionCore, Foundation, TestSupport, Testing\)' 'import SwiftUI'
 expect App/Operand/OperandApp.swift ':11: the app target imports UIKit, which its row does not allow' 'import UIKit'
+# A row that allows several modules refuses every other.
+expect Sources/Graph/Planted.swift ':1: Graph imports Worksheet, which its row does not allow \(it allows EngineInterface, ExpressionCore, Observation, Plotting, SwiftUI, os\)' 'import Worksheet'
 # Test support is imported by a test target and by nothing that ships.
 expect Sources/Operations/Planted.swift ':1: Operations imports TestSupport, which its row does not allow' 'import TestSupport'
 expect App/Operand/OperandApp.swift ':12: the app target imports TestSupport, which its row does not allow' 'import TestSupport'

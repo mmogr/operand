@@ -16,7 +16,12 @@ import Keypad
 /// (`choose(_:)`).
 public struct Line {
     public internal(set) var tree = ExpressionTree.empty
-    public internal(set) var cursor = Cursor(slot: .root, offset: 0)
+    public internal(set) var cursor = Cursor(slot: .root, offset: 0) {
+        didSet { nextTapPlacesCaret = false }
+    }
+    /// Whether a tap where the caret is leaves it there and selects nothing,
+    /// as no tap put it there; until the caret is next placed.
+    var nextTapPlacesCaret = false
     public private(set) var face = KeypadFace()
     /// The selected run, or `nil`.
     public internal(set) var selection: Selection?

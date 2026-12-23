@@ -10,23 +10,40 @@ import Testing
 /// every earlier version is read forever after. Reading works nothing out: what the native arithmetic answers is
 /// worked out afterwards, by the recalculation.
 struct SavedFormTests {
-    @Test func theVersionTwoFixtureReadsAsTheWorksheetItSaves() async throws {
+    @Test func theVersionThreeFixtureReadsAsTheWorksheetItSaves() async throws {
         let committed = try SavedExample.committed()
         let worksheet = try await SavedExample.worksheet()
         let read = try Worksheet(saved: committed)
         #expect(await Settling.natively(read) == worksheet)
+        #expect(read.lines.compactMap(\.plot) == [0])
         #expect(try read.saved() == committed)
         #expect(try worksheet.saved() == committed)
+    }
+
+    /// Version 2 had no plotted line, and is saved again in the version this
+    /// app writes.
+    @Test func theVersionTwoFixtureReadsAsTheSameWorksheetWithNoLinePlotted() async throws {
+        let read = try Worksheet(saved: try SavedExample.versionTwo())
+        #expect(await Settling.natively(read) == (try await SavedExample.worksheet(isPlotted: false)))
+        #expect(SavedExample.text(try read.saved()) == (try Self.unplotted()))
+        let planted = SavedExample.text(try SavedExample.committed()).replacing(
+            #"{"version":3"#, with: #"{"version":2"#)
+        #expect(SavedExample.refusal(SavedExample.bytes(planted)) == "unreadable")
+    }
+
+    /// The committed file with no line plotted.
+    private static func unplotted() throws -> String {
+        SavedExample.text(try SavedExample.committed()).replacing(#","plot":0"#, with: "")
     }
 
     /// Version 1 said only whether an answer was checked, and every check
     /// was then symbolic, so it reads as that, and is saved again in the
     /// version this app writes.
     @Test func theVersionOneFixtureReadsAsTheSameWorksheetCheckedSymbolically() async throws {
-        let worksheet = try await SavedExample.worksheet()
+        let worksheet = try await SavedExample.worksheet(isPlotted: false)
         let read = try Worksheet(saved: try SavedExample.versionOne())
         #expect(await Settling.natively(read) == worksheet)
-        #expect(try read.saved() == (try SavedExample.committed()))
+        #expect(SavedExample.text(try read.saved()) == (try Self.unplotted()))
         #expect(SavedExample.text(try SavedExample.versionOne()).contains(#""checked":true"#))
         #expect(read.lines[8].state == worksheet.lines[8].state)
         guard case .answered(.result(let result), _) = read.lines[8].state else {
