@@ -17,21 +17,24 @@ make ci          # everything CI requires
 `make ci` runs, in order: `make toolchain`, `make fmt-check`, `make lint`,
 `make enforce`, `make build`, `make build-app`, `make build-trial`,
 `make test`, `make test-bridge`, `make test-engine`, `make test-ui`,
-`make unused`, `make selftest`. Run it before you push. CI runs the same legs: a job for each leg after
-`make toolchain`, and `make toolchain` first in every job.
+`make test-ui-graph`, `make unused`, `make selftest`. Run it before you push.
+CI runs the same legs: a job for each leg after `make toolchain`, and
+`make toolchain` first in every job.
 `make build-trial` runs `make engine-bootstrap` first, which downloads the
 engine trial's interpreter, SymPy and mpmath the first time, and then
 `make engine-bytecode`, which compiles them in an installed iOS simulator.
 `make test-bridge` runs `make engine-bootstrap` too, then the bridge's tests
 on that interpreter, in a simulator, as the app will run the bridge.
-`make build-app`, `make test-engine`, `make test-ui` and `make unused` run
-`make app-engine` first, which installs the interpreter, SymPy and mpmath the app embeds into
-`.build/python`, from the same pins, downloading them the first time.
+`make build-app`, `make test-engine`, `make test-ui`, `make test-ui-graph` and
+`make unused` run `make app-engine` first, which installs the interpreter,
+SymPy and mpmath the app embeds into `.build/python`, from the same pins, downloading them the first time.
 `make test-engine` runs the engine's contract against SymPy in the app, in a
 simulator, and `make test-ui` runs `Tests/TouchTests`, which touch the app
-from outside it. A test of touch that fails is printed with the step that did
-not happen, and what was on screen is in `.build/test-ui.xcresult`.
-A second run of either on the same Mac, from any checkout, waits for the
+from outside it, but for `GraphTouchTests`, which `make test-ui-graph` runs.
+Each prints how long its tests took. A test of touch that fails is printed
+with the step that did not happen, and what was on screen is in
+`.build/test-ui.xcresult` or `.build/test-ui-graph.xcresult`.
+A second run of any of them on the same Mac, from any checkout, waits for the
 first, as they share the simulator.
 
 `make engine-trial DEVICE=<name>` is not a check. It takes the engine
@@ -122,7 +125,7 @@ seen.
 | `SymPyEngine` holds only its Swift, its C and its notices. Every C file and module map outside `Trial/` is one the check names, including only what it lists once comments are taken out, so only `shim.h` and `scripts/engine_python.c` include `Python.h`; nothing of `SymPyEngine`'s names `PyRun_` or `Py_CompileString`. `SymPyEngine` is the one module that links Python; the app target only embeds the framework | `scripts/check_boundaries.sh`, in `make enforce` |
 | The app's bundle carries no development tool; no test code by name (`_test*`, `_xxtest*` or `*_test` modules and frameworks, folders named `test`, `tests`, `Tests`, `testing` or `idle_test`, `conftest.py`, `isympy.py`); no `idlelib`, `tkinter`, `ensurepip`, `_socket` or `_ssl`; and carries the licences of CPython, SymPy and mpmath whole, as installed, and each notice of `SymPyEngine/Notices` as fetched | `scripts/check_engine_bundle.sh`, in the app's build; `scripts/check_engine_bundle_selftest.sh`, in `make selftest` |
 | The engine keeps its contract with SymPy in the embedded interpreter | `make test-engine` |
-| In the app, a line reads as it is typed, a drag up or down on it scrolls and one sideways selects, and Plot and a drag to the graph each plot it | `make test-ui` |
+| In the app, a line reads as it is typed, a drag up or down on it scrolls and one sideways selects, and Plot and a drag to the graph each plot it | `make test-ui`, `make test-ui-graph` |
 | The app target holds one Swift file, and every file in the folders the package and the app compile is Swift, but the data files the check lists by path | `scripts/check_boundaries.sh`, in `make enforce` |
 | Swift under `Sources`, `App` and `SymPyEngine`, and Python in `bridge/`, use none of the network APIs [ADR 0001](docs/adr/0001-the-app-opens-no-network-connection.md) lists | `scripts/check_no_network.sh`, in `make enforce` |
 | No free or `Swift.` `print` or `debugPrint` in `Sources`, `App` or `SymPyEngine` | `scripts/check_no_print.sh`, in `make enforce` |

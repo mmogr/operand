@@ -1410,7 +1410,7 @@ the engine's queue over a scripted engine.
   otherwise once it rests. So does a curve of an answer the engine gives, as
   a derivative's or a badge's line's, which stays as it was meanwhile. What the engine is already working out for a line
   that does not use the name is left to end, and the curves wait for it.
-  `make test-ui` makes a drag and its undo by touch, in a simulator.
+  `make test-ui-graph` makes a drag and its undo by touch, in a simulator.
   <!-- test: WorksheetTests.aDragIsOneStepAndOneThatEndsWhereItBeganIsNone -->
   <!-- test: WorksheetTests.whileASliderMovesOnlyWhatTheCurvesNeedIsStartedAndNothingIsAskedOfTheEngine -->
   <!-- test: AppUITests.eachValueOfADragMovesTheCurveAndTheEngineIsAskedForNoLineUntilItEnds -->
@@ -1427,7 +1427,7 @@ the engine's queue over a scripted engine.
 - While Plot is offered, a touch and hold on the line lifts it, and a drop on
   the graph, or on the Graph button, plots it as a tap on Plot does. A drop
   anywhere else, or of a line whose selection has changed since, changes
-  nothing. `make test-ui` makes the drop by touch, in a simulator.
+  nothing. `make test-ui-graph` makes the drop by touch, in a simulator.
   <!-- test: AppUITests.aLineDroppedOnTheGraphIsPlottedAsPlotDoesAndOnlyWhilePlotIsOffered -->
 - A plotted line starts with its curve's mark, its colour and its dash, and a
   tap on it takes the curve away. The curve follows the line through edits,

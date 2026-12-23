@@ -240,10 +240,15 @@ test-engine: app-engine
 	scripts/test_engine.sh engine
 
 # For a touch that does not do in the app what it should: TouchTests, in the
-# same build and simulator.
+# same build and simulator. Those of the graph are a leg of their own, so
+# neither job is near its limit of time.
 .PHONY: test-ui
 test-ui: app-engine
 	scripts/test_engine.sh ui
+
+.PHONY: test-ui-graph
+test-ui-graph: app-engine
+	scripts/test_engine.sh ui-graph
 
 # For Swift in the package, its tests or the app that nothing uses. It builds
 # both afresh, for the index periphery reads, so it installs what the app
@@ -270,4 +275,4 @@ selftest:
 	done; \
 	[ "$$found" = 1 ] || { echo 'selftest: no scripts/*_selftest.sh, so no check was tested' >&2; exit 1; }
 
-ci: toolchain fmt-check lint enforce build build-app build-trial test test-bridge test-engine test-ui unused selftest
+ci: toolchain fmt-check lint enforce build build-app build-trial test test-bridge test-engine test-ui test-ui-graph unused selftest

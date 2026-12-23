@@ -1,7 +1,8 @@
 #!/bin/sh
 # Runs the app's tests on an iOS simulator, an iPhone of the newest runtime
 # installed. With `ui` it runs TouchTests, which touch the app from outside
-# it. With `engine` it runs every other test target of the app's scheme, so one
+# it, but for those of the graph, which run with `ui-graph`: one job for both
+# would be near its limit of time. With `engine` it runs every other test target of the app's scheme, so one
 # added there is run: SymPyEngine's, the engine's contract against SymPy in the
 # embedded CPython, in the app.
 # The app's build phase copies in what `make app-engine`
@@ -10,6 +11,7 @@
 # why.
 # It then prints the readings the tests kept in the result bundle, each named
 # reading, such as how long 1,000 points of a curve take; none is a limit.
+# For the tests of touch it prints how long each took and its longest steps.
 #
 # Two runs in one simulator end each other's app, so a run holds a lock on
 # the simulator from before its build to its last reading, and a second run,
@@ -21,9 +23,10 @@ set -eu
 
 leg=${1:-}
 case "$leg" in
-engine) which=-skip-testing:TouchTests ;;
-ui) which=-only-testing:TouchTests ;;
-*) echo "usage: scripts/test_engine.sh engine|ui" >&2; exit 64 ;;
+engine) set -- -skip-testing:TouchTests ;;
+ui) set -- -only-testing:TouchTests -skip-testing:TouchTests/GraphTouchTests ;;
+ui-graph) set -- -only-testing:TouchTests/GraphTouchTests ;;
+*) echo "usage: scripts/test_engine.sh engine|ui|ui-graph" >&2; exit 64 ;;
 esac
 
 device=$(xcrun simctl list devices available -j | xcrun python3 -I -c '
@@ -87,6 +90,28 @@ for name in dict.fromkeys(one["testIdentifierString"] for one in found):
         show(steps, next((step["startTime"] for step in steps if "startTime" in step), 0), 0)
 ' "$results" >&2
 }
+# durations: prints how long each test of touch took, in the order they ran, and its
+# three longest steps, each counted until the next step starts.
+durations() {
+	echo "test_engine: how long each test of touch took, and its longest steps:"
+	xcrun python3 -I -c '
+import json, subprocess, sys
+def read(*what):
+    return json.loads(subprocess.run(["xcrun", "xcresulttool", "get", "test-results", *what, "--path", sys.argv[1]],
+                                     check=True, capture_output=True).stdout)
+def flat(nodes, children):
+    for node in nodes:
+        yield node
+        yield from flat(node.get(children, []), children)
+for test in flat(read("tests")["testNodes"], "children"):
+    if test.get("nodeType") != "Test Case": continue
+    print("%7.1f s %s" % (test.get("durationInSeconds", 0), test["name"]))
+    for run in read("activities", "--test-id", test["nodeIdentifier"])["testRuns"]:
+        steps = [step for step in flat(run.get("activities", []), "childActivities") if "startTime" in step]
+        long = [(after["startTime"] - step["startTime"], step["title"]) for step, after in zip(steps, steps[1:])]
+        for seconds, title in sorted(long, reverse=True)[:3]: print("%11.1f s %s" % (seconds, title))
+' "$results"
+}
 # drags: prints what the simulator logged of each drag since the run began,
 # with the time of day: when the process iOS runs a drag in was started and was
 # ready, and what the app was told. No test sees that process, and a drag it is
@@ -109,7 +134,7 @@ trap 'rm -rf "$readings"' EXIT
 trap stop INT TERM HUP
 rm -rf "$results"
 xcodebuild test -project App/Operand.xcodeproj -scheme Operand -destination "platform=iOS Simulator,id=$device" \
-	-derivedDataPath .build/xcode-test -resultBundlePath "$results" -quiet -collect-test-diagnostics never "$which" &
+	-derivedDataPath .build/xcode-test -resultBundlePath "$results" -quiet -collect-test-diagnostics never "$@" &
 runner=$!
 echo "process $runner, from $PWD" > "$lock"
 status=0
@@ -117,9 +142,10 @@ wait "$runner" || status=$?
 runner=
 if [ "$status" != 0 ]; then
 	failures || echo "test_engine: no test's failure can be read from $results" >&2
-	[ "$leg" != ui ] || drags
+	[ "$leg" = engine ] || drags
 	exit "$status"
 fi
+[ "$leg" = engine ] || durations || echo "test_engine: no test's time can be read from $results" >&2
 xcrun xcresulttool export attachments --path "$results" --output-path "$readings" --filter 'reading*' > /dev/null
 [ -n "$(find "$readings" -name '*.txt')" ] || exit 0
 echo "Read through the engine in an iPhone simulator on this Mac:"

@@ -1,7 +1,7 @@
 import XCTest
 
-/// The app as a reader touches it, on a worksheet that starts empty. What is
-/// on screen is found by what VoiceOver reads.
+/// The app as a reader touches it, on a worksheet that starts empty or with the
+/// lines a test gives it. What is on screen is found by what VoiceOver reads.
 @MainActor struct Screen {
     let app: XCUIApplication
     /// How long a change is waited for, in seconds. Only a test that is to
@@ -9,8 +9,16 @@ import XCTest
     static let patience = 20.0
 
     /// Starts the app with a folder of its own for its worksheet, so it
-    /// neither opens nor changes the one saved in the simulator.
-    init(worksheet: URL) {
+    /// neither opens nor changes the one saved in the simulator. It opens on
+    /// `lines`, if there are any, those of each section in turn.
+    init(worksheet: URL, opening lines: [String]...) {
+        if !lines.isEmpty {
+            do {
+                try SavedLines(lines).save(in: worksheet)
+            } catch {
+                XCTFail("The lines to open were not saved: \(error)")
+            }
+        }
         app = XCUIApplication()
         app.launchEnvironment["OPERAND_WORKSHEET_FOLDER"] = worksheet.path(percentEncoded: false)
         app.launch()
@@ -78,7 +86,10 @@ import XCTest
     /// Waits until `element` is on screen, or fails saying `step` did not
     /// happen.
     func expect(_ element: XCUIElement, _ step: String, file: StaticString = #filePath, line: UInt = #line) {
-        let came = XCTContext.runActivity(named: step) { _ in element.waitForExistence(timeout: Self.patience) }
+        let came = XCTContext.runActivity(named: step) { _ in
+            // The wait looks for the first time only after a second.
+            element.exists || element.waitForExistence(timeout: Self.patience)
+        }
         XCTAssert(came, "It did not happen that \(step)", file: file, line: line)
     }
 }
