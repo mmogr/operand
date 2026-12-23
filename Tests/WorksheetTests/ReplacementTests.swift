@@ -67,7 +67,10 @@ struct ReplacementTests {
         for expression in ["2", #""a""#, #"["add","a",1]"#, #"["constant","pi"]"#, #"["integral","x","x",0,1]"#] {
             #expect(try Replacement.read(try Typed.tree(expression)) == (try Typed.structure(expression)))
         }
-        for expression in [#"["eq","x",2]"#, #"["define","a",2]"#, #"["matrix",[1,2]]"#, #"["tuple",1,2]"#] {
+        for expression in [
+            #"["eq","x",2]"#, #"["lt","x",2]"#, #"["gt","x",2]"#, #"["le","x",2]"#, #"["ge","x",2]"#,
+            #"["define","a",2]"#, #"["matrix",[1,2]]"#, #"["tuple",1,2]"#,
+        ] {
             #expect(throws: LineError.notAnExpression, "\(expression)") {
                 try Replacement.read(try Typed.tree(expression))
             }

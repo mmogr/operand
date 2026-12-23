@@ -75,8 +75,8 @@ struct TreeBoundsTests {
     static func largest(_ tag: KindTag) throws -> NodeKind {
         let roles: [SlotRole]
         switch tag {
-        case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .factorial,
-            .degree, .comma:
+        case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .less,
+            .greater, .lessOrEqual, .greaterOrEqual, .factorial, .degree, .comma:
             roles = []
         case .fraction: roles = [.numerator, .denominator]
         case .power: roles = [.base, .exponent]

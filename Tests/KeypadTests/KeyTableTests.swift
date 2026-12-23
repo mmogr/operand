@@ -66,6 +66,19 @@ struct KeyTableTests {
         let edited = try line.applying(edit, at: Cursor(slot: .root, offset: 2), ids: IdentitySource(after: line))
         #expect(try edited.tree.read() == .operation(.degrees, [.whole(WholeNumber(digits: "30")!)]))
     }
+
+    /// The name is what VoiceOver says.
+    @Test func equalsOffersEachInequalitysKeyAndItTypesTheSignItsNameSays() throws {
+        let equals = try #require(KeyTable.keys.first { $0.action == .edit(.insert(.equals)) })
+        let held = KeyTable.held(on: equals)
+        #expect(held.map(\.action) == Comparison.allCases.map { .edit(.insert(.comparison($0))) })
+        #expect(held.map(\.label) == ["<", ">", "≤", "≥"])
+        #expect(
+            held.map(\.name) == [
+                "is less than", "is greater than", "is less than or equal to", "is greater than or equal to",
+            ])
+        #expect(KeyTable.keys.filter { !KeyTable.held(on: $0).isEmpty } == [equals])
+    }
 }
 
 enum KeyTableError: Error {

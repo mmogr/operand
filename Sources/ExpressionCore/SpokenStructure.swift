@@ -87,6 +87,10 @@ private struct StructureSpeaker {
                 }
                 return speaker.degrees(held[0])
             case .equation: return speaker.say(.equation, held[0], held[1])
+            case .less: return speaker.say(.lessThan, held[0], held[1])
+            case .greater: return speaker.say(.greaterThan, held[0], held[1])
+            case .lessOrEqual: return speaker.say(.atMost, held[0], held[1])
+            case .greaterOrEqual: return speaker.say(.atLeast, held[0], held[1])
             case .define: return speaker.say(.definition, held[0], held[1])
             case .list: return speaker.say(.list, speaker.list(held))
             case .tuple: return speaker.bracketed(speaker.list(held))

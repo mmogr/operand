@@ -34,8 +34,8 @@ extension ReadingRefusal.Reason {
         case .powerAfterOperand:
             "This power's base starts with a number straight after another, so it reads as one number."
         case .mixedNumber: "A number straight before this fraction reads as a mixed number. Put + or × between them."
-        case .relationInsideASlot: "An = or := cannot go inside a template."
-        case .moreThanOneRelation: "A line holds one = or := at most."
+        case .relationInsideASlot: "A sign such as = or < cannot go inside a template."
+        case .moreThanOneRelation: "A line holds one =, :=, <, >, ≤ or ≥ at most."
         case .definitionLeftSide: "Only a name, or a name with its parameters, can stand left of :=."
         case .commaOutsideAnArgumentList: "A comma goes only between the items in brackets or a function's arguments."
         case .variableNotAName: "This variable must be one name."

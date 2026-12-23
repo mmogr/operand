@@ -19,6 +19,8 @@ struct WritingTests {
         (#"["factorial",-5]"#, "@br(-5)!"), (#"["factorial",["factorial",5]]"#, "@br(5!)!"),
         (#"["mul","x",["factorial",["add","y",1]]]"#, "x*@br(y+1)!"),
         (#"["root","x",3]"#, "@root(3;x)"), (#"["sqrt",2]"#, "@sqrt(2)"), (#"["abs",["mul",-1,"x"]]"#, "@abs(-x)"),
+        (#"["lt","y",["add","x",1]]"#, "y<x+1"), (#"["gt","x",1]"#, "x>1"), (#"["le","x",1]"#, "x≤1"),
+        (#"["ge",["pow","x",2],-1]"#, "@pow(x;2)≥-1"),
         (#"["eq","x",1]"#, "x=1"), (#"["define",["f","x"],["pow","x",2]]"#, "@f(x):=@pow(x;2)"),
         (#"["define","a",2]"#, "a:=2"),
         (#"["besselj",0,"x"]"#, "@besselj(0,x)"), (#"["integral","x","x",0,1]"#, "@int(0;1;x;x)"),
@@ -85,6 +87,10 @@ struct WritingTests {
         #expect(refusal(try structure(#"["tuple",["define","a",1],2]"#)) == .relationInsideASlot)
         #expect(refusal(try structure(#"["div",["eq","x",1],2]"#)) == .relationInsideASlot)
         #expect(refusal(try structure(#"["add",1,["define","a",2]]"#)) == .relationInsideASlot)
+        for head in ["lt", "gt", "le", "ge"] {
+            #expect(refusal(try structure(#"["tuple",["\#(head)","a",1],2]"#)) == .relationInsideASlot)
+            #expect(refusal(try structure(#"["mul",2,["\#(head)","a",1]]"#)) == .relationInsideASlot)
+        }
         #expect(refusal(try structure(#"["integral","x",2]"#)) == .variableNotAName)
         #expect(refusal(.function(Name("add")!, [.name(Name("x")!)])) == .functionNameIsAHead)
         #expect(refusal(try structure(#"["define",2,1]"#)) == .definitionLeftSide)

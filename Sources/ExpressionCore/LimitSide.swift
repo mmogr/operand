@@ -62,7 +62,8 @@ struct SidedTarget {
     var baseIsOneOperand: Bool {
         if base.nodes.count == 1 {
             switch base.nodes[0].kind {
-            case .plus, .minus, .times, .divide, .equals, .defines, .factorial, .degree, .comma: return false
+            case .plus, .minus, .times, .divide, .equals, .defines, .comparison, .factorial, .degree, .comma:
+                return false
             default: return true
             }
         }

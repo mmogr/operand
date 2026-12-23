@@ -1,5 +1,5 @@
-/// Reads a tree to its structure: the line's own row, where `=`, `:=` may
-/// stand, and each template's slots, read again as rows. See `ReadingRule`
+/// Reads a tree to its structure: the line's own row, where `=`, `:=` or
+/// an inequality's sign may stand, and each template's slots, read again as rows. See `ReadingRule`
 /// for the rules and `ReadingRefusal` for every refusal.
 ///
 /// Templates are read from the innermost out, each once, before the row
@@ -114,6 +114,10 @@ final class TreeReader {
             return try Built.operation(
                 .equation, [try reader.expression(left), try reader.expression(right)], at: place)
         }
+        if case .comparison(let comparison) = tokens[relation].kind {
+            return try Built.operation(
+                comparison.head, [try reader.expression(left), try reader.expression(right)], at: place)
+        }
         let head = try definedHead(left)
         record(
             Selection(slot: .root, range: (left.first?.range.lowerBound ?? 0)..<(left.last?.range.upperBound ?? 0)),
@@ -121,7 +125,7 @@ final class TreeReader {
         return try Built.operation(.define, [head, try reader.expression(right)], at: place)
     }
 
-    /// A template's slot read as a row that holds no `=`, `:=` or comma.
+    /// A template's slot read as a row that holds no relation or comma.
     func slot(_ reference: SlotReference) throws(ReadingRefusal) -> Built {
         let tokens = try tokens(of: reference)
         if let relation = tokens.first(where: \.isRelation) {
@@ -271,7 +275,7 @@ extension RowToken {
 
     var isRelation: Bool {
         switch kind {
-        case .equals, .defines: true
+        case .equals, .defines, .comparison: true
         default: false
         }
     }

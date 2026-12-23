@@ -6,9 +6,7 @@ extension Worksheet {
     /// would take more than `SavedForm.maximumEncodedBytes`.
     public func saved() throws(SavedFormRefusal) -> [UInt8] {
         var writer = SavedFormWriter()
-        let holdsAPoint = sections.contains { $0.lines.contains(where: \.savesPoint) }
-        let version = holdsAPoint ? SavedForm.version : SavedForm.versionWithNoPoint
-        writer.append("{\"version\":\(version),\"next\":\(nextIdentity),\"sections\":[")
+        writer.append("{\"version\":\(savedVersion),\"next\":\(nextIdentity),\"sections\":[")
         for (index, section) in sections.enumerated() {
             if index > 0 { writer.append(",") }
             writer.append("{\"id\":\(section.id.value),\"title\":\"")
@@ -25,6 +23,14 @@ extension Worksheet {
         }
         writer.append("]}")
         return writer.bytes
+    }
+
+    /// The version it is written in: the first that has all it holds, from
+    /// version 4 on.
+    private var savedVersion: Int {
+        let lines = sections.flatMap(\.lines)
+        if lines.contains(where: \.expression.holdsAComparison) { return SavedForm.version }
+        return lines.contains(where: \.savesPoint) ? SavedForm.versionWithNoInequality : SavedForm.versionWithNoPoint
     }
 }
 

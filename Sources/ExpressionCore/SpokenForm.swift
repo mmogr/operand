@@ -98,6 +98,7 @@ extension Speaker {
         case .divide: return Spoken(text: language.text(.dividedBy))
         case .equals: return Spoken(text: language.text(.equals))
         case .defines: return Spoken(text: language.text(.defines))
+        case .comparison(let comparison): return Spoken(text: language.text(comparison.phrase))
         case .factorial: return Spoken(text: language.text(.factorialMark))
         case .degree: return Spoken(text: language.text(.degreeMark))
         case .comma: return Spoken(text: language.text(.comma))
@@ -128,7 +129,7 @@ extension NodeKind {
     /// is side by side with it.
     var startsAnOperand: Bool {
         switch self {
-        case .plus, .minus, .times, .divide, .equals, .defines, .factorial, .degree, .comma: false
+        case .plus, .minus, .times, .divide, .equals, .defines, .comparison, .factorial, .degree, .comma: false
         default: true
         }
     }

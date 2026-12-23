@@ -7,8 +7,8 @@
 /// each of them until it is handled.
 ///
 /// The first group are the things typed in a row. The tree holds one minus
-/// whether it subtracts or negates, and holds `equals` and `defines` (`:=`)
-/// as nodes of the row like any operator: what each means follows from
+/// whether it subtracts or negates, and holds `equals`, `defines` (`:=`)
+/// and `comparison` as nodes of the row like any operator: what each means follows from
 /// where it stands, which is a reading of the row (`ExpressionTree.read()`).
 public enum NodeKind: Hashable, Sendable {
     case digit(Digit)
@@ -21,6 +21,8 @@ public enum NodeKind: Hashable, Sendable {
     case divide
     case equals
     case defines
+    /// `<`, `>`, `≤` or `≥`.
+    case comparison(Comparison)
     /// The factorial mark, `!`, after what it applies to.
     case factorial
     /// The degree mark, `°`, after the number it marks as an angle in

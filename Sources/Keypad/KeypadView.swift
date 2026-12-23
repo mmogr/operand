@@ -12,7 +12,8 @@ import SwiftUI
 /// template shows it as `drawing` draws it, which the caller gives as the
 /// worksheet does, and a key's accessibility label is its name in the table
 /// whatever it shows. The key for a definition shows `function`, the name it would
-/// define, if it is given.
+/// define, if it is given. A key that offers others while it is held is a
+/// `HoldingKey`.
 public struct KeypadView: View {
     let face: KeypadFace
     let isEnabled: (KeyAction) -> Bool
@@ -43,6 +44,9 @@ public struct KeypadView: View {
     public static let amber = Color(red: 0xFF / 255, green: 0xB5 / 255, blue: 0x47 / 255)
     static let spacing = 6.0
 
+    /// The space the whole keypad is measured in.
+    enum Space: Hashable { case keypad }
+
     public var body: some View {
         Grid(horizontalSpacing: Self.spacing, verticalSpacing: Self.spacing) {
             // The context row: what the caller gives, as a selection's path
@@ -58,6 +62,7 @@ public struct KeypadView: View {
         }
         .padding(Self.spacing)
         .background(Self.graphite)
+        .coordinateSpace(.named(Space.keypad))
     }
 
     /// Sends `key`'s action, if it is enabled.
@@ -85,17 +90,21 @@ public struct KeypadView: View {
 }
 
 extension KeypadView {
-    /// A key, which a tap presses; and backspace, which a press held empties
-    /// the line with, where the caller takes that.
+    /// A key, which a tap presses; one that offers others while it is held; and
+    /// backspace, which a press held empties the line with, where the caller
+    /// takes that.
     @ViewBuilder
     private func button(_ key: Key) -> some View {
         let label = KeyLabel(key: key, drawing: drawing, function: function)
         let style = KeyStyle(tone: KeyTone(key.action))
+        let held = KeyTable.held(on: key)
         if key.action == .edit(.backspace), let emptyLine {
             HeldButton(holdName: KeyTable.emptyingTheLine, hold: emptyLine, press: { press(key) }, label: { label })
                 .buttonStyle(style)
-        } else {
+        } else if held.isEmpty {
             Button(action: { press(key) }, label: { label }).buttonStyle(style)
+        } else {
+            HoldingKey(key: key, held: held, label: label, press: press)
         }
     }
 }
@@ -103,7 +112,7 @@ extension KeypadView {
 /// A key's template, letter or constant as `drawing` draws it, or its label as
 /// text, with its limits small at its right when it has them; or the start of
 /// the definition of `function`.
-private struct KeyLabel: View {
+struct KeyLabel: View {
     let key: Key
     let drawing: KeyDrawing?
     let function: String?
@@ -148,16 +157,26 @@ private struct KeyLabel: View {
 /// frame it is touched, and dimmed when it is disabled.
 private struct KeyStyle: ButtonStyle {
     let tone: KeyTone
-    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        configuration.label.modifier(KeyGround(tone: tone, isPressed: configuration.isPressed))
+    }
+}
+
+/// What a key is drawn on, as `KeyStyle` says.
+struct KeyGround: ViewModifier {
+    let tone: KeyTone
+    let isPressed: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(tone.ink)
             .background(
                 RoundedRectangle(cornerRadius: 10)
                     .fill(tone.ground)
-                    .opacity(configuration.isPressed ? 0.6 : 1)
+                    .opacity(isPressed ? 0.6 : 1)
             )
             .opacity(isEnabled ? 1 : 0.35)
             .contentShape(Rectangle())

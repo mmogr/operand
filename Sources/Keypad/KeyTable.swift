@@ -15,12 +15,18 @@ import ExpressionCore
 /// to a power; every other template key inserts its template empty, or wraps
 /// the selection; the matrix key's template is a 2×2 of empty cells, which the
 /// context row then grows or shrinks. The degree key marks the number before
-/// the cursor as degrees, and `f(x) :=` starts a function's definition.
+/// the cursor as degrees, and `f(x) :=` starts a function's definition. The
+/// signs of an inequality are offered by a press held on `=`.
 public enum KeyTable {
     public static let keys: [Key] =
         basic + calculus + trigonometry + more + digits
         + letters("abcdefghijklmnopqrstuvθwxyz", .letters)
-        + letters("ABCDEFGHIJKLMNOPQRSTUVΘWXYZ", .capitals, prefix: "capital ") + last
+        + letters("ABCDEFGHIJKLMNOPQRSTUVΘWXYZ", .capitals, prefix: "capital ") + last + inequalities
+
+    /// The keys a press held on `key` offers, from the left.
+    static func held(on key: Key) -> [Key] {
+        keys.filter { $0.place.part == .held(key.action) }.sorted { $0.place.column < $1.place.column }
+    }
 
     /// What the power key is drawn on: `x`.
     static let operand = Edit.insert(.name(Name("x")!))
@@ -136,6 +142,16 @@ public enum KeyTable {
 
     /// What a press held on backspace does, as VoiceOver says it.
     static let emptyingTheLine = "Empty the line"
+
+    static let inequalities: [Key] = [
+        comparison(.less, "is less than", 0), comparison(.greater, "is greater than", 1),
+        comparison(.lessOrEqual, "is less than or equal to", 2),
+        comparison(.greaterOrEqual, "is greater than or equal to", 3),
+    ]
+
+    private static func comparison(_ sign: Comparison, _ name: String, _ column: Int) -> Key {
+        key(sign.sign, name, cell(.held(edit(.insert(.equals))), 0, column), edit(.insert(.comparison(sign))))
+    }
 
     /// Backspace and next-slot, in the same places in the digits and the
     /// letters.

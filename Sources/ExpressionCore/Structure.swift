@@ -43,6 +43,14 @@ public enum Head: String, Hashable, Sendable, CaseIterable {
     case degrees
     /// A left side and a right side.
     case equation = "eq"
+    /// A left side and a right side: the left is less than the right.
+    case less = "lt"
+    /// As above, with the left greater.
+    case greater = "gt"
+    /// As above, with the left less than the right or equal to it.
+    case lessOrEqual = "le"
+    /// As above, with the left greater than the right or equal to it.
+    case greaterOrEqual = "ge"
     /// What is defined, a name or a function and its parameters, and what
     /// it is defined as.
     case define
@@ -72,7 +80,7 @@ public enum Head: String, Hashable, Sendable, CaseIterable {
     var arities: ClosedRange<Int> {
         switch self {
         case .add, .mul, .list, .tuple: 2...Int.max
-        case .div, .pow, .root, .equation, .define, .derivative: 2...2
+        case .div, .pow, .root, .equation, .less, .greater, .lessOrEqual, .greaterOrEqual, .define, .derivative: 2...2
         case .sqrt, .abs, .factorial, .degrees: 1...1
         case .integral: 2...4
         case .sum, .product: 4...4

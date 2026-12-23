@@ -14,6 +14,10 @@ enum KindTag: String, CaseIterable {
     case divide
     case equals
     case defines
+    case less
+    case greater
+    case lessOrEqual
+    case greaterOrEqual
     case factorial
     case degree
     case comma

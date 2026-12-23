@@ -145,6 +145,8 @@ def build(structure):
         return sympy.ImmutableMatrix([[build(entry) for entry in row] for row in children])
     if head == "define":
         raise Refused("a definition is not something to work out")
+    if head in ("lt", "gt", "le", "ge"):
+        raise Refused("no operation takes an inequality")
     built = [build(child) for child in children]
     if head in HEADS:
         if head in OVER_A_VARIABLE and not isinstance(built[1], sympy.Symbol):

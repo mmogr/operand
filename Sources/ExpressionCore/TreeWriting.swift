@@ -108,14 +108,17 @@ final class TreeWriter {
     /// A part already written as an operand.
     func operand(_ index: Int) throws(WritingRefusal) -> [Node] { try operands[index].get() }
 
-    /// The line's row: an equation or a definition may stand here.
+    /// The line's row: an equation, an inequality or a definition may
+    /// stand here.
     func line() throws(WritingRefusal) -> [Node] {
-        switch parts[0] {
-        case .operation(.equation, _): return try row(children[0][0]) + [try node(.equals)] + (try row(children[0][1]))
-        case .operation(.define, _):
+        guard case .operation(let head, _) = parts[0] else { return try row(0) }
+        if head == .define {
             return try defined(children[0][0]) + [try node(.defines)] + (try row(children[0][1]))
-        default: return try row(0)
         }
+        guard let sign = head == .equation ? .equals : head.comparison.map(NodeKind.comparison) else {
+            return try row(0)
+        }
+        return try row(children[0][0]) + [try node(sign)] + (try row(children[0][1]))
     }
 
     /// A part as a row: a sum's terms joined by `+` and `−`, or a term.

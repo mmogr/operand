@@ -27,6 +27,14 @@ struct SelectionTests {
         #expect(try path("-3|+x") == ["-{3}+x number", "{-3}+x term", "{-3+x} line"])
         #expect(try path("2+-x|") == ["2+-{x} name", "2+{-x} term", "{2+-x} line"])
         #expect(try path("a:=b|+1") == ["a:={b}+1 name", "a:={b+1} right side", "{a:=b+1} line"])
+        let signs = [
+            ("<", "is less than"), (">", "is greater than"), ("≤", "is less than or equal to"),
+            ("≥", "is greater than or equal to"),
+        ]
+        for (sign, name) in signs {
+            #expect(try path("2x|\(sign)8") == ["2{x}\(sign)8 name", "{2x}\(sign)8 left side", "{2x\(sign)8} line"])
+            #expect(try path("x\(sign)|8") == ["x{\(sign)}8 \(name)", "{x\(sign)8} line"])
+        }
     }
 
     @Test func aNumberWithItsDegreeMarkIsALevel() throws {

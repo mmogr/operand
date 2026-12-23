@@ -69,7 +69,7 @@ extension TreeWriter {
         case .operation(let head, _):
             switch head {
             case .add, .mul: return [try node(.brackets(Slot(try row(index))))]
-            case .equation, .define: throw .relationInsideASlot
+            case .equation, .less, .greater, .lessOrEqual, .greaterOrEqual, .define: throw .relationInsideASlot
             case .list: throw .listNotHeld
             case .tuple: return [try node(.brackets(Slot(try list(held, equations: true))))]
             case .div: return [try node(.fraction(numerator: try slot(held[0]), denominator: try slot(held[1])))]

@@ -49,7 +49,9 @@ struct PlotTests {
     @Test func whatIsNotAHeightOverOneNameSaysWhy() throws {
         for expression in [
             #"["eq","x",3]"#, #"["eq","y",["add","y",1]]"#, #"["eq",["add",["pow","x",2],["pow","y",2]],4]"#,
-            #"["eq",["pow","x",2],"y"]"#, #"["matrix",["x",1],[0,1]]"#, #"["tuple","x",1]"#,
+            #"["eq",["pow","x",2],"y"]"#, #"["lt","y",["pow","x",2]]"#, #"["gt","y",["pow","x",2]]"#,
+            #"["le","y",["pow","x",2]]"#, #"["ge","y",["pow","x",2]]"#, #"["matrix",["x",1],[0,1]]"#,
+            #"["tuple","x",1]"#,
         ] {
             #expect(try variable(expression) == "not a height", "\(expression)")
         }

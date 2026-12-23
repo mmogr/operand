@@ -36,6 +36,9 @@ struct SpokenFormTests {
             "the limit as x approaches 0 of start fraction, sine of x, over x, end fraction, end limit"
         ),
         ("@diff(x;@pow(x;3))", "the derivative with respect to x of x cubed, end derivative"),
+        ("y<x+1", "y is less than x plus 1"), ("y>1", "y is greater than 1"),
+        ("y≤1", "y is less than or equal to 1"), ("y≥-1", "y is greater than or equal to negative 1"),
+        ("y≤", "y is less than or equal to"), ("@sqrt(x)<", "the square root of x is less than"),
         ("2x+3=7", "2 x plus 3 equals 7"), ("@f(x):=@pow(x;2)", "f of x is defined as x squared"),
         ("@br(1,2)", "open bracket 1 comma 2 close bracket"),
         (

@@ -1,7 +1,7 @@
 @testable import ExpressionCore
 
 /// A line of text the tests write a tree in, so a case reads as the maths it
-/// holds. A digit, `.`, `+`, `-`, `*`, `/`, `=`, `:=`, `!`, `°` and `,` are one
+/// holds. A digit, `.`, `+`, `-`, `*`, `/`, `=`, `:=`, `<`, `>`, `≤`, `≥`, `!`, `°` and `,` are one
 /// node each, and so is each letter, as a one-letter name; a name of more
 /// letters is written in quotes, as `'ab'`. `π`, `ℯ`, `ⅈ` and
 /// `∞` are the four constants. A template is `@` and its
@@ -83,6 +83,8 @@ struct TreeNotation {
             ".": .decimalPoint, "+": .plus, "-": .minus, "*": .times, "/": .divide, "=": .equals, "!": .factorial,
             "°": .degree, ",": .comma, "π": .constant(.pi), "ℯ": .constant(.euler), "ⅈ": .constant(.imaginaryUnit),
             "∞": .constant(.infinity), "ℤ": .constant(.wholeNumber),
+            "<": .comparison(.less), ">": .comparison(.greater), "≤": .comparison(.lessOrEqual),
+            "≥": .comparison(.greaterOrEqual),
         ]
         if let value = character.wholeNumberValue, let digit = Digit(value) {
             return Node(id: id, kind: .digit(digit))

@@ -33,3 +33,7 @@ templates nested in templates	{"version":1,"root":[{"id":1,"kind":"integral","lo
 a matrix, with an empty cell	{"version":1,"root":[{"id":1,"kind":"matrix","cell.0.0":[{"id":2,"kind":"digit","digit":1}],"cell.0.1":[{"id":3,"kind":"digit","digit":2}],"cell.0.2":[{"id":4,"kind":"digit","digit":3}],"cell.1.0":[{"id":5,"kind":"name","name":"x"}],"cell.1.1":[{"id":6,"kind":"fraction","numerator":[{"id":7,"kind":"digit","digit":1}],"denominator":[{"id":8,"kind":"digit","digit":2}]}],"cell.1.2":[]}]}
 a 1×1 matrix	{"version":1,"root":[{"id":1,"kind":"matrix","cell.0.0":[{"id":2,"kind":"name","name":"x"}]}]}
 a degree mark	{"version":1,"root":[{"id":1,"kind":"digit","digit":3},{"id":2,"kind":"digit","digit":0},{"id":3,"kind":"degree"}]}
+less than	{"version":1,"root":[{"id":1,"kind":"name","name":"y"},{"id":2,"kind":"less"},{"id":3,"kind":"name","name":"x"}]}
+greater than	{"version":1,"root":[{"id":1,"kind":"name","name":"y"},{"id":2,"kind":"greater"},{"id":3,"kind":"name","name":"x"}]}
+less than or equal to	{"version":1,"root":[{"id":1,"kind":"name","name":"y"},{"id":2,"kind":"lessOrEqual"},{"id":3,"kind":"name","name":"x"}]}
+greater than or equal to	{"version":1,"root":[{"id":1,"kind":"name","name":"y"},{"id":2,"kind":"greaterOrEqual"},{"id":3,"kind":"name","name":"x"}]}

@@ -44,7 +44,8 @@ enum Style: Hashable {
     /// style.
     func slot(_ role: SlotRole, of kind: NodeKind) -> Style {
         switch kind {
-        case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .factorial,
+        case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .comparison,
+            .factorial,
             .degree, .comma, .function, .absoluteValue, .brackets:
             self
         case .fraction: fractionPart

@@ -46,4 +46,18 @@ struct SelectingSessionTests {
         session.doubleTap(LineID(99), at: Cursor(slot: .root, offset: 0))
         #expect(session.editing == session.lines[1].id)
     }
+
+    /// `x < 2`, key by key, from the last pages of the template row.
+    @Test func anInequalitySelectedWholeSaysThatNoOperationTakesOne() throws {
+        let session = try SessionTests.typed(["x", "is less than", "2"])
+        #expect(session.noOffers == nil)
+        try SessionTests.selectAll(session)
+        #expect(session.offers.isEmpty && !session.offersPlot)
+        #expect(session.noOffers == "No operation takes an inequality.")
+        session.select(try #require(session.editor.path.first))
+        #expect(session.noOffers == nil)
+        let equation = try SessionTests.typed(["x", "equals", "2"])
+        try SessionTests.selectAll(equation)
+        #expect(equation.noOffers == nil && !equation.offers.isEmpty)
+    }
 }

@@ -290,7 +290,7 @@ in the README, that names a test that does not exist or a check that
 - A power's base is drawn in brackets unless it is empty, one number, or
   one name, constant, pair of brackets, absolute value or function; the
   body of a sum, a product, a limit or a derivative is drawn in brackets
-  when it holds an operator, `=`, `:=` or a comma outside any template.
+  when it holds an operator, a relation, as `=` or `<`, or a comma outside any template.
   <!-- test: MathLayoutTests.aPowersBaseIsBracketedUnlessItIsOneOperand -->
   <!-- test: MathLayoutTests.aBodyIsBracketedWhenItHoldsAnOperator -->
 - The same tree gives the same layout, whatever identities its nodes
@@ -681,7 +681,7 @@ in the README, that names a test that does not exist or a check that
   than reading the worksheet. A line typed waits, with no value shown,
   until the recalculation works it out, by the native arithmetic where it
   is of its shape and otherwise by the engine, asked to simplify it; an
-  equation, a list, a tuple, a matrix, or one name or constant, asks
+  equation, an inequality, a list, a tuple, a matrix, or one name or constant, asks
   nothing and is shown as typed. A line an operation made waits for the
   engine, asked for that operation. A line that does not read, a division by zero and a number
   too large each say so in a sentence.
@@ -691,6 +691,19 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.anAngleInDegreesGoesToTheEngineAsItWasRead -->
   <!-- test: WorksheetTests.anEquationAListATupleAMatrixOrALoneNameOrConstantAsksNothingAndIsShownAsTyped -->
   <!-- test: WorksheetTests.everyOperationAsAnOriginAsksTheEngineForThatOperationInOrder -->
+- An inequality, typed with `<`, `>`, `≤` or `≥`, is one sign in a line with
+  something on each side of it. A line with two relations, as `1 < x < 3`, and
+  a sign inside a template, brackets or a pair, are refused with a sentence.
+  Names in one are shown as they are typed. No operation takes one: the whole
+  of one selected is offered no badge, and the context row says "No operation
+  takes an inequality."; a line an operation made that is edited to say one
+  says "This operation takes no inequality." and asks the engine nothing; and
+  the bridge refuses one it is sent. It is not plotted yet.
+  <!-- test: WorksheetTests.anInequalityIsShownAsTypedAndAsksNothing -->
+  <!-- test: WorksheetTests.everyOperationRefusesAnInequalityAndAsksNothing -->
+  <!-- test: OperationsTests.anInequalityIsOfferedNothingAndASentenceSaysSo -->
+  <!-- test: AppUITests.anInequalitySelectedWholeSaysThatNoOperationTakesOne -->
+  <!-- test: OperationsTests.whatIsNotAHeightOverOneNameSaysWhy -->
 - A line that does not read says what is wrong, in its refusal's sentence
   from one table with a sentence for every refusal the reading gives, as
   "This operator has nothing on one side of it.", and marks the part the
@@ -894,8 +907,13 @@ in the README, that names a test that does not exist or a check that
   which has no slider's range, in version 2, which has no plotted line, and in
   version 1, which said only whether an answer was checked and is read as each check symbolic,
   are read and saved again as version 4. Only a worksheet that holds a point
-  of the graph is written in version 5, so an app that knows no later version
-  than 4 opens every other, and keeps one with a point aside as it is.
+  of the graph, and no inequality's sign, is written in version 5, and only
+  one with such a sign in a line in version 6, as
+  `fixtures/worksheet-version-6.json` is. So an app that knows no later version
+  than 4 opens every worksheet with neither, and keeps any other aside as it is.
+  An earlier version that holds an inequality's sign is refused.
+  <!-- test: WorksheetTests.theVersionSixFixtureReadsAsTheWorksheetWithAnInequalityItSaves -->
+  <!-- test: WorksheetTests.onlyAWorksheetThatHoldsAnInequalityIsWrittenInVersionSix -->
   <!-- test: WorksheetTests.onlyAWorksheetThatHoldsAPointIsWrittenInVersionFive -->
   <!-- test: WorksheetStoreTests.aFileOfANewerVersionIsKeptBesideANewWorksheetAndNotWrittenOver -->
   <!-- test: WorksheetTests.theVersionFiveFixtureReadsAsTheWorksheetItSaves -->
@@ -1361,9 +1379,9 @@ the engine's queue over a scripted engine.
   of 1/x at ∞ and at 0 from the right, and asin(½) read as they say. Two
   letters one after the other are two names, and read as their product.
   <!-- test: AppUITests.aLineTypedKeyByKeyReadsAsWhatItSays -->
-- The keypad view draws the context row and the keys of the tab it is
-  given from the table alone: every key once, where the table places it, each
-  row covering its six columns. Its keys
+- The keypad view draws the context row and the keys of the tab it is given
+  from the table alone: every key once, where the table places it, but for
+  those a held key offers, each row covering its six columns. Its keys
   grow with the space it is given; a press sends the key's action, and
   each key's accessibility label is its name in the table, which no key that
   does something else shares. The definite
@@ -1400,6 +1418,16 @@ the engine's queue over a scripted engine.
   <!-- test: KeypadTests.eachKeyHasTheToneOfWhatItDoes -->
   <!-- test: KeypadTests.whatIsWrittenOnAKeyCanBeRead -->
   <!-- test: KeypadTests.eachToneIsLighterThanTheNextAndAllThanTheGround -->
+- `=` shows `<>≤≥` small in its corner. A quick press types `=`. A finger held
+  on it for 0.3 s is shown a row of those four over the key, the one it is on
+  in amber, and the one it lifts from is typed: a finger that has not left `=`
+  types `=`, and one that lifts beside the row and the key types nothing.
+  VoiceOver has an action on `=` for each sign, by its name, as "is less than
+  or equal to"; what it says has not been heard on a phone.
+  <!-- test: KeypadTests.equalsOffersEachInequalitysKeyAndItTypesTheSignItsNameSays -->
+  <!-- test: KeypadTests.equalsHasAnActionForEachInequalityByItsNameAndAPressTypesEquals -->
+  <!-- test: KeypadTests.theRowIsOverTheKeyAndWithinTheKeypad -->
+  <!-- test: KeypadTests.aFingerIsOnWhatIsUnderItAndAPressIsOnTheKeyUntilItLeaves -->
 - The degree key marks the number before the cursor.
   <!-- test: KeypadTests.theDegreeKeyMarksTheNumberBeforeTheCursor -->
 - No file of the Keypad module but the table writes a key's text.

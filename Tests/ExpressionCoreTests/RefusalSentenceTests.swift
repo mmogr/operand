@@ -20,7 +20,7 @@ struct RefusalSentenceTests {
             .emptySlot: "A box here is empty.",
             .missingOperand: "This operator has nothing on one side of it.",
             .degreeNotOnANumber: "A degree mark goes only straight after a number.",
-            .moreThanOneRelation: "A line holds one = or := at most.",
+            .moreThanOneRelation: "A line holds one =, :=, <, >, ≤ or ≥ at most.",
         ]
         for (reason, sentence) in said { #expect(reason.sentence == sentence) }
     }

@@ -8,7 +8,8 @@ extension NodeKind {
     /// a selection becomes its body. `nil` for a kind with no slots.
     public var slotForSelection: SlotRole? {
         switch self {
-        case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .factorial,
+        case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .comparison,
+            .factorial,
             .degree, .comma:
             nil
         case .fraction: .numerator
@@ -35,7 +36,8 @@ extension NodeKind {
     /// inside the brackets.
     public var undrawnSides: [(role: SlotRole, side: UndrawnSide)] {
         switch self {
-        case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .factorial,
+        case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .comparison,
+            .factorial,
             .degree, .comma, .fraction, .root, .function, .absoluteValue, .brackets, .integral, .matrix:
             []
         case .power: [(.base, .start)]

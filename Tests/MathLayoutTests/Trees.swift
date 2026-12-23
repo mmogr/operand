@@ -17,7 +17,7 @@ final class Trees {
         return Node(id: NodeID(made), kind: kind)
     }
 
-    /// One node for each character: a digit, `.`, `+`, `-`, `*`, `/`, `=`,
+    /// One node for each character: a digit, `.`, `+`, `-`, `*`, `/`, `=`, `<`,
     /// `!`, `,`, `π` or `∞`, and any other letter as a one-letter name.
     func row(_ text: String) -> Slot {
         Slot(text.map { node(Self.kind($0)) })
@@ -34,6 +34,7 @@ final class Trees {
         case "*": .times
         case "/": .divide
         case "=": .equals
+        case "<": .comparison(.less)
         case "!": .factorial
         case "°": .degree
         case ",": .comma

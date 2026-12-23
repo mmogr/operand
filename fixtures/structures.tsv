@@ -110,3 +110,7 @@ any whole number	{"version":1,"expression":["constant","whole-number"]}
 a family of solutions	{"version":1,"expression":["eq","x",["add",["div",["constant","pi"],2],["mul",["constant","whole-number"],["constant","pi"]]]]}
 a limit from the left	{"version":1,"expression":["limit-left",["div",1,"x"],"x",0]}
 a limit from the right	{"version":1,"expression":["limit-right",["div",1,"x"],"x",0]}
+less than	{"version":1,"expression":["lt","y",["add","x",1]]}
+greater than	{"version":1,"expression":["gt","y",["add","x",1]]}
+less than or equal to	{"version":1,"expression":["le","y",["add","x",1]]}
+greater than or equal to	{"version":1,"expression":["ge","y",["add","x",1]]}

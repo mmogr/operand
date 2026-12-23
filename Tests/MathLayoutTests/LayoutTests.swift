@@ -28,6 +28,7 @@ struct LayoutTests {
         let sum = trees.row("1+x")
         let negation = trees.row("-x")
         let relation = trees.row("x=1")
+        let less = trees.node(.comparison(.lessOrEqual))
         let list = trees.row("1,2")
         let defines = trees.node(.defines)
         return [
@@ -48,6 +49,13 @@ struct LayoutTests {
                 name: "x=1", tree: try ExpressionTree(root: relation),
                 boxes: [
                     (.node(relation.nodes[1].id), rect(0.5 + thick, 0.25, 0.75, 0.5)),
+                    (.node(relation.nodes[2].id), rect(1.25 + 2 * thick, 0, 0.5, 0.75)),
+                ]),
+            Case(
+                name: "x≤1, spaced as = is",
+                tree: try Trees.tree([relation.nodes[0], less, relation.nodes[2]]),
+                boxes: [
+                    (.node(less.id), rect(0.5 + thick, 0.25, 0.75, 0.5)),
                     (.node(relation.nodes[2].id), rect(1.25 + 2 * thick, 0, 0.5, 0.75)),
                 ]),
             Case(

@@ -4,7 +4,7 @@
 /// Inside one row, the levels are the runs the reading gives a meaning
 /// (`ReadingRule`): a number, a number with its degree mark, an operand
 /// with its factorial marks, a call of a function defined above, a term
-/// of a sum, a side of an equation or a definition, and an item between
+/// of a sum, a side of a relation, and an item between
 /// commas, then the whole slot. Each is a run of the row, so a selection
 /// holds it, and widening passes through each, so a tap reaches `3y` in
 /// `2x − 3y = 8` before the left side. A term does not take the `+` or `−`
@@ -84,12 +84,12 @@ struct RowLevels {
     /// The runs of the row read as calls of functions defined above.
     var calls: [Range<Int>] = []
 
-    /// What a node splits the row at: `+` or `−` between terms, `=` or `:=`
-    /// between sides, `,` between items, or nothing.
+    /// What a node splits the row at: `+` or `−` between terms, `=`, `:=`
+    /// or an inequality's sign between sides, `,` between items, or nothing.
     private func rank(_ offset: Int) -> Int {
         switch nodes[offset].kind {
         case .comma: 3
-        case .equals, .defines: 2
+        case .equals, .defines, .comparison: 2
         case .plus, .minus: offset > 0 && nodes[offset - 1].kind.endsAnOperand ? 1 : 0
         default: 0
         }
@@ -190,7 +190,7 @@ extension NodeKind {
     var endsAnOperand: Bool {
         switch self {
         case .digit, .decimalPoint, .name, .constant, .factorial, .degree: true
-        case .plus, .minus, .times, .divide, .equals, .defines, .comma: false
+        case .plus, .minus, .times, .divide, .equals, .defines, .comparison, .comma: false
         default: !slots.isEmpty
         }
     }

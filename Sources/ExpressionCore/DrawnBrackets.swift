@@ -9,7 +9,8 @@ extension Slot {
         guard nodes.count == 1 else { return false }
         switch nodes[0].kind {
         case .name, .constant, .brackets, .absoluteValue, .function, .matrix: return true
-        case .digit, .decimalPoint, .plus, .minus, .times, .divide, .equals, .defines, .factorial, .degree, .comma,
+        case .digit, .decimalPoint, .plus, .minus, .times, .divide, .equals, .defines, .comparison, .factorial, .degree,
+            .comma,
             .fraction, .power, .root, .integral, .sum, .product, .limit, .derivative:
             return false
         }

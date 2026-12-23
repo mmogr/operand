@@ -37,6 +37,7 @@ extension NodeKind {
         case .divide: NodeParts(tag: .divide, payload: .nothing, slots: [])
         case .equals: NodeParts(tag: .equals, payload: .nothing, slots: [])
         case .defines: NodeParts(tag: .defines, payload: .nothing, slots: [])
+        case .comparison(let comparison): NodeParts(tag: comparison.tag, payload: .nothing, slots: [])
         case .factorial: NodeParts(tag: .factorial, payload: .nothing, slots: [])
         case .degree: NodeParts(tag: .degree, payload: .nothing, slots: [])
         case .comma: NodeParts(tag: .comma, payload: .nothing, slots: [])
@@ -92,6 +93,10 @@ extension NodeKind {
         case .divide: self = .divide
         case .equals: self = .equals
         case .defines: self = .defines
+        case .less: self = .comparison(.less)
+        case .greater: self = .comparison(.greater)
+        case .lessOrEqual: self = .comparison(.lessOrEqual)
+        case .greaterOrEqual: self = .comparison(.greaterOrEqual)
         case .factorial: self = .factorial
         case .degree: self = .degree
         case .comma: self = .comma

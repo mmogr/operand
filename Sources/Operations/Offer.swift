@@ -26,6 +26,12 @@ extension OperationTable {
         return operations.filter { $0.target.holds(meaning, freeNames: names) }.flatMap { offers(of: $0, names: names) }
     }
 
+    /// What is said of `level` in place of badges, or `nil` when there is
+    /// nothing to say: that no operation takes an inequality.
+    public static func sentence(for level: SelectionLevel) -> String? {
+        level.meaning?.isInequality == true ? "No operation takes an inequality." : nil
+    }
+
     /// The badges of an operation that applies, for a meaning in which
     /// `names` are free. A replacement, the last parameter of an operation
     /// that takes one, is left to be asked for.
@@ -57,6 +63,7 @@ extension Operation.Target {
         switch meaning {
         case .operation(.equation, _): return self == .equation
         case .matrix(let rows): return self == .matrix || (self == .squareMatrix && rows.count == rows[0].count)
+        case _ where meaning.isInequality: return false
         case .operation(.define, _), .operation(.list, _), .operation(.tuple, _): return false
         case .whole, .decimal: return self == .expression
         case .name, .constant: return self == .expression || (self == .closedExpression && freeNames.isEmpty)

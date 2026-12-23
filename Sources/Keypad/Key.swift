@@ -53,7 +53,8 @@ public struct KeyLimits: Hashable, Sendable {
 }
 
 /// Where a key sits: in a part of the keypad, at a row and a column counted
-/// from 0 at the keypad's top left, over `width` columns.
+/// from 0 at the keypad's top left, or at the left of the row over the key that
+/// offers it, over `width` columns.
 public struct KeyPlace: Hashable, Sendable {
     /// The keys that show together.
     public enum Part: Hashable, Sendable {
@@ -67,6 +68,10 @@ public struct KeyPlace: Hashable, Sendable {
         case capitals
         /// The last row, under every tab.
         case last
+        /// What a press held on the key with this action offers, in a row over
+        /// that key wherever it is (`HeldRow`), by column from the left. No row
+        /// of the keypad has them.
+        case held(KeyAction)
     }
 
     public let part: Part

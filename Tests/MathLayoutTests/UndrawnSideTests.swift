@@ -43,6 +43,7 @@ struct UndrawnSideTests {
             Base("-x", { $0.row("-x") }, true),
             Base("2x", { $0.row("2x") }, true),
             Base("5!", { $0.row("5!") }, true),
+            Base("<", { $0.row("<") }, true),
             Base("x²", { Slot([$0.node(.power(base: $0.row("x"), exponent: $0.row("2")))]) }, true),
             Base("1/2", { Slot([$0.node(.fraction(numerator: $0.row("1"), denominator: $0.row("2")))]) }, true),
             Base("√x", { Slot([$0.node(.root(index: nil, radicand: $0.row("x")))]) }, true),
@@ -59,7 +60,7 @@ struct UndrawnSideTests {
     /// Each body, and whether it is bracketed.
     static let bodies: [(String, Bool)] = [
         ("k", false), ("2k", false), ("k!", false), ("", false), ("k+1", true), ("k-1", true), ("-k", true),
-        ("k*2", true), ("k/2", true), ("k=1", true), ("k,1", true),
+        ("k*2", true), ("k/2", true), ("k=1", true), ("k<1", true), ("k,1", true),
     ]
 
     @Test func aBodyIsBracketedWhenItHoldsAnOperator() throws {

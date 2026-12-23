@@ -99,7 +99,7 @@ extension NodeKind {
             .ordinary
         case .integral, .sum, .product, .limit: .largeOperator
         case .plus, .minus, .times, .divide: .binary
-        case .equals, .defines: .relation
+        case .equals, .defines, .comparison: .relation
         case .factorial, .degree: .closing
         case .comma: .punctuation
         }

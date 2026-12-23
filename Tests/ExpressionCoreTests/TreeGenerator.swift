@@ -41,7 +41,10 @@ struct TreeGenerator {
     private mutating func node(depth: Int) -> Node {
         let id = (try? ids.make())!
         let tags = depth > 0 ? KindTag.allCases : KindTag.allCases.filter(\.isAtom)
-        let tag = tags.randomElement(using: &random)!
+        // The four signs of an inequality are drawn as often as one other kind.
+        let signs = Comparison.allCases.map(\.tag)
+        var tag = tags.filter { !signs.dropFirst().contains($0) }.randomElement(using: &random)!
+        if tag == signs[0] { tag = signs.randomElement(using: &random)! }
         return Node(id: id, kind: kind(tag, depth: depth - 1))
     }
 
@@ -60,6 +63,10 @@ struct TreeGenerator {
         case .divide: return .divide
         case .equals: return .equals
         case .defines: return .defines
+        case .less: return .comparison(.less)
+        case .greater: return .comparison(.greater)
+        case .lessOrEqual: return .comparison(.lessOrEqual)
+        case .greaterOrEqual: return .comparison(.greaterOrEqual)
         case .factorial: return .factorial
         case .degree: return .degree
         case .comma: return .comma
@@ -101,7 +108,9 @@ extension KindTag {
     /// A kind with no slots.
     fileprivate var isAtom: Bool {
         switch self {
-        case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .factorial,
+        case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .less,
+            .greater, .lessOrEqual,
+            .greaterOrEqual, .factorial,
             .degree, .comma:
             true
         case .fraction, .power, .root, .function, .absoluteValue, .brackets, .integral, .sum, .product, .limit,

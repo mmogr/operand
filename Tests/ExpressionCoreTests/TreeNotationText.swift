@@ -54,6 +54,7 @@ extension TreeNotation {
         case .divide: return "/"
         case .equals: return "="
         case .defines: return ":="
+        case .comparison(let comparison): return comparison.sign
         case .factorial: return "!"
         case .degree: return "°"
         case .comma: return ","

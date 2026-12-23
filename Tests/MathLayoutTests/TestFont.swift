@@ -34,7 +34,7 @@ enum TestFont {
     static let upright: [Character: GlyphMetrics] = {
         var table = letters
         for digit in "0123456789" { table[digit] = Self.digit }
-        for sign in "+\u{2212}×÷=" { table[sign] = operatorSign }
+        for sign in "+\u{2212}×÷=<>≤≥" { table[sign] = operatorSign }
         for bracket in "()|" { table[bracket] = delimiter }
         table[":"] = GlyphMetrics(advance: 0.25, ascent: 0.5, descent: 0)
         table["."] = GlyphMetrics(advance: 0.25, ascent: 0.125, descent: 0)
