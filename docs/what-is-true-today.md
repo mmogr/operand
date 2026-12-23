@@ -156,13 +156,25 @@ in the README, that names a test that does not exist or a check that
 - An empty slot has suggestions for what it is likely to hold, from one
   table by the kind of its template and its role: an integral's or a
   derivative's variable is offered each name in the line, those in the
-  template first, or `x` when there is none; an integral's limits are
-  offered 0, 1 and ∞. A slot that holds anything, and every other slot, is
-  offered nothing, and a suggestion typed at the cursor fills its slot.
-  <!-- test: ExpressionCoreTests.theTableOffersAVariableNameAndLimitsOfIntegrationAndNothingElse -->
+  template first, or `x` when there is none, and so is a limit's; an
+  integral's limits are offered 0, 1 and ∞. A sum's and a product's variable
+  is offered each name in the template, then k and n, and their limits 0, 1,
+  n and ∞, less the variable; a limit's target is offered 0, ∞ and −∞. A
+  suggestion typed at the cursor fills its slot. Every other empty slot is
+  offered nothing, and so is a slot that holds anything, but one.
+  <!-- test: ExpressionCoreTests.theTableOffersEachSlotThatHasAConventionalValueAndNoOther -->
+  <!-- test: ExpressionCoreTests.aSumsAndAProductsVariableIsOfferedTheTemplatesNamesThenKAndN -->
+  <!-- test: ExpressionCoreTests.aSumsAndAProductsLimitsAreOfferedZeroOneNAndInfinityLessTheirVariable -->
+  <!-- test: ExpressionCoreTests.aLimitsVariableIsOfferedAsAnIntegralsAndItsTargetZeroAndBothInfinities -->
   <!-- test: ExpressionCoreTests.aVariableSlotIsOfferedTheNamesInTheLineTheTemplatesFirstOrElseX -->
   <!-- test: ExpressionCoreTests.aSlotThatHoldsAnythingOrHasNoOfferIsOfferedNothing -->
-  <!-- test: ExpressionCoreTests.eachSuggestionTypedAtTheCursorFillsTheSlotWithItsAtom -->
+  <!-- test: ExpressionCoreTests.eachSuggestionTypedAtTheCursorFillsTheSlotWithWhatItShows -->
+- The one is a limit's target. At its end, after an operand, it is offered a
+  raised − and a raised +, called "from the left" and "from the right",
+  until it names a side. ∞ and −∞ are not, since each is approached from one
+  side only.
+  <!-- test: ExpressionCoreTests.aTargetThatHoldsSomethingIsOfferedItsTwoSides -->
+  <!-- test: ExpressionCoreTests.choosingASideReadsAsTheLimitFromIt -->
 
 - The `)` key moves the cursor to just after the innermost brackets around
   it, and leaves it where it is outside every pair.
@@ -1213,8 +1225,8 @@ The curves here are functions written in Swift, as no line can be plotted.
   <!-- test: SymPyEngineTests.aFamilyHasNoOtherFormAndAnEquationSolvedOverTheRealNumbersIsAnsweredAsItWas -->
 - A limit is asked for from one side by a − or a + raised after its target,
   as it is written by hand: `x → 0⁻` is from the left and `x → 0⁺` from the
-  right. It is typed with the keys there are: the target, the power key and
-  the sign. The power key raises the sign over the operand before it, and a
+  right. It is typed as the target and then a suggestion, or the power key
+  and the sign. The power key raises the sign over the operand before it, and a
   target slot that ends in such a power names the side for the whole slot,
   which reads as it would with no sign: `−2⁺`, `y + 1⁺`, `2π⁺`, `π ÷ 2⁺`
   and `−∞⁺` approach −2, y + 1, 2π, π/2 and −∞ from the right. A power
@@ -1350,6 +1362,8 @@ The curves here are functions written in Swift, as no line can be plotted.
   on ∫ y² d□, one tap on `y` fills the variable slot.
   <!-- test: AppUITests.oneTapOnASuggestionFillsAnIntegralsVariableSlot -->
   <!-- test: AppUITests.aLimitOfIntegrationIsOfferedZeroOneAndInfinityAndTakesOne -->
+  <!-- test: AppUITests.aSumToInfinityAndALimitFromTheRightAreFilledByTaps -->
+  <!-- test: AppUITests.aSuggestionOfTwoAtomsIsOneStepOfUndo -->
   <!-- test: AppUITests.aSelectionHidesTheSuggestionsAndOneNotOfferedIsNotTyped -->
 
 ## Known limits
@@ -1410,8 +1424,7 @@ name's sign, as that of ln(a·x) at 0 does; and at ∞ from the right or −∞
 from the left. A body with a pole very near the target on that side may be
 refused too. What holds a limit to its side is no proof: with another name
 it tries six numbers, and does not see an answer that rests on the name's
-being a whole number or 0. No key or suggestion offers the raised sign,
-which is typed with the power key. A sum with a
+being a whole number or 0. A sum with a
 term that has no value, as Σ 1/n² from 0 to 3, says it does not converge,
 and the product of ½ to infinity gives 0. Some requests take minutes, and
 hold the engine until they are cancelled: among them, solving for x an

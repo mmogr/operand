@@ -52,7 +52,10 @@ that makes it true lands.
 The keypad is the same in every pose and on every device. It has three parts:
 
 - a **context row**, which shows what fits the cursor or the selection: slot
-  suggestions, breadcrumb chips, operation badges, or a result's other forms;
+  suggestions, breadcrumb chips, operation badges, or a result's other forms.
+  The empty slots of an integral, a derivative, a sum, a product and a limit
+  are offered a variable or the usual limits, ∞ among them, and a limit's
+  target that holds something is offered the raised − and + of its sides;
 - a **template row** of six columns: three templates, then on every page
   `f(x)`, `abc` and the pages key, which turns to further templates;
 - a **grid of six columns** and five rows, with four layers:

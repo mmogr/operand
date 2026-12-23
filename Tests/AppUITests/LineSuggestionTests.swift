@@ -48,15 +48,50 @@ struct LineSuggestionTests {
         #expect(typed.tree.root.nodes.count == 1)
     }
 
-    /// A chip's text is the atom as the line draws it, which layout keeps
+    /// The sum of 1/k² to infinity and the limit of 1/x at 0 from the right,
+    /// each slot that has a suggestion filled by one tap.
+    @Test func aSumToInfinityAndALimitFromTheRightAreFilledByTaps() throws {
+        var sum = try LineTests.typed(["sum"])
+        for text in ["k", "1", "∞"] {
+            sum.choose(try #require(sum.suggestions.first { $0.text == text }))
+            sum.press(.keypad(.nextSlot))
+        }
+        for key in ["fraction", "1", "next slot", "k", "power", "2"] { sum.press(try LineTests.key(key)) }
+        #expect(sum.tree.spokenForm().hasPrefix("the sum from k equals 1 to infinity of"))
+        var limit = try LineTests.typed(["limit"])
+        limit.choose(try #require(limit.suggestions.first))
+        limit.press(.keypad(.nextSlot))
+        for text in ["0", "□⁺"] { limit.choose(try #require(limit.suggestions.first { $0.text == text })) }
+        limit.press(.keypad(.nextSlot))
+        for key in ["fraction", "1", "next slot", "x"] { limit.press(try LineTests.key(key)) }
+        #expect(limit.tree.spokenForm().hasPrefix("the limit as x approaches 0 from the right of"))
+    }
+
+    /// −∞ is typed by one tap, and one Undo takes all of it away.
+    @MainActor @Test func aSuggestionOfTwoAtomsIsOneStepOfUndo() throws {
+        let session = try SessionTests.typed(["limit", "x", "next slot"])
+        let before = session.lineEditor.tree
+        session.choose(try #require(session.editor.suggestions.first { $0.text == "−∞" }))
+        let target = try #require(session.lineEditor.tree.slot(session.editor.cursor.slot))
+        #expect(target.nodes.map(\.kind) == [.minus, .constant(.infinity)])
+        session.undo()
+        #expect(session.lineEditor.tree == before)
+    }
+
+    /// A chip's text is what it types as the line draws it, which layout keeps
     /// apart from the suggestions.
     @Test func eachSuggestionsTextIsWhatTheLineDraws() throws {
-        for keys in [["definite integral"], ["integral", "next slot"], ["derivative"]] {
+        for keys in [
+            ["definite integral"], ["integral", "next slot"], ["derivative"], ["sum"], ["sum", "k", "next slot"],
+            ["product"], ["limit"], ["limit", "x", "next slot"],
+        ] {
             let line = try LineTests.typed(keys)
             #expect(!line.suggestions.isEmpty)
             for suggestion in line.suggestions {
-                let drawn = try #require(suggestion.atom.kind.atomText)
-                #expect(drawn.0 == suggestion.text)
+                var chosen = line
+                chosen.choose(suggestion)
+                let typed = try #require(chosen.tree.slot(chosen.cursor.slot)).nodes
+                #expect(try typed.map { try #require($0.kind.atomText).0 }.joined() == suggestion.text)
             }
         }
     }

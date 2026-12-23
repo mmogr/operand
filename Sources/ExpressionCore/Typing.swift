@@ -6,9 +6,11 @@ extension ExpressionTree {
     /// The tree and cursor `edit` gives at `cursor`.
     public func applying(_ edit: Edit, at cursor: Cursor, ids: IdentitySource) throws(TreeEditError) -> Edited {
         if case .backspace = edit { return try backspacing(at: cursor) }
-        if case .insertTemplateOverOperand(let template) = edit {
+        switch edit {
+        case .insertTemplateOverOperand, .nameSide:
             guard let operand = operand(before: cursor) else { throw .noSuchPlace }
-            return try applying(.insertTemplate(template), over: operand, ids: ids)
+            return try applying(edit, over: operand, ids: ids)
+        default: break
         }
         return try applying(edit, over: Selection(slot: cursor.slot, range: cursor.offset..<cursor.offset), ids: ids)
     }
@@ -43,6 +45,12 @@ extension ExpressionTree {
             return Edited(
                 tree: tree,
                 cursor: selection.range.isEmpty ? exponent : Cursor(slot: selection.slot, offset: start + 1))
+        case .nameSide(let side):
+            let sign = Slot([Node(id: try Self.make(ids), kind: side.sign)])
+            let base = Slot(Array(row[selection.range]))
+            let power = Node(id: try Self.make(ids), kind: .power(base: base, exponent: sign))
+            let tree = try replacing(selection.slot, with: Slot(row.replacingRun(selection.range, with: [power])))
+            return Edited(tree: tree, cursor: Cursor(slot: selection.slot, offset: start + 1))
         case .backspace:
             guard !selection.range.isEmpty else {
                 return try backspacing(at: Cursor(slot: selection.slot, offset: start))

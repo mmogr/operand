@@ -14,7 +14,7 @@ import Worksheet
 /// selection; a double tap, a long press or a drag selects, as Select in
 /// the context row does. With a selection the context row shows the operations
 /// offered on it as badges, then its path as chips; with none, the matrix
-/// edits for a cursor in a matrix and the suggestions for the empty slot
+/// edits for a cursor in a matrix and the suggestions for the slot
 /// the cursor is in. Each section after a
 /// division has a divider, its title edited in place, and a tap on the
 /// divider folds the section away or unfolds it. A line that waits shows

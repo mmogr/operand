@@ -15,6 +15,14 @@ public enum LimitSide: Hashable, Sendable {
     case left
     case right
 
+    /// The sign raised after the target.
+    var sign: NodeKind {
+        switch self {
+        case .left: .minus
+        case .right: .plus
+        }
+    }
+
     /// The head of a limit taken from this side.
     var head: Head {
         switch self {
