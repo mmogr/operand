@@ -152,7 +152,9 @@ public struct WorksheetView: View {
                 .defaultScrollAnchor(.bottom)
                 .onChange(of: revealed) { _, line in
                     guard let line else { return }
-                    withAnimation { proxy.scrollTo(line, anchor: .center) }
+                    if let row = RowID(of: line, in: session.history.present) {
+                        withAnimation { proxy.scrollTo(row, anchor: .center) }
+                    }
                     revealed = nil
                 }
             }
@@ -181,7 +183,9 @@ public struct WorksheetView: View {
                 retitle: { session.retitle(section.id, $0) }, toggle: { session.toggle(section.id) })
         }
         if !isFolded {
-            ForEach(section.lines, id: \.id) { line in row(line, size: size, layout: layout).id(line.id) }
+            ForEach(section.lines, id: \.id) { line in
+                row(line, size: size, layout: layout).id(RowID(section: section.id, line: line.id))
+            }
         }
     }
 
