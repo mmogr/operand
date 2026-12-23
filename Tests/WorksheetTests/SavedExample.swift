@@ -4,12 +4,14 @@ import TestSupport
 
 @testable import Worksheet
 
-/// The worksheet `fixtures/worksheet-version-4.json` saves, and that file,
+/// The worksheet `fixtures/worksheet-version-5.json` saves, and that file,
 /// and the same worksheet saved in each earlier version, without what that
 /// version does not have.
 enum SavedExample {
     /// The file's path from the root of the repository.
-    static let path = "fixtures/worksheet-version-4.json"
+    static let path = "fixtures/worksheet-version-5.json"
+    /// The same worksheet in version 4, which has no point of the graph.
+    static let versionFourPath = "fixtures/worksheet-version-4.json"
     /// The same worksheet in version 3, which has no slider's range.
     static let versionThreePath = "fixtures/worksheet-version-3.json"
     /// The same worksheet in version 2, which has no plotted line.
@@ -26,6 +28,11 @@ enum SavedExample {
     /// The committed version 1 file's bytes.
     static func versionOne() throws -> [UInt8] {
         try CommittedFile.bytes(versionOnePath)
+    }
+
+    /// The committed version 4 file's bytes.
+    static func versionFour() throws -> [UInt8] {
+        try CommittedFile.bytes(versionFourPath)
     }
 
     /// The committed version 3 file's bytes.
@@ -46,7 +53,8 @@ enum SavedExample {
     /// from it, one with an approximate answer. One line was removed, so
     /// the identities have a gap. `y + 1`, which waits, is plotted if
     /// the worksheet is as `version` holds it, and `a`, which was a plain
-    /// number before it was √2, has a slider's range.
+    /// number before it was √2, has a slider's range, and the last line holds a
+    /// point of the graph, its height rounded.
     static func worksheet(asIn version: Int = SavedForm.version) async throws -> Worksheet {
         var worksheet = try await Worksheet().typing(
             #"["define","x",["div",1,2]]"#, #"["define","a",["sqrt",2]]"#, #"["add","a","x"]"#, "7",
@@ -82,6 +90,13 @@ enum SavedExample {
             worksheet.sections[0].lines[1].range = try SliderRange(from: "-2.5", to: "4")
         }
         if version >= 3 { worksheet = try worksheet.applying(.plotLine(worksheet.lines[5].id)) }
+        if version >= 5 {
+            worksheet = try worksheet.applying(
+                .insertPoint(
+                    across: .init(try Typed.structure(#"["sqrt",2]"#)),
+                    height: .init(try Typed.structure(#"["decimal",-7390851332151607,16]"#), isApproximate: true),
+                    below: worksheet.lines[9].id))
+        }
         return await worksheet.settled
     }
 

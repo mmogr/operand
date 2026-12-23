@@ -138,3 +138,21 @@ struct Assembly {
             offsets: roles.map { offsets[$0] ?? Offset(across: 0, down: 0) }, pieces: pieces)
     }
 }
+
+extension Fragment {
+    /// The fragment with ≈ before it, spaced as a relation is.
+    func markedRounded(in style: Style, font: FontMetrics) -> Fragment {
+        var assembly = Assembly(font: font, size: style.size(font.constants))
+        let shift = assembly.text("≈", .upright, at: 0) + Row.space(.relation, .ordinary, style: style) * assembly.size
+        let mark = assembly.fragment([])
+        return Fragment(
+            width: shift + width, ascent: max(ascent, mark.ascent), descent: max(descent, mark.descent),
+            offsets: offsets.map { Offset(across: $0.across + shift, down: $0.down) },
+            pieces: mark.pieces
+                + pieces.map {
+                    LocalPiece(
+                        kind: $0.kind, frame: $0.frame.moved(across: shift, down: 0), baseline: $0.baseline,
+                        size: $0.size)
+                })
+    }
+}

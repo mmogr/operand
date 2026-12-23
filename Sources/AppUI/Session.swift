@@ -110,14 +110,14 @@ public final class Session {
         history.present.sections.flatMap(\.lines)
     }
 
-    /// The badges the context row shows: those the operation table offers
-    /// on the selected level, none with nothing selected or while a
+    /// The badges the context row shows: those the edited line offers on
+    /// the selected level (`Line.offers(for:)`), none with nothing selected or while a
     /// replacement is filled in.
     public var offers: [Offer] {
-        guard replacing == nil, let selection = editor.selection,
+        guard replacing == nil, let selection = editor.selection, let line = history.present.line(editing),
             let level = editor.path.first(where: { $0.selection == selection })
         else { return [] }
-        return OperationTable.offers(for: level)
+        return line.offers(for: level)
     }
 
     public var canUndo: Bool { replacing != nil || history.canUndo }

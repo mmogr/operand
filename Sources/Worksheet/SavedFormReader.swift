@@ -91,10 +91,12 @@ private struct SavedFormReader {
         position = end
         let plot = version >= 3 && take(#","plot":"#) ? self.plot() : nil
         let range = version >= 4 && take(#","range":"#) ? self.range() : nil
+        let point = version >= 5 && take(#","point":["#) ? try self.point() : nil
         let origin = take(#","origin":"#) ? try self.origin() : nil
         var line = Line(id: LineID(id), expression: tree, origin: origin)
         line.plot = plot
         line.range = range
+        line.point = point
         if take(#","answer":"#) {
             let start = position
             position = try span()
@@ -122,6 +124,27 @@ private struct SavedFormReader {
     private mutating func range() -> SliderRange? {
         guard let ends = value()?.wholeMatch(of: /"(-?[0-9.]+):(-?[0-9.]+)"/)?.output else { return nil }
         return try? SliderRange(from: String(ends.1), to: String(ends.2))
+    }
+
+    /// What the graph gave for a line that holds a point of it. A value that
+    /// is not that refuses the file, as without it a rounded coordinate would
+    /// be read as exact.
+    private mutating func point() throws(SavedFormRefusal) -> PointMark {
+        let across = try coordinate()
+        try expect(",")
+        let height = try coordinate()
+        try expect("]")
+        return PointMark(across: across, height: height)
+    }
+
+    private mutating func coordinate() throws(SavedFormRefusal) -> PointMark.Coordinate {
+        try expect(#"{"value":"#)
+        let value = try structure()
+        try expect(#","rounded":"#)
+        let isRounded = take("true")
+        if !isRounded { try expect("false") }
+        try expect("}")
+        return .init(value, isRounded: isRounded)
     }
 
     /// What is written up to the next comma or the end of the line.

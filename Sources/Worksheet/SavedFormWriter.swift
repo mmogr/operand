@@ -6,7 +6,9 @@ extension Worksheet {
     /// would take more than `SavedForm.maximumEncodedBytes`.
     public func saved() throws(SavedFormRefusal) -> [UInt8] {
         var writer = SavedFormWriter()
-        writer.append("{\"version\":\(SavedForm.version),\"next\":\(nextIdentity),\"sections\":[")
+        let holdsAPoint = sections.contains { $0.lines.contains(where: \.savesPoint) }
+        let version = holdsAPoint ? SavedForm.version : SavedForm.versionWithNoPoint
+        writer.append("{\"version\":\(version),\"next\":\(nextIdentity),\"sections\":[")
         for (index, section) in sections.enumerated() {
             if index > 0 { writer.append(",") }
             writer.append("{\"id\":\(section.id.value),\"title\":\"")
@@ -35,6 +37,14 @@ private struct SavedFormWriter {
         bytes += line.expression.encoded
         if let plot = line.plot { append(",\"plot\":\(plot)") }
         if let range = line.range { append(",\"range\":\"\(range.lower.text):\(range.upper.text)\"") }
+        if line.savesPoint, let point = line.point {
+            for (key, coordinate) in [(",\"point\":[", point.across), (",", point.height)] {
+                append(key + "{\"value\":")
+                try append(coordinate.value)
+                append(",\"rounded\":\(coordinate.isRounded)}")
+            }
+            append("]")
+        }
         if let origin = line.origin {
             append(",\"origin\":{\"operation\":\"\(origin.operation.rawValue)\",\"arguments\":[")
             for (index, argument) in origin.arguments.enumerated() {

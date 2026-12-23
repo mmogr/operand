@@ -28,6 +28,9 @@ public struct Line: Hashable, Sendable {
     /// has been moved or its range changed (`Slider`); `nil` until then. A
     /// line edited to say something else keeps it.
     public internal(set) var range: SliderRange?
+    /// What the graph gave for a line that holds a point of it, until the
+    /// line is emptied (`PointLine.swift`); `nil` for any other.
+    public internal(set) var point: PointMark?
     /// An answer read from a saved worksheet, `.answered`, taken once the
     /// line asks what it answers. It is kept while the line waits for an
     /// input, and let go once the line is worked out otherwise.

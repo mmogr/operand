@@ -192,6 +192,22 @@ struct LayoutTests {
         #expect(layout.box(.slot(.root))?.parent == nil)
     }
 
+    /// ≈ is part of the node's box, so a caret before the number is before
+    /// it, and what comes after moves along by its width and a thick space.
+    @Test func aRoundedNumberHasItsMarkInItsFirstNodesBox() throws {
+        let trees = Trees()
+        let tree = try Trees.tree(trees.row("12").nodes)
+        let (first, last) = (tree.root.nodes[0].id, tree.root.nodes[1].id)
+        let plain = Layout(tree, metrics: TestFont.metrics)
+        let marked = Layout(tree, metrics: TestFont.metrics, rounded: [first])
+        #expect(marked.pieces.map(\.kind) == [.text("≈", .upright)] + plain.pieces.map(\.kind))
+        let shift = TestFont.metrics.measure("≈", .upright).advance + Row.thick
+        let (before, after) = (try #require(plain.frame(of: first)), try #require(marked.frame(of: first)))
+        #expect(after.left == before.left && near(after.width, before.width + shift))
+        let moved = try #require(marked.frame(of: last)).left - (try #require(plain.frame(of: last))).left
+        #expect(near(moved, shift))
+    }
+
     @Test func anEmptyLineIsOneEmptyBox() throws {
         let layout = Layout(try ExpressionTree(root: Slot()), metrics: TestFont.metrics)
         #expect(layout.boxes.map(\.frame) == [Self.rect(0, 0, 0.5, 0.625)])

@@ -1,3 +1,4 @@
+import EngineInterface
 import ExpressionCore
 
 /// A change to a worksheet. Each is applied by `Worksheet.applying(_:)`,
@@ -6,7 +7,11 @@ public enum Change: Hashable, Sendable {
     /// A new line holding `expression`, at `index` in the section, made by
     /// `origin`'s operation, or typed when `origin` is `nil`.
     case insertLine(ExpressionTree, origin: Origin?, section: SectionID, index: Int)
-    /// The line's expression replaced, as each edit to it is made.
+    /// A new line straight below the line `below`, holding the coordinates of
+    /// a point marked on the graph as a pair (`PointLine.swift`).
+    case insertPoint(across: EngineResult.Form, height: EngineResult.Form, below: LineID)
+    /// The line's expression replaced, as each edit to it is made. A line
+    /// that is emptied keeps nothing of a point of the graph.
     case editLine(LineID, ExpressionTree)
     case removeLine(LineID)
     /// The line taken out and put at `index` in the section, counted
@@ -75,15 +80,10 @@ extension Worksheet {
 
     private mutating func apply(_ change: Change) throws(ChangeRefusal) {
         switch change {
-        case .insertLine(let expression, let origin, let section, let index):
-            let held = try sectionIndex(section)
-            guard (0...sections[held].lines.count).contains(index) else { throw .noSuchPlace(index) }
-            guard lineCount < Self.maximumLines else { throw .tooManyLines }
-            if let origin, line(origin.source) == nil { throw .noSuchLine(origin.source) }
-            let line = Line(id: LineID(try makeIdentity()), expression: expression, origin: origin)
-            sections[held].lines.insert(line, at: index)
+        case .insertLine, .insertPoint: try applyInsertion(change)
         case .editLine(let id, let expression):
             let (section, index) = try lineIndex(id)
+            if expression.root.nodes.isEmpty { sections[section].lines[index].point = nil }
             sections[section].lines[index].expression = expression
         case .removeLine(let id):
             let (section, index) = try lineIndex(id)
@@ -92,6 +92,21 @@ extension Worksheet {
         case .insertSection, .retitleSection, .removeSection, .divideSection: try applyToSection(change)
         case .plotLine, .unplotLine: try applyToPlot(change)
         case .slide, .setRange: try applyToSlider(change)
+        }
+    }
+
+    private mutating func applyInsertion(_ change: Change) throws(ChangeRefusal) {
+        switch change {
+        case .insertLine(let expression, let origin, let section, let index):
+            let held = try sectionIndex(section)
+            guard (0...sections[held].lines.count).contains(index) else { throw .noSuchPlace(index) }
+            guard lineCount < Self.maximumLines else { throw .tooManyLines }
+            if let origin, line(origin.source) == nil { throw .noSuchLine(origin.source) }
+            let line = Line(id: LineID(try makeIdentity()), expression: expression, origin: origin)
+            sections[held].lines.insert(line, at: index)
+        case .insertPoint(let across, let height, let source):
+            try insertPoint(across: across, height: height, below: source)
+        default: break
         }
     }
 

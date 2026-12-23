@@ -153,6 +153,7 @@ extension Worksheet {
                 mine.id == theirs.id && mine.title == theirs.title
                     && mine.lines.elementsEqual(theirs.lines) {
                         $0.id == $1.id && $0.origin == $1.origin && $0.plot == $1.plot && $0.range == $1.range
+                            && $0.point == $1.point
                             && ($0.expression == $1.expression
                                 || (typedAgain && $0.expression.hasSameContent(as: $1.expression)))
                     }

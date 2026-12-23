@@ -11,11 +11,11 @@ enum GlyphRepertoire {
         + scalars(0x3A3...0x3A9) + scalars(0x3B1...0x3C9)
 
     /// Every upright character layout sets: digits, the decimal point, the
-    /// operators, `:=`, the factorial and degree marks, the comma, the round
+    /// operators, `:=`, ≈, the factorial and degree marks, the comma, the round
     /// and square brackets and bar, the radical sign, the arrow of a limit, ∞
     /// and the constants, and every letter, for function names, `lim` and the
     /// `d` of a derivative.
-    static let upright: [Character] = Array("0123456789.+\u{2212}×÷=:!°,()[]|√→∞π") + letters
+    static let upright: [Character] = Array("0123456789.+\u{2212}×÷=≈:!°,()[]|√→∞π") + letters
 
     /// The glyph `character` is drawn with in italic: its mathematical italic
     /// form, for a Latin or Greek letter; itself, for anything else.

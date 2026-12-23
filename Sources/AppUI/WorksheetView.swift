@@ -203,21 +203,21 @@ public struct WorksheetView: View {
     /// One line: its expression, the edited one with its caret and
     /// selection, and its curve's mark if it is plotted, with why it has no
     /// curve beneath, the part that does not read marked, a line a badge made
-    /// set in by one em with the operation's name above its expression, and
+    /// set in by one em with the operation's name above its expression, one that
+    /// holds a point of the graph the same with "From the graph" above, and
     /// on the right its answer, a quiet mark when the answer only says the
     /// line again, or, while it waits, what it shows then and Cancel.
     private func row(_ line: Worksheet::Line, size: Double, layout: ScreenLayout) -> some View {
         let isEdited = line.id == session.editing
         return VStack(alignment: .leading, spacing: 2) {
-            if let name = line.origin.flatMap(OperationCaption.name) {
-                OperationCaption(name: name, replacement: line.origin?.replacement)
-            }
+            caption(of: line)
             HStack(alignment: .center) {
                 if let plot = line.plot { PlotMark(session: session, line: line, plot: plot) }
                 ExpressionView(
                     isEdited ? session.lineEditor.tree : line.expression,
                     cursor: isEdited && session.replacing == nil && layout.showsKeypad ? session.editor.cursor : nil,
                     selection: isEdited ? session.lineEditor.selection : nil, mark: line.state.unreadablePart,
+                    rounded: line.rounded,
                     pointSize: size, lifted: session.lifted(line.id),
                     onDoubleTap: {
                         editing(in: layout)
@@ -252,9 +252,19 @@ public struct WorksheetView: View {
                 Text(sentence).font(.callout).foregroundStyle(.secondary)
             }
         }
-        .padding(.leading, line.origin == nil ? 0 : size)
+        .padding(.leading, line.origin == nil && !line.isFromTheGraph ? 0 : size)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isEdited ? .isSelected : [])
+    }
+
+    /// What made the line, above it: the operation, or the graph.
+    @ViewBuilder
+    private func caption(of line: Worksheet::Line) -> some View {
+        if let name = line.origin.flatMap(OperationCaption.name) {
+            OperationCaption(name: name, replacement: line.origin?.replacement)
+        } else if line.isFromTheGraph {
+            OperationCaption(name: "From the graph", replacement: nil)
+        }
     }
 
     /// A line dropped on the graph, or on its button, which opens the graph.
