@@ -40,7 +40,14 @@ struct StructureGenerator {
             Structure.operation(.add, [name, .whole(number())]), .operation(.mul, [.whole(number()), name]),
             .operation(.tuple, [name, .whole(number())]), .operation(.factorial, [.operation(.add, [name, name])]),
         ])
+        let raised = pick([
+            bracketed, .operation(.div, [name, .whole(number())]), .operation(.pow, [name, .whole(number())]),
+            .operation(.sqrt, [name]), .operation(.factorial, [name]), .operation(.mul, [bracketed, name]),
+        ])
         let pairs: [[Structure]] = [
+            [name, .operation(.pow, [raised, name])],
+            [name, .operation(.factorial, [.operation(.pow, [raised, name])])],
+            [name, .operation(.pow, [.operation(.pow, [raised, name]), name])],
             [name, bracketed], [name, .whole(number())], [.operation(.factorial, [name]), .whole(number())],
             [name, .minusOne], [.minusOne, .whole(number())], [.minusOne, .minusOne, name],
             [name, .operation(.pow, [.whole(number()), name])],

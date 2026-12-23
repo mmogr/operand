@@ -64,6 +64,44 @@ struct DefinitionEdgeTests {
             .insertLine(unfinished, origin: nil, section: SectionID(1), index: 0)
         )
         .typing(#"["add","x",1]"#)
-        #expect(alone.lines[1].state == .waiting(try WorksheetModelTests.simplify(#"["add","x",1]"#)))
+        #expect(alone.lines[1].state == .refused(.definitionRefused(x)))
+    }
+
+    @Test func aUseBelowADefinitionPartWayTypedIsRefusedUntilItReads() async throws {
+        let refused = try LineState.refused(.definitionRefused(VariableTests.name("a")))
+        var worksheet = try await Worksheet().keying("a:4", "a+1", "b:a*2", "b+1")
+        let id = worksheet.lines[0].id
+        for typed in ["a:", "a:3+", "a:3*"] {
+            worksheet = try await worksheet.changing(.editLine(id, try Keyed.tree(typed)))
+            #expect(worksheet.lines[1].state == refused && worksheet.lines[2].state == refused, "\(typed)")
+            #expect(worksheet.lines[3].state == .refused(.inputFailed(try VariableTests.name("b"))), "\(typed)")
+        }
+        #expect(refused.sentence == "The line above that defines a is refused, so a cannot be used here.")
+        worksheet = try await worksheet.changing(.editLine(id, try Keyed.tree("a:3+2")))
+        #expect(FunctionTests.value(of: worksheet.lines[1].state) == (try Typed.number("6")))
+        #expect(FunctionTests.value(of: worksheet.lines[3].state) == (try Typed.number("11")))
+        // A line that is no definition any more leaves the name free.
+        worksheet = try await worksheet.changing(.removeLine(id))
+        #expect(worksheet.lines[0].state == .waiting(try WorksheetModelTests.simplify(#"["add","a",1]"#)))
+    }
+
+    @Test func aDefinitionThatReadsIsUsedWhereAnotherOfTheNameDoesNot() async throws {
+        for lines in [["a:4", "a:3+", "a+1"], ["a:3+", "a:4", "a+1"]] {
+            let worksheet = try await Worksheet().keying(lines[0], lines[1], lines[2])
+            #expect(FunctionTests.value(of: worksheet.lines[2].state) == (try Typed.number("5")), "\(lines)")
+        }
+    }
+
+    @Test func aRefusedCallInADefinitionDoesNotMakeItsNameFree() async throws {
+        let worksheet = try await Worksheet().keying("f(x):x^2", "h(f):f(2)", "c:h(1)", "u/(c+v)")
+        #expect(worksheet.lines[3].state == .refused(.definitionRefused(try VariableTests.name("c"))))
+    }
+
+    @Test func aNameOfATemplateOrAFunctionIsItsOwnBelowADefinitionThatDoesNotRead() async throws {
+        #expect(try await FunctionTests.value("k:3+", "f(k):k+1", "f(2)") == (try Typed.number("3")))
+        let typed = try await Worksheet().keying("k:3+", "Σk>1>3>k").lines[1].state
+        #expect(typed == (try await Worksheet().keying("Σk>1>3>k").lines[0].state))
+        let bound = try await Worksheet().keying("k:3+", "Σk>1>k>k").lines[1].state
+        #expect(bound == .refused(.definitionRefused(try VariableTests.name("k"))))
     }
 }

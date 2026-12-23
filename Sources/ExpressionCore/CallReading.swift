@@ -23,7 +23,7 @@ extension TreeReader {
         else { return nil }
         let lower = part[index].range.lowerBound
         guard index + 1 < part.endIndex, case .template(let node) = part[index + 1].kind,
-            case .brackets = node.drawnFirst.kind
+            node.drawsBracketsFirst
         else { throw ReadingRefusal(.functionWithoutArguments, Selection(slot: slot, range: part[index].range)) }
         let held = Selection(slot: slot, range: part[index + 1].range)
         guard let brackets = node.bracketsOrTheirPower else { throw ReadingRefusal(.powerInsideACall, held) }
@@ -56,7 +56,8 @@ extension TreeReader {
         throw ReadingRefusal(.relationInsideASlot, Selection(slot: contents, range: equals..<equals + 1))
     }
 
-    /// Refuses `token`, brackets or a power of them, straight after `name`,
+    /// Refuses `token`, brackets or a power drawn with brackets first,
+    /// whatever it holds (`Node.drawsBracketsFirst`), straight after `name`,
     /// unless the name is a value for them to multiply: one a definition
     /// gives, a parameter, or a template's own variable. A parameter or a
     /// variable spelt as a function is spelt is refused too: a product where
@@ -64,9 +65,9 @@ extension TreeReader {
     func checkBrackets(
         _ token: RowToken, after name: Name, at place: Selection
     ) throws(ReadingRefusal) {
-        guard case .template(let node) = token.kind, let brackets = node.bracketsDrawnFirst else { return }
+        guard case .template(let node) = token.kind, node.drawsBracketsFirst else { return }
         guard names.meaning(of: name, in: place.slot) != nil else { throw ReadingRefusal(.nameBeforeBrackets, place) }
-        if case .brackets(let held) = brackets.kind, held.nodes.contains(where: { $0.kind == .comma }) {
+        if case .brackets(let held) = node.drawnFirst.kind, held.nodes.contains(where: { $0.kind == .comma }) {
             throw ReadingRefusal(.valueBeforeArguments, place)
         }
         if names.isVariableSpeltAsAFunction(name, in: place.slot) {
@@ -98,13 +99,5 @@ extension Node {
             return base.nodes[0]
         default: return nil
         }
-    }
-
-    /// The brackets this node is, or that it is a power of, or a power of a
-    /// power of, and so on down.
-    fileprivate var bracketsDrawnFirst: Node? {
-        var node = self
-        while case .power(let base, _) = node.kind, base.nodes.count == 1 { node = base.nodes[0] }
-        return node.bracketsOrTheirPower
     }
 }

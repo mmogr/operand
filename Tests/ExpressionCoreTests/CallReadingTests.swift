@@ -55,7 +55,7 @@ struct CallReadingTests {
         ("a@br(b+1)", "a*@br(b+1)"), ("xf@br(2)", "x@f(2)"), ("f@br(2)@br(3)", "@f(2)*3"),
         ("@sum(k;1;3;f@br(k))", "@sum(k;1;3;@f(k))"), ("@diff(f;2f)", "@diff(f;2f)"),
         ("h@br(k):=k!", "@h(k):=k!"), ("h@br(f):=f+1", "@h(f):=f+1"), ("h@br(a):=a@br(a+1)", "@h(a):=a*@br(a+1)"),
-        ("h@br(a):=a@pow(@br(a+1);2)", "@h(a):=a@pow(a+1;2)"),
+        ("h@br(a):=a@pow(@br(a+1);2)", "@h(a):=a*@pow(a+1;2)"),
         ("@sum(k;1;3;k@br(2))+k@br(2)", "@sum(k;1;3;k*2)+k*2"), ("@int(0;1;k@br(k);k)", "@int(0;1;kk;k)"),
         ("@sum(f;1;f@br(3);f)", "@sum(f;1;@f(3);f)"),
         ("h@br(b):=@sum(k;1;b@br(2);f@br(k))", "@h(b):=@sum(k;1;b*2;@f(k))"), ("f:=2", "f:=2"),

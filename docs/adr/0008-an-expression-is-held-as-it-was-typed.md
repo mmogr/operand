@@ -118,8 +118,9 @@ definition above the line does: a function is called, and a value
 multiplies. A parameter in its own definition, and a template's variable in
 its body, is a value there, and is refused before brackets where a function
 is spelt the same. A name with no definition is refused as before, and so
-now is one before a power of brackets, `x(x + 1)²`, which was read as a
-product.
+now is one before a power drawn with brackets first, whatever it holds, as
+`x(x + 1)²` and `x((x + 1)!)²`, which were read as products. The writer puts
+`×` between the two.
 
 Since acceptance, issue #76 added the matrix kind to version 1 as above,
 with two cases of its own in the tree fixture and no pin changed. The

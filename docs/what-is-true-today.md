@@ -565,6 +565,9 @@ in the README, that names a test that does not exist or a check that
 - A line typed as `name := expression` gives the name the line's value
   for the lines below it in its section; a use above it, and a name no line
   defines, is left as a name, and a new section starts with no names. A
+  line that uses a name whose definition above does not read, as `a := 3 +`
+  part way through being typed, is refused and says so, and is worked out
+  once the definition reads. A
   second definition of a name in a section is an error on its own line,
   and the first stands; once the first is removed, the second stands.
   <!-- test: WorksheetTests.aDefinitionGivesItsNameAValueForTheLinesBelowIt -->
@@ -575,6 +578,8 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aChangeToADefinitionReachesEveryLineThatUsesItThroughOthers -->
   <!-- test: WorksheetTests.aDefinitionMovedAboveItsUseGivesItAValueAndMovedBackLeavesItAName -->
   <!-- test: WorksheetTests.aDefinitionPartWayThroughBeingTypedDefinesNothing -->
+  <!-- test: WorksheetTests.aUseBelowADefinitionPartWayTypedIsRefusedUntilItReads -->
+  <!-- test: WorksheetTests.aNameOfATemplateOrAFunctionIsItsOwnBelowADefinitionThatDoesNotRead -->
 - A line that uses a name whose definition has no value yet waits, with no
   value shown; one whose definition failed says which name, and shows no
   value. A definition in terms of itself, directly or through others, is
@@ -596,8 +601,10 @@ in the README, that names a test that does not exist or a check that
   <!-- test: AppUITests.aFunctionTypedIsCalledOnTheNextLine -->
 - A name defined as a value multiplies the brackets after it: after
   `a := 3`, `a(b + 1)` is `3(b + 1)`. A name with no definition above it
-  before brackets, or before a power of them, is refused, as either could be
-  meant, and the sentence says to put `×` between them or define it above.
+  before brackets, or before a power or a factorial drawn with brackets
+  first, whatever the power holds, is refused, as either could be meant, and
+  the sentence says to put `×` between them or define it above. The app puts
+  `×` there in what it writes itself, as `x × (x + 1)²`.
   A parameter in its own definition, and the variable of a sum, a product,
   an integral, a derivative or a limit in its body, is a value, so
   `f(x) := x(x + 1)` is `x × (x + 1)`. Where it is spelt as a function is,
@@ -609,6 +616,9 @@ in the README, that names a test that does not exist or a check that
   <!-- test: ExpressionCoreTests.aRowReadsAs -->
   <!-- test: ExpressionCoreTests.everyCaseReadsAsTheFixtureSays -->
   <!-- test: ExpressionCoreTests.aRowIsRefusedWhere -->
+  <!-- test: ExpressionCoreTests.everyGeneratedStructureReadsBackAsItWasWritten -->
+  <!-- test: ExpressionCoreTests.aPowerIsReadAsDrawnWithBracketsFirstWhereTheWriterTakesItSo -->
+  <!-- test: WorksheetTests.deletingAFunctionNeverMakesARefusedLineAProduct -->
 - A function with no brackets after it, one given more or fewer values than
   it has parameters, one defined in terms of itself, a parameter named
   twice, a name defined both as a function and as a value, and a definition
@@ -640,11 +650,12 @@ in the README, that names a test that does not exist or a check that
   <!-- test: SymPyEngineTests.aCallInsideAnIntegralAndInAnEquationIsWorkedOutByTheRealEngine -->
   <!-- test: AppUITests.theCallIsSelectedByWideningAndItsBadgeSendsWhatItGives -->
   <!-- test: WorksheetTests.aSavedWorksheetReadsItsCallsAgainWithTheirAnswers -->
-- A saved line that holds a name with no definition before a power of
-  brackets, `x(x + 1)²`, which an earlier version read as a product, opens
+- A saved line that holds a name with no definition before a power drawn
+  with brackets first, `x(x + 1)²` or `x((x + 1)!)²`, which an earlier version read as a product, opens
   as it was typed and says why it is not read; the answer saved with it is
   let go.
   <!-- test: WorksheetTests.aSavedLineOnceReadAsAProductOpensAsTypedAndSaysWhyItIsRefused -->
+  <!-- test: WorksheetTests.aSavedPowerThatDrawsBracketsFirstOpensAsTypedAndIsRefused -->
 - A sum's, a product's, a limit's or a definite integral's own variable is
   not given a definition's value inside its body, and a value the template
   would capture is refused, as is a value that holds a name defined only
