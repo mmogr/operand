@@ -35,16 +35,77 @@ import XCTest
 
     func testADragDownFromTheMathsScrollsTheLines() {
         let screen = Screen(worksheet: worksheet)
-        for digit in 1...9 { screen.press("\(digit)", "\(digit)", "execute") }
-        let line = screen.line("77")
-        for step in ["a line that is not edited", "the edited line"] {
+        for digit in 1...9 { screen.press("\(digit)", "minus", "x", "execute") }
+        let line = screen.line("7 minus x")
+        /// Drags down from the middle of the line, and back beside it.
+        func drag(_ step: String, speed: Double) {
             let (start, top) = (line.place(across: 0.5), line.frame.midY)
-            start.drag(to: start.withOffset(CGVector(dx: 0, dy: 90)), speed: 400)
+            start.drag(to: start.withOffset(CGVector(dx: 0, dy: 90)), speed: speed)
             XCTAssertGreaterThan(line.frame.midY, top + 40, "A drag down from \(step) did not scroll the lines")
-            let beside = line.place(across: 0.5).withOffset(CGVector(dx: 150, dy: 0))
+            let beside = start.withOffset(CGVector(dx: 150, dy: 0))
             beside.drag(to: beside.withOffset(CGVector(dx: 0, dy: -200)), speed: 1000)
-            line.tap()
         }
+        drag("a line that is not edited", speed: 400)
+        line.tap()
+        drag("the edited line", speed: 400)
+        screen.press("Select")
+        screen.expect(screen.key("line"), "part of the line is selected")
+        for speed in [100.0, 400, 1000] { drag("a line partly selected at \(speed) points a second", speed: speed) }
+        screen.press("line")
+        screen.expect(screen.key("badge Plot"), "the whole of the line is selected")
+        for speed in [100.0, 400, 1000] { drag("a line wholly selected at \(speed) points a second", speed: speed) }
+        screen.expect(screen.key("badge Plot"), "the whole of the line is still selected")
+    }
+
+    /// The lines have less room while the app asks what goes in place of a
+    /// name, as they have when the phone is opened.
+    func testTheEditedLineIsShownWhenAKeyIsPressedAndWhenTheLinesHaveLessRoom() {
+        let screen = Screen(worksheet: worksheet)
+        for number in 11...24 { screen.press("\(number / 10)", "\(number % 10)", "execute") }
+        let line = screen.line("21")
+        let lines = screen.app.scrollViews.firstMatch
+        line.place(across: 0.97).tap()
+        // Down until the lines' edge is across it.
+        let start = line.place(across: 0.5)
+        let edge = lines.frame.maxY - line.frame.midY
+        start.press(
+            forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: edge + 10)), withVelocity: 100,
+            thenHoldForDuration: 0.3)
+        XCTAssertFalse(lines.frame.contains(line.frame), "The line is not partly hidden to begin with")
+        func expectShown(_ line: XCUIElement, _ what: String) {
+            let shown = NSPredicate { _, _ in line.exists && lines.frame.insetBy(dx: 0, dy: -1).contains(line.frame) }
+            let came = XCTWaiter.wait(for: [expectation(for: shown, evaluatedWith: nil)], timeout: 5)
+            XCTAssertEqual(came, .completed, "\(what) left the edited line partly or wholly hidden")
+        }
+        screen.press("plus", "x")
+        expectShown(screen.line("21 plus x"), "A key")
+        screen.selectLine()
+        screen.press("badge Substitute for x")
+        screen.expect(screen.key("Cancel"), "the app asks what goes in place of x")
+        expectShown(screen.line("21 plus x"), "A row under the lines")
+        screen.press("Cancel", "fraction")
+        expectShown(screen.line(holding: "21 plus x"), "A key that made the line taller")
+    }
+
+    /// The system's keyboard, which types a title, takes room from the lines.
+    func testATitleIsShownWhileItIsTypedFarFromTheEditedLine() {
+        let screen = Screen(worksheet: worksheet)
+        for number in 11...24 { screen.press("\(number / 10)", "\(number % 10)", "execute") }
+        for _ in 0..<5 where !screen.key("section divider").exists { screen.press("more templates") }
+        screen.press("section divider", "9")
+        let lines = screen.app.scrollViews.firstMatch
+        let title = screen.app.textFields["Section title"].firstMatch
+        for _ in 0..<10 where !screen.line("11").isHittable {
+            let top = lines.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.3))
+            top.press(
+                forDuration: 0, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 120)), withVelocity: 400,
+                thenHoldForDuration: 0.2)
+        }
+        // Its words, as a tap on the rule beside them folds the section.
+        title.place(across: 0.1).tap()
+        title.typeText("Rents")
+        XCTAssertEqual(title.value as? String, "Rents")
+        XCTAssertTrue(title.isHittable, "The title is out of view while it is typed")
     }
 
     func testADragAcrossALineSelectsIt() {
