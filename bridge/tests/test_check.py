@@ -109,6 +109,33 @@ class ReplyTests(unittest.TestCase):
         with self.assertRaises(sentences.Failed):
             checks.decimal_root(X ** 3 - 3 * X + 1, X, sympy.Float("0.35", 30))
         self.assertEqual(checks.decimal_root(X ** 2 - 2, X, sympy.sqrt(2).evalf(30)), sympy.sqrt(2).evalf(30))
+        # Where the difference is steep, 30 digits of a root leave more than
+        # TOLERANCE: the root passes as far as its last digit accounts for
+        # what is left, and one that is 3 out in that digit does not.
+        steep = X ** 5 - 2 * (1000 * X - 1) ** 2
+        root = sympy.Float("125.991438318411148001609694453", 30)
+        self.assertGreater(abs(sympy.N(steep.subs(X, root), 50)), check.TOLERANCE)
+        self.assertEqual(checks.decimal_root(steep, X, root), root)
+        real = sympy.Float("-62.9967191592055740020548472263", 30)
+        apart = real + sympy.Float("109.112363600990786644796899563", 30) * sympy.I
+        self.assertEqual(checks.decimal_root(steep, X, apart), apart)
+        self.assertEqual(checks.decimal_root(steep, X, sympy.Float("125.9914383184111480", 19)),
+                         sympy.Float("125.9914383184111480", 19))
+        for wrong in (sympy.Float("125.991438318411148001609694456", 30), sympy.Float("125.9914383184111483", 19),
+                      real + sympy.Float("109.112363600990786644796899566", 30) * sympy.I):
+            with self.subTest(wrong):
+                with self.assertRaises(sentences.Failed):
+                    checks.decimal_root(steep, X, wrong)
+        with self.assertRaises(sentences.Failed):
+            checks.decimal_root(1 / X, X, sympy.Float(0, 30))
+        # A decimal beside a pole is no root, on whichever side of its last
+        # digit the pole is, nor one with the pole at that digit.
+        one = sympy.Float("1.00000000000000000000000000000", 30)
+        for pole in (sympy.Rational(10000000000000000000000000000049, 10**31),
+                     sympy.Rational(9999999999999999999999999999951, 10**31), 1 + sympy.Rational(1, 10**29)):
+            with self.subTest(pole):
+                with self.assertRaises(sentences.Failed):
+                    checks.decimal_root(1 / (X - pole), X, one)
 
     def test_the_points_a_check_draws_are_the_generators_it_is_given(self):
         # With simplifying made to fail, the root 1/(a − 1) of

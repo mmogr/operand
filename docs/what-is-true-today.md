@@ -1779,6 +1779,26 @@ the engine's queue over a scripted engine.
   `≈ x = −1.879385242, x = 0.3472963553, x = 1.532088886`.
   <!-- test: SymPyEngineTests.rootsWithNoExactFormToWriteComeAsDecimalsCheckedNumerically -->
   <!-- test: WorksheetTests.rootsGivenAsDecimalsAreAnApproximateListEachRoundedToTheDigitsShown -->
+- A decimal the engine gives has no digit in it that is not right. Each
+  number that a number is made of is worked out twice, to different
+  digits, and again to more until the two workings agree on the digits
+  given; one that two workings do not show is not used in what holds it.
+  So approximate of `cosh 400.5 − sinh 400.5` gives the decimal of
+  e^(−400.5), where SymPy's own 30 digits are what rounding left of terms
+  that cancel; of `tanh(cosh 600 − sinh 600)`, which SymPy gives as −1,
+  2.650396553·10⁻²⁶¹; of `ln(1 + 10⁻⁵⁰)`, which SymPy gives as 0, its
+  decimal; and of `sin² 1.3 + cos² 1.3 − 1`, an exact 0, as it is shown to
+  be 0. A number that is not told from 0 and not shown to be 0, as
+  `cosh 4005 − sinh 4005`, says the engine could not do it, and is never
+  said to be about 0. An infinite sum or product is worked out two ways,
+  SymPy's and another, and has a decimal where the two agree: the product
+  of 1 + 1/2ⁿ, of which SymPy gives 4.768461987 to any digits and which
+  is 4.768462058, has none. A real number is given no imaginary part that
+  rounding left. A root given as a decimal keeps an imaginary part that is
+  small: the roots 1 ± 10⁻⁵⁰i of `x² − 2x + 1 + 10⁻¹⁰⁰`, beside roots
+  given as decimals, are not given as 1.
+  <!-- test: SymPyEngineTests.aDecimalHasTheDigitsOfANumberWhoseTermsCancelAndAnExactZeroWhereItIsShownToBeZero -->
+  <!-- test: SymPyEngineTests.aDecimalRootKeepsAnImaginaryPartThatIsSmall -->
 - A line that has waited 300 ms on the app's clock shows a working mark
   and Cancel in place of its answer, and one answered sooner never does.
   While the engine loads, a line that needs it says "The engine is
@@ -1941,7 +1961,32 @@ true wherever it has a value whose exceptions depend on another name's being
 every number, with no word that a must not be 0. One false only of some, as
 √(x²) = x, says it cannot be solved rather than which numbers solve it. When
 one root has no exact form to give, every root is
-given as a decimal, as for (x − ½)(x⁵ − x + 1) = 0. An integral SymPy
+given as a decimal, as for (x − ½)(x⁵ − x + 1) = 0. A number has no decimal,
+and the engine says it could not do it, when its digits are not shown in
+workings of up to 3,200 digits, as those of e^(−4005) written as
+cosh 4005 − sinh 4005 are not; when it holds a function that is slow to
+work out, as the gamma function is, and its digits are not shown in
+workings of up to 400, or fewer where it holds several; or when the two
+workings of an integral, a sum or a product worked out numerically do not
+show 15 digits, as those of ∫₀¹ xˣ·sin(1/x) dx and of the sum of sin n/n²
+do not. A decimal has fewer than the 30 digits the engine gives where
+fewer are shown, and no fewer than 15. What shows a decimal's digits is
+no proof: an integral worked out numerically is no better than the points
+it is worked out at, and a sum no better than the two ways it is worked out
+by, which are held to no wider a margin than two workings of one way are.
+Both sum short one whose terms run out and come back much later: the sum of
+1/2ⁿ + 1000ⁿ·ln(n + 2)/(n!·e¹⁰⁰⁰), which is 8.909…, is given as 2. A sum
+or a product of which SymPy's own working holds no digit has no decimal,
+though the other way has it right: Σ (√(n⁴ + 1) − n²), and every product
+whose terms run out, as ∏(1 + 1/2ⁿ). And an imaginary part that every
+working makes exactly 0 is left out, which can be one as large as 10⁻⁵⁰ of
+the real part, or 10⁻²¹ beside a function that is slow. A number is shown to be exactly 0 only by
+expanding it, with its functions written as powers of e, its logarithms
+joined or its nested roots undone: atan ½ + atan ⅓ − π/4, which is 0, has
+no decimal. A number in which a part comes to exactly 0, or to the same
+number, in every working, with the rest turning on what that part is, as
+1 + ln(1 + 10⁻³³⁰⁰) does and asin(1 + 10⁻⁴⁰⁰⁰), has no decimal, though the
+first is 1 to every digit. An integral SymPy
 gives in pieces says the engine could not do it, and ∫₀^∞ e^(−ax) dx gives
 the wrong reason. A limit, from one side, from both or towards an infinity,
 says the engine could not do it, though it has one, when its body nears it

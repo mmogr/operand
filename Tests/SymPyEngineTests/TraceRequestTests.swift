@@ -30,14 +30,17 @@ struct TraceRequestTests {
     }
 
     private static let euler = #"["constant","e"]"#
+    private static let difference = #"["add",["cosh","x"],["mul",-1,["sinh","x"]]]"#
 
-    /// The double at each is 0.985, 0.49999999696 and 0.
+    /// The double at each is 0.985, 0.49999999696, 0 and 0. The last is
+    /// e^(−400.5), whose terms are the same for 174 digits.
     @Test func theDigitsAreTheValuesWhereTheDoublesAreNot() async throws {
         #expect(try await Self.height(#"["sin",["pow","x",50]]"#, at: 3127, scale: 3) == "≈ 0.6741720191")
         let versine = #"["div",["add",1,["mul",-1,["cos","x"]]],["pow","x",2]]"#
         #expect(try await Self.height(versine, at: 1, scale: 4) == "≈ 0.4999999996")
         let one = #"["add",["pow",\#(Self.euler),"x"],1,["mul",-1,["pow",\#(Self.euler),"x"]]]"#
         #expect(try await Self.height(one, at: 405, scale: 1) == "1")
+        #expect(try await Self.height(Self.difference, at: 4005, scale: 1) == "≈ 1.161609079×10^-174")
     }
 
     @Test func aWholeValueIsNotMarkedAndOneCutShortIs() async throws {
@@ -64,11 +67,10 @@ struct TraceRequestTests {
         #expect(try await Self.height(pole, at: 3, scale: 1) == "none")
     }
 
-    /// The first is e^(−400.5), whose digits cancel past those the engine
+    /// The first is e^(−4005), whose digits cancel past those the engine
     /// works to. The second has some 60 million.
     @Test func aHeightTheEngineCannotGiveIsNotKnown() async throws {
-        let difference = #"["add",["cosh","x"],["mul",-1,["sinh","x"]]]"#
-        #expect(try await Self.height(difference, at: 4005, scale: 1) == "not known")
+        #expect(try await Self.height(Self.difference, at: 4005, scale: 0) == "not known")
         #expect(try await Self.height(#"["pow","x",10000000]"#, at: 1_000_001, scale: 6) == "not known")
         #expect(try await Self.height(#"["besselj",0,"x"]"#, at: 1, scale: 0) == "not known")
     }

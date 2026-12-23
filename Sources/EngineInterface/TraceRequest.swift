@@ -84,9 +84,9 @@ public enum TracedHeight: Hashable, Sendable {
 
     /// Whether an approximation has as many digits as a decimal form shows.
     /// They are counted, and are as right as the engine's Approximate gives
-    /// them: nothing here can tell one that is wrong. One of 0 has none: the
-    /// engine gives it where its digits cancel past those it works to, as in
-    /// cosh x − sinh x at 400, and not only where the height is 0.
+    /// them: nothing here can tell one that is wrong. The engine gives fewer
+    /// than it is asked for where no more are shown, and none of a number
+    /// it cannot tell from 0, as cosh x − sinh x at 4005.
     private static func hasTheDigits(_ approximation: Structure) -> Bool {
         switch approximation {
         case .whole(let number), .decimal(let number, _): number.digits.count >= DecimalForm.significantDigits

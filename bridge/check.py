@@ -13,7 +13,8 @@ passes once neither holds at AGREEING points. A point where it has no
 finite value is passed over, for at most TRIES draws; a difference that
 never has one fails. So the same request is checked at the same points
 every time. A root given as a decimal (`decimal_root`) is never exactly a
-root, and is checked at points, to TOLERANCE, alone.
+root, and is substituted back alone: it passes where what is left is within
+TOLERANCE, or is no more than its own last digit accounts for.
 
 The result records how it was checked (`Checks.how`): `no` when nothing was,
 `numerically` when any check passed only at points, and otherwise
@@ -22,6 +23,7 @@ The result records how it was checked (`Checks.how`): `no` when nothing was,
 
 import sympy
 
+from . import decimals
 from .sentences import Failed
 
 # The seed each request's points are drawn from.
@@ -158,14 +160,33 @@ class Checks:
 
     def decimal_root(self, difference, variable, decimal):
         """`decimal`, a root's decimal, once substituted into `difference` it
-        is zero to TOLERANCE, as a decimal is never exactly a root. The
-        difference holds no name, as a decimal root is only given of an
-        equation in its variable alone."""
-        found = sympy.N(difference.subs(variable, decimal), DIGITS)
-        if not found.is_number or found.has(sympy.nan, sympy.zoo) or abs(found) > TOLERANCE:
-            raise Failed("check-failed")
+        is zero to TOLERANCE, or as near zero as its last digit lets it be:
+        no further from it than the difference moves when each part of the
+        decimal moves by one in that digit, up and down. A decimal is never
+        exactly a root, and where the difference is steep the digits given
+        leave more than TOLERANCE: of the root 125.99… of
+        x⁵ − 2(1000x − 1)² = 0, 30 digits leave 3·10⁻¹⁹. Both ways, as a
+        decimal beside a pole moves the difference by more than it is on
+        the pole's side, and by less on the other; and the difference is
+        to have a finite value at all three. The difference holds no
+        name, as a decimal root is only given of an equation in its
+        variable alone."""
+        found = self._at(difference, variable, decimal)
+        if abs(found) > TOLERANCE:
+            last = sum(decimals.last_place(part) * unit for part, unit in zip(decimal.as_real_imag(), (1, sympy.I)))
+            if any(abs(found) > abs(self._at(difference, variable, decimal + way * last) - found) for way in (1, -1)):
+                raise Failed("check-failed")
         self.passed.append("numerically")
         return decimal
+
+    @staticmethod
+    def _at(difference, variable, decimal):
+        """`difference` at `decimal`, to DIGITS; check-failed where it has
+        no finite value there."""
+        found = sympy.N(difference.subs(variable, decimal), DIGITS)
+        if not found.is_number or found.has(sympy.nan, sympy.zoo, sympy.oo, -sympy.oo):
+            raise Failed("check-failed")
+        return found
 
     def antiderivative(self, found, integrand, variable):
         """`found`, once its derivative by `variable` is found to be
