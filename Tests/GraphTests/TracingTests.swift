@@ -114,12 +114,25 @@ struct TracingTests {
         #expect(Self.words(model) == ["x = 4", "Height not worked out"])
     }
 
+    /// The curve is of an answer that is approximate itself.
+    @Test func noHeightOfAnApproximateCurveIsSaidToBeWhole() async throws {
+        let model = await model()
+        let height = PlottedCurve.Height(.whole(WholeNumber(digits: "0")!), over: Name("x"), isApproximate: true)
+        model.show([PlottedCurve(id: 0, style: CurveStyle(slot: 0), line: .empty, height: height)])
+        await model.settle()
+        model.trace(from: Self.place(2, 1))
+        await tracer.answer("2", with: try GatedTracer.value("1"))
+        await model.reader.settle()
+        #expect(Self.words(model) == ["x = 2", "y ≈ 1"])
+    }
+
     @Test func aSlowHeightIsStoppedOnceTheFingerHasMovedOnAndNotBefore() async throws {
         let model = await model()
         model.trace(from: Self.place(2, 1))
         await tracer.hasAsked(1)
         model.trace(to: Self.place(3, 1.5))
-        await clock.waitUntilSleeping(1)
+        // One until the wait is said, and one until the first is stopped.
+        await clock.waitUntilSleeping(2)
         await clock.move(by: .milliseconds(99))
         #expect(await tracer.asked == ["2"])
         await clock.move(by: .milliseconds(1))

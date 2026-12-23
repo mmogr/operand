@@ -108,6 +108,10 @@ public actor EngineQueue {
         get async { await engine.state }
     }
 
+    /// Whether a request for a result, or for its other forms, is in line or in
+    /// the engine: every request for a curve goes after it.
+    public var isWorkingALineOut: Bool { self.yielding.inLine.values.contains(.results) }
+
     /// Puts `request` in line for the engine, after every request submitted
     /// before it but those for other forms, which it supersedes.
     public func submit(_ request: EngineRequest, for owner: RequestOwner) -> Calculation {

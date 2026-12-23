@@ -1170,11 +1170,18 @@ the engine's queue over a scripted engine.
   <!-- test: GraphTests.atAJumpThePointIsOnOneSideOrTheOtherAndInAGapThereIsNone -->
 - Beside the point is its place along the axis, exact, and its height once the
   engine has worked it out for that very number, with ≈ when the digits are not
-  the whole of it. No height of another number is shown while it is waited for,
-  and none is read off the drawing. It says so where the curve has no value, and
-  where the height could not be worked out, as in two seconds.
+  the whole of it or the curve is of an approximate answer. No height of
+  another number is shown while it is waited for, and none is read off the
+  drawing. It says so where the curve has no value, and where the height could
+  not be worked out, as in two seconds from when the engine begins on it. Lines
+  go first, so once none has been there for a second it says that it waits for
+  a line to finish, or that it is still being worked out, until the height
+  comes or the trace ends. VoiceOver says the same.
   <!-- test: GraphTests.aHeightIsSaidOnceItComesAndNeverThatOfAnotherNumber -->
+  <!-- test: GraphTests.noHeightOfAnApproximateCurveIsSaidToBeWhole -->
   <!-- test: GraphTests.aSlowHeightIsStoppedOnceTheFingerHasMovedOnAndNotBefore -->
+  <!-- test: GraphTests.aHeightBehindALineSaysSoAfterASecondUntilItComes -->
+  <!-- test: GraphTests.aSlowHeightWithNoLineBeforeItIsBeingWorkedOutAndEachBlankCountsAnew -->
 - The point and what is said of it stay when the finger lifts, until the graph is
   touched, the curve changes or the window moves. What is said is in the graph,
   clear of the finger wherever there is room.
@@ -1208,7 +1215,7 @@ the engine's queue over a scripted engine.
   again, or given the curves it has asks the engine for nothing more, unless
   exact forms were given up to let a line be worked out, or something else asked
   of a curve cut its points short: those are asked for after the next answer.
-  Two level lines are not asked about. No view draws the points yet.
+  Two level lines are not asked about.
   <!-- test: GraphTests.aGraphLeftAloneIsMarkedOnceAndThenAsksNothing -->
   <!-- test: GraphTests.nothingIsAskedWhileItMovesOrIsOffTheScreen -->
   <!-- test: GraphTests.thePointsOfEveryCurveComeBeforeAnyExactFormAndSixCurvesAreMet -->
@@ -1223,6 +1230,46 @@ the engine's queue over a scripted engine.
   <!-- test: GraphTests.aCurvesPointsGoAsSoonAsItsHeightChangesAndTheOthersStay -->
   <!-- test: GraphTests.thePointsOfACurveWithAnApproximateValueAreApproximate -->
   <!-- test: WorksheetTests.aNameWithAnApproximateAnswerCannotBeUsedAndItsOwnCurveIsApproximate -->
+- Each place marked has one dot: a square on its corner where two curves meet,
+  otherwise a disc for a root and a ring for a point that turns. Points are at
+  one place when both their coordinates are exact and equal. Two that only look
+  the same, or that are not written the same way, as √8 and 2√2, are two places:
+  they share a dot where they are drawn at one spot, and taps go round them. A
+  dot that would run into another is left out, unless its place is selected.
+  <!-- test: GraphTests.whatADotIsIsToldWithoutItsColour -->
+  <!-- test: GraphTests.aRootOfTwoCurvesThatIsAMinimumAndWhereTheyMeetIsOnePlace -->
+  <!-- test: GraphTests.pointsWhoseDecimalsOnlyLookTheSameAreTwoPlacesWithOneDotThatTapsGoRound -->
+  <!-- test: GraphTests.aDotThatWouldRunIntoAnotherIsLeftOutUnlessItIsSelected -->
+- A tap within 22 points of a dot shows the place's label: all that is marked
+  there, curve by curve where there are two or more, and its coordinates once.
+  They are shown as an answer is, and a tap on the label turns both to their next
+  forms, as √2 to ≈ 1.414213562. A height that is not known is left out. A tap
+  elsewhere closes the label, and one on another dot moves it.
+  `make test-ui-graph` shows and closes one by touch, in a simulator.
+  <!-- test: GraphTests.aTapWithin22PointsOfADotSelectsItAndOneElsewhereSelectsNone -->
+  <!-- test: AppUITests.aTurnShowsTheDecimalAndTheNextTheExactFormAgain -->
+  <!-- test: AppUITests.aCoordinateFoundAsADecimalIsAlwaysApproximate -->
+  <!-- test: AppUITests.aPlaceOnTwoCurvesSaysWhatItIsOfEach -->
+- The label is in the graph, clear of its dot, and over as few other dots as can
+  be. It leaves an edge of the graph clear, to tap to close it, and scrolls when
+  it is too large for the rest. It stays the same one when its point is shown to
+  be at another's place.
+  <!-- test: GraphTests.itIsWhereItHidesTheFewestOtherPoints -->
+  <!-- test: GraphTests.oneThatWouldFillTheViewLeavesAnEdgeOfItClear -->
+  <!-- test: GraphTests.placesShownLaterToBeOneJoinAndTheOneSelectedStaysSelected -->
+- A trace whose point comes within 6 points of a dot on its curve shows that
+  label in place of what is said of the trace, until it is past the dot. Lifted
+  there, the label stays. A finger that moves from one side of a dot to the other
+  in one step goes over it. If the dot goes while the trace is on it, the height
+  there is asked for.
+  <!-- test: GraphTests.aTraceBroughtToADotOfItsCurveSelectsItAndPastItGoesOn -->
+  <!-- test: GraphTests.alongSinXMostNumbersAreReadAndEachDotIsStillStoppedAt -->
+  <!-- test: GraphTests.aTraceWhoseDotGoesIsAskedAboutWhereItIs -->
+  <!-- test: GraphTests.aTraceOnAMeetingIsAskedAboutWhenTheOtherCurveChanges -->
+- VoiceOver has an element for each place, which reads what is there and where
+  along the axis, and a double tap on it shows the label. The label reads all
+  that it shows, and its escape gesture closes it.
+  <!-- test: GraphTests.voiceOverReadsWhatADotIsAndWhereAlongTheAxis -->
 - VoiceOver reads the graph as its window and how many curves it draws.
   <!-- test: PlottingTests.aWindowIsReadToAHundredthOfItsSpan -->
   <!-- test: GraphTests.aCurveThatCannotBeSampledIsNotDrawnAndSaysWhyUntilItCan -->

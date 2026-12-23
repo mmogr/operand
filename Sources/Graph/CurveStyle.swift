@@ -19,7 +19,7 @@ public struct CurveStyle: Hashable, Sendable {
     var stroke: StrokeStyle { StrokeStyle(lineWidth: 2.5, lineCap: .butt, lineJoin: .round, dash: dash) }
 
     /// The colour and the dash in words: "amber, solid".
-    var spoken: String {
+    public var spoken: String {
         "\(Self.names[slot % Self.names.count]), \(["solid", "dashed", "dotted", "dashed and dotted"][slot % 4])"
     }
 

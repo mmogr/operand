@@ -29,9 +29,10 @@ struct TracedCurves: View {
                     Self.middle(near: (trace ?? model.stepped(curve, by: 0))?.finger ?? .zero, in: model.size ?? .zero)
                 )
                 // VoiceOver reads the value as it is just after the swipe,
-                // which may be before the height comes.
-                .onChange(of: trace?.height) { _, height in
-                    guard let trace, !trace.isHeld, height != nil else { return }
+                // which may be before the height comes, or the words that say
+                // why it has not.
+                .onChange(of: trace.flatMap { TraceWords($0).value }) { _, value in
+                    guard let trace, !trace.isHeld, value != nil else { return }
                     AccessibilityNotification.Announcement(TraceWords(trace).spoken).post()
                 }
         }

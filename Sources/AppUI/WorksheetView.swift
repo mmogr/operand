@@ -94,6 +94,7 @@ public struct WorksheetView: View {
                         GraphOverSliders(rows: sliders.count) {
                             GraphView(session.graph)
                                 .dropDestination(for: LiftedLine.self) { lines, _ -> Bool in drop(lines) }
+                                .overlay { SelectedPoint(session.graph) { PointLabel(place: $0, curves: $1) } }
                             if !sliders.isEmpty { SliderList(session: session, sliders: sliders) }
                         }
                     }

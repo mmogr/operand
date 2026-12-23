@@ -47,7 +47,7 @@ extension LineState {
     public func forms(wholeNumber: Name?) -> [AnswerForm] {
         switch self {
         case .answered(.number(let number), _): number.forms.compactMap(Self.form)
-        case .answered(.result(let result), _): result.forms.compactMap { Self.form($0, wholeNumber: wholeNumber) }
+        case .answered(.result(let result), _): result.answerForms(wholeNumber: wholeNumber)
         default: []
         }
     }
@@ -79,6 +79,14 @@ extension LineState {
 
     static func tree(_ structure: Structure) -> ExpressionTree? {
         try? ExpressionTree(writing: structure, ids: IdentitySource())
+    }
+}
+
+extension EngineResult {
+    /// The forms the result is shown in, as those of a line's answer are
+    /// (`LineState.forms(wholeNumber:)`).
+    public func answerForms(wholeNumber: Name? = nil) -> [AnswerForm] {
+        forms.compactMap { LineState.form($0, wholeNumber: wholeNumber) }
     }
 }
 

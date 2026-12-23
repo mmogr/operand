@@ -87,6 +87,12 @@ import XCTest
         XCTAssertEqual(came, .completed, "The engine did not answer \(count) lines", file: file, line: line)
     }
 
+    /// The dot of a marked point, by what it reads, as "Root, x 1".
+    func dot(_ name: String) -> XCUIElement { element("label == %@", name) }
+
+    /// The label of the place selected, by its title, as "Root".
+    func pointLabel(_ title: String) -> XCUIElement { element("label == %@", title) }
+
     /// What is said of the point traced along the one curve, or nothing when
     /// it is not traced.
     var traced: String {

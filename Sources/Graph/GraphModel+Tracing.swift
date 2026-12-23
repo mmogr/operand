@@ -9,10 +9,18 @@ import SwiftUI
 /// The point moves at once along the curve as it is drawn. What is said of its
 /// height never comes from there: it is asked for, at the round number the
 /// point is at, and is not said until it comes.
+///
+/// A finger that brings the point to a marked point's dot selects that point,
+/// whose own label is shown until the finger goes past it, or for good if it
+/// is lifted there. A finger so fast that no place it is seen at is by the dot
+/// goes over it, and the point is at a number beyond.
 extension GraphModel {
     /// How near a curve a finger must be to hold it, in points: half the
     /// least height of a thing to be touched.
     static let grasp = 22.0
+    /// How near a dot the point traced must be to be on it, in points: about
+    /// half a dot, so that the heights between dots can be read. It is a choice.
+    static let snap = 6.0
     /// How many steps cross the view when a trace is moved a step at a time,
     /// at most.
     static let steps = 40.0
@@ -38,7 +46,7 @@ extension GraphModel {
         guard let size, let (curve, place) = curve(near: point),
             let across = round(min(max(place.x, 0), size.width))
         else { return }
-        show(Trace(curve: curve, across: across, finger: point, reach: place.x - point.x, isHeld: true))
+        follow(Trace(curve: curve, across: across, finger: point, reach: place.x - point.x, isHeld: true))
     }
 
     /// Moves the point with the finger, now at `point`. It stays on its own
@@ -48,11 +56,13 @@ extension GraphModel {
         trace.finger = CGPoint(x: min(max(point.x, 0), size.width), y: min(max(point.y, 0), size.height))
         guard let across = round(min(max(point.x + trace.reach, 0), size.width)) else { return }
         trace.across = across
-        show(trace)
+        follow(trace)
     }
 
     /// The finger is lifted: the point and what is said of it stay.
-    func leaveTrace() { trace?.isHeld = false }
+    func leaveTrace() {
+        if selected == nil { trace?.isHeld = false } else { endTrace() }
+    }
 
     /// The graph is touched: a trace left there goes. One with a finger on it
     /// is not touched by another.
@@ -63,7 +73,9 @@ extension GraphModel {
     /// Moves the point on `curve` by `count` steps along the axis, from the
     /// middle of the view if it is not traced yet, as far as the view's edges.
     func trace(_ curve: PlottedCurve, by count: Int) {
-        if let next = stepped(curve, by: count) { show(next) }
+        guard let next = stepped(curve, by: count) else { return }
+        clearSelection()
+        show(next)
     }
 
     /// The trace of `curve` `count` steps from the one there, if it is of the
@@ -103,12 +115,28 @@ extension GraphModel {
     /// How much of the axis is a point of the view.
     private var pointAcross: Double? { projection?.lengths(of: CGSize(width: 1, height: 0)).across }
 
+    /// Shows `trace`, a finger's, or the marked point it is on. Nothing is
+    /// asked for a height that is not shown.
+    func follow(_ trace: Trace) {
+        guard let dot = dot(under: trace) else {
+            let wasOnDot = selection != nil
+            clearSelection()
+            return show(trace, isNew: wasOnDot)
+        }
+        reader.stop()
+        if dot != selectedPlace { selection = dot.id }
+        self.trace = trace
+        self.trace?.height = nil
+        self.trace?.delay = nil
+    }
+
     /// Shows `trace`, and asks for its height unless it is the one there.
-    private func show(_ trace: Trace) {
+    private func show(_ trace: Trace, isNew: Bool = false) {
         guard let height = trace.curve.height, let point = pointAcross else { return }
         var trace = trace
-        let isThere = self.trace?.curve == trace.curve && self.trace?.across == trace.across
+        let isThere = !isNew && self.trace?.curve == trace.curve && self.trace?.across == trace.across
         trace.height = isThere ? self.trace?.height : nil
+        trace.delay = self.trace?.delay
         self.trace = trace
         if !isThere {
             reader.ask(.init(curve: trace.curve.id, height: height, across: trace.across, hair: point / 1_000))
