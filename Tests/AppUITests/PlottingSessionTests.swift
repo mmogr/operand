@@ -1,3 +1,4 @@
+import Editor
 import EngineInterface
 import ExpressionCore
 import SwiftUI
@@ -60,6 +61,26 @@ struct PlottingSessionTests {
         #expect(session.graph.curves.count == 1)
         session.undo()
         #expect(session.graph.curves.isEmpty)
+    }
+
+    @Test func aLineDroppedOnTheGraphIsPlottedAsPlotDoesAndOnlyWhilePlotIsOffered() throws {
+        let session = try Self.typed(Self.square + ["next slot", "execute", "x"])
+        let (square, name) = (session.lines[0].id, session.lines[1].id)
+        #expect(session.lifted(name) == nil)
+        try SessionTests.selectAll(session)
+        let lifted = try #require(session.lifted(name))
+        #expect(session.lifted(square) == nil)
+        let steps = session.history.depth
+        for dropped in [[], [LiftedLine(square.value)], [lifted, lifted]] { #expect(!session.drop(dropped)) }
+        #expect(session.history.depth == steps && session.offersPlot)
+        #expect(session.drop([lifted]))
+        #expect(session.history.depth == steps + 1 && session.lines.map(\.plot) == [nil, 0])
+        #expect(session.editor.selection == nil && session.lifted(name) == nil)
+        #expect(!session.drop([lifted]))
+        session.undo()
+        #expect(session.lines.map(\.plot) == [nil, nil])
+        // Lifted, and then no longer wholly selected.
+        #expect(!session.drop([lifted]) && session.lines.map(\.plot) == [nil, nil])
     }
 
     /// With the graph in the keypad's place the caret is not drawn, so a tap

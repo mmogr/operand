@@ -141,7 +141,10 @@ and the [log of the engine trial](adr/log-0003.md).
 
 ## Graph
 
-- "Plot" on a line, or a drag of the line onto the graph, plots it. A line
+- "Plot" on a line, or a drag of the line onto the graph, plots it. A touch
+  and hold lifts a line that is wholly selected and can be plotted, and a
+  drop on the graph, or on the Graph button when the graph is hidden, does
+  what "Plot" does. A drop anywhere else changes nothing. A line
   that can be plotted says an expression in one free name, `y = …` with one or
   none, or a function of one name, `f(x) := …`, once the names defined above it have their values. A line a
   badge made, and one that holds a derivative, an integral, a sum, a product
@@ -195,7 +198,7 @@ What that gives in each pose:
   place under the lines, so the lines can be seen while the graph shows. A
   tap on a line to edit it, or a drag or a long press that selects in it,
   brings the keypad back, so the keypad is never out of reach of the line
-  being edited; the button then shows the graph again with its window as it
+  being edited, and a hold that lifts the line to plot it does not; the button then shows the graph again with its window as it
   was.
 - Nothing interactive sits on the fold. Scrolling content runs across it.
 - The same layout serves an ordinary iPhone (compact width) and an iPad

@@ -28,7 +28,8 @@ enum ScreenLayout: Hashable {
 
     /// Whether the graph still shows once a line is touched to be edited. In
     /// compact width it gives the keypad its place back, so the keypad is
-    /// never out of reach of the line it edits.
+    /// never out of reach of the line it edits. A line lifted to be plotted
+    /// is not edited.
     var keepsGraphForEditing: Bool { self != .linesOverGraph }
 
     /// The part of the height the keypad takes, or the graph in its place;
