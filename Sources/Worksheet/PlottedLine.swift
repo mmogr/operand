@@ -7,7 +7,7 @@ import Operations
 /// kept, so it follows the line and the values it uses.
 public enum LineCurve: Hashable, Sendable {
     case height(CurveHeight)
-    /// A value the curve needs is being worked out.
+    /// A value the curve needs, or the answer it is of, is being worked out.
     case waiting
     /// The line has no curve, for this reason, or for the one its state
     /// gives when this is `nil`.
@@ -16,26 +16,34 @@ public enum LineCurve: Hashable, Sendable {
 
 extension Line {
     /// What Plot draws of the line, plotted or not. A line typed has the
-    /// curve of what it says, with its names given their values. One an
-    /// operation made has the curve of its result, in the form the engine
-    /// gave first, if that is an expression.
+    /// curve of what it says, with its names given their values. One that
+    /// holds a derivative, an integral, a sum, a product or a limit, and one
+    /// an operation made, has the curve of its answer, in the form the
+    /// engine gave first, if that is an expression. An indefinite integral's
+    /// is drawn only if the engine checked it.
     public var curve: LineCurve {
-        let drawn: Structure
-        if origin == nil {
-            guard let reading else {
-                if case .waitingForInput = state { return .waiting }
-                return .none(nil)
-            }
-            drawn = reading
-        } else {
-            switch state {
-            case .answered(.result(let result), _): drawn = result.forms[0].expression
-            case .waiting, .waitingForInput: return .waiting
-            default: return .none(nil)
-            }
+        guard let reading else {
+            if case .waitingForInput = state { return .waiting }
+            return .none(nil)
         }
+        guard origin != nil || reading.holdsAWorkedTemplate else {
+            return Self.curve(of: reading, isTyped: true)
+        }
+        switch state {
+        case .answered(.result(let result), _):
+            if result.check == .unchecked, reading.holdsAnIndefiniteIntegral { return .none(.unchecked) }
+            return Self.curve(of: result.forms[0].expression, isTyped: false)
+        case .waiting: return .waiting
+        case .asTyped:
+            let typed = Self.curve(of: reading, isTyped: true)
+            return if case .none = typed { typed } else { .none(.notWorkedOut) }
+        default: return .none(nil)
+        }
+    }
+
+    private static func curve(of structure: Structure, isTyped: Bool) -> LineCurve {
         do throws(PlotRefusal) {
-            return .height(try Plot.height(of: drawn, mayBeAnEquation: origin == nil))
+            return .height(try Plot.height(of: structure, isTyped: isTyped))
         } catch {
             return .none(error)
         }
