@@ -1,0 +1,92 @@
+import XCTest
+
+/// What a touch does in the app itself, on a simulator. No test of the
+/// package sees it: which gesture has a touch, and which row is drawn again,
+/// are settled by SwiftUI and UIKit in the running app.
+@MainActor final class TouchTests: XCTestCase {
+    /// The folder the app keeps the test's worksheet in, new for each test.
+    private var worksheet = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+
+    override func setUp() async throws { continueAfterFailure = false }
+
+    /// A test that failed keeps what was on screen in the result bundle.
+    override func tearDown() async throws {
+        if let testRun, testRun.totalFailureCount > 0 {
+            let screen = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            screen.name = "failed \(name)"
+            screen.lifetime = .keepAlways
+            add(screen)
+        }
+        XCUIApplication().terminate()
+        try? FileManager.default.removeItem(at: worksheet)
+    }
+
+    func testALineReadsAsItIsTypedAndSoDoesOneInANewSection() {
+        let screen = Screen(worksheet: worksheet)
+        screen.press("2", "minus", "x")
+        screen.expect(screen.line("2 minus x"), "the first line reads 2 minus x")
+        screen.press("execute")
+        // The key is on one of the few pages of templates.
+        for _ in 0..<5 where !screen.key("section divider").exists { screen.press("more templates") }
+        screen.expect(screen.key("section divider"), "a page of templates has the section divider")
+        screen.press("section divider", "x", "plus", "1")
+        screen.expect(screen.line("x plus 1"), "the line after the divider reads x plus 1")
+    }
+
+    func testADragDownFromTheMathsScrollsTheLines() {
+        let screen = Screen(worksheet: worksheet)
+        for digit in 1...9 { screen.press("\(digit)", "\(digit)", "execute") }
+        let line = screen.line("77")
+        for step in ["a line that is not edited", "the edited line"] {
+            let (start, top) = (line.place(across: 0.5), line.frame.midY)
+            start.drag(to: start.withOffset(CGVector(dx: 0, dy: 90)), speed: 400)
+            XCTAssertGreaterThan(line.frame.midY, top + 40, "A drag down from \(step) did not scroll the lines")
+            let beside = line.place(across: 0.5).withOffset(CGVector(dx: 150, dy: 0))
+            beside.drag(to: beside.withOffset(CGVector(dx: 0, dy: -200)), speed: 1000)
+            line.tap()
+        }
+    }
+
+    func testADragAcrossALineSelectsIt() {
+        let screen = Screen(worksheet: worksheet)
+        // Whichever way it goes, the key pressed next takes the place of all
+        // of the line, from the symbol the finger went down on.
+        for (digit, start, end) in [("1", 0.02, 0.98), ("2", 0.98, 0.02)] {
+            screen.press(digit, "minus", "x")
+            let line = screen.line("\(digit) minus x")
+            line.place(across: start).drag(to: line.place(across: end), speed: 100)
+            screen.expect(screen.key("badge Plot"), "a drag from \(start) to \(end) of the line selects all of it")
+            screen.press("7", digit)
+            screen.expect(screen.line("7\(digit)"), "a key takes the place of the line selected")
+            screen.press("execute")
+        }
+    }
+
+    func testPlotPlotsALine() {
+        let screen = Screen(worksheet: worksheet)
+        screen.press("1", "minus", "x")
+        screen.selectLine()
+        screen.press("badge Plot")
+        screen.expect(screen.graph("1 curve"), "Plot opens the graph with the line's curve")
+    }
+
+    func testALineDraggedToTheGraphOrItsButtonIsPlotted() {
+        let screen = Screen(worksheet: worksheet)
+        screen.press("1", "minus", "x")
+        screen.selectLine()
+        lift(screen.line("1 minus x"), to: screen.graphButton)
+        screen.expect(screen.graph("1 curve"), "a line dropped on the Graph button is plotted")
+        screen.graphButton.tap()
+        screen.press("execute", "2", "minus", "x")
+        screen.selectLine()
+        screen.graphButton.tap()
+        screen.expect(screen.graph("1 curve"), "the graph is shown again")
+        lift(screen.line("2 minus x"), to: screen.graph("1 curve"))
+        screen.expect(screen.graph("2 curves"), "a line dropped on the graph is plotted")
+    }
+
+    /// Holds `line` until it lifts, and drops it on `target`.
+    private func lift(_ line: XCUIElement, to target: XCUIElement) {
+        line.press(forDuration: 1, thenDragTo: target, withVelocity: .default, thenHoldForDuration: 0.5)
+    }
+}

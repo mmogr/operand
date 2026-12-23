@@ -1,0 +1,69 @@
+import XCTest
+
+/// The app as a reader touches it, on a worksheet that starts empty. What is
+/// on screen is found by what VoiceOver reads.
+@MainActor struct Screen {
+    let app: XCUIApplication
+    /// How long a change is waited for, in seconds. Only a test that is to
+    /// fail waits as long.
+    static let patience = 20.0
+
+    /// Starts the app with a folder of its own for its worksheet, so it
+    /// neither opens nor changes the one saved in the simulator.
+    init(worksheet: URL) {
+        app = XCUIApplication()
+        app.launchEnvironment["OPERAND_WORKSHEET_FOLDER"] = worksheet.path(percentEncoded: false)
+        app.launch()
+        expect(key("execute"), "the app shows its keypad")
+    }
+
+    /// A key, a badge or another button.
+    func key(_ name: String) -> XCUIElement { app.buttons[name].firstMatch }
+
+    func press(_ keys: String...) {
+        for name in keys { key(name).tap() }
+    }
+
+    /// The expression that reads `value`.
+    func line(_ value: String) -> XCUIElement { element("label == 'Expression' AND value == %@", value) }
+
+    var graphButton: XCUIElement { app.switches["Graph"].firstMatch }
+
+    /// The graph, while it says it draws `curves`, such as "1 curve".
+    func graph(_ curves: String) -> XCUIElement { element("label == 'Graph' AND value CONTAINS %@", curves) }
+
+    private func element(_ format: String, _ value: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: format, value)).firstMatch
+    }
+
+    /// Selects the whole of the edited line from its context row.
+    func selectLine() {
+        press("Select")
+        if key("line").exists { press("line") }
+        expect(key("badge Plot"), "Plot is offered on the line selected")
+    }
+
+    /// Waits until `element` is on screen, or fails saying `step` did not
+    /// happen.
+    func expect(_ element: XCUIElement, _ step: String, file: StaticString = #filePath, line: UInt = #line) {
+        let came = XCTContext.runActivity(named: step) { _ in element.waitForExistence(timeout: Self.patience) }
+        XCTAssert(came, "It did not happen that \(step)", file: file, line: line)
+    }
+}
+
+extension XCUIElement {
+    /// The place `fraction` of the way across the element, from 0 to 1, halfway
+    /// down it.
+    @MainActor func place(across fraction: Double) -> XCUICoordinate {
+        coordinate(withNormalizedOffset: CGVector(dx: fraction, dy: 0.5))
+    }
+}
+
+extension XCUICoordinate {
+    /// A finger put down here, moved to `end` at once at `speed` points a
+    /// second, and lifted. The faster it is, the further from `end` the
+    /// last movement the app is told of.
+    @MainActor func drag(to end: XCUICoordinate, speed: Double) {
+        press(forDuration: 0, thenDragTo: end, withVelocity: XCUIGestureVelocity(speed), thenHoldForDuration: 0)
+    }
+}

@@ -29,7 +29,10 @@ on that interpreter, in a simulator, as the app will run the bridge.
 first, which installs the interpreter, SymPy and mpmath the app embeds into
 `.build/python`, from the same pins, downloading them the first time.
 `make test-engine` runs the engine's contract against SymPy in the app, in a
-simulator. A second run on the same Mac, from any checkout, waits for the
+simulator, and `Tests/TouchTests`, which touch the app from outside it;
+`make test-ui` runs those alone. One that fails is printed with the step that
+did not happen, and what was on screen is in `.build/test-engine.xcresult`.
+A second run on the same Mac, from any checkout, waits for the
 first, as they share the simulator.
 
 `make engine-trial DEVICE=<name>` is not a check. It takes the engine
@@ -69,6 +72,7 @@ SymPyEngine/              the interpreter the engine runs SymPy in, built by App
 Tests/TestSupport/        what the tests share, such as the scripted engine; only a test target imports it
 Tests/FixtureWriter/      the program `make fixtures` runs to write fixtures/expressions.json
 Tests/SymPyEngineTests/   the engine's contract against SymPy, run in the app
+Tests/TouchTests/         what a touch does in the app, driven from outside it
 App/                      the xcodegen spec, the generated project, one @main file
 Trial/                    the engine trial: a scratch app of its own that embeds CPython
 bridge/                   the engine's Python: a request's tree built into SymPy's objects, and the reply
@@ -119,6 +123,7 @@ seen.
 | `SymPyEngine` holds only its Swift, its C and its notices. Every C file and module map outside `Trial/` is one the check names, including only what it lists once comments are taken out, so only `shim.h` and `scripts/engine_python.c` include `Python.h`; nothing of `SymPyEngine`'s names `PyRun_` or `Py_CompileString`. `SymPyEngine` is the one module that links Python; the app target only embeds the framework | `scripts/check_boundaries.sh`, in `make enforce` |
 | The app's bundle carries no development tool; no test code by name (`_test*`, `_xxtest*` or `*_test` modules and frameworks, folders named `test`, `tests`, `Tests`, `testing` or `idle_test`, `conftest.py`, `isympy.py`); no `idlelib`, `tkinter`, `ensurepip`, `_socket` or `_ssl`; and carries the licences of CPython, SymPy and mpmath whole, as installed, and each notice of `SymPyEngine/Notices` as fetched | `scripts/check_engine_bundle.sh`, in the app's build; `scripts/check_engine_bundle_selftest.sh`, in `make selftest` |
 | The engine keeps its contract with SymPy in the embedded interpreter | `make test-engine` |
+| In the app, a line reads as it is typed, a drag up or down on it scrolls and one sideways selects, and Plot and a drag to the graph each plot it | `make test-ui`, in `make test-engine` |
 | The app target holds one Swift file, and every file in the folders the package and the app compile is Swift, but the data files the check lists by path | `scripts/check_boundaries.sh`, in `make enforce` |
 | Swift under `Sources`, `App` and `SymPyEngine`, and Python in `bridge/`, use none of the network APIs [ADR 0001](docs/adr/0001-the-app-opens-no-network-connection.md) lists | `scripts/check_no_network.sh`, in `make enforce` |
 | No free or `Swift.` `print` or `debugPrint` in `Sources`, `App` or `SymPyEngine` | `scripts/check_no_print.sh`, in `make enforce` |

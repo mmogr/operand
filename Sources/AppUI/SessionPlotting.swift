@@ -49,7 +49,8 @@ extension Session {
     /// engine says, or `nil` when it has one, when its state says why, and
     /// when the engine has not been asked, as before the graph is first shown.
     func plotSentence(of line: Worksheet::Line) -> String? {
-        line.plotSentence ?? (line.plot == nil ? nil : graph.sentence(of: line.id.value))
+        let sentence = line.plotSentence ?? (line.plot == nil ? nil : graph.sentence(of: line.id.value))
+        return sentence == line.state.sentence ? nil : sentence
     }
 
     /// Whether the plotted line has a curve, as far as is known.

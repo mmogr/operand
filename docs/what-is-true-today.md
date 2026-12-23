@@ -1149,7 +1149,7 @@ the engine's queue over a scripted engine.
 - While Plot is offered, a touch and hold on the line lifts it, and a drop on
   the graph, or on the Graph button, plots it as a tap on Plot does. A drop
   anywhere else, or of a line whose selection has changed since, changes
-  nothing. The tests make the drop in code, not by touch.
+  nothing. `make test-ui` makes the drop by touch, in a simulator.
   <!-- test: AppUITests.aLineDroppedOnTheGraphIsPlottedAsPlotDoesAndOnlyWhilePlotIsOffered -->
 - A plotted line starts with its curve's mark, its colour and its dash, and a
   tap on it takes the curve away. The curve follows the line through edits,

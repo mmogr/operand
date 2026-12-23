@@ -37,6 +37,7 @@ targets:
     scheme:
       testTargets:
         - SymPyEngineTests
+        - TouchTests
     configFiles:
       Debug: ../Config/Version.xcconfig
       Release: ../Config/Version.xcconfig
@@ -119,4 +120,20 @@ targets:
         SWIFT_INCLUDE_PATHS: $(PROJECT_DIR)/../SymPyEngine/CPython
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Operand.app/Operand
         BUNDLE_LOADER: $(TEST_HOST)
+        ARCHS: arm64
+  # What a touch does, in the app as it is run, driven from outside it.
+  TouchTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: ../Tests/TouchTests
+    dependencies:
+      - target: Operand
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mattogrady.operand.touch-tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "6.0"
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+        TEST_TARGET_NAME: Operand
         ARCHS: arm64

@@ -49,9 +49,17 @@ public actor WorksheetStore: WorksheetSaving {
         Self.signposter.endInterval("Read worksheet", interval)
     }
 
-    /// The folder of the app's own where its worksheet is saved.
+    /// The folder of the app's own where its worksheet is saved. In a debug
+    /// build it is the one `OPERAND_WORKSHEET_FOLDER` names in the app's
+    /// environment, if any, so a test of touch starts on an empty worksheet
+    /// and leaves the saved one as it is.
     public static var appFolder: URL {
-        URL.applicationSupportDirectory.appending(path: "Worksheet", directoryHint: .isDirectory)
+        #if DEBUG
+            if let path = ProcessInfo.processInfo.environment["OPERAND_WORKSHEET_FOLDER"] {
+                return URL(filePath: path, directoryHint: .isDirectory)
+            }
+        #endif
+        return URL.applicationSupportDirectory.appending(path: "Worksheet", directoryHint: .isDirectory)
     }
 
     public func changed(_ worksheet: Worksheet) {
