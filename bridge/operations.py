@@ -63,15 +63,20 @@ by its own variable.
   matrix, as matrices.py says.
 - approximate gives a value that is not rational as a decimal of DIGITS
   significant digits, or of more if more are asked for, and a rational value
-  as itself, exact. A definite integral, a sum or a product SymPy cannot
-  work out exactly is worked out in decimals; one that does not converge
-  says so first, where SymPy can tell. The app rounds each decimal to the
-  digits it shows (ExpressionCore's DecimalForm), so a value is rounded
-  once, in one place.
+  as itself, exact. Every digit of the decimal is shown to be right before
+  it is given (decimals.py): it has fewer digits where fewer are shown, the
+  value is an exact 0 where it is shown to be 0, and one whose digits are
+  not shown, as one not told from 0 is, says could-not-do-this. A definite
+  integral, a sum or a product SymPy cannot work out exactly is worked out
+  in decimals; one that does not converge says so first, where SymPy can
+  tell. The app rounds each decimal to the digits it shows
+  (ExpressionCore's DecimalForm).
 - A result that fails its check says check-failed and is not given.
 - A result has one form. Its other forms come on a request of their own
   (`forms`), from that form alone: the decimal of DIGITS significant digits
-  of one that is a number but not a rational, such as 2√2, then its
+  of one that is a number but not a rational, such as 2√2, held to
+  decimals.py as approximate's is, so an exact 0 where the number is shown
+  to be 0 and no decimal where its digits are not shown, then its
   factored and its expanded forms, each where it differs from those before;
   an expanded form past the encoded form's bounds is not worked out.
   A rational number has no decimal from the engine: the app works it out
@@ -82,7 +87,7 @@ by its own variable.
 
 import sympy
 
-from . import coding, families, gaps, matrices, reals, roots, samples
+from . import coding, decimals, families, gaps, matrices, reals, roots, samples
 from .check import simplified_to_zero
 from .sentences import Failed
 from .templates import TEMPLATES, settle
@@ -256,14 +261,9 @@ def _approximate(_, value, count):
         raise Failed("arguments-do-not-fit")
     if value.is_Rational:
         return value
-    found = sympy.N(value, max(DIGITS, int(count)))
-    if found.has(sympy.zoo, sympy.nan):
-        raise Failed("not-defined")
-    if found.has(sympy.oo, -sympy.oo):
-        raise Failed("not-finite")
-    if found.free_symbols or not found.is_number:
+    if value.free_symbols or not isinstance(value, sympy.Expr) or isinstance(value, sympy.MatrixBase):
         raise Failed("could-not-do-this")
-    return found
+    return decimals.decimal(value, max(DIGITS, int(count)))
 
 
 OPERATIONS = {
@@ -341,9 +341,13 @@ def forms(value):
     if not isinstance(value, sympy.Expr) or isinstance(value, sympy.MatrixBase) or value.has(sympy.Float):
         return found
     if value.is_number and not value.is_Rational and value.is_finite:
-        decimal = sympy.N(value, DIGITS)
-        if decimal.is_number and decimal.has(sympy.Float):
-            found.append((decimal, True))
+        try:
+            decimal = decimals.decimal(value, DIGITS)
+        except Failed:
+            # A number with no decimal that is shown has no decimal form.
+            decimal = None
+        if decimal is not None:
+            found.append((decimal, decimal != 0))
     expanded = [] if _expands_past_bounds(value) else [sympy.expand(value)]
     for form in [sympy.factor(value)] + expanded:
         if all(form != other for other, approximate in found if not approximate):

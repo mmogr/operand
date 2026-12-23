@@ -15,6 +15,7 @@
 		3A5AE356736F533677912089 /* AppUI in Frameworks */ = {isa = PBXBuildFile; productRef = C5DAD3D1753D072714788DFA /* AppUI */; };
 		401CCE7058EBE1107A0269E1 /* WatchedInterpreter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100BAF79F891C1ADD688E880 /* WatchedInterpreter.swift */; };
 		453196D9EAEC7317C2C2E3AC /* GraphTouchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EC88CEEA5C51323B3F5776C /* GraphTouchTests.swift */; };
+		58DE29188ACA20490C068877 /* DecimalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05C052039B408D52A26BDDFF /* DecimalTests.swift */; };
 		5BFF8F41BDDD7652160DFC94 /* interrupt.c in Sources */ = {isa = PBXBuildFile; fileRef = 1638DE2AD4F97550D63E3D52 /* interrupt.c */; };
 		6BAB3752256FC5C3F77FB553 /* TouchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BCBCBACE339650D9999A0F6 /* TouchTests.swift */; };
 		7227CAAA0AE567529041DA50 /* libSymPyEngine.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 9C839A322B110CFBB57DE054 /* libSymPyEngine.a */; };
@@ -97,6 +98,7 @@
 
 /* Begin PBXFileReference section */
 		02F7B709FC104323F23DEBD6 /* SavedLines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedLines.swift; sourceTree = "<group>"; };
+		05C052039B408D52A26BDDFF /* DecimalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecimalTests.swift; sourceTree = "<group>"; };
 		05E9EE36DC737FDED2560183 /* InterpreterThread.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterpreterThread.swift; sourceTree = "<group>"; };
 		100BAF79F891C1ADD688E880 /* WatchedInterpreter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchedInterpreter.swift; sourceTree = "<group>"; };
 		1638DE2AD4F97550D63E3D52 /* interrupt.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = interrupt.c; sourceTree = "<group>"; };
@@ -249,6 +251,7 @@
 		FF18DEF96E90BD779B69426E /* SymPyEngineTests */ = {
 			isa = PBXGroup;
 			children = (
+				05C052039B408D52A26BDDFF /* DecimalTests.swift */,
 				38BCC6FABB70C299710D97B8 /* EngineContractTests.swift */,
 				B101B7C0E9BF1EDBE8CC2D8B /* ExamplesAfterCancelTests.swift */,
 				534F54497856FD5F88EE6A5F /* FamilyOfSolutionsTests.swift */,
@@ -458,6 +461,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				58DE29188ACA20490C068877 /* DecimalTests.swift in Sources */,
 				D1AEEDAB593074EF711843FB /* EngineContractTests.swift in Sources */,
 				080F9DC76F9B7E902F927158 /* ExamplesAfterCancelTests.swift in Sources */,
 				E53868D8915E0ADFC93018F3 /* FamilyOfSolutionsTests.swift in Sources */,

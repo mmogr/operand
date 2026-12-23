@@ -49,7 +49,7 @@ import json
 
 import sympy
 
-from . import bounds, build, coding, roots, sample, sentences, state, write
+from . import bounds, build, coding, decimals, roots, sample, sentences, state, write
 from .bounds import Unbounded, Undefined
 from .coding import Name, Refused
 
@@ -826,7 +826,14 @@ def _coordinate(value):
     approximate = value.has(sympy.Float)
     forms = [(value, approximate)]
     if not approximate and not value.is_Rational:
-        forms.append((sympy.N(value, DIGITS), True))
+        # Its decimal, where one is shown: SymPy's own digits of
+        # cosh 400.5 − sinh 400.5 are what rounding left.
+        try:
+            decimal = decimals.decimal(value, DIGITS)
+        except sentences.Failed:
+            decimal = None
+        if decimal is not None:
+            forms.append((decimal, decimal != 0))
     return '{"forms":[%s],"checked":"%s"}' % (",".join(
         '{"expression":%s,"approximate":%s}' % (
             coding.encoded_structure(write.write(form)), "true" if approximate else "false")
