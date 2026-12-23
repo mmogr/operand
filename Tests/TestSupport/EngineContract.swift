@@ -33,7 +33,7 @@ public struct ContractViolation: Error, CustomStringConvertible {
 
 /// The engine's contract, as `Engine` and `EngineQueue` state it, held by
 /// what any engine can be asked: the operation table's examples, the
-/// heights of 1/x, and a request that runs until it is cancelled. Each check throws a
+/// heights of 1/x, the root of x, and a request that runs until it is cancelled. Each check throws a
 /// `ContractViolation` naming what it found; each test target that has an
 /// engine runs every check against it, as its `EngineContractTests`.
 public enum EngineContract {
@@ -67,6 +67,19 @@ public enum EngineContract {
         let queue = EngineQueue(engine.make())
         let heights = try await queue.heights(reciprocal, in: queue.window(for: one))
         try require(heights == reciprocalHeights, "the heights of 1/x")
+    }
+
+    /// The line x marked from -1 up to 2, and the root it has there.
+    public static let line = PointsRequest(.name(Name("x")!), of: Name("x")!, in: [-1..<0.5, 0.5..<2])
+    public static let rootOfTheLine: FoundPoints = {
+        let zero = EngineResult(.init(.whole(WholeNumber(digits: "0")!)), check: .symbolic)
+        return FoundPoints([CurvePoint([.root], across: zero, height: zero)], looked: 2)
+    }()
+
+    public static func pointsAreThoseOnTheCurve(_ engine: EngineUnderTest) async throws {
+        let queue = EngineQueue(engine.make())
+        let found = try await queue.points(line, in: queue.window(for: one))
+        try require(found == rootOfTheLine, "the root of x")
     }
 
     public static func aCancelledRequestThrowsCancelled(_ engine: EngineUnderTest) async throws {

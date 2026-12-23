@@ -525,7 +525,7 @@ in the README, that names a test that does not exist or a check that
 - A request of any kind whose decimals have more than 99,999 places between
   them is refused as too large for the engine.
   <!-- test: SymPyEngineTests.numbersTooLongAreNotWorkedOut -->
-- A request for heights waits while any other request does, and is not
+- A request for heights waits while any for a result does, and is not
   stopped by one: a line goes ahead of a curve, and the curve is finished
   after it. Lines that ask without a pause hold a curve back for as long as
   they do. A call for heights the engine has already begun is left to end,
@@ -539,6 +539,37 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineHostTests.heightsCancelledWhileTheEngineLoadsAreNeverSent -->
   <!-- test: PlottingTests.aCurveIsWholeThoughLinesAskForResultsAllTheWhile -->
   <!-- test: SymPyEngineTests.aLineAskedForWhileACurveIsSampledHasItsResultAndTheCurveItsHeights -->
+- A request for the points marked on a curve waits while any for a result or
+  for heights does, and is left to end as one for heights is. One that may
+  take the engine long waits for every other, and gives way: a line, a line's
+  other forms or a curve's heights stop it, or take it out of line if the
+  engine has not begun on it. It is asked again once 250 ms have gone by with
+  none of those in line or in the engine, counted from when the last of them
+  ended. So a curve sampled in several calls, with less than that between them,
+  stops it once at most, however long each call takes. It is given up, and says
+  which, once the engine has begun on it and been stopped three times, or has
+  taken longer than it was given in one try. That time starts when the engine,
+  loaded, begins on it, and a stop before then is not one of the three. A cancel
+  or a newer window of its curve ends it at once, while it waits as well. While
+  lines or curves never leave the engine 250 ms it waits, for as long as that
+  lasts. Nothing in the app asks for either yet.
+  <!-- test: EngineInterfaceTests.aLineIsFirstThenHeightsThenPointsThenSlowPoints -->
+  <!-- test: EngineInterfaceTests.pointsTheEngineHasAreLeftToEndAndALineIsNext -->
+  <!-- test: EngineInterfaceTests.slowPointsAreStoppedForAnythingButPointsAndAskedAgain -->
+  <!-- test: EngineInterfaceTests.aCurveSampledInThirteenCallsStopsSlowPointsOnce -->
+  <!-- test: EngineInterfaceTests.aCurveSampledAroundALineStopsSlowPointsOnce -->
+  <!-- test: EngineInterfaceTests.theTimeTheEngineLoadsIsNoPartOfTheLimit -->
+  <!-- test: EngineInterfaceTests.aStopWhileTheEngineLoadsIsNoTry -->
+  <!-- test: EngineInterfaceTests.aCancelOrANewWindowEndsThePauseAtOnce -->
+  <!-- test: EngineInterfaceTests.theQueueDoesWhatItsDocsSay -->
+  <!-- test: EngineInterfaceTests.slowPointsStoppedThreeTimesAreGivenUpAndNotAskedAgain -->
+  <!-- test: EngineInterfaceTests.slowPointsThatTakeTooLongAreStoppedAndGivenUp -->
+  <!-- test: EngineInterfaceTests.whateverTheOrderEachRequestEndsAndEveryLineHasItsResult -->
+- A curve's points are marked in windows of their own, which supersede no
+  sampling of it: a newer window to draw it supersedes both.
+  <!-- test: EngineInterfaceTests.markingACurveSupersedesNoSamplingOfIt -->
+  <!-- test: EngineInterfaceTests.markingACurveLeavesHeightsThatWaitWhole -->
+  <!-- test: EngineInterfaceTests.aNewerWindowOfTheCurveSupersedesItsPoints -->
 - A curve's windows have an order. Once a newer one has asked for heights,
   the older is superseded, whether or not it was cancelled, and its next call
   never displaces the newer's. A curve and a line never supersede each other,

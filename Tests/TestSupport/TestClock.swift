@@ -17,6 +17,8 @@ public actor TestClock: Clock {
     private var moved = Duration.zero
     private var sleepers: [Int: (wake: Duration, sleeper: CheckedContinuation<Void, any Error>)] = [:]
     private var count = 0
+    /// How many sleeps have begun and not ended.
+    public var sleeping: Int { sleepers.count }
 
     public init() {}
 

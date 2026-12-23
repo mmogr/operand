@@ -76,6 +76,10 @@ final class ScriptedInterpreter: PythonInterpreter {
         }
         script[(try? EngineContract.reciprocal.encoded()) ?? []] = .bytes(
             Array(#"{"version":3,"heights":[2.0,null,-0.5]}"#.utf8))
+        let zero = #"{"forms":[{"expression":0,"approximate":false}],"checked":"symbolically"}"#
+        script[(try? EngineContract.line.encoded()) ?? []] = .bytes(
+            Array(
+                #"{"version":3,"looked":2,"points":[{"kinds":["root"],"across":\#(zero),"height":\#(zero)}]}"#.utf8))
         return script
     }
 
