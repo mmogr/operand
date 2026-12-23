@@ -142,9 +142,11 @@ and the [log of the engine trial](adr/log-0003.md).
 ## Graph
 
 - "Plot" on a line, or a drag of the line onto the graph, plots it. A line
-  that can be plotted says an expression in one free name, or `y = …` with
-  one or none, once the names defined above it have their values. A line a
-  badge made is plotted as its result, when that is an expression. "Plot"
+  that can be plotted says an expression in one free name, `y = …` with one or
+  none, or a function of one name, `f(x) := …`, once the names defined above it have their values. A line a
+  badge made, and one that holds a derivative, an integral, a sum, a product
+  or a limit, is plotted as its answer, when that is an expression in one
+  free name. An antiderivative that was not checked is not plotted. "Plot"
   shows the graph if it is hidden, and ends the selection, so that the next
   tap places the caret and the next key adds to the line.
 - A plotted line starts with its curve's mark, a length of it in its colour

@@ -58,7 +58,7 @@ struct PlottedLineTests {
         #expect(answered.lines[1].curve == (try Self.height(#"["mul",["sqrt",2],"x"]"#)))
     }
 
-    @Test func aCallHasTheCurveOfWhatTheFunctionSaysAndItsDefinitionHasNone() async throws {
+    @Test func aFunctionOfOneNameAndACallHaveTheCurveOfWhatTheFunctionSays() async throws {
         let lines = try await Worksheet().keying(
             "a:2", "f(x):ax^2", "f(x)", "f(t+1)", "f(3)", "g(x,y):x-y", "g(x,1)", "g(x,z)", "y=f(x)"
         ).lines
@@ -68,21 +68,85 @@ struct PlottedLineTests {
         #expect(lines[6].curve == (try Self.height(#"["add","x",["mul",-1,1]]"#)))
         #expect(lines[7].curve == .none(.freeNames([try VariableTests.name("x"), try VariableTests.name("z")])))
         #expect(lines[8].curve == lines[2].curve)
-        for definition in [lines[1], lines[5]] { #expect(definition.curve == .none(.notAHeight)) }
-        let offered = [false, false, true, true, false, false, true, false, true]
+        #expect(lines[1].curve == lines[2].curve && lines[5].curve == .none(.notAHeight))
+        let offered = [false, true, true, true, false, false, true, false, true]
         #expect(lines.map(\.isOfferedPlot) == offered)
     }
 
-    @Test func aPlottedCallFollowsItsFunctionAndADefinitionPlottedBeforeSaysWhyItIsNot() async throws {
+    @Test func aPlottedFunctionAndACallFollowItAndOneLeftWithNoCurveSaysWhy() async throws {
         let typed = try await Worksheet().keying("f(x):x^2", "f(x)", "x")
-        let plotted = try typed.applying(.plotLine(typed.lines[1].id)).applying(.plotLine(typed.lines[2].id))
+        let plotted = try typed.lines.reduce(typed) { try $0.applying(.plotLine($1.id)) }
         let changed = try plotted.applying(.editLine(typed.lines[0].id, try Keyed.tree("f(x):x+1")))
-        #expect(changed.lines[1].curve == (try Self.height(#"["add","x",1]"#)))
+        for line in changed.lines.prefix(2) { #expect(line.curve == (try Self.height(#"["add","x",1]"#))) }
         // With no function above, the line says itself that it does not read.
         let removed = try plotted.applying(.removeLine(typed.lines[0].id))
         #expect(removed.lines[0].curve == .none(nil) && removed.lines[0].state.sentence != nil)
-        let defined = try plotted.applying(.editLine(typed.lines[2].id, try Keyed.tree("g(x):x+1")))
-        #expect(defined.lines[2].plotSentence == PlotRefusal.notAHeight.sentence)
+        for (keys, refusal) in [("g(x,y):x+1", PlotRefusal.notAHeight), ("g(x):∂x>f(x)>", .notWorkedOut)] {
+            let defined = try plotted.applying(.editLine(typed.lines[2].id, try Keyed.tree(keys)))
+            #expect(defined.lines[2].plotSentence == refusal.sentence, "\(keys)")
+        }
+    }
+
+    /// What each has as its answer. The engine checks an indefinite integral
+    /// alone.
+    static let unchecked = [
+        #"["derivative",["pow","x",2],"x"]"#: #"["mul",2,"x"]"#,
+        #"["add",["derivative",["pow","x",2],"x"],1]"#: #"["add",["mul",2,"x"],1]"#,
+        #"["integral",["mul","x","y"],"y",0,1]"#: #"["div","x",2]"#,
+        #"["sum",["mul","k","x"],"k",1,3]"#: #"["mul",6,"x"]"#,
+        #"["product",["add","k","x"],"k",1,2]"#: #"["mul",["add","x",1],["add","x",2]]"#,
+        #"["limit",["div",["sin",["mul","x","h"]],"h"],"h",0]"#: #""x""#,
+    ]
+    static let checked = [
+        #"["integral","x","x"]"#: #"["div",["pow","x",2],2]"#,
+        #"["mul",2,["integral","x","x"]]"#: #"["pow","x",2]"#,
+    ]
+
+    /// The line typed as `expression`, once answered as `result`.
+    private func answered(_ expression: String, _ result: String, _ check: EngineResult.Check) async throws -> Line {
+        let typed = try await Worksheet().typing(expression)
+        #expect(typed.lines[0].curve == .waiting && !typed.lines[0].isOfferedPlot, "\(expression)")
+        let answer = Answer.result(EngineResult(.init(try Typed.structure(result)), check: check))
+        return typed.answering(typed.lines[0].id, try WorksheetModelTests.simplify(expression), with: answer).lines[0]
+    }
+
+    @Test func aLineThatHoldsATemplateTheEngineWorksOutHasTheCurveOfItsAnswer() async throws {
+        for (expression, result) in Self.unchecked {
+            let line = try await answered(expression, result, .unchecked)
+            #expect(line.curve == (try Self.height(result)) && line.isOfferedPlot, "\(expression)")
+        }
+        for (expression, result) in Self.checked {
+            for check in [EngineResult.Check.symbolic, .numeric] {
+                let line = try await answered(expression, result, check)
+                #expect(line.curve == (try Self.height(result)) && line.isOfferedPlot, "\(expression)")
+            }
+            let line = try await answered(expression, result, .unchecked)
+            #expect(line.curve == .none(.unchecked) && !line.isOfferedPlot, "\(expression)")
+        }
+    }
+
+    @Test func aLineThatHoldsATemplateAndHasNoAnswerInOneNameIsNotOfferedPlot() async throws {
+        let derivative = #"["derivative",["mul","a",["pow","x",2]],"x"]"#
+        let square = #"["derivative",["pow","x",2],"x"]"#
+        let typed = try await Worksheet().typing(
+            derivative, #"["eq","y",\#(square)]"#, #"["eq",\#(square),2]"#)
+        #expect(typed.lines[1].curve == .none(.notWorkedOut) && !typed.lines[1].isOfferedPlot)
+        #expect(typed.lines[2].curve == .none(.notAHeight))
+        let request = try WorksheetModelTests.simplify(derivative)
+        let names = [try VariableTests.name("a"), try VariableTests.name("x")]
+        let answers: [(Answer, LineCurve)] = [
+            (.failed(.couldNotDoThis), .none(nil)),
+            (
+                .result(EngineResult(.init(try Typed.structure(#"["mul",2,"a","x"]"#)), check: .unchecked)),
+                .none(.freeNames(names))
+            ),
+            (.result(EngineResult(.init(try Typed.structure("3")), check: .unchecked)), .none(.noFreeName)),
+        ]
+        for (answer, curve) in answers {
+            let line = typed.answering(typed.lines[0].id, request, with: answer).lines[0]
+            #expect(line.curve == curve && !line.isOfferedPlot, "\(answer)")
+        }
+        #expect(typed.stopping(typed.lines[0].id, request).lines[0].curve == .none(nil))
     }
 
     @Test func aLineABadgeMadeHasTheCurveOfItsResultIfThatIsAnExpression() async throws {

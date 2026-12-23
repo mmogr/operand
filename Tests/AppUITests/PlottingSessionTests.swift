@@ -127,6 +127,28 @@ struct PlottingSessionTests {
         #expect(session.plotSentence(of: session.lines[0])?.contains("a, x") == true)
     }
 
+    @Test func aDerivativeIsDrawnFromItsAnswerAndNeverFromTheAnswerOfTheLineAsItWas() async throws {
+        let (square, cube) = (#"["derivative",["pow","x",2],"x"]"#, #"["derivative",["pow","x",3],"x"]"#)
+        var script: [EngineRequest: ScriptedEngine.Reply] = [:]
+        for (typed, answer) in [(square, #"["mul",2,"x"]"#), (cube, #"["mul",3,["pow","x",2]]"#)] {
+            let request = EngineRequest(
+                operation: .simplify, expression: try SessionTests.structure(typed), arguments: [])
+            script[request] = .result(EngineResult(.init(try SessionTests.structure(answer)), check: .unchecked))
+        }
+        let session = try Self.typed(["1"], over: ScriptedEngine(script: script, curve: { $0 }))
+        session.apply(.editLine(session.editing, try SessionTests.tree(square)))
+        #expect(!session.offersPlot && session.lines[0].curve == .waiting)
+        await session.settle()
+        session.apply(.plotLine(session.editing))
+        await session.graph.settle()
+        #expect(Self.heights(session) == [#"["mul",2,"x"]"#] && session.graph.drawn.count == 1)
+        session.apply(.editLine(session.editing, try SessionTests.tree(cube)))
+        #expect(Self.heights(session) == [nil] && session.graph.drawn.isEmpty)
+        await session.settle()
+        await session.graph.settle()
+        #expect(Self.heights(session) == [#"["mul",3,["pow","x",2]]"#] && session.graph.drawn.count == 1)
+    }
+
     @Test func aLineTheEngineCannotDrawSaysSoAndKeepsItsMark() async throws {
         let session = try Self.typed(Self.square, over: ScriptedEngine())
         try Self.plot(session)

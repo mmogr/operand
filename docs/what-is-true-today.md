@@ -1117,22 +1117,29 @@ the engine's queue over a scripted engine.
   line has a curve when it says an expression in one free name, or `y = …`
   with one or none and no y, with the names defined above it given their
   values. A line a badge made has its result's, when that is an expression.
-  A call of a function defined above has the curve of what it says. A line in
-  two free names is not offered Plot, nor is a function's definition.
+  So has a line that holds a derivative, an integral, a sum, a product or a
+  limit, once it has an answer: `d/dx x²` is drawn as 2x, and `∫ x dx` as the
+  antiderivative shown, which is drawn only if the engine checked it.
+  A call of a function defined above has the curve of what it says, and a
+  definition of a function of one name has its curve over that name. A line
+  in two free names is not offered Plot, nor is a function of two.
   <!-- test: AppUITests.plotIsOfferedOnTheWholeLineAndDrawsItsCurveInOneStep -->
   <!-- test: AppUITests.aKeyAfterPlotAddsToTheLineAndUndoAfterPlotLeavesTheLine -->
   <!-- test: OperationsTests.anExpressionInOneFreeNameAndAnEquationOfYHaveACurve -->
+  <!-- test: OperationsTests.aDefinitionOfAFunctionOfOneNameHasItsCurveOverThatName -->
   <!-- test: OperationsTests.whatIsNotAHeightOverOneNameSaysWhy -->
   <!-- test: OperationsTests.plotsExampleIsTypedAndHasACurve -->
   <!-- test: WorksheetTests.aLinesCurveIsOfWhatItSaysWithItsNamesGivenTheirValues -->
-  <!-- test: WorksheetTests.aCallHasTheCurveOfWhatTheFunctionSaysAndItsDefinitionHasNone -->
-  <!-- test: WorksheetTests.aPlottedCallFollowsItsFunctionAndADefinitionPlottedBeforeSaysWhyItIsNot -->
+  <!-- test: WorksheetTests.aFunctionOfOneNameAndACallHaveTheCurveOfWhatTheFunctionSays -->
+  <!-- test: WorksheetTests.aPlottedFunctionAndACallFollowItAndOneLeftWithNoCurveSaysWhy -->
   <!-- test: WorksheetTests.aLineABadgeMadeHasTheCurveOfItsResultIfThatIsAnExpression -->
+  <!-- test: WorksheetTests.aLineThatHoldsATemplateTheEngineWorksOutHasTheCurveOfItsAnswer -->
+  <!-- test: AppUITests.aDerivativeIsDrawnFromItsAnswerAndNeverFromTheAnswerOfTheLineAsItWas -->
 - A plotted line starts with its curve's mark, its colour and its dash, and a
   tap on it takes the curve away. The curve follows the line through edits,
   undo and redo and the values it uses. A line that no longer has a curve
   keeps its mark, faint and crossed, and says why; for a line the engine
-  cannot sample, as an integral or a sum, that is once the graph has been
+  cannot sample, as Bessel's function, that is once the graph has been
   shown. A slow curve holds up no key, and is sampled behind the lines'
   results. Which lines are plotted, and
   in which colours, is saved.
@@ -1549,6 +1556,11 @@ place of that parameter, and f(x) itself is refused once x has a value. A
 parameter in the limits or the body of a definite integral is not affected.
 VoiceOver reads a line with a call part by part, as a
 name and brackets, and not as f of 2.
+
+Neither an equation nor a function's definition is worked out, so
+`y = d/dx x²` and `f(x) := d/dx x²` are not offered Plot. The derivative
+typed on a line of its own is, as each says if it was plotted before.
+<!-- test: WorksheetTests.aLineThatHoldsATemplateAndHasNoAnswerInOneNameIsNotOfferedPlot -->
 
 What the engine does not yet do, or does wrongly, that a test does not
 hold. None of it is a claim; each sentence here is true today and is to
