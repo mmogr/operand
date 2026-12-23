@@ -37,7 +37,7 @@ import Worksheet
 /// `Session`, which holds the state and sends every rule to the model; this
 /// view only draws it.
 public struct WorksheetView: View {
-    @State private var session: Session
+    private let session: Session
     /// Whether the Variables panel is open, and the line a tap on a name
     /// there asked to be shown: what the view shows, not the worksheet.
     @State private var showsVariables = false
@@ -57,21 +57,12 @@ public struct WorksheetView: View {
     /// The window's undo manager, kept to the session's history.
     @State private var systemUndo: SystemUndo
 
-    /// A new worksheet with no engine and nowhere to save, for a build or a
-    /// test with no Python.
-    public init() {
-        self.init(.started, engine: AbsentEngine(), clock: ContinuousClock(), saving: UnsavedWorksheet())
-    }
-
-    /// The worksheet `opening` holds, drawn as it was read, worked out over
-    /// `engine` once it is on screen, with the delay before a line shows that
-    /// it is working measured on `clock`, and saved through `saving`.
-    public init(_ opening: Opening, engine: any Engine, clock: any Clock<Duration>, saving: any WorksheetSaving) {
-        self.init(session: Session(opening, engine: engine, clock: clock, saving: saving))
-    }
-
-    init(session: Session, showsGraph: Bool = false) {
-        _session = State(initialValue: session)
+    /// The worksheet `session` holds, which whoever shows the view makes once
+    /// and keeps, with the graph open from the start if `showsGraph`. It
+    /// reads nothing of the session, so what changes there runs this view's
+    /// body and not the one around it.
+    public init(session: Session, showsGraph: Bool = false) {
+        self.session = session
         _showsGraph = State(initialValue: showsGraph)
         _systemUndo = State(initialValue: SystemUndo(session))
     }
@@ -324,5 +315,6 @@ public struct WorksheetView: View {
 }
 
 #Preview {
-    WorksheetView()
+    WorksheetView(
+        session: Session(.started, engine: AbsentEngine(), clock: ContinuousClock(), saving: UnsavedWorksheet()))
 }

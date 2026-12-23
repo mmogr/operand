@@ -1906,6 +1906,9 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.aWorksheetWithNoLineIsOpenedWithAnEmptyOne -->
   <!-- test: AppUITests.whatIsSaidOfTheFileIsShownUntilDismissedAndOfSavingWhileItFails -->
   <!-- test: AppUITests.saveNowReachesTheStoreAfterTheChangesBeforeIt -->
+- The app makes the session that holds the open worksheet once, as it
+  starts, and no change in the worksheet draws the window around it again.
+  <!-- test: AppUITests.whatChangesInTheWorksheetDoesNotDrawWhatIsAroundItAgain -->
   <!-- test: AppUITests.theScreenRendersWithASentenceAboutItsFile -->
 - A result from the engine comes in its first form alone, exact unless it
   was asked to approximate. A tap on it asks the engine, once, for its other
