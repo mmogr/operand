@@ -66,4 +66,30 @@ import XCTest
         XCTAssertTrue(line.exists && screen.key("badge Plot").exists, "A line dropped on a key is not as it was")
         XCTAssertFalse(screen.graph.exists, "A line dropped on a key opened the graph")
     }
+
+    func testAFingerHeldOnACurveTracesItAndADragFromItPans() throws {
+        let screen = Screen(worksheet: worksheet)
+        screen.press("1", "minus", "x")
+        screen.selectLine()
+        screen.press("badge Plot")
+        let graph = screen.graph("1 curve")
+        screen.expect(graph, "Plot opens the graph with the line's curve")
+        // The curve is at 1 across and 0 up. A tenth of the way down, it is
+        // far to the left of there.
+        let (onCurve, away) = (
+            graph.place(across: 0.55), graph.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.1))
+        )
+        away.press(forDuration: 1)
+        XCTAssertEqual(screen.traced, "", "A press held away from the curve traced it")
+        onCurve.press(
+            forDuration: 1, thenDragTo: graph.place(across: 0.75), withVelocity: 100, thenHoldForDuration: 0.3)
+        screen.expect(screen.graph("x from minus 10 to 10"), "the graph stays as the curve is traced")
+        let said = screen.traced.replacing("minus ", with: "-").split(separator: ", y ")
+        let across = try XCTUnwrap(Double(said[0].dropFirst(2)), "The trace says \(said)")
+        XCTAssertEqual(across, 5, accuracy: 0.3, "The point did not follow the finger")
+        XCTAssertEqual(try XCTUnwrap(Double(said[1])), 1 - across, accuracy: 1e-9, "The height is not the curve's")
+        onCurve.drag(to: graph.place(across: 0.75), speed: 400)
+        XCTAssertEqual(screen.traced, "", "A touch of the graph did not end the trace")
+        XCTAssertFalse(screen.graph("x from minus 10 to 10").exists, "A drag from the curve did not pan")
+    }
 }

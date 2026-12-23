@@ -7,9 +7,12 @@ import SwiftUI
 /// window again; nothing is animated, so there is no motion to reduce. The
 /// horizontal axis is x unless it is labelled with the names it is.
 ///
+/// A finger held on a curve traces it (`GraphModel+Tracing`).
+///
 /// VoiceOver reads it as one element, whose value is the window and how
 /// many curves are drawn. Its zoom and scroll gestures do what a pinch and
-/// a drag do, and an action shows the starting window.
+/// a drag do, and an action shows the starting window. After it is one for
+/// each curve drawn (`TracedCurves`).
 public struct GraphView: View {
     let model: GraphModel
 
@@ -41,6 +44,11 @@ public struct GraphView: View {
             model.pan(by: Self.scroll(toward: edge))
         }
         .accessibilityAction(named: Text("Show the starting window")) { model.restore() }
+        .overlay {
+            if let trace = model.trace { TraceReadout(trace: trace, place: model.place(of: trace)) }
+        }
+        .overlay { TracedCurves(model: model) }
+        .clipped()
     }
 
     /// What VoiceOver reads: "x from minus 10 to 10, y from minus 5 to 5. 2

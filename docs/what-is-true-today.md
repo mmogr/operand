@@ -601,7 +601,7 @@ in the README, that names a test that does not exist or a check that
   once one has stopped it, it is asked again when 250 ms have gone by without
   one, and a curve's heights go before it until then. Heights that wait go
   before a second trace, so traces one after another hold no curve back for
-  good. It stops points that may take long. Nothing in the app asks for one yet.
+  good. It stops points that may take long.
   <!-- test: EngineInterfaceTests.aTraceGoesAfterALineAndAheadOfACurve -->
   <!-- test: EngineInterfaceTests.aLineStopsATraceWhichIsAskedAgainAndACurveDoesNot -->
   <!-- test: EngineInterfaceTests.aTraceStopsSlowPointsAndNoHeightsOrForms -->
@@ -1159,6 +1159,30 @@ the engine's queue over a scripted engine.
   <!-- test: GraphTests.aPinchZoomsAboutTheFingersAndADoubleTapShowsTheStartingWindow -->
   <!-- test: GraphTests.noGestureMakesAWindowThatIsNotOne -->
   <!-- test: GraphTests.aViewOfAnotherShapeKeepsTheMiddleAndTheUnitsAlike -->
+- A finger held on or near a curve shows a point on it, which follows the finger
+  along that curve however near another is, and keeps the distance across it
+  began with. A press held away from every curve does nothing, and a drag that
+  starts on one pans. The point is at a round number, no finer than a point of
+  the screen. At a jump it is on one side or the other, and in a gap it goes out.
+  <!-- test: GraphTests.aFingerHeldNearACurveTracesItAndOneAwayFromAnyDoesNot -->
+  <!-- test: GraphTests.thePointFollowsTheFingerAlongItsCurveAtRoundNumbers -->
+  <!-- test: GraphTests.atAJumpThePointIsOnOneSideOrTheOtherAndInAGapThereIsNone -->
+- Beside the point is its place along the axis, exact, and its height once the
+  engine has worked it out for that very number, with ≈ when the digits are not
+  the whole of it. No height of another number is shown while it is waited for,
+  and none is read off the drawing. It says so where the curve has no value, and
+  where the height could not be worked out, as in two seconds.
+  <!-- test: GraphTests.aHeightIsSaidOnceItComesAndNeverThatOfAnotherNumber -->
+  <!-- test: GraphTests.aSlowHeightIsStoppedOnceTheFingerHasMovedOnAndNotBefore -->
+- The point and what is said of it stay when the finger lifts, until the graph is
+  touched, the curve changes or the window moves. What is said is in the graph,
+  clear of the finger wherever there is room.
+  <!-- test: GraphTests.aTraceLeftStaysUntilTheGraphIsTouchedItsCurveChangesOrTheWindowMoves -->
+  <!-- test: GraphTests.aSecondFingerDoesNotEndATraceAndAnEndedOneIsNotFollowed -->
+- VoiceOver has an element for each curve drawn, inside the graph. Adjusting it
+  moves the point a step along the curve, and the coordinates are read.
+  <!-- test: GraphTests.aCurveIsTracedAStepAtATimeFromTheMiddleToTheEdges -->
+  <!-- test: GraphTests.theElementOfACurveIsInsideTheGraphWhereverItsPointIs -->
 - What is drawn moves with the window at once, and the curve is sampled for
   the newest window in the background. One sampling of a curve runs at a time,
   a window passed while it runs is not sampled, and no curve is drawn after a
