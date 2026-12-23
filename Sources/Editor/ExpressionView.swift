@@ -11,7 +11,9 @@ import SwiftUI
 /// double tap, or a long press, to `onDoubleTap`; a drag across it that begins
 /// mostly sideways, or one after a long press, sends the places nearest where
 /// it began and where it is to `onDrag` as it goes, and any other scrolls what
-/// the expression is in. With `lifted`, a long press
+/// the expression is in. While `scrollsSideways`, as where it is wider than the
+/// space it has, a drag sideways scrolls too, and one after a long press alone
+/// selects. With `lifted`, a long press
 /// lifts the expression as that instead, to be dropped elsewhere. It draws what `Drawing`
 /// works out and holds no rule of its own; if the
 /// bundled font cannot be loaded it says so in words where the expression
@@ -31,6 +33,7 @@ public struct ExpressionView: View {
     let onDoubleTap: ((Cursor) -> Void)?
     let onDrag: ((Cursor, Cursor) -> Void)?
     let lifted: LiftedLine?
+    let scrollsSideways: Bool
     /// While a long press or a drag selects, what a long press lifted when it
     /// began. So the selection changing under the finger, to the whole line
     /// or from it, does not end the touch or turn it into a lift.
@@ -46,7 +49,7 @@ public struct ExpressionView: View {
 
     public init(
         _ tree: ExpressionTree, cursor: Cursor? = nil, selection: Selection? = nil, mark: Selection? = nil,
-        rounded: Set<NodeID> = [], pointSize: Double = 24, lifted: LiftedLine? = nil,
+        rounded: Set<NodeID> = [], pointSize: Double = 24, lifted: LiftedLine? = nil, scrollsSideways: Bool = false,
         onDoubleTap: ((Cursor) -> Void)? = nil,
         onDrag: ((Cursor, Cursor) -> Void)? = nil,
         onTap: ((Cursor) -> Void)? = nil
@@ -60,6 +63,7 @@ public struct ExpressionView: View {
         self.onDoubleTap = onDoubleTap
         self.onDrag = onDrag
         self.lifted = lifted
+        self.scrollsSideways = scrollsSideways
         self.onTap = onTap
     }
 
@@ -103,7 +107,9 @@ public struct ExpressionView: View {
                 onTap?(Self.place(at: location, in: layout, fontSize: fontSize))
             }
             .selectingGestures(
-                canHold: lifted == nil, isSelecting: { touch = $0 ? touch ?? Touch(lifted: lifted) : nil },
+                canHold: lifted == nil && (onDoubleTap != nil || onDrag != nil),
+                canDrag: onDrag != nil && !scrollsSideways,
+                isSelecting: { touch = $0 ? touch ?? Touch(lifted: lifted) : nil },
                 select: { touched(from: $0, to: $1, layout: layout) }
             )
             .modifier(Lifting(line: lifted))
@@ -112,7 +118,9 @@ public struct ExpressionView: View {
             .accessibilityValue(Text(Self.spoken(tree, rounded: rounded, cursor: cursor).form))
             .accessibilityCustomContent(
                 AccessibilityCustomContentKey(Text("Cursor"), id: "cursor"),
-                Self.spoken(tree, rounded: rounded, cursor: cursor).place.map { Text($0) }, importance: .high)
+                Self.spoken(tree, rounded: rounded, cursor: cursor).place.map { Text($0) }, importance: .high
+            )
+            .preference(key: CaretPlace.self, value: caret.map { Double($0.midX) })
         } else {
             Text("The maths font could not be loaded, so the expression cannot be drawn.")
                 .foregroundStyle(.secondary)

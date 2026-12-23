@@ -1,0 +1,79 @@
+import SwiftUI
+import Testing
+
+@testable import AppUI
+
+/// Where an answer goes: beside its line where both fit, and otherwise
+/// beneath it; and which edges what is too wide fades at.
+@MainActor
+struct LineAndAnswerTests {
+    @Test func anAnswerIsBesideItsLineOnlyWhereBothFit() {
+        for (line, answer, wraps, isBeside) in [
+            (100.0, 100.0, false, true), (100, 220, false, true), (100, 221, false, false), (400, 10, false, false),
+            // A sentence is beside the line while it has half the row.
+            (100, 900, true, true), (145, 900, true, true), (146, 900, true, false), (300, 20, true, true),
+        ] {
+            let found = LineAndAnswer.isBeside(line: line, answer: answer, gap: 30, width: 350, wraps: wraps)
+            #expect(found == isBeside, "\(line) \(answer) \(wraps)")
+        }
+    }
+
+    /// The height drawn: one row, or two and the space between.
+    @Test func theTwoTakeOneRowOrTwo() {
+        func height(_ line: Double, _ answer: Double) -> Int? {
+            let view = LineAndAnswer(gap: 10, spacing: 5, wraps: false) {
+                Color.red.frame(width: line, height: 20)
+                Color.blue.frame(width: answer, height: 30)
+            }
+            return ImageRenderer(content: view.frame(width: 200)).cgImage?.height
+        }
+        #expect(height(90, 100) == 30 && height(91, 100) == 55 && height(500, 100) == 55)
+    }
+
+    /// Beside something else, as in the Variables panel, where it would
+    /// otherwise take the touches of the row.
+    @Test func whatScrollsSidewaysIsNoWiderThanItNeedsToBe() {
+        func width(_ content: Double, in room: Double) -> Int? {
+            let view = SidewaysScroll { _ in Color.red.frame(width: content, height: 20) }.background(.blue)
+            var size = 0.0
+            let measured = view.onGeometryChange(for: Double.self) {
+                $0.size.width
+            } action: {
+                size = $0
+            }
+            _ =
+                ImageRenderer(
+                    content: HStack {
+                        measured
+                        Spacer(minLength: 0)
+                    }.frame(width: room)
+                ).cgImage
+            return Int(size)
+        }
+        #expect(width(60, in: 200) == 60 && width(500, in: 200) == 200)
+    }
+
+    @Test func whatIsTooWideFadesAtEachEdgeItRunsPast() {
+        typealias Hidden = SidewaysScroll<EmptyView>.Hidden
+        func hidden(from offset: Double, of width: Double) -> Hidden {
+            Hidden(ScrolledExtent(offset: offset, width: width, shown: 100))
+        }
+        #expect(!hidden(from: 0, of: 100).isAny)
+        #expect(hidden(from: 0, of: 300) == Hidden(leading: false, trailing: true))
+        #expect(hidden(from: 80, of: 300) == Hidden(leading: true, trailing: true))
+        #expect(hidden(from: 200, of: 300) == Hidden(leading: true, trailing: false))
+    }
+
+    /// In a line 300 points wide, 100 of them in sight, with 20 to be clear
+    /// at each side of the caret.
+    @Test func aCaretInSightScrollsNothingAndOneOutOfSightAsLittleAsShowsIt() {
+        func scrolled(from offset: Double, caret: Double) -> Double? {
+            ScrolledExtent(offset: offset, width: 300, shown: 100).offset(showing: caret, by: 20)
+        }
+        for caret in [100.0, 130, 160] { #expect(scrolled(from: 80, caret: caret) == nil) }
+        #expect(scrolled(from: 80, caret: 99) == 79 && scrolled(from: 80, caret: 161) == 81)
+        #expect(scrolled(from: 80, caret: 0) == 0 && scrolled(from: 80, caret: 300) == 200)
+        // At an end of the line there is nothing past the caret to show.
+        #expect(scrolled(from: 0, caret: 0) == nil && scrolled(from: 200, caret: 300) == nil)
+    }
+}

@@ -51,6 +51,14 @@ import XCTest
     /// The expression that has `part` in what it reads.
     func line(holding part: String) -> XCUIElement { element("label == 'Expression' AND value CONTAINS %@", part) }
 
+    /// The one answer on screen.
+    var answer: XCUIElement { element("label == %@", "Result") }
+
+    /// The answer whose value begins with `start`.
+    func answer(beginning start: String) -> XCUIElement {
+        element("label == 'Result' AND value BEGINSWITH %@", start)
+    }
+
     var graphButton: XCUIElement { app.switches["Graph"].firstMatch }
 
     /// The graph, while it says it draws `curves`, such as "1 curve".

@@ -42,6 +42,8 @@ public struct WorksheetView: View {
     /// there asked to be shown: what the view shows, not the worksheet.
     @State private var showsVariables = false
     @State private var revealed: LineID?
+    /// How tall the edited line's row is and the list, which keeps it in view.
+    @State private var edited = EditedRow()
     /// Whether Help is open, and the operation whose example a long press
     /// on its badge asked for.
     @State private var showsHelp = false
@@ -152,14 +154,16 @@ public struct WorksheetView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: size / 2) {
                         if let sentence = session.openingSentence {
-                            NoticeRow(sentence: sentence) { session.dismissOpeningSentence() }
+                            NoticeRow(sentence: sentence) { session.dismissOpeningSentence() }.padding(.horizontal)
                         }
-                        if let sentence = session.savingSentence { NoticeRow(sentence: sentence, dismiss: nil) }
+                        if let sentence = session.savingSentence {
+                            NoticeRow(sentence: sentence, dismiss: nil).padding(.horizontal)
+                        }
                         ForEach(session.history.present.sections, id: \.id) { section in
                             self.section(section, size: size, layout: layout)
                         }
                     }
-                    .padding()
+                    .padding(.vertical)
                 }
                 .defaultScrollAnchor(.bottom)
                 .onChange(of: revealed) { _, line in
@@ -169,12 +173,7 @@ public struct WorksheetView: View {
                     }
                     revealed = nil
                 }
-                .onGeometryChange(for: CGSize.self) {
-                    $0.size
-                } action: { _ in
-                    showEdited(proxy)
-                }
-                .onChange(of: session.lineEditor.tree) { showEdited(proxy) }
+                .modifier(ShowsEditedRow(session: session, edited: edited, proxy: proxy))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             if let asked = session.replacing {
@@ -182,14 +181,6 @@ public struct WorksheetView: View {
                     .simultaneousGesture(TapGesture().onEnded { editing(in: layout) })
             }
         }
-    }
-
-    /// Scrolls the edited line into view, as little as shows all of it, and
-    /// not at all where all of it shows. It is done when a key changes the line
-    /// and when the lines have another size, as once the phone is opened, and
-    /// not as they are scrolled, so a line scrolled away stays away.
-    private func showEdited(_ proxy: ScrollViewProxy) {
-        if let row = RowID(of: session.editing, in: session.history.present) { proxy.scrollTo(row) }
     }
 
     /// A line, or what goes in place of a name, was touched to be edited, so
@@ -208,11 +199,16 @@ public struct WorksheetView: View {
         if session.history.present.hasDivider(section.id) {
             DividerRow(
                 title: section.title, isFolded: isFolded, lineCount: section.lines.count,
-                retitle: { session.retitle(section.id, $0) }, toggle: { session.toggle(section.id) })
+                retitle: { session.retitle(section.id, $0) }, toggle: { session.toggle(section.id) }
+            )
+            .padding(.horizontal)
         }
         if !isFolded {
             ForEach(section.lines, id: \.id) { line in
-                row(line, size: size, layout: layout).id(RowID(section: section.id, line: line.id))
+                // The margin is in the row that is scrolled to, as a list
+                // scrolls sideways to put such a row at its edge.
+                row(line, size: size, layout: layout).padding(.horizontal)
+                    .id(RowID(section: section.id, line: line.id))
             }
         }
     }
@@ -222,54 +218,26 @@ public struct WorksheetView: View {
     /// curve beneath, the part that does not read marked, a line a badge made
     /// set in by one em with the operation's name above its expression, one that
     /// holds a point of the graph the same with "From the graph" above, and
-    /// on the right its answer, a quiet mark when the answer only says the
-    /// line again, or, while it waits, what it shows then and Cancel.
+    /// on the right, or beneath where the two do not fit, its answer, a quiet
+    /// mark when the answer only says the line again, or, while it waits, what
+    /// it shows then and Cancel.
     private func row(_ line: Worksheet::Line, size: Double, layout: ScreenLayout) -> some View {
         let isEdited = line.id == session.editing
         return VStack(alignment: .leading, spacing: 2) {
             caption(of: line)
-            HStack(alignment: .center) {
-                if let plot = line.plot { PlotMark(session: session, line: line, plot: plot) }
-                ExpressionView(
-                    isEdited ? session.lineEditor.tree : line.expression,
-                    cursor: isEdited && session.replacing == nil && layout.showsKeypad ? session.editor.cursor : nil,
-                    selection: isEdited ? session.lineEditor.selection : nil, mark: line.state.unreadablePart,
-                    rounded: line.rounded,
-                    pointSize: size, lifted: session.lifted(line.id),
-                    onDoubleTap: {
-                        editing(in: layout)
-                        session.doubleTap(line.id, at: $0)
-                    },
-                    onDrag: {
-                        editing(in: layout)
-                        session.drag(line.id, from: $0, to: $1)
-                    },
-                    onTap: {
-                        editing(in: layout)
-                        session.tap(line.id, at: $0)
-                    }
-                )
-                Spacer(minLength: size)
-                if let progress = session.progress(of: line) {
-                    WaitingView(progress: progress) { session.cancel(line.id) }
-                } else if line.answerRepeatsTheLine {
-                    Image(systemName: "checkmark")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .accessibilityLabel(Text("Worked out, the same as the line"))
-                } else {
-                    let wholeNumber = session.history.present.wholeNumberName(for: line)
-                    AnswerView(
-                        form: session.shown.form(of: line, wholeNumber: wholeNumber), sentence: line.state.sentence,
-                        remark: line.state.remark, wholeNumber: wholeNumber, pointSize: size
-                    ) { session.turn(line) }
+            LineAndAnswer(gap: size, spacing: size / 4, wraps: session.shown.form(of: line) == nil) {
+                HStack(alignment: .center) {
+                    if let plot = line.plot { PlotMark(session: session, line: line, plot: plot) }
+                    expression(line, size: size, layout: layout)
                 }
+                answer(line, size: size)
             }
             if let sentence = session.plotSentence(of: line) {
                 Text(sentence).font(.callout).foregroundStyle(.secondary)
             }
         }
         .padding(.leading, line.origin == nil && !line.isFromTheGraph ? 0 : size)
+        .measured(as: isEdited ? line.id : nil, in: edited)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isEdited ? .isSelected : [])
     }
@@ -281,6 +249,51 @@ public struct WorksheetView: View {
             OperationCaption(name: name, replacement: line.origin?.replacement)
         } else if line.isFromTheGraph {
             OperationCaption(name: "From the graph", replacement: nil)
+        }
+    }
+
+    /// The line's expression, which scrolls sideways where it is wider than
+    /// its row, and keeps its caret in view as it is typed.
+    private func expression(_ line: Worksheet::Line, size: Double, layout: ScreenLayout) -> some View {
+        let isEdited = line.id == session.editing
+        let cursor = isEdited && session.replacing == nil && layout.showsKeypad ? session.editor.cursor : nil
+        return SidewaysScroll { isWide in
+            ExpressionView(
+                isEdited ? session.lineEditor.tree : line.expression, cursor: cursor,
+                selection: isEdited ? session.lineEditor.selection : nil, mark: line.state.unreadablePart,
+                rounded: line.rounded, pointSize: size, lifted: session.lifted(line.id), scrollsSideways: isWide,
+                onDoubleTap: {
+                    editing(in: layout)
+                    session.doubleTap(line.id, at: $0)
+                },
+                onDrag: {
+                    editing(in: layout)
+                    session.drag(line.id, from: $0, to: $1)
+                },
+                onTap: {
+                    editing(in: layout)
+                    session.tap(line.id, at: $0)
+                }
+            )
+        }
+    }
+
+    /// What is at the line's right.
+    @ViewBuilder
+    private func answer(_ line: Worksheet::Line, size: Double) -> some View {
+        if let progress = session.progress(of: line) {
+            WaitingView(progress: progress) { session.cancel(line.id) }
+        } else if line.answerRepeatsTheLine {
+            Image(systemName: "checkmark")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(Text("Worked out, the same as the line"))
+        } else {
+            let wholeNumber = session.history.present.wholeNumberName(for: line)
+            AnswerView(
+                form: session.shown.form(of: line, wholeNumber: wholeNumber), sentence: line.state.sentence,
+                remark: line.state.remark, wholeNumber: wholeNumber, pointSize: size
+            ) { session.turn(line) }
         }
     }
 

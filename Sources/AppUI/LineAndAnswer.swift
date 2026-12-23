@@ -1,0 +1,66 @@
+import SwiftUI
+
+/// A line's expression and what is at its right, its answer or what stands
+/// in place of one: side by side where both fit, and otherwise the second on
+/// a row beneath, at the right if it is narrower than the row. Each is given
+/// no more than the row's width. The views are the same ones either way, so
+/// a touch goes on while an answer comes that moves it.
+struct LineAndAnswer: Layout {
+    /// The least space between the two side by side, and between the rows.
+    let gap: Double
+    let spacing: Double
+
+    /// Whether what is at the right is a sentence, which wraps, and so is
+    /// beside the line if that leaves it half the row.
+    let wraps: Bool
+
+    /// Whether an expression `line` points wide and what is at its right,
+    /// `answer` wide, are side by side in a row `width` wide.
+    static func isBeside(line: Double, answer: Double, gap: Double, width: Double, wraps: Bool) -> Bool {
+        line + gap + (wraps ? min(answer, width / 2) : answer) <= width
+    }
+
+    private struct Placed {
+        let isBeside: Bool
+        let line: CGSize
+        let answer: CGSize
+    }
+
+    private func placed(width: Double, _ subviews: Subviews) -> Placed {
+        let ideals = subviews.map { $0.sizeThatFits(.unspecified) }
+        func size(_ index: Int, within room: Double) -> CGSize {
+            guard index < subviews.count else { return .zero }
+            return ideals[index].width <= room
+                ? ideals[index] : subviews[index].sizeThatFits(ProposedViewSize(width: room, height: nil))
+        }
+        let line = size(0, within: width)
+        let answer = ideals.count > 1 ? ideals[1].width : 0
+        let isBeside =
+            answer == 0
+            || Self.isBeside(line: ideals[0].width, answer: answer, gap: gap, width: width, wraps: wraps)
+        return Placed(
+            isBeside: isBeside, line: line, answer: size(1, within: isBeside ? max(0, width - line.width - gap) : width)
+        )
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }.reduce(gap, +)
+        let width = proposal.width.map { $0.isFinite ? $0 : ideal } ?? ideal
+        let placed = placed(width: width, subviews)
+        let height =
+            placed.isBeside
+            ? max(placed.line.height, placed.answer.height) : placed.line.height + spacing + placed.answer.height
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let line = subviews.first else { return }
+        let placed = placed(width: bounds.width, subviews)
+        let above = placed.isBeside ? bounds.midY - placed.line.height / 2 : bounds.minY
+        line.place(at: CGPoint(x: bounds.minX, y: above), proposal: ProposedViewSize(placed.line))
+        guard let answer = subviews.dropFirst().first else { return }
+        let top = placed.isBeside ? bounds.midY - placed.answer.height / 2 : bounds.maxY - placed.answer.height
+        answer.place(
+            at: CGPoint(x: bounds.maxX - placed.answer.width, y: top), proposal: ProposedViewSize(placed.answer))
+    }
+}

@@ -6,13 +6,15 @@ extension View {
     /// drag that begins mostly sideways follows it too. Each sends where it
     /// began and where it is to `select` as it goes, and to `isSelecting`
     /// when it begins and ends. A press held does nothing while `canHold` is
-    /// false. A touch that is neither is left to the scroll view around it.
+    /// false, and a drag nothing if `canDrag` was false when the finger went
+    /// down. A touch that is neither is left to the scroll views around it.
     func selectingGestures(
-        canHold: Bool, isSelecting: @escaping (Bool) -> Void, select: @escaping (CGPoint, CGPoint) -> Void
+        canHold: Bool, canDrag: Bool, isSelecting: @escaping (Bool) -> Void,
+        select: @escaping (CGPoint, CGPoint) -> Void
     ) -> some View {
         #if os(iOS)
             gesture(HoldGesture(canHold: canHold, isSelecting: isSelecting, select: select))
-                .gesture(SidewaysGesture(isSelecting: isSelecting, select: select))
+                .gesture(SidewaysGesture(canDrag: canDrag, isSelecting: isSelecting, select: select))
         #else
             self
         #endif
@@ -78,6 +80,7 @@ enum Sideways {
     /// A drag of one finger that begins mostly sideways. One that does not
     /// fails there, so the scroll view has the touch.
     private struct SidewaysGesture: UIGestureRecognizerRepresentable {
+        let canDrag: Bool
         let isSelecting: (Bool) -> Void
         let select: (CGPoint, CGPoint) -> Void
 
@@ -87,7 +90,12 @@ enum Sideways {
             let recognizer = UIPanGestureRecognizer()
             recognizer.maximumNumberOfTouches = 1
             recognizer.delegate = context.coordinator
+            context.coordinator.canDrag = canDrag
             return recognizer
+        }
+
+        func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
+            context.coordinator.canDrag = canDrag
         }
 
         func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
@@ -105,6 +113,10 @@ enum Sideways {
     /// the recogniser's own translation leaves out the movement before it
     /// began.
     private final class OnlySideways: NSObject, UIGestureRecognizerDelegate {
+        /// Whether a drag may select, and whether the one that has begun may,
+        /// which is settled as the finger goes down.
+        var canDrag = true
+        private var isAllowed = true
         private var start = CGPoint.zero
 
         /// How far the finger is from where it went down.
@@ -114,12 +126,12 @@ enum Sideways {
         }
 
         func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-            if recognizer.numberOfTouches == 0 { start = touch.location(in: recognizer.view) }
+            if recognizer.numberOfTouches == 0 { (start, isAllowed) = (touch.location(in: recognizer.view), canDrag) }
             return true
         }
 
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-            Sideways.isMostly(moved(recognizer))
+            isAllowed && Sideways.isMostly(moved(recognizer))
         }
     }
 #endif

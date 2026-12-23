@@ -7,8 +7,9 @@ struct SavedLines {
     /// In the first version of the saved form, which every later one opens.
     let text: String
 
-    /// The lines of each section, in order, each written with digits, `-` and
-    /// names of one letter. The last of them all is the edited line.
+    /// The lines of each section, in order, each written with digits, `-`, `*`
+    /// for ×, `:` for := and names of one letter. The last of them all is the
+    /// edited line.
     init(_ sections: [[String]]) {
         var last = 0
         func identity() -> Int {
@@ -29,6 +30,8 @@ struct SavedLines {
                 switch character {
                 case "0"..."9": #""digit","digit":\#(character)"#
                 case "-": #""minus""#
+                case "*": #""times""#
+                case ":": #""defines""#
                 default: #""name","name":"\#(character)""#
                 }
             return #"{"id":\#(place + 1),"kind":\#(kind)}"#
