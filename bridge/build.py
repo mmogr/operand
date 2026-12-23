@@ -72,7 +72,9 @@ def _real(base, exponent):
         return base ** exponent
     if isinstance(exponent, sympy.Rational) and exponent.q % 2 == 1 and exponent.q > 1 \
             and base.is_extended_negative and base.is_number:
-        return (-1) ** exponent.p * sympy.Pow(-base, exponent)
+        # The sign by whether p is odd: Python's -1 to a negative power is a
+        # float.
+        return (-1 if exponent.p % 2 else 1) * sympy.Pow(-base, exponent)
     return sympy.Pow(base, exponent)
 
 
