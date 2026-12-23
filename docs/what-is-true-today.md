@@ -988,6 +988,9 @@ the engine's queue over a scripted engine.
   screen, and none is over another.
   <!-- test: GraphTests.labelsAreOnTheScreenAndApart -->
   <!-- test: GraphTests.labelsAreAtTheEdgeNearestAnAxisThatIsOffTheScreen -->
+- A curve is whole where it passes behind a label: only the label's own
+  characters, with a thin dark edge, are over it.
+  <!-- test: GraphTests.aCurveIsWholeWhereItPassesThroughANumberAndTheNumberIsRead -->
 - The starting window is x from −10 to 10 with 0 in the middle, and a unit of
   y as long as a unit of x. A drag moves the window with the finger, a pinch
   scales it about the place between the fingers, and a double tap shows the

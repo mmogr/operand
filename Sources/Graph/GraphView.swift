@@ -73,28 +73,42 @@ public struct GraphView: View {
     private func draw(in context: GraphicsContext, size: CGSize) {
         guard size.width > 0, size.height > 0 else { return }
         let projection = Projection(window: model.window, size: size)
-        func resolved(_ text: String) -> GraphicsContext.ResolvedText {
-            context.resolve(Text(text).font(.caption).monospacedDigit().foregroundStyle(GraphColors.label))
-        }
+        // Each label is measured and drawn from one text, as to resolve it
+        // again for each takes longer than to draw it.
+        var texts: [String: GraphicsContext.ResolvedText] = [:]
         let labels = AxisLabels(projection, name: Self.axisName(model)) {
-            resolved($0).measure(in: CGSize(width: 1_000, height: 1_000))
+            let text = texts[$0] ?? context.resolve(Text($0).font(.caption).monospacedDigit())
+            texts[$0] = text
+            return text.measure(in: CGSize(width: 1_000, height: 1_000))
         }
         let frame = CGRect(origin: .zero, size: size)
         context.stroke(Self.rules(labels.columns, labels.rows, in: frame), with: .color(GraphColors.grid))
         let axes = Self.rules(
             [labels.verticalAxis].compactMap(\.self), [labels.horizontalAxis].compactMap(\.self), in: frame)
         context.stroke(axes, with: .color(GraphColors.axis), lineWidth: 1.5)
+        // Under the curves, so none is broken at a label: a backing that keeps
+        // the label readable over the grid.
+        for label in labels.labels {
+            let plate = Path(roundedRect: label.frame.insetBy(dx: -2, dy: 0), cornerRadius: 3)
+            context.fill(plate, with: .color(GraphColors.ground.opacity(0.75)))
+        }
         for curve in model.curves {
             guard let points = model.drawn[curve.id]?.curve else { continue }
             context.stroke(
                 projection.path(of: points), with: .color(curve.style.color),
                 style: curve.style.stroke)
         }
-        // Over the curves, each on a backing that keeps it readable there.
+        // Over the curves, each with an edge as dark as the ground, which keeps
+        // it readable there and hides no more of a curve than its own shape.
         for label in labels.labels {
-            let plate = Path(roundedRect: label.frame.insetBy(dx: -2, dy: 0), cornerRadius: 3)
-            context.fill(plate, with: .color(GraphColors.ground.opacity(0.75)))
-            context.draw(resolved(label.text), in: label.frame)
+            guard var text = texts[label.text] else { continue }
+            text.shading = .color(GraphColors.ground)
+            for turn in 0..<8 {
+                let angle = Double(turn) * .pi / 4
+                context.draw(text, in: label.frame.offsetBy(dx: 1.25 * cos(angle), dy: 1.25 * sin(angle)))
+            }
+            text.shading = .color(GraphColors.label)
+            context.draw(text, in: label.frame)
         }
     }
 

@@ -64,4 +64,9 @@ struct Pixels {
     func hasText(in area: CGRect) -> Bool {
         has(in: area) { $0.red > 120 && abs($0.red - $0.blue) < 12 }
     }
+
+    /// Whether the ground's colour, or one as dark, is in `area`.
+    func hasGround(in area: CGRect) -> Bool {
+        has(in: area) { max($0.red, $0.green, $0.blue) < 50 }
+    }
 }
