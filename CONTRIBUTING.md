@@ -34,6 +34,11 @@ from outside it, but for `GraphTouchTests`, which `make test-ui-graph` runs.
 Each prints how long its tests took. A test of touch that fails is printed
 with the step that did not happen, and what was on screen is in
 `.build/test-ui.xcresult` or `.build/test-ui-graph.xcresult`.
+For the tests of touch the app is installed in the simulator before the first
+test, and each test opens it by its identifier. When all that failed is that the
+app or the test runner did not start, before any step of a test, they run once
+more, and the output says so. A test that took a step and failed, or whose app
+crashed, is not run again.
 A second run of any of them on the same Mac, from any checkout, waits for the
 first, as they share the simulator.
 

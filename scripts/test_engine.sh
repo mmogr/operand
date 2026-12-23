@@ -13,6 +13,13 @@
 # reading, such as how long 1,000 points of a curve take; none is a limit.
 # For the tests of touch it prints how long each took and its longest steps.
 #
+# XCTest limits how long an app may take to launch. A simulator that has just
+# started is slow, and the app holds some 3,700 files, most of them Python, so
+# installing it there takes much of that. For the tests of touch both are done
+# before the first test (`ready`). When the app or the test runner still did not start, and
+# that is all that failed, the tests of touch run once more, and the output says
+# so (`unstarted`). No other failure is run again.
+#
 # Two runs in one simulator end each other's app, so a run holds a lock on
 # the simulator from before its build to its last reading, and a second run,
 # from this checkout or another, says what it waits for and waits. The lock is
@@ -90,8 +97,36 @@ for name in dict.fromkeys(one["testIdentifierString"] for one in found):
         show(steps, next((step["startTime"] for step in steps if "startTime" in step), 0), 0)
 ' "$results" >&2
 }
+# unstarted: passes when all that failed is that the app or the test runner was
+# not started. Each failure says so in one of the three ways XCTest is known to,
+# and either its last step is the launch or, where the runner itself did not
+# start, it has none. The words alone could come from a later launch in a test,
+# and the steps alone are those of an app that crashes as it starts, which XCTest
+# says in other words.
+unstarted() {
+	xcrun python3 -I -c '
+import json, re, subprocess, sys
+def read(*what):
+    return json.loads(subprocess.run(["xcrun", "xcresulttool", "get", "test-results", *what, "--path", sys.argv[1]],
+                                     check=True, capture_output=True).stdout)
+launch = re.compile(r"Failed to launch <.*> via Xcode: Timed out while launching application via Xcode\.?"
+                    r"|The test runner exited with code 75 before finishing running tests\..*", re.DOTALL)
+runner = "The test runner failed to initialize for UI testing. (Underlying Error: Timed out waiting for AX loaded notification)"
+def titles(steps):
+    return [re.sub(r"^(Start Test at|Open|Launch) .*", r"\1", step["title"]) for step in steps
+            if step["title"] != "kXCTAttachmentScreenRecording"]
+def stopped(steps, said):
+    if said == runner: return titles(steps) in ([], [runner])
+    return (bool(launch.fullmatch(said)) and titles(steps) == ["Start Test at", "Set Up", "Open"]
+            and titles(steps[-1].get("childActivities", [])) == ["Launch"])
+found = read("summary")["testFailures"]
+sys.exit(not found or not all(
+    stopped(run.get("activities", []), one["failureText"]) for one in found
+    for run in read("activities", "--test-id", one["testIdentifierString"])["testRuns"]))' "$results"
+}
 # durations: prints how long each test of touch took, in the order they ran, and its
-# three longest steps, each counted until the next step starts.
+# three longest steps, each counted until the next step starts, with the step of
+# the test it is part of.
 durations() {
 	echo "test_engine: how long each test of touch took, and its longest steps:"
 	xcrun python3 -I -c '
@@ -103,12 +138,17 @@ def flat(nodes, children):
     for node in nodes:
         yield node
         yield from flat(node.get(children, []), children)
+def steps_of(run):
+    for whole in run.get("activities", []):
+        for step in flat([whole], "childActivities"):
+            if "startTime" in step:
+                yield step["startTime"], step["title"] + ("" if step is whole else ", in " + whole["title"])
 for test in flat(read("tests")["testNodes"], "children"):
     if test.get("nodeType") != "Test Case": continue
     print("%7.1f s %s" % (test.get("durationInSeconds", 0), test["name"]))
     for run in read("activities", "--test-id", test["nodeIdentifier"])["testRuns"]:
-        steps = [step for step in flat(run.get("activities", []), "childActivities") if "startTime" in step]
-        long = [(after["startTime"] - step["startTime"], step["title"]) for step, after in zip(steps, steps[1:])]
+        steps = list(steps_of(run))
+        long = [(after - start, title) for (start, title), (after, _) in zip(steps, steps[1:])]
         for seconds, title in sorted(long, reverse=True)[:3]: print("%11.1f s %s" % (seconds, title))
 ' "$results"
 }
@@ -130,16 +170,69 @@ drags() {
 		sed -n 's/^[0-9]*-[0-9]*-[0-9]* //p' | cut -c1-240 >&2 || true
 	[ "$booted" = 0 ] || xcrun simctl shutdown "$device" || true
 }
-trap 'rm -rf "$readings"' EXIT
+started=
+trap '[ -z "$started" ] || xcrun simctl shutdown "$device" 2> /dev/null || true; rm -rf "$readings"' EXIT
 trap stop INT TERM HUP
-rm -rf "$results"
-xcodebuild test -project App/Operand.xcodeproj -scheme Operand -destination "platform=iOS Simulator,id=$device" \
-	-derivedDataPath .build/xcode-test -resultBundlePath "$results" -quiet -collect-test-diagnostics never "$@" &
-runner=$!
-echo "process $runner, from $PWD" > "$lock"
-status=0
-wait "$runner" || status=$?
-runner=
+# run <action> <option>...: has xcodebuild do it, and leaves how that ended in
+# `status`.
+run() {
+	xcodebuild "$@" -destination "platform=iOS Simulator,id=$device" -quiet &
+	runner=$!
+	echo "process $runner, from $PWD" > "$lock"
+	status=0
+	wait "$runner" || status=$?
+	runner=
+}
+products=.build/xcode-test/Build/Products
+app=com.mattogrady.operand
+# ready: builds the tests of touch as the simulator starts, then installs the app
+# in it and opens it once, on a worksheet of its own. xcodebuild would install
+# the app inside the first test, as it launches what the test run names as the
+# app under test, so the run made here names the test runner there. The tests
+# open the app by its identifier.
+ready() {
+	since=$(date +%s)
+	xcrun simctl boot "$device" 2> /dev/null && started=1
+	rm -f "$products"/*.xctestrun
+	run build-for-testing -project App/Operand.xcodeproj -scheme Operand -derivedDataPath .build/xcode-test "$@"
+	[ "$status" = 0 ] || exit "$status"
+	mv "$products"/*.xctestrun "$products/touch.xctestrun"
+	plutil -replace TouchTests.UITargetAppPath -string __TESTROOT__/Debug-iphonesimulator/TouchTests-Runner.app \
+		"$products/touch.xctestrun"
+	plutil -replace TouchTests.DependentProductPaths -json '["__TESTROOT__/Debug-iphonesimulator/TouchTests-Runner.app",
+		"__TESTROOT__/Debug-iphonesimulator/TouchTests-Runner.app/PlugIns/TouchTests.xctest"]' "$products/touch.xctestrun"
+	xcrun simctl bootstatus "$device" -b > /dev/null
+	echo "test_engine: the tests were built and the simulator had started after $(($(date +%s) - since)) s"
+	xcrun simctl install "$device" "$products/Debug-iphonesimulator/Operand.app"
+	echo "test_engine: the app was installed after $(($(date +%s) - since)) s"
+	# The tests find what is wrong with an app that does not open.
+	SIMCTL_CHILD_OPERAND_WORKSHEET_FOLDER="$readings/opened" xcrun simctl launch "$device" "$app" > /dev/null || true
+	xcrun simctl terminate "$device" "$app" || true
+	echo "test_engine: the app had been opened once after $(($(date +%s) - since)) s"
+}
+# tests <option>...: runs the tests.
+tests() {
+	rm -rf "$results"
+	if [ "$leg" = engine ]; then
+		run test -project App/Operand.xcodeproj -scheme Operand -derivedDataPath .build/xcode-test \
+			-resultBundlePath "$results" -collect-test-diagnostics never "$@"
+	else
+		run test-without-building -xctestrun "$products/touch.xctestrun" \
+			-resultBundlePath "$results" -collect-test-diagnostics never "$@"
+	fi
+}
+[ "$leg" = engine ] || ready "$@"
+again=
+tests "$@"
+if [ "$status" != 0 ] && [ "$leg" != engine ] && unstarted 2> /dev/null; then
+	failures || true
+	again="the tests of touch ran twice: the first time the app or the test runner was not started, before any step of a test"
+	echo "test_engine: the app or the test runner was not started, and nothing else failed, so the tests of touch run once more" >&2
+	rm -rf ".build/test-$leg-not-started.xcresult"
+	mv "$results" ".build/test-$leg-not-started.xcresult"
+	tests "$@"
+fi
+[ -z "$again" ] || echo "test_engine: $again" >&2
 if [ "$status" != 0 ]; then
 	failures || echo "test_engine: no test's failure can be read from $results" >&2
 	[ "$leg" = engine ] || drags

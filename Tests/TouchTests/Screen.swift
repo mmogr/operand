@@ -4,6 +4,11 @@ import XCTest
 /// lines a test gives it. What is on screen is found by what VoiceOver reads.
 @MainActor struct Screen {
     let app: XCUIApplication
+
+    /// The app as it is installed. `XCUIApplication()` is what the test run names
+    /// as the app under test, which `scripts/test_engine.sh` does not have be
+    /// this one, as xcodebuild would then install it inside the first test.
+    static var operand: XCUIApplication { XCUIApplication(bundleIdentifier: "com.mattogrady.operand") }
     /// How long a change is waited for, in seconds. Only a test that is to
     /// fail waits as long.
     static let patience = 20.0
@@ -19,7 +24,7 @@ import XCTest
                 XCTFail("The lines to open were not saved: \(error)")
             }
         }
-        app = XCUIApplication()
+        app = Self.operand
         app.launchEnvironment["OPERAND_WORKSHEET_FOLDER"] = worksheet.path(percentEncoded: false)
         app.launch()
         expect(key("execute"), "the app shows its keypad")
