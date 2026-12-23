@@ -87,5 +87,6 @@
 {"name":"not-rational","reply":{"version":3,"failed":"not-rational"}},
 {"name":"no-series","reply":{"version":3,"failed":"no-series"}},
 {"name":"not-square","reply":{"version":3,"failed":"not-square"}},
-{"name":"shapes-do-not-fit","reply":{"version":3,"failed":"shapes-do-not-fit"}}
+{"name":"shapes-do-not-fit","reply":{"version":3,"failed":"shapes-do-not-fit"}},
+{"name":"cannot-be-sampled","reply":{"version":3,"failed":"cannot-be-sampled"}}
 ]}

@@ -31,6 +31,7 @@ public enum Sentence: String, Hashable, Sendable, CaseIterable {
     case noSeries = "no-series"
     case notSquare = "not-square"
     case shapesDoNotFit = "shapes-do-not-fit"
+    case cannotBeSampled = "cannot-be-sampled"
 
     /// The most characters in a sentence: about two lines on the narrowest
     /// screen.
@@ -59,6 +60,7 @@ public enum Sentence: String, Hashable, Sendable, CaseIterable {
         case .noSeries: "The engine cannot give a series of this about 0."
         case .notSquare: "This needs a square matrix."
         case .shapesDoNotFit: "These matrices are not the right sizes for this."
+        case .cannotBeSampled: "The engine cannot draw a curve of this."
         }
     }
 

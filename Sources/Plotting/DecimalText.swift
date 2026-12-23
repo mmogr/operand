@@ -2,7 +2,7 @@
 /// it is written exactly: 0.3 is 3 tenths, and never 0.30000000000000004.
 public struct DecimalText: Hashable, Sendable {
     /// The digits, with no zero at their end, and the power of ten they
-    /// units.
+    /// count.
     let units: Int
     let exponent: Int
 

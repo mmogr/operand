@@ -101,9 +101,38 @@ public actor HostedEngine: Engine {
         return try await send(bytes)
     }
 
-    /// Sends a request's encoded `bytes` in its turn, once the engine has
-    /// loaded, and gives the reply's result.
+    /// The height of an expression at each point asked for, none where it has
+    /// no real value there. They are floating-point numbers to draw a curve
+    /// from, and none is a result. It ends as `result` does, and what cannot
+    /// be sampled throws `.failed(.cannotBeSampled)`.
+    public func heights(_ request: HeightsRequest) async throws(EngineError) -> [Double?] {
+        let bytes: [UInt8]
+        do {
+            bytes = try request.encoded()
+        } catch {
+            throw .failed(.tooLarge)
+        }
+        let reply = try await reply(to: bytes)
+        switch try? HeightsReply(encoded: reply) {
+        case .heights(let heights) where heights.count == request.points.count: return heights
+        case .failed(let sentence): throw .failed(sentence)
+        case .heights, nil: throw .failed(.couldNotDoThis)
+        }
+    }
+
+    /// The result in the reply to a request's encoded `bytes`.
     private func send(_ bytes: [UInt8]) async throws(EngineError) -> EngineResult {
+        let reply = try await reply(to: bytes)
+        switch try? EngineReply(encoded: reply) {
+        case .result(let result): return result
+        case .failed(let sentence): throw .failed(sentence)
+        case nil: throw .failed(.couldNotDoThis)
+        }
+    }
+
+    /// Sends a request's encoded `bytes` in its turn, once the engine has
+    /// loaded, and gives the reply's.
+    private func reply(to bytes: [UInt8]) async throws(EngineError) -> [UInt8] {
         load()
         if state == .loading, await !loaded() { throw .cancelled }
         if case .failed(let sentence) = state { throw .failed(sentence) }
@@ -117,21 +146,8 @@ public actor HostedEngine: Engine {
         if case .failed(let sentence) = state { throw .failed(sentence) }
         let outcome = await call(bytes)
         if Task.isCancelled { throw .cancelled }
-        return try Self.result(of: outcome)
-    }
-
-    /// What a call's outcome says: the reply's result or sentence, or the
-    /// general sentence for anything else.
-    private static func result(of outcome: Result<[UInt8], InterpreterFailure>) throws(EngineError) -> EngineResult {
-        switch outcome {
-        case .failure: throw .failed(.couldNotDoThis)
-        case .success(let reply):
-            switch try? EngineReply(encoded: reply) {
-            case .result(let result): return result
-            case .failed(let sentence): throw .failed(sentence)
-            case nil: throw .failed(.couldNotDoThis)
-            }
-        }
+        guard case .success(let reply) = outcome else { throw .failed(.couldNotDoThis) }
+        return reply
     }
 
     /// Sends `bytes`, interrupting the call if the request is cancelled, then

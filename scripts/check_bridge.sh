@@ -18,7 +18,9 @@
 # - `__dict__` or `__getattribute__` read anywhere, which reach a module's
 #   names, or any object's, by a string;
 # - an import of sympy.parsing, or of a module the bridge's own code does
-#   not list in IMPORTS, so a parser cannot come in under another name;
+#   not list in IMPORTS, so a parser cannot come in under another name. One
+#   file, SAMPLER (bridge/sample.py), may import math as well, for the
+#   functions of a double a curve is sampled with;
 # - getattr, setattr, delattr, globals, locals or vars, named at all, called
 #   or given another name, which can reach a parser by a name the check
 #   cannot read;
@@ -119,6 +121,9 @@ RESTORE_PINNED = {
 DYNAMIC = ["getattr", "setattr", "delattr", "globals", "locals", "vars"]
 BUILTINS = set(dir(__builtins__))
 IMPORTS = ["json", "sympy"]
+# The one file that works in doubles, and what it may import besides.
+SAMPLER = "bridge/sample.py"
+SAMPLER_IMPORTS = IMPORTS + ["math"]
 TEST_IMPORTS = IMPORTS + ["contextlib", "os", "sys", "unittest", "bridge", "sympy.parsing"]
 
 problems = []
@@ -266,7 +271,7 @@ for path in paths:
     if path == RESTORE:
         restore_rule(path, parsed)
         continue
-    allowed = TEST_IMPORTS if test else IMPORTS
+    allowed = TEST_IMPORTS if test else SAMPLER_IMPORTS if path == SAMPLER else IMPORTS
     parents = {child: node for node in ast.walk(parsed) for child in ast.iter_child_nodes(node)}
 
     def read_from(node):

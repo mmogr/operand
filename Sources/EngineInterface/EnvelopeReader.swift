@@ -70,6 +70,19 @@ struct EnvelopeReader {
         return false
     }
 
+    /// A number, as a finite double.
+    mutating func double() throws(EngineCodingError) -> Double {
+        let start = position
+        while position < bytes.count, Self.numeric.contains(bytes[position]) { position += 1 }
+        let text = String(bytes[start..<position].map { Character(Unicode.Scalar($0)) })
+        guard let value = Double(text), value.isFinite else {
+            throw .unreadable(start)
+        }
+        return value
+    }
+
+    private static let numeric = Set("0123456789+-.e".utf8)
+
     mutating func structure() throws(EngineCodingError) -> Structure {
         do {
             let (structure, end) = try Structure.decodeExpression(in: bytes, at: position)

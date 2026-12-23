@@ -454,8 +454,29 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineHostTests.anEngineWhoseStateCannotBeRestoredSaysSoForEveryRequestAfter -->
   <!-- test: EngineHostTests.aRequestWaitingWhenTheStateCannotBeRestoredIsNotSent -->
 - The engine's Python, `bridge/`, builds a request's tree into SymPy's
-  objects node by node, and reads no string as an expression or as code.
+  objects node by node, and reads no string as an expression or as code. One
+  file of it, which samples curves, may import Python's `math`, and no other.
   <!-- gate: scripts/check_bridge.sh -->
+- The engine gives the heights of an expression at up to 2,000 points a
+  request, as doubles, with each other name in it given a number. A point has
+  no height where any part of the expression has no real value, as (√x)² at
+  −4 and 1/x at 0, or where the height is too large for a double. ∛(−8) is −2,
+  `log` is to base 10, and angles may be in degrees. Each function it samples
+  is held to SymPy's value at 12 points. A sum, a product, a limit, an
+  integral, a derivative, a matrix, an equation, `besselj`, `erfi` or a
+  function it does not know is said to be one it cannot draw. A power whose
+  exponent has a decimal value in place of a name, as x^a with a = 0.2, has no
+  height for a negative x. A part too large for a double can leave a gap where
+  the whole is not, as √(cosh x) at 1000, and a point within rounding of the
+  edge of a domain may have a height, as asin(sec x) near 0.
+  <!-- test: SymPyEngineTests.theHeightsAreTheRealValuesAndAPointWithNoneHasNone -->
+  <!-- test: SymPyEngineTests.everyDoubleCrossesAndComesBackTheSame -->
+  <!-- test: SymPyEngineTests.whatCannotBeSampledSaysSoAndTheEngineTakesTheNext -->
+- Heights are asked for and given in types of their own, and neither reply is
+  read as the other, so none is taken for a result.
+  <!-- test: EngineInterfaceTests.neitherReplyIsReadAsTheOther -->
+  <!-- test: EngineInterfaceTests.aReplyIsOneHeightOrNoneForEachPointOrASentence -->
+  <!-- test: EngineHostTests.aFailureIsItsSentenceAndAnyOtherReplyTheGeneralOne -->
 
 ## Worksheet
 
@@ -743,8 +764,8 @@ in the README, that names a test that does not exist or a check that
 
 ## Plotting
 
-Nothing in the app plots a curve yet, and the engine samples none: the
-heights come from a function the caller gives. The Graph button shows axes
+Nothing in the app plots a curve yet: the heights come from a function the
+caller gives, and none gives the engine's. The Graph button shows axes
 with no curve.
 
 - A curve is a set of separate runs of points over a window. A run ends where
