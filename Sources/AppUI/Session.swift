@@ -84,7 +84,7 @@ public final class Session {
         history = History(worksheet)
         let last = worksheet.sections.flatMap(\.lines).last
         editing = last?.id ?? LineID(0)
-        editor = Line(editing: last?.expression ?? .empty)
+        editor = Line(editing: last?.expression ?? .empty, names: last?.names ?? [:])
         openingSentence = opening.sentence
         watch(engine)
         watch(saving)
@@ -138,7 +138,7 @@ public final class Session {
         if id == editing { return editor.tap(place) }
         guard let line = history.present.line(id) else { return }
         editing = id
-        editor = Line(editing: line.expression, at: place, face: editor.face)
+        editor = Line(editing: line.expression, at: place, face: editor.face, names: line.names)
     }
 
     /// `EXE`: the keypad moves to the line after, or on the last line to a
@@ -242,7 +242,7 @@ public final class Session {
     private func edit(_ id: LineID) {
         guard let line = history.present.line(id) else { return }
         editing = id
-        editor = Line(editing: line.expression, face: editor.face)
+        editor = Line(editing: line.expression, face: editor.face, names: line.names)
     }
 
     /// Takes `history` as the present one after an undo or a redo: the
@@ -253,7 +253,7 @@ public final class Session {
         let id = history.present.line(editing) == nil ? lines.last?.id : editing
         if let id, let line = history.present.line(id) {
             editing = id
-            editor = Line(editing: line.expression, at: editor.cursor, face: editor.face)
+            editor = Line(editing: line.expression, at: editor.cursor, face: editor.face, names: line.names)
         }
         follow()
     }
@@ -271,8 +271,12 @@ public final class Session {
         if gesture == nil { retitling = nil }
         guard let changed = try? history.applying(change, gesture: gesture) else { return }
         history = changed
+        editor.take(names: namesAbove)
         follow()
     }
+
+    /// What the definitions above the edited line give each name.
+    var namesAbove: [Name: NameMeaning] { history.present.line(editing)?.names ?? [:] }
 
     /// Starts what the present worksheet waits for, once the follow before
     /// has, measures each waiting line's delay, and gives it to be saved.

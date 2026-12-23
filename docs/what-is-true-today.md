@@ -578,11 +578,73 @@ in the README, that names a test that does not exist or a check that
 - A line that uses a name whose definition has no value yet waits, with no
   value shown; one whose definition failed says which name, and shows no
   value. A definition in terms of itself, directly or through others, is
-  refused, and so, for now, is a function's definition.
+  refused.
   <!-- test: WorksheetTests.aLineThatUsesADefinitionWithNoValueYetWaitsForIt -->
   <!-- test: WorksheetTests.aLineWhoseInputFailedSaysWhichAndShowsNoValue -->
   <!-- test: WorksheetTests.aDefinitionInTermsOfItselfIsRefusedAndTheLinesThatUseItSaySo -->
-  <!-- test: WorksheetTests.aFunctionsDefinitionIsRefusedAndDefinesNothing -->
+- A line typed as `f(x) := x²` defines a function for the lines below it in
+  its section: there `f(2)` is 4 and `f(a + 1)` is `(a + 1)²`. It takes one
+  or more parameters, and is what was typed with what the call gives in
+  place of them, so after `f(x) := x/x`, `f(0)` divides by zero. A parameter
+  is a name of its own definition alone: `x := 5` above changes nothing in
+  `f(x) := x²`. Any other name in the definition has the value the lines
+  above it give. The call is one operand: `f(2)²` is the square of `f(2)`
+  and `2f(3)` twice `f(3)`.
+  <!-- test: WorksheetTests.aDefinedFunctionIsCalledOnTheLinesBelow -->
+  <!-- test: WorksheetTests.aBodyUsesTheDefinitionsAboveItAndItsParametersAreItsOwn -->
+  <!-- test: WorksheetTests.aCallIsOneOperandWhateverStandsAroundIt -->
+  <!-- test: AppUITests.aFunctionTypedIsCalledOnTheNextLine -->
+- A name defined as a value multiplies the brackets after it: after
+  `a := 3`, `a(b + 1)` is `3(b + 1)`. A name with no definition above it
+  before brackets, or before a power of them, is refused, as either could be
+  meant, and the sentence says to put `×` between them or define it above.
+  A parameter in its own definition, and the variable of a sum, a product,
+  an integral, a derivative or a limit in its body, is a value, so
+  `f(x) := x(x + 1)` is `x × (x + 1)`. Where it is spelt as a function is,
+  as the f of `g(f) := f(2)` after `f(x) := x²`, it is refused before
+  brackets, and the sentence says to put `×` between them or rename one.
+  <!-- test: WorksheetTests.aNameDefinedAsAValueMultipliesTheBracketsAfterIt -->
+  <!-- test: WorksheetTests.aParameterOrATemplatesVariableMultipliesTheBracketsAfterIt -->
+  <!-- test: WorksheetTests.aParameterOrATemplatesVariableSpeltAsAFunctionIsRefusedBeforeBrackets -->
+  <!-- test: ExpressionCoreTests.aRowReadsAs -->
+  <!-- test: ExpressionCoreTests.everyCaseReadsAsTheFixtureSays -->
+  <!-- test: ExpressionCoreTests.aRowIsRefusedWhere -->
+- A function with no brackets after it, one given more or fewer values than
+  it has parameters, one defined in terms of itself, a parameter named
+  twice, a name defined both as a function and as a value, and a definition
+  of a function the engine has, as `sin(x) := x²`, each say so in a
+  sentence. So does a call that would have a name captured by a template or
+  a parameter, one that gives a value to a parameter its definition has a
+  derivative or an indefinite integral by, and one of a function whose own
+  definition is refused. Calls inside calls are read and worked out on a
+  small stack as deep as a line may nest.
+  <!-- test: WorksheetTests.aFunctionUsedOtherwiseThanItIsDefinedSaysSo -->
+  <!-- test: WorksheetTests.aFunctionInTermsOfItselfIsRefused -->
+  <!-- test: WorksheetTests.aNameIsAFunctionOrAValueAndTheFirstDefinitionStands -->
+  <!-- test: WorksheetTests.aFunctionTheEngineHasKeepsItsMeaning -->
+  <!-- test: WorksheetTests.aNameIsNeverCapturedByAParameterOrATemplatesVariable -->
+  <!-- test: WorksheetTests.aParameterADerivativeOrAnIntegralIsOverIsGivenNoValue -->
+  <!-- test: WorksheetTests.aCaptureSaysWhatHoldsTheNameAndWhatTakesIt -->
+  <!-- test: WorksheetTests.aPowerOfAPowerOrOfAFactorialOfACallSaysWhereItsBracketsGo -->
+  <!-- test: WorksheetTests.aCallOfAFunctionWhoseDefinitionIsRefusedPointsAtTheDefinition -->
+  <!-- test: WorksheetTests.callsAsDeepAsATreeAreWorkedOutOnASmallStack -->
+  <!-- test: ExpressionCoreTests.aTreeAtTheDepthBoundIsReadOnASmallStack -->
+- A line that calls a function is worked out again when the definition
+  changes, and is refused once it is deleted, or moved below the line or to
+  another section. A call is selected as one part of its line, and a badge
+  on it asks the engine about what the function gives.
+  <!-- test: WorksheetTests.aCallIsWorkedOutAgainWhenTheDefinitionChanges -->
+  <!-- test: WorksheetTests.aCallWhoseDefinitionIsDeletedOrMovedBelowOrInAnotherSectionSaysSo -->
+  <!-- test: WorksheetTests.aBadgeOnACallAsksTheEngineForWhatTheFunctionGives -->
+  <!-- test: WorksheetTests.aCallInAnIntegralAndInAnEquationAsksWhatTheRealEngineIsHeldTo -->
+  <!-- test: SymPyEngineTests.aCallInsideAnIntegralAndInAnEquationIsWorkedOutByTheRealEngine -->
+  <!-- test: AppUITests.theCallIsSelectedByWideningAndItsBadgeSendsWhatItGives -->
+  <!-- test: WorksheetTests.aSavedWorksheetReadsItsCallsAgainWithTheirAnswers -->
+- A saved line that holds a name with no definition before a power of
+  brackets, `x(x + 1)²`, which an earlier version read as a product, opens
+  as it was typed and says why it is not read; the answer saved with it is
+  let go.
+  <!-- test: WorksheetTests.aSavedLineOnceReadAsAProductOpensAsTypedAndSaysWhyItIsRefused -->
 - A sum's, a product's, a limit's or a definite integral's own variable is
   not given a definition's value inside its body, and a value the template
   would capture is refused, as is a value that holds a name defined only
@@ -730,10 +792,13 @@ in the README, that names a test that does not exist or a check that
   the definition that stands: with its value, the first form of its line's
   answer or what it is defined as when the line is shown as typed; with
   neither while the line waits; and with its line's sentence when the
-  definition failed. A line that does not read, or that an operation made,
+  definition failed. A function is listed with its parameters, as `f(x)`,
+  and what it is defined as. A line that does not read, or that an operation made,
   defines nothing.
   <!-- test: WorksheetTests.eachSectionListsItsNamesInOrderWithTheirValues -->
   <!-- test: WorksheetTests.aFailedDefinitionIsListedWithItsSentenceAndASecondIsNotListed -->
+  <!-- test: WorksheetTests.aFunctionIsListedAmongTheNamesWithItsParametersAndWhatItIs -->
+  <!-- test: AppUITests.theVariablesPanelNamesAFunctionWithItsParameters -->
   <!-- test: WorksheetTests.aDefinitionStillWaitingHasNoValueAndNoSentence -->
   <!-- test: WorksheetTests.aLineThatDoesNotReadOrThatAnOperationMadeDefinesNothing -->
 - A divider before a line is one change: the line and those after it in
@@ -1433,9 +1498,12 @@ frame up for as long as the reading takes. That time has not been measured on
 a phone.
 
 No key types a Greek letter, though a name may hold one, or a name of more
-than one letter. A name straight before brackets is refused except where it
-is defined, so a(b + 1) must be typed as a × (b + 1), and once f(x) := x is
-defined no key types f(2).
+than one letter. After f(x) := d/dx x², f(2) is refused: in a function with a
+derivative or an indefinite integral by its parameter, nothing can go in
+place of that parameter, and f(x) itself is refused once x has a value. A
+parameter in the limits or the body of a definite integral is not affected.
+VoiceOver reads a line with a call part by part, as a
+name and brackets, and not as f of 2.
 
 What the engine does not yet do, or does wrongly, that a test does not
 hold. None of it is a claim; each sentence here is true today and is to

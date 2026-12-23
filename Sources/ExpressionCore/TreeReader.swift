@@ -7,22 +7,34 @@
 /// nesting, and a tree at its depth bound reads on a small stack.
 extension ExpressionTree {
     /// The structure the tree holds, or the refusal that says why and where
-    /// there is none.
-    public func read() throws(ReadingRefusal) -> Structure {
-        try TreeReader(tree: self).line().structure
+    /// there is none, with `names` for what the definitions above the line
+    /// give each name (`NameMeaning`).
+    public func read(with names: [Name: NameMeaning] = [:]) throws(ReadingRefusal) -> Structure {
+        try TreeReader(tree: self, names: names).line().structure
     }
 
-    /// What each run read as a unit reads to, or `nil` when the tree does
-    /// not read.
-    func readParts() -> [Selection: Structure]? {
-        let reader = TreeReader(tree: self)
+    /// What each run read as a unit reads to, and the runs that are calls
+    /// of functions defined above, or `nil` when the tree does not read.
+    func readParts(
+        with names: [Name: NameMeaning] = [:]
+    ) -> (meanings: [Selection: Structure], calls: [Selection])? {
+        let reader = TreeReader(tree: self, names: names)
         guard (try? reader.line()) != nil else { return nil }
-        return reader.parts
+        return (reader.parts, reader.calls)
     }
 }
 
 final class TreeReader {
     let tree: ExpressionTree
+    /// What each name means where it stands, straight before brackets.
+    let names: NamesInLine
+    /// Each run read as a call of a function defined above.
+    var calls: [Selection] = []
+    /// What each pair of brackets holds, an item for each between commas,
+    /// and what each power raises to, kept as each is read, so a call after
+    /// them takes them and reads no slot again.
+    var arguments: [NodeID: [Built]] = [:]
+    var exponents: [NodeID: Built] = [:]
     /// What each template reads to, or why it does not.
     private var templates: [NodeID: Result<Built, ReadingRefusal>] = [:]
     /// What each run read as a unit reads to: a template, a slot, a side,
@@ -33,8 +45,9 @@ final class TreeReader {
     /// walk the tree again.
     private var slots: [SlotReference: Slot] = [:]
 
-    init(tree: ExpressionTree) {
+    init(tree: ExpressionTree, names: [Name: NameMeaning]) {
         self.tree = tree
+        self.names = NamesInLine(tree, above: names)
         // Each template, with its place, after the template that holds it.
         var pending: [(Slot, SlotReference)] = [(tree.root, .root)]
         var order: [(Node, Selection)] = []
@@ -57,6 +70,17 @@ final class TreeReader {
     }
 
     func record(_ place: Selection, _ built: Built) { parts[place] = built.structure }
+
+    /// Takes back what was recorded at `places`, which turn out to be no
+    /// parts of what the line reads to.
+    func forget(_ places: [Selection]) { for place in places { parts[place] = nil } }
+
+    /// Takes back the tuple recorded for the brackets at `place` and what
+    /// they hold, when that is `count` arguments or parameters and not one.
+    func forget(list contents: SlotReference, of count: Int, in place: Selection) {
+        guard count > 1 else { return }
+        forget([Selection(slot: contents, range: 0..<(slot(at: contents)?.nodes.count ?? 0)), place])
+    }
 
     /// The slot `reference` names, or `nil` if the tree has none.
     func slot(at reference: SlotReference) -> Slot? { slots[reference] }
@@ -119,8 +143,8 @@ final class TreeReader {
         guard !sided.base.nodes.isEmpty else { throw ReadingRefusal(.emptySlot, Selection(slot: base, range: 0..<0)) }
         guard !sided.before.isEmpty else { return try slot(base) }
         let whole = Selection(slot: reference, range: 0..<sided.before.count + 1)
-        let kept = (parts, templates[sided.power.id])
-        defer { (parts, templates[sided.power.id]) = kept }
+        let kept = (parts, templates[sided.power.id], calls)
+        defer { (parts, templates[sided.power.id], calls) = kept }
         var row = sided.before
         if sided.baseIsOneOperand {
             row += sided.base.nodes
@@ -164,11 +188,16 @@ final class TreeReader {
 
     /// What a pair of brackets holds: an expression, or, split by commas, a
     /// tuple of two or more, each an expression or an equation.
-    func bracketed(_ reference: SlotReference, at place: Selection) throws(ReadingRefusal) -> Built {
+    func bracketed(_ node: Node, at place: Selection) throws(ReadingRefusal) -> Built {
+        let reference = SlotReference.slot(.contents, template: node.id)
         guard slot(at: reference)?.nodes.contains(where: { $0.kind == .comma }) == true else {
-            return try slot(reference)
+            let built = try slot(reference)
+            arguments[node.id] = [built]
+            return built
         }
-        let tuple = try Built.operation(.tuple, try list(reference, equations: true), at: place)
+        let items = try list(reference, equations: true)
+        arguments[node.id] = items
+        let tuple = try Built.operation(.tuple, items, at: place)
         record(Selection(slot: reference, range: 0..<(slot(at: reference)?.nodes.count ?? 0)), tuple)
         return tuple
     }
@@ -207,7 +236,10 @@ final class TreeReader {
         case (.name(let name), 1): return Built(.name(name))
         case (.name(let name), 2):
             guard case .template(let node) = left.last?.kind, case .brackets = node.kind else { throw refused }
-            return try Built.function(name, try parameters(.slot(.contents, template: node.id), refused), at: place)
+            let contents = SlotReference.slot(.contents, template: node.id)
+            let parameters = try parameters(contents, refused)
+            forget(list: contents, of: parameters.count, in: Selection(slot: .root, range: 1..<2))
+            return try Built.function(name, parameters, at: place)
         case (.template(let node), 1):
             guard case .function(let name, _) = node.kind else { throw refused }
             return try Built.function(name, try parameters(.slot(.argument, template: node.id), refused), at: place)
@@ -219,6 +251,12 @@ final class TreeReader {
     private func parameters(_ reference: SlotReference, _ refused: ReadingRefusal) throws(ReadingRefusal) -> [Built] {
         let items = try list(reference)
         guard items.allSatisfy({ if case .name = $0.structure { true } else { false } }) else { throw refused }
+        var seen: Set<NodeKind> = []
+        for (offset, node) in (slot(at: reference)?.nodes ?? []).enumerated() where node.kind != .comma {
+            guard seen.insert(node.kind).inserted else {
+                throw ReadingRefusal(.repeatedParameter, Selection(slot: reference, range: offset..<offset + 1))
+            }
+        }
         return items
     }
 

@@ -23,6 +23,9 @@ public struct Line {
     /// The levels from the node first selected out to the line's own row,
     /// which the context row shows as chips; empty with no selection.
     public internal(set) var path: [SelectionLevel] = []
+    /// What the definitions above the line give each name, as the worksheet
+    /// has it (`Worksheet.Line.names`), which says how a call is selected.
+    var names: [Name: NameMeaning] = [:]
     private let ids: IdentitySource
 
     public init() {
@@ -30,9 +33,14 @@ public struct Line {
     }
 
     /// The editor of `tree`, with the cursor at `place`, or at its end when
-    /// `place` is not one of its places, with the keypad showing `face`.
-    public init(editing tree: ExpressionTree, at place: Cursor? = nil, face: KeypadFace = KeypadFace()) {
+    /// `place` is not one of its places, with the keypad showing `face`, and
+    /// with `names` for what the definitions above it give each name.
+    public init(
+        editing tree: ExpressionTree, at place: Cursor? = nil, face: KeypadFace = KeypadFace(),
+        names: [Name: NameMeaning] = [:]
+    ) {
         self.tree = tree
+        self.names = names
         ids = IdentitySource(after: tree)
         cursor = place.flatMap { tree.contains($0) ? $0 : nil } ?? tree.places.last ?? cursor
         self.face = face

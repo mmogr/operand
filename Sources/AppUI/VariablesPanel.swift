@@ -30,9 +30,15 @@ struct VariablesPanel: View {
         }
     }
 
+    /// The name, and a function's with its parameters: `f(x)`.
+    static func title(_ variable: Variable) -> String {
+        guard !variable.parameters.isEmpty else { return variable.name.text }
+        return "\(variable.name.text)(\(variable.parameters.map(\.text).joined(separator: ", ")))"
+    }
+
     private func row(_ variable: Variable) -> some View {
         HStack {
-            Text(variable.name.text).font(.system(.title3, design: .serif)).italic()
+            Text(Self.title(variable)).font(.system(.title3, design: .serif)).italic()
             Spacer()
             if let sentence = variable.sentence {
                 Text(sentence).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.trailing)

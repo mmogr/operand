@@ -366,3 +366,34 @@ a matrix in a matrix	template	@mat1x2(@mat1x1(1);2)	["matrix",[["matrix",[1]],2]
 bars around a matrix	barsAroundAMatrix	@abs(@mat2x2(1;2;3;4))	refused barsAroundAMatrix {@abs(@mat2x2(1;2;3;4))}
 bars around a name	template	@abs(A)	["abs","A"]
 bars around a matrix times 2	template	@abs(2@mat1x1(x))	["abs",["mul",2,["matrix",["x"]]]]
+a function called in its own definition	call	f@br(x):=f@br(x-1)	["define",["f","x"],["f",["add","x",-1]]]
+a call with its factorial mark	call	f@br(x):=2f@br(x)!	["define",["f","x"],["mul",2,["factorial",["f","x"]]]]
+a power of a call	call	f@br(x):=f@pow(@br(x);2)	["define",["f","x"],["pow",["f","x"],2]]
+a call of two arguments	call	f@br(x,y):=f@br(y,x)	["define",["f","x","y"],["f","y","x"]]
+a value before brackets	impliedProduct	a:=a@br(x+1)	["define","a",["mul","a",["add","x",1]]]
+a value before a power of brackets	impliedProduct	a:=a@pow(@br(2);2)	["define","a",["mul","a",["pow",2,2]]]
+a name before a power of brackets	nameBeforeBrackets	x@pow(@br(2);2)	refused nameBeforeBrackets x{@pow(@br(2);2)}
+a parameter before brackets	impliedProduct	f@br(x):=x@br(x+1)	["define",["f","x"],["mul","x",["add","x",1]]]
+a parameter before a power of brackets	impliedProduct	f@br(x):=x@pow(@br(x+1);2)	["define",["f","x"],["mul","x",["pow",["add","x",1],2]]]
+a parameter named as its function	variableSpeltAsAFunction	x@br(x):=x@br(2)	refused variableSpeltAsAFunction x@br(x):=x{@br(2)}
+a parameter before a list	valueBeforeArguments	f@br(x):=x@br(1,2)	refused valueBeforeArguments f@br(x):=x{@br(1,2)}
+a power of a power of a call	powerInsideACall	f@br(x):=f@pow(@pow(@br(x);2);3)	refused powerInsideACall f@br(x):=f{@pow(@pow(@br(x);2);3)}
+a power of a factorial of a call	powerInsideACall	f@br(x):=f@pow(@br(x)!;2)	refused powerInsideACall f@br(x):=f{@pow(@br(x)!;2)}
+a call of an equation among two	relationInsideASlot	f@br(x,y):=f@br(1,x=2)	refused relationInsideASlot f@br(x,y):=f@br(1,x{=}2)
+a sum's variable before brackets	impliedProduct	@sum(k;1;3;k@br(k+1))	["sum",["mul","k",["add","k",1]],"k",1,3]
+a product's variable before brackets	impliedProduct	@prod(k;1;3;k@br(k+1))	["product",["mul","k",["add","k",1]],"k",1,3]
+an integral's variable before brackets	impliedProduct	@int(x@br(x+1);x)	["integral",["mul","x",["add","x",1]],"x"]
+a definite integral's variable before brackets	impliedProduct	@int(0;1;x@br(x+1);x)	["integral",["mul","x",["add","x",1]],"x",0,1]
+a derivative's variable before brackets	impliedProduct	@diff(x;x@br(x+1))	["derivative",["mul","x",["add","x",1]],"x"]
+a limit's variable before brackets	impliedProduct	@lim(x;0;x@br(x+1))	["limit",["mul","x",["add","x",1]],"x",0]
+a sum's variable inside a fraction in its body	impliedProduct	@sum(k;1;3;@frac(k@br(2);3))	["sum",["div",["mul","k",2],3],"k",1,3]
+a sum's variable before brackets in its limit	nameBeforeBrackets	@sum(k;1;k@br(2);k)	refused nameBeforeBrackets @sum(k;1;k{@br(2)};k)
+a sum's variable before brackets after the sum	nameBeforeBrackets	@sum(k;1;3;k)+k@br(2)	refused nameBeforeBrackets @sum(k;1;3;k)+k{@br(2)}
+a function with no brackets	functionWithoutArguments	f@br(x):=f+1	refused functionWithoutArguments f@br(x):={f}+1
+a power of a function with no brackets	functionWithoutArguments	f@br(x):=@pow(f;2)@br(x)	refused functionWithoutArguments f@br(x):=@pow({f};2)@br(x)
+a function given empty brackets	emptySlot	f@br(x):=f@br()	refused emptySlot f@br(x):=f@br({})
+a function given two values for one	wrongArgumentCount	f@br(x):=f@br(1,2)	refused wrongArgumentCount f@br(x):=f{@br(1,2)}
+a function template given two values for one	wrongArgumentCount	f@br(x):=@f(1,2)	refused wrongArgumentCount f@br(x):={@f(1,2)}
+a function given an equation	relationInsideASlot	f@br(x):=f@br(x=1)	refused relationInsideASlot f@br(x):=f@br(x{=}1)
+a value before a list	valueBeforeArguments	a:=a@br(1,2)	refused valueBeforeArguments a:=a{@br(1,2)}
+a parameter named twice	repeatedParameter	f@br(x,y,x):=x	refused repeatedParameter f@br(x,y,{x}):=x

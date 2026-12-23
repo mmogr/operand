@@ -104,7 +104,7 @@ struct AnswerFormTests {
     @Test func aLineWithNoValueHasNoForms() throws {
         let request = EngineRequest(operation: .simplify, expression: try Typed.structure("1"), arguments: [])
         let states: [LineState] = [
-            .empty, .waiting(request), .asTyped, .refused(.functionDefinition),
+            .empty, .waiting(request), .asTyped, .refused(.tooLarge),
             try Self.answered(.failed(.notDefined)), try Self.answered(.divisionByZero),
             try Self.answered(.tooLarge),
         ]

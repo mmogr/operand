@@ -20,19 +20,24 @@ extension TreeReader {
         func variable() throws(ReadingRefusal) -> Built { try self.variable(of: node) }
         switch node.kind {
         case .fraction: return try Built.operation(.div, [try slot(.numerator), try slot(.denominator)], at: place)
-        case .power: return try Built.operation(.pow, [try slot(.base), try slot(.exponent)], at: place)
+        case .power:
+            let parts = [try slot(.base), try slot(.exponent)]
+            exponents[node.id] = parts[1]
+            return try Built.operation(.pow, parts, at: place)
         case .root(let index, _):
             if index == nil { return try Built.operation(.sqrt, [try slot(.radicand)], at: place) }
             return try Built.operation(.root, [try slot(.radicand), try slot(.index)], at: place)
         case .function(let name, _):
             guard !Head.reserved.contains(name.text) else { throw ReadingRefusal(.functionNameIsAHead, place) }
-            return try Built.function(name, try list(.slot(.argument, template: node.id)), at: place)
+            let arguments = try list(.slot(.argument, template: node.id))
+            try checkCall(name, arguments: arguments.count, at: place)
+            return try Built.function(name, arguments, at: place)
         case .absoluteValue(let contents):
             if contents.nodes.count == 1, case .matrix = contents.nodes[0].kind {
                 throw ReadingRefusal(.barsAroundAMatrix, place)
             }
             return try Built.operation(.abs, [try slot(.contents)], at: place)
-        case .brackets: return try bracketed(.slot(.contents, template: node.id), at: place)
+        case .brackets: return try bracketed(node, at: place)
         case .integral(let limits, _, _):
             let integrand = try slot(.integrand)
             let bounds = limits == nil ? [] : [try slot(.lowerLimit), try slot(.upperLimit)]

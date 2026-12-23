@@ -113,6 +113,14 @@ and the reading refuses one row of the trial as typed, the sum's answer
 applied; written from the engine's structure, the same answer has a `×`
 after the `n` and reads back.
 
+Since acceptance, issue #232 gave a name before brackets a meaning where a
+definition above the line does: a function is called, and a value
+multiplies. A parameter in its own definition, and a template's variable in
+its body, is a value there, and is refused before brackets where a function
+is spelt the same. A name with no definition is refused as before, and so
+now is one before a power of brackets, `x(x + 1)²`, which was read as a
+product.
+
 Since acceptance, issue #76 added the matrix kind to version 1 as above,
 with two cases of its own in the tree fixture and no pin changed. The
 reading fixture then holds 348 rows, the 70 a person types for the trial

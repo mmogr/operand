@@ -14,9 +14,12 @@ public struct SectionNames: Hashable, Sendable {
 public struct Variable: Hashable, Sendable {
     /// The name, or the function's name for a function's definition.
     public let name: Name
+    /// The parameters of a function's definition; none for a value's.
+    public let parameters: [Name]
     /// The line that defines it, the first in its section to.
     public let line: LineID
-    /// Its value: the first form of the line's answer, or what it is
+    /// Its value: the first form of the line's answer, or what it, or the
+    /// function, is
     /// defined as when the line asks nothing and is shown as typed; `nil`
     /// while the line waits, or when it failed.
     public let value: AnswerForm?
@@ -34,20 +37,25 @@ extension Worksheet {
         sections.map { section in
             var seen: Set<Name> = []
             let names = section.lines.compactMap { line -> Variable? in
-                guard line.origin == nil, case .operation(.define, let parts)? = try? line.expression.read(),
-                    let name = Self.defined(by: parts[0]), seen.insert(name).inserted
+                guard line.origin == nil,
+                    case .operation(.define, let parts)? = try? line.expression.read(with: line.names),
+                    let (name, parameters) = Self.defined(by: parts[0]), seen.insert(name).inserted
                 else { return nil }
                 return Variable(
-                    name: name, line: line.id, value: Self.value(of: line, as: parts[1]), sentence: line.state.sentence)
+                    name: name, parameters: parameters, line: line.id, value: Self.value(of: line, as: parts[1]),
+                    sentence: line.state.sentence)
             }
             return SectionNames(section: section.id, title: section.title, names: names)
         }
     }
 
-    /// The name a definition's left side defines: a name, or a function's.
-    private static func defined(by left: Structure) -> Name? {
+    /// The name a definition's left side defines: a name, or a function's
+    /// with its parameters.
+    private static func defined(by left: Structure) -> (Name, [Name])? {
         switch left {
-        case .name(let name), .function(let name, _): name
+        case .name(let name): (name, [])
+        case .function(let name, let parameters):
+            (name, parameters.compactMap { if case .name(let parameter) = $0 { parameter } else { nil } })
         default: nil
         }
     }

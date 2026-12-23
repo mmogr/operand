@@ -10,7 +10,8 @@ public enum LineState: Hashable, Sendable {
     /// meanwhile.
     case waiting(EngineRequest)
     /// The line typed is an equation, a list, a tuple, a matrix, or one name
-    /// or constant: it asks nothing, and is shown as it was typed.
+    /// or constant, or defines a function: it asks nothing, and is shown as
+    /// it was typed.
     case asTyped
     /// The line uses the name, whose definition above has no value yet. It
     /// shows no value meanwhile.
@@ -84,19 +85,38 @@ public enum LineError: Error, Hashable, Sendable {
     /// The line uses a name whose definition above has no value: the line
     /// was refused, or its answer is not one.
     case inputFailed(Name)
-    /// A name a definition above gives a value is the variable of a
-    /// derivative or an indefinite integral, or of the operation that made
+    /// The line uses, as a function or before brackets, a name whose
+    /// definition above is refused or does not read.
+    case definitionRefused(Name)
+    /// A name a definition above defines, as a value or a function, is the
+    /// variable of a derivative or an indefinite integral, or of the operation that made
     /// the line.
     case variableIsDefined(Name)
-    /// The value of the first name holds the second, which a template the
-    /// first is used in binds as its own variable.
+    /// What the first name is defined as holds the second, which a template
+    /// the first is used in binds as its own variable.
     case captured(Name, variable: Name)
-    /// The value of the first name holds the second, which is defined only
-    /// below the first's definition, so it is a name in the value and has
-    /// a value in the line.
+    /// What the first name is defined as holds the second, which is a
+    /// parameter of the function the line defines.
+    case capturedByParameter(Name, parameter: Name)
+    /// What the line gives the function for its parameter holds a name that
+    /// the function's definition has as a template's variable, where it uses
+    /// the parameter.
+    case argumentCaptured(parameter: Name, function: Name, variable: Name)
+    /// What the first name is defined as holds the second, which is defined
+    /// only below the first's definition, so it is a name in the first and
+    /// has a meaning of its own in the line.
     case definedBelow(Name, uses: Name)
-    /// The line defines a function, which is not worked out yet.
-    case functionDefinition
+    /// The line defines a function the engine has, as `sin`, which keeps
+    /// its own meaning.
+    case functionIsBuiltIn(Name)
+    /// The line applies a function that is not one of the engine's, and no
+    /// line above it defines, as a line an operation made does once the
+    /// definition is deleted.
+    case functionNotDefined(Name)
+    /// The line gives a value to the first name, a parameter of the function
+    /// named second, whose definition has a derivative or an indefinite
+    /// integral by it. Its own name changes nothing, and is not refused.
+    case parameterIsVariable(Name, function: Name)
     /// What is to go in place of a name reads, but is an equation, a
     /// definition, a list, a tuple or a matrix.
     case notAnExpression
@@ -111,13 +131,24 @@ public enum LineError: Error, Hashable, Sendable {
         case .definedTwice(let name): "The name \(name.text) is defined already in this section."
         case .definesItself(let name): "The name \(name.text) is defined in terms of itself."
         case .inputFailed(let name): "The line that defines \(name.text) has no value."
+        case .definitionRefused(let name):
+            "The line above that defines \(name.text) is refused, so \(name.text) cannot be used here."
         case .variableIsDefined(let name):
-            "The name \(name.text) has a value in this section, so it cannot be a variable here."
+            "The name \(name.text) is defined in this section, so it cannot be a variable here."
         case .captured(let name, let variable):
-            "The value of \(name.text) holds \(variable.text), which a template here takes as its own variable."
+            "The name \(name.text) depends on \(variable.text), which a template here takes as its own variable."
+        case .capturedByParameter(let name, let parameter):
+            "The name \(name.text) depends on \(parameter.text), which is a parameter here."
+        case .argumentCaptured(let parameter, let function, let variable):
+            "What \(function.text) is given for \(parameter.text) holds \(variable.text), "
+                + "which the definition of \(function.text) has as a variable of its own."
         case .definedBelow(let name, let later):
-            "The value of \(name.text) holds \(later.text), which is defined only below \(name.text)."
-        case .functionDefinition: "A function cannot be defined yet."
+            "The name \(name.text) depends on \(later.text), which is defined only below \(name.text)."
+        case .functionIsBuiltIn(let name): "The name \(name.text) is a function already, so it cannot be defined."
+        case .functionNotDefined(let name): "No line above this one in its section defines the function \(name.text)."
+        case .parameterIsVariable(let parameter, let function):
+            "The definition of \(function.text) has a derivative or an indefinite integral by \(parameter.text), "
+                + "so nothing else can go in place of \(parameter.text)."
         case .notAnExpression: "Only an expression can go in place of a name."
         case .tooLarge: "This is too large to work out once its names are given their values."
         }

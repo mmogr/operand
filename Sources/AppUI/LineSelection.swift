@@ -15,8 +15,8 @@ extension Line {
     /// The line after a tap whose nearest place is `place`.
     public mutating func tap(_ place: Cursor) {
         guard tree.contains(place) else { return }
-        if let selection, tree.holds(selection, place), tree.widening(selection) != selection {
-            self.selection = tree.widening(selection)
+        if let selection, tree.holds(selection, place), tree.widening(selection, with: names) != selection {
+            self.selection = tree.widening(selection, with: names)
         } else if selection != nil, place == cursor {
             return
         } else if selection == nil, place == cursor {
@@ -43,7 +43,7 @@ extension Line {
         guard tree.contains(end) else { return }
         cursor = end
         guard let span = tree.span(from: start, to: end) else { return clearSelection() }
-        path = tree.path(from: span)
+        path = tree.path(from: span, with: names)
         selection = path.first?.selection
     }
 
@@ -56,13 +56,24 @@ extension Line {
     /// Selects the node beside the caret: the one before it, or else the
     /// one after it.
     public mutating func selectBesideCaret() {
-        path = tree.path(from: cursor)
+        path = tree.path(from: cursor, with: names)
         selection = path.first?.selection
     }
 
     /// Selects `level`, one of the levels of the path.
     public mutating func select(_ level: SelectionLevel) {
         if path.contains(level) { selection = level.selection }
+    }
+
+    /// Takes `names` as what the definitions above the line give each name,
+    /// and finds the levels of the selection again with them.
+    mutating func take(names: [Name: NameMeaning]) {
+        guard names != self.names else { return }
+        self.names = names
+        if let narrowest = path.first { path = tree.path(from: narrowest.selection, with: names) }
+        if let selection, !path.contains(where: { $0.selection == selection }) {
+            self.selection = path.first?.selection
+        }
     }
 
     mutating func clearSelection() {

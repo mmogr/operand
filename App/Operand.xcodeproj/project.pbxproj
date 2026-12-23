@@ -11,6 +11,7 @@
 		09F46F7A76D0144F3A4BD128 /* OperationExampleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59D4A0792063FDDF0192AAAC /* OperationExampleTests.swift */; };
 		1F7927F3FE52BBA8A892F578 /* LimitFromBothSidesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B79E149942F5B3935E03B9E /* LimitFromBothSidesTests.swift */; };
 		33DBA4FD41AD821EAB09CACE /* shim.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 7B01E2C526DB05599BD48CCC /* shim.h */; };
+		3764D46C489EA75E1F0DA695 /* FunctionCallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE70B7FC860F10986037531B /* FunctionCallTests.swift */; };
 		3A5AE356736F533677912089 /* AppUI in Frameworks */ = {isa = PBXBuildFile; productRef = C5DAD3D1753D072714788DFA /* AppUI */; };
 		401CCE7058EBE1107A0269E1 /* WatchedInterpreter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100BAF79F891C1ADD688E880 /* WatchedInterpreter.swift */; };
 		5BFF8F41BDDD7652160DFC94 /* interrupt.c in Sources */ = {isa = PBXBuildFile; fileRef = 1638DE2AD4F97550D63E3D52 /* interrupt.c */; };
@@ -97,6 +98,7 @@
 		AD68D1ECFF26F54BAB6543AC /* OperandApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OperandApp.swift; sourceTree = "<group>"; };
 		B101B7C0E9BF1EDBE8CC2D8B /* ExamplesAfterCancelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExamplesAfterCancelTests.swift; sourceTree = "<group>"; };
 		B2CBC25A9976AADB4BC579EE /* HeightsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeightsTests.swift; sourceTree = "<group>"; };
+		BE70B7FC860F10986037531B /* FunctionCallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FunctionCallTests.swift; sourceTree = "<group>"; };
 		D443FBE321BE81DEB6AD1D17 /* Python.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Python.xcframework; path = ../.build/python/python/Python.xcframework; sourceTree = "<group>"; };
 		DB3BA924CDAD094CD33F99F0 /* Operand.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Operand.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E4E63BF16EFF4B0C0DC62D79 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
@@ -211,6 +213,7 @@
 				38BCC6FABB70C299710D97B8 /* EngineContractTests.swift */,
 				B101B7C0E9BF1EDBE8CC2D8B /* ExamplesAfterCancelTests.swift */,
 				534F54497856FD5F88EE6A5F /* FamilyOfSolutionsTests.swift */,
+				BE70B7FC860F10986037531B /* FunctionCallTests.swift */,
 				B2CBC25A9976AADB4BC579EE /* HeightsTests.swift */,
 				9B79E149942F5B3935E03B9E /* LimitFromBothSidesTests.swift */,
 				FCFF8344BFAA0A1CB555C3E0 /* OneSidedLimitTests.swift */,
@@ -382,6 +385,7 @@
 				D1AEEDAB593074EF711843FB /* EngineContractTests.swift in Sources */,
 				080F9DC76F9B7E902F927158 /* ExamplesAfterCancelTests.swift in Sources */,
 				E53868D8915E0ADFC93018F3 /* FamilyOfSolutionsTests.swift in Sources */,
+				3764D46C489EA75E1F0DA695 /* FunctionCallTests.swift in Sources */,
 				C489EADD7055042BF16CC483 /* HeightsTests.swift in Sources */,
 				1F7927F3FE52BBA8A892F578 /* LimitFromBothSidesTests.swift in Sources */,
 				A430ED4F95D2FC0BB743AE94 /* OneSidedLimitTests.swift in Sources */,

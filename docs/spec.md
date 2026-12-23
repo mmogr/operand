@@ -124,7 +124,12 @@ and the [log of the engine trial](adr/log-0003.md).
   line it came from.
 - `:=` defines a variable. A name has one definition in a section; a second
   is an error on its own line, and the first stands. A section divider
-  starts the names afresh.
+  starts the names afresh. `f(x) := x²` defines a function, called as
+  `f(2)`. A name before brackets is called if it is defined as a function,
+  multiplied if it is defined as a value, and refused if it is neither. A
+  parameter in its own definition, and a template's variable in its body, is
+  a value there, and is refused before brackets where a function is spelt
+  the same.
 - A change to a line recalculates the lines that depend on it. A line whose
   inputs failed says which input, and shows no stale value.
 - Undo and redo cover every change, and a slider drag is one step.

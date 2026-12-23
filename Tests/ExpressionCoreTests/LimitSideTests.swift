@@ -70,7 +70,7 @@ struct LimitSideTests {
         // The row read is not the row typed, so no run of the target slot
         // is kept as a part of the line; the limit itself is.
         let negative = try TreeNotation.tree("@lim(x;-@pow(2;+);x)")
-        let parts = try #require(negative.readParts())
+        let parts = try #require(negative.readParts()?.meanings)
         let limit = try #require(negative.root.nodes.first)
         #expect(parts[Selection(slot: .root, range: 0..<1)] == (try Self.structure(#"["limit-right","x","x",-2]"#)))
         #expect(parts.keys.allSatisfy { $0.slot != .slot(.target, template: limit.id) })

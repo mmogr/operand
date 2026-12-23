@@ -8,8 +8,8 @@ import ExpressionCore
 /// its structure with those names replaced by their values: a line typed
 /// asks for that simplified, or, if it is a definition, what it defines the
 /// name as, unless that is an equation, a list, a tuple, a matrix, or one
-/// name or constant, which asks nothing and is shown as typed; a line an
-/// operation made asks that operation, with the arguments its badge gave,
+/// name or constant, or it defines a function, which asks nothing and is
+/// shown as typed; a line an operation made asks that operation, with the arguments its badge gave,
 /// the names in what it puts in place of a name replaced too.
 /// Working out reads each line and runs no arithmetic, so no change costs
 /// more than reading the worksheet: a line that asks anything waits, and
@@ -29,6 +29,7 @@ extension Worksheet {
         for section in worked.sections.indices {
             var scope = Scope()
             for index in worked.sections[section].lines.indices {
+                worked.sections[section].lines[index].names = scope.meanings
                 let state = scope.work(worked.sections[section].lines[index])
                 worked.sections[section].lines[index].state = state
                 if case .waitingForInput = state { continue }
