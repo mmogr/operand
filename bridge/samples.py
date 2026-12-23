@@ -202,5 +202,5 @@ def _power(power, base, exponent, digits, most):
     if isinstance(exact, sympy.Rational):
         exponent = exact
         if exact.q > 1 and exact.q % 2 == 1 and base.is_real and base < 0:
-            return sympy.N((-1) ** exact.p * (-base) ** exact, digits)
+            return sympy.N((-1 if exact.p % 2 else 1) * (-base) ** exact, digits)
     return sympy.N(base ** exponent, digits)
