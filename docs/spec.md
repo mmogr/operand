@@ -215,6 +215,19 @@ and the [log of the engine trial](adr/log-0003.md).
   stretch along which a curve is level have none. Two curves that are the same
   along a stretch are said to be where the engine shows it, on the line of the
   later, from where to where, and have no point marked there.
+- An equation in x and y that gives no height, as x² + y² = 4 or x = 3, is
+  plotted where its two sides are equal, and an inequality in x and y shades
+  where it holds. `y = x²`, and any other line with a height over one name,
+  keeps that curve. Every name but x and y needs a value.
+- Such a curve is not drawn where the sides only pass each other, as at a pole
+  or a jump. While the window moves the last drawing moves with it, until a
+  coarse one of the new window is ready, and a fine one is drawn once it rests.
+  Where a fine one would be too close together to draw, the last drawing stays
+  and the line says "This is too detailed to draw in this window." No points are
+  marked on it.
+- Its line has the curve's mark, and an inequality's a small filled square of its
+  colour, with the edge dashed for < and > and solid for ≤ and ≥, as the region's
+  is. The legend shows it as typed, over no name.
 - Pan, pinch to zoom, and trace along a curve by touch.
 - Curves are sampled through the engine, by functions its Python makes from
   the tree once for each request and calls for each point. See
@@ -322,7 +335,7 @@ above it. `scripts/check_boundaries.sh` holds each rule.
 | `EngineInterface` | The engine protocol, a request, a result, the engine's state | `ExpressionCore`, `Operations` |
 | `Worksheet` | Lines, sections, variables, recalculation, undo, the saved format | the four above |
 | `WorksheetStore` | The saved worksheet's file: read at launch, saved as it changes, a file that cannot be opened kept aside | `Worksheet`, Foundation for the file, and `os` for a signpost |
-| `Plotting` | Sampling through the engine, the window, the steps of its grid and their labels, marked points | `ExpressionCore`, `EngineInterface` |
+| `Plotting` | Sampling through the engine, a curve by its heights or an equation in x and y by its places, the window, the steps of its grid and their labels, marked points | `ExpressionCore`, `EngineInterface` |
 | `EngineHost` | The engine over an interpreter: requests in their encoded form, loading, cancelling and putting state back | `EngineInterface`, `Operations`, `ExpressionCore`, and `os` for a lock and a signpost |
 | `SymPyEngine` | The embedded interpreter. The only module that links Python | `EngineHost` and above |
 | `Intelligence` | Requests in words, steps in words. The only module that imports a model framework | `EngineInterface`, `Operations`, `ExpressionCore` |

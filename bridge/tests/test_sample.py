@@ -158,10 +158,45 @@ class SampleTests(unittest.TestCase):
                 self.assertNotEqual(good.replace(old, new), good)
                 self.assertEqual(bridge.reply(good.replace(old, new)), coding.failure("could-not-do-this"))
 
+    def test_a_place_in_the_plane_is_a_value_of_two_names(self):
+        def placed(structure, points, rises, values="[]", names=("x", "y")):
+            return bridge.reply(('{"version":3,"sample":%s,"variable":"%s","values":%s,"points":%s,"upward":"%s",'
+                                 '"rises":%s}' % (json.dumps(structure, separators=(",", ":")), names[0], values,
+                                                  json.dumps(points), names[1], json.dumps(rises))).encode("utf-8"))
+        self.assertEqual(placed(["div", ["mul", "a", "x"], "y"], [1.0, 3.0, 1.0], [4.0, -2.0, 0.0], '[["a",2.0]]'),
+                         b'{"version":3,"heights":[0.5,-3.0,null]}')
+        # Either name may be the one across, and neither need be there.
+        self.assertEqual(placed(["div", "x", "y"], [1.0], [4.0], names=("y", "x")), b'{"version":3,"heights":[4.0]}')
+        self.assertEqual(placed("x", [1.0], [4.0]), b'{"version":3,"heights":[1.0]}')
+        self.assertEqual(placed(["root", "x", "y"], [-8.0, 8.0], [3.0, -3.0]), b'{"version":3,"heights":[-2.0,0.5]}')
+        for wrong in ((["mul", "x", "y"], [1.0, 2.0], [1.0]), ("x", [1.0], [1]), ("x", [1.0], None),
+                      ("x", [1.0], [1.0], '[["y",1.0]]'), ("x", [1.0], [1.0], "[]", ("x", "x")),
+                      ("x", [1.0], [1.0], "[]", ("x", "y1"))):
+            with self.subTest(wrong):
+                self.assertEqual(placed(*wrong), coding.failure("could-not-do-this"))
+
+    def test_the_heads_that_take_the_place_agree_with_sympy_at_places_in_the_plane(self):
+        for structure in (["pow", "x", "y"], ["root", "x", "y"], ["mul", ["sin", ["mul", "x", "y"]], ["pow", "y", 2]],
+                          ["add", ["pow", "x", 2], ["mul", -1, ["pow", "y", 3]]]):
+            built = build.build(named(structure))
+            for x, y in ((2.0, 3.0), (0.5, -2.0), (4.0, 0.25)):
+                with self.subTest(structure, x=x, y=y):
+                    found, = sample.heights(named(structure), "x", {}, [(x, y)], "y")
+                    names = {name.name: name for name in built.free_symbols}
+                    self.assertClose(found, float(sympy.N(built.subs({names["x"]: x, names["y"]: y}), 30)))
+
     def test_more_work_than_the_bound_is_refused(self):
         wide = ["add"] + ["x"] * 1500
         self.assertEqual(asked(wide, [1.0] * 2000), coding.failure("too-large"))
         self.assertIn(b"heights", asked(wide, [1.0] * 1000))
+
+    def test_a_place_in_the_plane_may_take_a_fifth_of_the_work(self):
+        def placed(terms):
+            return bridge.reply((
+                '{"version":3,"sample":["add",%s],"variable":"x","values":[],"points":[%s],"upward":"y","rises":[%s]}'
+                % (",".join(['"x"'] * terms), *[",".join(["1.0"] * 2000)] * 2)).encode("utf-8"))
+        self.assertIn(b"heights", placed(199))
+        self.assertEqual(placed(200), coding.failure("too-large"))
 
     def test_what_is_nested_as_deep_as_the_form_allows_is_sampled(self):
         deep = "x"

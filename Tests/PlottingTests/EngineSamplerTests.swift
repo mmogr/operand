@@ -63,4 +63,66 @@ struct EngineSamplerTests {
         let asked = HeightsRequest(line, of: Self.nameX, values: [slope: 2], at: [1, 2])
         #expect(await engine.events == [.beganHeights(asked), .endedHeights(asked)])
     }
+
+    /// And the newest window to ask is the one that is finished, as a curve's.
+    @Test func aPlaneSamplersCallAsksForBothCoordinatesOfEachPlace() async throws {
+        let engine = ScriptedEngine(curve: { $0 })
+        let (queue, nameY, nameA) = (EngineQueue(engine), Name("y")!, Name("a")!)
+        let line = Structure.operation(.mul, [.name(nameA), .name(Self.nameX), .name(nameY)])
+        let older = await queue.sampler(of: line, over: Self.nameX, and: nameY, values: [nameA: 2], for: Self.owner)
+        let newer = await queue.sampler(of: line, over: Self.nameX, and: nameY, values: [nameA: 2], for: Self.owner)
+        let places = [Curve.Point(across: 1, height: 3), Curve.Point(across: 2, height: 4)]
+        #expect(try await newer(places) == [1, 2])
+        let asked = HeightsRequest(
+            line, of: Self.nameX, values: [nameA: 2], at: [1, 2], upward: .init(of: nameY, [3, 4]))
+        #expect(await engine.events == [.beganHeights(asked), .endedHeights(asked)])
+        await #expect(throws: EngineError.superseded) { try await older(places) }
+    }
+
+    /// 401 nodes may be asked for at 997 places a request.
+    @Test func aLongExpressionIsAskedForAtFewerPlacesARequest() async throws {
+        let engine = ScriptedEngine(curve: { $0 })
+        let (queue, nameY) = (EngineQueue(engine), Name("y")!)
+        let sum = Structure.operation(.add, Array(repeating: .name(Self.nameX), count: 400))
+        let sampler = await queue.sampler(of: sum, over: Self.nameX, and: nameY, for: Self.owner)
+        let places = (0..<2_000).map { Curve.Point(across: Double($0), height: 1) }
+        #expect(try await sampler(places) == places.map(\.across))
+        let requests = [0..<997, 997..<1_994, 1_994..<2_000].map { range in
+            HeightsRequest(
+                sum, of: Self.nameX, at: places[range].map(\.across),
+                upward: .init(of: nameY, places[range].map(\.height)))
+        }
+        #expect(await engine.events == requests.flatMap { [.beganHeights($0), .endedHeights($0)] })
+    }
+
+    /// A call that takes three requests ends with the first that fails, and at
+    /// the next one when it is cancelled or a newer window has asked.
+    @Test func aCallOfSeveralRequestsEndsWhereOneOfThemDoes() async throws {
+        let (nameY, places) = (Name("y")!, (0..<2_000).map { Curve.Point(across: Double($0), height: 1) })
+        let sum = Structure.operation(.add, Array(repeating: .name(Self.nameX), count: 400))
+        let requests = [0..<997, 997..<1_994].map { range in
+            HeightsRequest(
+                sum, of: Self.nameX, at: places[range].map(\.across),
+                upward: .init(of: nameY, places[range].map(\.height)))
+        }
+        for end in [EngineError.failed(.couldNotDoThis), .cancelled, .superseded] {
+            let engine = ScriptedEngine(holdsHeights: true, curve: { $0 })
+            let queue = EngineQueue(engine)
+            let sampler = await queue.sampler(of: sum, over: Self.nameX, and: nameY, for: Self.owner)
+            let call = Task { try await sampler(places) }
+            await engine.wait(for: .beganHeights(requests[0]))
+            if end == .failed(.couldNotDoThis) { await engine.load(.failed(.couldNotDoThis)) }
+            if end == .cancelled { call.cancel() }
+            if end == .superseded {
+                let newer = await queue.sampler(of: sum, over: Self.nameX, and: nameY, for: Self.owner)
+                // One that is refused before the engine has it has asked.
+                await #expect(throws: EngineError.failed(.tooLarge)) {
+                    try await newer([Curve.Point(across: .infinity, height: 0)])
+                }
+            }
+            await engine.release(requests[0])
+            await #expect(throws: end) { try await call.value }
+            #expect(await !engine.events.contains(.beganHeights(requests[1])), "\(end)")
+        }
+    }
 }

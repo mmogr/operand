@@ -121,6 +121,21 @@ extension Structure {
         text += "]"
     }
 
+    /// How many nodes it has, each cell of a matrix one of them.
+    public var nodeCount: Int {
+        var pending = [self]
+        var count = 0
+        while let structure = pending.popLast() {
+            count += 1
+            switch structure {
+            case .whole, .decimal, .name, .constant: break
+            case .operation(_, let children), .function(_, let children): pending += children
+            case .matrix(let rows): pending += rows.joined()
+            }
+        }
+        return count
+    }
+
     /// Refuses a structure deeper or longer than the bounds, walking it with
     /// a list of its own.
     func checkBounds() throws(StructureCodingError) {

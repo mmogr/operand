@@ -2,7 +2,9 @@ import ExpressionCore
 
 /// What the engine is asked for to draw a curve: the height of `expression`
 /// at each of `points`, which are values of `variable`, with every other
-/// name in it the number `values` gives it. The engine makes functions of
+/// name in it the number `values` gives it. With `upward` it is asked for
+/// its value at places in the plane instead: a second name, and that name's
+/// value at each of the points. The engine makes functions of
 /// the expression afresh for each request, and calls them for each point
 /// (`bridge/sample.py`); an expression it cannot is said by
 /// `Sentence.cannotBeSampled`.
@@ -16,32 +18,74 @@ import ExpressionCore
 public struct HeightsRequest: Hashable, Sendable {
     /// The most points one request may ask for.
     public static let maximumPoints = 2_000
+    /// The most nodes an expression may have times the places in the plane one
+    /// request may ask for its value at (`MAXIMUM_PLANE_WORK`).
+    private static let maximumPlaneWork = 400_000
+    /// The most nodes an expression may have to be sampled at `maximumPoints`
+    /// points of one variable. A request for `maximumPlaces` of one of more is
+    /// refused too, so no pass over the plane has a drawing of it.
+    private static let maximumNodes = 1_000
+
+    /// The most places in the plane to ask for in one request for the value of
+    /// `expression`.
+    public static func maximumPlaces(of expression: Structure) -> Int {
+        min(maximumPoints, maximumPlaneWork / min(expression.nodeCount, maximumNodes))
+    }
 
     public let expression: Structure
     public let variable: Name
     public let values: [Name: Double]
     public let points: [Double]
+    public let upward: Rises?
 
-    /// A request for heights; a value given to `variable` itself is left
-    /// out.
-    public init(_ expression: Structure, of variable: Name, values: [Name: Double] = [:], at points: [Double]) {
+    /// A second name, and its value at each point of the request.
+    public struct Rises: Hashable, Sendable {
+        public let variable: Name
+        public let values: [Double]
+
+        public init(of variable: Name, _ values: [Double]) {
+            self.variable = variable
+            self.values = values
+        }
+    }
+
+    /// A request for heights; a value given to `variable` itself, or to the
+    /// name of `upward`, is left out.
+    public init(
+        _ expression: Structure, of variable: Name, values: [Name: Double] = [:], at points: [Double],
+        upward: Rises? = nil
+    ) {
         self.expression = expression
         self.variable = variable
-        self.values = values.filter { $0.key != variable }
+        self.values = values.filter { $0.key != variable && $0.key != upward?.variable }
         self.points = points
+        self.upward = upward
     }
 
     /// The request in its encoded form, or why it has none.
     public func encoded() throws(EngineCodingError) -> [UInt8] {
         guard points.count <= Self.maximumPoints, points.allSatisfy(\.isFinite), values.values.allSatisfy(\.isFinite)
         else { throw .pointsDoNotFit }
+        if let upward {
+            guard upward.variable != variable, upward.values.count == points.count,
+                upward.values.allSatisfy(\.isFinite)
+            else { throw .pointsDoNotFit }
+        }
         let named = values.sorted { $0.key.text < $1.key.text }.map { #"["\#($0.key.text)",\#($0.value)]"# }
         var bytes = Array(#"{"version":\#(EngineCoding.version),"sample":"#.utf8)
         bytes += try EngineRequest.expression(expression)
         bytes += Array(#","variable":"\#(variable.text)","values":[\#(named.joined(separator: ","))]"#.utf8)
-        bytes += Array(#","points":[\#(points.map(\.description).joined(separator: ","))]}"#.utf8)
+        bytes += Array(#","points":[\#(Self.list(points))]"#.utf8)
+        if let upward {
+            bytes += Array(#","upward":"\#(upward.variable.text)","rises":[\#(Self.list(upward.values))]"#.utf8)
+        }
+        bytes.append(UInt8(ascii: "}"))
         guard bytes.count <= EngineCoding.maximumEncodedBytes else { throw .tooManyBytes(bytes.count) }
         return bytes
+    }
+
+    private static func list(_ numbers: [Double]) -> String {
+        numbers.map(\.description).joined(separator: ",")
     }
 }
 

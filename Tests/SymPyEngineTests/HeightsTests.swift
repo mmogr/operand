@@ -110,6 +110,56 @@ struct HeightsTests {
                 + "slowest \(Self.text(warm[49]))")
     }
 
+    /// Places in the plane are read as heights are, and the time for the most
+    /// one call may ask for is read.
+    @Test func placesInThePlaneHaveTheirValuesAndTheTimeIsRead() async throws {
+        let engine = EngineContractTests.engine
+        let nameY = Name("y")!
+        func values(_ expression: String, _ across: [Double], _ rises: [Double]) async throws -> [Double?] {
+            try await engine.heights(
+                HeightsRequest(
+                    try Self.structure(expression), of: Self.nameX, at: across, upward: .init(of: nameY, rises)))
+        }
+        #expect(try await values(#"["add",["div","x","y"],-1]"#, [1, 3, 1], [4, -2, 0]) == [-0.75, -2.5, nil])
+        #expect(try await values(#"["root","x","y"]"#, [-8, 9], [3, 2]) == [-2, 3])
+        let across = (0..<HeightsRequest.maximumPoints).map { -10 + Double($0) / 100 }
+        for (name, expression) in [
+            ("x² + y² − 4", #"["add",["pow","x",2],["pow","y",2],-4]"#),
+            ("sin x − sin y", #"["add",["sin","x"],["mul",-1,["sin","y"]]]"#),
+        ] {
+            var times: [Duration] = []
+            for _ in 0..<51 {
+                times.append(
+                    try await ContinuousClock().measure { _ = try await values(expression, across, across.reversed()) })
+            }
+            let warm = times.dropFirst().sorted()
+            Self.record("2,000 places of \(name), warm: median \(Self.text(warm[25])), slowest \(Self.text(warm[49]))")
+        }
+    }
+
+    /// The engine takes as many places as `maximumPlaces` says it does, up to the
+    /// expression of 1,000 nodes that a curve by its heights may have.
+    @Test func theMostPlacesOfALongExpressionAreAnswered() async throws {
+        let engine = EngineContractTests.engine
+        let row = Structure.function(Name("sin")!, [.name(Self.nameX)])
+        func request(_ sum: Structure, of count: Int) -> HeightsRequest {
+            HeightsRequest(
+                sum, of: Self.nameX, at: Array(repeating: 0, count: count),
+                upward: .init(of: Name("y")!, Array(repeating: 1, count: count)))
+        }
+        for (terms, most) in [(99, 2_000), (100, 1_990), (150, 1_328), (499, 400)] {
+            let sum = Structure.operation(.add, Array(repeating: row, count: terms))
+            #expect(sum.nodeCount == 1 + 2 * terms && HeightsRequest.maximumPlaces(of: sum) == most)
+            #expect(try await engine.heights(request(sum, of: most)) == Array(repeating: 0, count: most))
+            guard most < HeightsRequest.maximumPoints else { continue }
+            await #expect(throws: EngineError.failed(.tooLarge), "\(terms)") {
+                try await engine.heights(request(sum, of: most + 1))
+            }
+        }
+        let longest = Structure.operation(.add, Array(repeating: row, count: 500))
+        await #expect(throws: EngineError.failed(.tooLarge)) { try await engine.heights(request(longest, of: 400)) }
+    }
+
     @Test func aLineAskedForWhileACurveIsSampledHasItsResultAndTheCurveItsHeights() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         let example = ExampleRequest.all[0]

@@ -1072,6 +1072,109 @@ A plotted line's curve is sampled through the engine.
   <!-- test: PlottingTests.aPanMovesBothSpans -->
   <!-- test: PlottingTests.aZoomKeepsItsPointWhereItIs -->
 
+Where an expression in x and y is 0, and where it is below 0, can be sampled in
+a window. Nothing in the app asks for it yet: an equation such as x² + y² = 4 is
+still refused by "Plot".
+
+- An equation in x and y with no height gives the difference of its sides, if x
+  or y is in it and no other name is. A line with a height keeps that.
+  <!-- test: OperationsTests.anEquationInXAndYWithNoHeightHasTheDifferenceOfItsSides -->
+- The engine gives an expression's value at up to 2,000 places in the plane a
+  request, as it gives heights, for an expression of up to 200 nodes, and at
+  fewer for a longer one: 400 for one of 1,000. No pass has a drawing of a
+  longer one, as what it asks for at once is refused.
+  <!-- test: EngineInterfaceTests.aRequestForPlacesInThePlaneHasASecondNameAndARiseForEachPoint -->
+  <!-- test: PlottingTests.aPlaneSamplersCallAsksForBothCoordinatesOfEachPlace -->
+  <!-- test: PlottingTests.aLongExpressionIsAskedForAtFewerPlacesARequest -->
+  <!-- test: PlottingTests.aCallOfSeveralRequestsEndsWhereOneOfThemDoes -->
+  <!-- test: SymPyEngineTests.theMostPlacesOfALongExpressionAreAnswered -->
+  <!-- test: SymPyEngineTests.placesInThePlaneHaveTheirValuesAndTheTimeIsRead -->
+- A curve is runs of places where the expression is 0. x² + y² = 4 is one
+  closed run. xy = 1 and y = 1/x are two, x/y = 1 is y = x with a gap at the
+  origin. |x|/x = 0 has no curve, and y = ⌊x⌋ has a run for each step.
+  <!-- test: PlottingTests.aCircleIsOneClosedRunOfPointsOnIt -->
+  <!-- test: PlottingTests.noSegmentCrossesAPoleWrittenAsAQuotientOrAProduct -->
+  <!-- test: PlottingTests.aJumpOverZeroIsNoCurve -->
+  <!-- test: PlottingTests.aSideIsToldForARootAPoleAJumpOrTheEndOfADomain -->
+- No run crosses a pole of y = 1/(x − p), of tan x or of tan(xy) in the windows
+  tried. A run can pass over a pole where the two sides of the curve there are
+  nearer than half a cell, or where there are other poles nearer than a cell, as
+  those of y = tan x from −1000 to 1000.
+  <!-- test: PlottingTests.noSegmentCrossesAPoleOfAReciprocal -->
+  <!-- test: PlottingTests.aPoleIsPassedOverOnlyWhereACurvesSidesAreNearerThanHalfACell -->
+  <!-- test: PlottingTests.noSegmentCrossesAnAsymptoteOfATangent -->
+  <!-- test: PlottingTests.noSegmentCrossesACurvedPole -->
+  <!-- test: PlottingTests.aTangentIsDrawnAwayFromItsRootsAndInAWideWindow -->
+- y = atan(1000x) and y = e^(20x) are each one run. Two curves that cross, as
+  x² = y², are drawn to within a cell of where they do, and two that nearly do,
+  as the branches of xy = 0.0001, are kept apart. Those nearer than about a tenth
+  of a cell are drawn as if they crossed.
+  <!-- test: PlottingTests.aSteepButContinuousCurveIsOneRun -->
+  <!-- test: PlottingTests.whereACurveCrossesItselfItIsDrawnThrough -->
+  <!-- test: PlottingTests.twoBranchesThatNearlyMeetAreJoinedTheRightWay -->
+- sin x = sin y about (π/2, π/2) and cos x = cos y about the origin are each a
+  cross in windows as narrow as 0.000001. Narrower than about 0.00000001 doubles
+  no longer tell the sides apart, and what is drawn is what they say. A jump
+  over 0 between values nearer it than 0.00000000000005 can be drawn as a line
+  there.
+  <!-- test: PlottingTests.whereTwoCurvesCrossIsDrawnUntilDoublesNoLongerTellThem -->
+- A curve that all but touches the side of a cell, as sin x + cos y = ½ does near
+  (−10.93, 4.19), has no gap there.
+  <!-- test: PlottingTests.aCurveThatAllButTouchesACellsSideHasNoGapThere -->
+- A curve goes on beside a pole until it is within a cell of it, so one that
+  climbs beside it can stop short of the window's edge. With many such branches
+  a fine pass has not the places to follow them all, and they end further from
+  it, as those of y = tan(5x) from −10 to 10 do. Where curves are packed
+  close, as those of sin(xy) = ½ far from the axes, it can leave gaps in them, and
+  is still said to be whole. A curve can end up to a cell
+  from a jump or the end of its domain. A fine pass has at most 260 cells each
+  way.
+  <!-- test: PlottingTests.moreBranchesThanThereArePlacesForEndShort -->
+  <!-- test: PlottingTests.eachBranchOfATangentGoesOnUntilItIsWithinACellOfItsPole -->
+  <!-- test: PlottingTests.aCurveEndsWithinACellOfWhereItsDomainDoes -->
+- A curve along which the expression does not change sign, as (x − y)² = 0, is
+  not seen. A loop that lies whole between the places first looked at is seen
+  only where the expression comes near 0 at those, so a circle of radius 2 is
+  not in a window some hundreds across. Two branches nearer than a cell, as those
+  of x|y| = 1 far out, can be missing too, and nothing says so.
+  <!-- test: PlottingTests.aCurveWithNoChangeOfSignIsNotSeen -->
+  <!-- test: PlottingTests.aLoopSmallerThanACellIsFoundWhereTheExpressionComesNearZero -->
+- A region is closed outlines that do not overlap, so it is filled as one path.
+  They run along the curve by the curve's own points, and along a break, where
+  there is no curve. In the cell where a curve crosses itself the two can be
+  part of a cell apart. A region does not say whether its edge is in it.
+  <!-- test: PlottingTests.aPlaceIsInTheRegionWhereTheInequalityHoldsAndNowhereElse -->
+  <!-- test: PlottingTests.aRegionsAreaIsThatOfWhatItSays -->
+  <!-- test: PlottingTests.aRegionRunsAlongTheCurveByTheCurvesOwnPoints -->
+  <!-- test: PlottingTests.aRegionEndsAtABreakAndTheCurveDoesNotRunAlongIt -->
+  <!-- test: PlottingTests.aRegionReachesTheEndOfTheDomainAndNoFurther -->
+- A coarse pass asks for at most 36,225 places in 53 calls and a fine one for
+  100,225 in 149. Where that is too few, as for sin(xy) = ½ from −20 to 20,
+  nothing is given, and it is said not to be whole. A coarse pass can be whole
+  and lack what a fine one shows, but where it would lack nearly all of one side,
+  as y = tan x does from −4 to 7 by 12 to 19, it gives nothing.
+  <!-- test: PlottingTests.aCoarsePassGivesNothingWhereItWouldLackMostOfTheCurve -->
+  <!-- test: PlottingTests.aPassAsksForNoMoreThanItsMostPlacesAndCalls -->
+  <!-- test: PlottingTests.whatIsTooCloseTogetherIsNotDrawnAndIsSaidNotToBeWhole -->
+- A wave faster than the first places, as sin x = sin y from −800 to 800, would
+  be drawn as a slower one. One more place in each of the largest cells is looked
+  at, and where too many are not on the side of 0 that the drawing has them on,
+  nothing is given. That is so too of loops a fine pass had not the places to look
+  for, as those of cos x + cos y = 1 from −100 to 100. One that fewer than
+  16 of those places find on its other side, as cos x + cos y = 1.99 from −800 to
+  800, is given as some of its loops, each where it is, and said to be whole.
+  <!-- test: PlottingTests.ofLoopsFarSmallerThanACellSomeAreDrawnWhereTheyAre -->
+  <!-- test: PlottingTests.aWaveFasterThanTheLatticeIsNotDrawnAsASlowerOne -->
+  <!-- test: PlottingTests.loopsAPassSeesTooFewOfAreNotDrawn -->
+  <!-- test: PlottingTests.aWaveSomeCellsWideIsDrawn -->
+- The widest and narrowest windows there are, and those far from 0, are looked
+  at as any other.
+  <!-- test: PlottingTests.aWindowOfAnySizeAnywhereIsLookedAtOnALatticeOfItsOwnSize -->
+- A pan leaves the points where they were, and a cancelled pass makes no other
+  call.
+  <!-- test: PlottingTests.aCurveKeepsItsPointsAsTheWindowPans -->
+  <!-- test: PlottingTests.aFailureEndsItAndACancelledTaskAsksForNothing -->
+
 - The points marked on a curve are looked for where its samples change sign or
   turn and at the ends of its runs, in the window alone, in up to 128 places,
   those nearest the middle. Each is first given as a decimal unless it is at a
