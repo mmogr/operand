@@ -11,34 +11,58 @@ import Testing
 /// a line that is one plain number: what else the native arithmetic answers is
 /// worked out afterwards, by the recalculation.
 struct SavedFormTests {
-    @Test func theVersionFourFixtureReadsAsTheWorksheetItSaves() async throws {
+    @Test func theVersionFiveFixtureReadsAsTheWorksheetItSaves() async throws {
         let committed = try SavedExample.committed()
         let worksheet = try await SavedExample.worksheet()
         let read = try Worksheet(saved: committed)
         #expect(await Settling.natively(read) == worksheet)
         #expect(read.lines.compactMap(\.plot) == [0])
         #expect(read.lines.map(\.range).compactMap(\.self) == [try SliderRange(from: "-2.5", to: "4")])
+        #expect(read.lines.compactMap(\.point) == [try #require(worksheet.lines.last?.point)])
         #expect(try read.saved() == committed)
         #expect(try worksheet.saved() == committed)
     }
 
-    /// Version 3 had no slider's range, and version 2 no plotted line. Each
+    /// Version 4 had no point of the graph, version 3 no slider's range, and version 2 no plotted line. Each
     /// is saved again in the version this app writes, and neither may hold
     /// what a later one added.
-    @Test func theVersionThreeAndTwoFixturesReadAsTheSameWorksheetWithoutWhatCameLater() async throws {
-        for (version, bytes) in [(3, try SavedExample.versionThree()), (2, try SavedExample.versionTwo())] {
+    @Test func theVersionFourToTwoFixturesReadAsTheSameWorksheetWithoutWhatCameLater() async throws {
+        for (version, bytes) in [
+            (4, try SavedExample.versionFour()), (3, try SavedExample.versionThree()),
+            (2, try SavedExample.versionTwo()),
+        ] {
             let read = try Worksheet(saved: bytes)
             #expect(await Settling.natively(read) == (try await SavedExample.worksheet(asIn: version)))
             #expect(SavedExample.text(try read.saved()) == (try Self.committed(asIn: version)))
-            let planted = try Self.committed(asIn: version + 1).replacing(
-                #"{"version":4"#, with: #"{"version":\#(version)"#)
+            let later = try Self.committed(asIn: version + 1)
+            let planted = #"{"version":\#(version)"# + later.dropFirst(#"{"version":5"#.count)
             #expect(SavedExample.refusal(SavedExample.bytes(planted)) == "unreadable")
         }
     }
 
-    /// The committed file without what came after `version`.
+    /// A worksheet with no point is written in version 4, byte for byte as
+    /// an app that knows no later version writes it, and is again once its
+    /// point is removed or emptied.
+    @Test func onlyAWorksheetThatHoldsAPointIsWrittenInVersionFive() async throws {
+        let four = try SavedExample.versionFour()
+        #expect(try Worksheet(saved: four).saved() == four)
+        let holding = try await SavedExample.worksheet()
+        #expect(SavedExample.text(try holding.saved()).hasPrefix(#"{"version":5,"#))
+        let point = try #require(holding.lines.last)
+        for change in [Change.removeLine(point.id), .editLine(point.id, .empty)] {
+            #expect(SavedExample.text(try holding.applying(change).saved()).hasPrefix(#"{"version":4,"#))
+        }
+    }
+
+    /// The committed file, or as it is written without what came after
+    /// `version`.
     private static func committed(asIn version: Int) throws -> String {
         var text = SavedExample.text(try SavedExample.committed())
+        if version < 5, let line = text.range(of: #",{"id":14,"#) {
+            text =
+                text[..<line.lowerBound].replacing(#"{"version":5,"next":15"#, with: #"{"version":4,"next":14"#)
+                + "]}]}"
+        }
         if version < 4 { text = text.replacing(#","range":"-2.5:4""#, with: "") }
         if version < 3 { text = text.replacing(#","plot":0"#, with: "") }
         return text

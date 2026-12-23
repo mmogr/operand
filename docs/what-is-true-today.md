@@ -592,6 +592,23 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aLineAnOperationMadeHoldsTheOperationAndTheLineItCameFromAndAsksTheEngine -->
   <!-- test: WorksheetTests.linesAreGivenIdentitiesByCountingAndNoneIsGivenTwice -->
   <!-- test: WorksheetTests.aSectionIsRetitledWithOneLineOfTextAtMostAHundredScalarsLong -->
+- A line can hold a point of the graph, as the pair `(√2, 0)`, straight below
+  its curve's line, with "From the graph" above it. A coordinate is exact, or
+  is rounded to ten digits and has ≈ before it, which VoiceOver reads as
+  "approximately". It has it for as long as it is the number the graph gave: a
+  key that is taken back leaves it, and a change to the other coordinate says
+  nothing of it. It is offered no badge, as the line a badge makes would show its
+  digits as exact. In `p := (≈ 0.7390851332, 0)` it is marked too, in the
+  Variables panel as well, and a line that uses `p` is refused. Nothing in the
+  app makes such a line yet.
+  <!-- test: WorksheetTests.aPointIsAPairStraightBelowItsCurvesLine -->
+  <!-- test: WorksheetTests.aRoundedCoordinateIsHeldToTheDigitsAnAnswerIsShownWithAndSaidToBeRounded -->
+  <!-- test: WorksheetTests.aRoundedCoordinateOffersNoBadgeAndAnExactOneBesideItDoes -->
+  <!-- test: WorksheetTests.aRoundedCoordinateIsMarkedWhileItIsTheNumberTheGraphGave -->
+  <!-- test: WorksheetTests.aNameDefinedAsAPointWithARoundedCoordinateShowsSoAndCannotBeUsed -->
+  <!-- test: WorksheetTests.aFunctionDefinedAsAPointWithARoundedCoordinateCannotBeCalled -->
+  <!-- test: WorksheetTests.aPointIsOneStepToUndoAndSoIsEmptyingItsLine -->
+  <!-- test: MathLayoutTests.aRoundedNumberHasItsMarkInItsFirstNodesBox -->
 - Every change, to insert, edit, move or remove a line, or to insert,
   retitle or remove a section, is a function from one worksheet value to
   the next, or is refused by name and leaves it as it was. A removed
@@ -810,23 +827,29 @@ in the README, that names a test that does not exist or a check that
   Substitute whose replacement uses a name the worksheet defines, which is
   asked again; and the number that gives each plotted line its colour, which,
   when it is not one a worksheet gives, is let go without its line, as is a
-  slider's range that is not one. Reading works
+  slider's range that is not one. What the
+  graph gave for a point is not let go: a file that says it wrongly is refused. Reading works
   nothing out but a line that is one plain number, so a file of long lines of fractions is read at once: what
   the native arithmetic gives is worked out afterwards by the
   recalculation, each line waiting until then. It reads back as the
   worksheet that was saved, with how each answer was checked, whichever
   operation made a line and whatever an answer says;
-  `fixtures/worksheet-version-4.json` is read as version 4. The same
-  worksheet in version 3, which has no slider's range, in version 2, which
-  has no plotted line, and in version 1, which
-  said only whether an answer was checked and is read as each check symbolic,
-  are read and saved again as version 4.
-  <!-- test: WorksheetTests.theVersionFourFixtureReadsAsTheWorksheetItSaves -->
-  <!-- test: WorksheetTests.theVersionThreeAndTwoFixturesReadAsTheSameWorksheetWithoutWhatCameLater -->
+  `fixtures/worksheet-version-5.json` is read as version 5. The same
+  worksheet in version 4, which has no point of the graph, in version 3,
+  which has no slider's range, in version 2, which has no plotted line, and in
+  version 1, which said only whether an answer was checked and is read as each check symbolic,
+  are read and saved again as version 4. Only a worksheet that holds a point
+  of the graph is written in version 5, so an app that knows no later version
+  than 4 opens every other, and keeps one with a point aside as it is.
+  <!-- test: WorksheetTests.onlyAWorksheetThatHoldsAPointIsWrittenInVersionFive -->
+  <!-- test: WorksheetStoreTests.aFileOfANewerVersionIsKeptBesideANewWorksheetAndNotWrittenOver -->
+  <!-- test: WorksheetTests.theVersionFiveFixtureReadsAsTheWorksheetItSaves -->
+  <!-- test: WorksheetTests.theVersionFourToTwoFixturesReadAsTheSameWorksheetWithoutWhatCameLater -->
   <!-- test: WorksheetTests.aRangeThatIsNoneASliderHasIsLetGoAndItsLineIsKept -->
+  <!-- test: WorksheetTests.aSavedMarkThatIsNotOneRefusesTheFile -->
   <!-- test: WorksheetTests.aPlotThatIsNoneAWorksheetGivesIsLetGoAndItsLineIsKept -->
   <!-- test: WorksheetTests.theVersionOneFixtureReadsAsTheSameWorksheetCheckedSymbolically -->
-  <!-- test: WorksheetStoreTests.aFileOfAnEarlierVersionIsOpenedAndSavedAgainInTheLatestVersion -->
+  <!-- test: WorksheetStoreTests.aFileOfAnEarlierVersionIsOpenedAndSavedAgainInVersionFour -->
   <!-- test: WorksheetTests.anAnswerCheckedNumericallyIsSavedAndReadBackSo -->
   <!-- test: WorksheetTests.aLineMadeByEachOperationIsReadBackWithItsAnswer -->
   <!-- test: WorksheetTests.anAnswerWithEachSentenceAndEachCheckIsReadBack -->

@@ -13,7 +13,7 @@ import Worksheet
 /// Each test has a folder of its own in the temporary folder.
 @Suite(.timeLimit(.minutes(1)))
 struct WorksheetStoreTests {
-    static let fixture = "fixtures/worksheet-version-4.json"
+    static let fixture = "fixtures/worksheet-version-5.json"
 
     /// A new empty folder, which `body` is given and which is removed after.
     static func inFolder(_ body: (URL) async throws -> Void) async throws {
@@ -130,8 +130,8 @@ struct WorksheetStoreTests {
         }
     }
 
-    @Test func aFileOfAnEarlierVersionIsOpenedAndSavedAgainInTheLatestVersion() async throws {
-        let earlier = try (1...3).map { try CommittedFile.bytes("fixtures/worksheet-version-\($0).json") }
+    @Test func aFileOfAnEarlierVersionIsOpenedAndSavedAgainInVersionFour() async throws {
+        let earlier = try (1...4).map { try CommittedFile.bytes("fixtures/worksheet-version-\($0).json") }
         for bytes in earlier {
             let worksheet = try Worksheet(saved: bytes)
             try await Self.inFolder { folder in

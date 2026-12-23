@@ -5,10 +5,11 @@ import ExpressionCore
 /// white space and the keys in the order below. It is the one form a
 /// worksheet is stored in.
 ///
-///     {"version":4,"next":9,"sections":[S,...]}
+///     {"version":5,"next":9,"sections":[S,...]}
 ///     S: {"id":1,"title":"Forces","lines":[L,...]}
 ///     L: {"id":2,"tree":T}
 ///        {"id":3,"tree":T,"plot":0,"range":"-10:10","origin":O,"answer":A}
+///        {"id":4,"tree":T,"point":[{"value":E,"rounded":false},{"value":E,"rounded":true}]}
 ///     O: {"operation":"solve","arguments":[E,...],"source":2}
 ///     A: {"asked":E,"forms":[{"expression":E,"approximate":false},...],"checked":"symbolically"}
 ///        {"asked":E,"forms":[...],"checked":"symbolically","remark":"real-solutions-only"}
@@ -20,10 +21,13 @@ import ExpressionCore
 /// expression inside its version, with none of its own here. A title is a
 /// string in which `"` is written `\"` and `\` is written `\\`, and no
 /// other character is escaped; `Section.isTitle(_:)` allows no control
-/// character in one. `plot`, `range`, `origin` and `answer` are left out when
+/// character in one. `plot`, `range`, `point`, `origin` and `answer` are left out when
 /// a line has none. `plot` is the number that gives a plotted line's curve its
 /// colour (`Line.plot`); two lines may have the same one. `range` is the two ends of its slider's
-/// range (`Line.range`), each as `PlainNumber.text` writes it.
+/// range (`Line.range`), each as `PlainNumber.text` writes it. `point` is what
+/// the graph gave for a line that holds a point of it: its two coordinates,
+/// and whether each is rounded (`PointMark`). It is kept for a line edited to
+/// say something else if one was rounded.
 ///
 /// An answer keeps the forms it has: its first, and the others once a tap
 /// asked the engine for them (`LineState.formsToAsk`), or, kept before the
@@ -63,15 +67,22 @@ import ExpressionCore
 /// first release, a version may gain an operation, a sentence or a remark
 /// (`EngineResult.Remark`), as version 2 has. After it,
 /// a change to this form, or to the structure's form inside it, is a new
-/// version. The reader goes on reading every earlier one. Version 4 adds
-/// `range` and version 3 `plot`, which no earlier version has. Version 2 says how
-/// an answer was checked, as `EngineResult.Check`'s raw value writes it;
-/// version 1 said only whether, with `true` or `false`, and every check was
-/// then symbolic, so it is read as that. `fixtures/worksheet-version-1.json`,
-/// `-2.json`, `-3.json` and `-4.json` are a worksheet of each version, which
+/// version. The reader goes on reading every earlier one. A worksheet is
+/// written in version 5 when it holds what that adds, and otherwise in
+/// version 4. Version 5 adds `point`, version 4 `range` and version 3 `plot`,
+/// which no earlier version has. Version 2 says how an answer was checked, as
+/// `EngineResult.Check`'s raw value writes it; version 1 said only whether,
+/// with `true` or `false`, and every check was then symbolic, so it is read
+/// as that. `fixtures/worksheet-version-1.json`, `-2.json`, `-3.json`,
+/// `-4.json` and `-5.json` are a worksheet of each version, which
 /// `SavedFormTests` reads.
 public enum SavedForm {
-    public static let version = 4
+    /// The latest version, which this reader reads up to.
+    public static let version = 5
+    /// The version a worksheet with no `point` to keep is written in, as
+    /// it holds nothing version 5 adds, so an app that reads no later one
+    /// opens it.
+    static let versionWithNoPoint = 4
     /// The most bytes a saved worksheet may take.
     public static let maximumEncodedBytes = 32_000_000
     /// The sentences that say something of the engine at the time it was

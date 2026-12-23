@@ -85,22 +85,25 @@ extension LineState {
 extension Structure {
     /// The structure with each decimal in it rounded to the digits a decimal
     /// form shows (`DecimalForm`).
-    fileprivate func roundingDecimals() -> Structure {
+    func roundingDecimals() -> Structure {
         switch self {
         case .whole, .name, .constant: self
         case .decimal:
-            if let value = try? exactValue() { Self.decimal(DecimalForm(value)) } else { self }
+            if let value = try? exactValue() { .rounded(value) } else { self }
         case .operation(let head, let children): .operation(head, children.map { $0.roundingDecimals() })
         case .function(let name, let arguments): .function(name, arguments.map { $0.roundingDecimals() })
         case .matrix(let rows): .matrix(rows.map { $0.map { $0.roundingDecimals() } })
         }
     }
 
-    /// The decimal a decimal form's digits write: its digits after the
-    /// point, times ten to the power of its first digit plus one.
-    private static func decimal(_ form: DecimalForm) -> Structure {
+    /// `value` to the digits a decimal form shows (`DecimalForm`): those
+    /// digits after the point, times ten to the power of the first digit plus
+    /// one, or a whole number when none is after the point.
+    static func rounded(_ value: Fraction) -> Structure {
+        let form = DecimalForm(value)
         let scale = form.digits.count - 1 - form.exponent
         let digits = form.digits + String(repeating: "0", count: max(0, -scale))
-        return .decimal(WholeNumber(digits: digits, isNegative: form.isNegative)!, scale: max(0, scale))
+        let number = WholeNumber(digits: digits, isNegative: form.isNegative)!
+        return scale > 0 ? .decimal(number, scale: scale) : .whole(number)
     }
 }

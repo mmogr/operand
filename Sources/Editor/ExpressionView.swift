@@ -5,7 +5,8 @@ import SwiftUI
 /// An expression drawn from its layout in STIX Two Math, with the caret at
 /// `cursor` when there is one, the run `selection` names behind a tinted
 /// frame when there is one, the run `mark` names, a part that does not
-/// read, underlined with a dashed amber rule when there is one, at `pointSize` scaled by the reader's text
+/// read, underlined with a dashed amber rule when there is one, and ≈ before
+/// each node of `rounded`, which starts a rounded number, at `pointSize` scaled by the reader's text
 /// size (Dynamic Type). A tap sends the place nearest it to `onTap`, and a
 /// double tap, or a long press, to `onDoubleTap`; a drag across it that begins
 /// mostly sideways, or one after a long press, sends the places nearest where
@@ -25,6 +26,7 @@ public struct ExpressionView: View {
     let cursor: Cursor?
     let selection: Selection?
     let mark: Selection?
+    let rounded: Set<NodeID>
     let onTap: ((Cursor) -> Void)?
     let onDoubleTap: ((Cursor) -> Void)?
     let onDrag: ((Cursor, Cursor) -> Void)?
@@ -44,7 +46,8 @@ public struct ExpressionView: View {
 
     public init(
         _ tree: ExpressionTree, cursor: Cursor? = nil, selection: Selection? = nil, mark: Selection? = nil,
-        pointSize: Double = 24, lifted: LiftedLine? = nil, onDoubleTap: ((Cursor) -> Void)? = nil,
+        rounded: Set<NodeID> = [], pointSize: Double = 24, lifted: LiftedLine? = nil,
+        onDoubleTap: ((Cursor) -> Void)? = nil,
         onDrag: ((Cursor, Cursor) -> Void)? = nil,
         onTap: ((Cursor) -> Void)? = nil
     ) {
@@ -52,6 +55,7 @@ public struct ExpressionView: View {
         self.cursor = cursor
         self.selection = selection
         self.mark = mark
+        self.rounded = rounded
         self.pointSize = pointSize
         self.onDoubleTap = onDoubleTap
         self.onDrag = onDrag
@@ -66,7 +70,7 @@ public struct ExpressionView: View {
 
     public var body: some View {
         if let font = MathFont.stixTwo {
-            let layout = MathLayout.Layout(tree, metrics: font.metrics)
+            let layout = MathLayout.Layout(tree, metrics: font.metrics, rounded: rounded)
             let drawing = Drawing(layout, font: font, fontSize: fontSize)
             let caret = cursor.flatMap { Self.caret(layout.caret(at: $0), fontSize: fontSize) }
             let selected = selection.flatMap {
@@ -105,10 +109,10 @@ public struct ExpressionView: View {
             .modifier(Lifting(line: lifted))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Expression"))
-            .accessibilityValue(Text(Self.spoken(tree, cursor: cursor).form))
+            .accessibilityValue(Text(Self.spoken(tree, rounded: rounded, cursor: cursor).form))
             .accessibilityCustomContent(
                 AccessibilityCustomContentKey(Text("Cursor"), id: "cursor"),
-                Self.spoken(tree, cursor: cursor).place.map { Text($0) }, importance: .high)
+                Self.spoken(tree, rounded: rounded, cursor: cursor).place.map { Text($0) }, importance: .high)
         } else {
             Text("The maths font could not be loaded, so the expression cannot be drawn.")
                 .foregroundStyle(.secondary)
@@ -126,8 +130,10 @@ public struct ExpressionView: View {
 
     /// What VoiceOver reads: the line's spoken form, and where the cursor
     /// is, or `nil` with no cursor.
-    nonisolated static func spoken(_ tree: ExpressionTree, cursor: Cursor?) -> (form: String, place: String?) {
-        (tree.spokenForm(), cursor.map { tree.spokenPlace(of: $0) })
+    nonisolated static func spoken(
+        _ tree: ExpressionTree, rounded: Set<NodeID> = [], cursor: Cursor?
+    ) -> (form: String, place: String?) {
+        (tree.spokenForm(rounded: rounded), cursor.map { tree.spokenPlace(of: $0) })
     }
 
     /// The frame a selection is drawn behind, in points: around the nodes of

@@ -19,9 +19,9 @@ public struct Variable: Hashable, Sendable {
     /// The line that defines it, the first in its section to.
     public let line: LineID
     /// Its value: the first form of the line's answer, or what it, or the
-    /// function, is
-    /// defined as when the line asks nothing and is shown as typed; `nil`
-    /// while the line waits, or when it failed.
+    /// function, is defined as when the line asks nothing and is shown as
+    /// typed, approximate if that is a point with a rounded coordinate;
+    /// `nil` while the line waits, or when it failed.
     public let value: AnswerForm?
     /// Why the definition failed, as its line says, or `nil`.
     public let sentence: String?
@@ -63,7 +63,7 @@ extension Worksheet {
     private static func value(of line: Line, as right: Structure) -> AnswerForm? {
         guard line.state == .asTyped else { return line.state.forms.first }
         return (try? ExpressionTree(writing: right, ids: IdentitySource())).map {
-            AnswerForm(content: .maths($0), isApproximate: false)
+            AnswerForm(content: .maths($0), isApproximate: !line.rounded.isEmpty)
         }
     }
 }

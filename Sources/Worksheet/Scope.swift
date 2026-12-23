@@ -71,7 +71,7 @@ struct Scope {
         }
         guard case .name(let name) = parts[0] else {
             guard case .function(let name, let parameters) = parts[0] else { return .asTyped }
-            return define(name, of: parameters, as: parts[1])
+            return define(name, of: parameters, as: parts[1], isRounded: !line.rounded.isEmpty)
         }
         guard definitions[name] == nil else { return .refused(.definedTwice(name)) }
         meanings[name] = .value
@@ -81,7 +81,7 @@ struct Scope {
             return .refused(.definesItself(name))
         }
         let (state, asked) = answer(parts[1], line)
-        let given = Self.given(by: state, asked: asked)
+        let given = line.rounded.isEmpty ? Self.given(by: state, asked: asked) : .rounded
         definitions[name] = Definition(given: given, reach: reach)
         if case .value(let value) = given { values[name] = value }
         return state
@@ -126,8 +126,11 @@ struct Scope {
     }
 
     /// The state of a line that defines the function `name`, whose
-    /// parameters are the names in `parameters`, as `body`.
-    private mutating func define(_ name: Name, of parameters: [Structure], as body: Structure) -> LineState {
+    /// parameters are the names in `parameters`, as `body`, which holds a
+    /// rounded coordinate of a point if `isRounded`.
+    private mutating func define(
+        _ name: Name, of parameters: [Structure], as body: Structure, isRounded: Bool
+    ) -> LineState {
         guard !Name.engineFunctions.contains(name) else { return .refused(.functionIsBuiltIn(name)) }
         guard definitions[name] == nil else { return .refused(.definedTwice(name)) }
         meanings[name] = .function(parameters: parameters.count)
@@ -146,7 +149,7 @@ struct Scope {
         do throws(LineError) {
             functions[name] = Function(
                 parameters: names, body: try substitution.apply(to: body, parameters: Set(names)))
-            definitions[name] = Definition(given: .function, reach: reach)
+            definitions[name] = Definition(given: isRounded ? .rounded : .function, reach: reach)
             reading = functions[name].map { .operation(.define, [.function(name, parameters), $0.body]) }
             return .asTyped
         } catch {
@@ -156,8 +159,8 @@ struct Scope {
     }
 
     /// What a line says that uses, in `structures`, a function no line
-    /// above defines, or a name whose definition does not read, failed or
-    /// has no value yet; `nil` when it uses none. The names in `parameters`
+    /// above defines, or a name whose definition does not read, failed, is
+    /// rounded or has no value yet; `nil` when it uses none. The names in `parameters`
     /// are the line's own.
     private func missing(from structures: [Structure], besides parameters: Set<Name> = []) -> LineState? {
         let measures = structures.map { Measure($0) }
@@ -173,6 +176,9 @@ struct Scope {
         let used = free.filter { definitions[$0] != nil } + called
         if let failed = used.first(where: { if case .failed = definitions[$0]?.given { true } else { false } }) {
             return .refused(functionNames.contains(failed) ? .definitionRefused(failed) : .inputFailed(failed))
+        }
+        if let rounded = used.first(where: { if case .rounded = definitions[$0]?.given { true } else { false } }) {
+            return .refused(.holdsRounded(rounded))
         }
         return used.first { if case .waiting = definitions[$0]?.given { true } else { false } }
             .map(LineState.waitingForInput)
@@ -209,6 +215,9 @@ private enum Given {
     case value(Substitution.Value)
     /// A function that can be called.
     case function
+    /// A point of the graph with a rounded coordinate (`PointLine.swift`),
+    /// which a line that used it would show as exact.
+    case rounded
     /// The line has no value yet.
     case waiting
     /// The line was refused, or its answer is not a value.

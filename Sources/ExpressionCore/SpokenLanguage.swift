@@ -2,7 +2,7 @@
 /// table. A phrase's text holds `{1}`, `{2}` and so on where its parts go.
 public enum Phrase: CaseIterable, Sendable {
     case plus, minus, times, dividedBy, equals, defines, factorialMark, degreeMark, comma, decimalPoint
-    case negative, list, matrix, matrixRow, empty
+    case negative, approximately, list, matrix, matrixRow, empty
     case piConstant, euler, imaginaryUnit, infinity, wholeNumber
     case bracketed
     case shortFraction, fraction
@@ -49,7 +49,8 @@ public struct SpokenLanguage: Sendable {
             .plus: "plus", .minus: "minus", .times: "times", .dividedBy: "divided by", .equals: "equals",
             .defines: "is defined as", .factorialMark: "factorial", .degreeMark: "degrees",
             .comma: "comma", .decimalPoint: "point",
-            .negative: "negative {1}", .list: "the list {1}", .matrix: "the {1} by {2} matrix, {3}, end matrix",
+            .negative: "negative {1}", .approximately: "approximately {1}", .list: "the list {1}",
+            .matrix: "the {1} by {2} matrix, {3}, end matrix",
             .matrixRow: "row {1}: {2}", .empty: "empty",
             .piConstant: "pi", .euler: "the constant e", .imaginaryUnit: "the imaginary unit i", .infinity: "infinity",
             .wholeNumber: "the whole number k",

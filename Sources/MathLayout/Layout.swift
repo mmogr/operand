@@ -22,7 +22,9 @@ public struct Layout: Hashable, Sendable {
     /// The index in `boxes` of the box for each slot and node.
     let boxIndex: [BoxContent: Int]
 
-    public init(_ tree: ExpressionTree, metrics: FontMetrics) {
+    /// `tree` laid out, with ≈ drawn before each node of `rounded`, as part of
+    /// that node's box.
+    public init(_ tree: ExpressionTree, metrics: FontMetrics, rounded: Set<NodeID> = []) {
         let items = Item.list(tree)
         var fragments: [Fragment] = []
         fragments.reserveCapacity(items.count)
@@ -32,8 +34,9 @@ public struct Layout: Hashable, Sendable {
             case .slot(_, let slot):
                 fragments.append(Row.fragment(slot.nodes.map(\.kind), extents, style: item.style, font: metrics))
             case .node(let node):
+                let fragment = NodeLayout(kind: node.kind, style: item.style, font: metrics, extents: extents).fragment
                 fragments.append(
-                    NodeLayout(kind: node.kind, style: item.style, font: metrics, extents: extents).fragment)
+                    rounded.contains(node.id) ? fragment.markedRounded(in: item.style, font: metrics) : fragment)
             }
         }
         fragments.reverse()

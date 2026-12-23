@@ -21,7 +21,7 @@ extension Worksheet {
     /// for it (`Offer.replacing`), and is the last of the line's arguments.
     ///
     /// Refused as `notOffered` when the selection is not a run of the line,
-    /// `offer` is not among the badges the table offers on it, or
+    /// `offer` is not among the badges offered on it (`Line.offers(for:)`), or
     /// `replacement` is given and not asked for, or the reverse, and as
     /// `notWritten` when its meaning cannot be written as a tree.
     public func operating(
@@ -30,7 +30,7 @@ extension Worksheet {
         guard let (section, index) = place(of: source) else { throw .noSuchLine(source) }
         let line = sections[section].lines[index]
         guard let level = line.expression.path(from: selection, with: line.names).first, let meaning = level.meaning,
-            OperationTable.offers(for: level).contains(offer), (offer.replacing == nil) == (replacement == nil)
+            line.offers(for: level).contains(offer), (offer.replacing == nil) == (replacement == nil)
         else { throw .notOffered }
         let tree: ExpressionTree
         do {
