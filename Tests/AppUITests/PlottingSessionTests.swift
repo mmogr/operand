@@ -180,6 +180,17 @@ struct PlottingSessionTests {
         #expect(session.plotSentence(of: session.lines[0]) == nil)
     }
 
+    @Test func aSentenceTheLineSaysItselfIsNotSaidAgainOfItsCurve() async throws {
+        let session = try SessionTests.typed(Self.square + ["next slot", "minus", "3"], over: AbsentEngine())
+        session.graph.resize(to: CGSize(width: 300, height: 300))
+        try Self.plot(session)
+        await session.settle()
+        await session.graph.settle()
+        let line = session.lines[0]
+        #expect(session.graph.sentence(of: line.id.value) == line.state.sentence && line.state.sentence != nil)
+        #expect(session.plotSentence(of: line) == nil && !session.isDrawn(line))
+    }
+
     @Test func aCurveThatIsHeldHoldsUpNoKeyAndALineTypedMeanwhileIsAnswered() async throws {
         let request = EngineRequest(
             operation: .simplify, expression: try SessionTests.structure(#"["add","x",1]"#), arguments: [])

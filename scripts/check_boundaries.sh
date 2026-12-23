@@ -111,6 +111,9 @@ MODULES = [
 # interpreter.
 ENGINE_TESTS = ("SymPyEngineTests", "Tests/SymPyEngineTests",
                 ["Testing", "SymPyEngine", "EngineHost", "EngineInterface", "ExpressionCore"])
+# The tests of touch drive the app from outside it, through what VoiceOver
+# reads, so they import none of its modules.
+TOUCH_TESTS = ("TouchTests", "Tests/TouchTests", ["XCTest"])
 # The modules of test support: what the tests share, each with its folder and
 # what it may import. Every test target may import each of them.
 SUPPORT = [
@@ -175,6 +178,7 @@ for module, folder, allowed in MODULES + SUPPORT + TOOLS:
     if folder.startswith("Sources/"):
         rows.append((module + "Tests", "Tests/%sTests" % module, set(allowed) | {module, "Testing"} | support))
 rows.append((ENGINE_TESTS[0], ENGINE_TESTS[1], set(ENGINE_TESTS[2]) | support))
+rows.append((TOUCH_TESTS[0], TOUCH_TESTS[1], set(TOUCH_TESTS[2])))
 row_folders = {folder for _, folder, _ in rows}
 for folder in folders("Sources") + folders("Tests"):
     if folder not in row_folders:

@@ -51,6 +51,17 @@
                ReferencedContainer = "container:Operand.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "27E1ECDB2DEBB00269865E04"
+               BuildableName = "TouchTests.xctest"
+               BlueprintName = "TouchTests"
+               ReferencedContainer = "container:Operand.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

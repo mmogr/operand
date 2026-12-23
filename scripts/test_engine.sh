@@ -1,7 +1,9 @@
 #!/bin/sh
-# Runs SymPyEngine's tests, the engine's contract against SymPy in the
-# embedded CPython, in the app on an iOS simulator: an iPhone of the newest
-# runtime installed. The app's build phase copies in what `make app-engine`
+# Runs the app's tests on an iOS simulator, an iPhone of the newest runtime
+# installed: SymPyEngine's, the engine's contract against SymPy in the
+# embedded CPython, in the app, and TouchTests, which touch the app from
+# outside it. With an argument it runs the test target of that name alone.
+# The app's build phase copies in what `make app-engine`
 # installed, and fails on a bundle scripts/check_engine_bundle.sh refuses.
 # It then prints the readings the tests kept in the result bundle, each named
 # reading, such as how long 1,000 points of a curve take; none is a limit.
@@ -50,15 +52,29 @@ stop() {
 	[ -z "$runner" ] || { kill "$runner" 2> /dev/null; wait "$runner"; } || true
 	exit 143
 }
+# failures: prints each test that failed and what it said, which -quiet leaves
+# out. A test of touch keeps what was on screen in the result bundle too.
+failures() {
+	xcrun xcresulttool get test-results summary --path "$results" | xcrun python3 -I -c '
+import json, sys
+for one in json.load(sys.stdin)["testFailures"]:
+    print("test_engine: %s failed: %s" % (one["testName"], one["failureText"]))' >&2
+}
 trap 'rm -rf "$readings"' EXIT
 trap stop INT TERM HUP
 rm -rf "$results"
 xcodebuild test -project App/Operand.xcodeproj -scheme Operand -destination "platform=iOS Simulator,id=$device" \
-	-derivedDataPath .build/xcode -resultBundlePath "$results" -quiet &
+	-derivedDataPath .build/xcode -resultBundlePath "$results" -quiet -collect-test-diagnostics never ${1:+"-only-testing:$1"} &
 runner=$!
 echo "process $runner, from $PWD" > "$lock"
-wait "$runner"
+status=0
+wait "$runner" || status=$?
 runner=
+if [ "$status" != 0 ]; then
+	failures || echo "test_engine: no test's failure can be read from $results" >&2
+	exit "$status"
+fi
 xcrun xcresulttool export attachments --path "$results" --output-path "$readings" --filter 'reading*' > /dev/null
+[ -n "$(find "$readings" -name '*.txt')" ] || exit 0
 echo "Read through the engine in an iPhone simulator on this Mac:"
 find "$readings" -name '*.txt' -exec cat {} + | sort

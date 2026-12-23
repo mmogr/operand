@@ -15,6 +15,7 @@
 		3A5AE356736F533677912089 /* AppUI in Frameworks */ = {isa = PBXBuildFile; productRef = C5DAD3D1753D072714788DFA /* AppUI */; };
 		401CCE7058EBE1107A0269E1 /* WatchedInterpreter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100BAF79F891C1ADD688E880 /* WatchedInterpreter.swift */; };
 		5BFF8F41BDDD7652160DFC94 /* interrupt.c in Sources */ = {isa = PBXBuildFile; fileRef = 1638DE2AD4F97550D63E3D52 /* interrupt.c */; };
+		6BAB3752256FC5C3F77FB553 /* TouchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BCBCBACE339650D9999A0F6 /* TouchTests.swift */; };
 		7227CAAA0AE567529041DA50 /* libSymPyEngine.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 9C839A322B110CFBB57DE054 /* libSymPyEngine.a */; };
 		8541BB24090EB8F3F53BB198 /* InterpreterThread.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E9EE36DC737FDED2560183 /* InterpreterThread.swift */; };
 		8B815D8A8EF2968C60050457 /* WorksheetStore in Frameworks */ = {isa = PBXBuildFile; productRef = B90B1D43CFCC7678620A69F3 /* WorksheetStore */; };
@@ -24,6 +25,7 @@
 		BE3AD4BF678F0054E69DB962 /* CPythonInterpreter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C098B15F17A95D29020933 /* CPythonInterpreter.swift */; };
 		C489EADD7055042BF16CC483 /* HeightsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2CBC25A9976AADB4BC579EE /* HeightsTests.swift */; };
 		D1AEEDAB593074EF711843FB /* EngineContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38BCC6FABB70C299710D97B8 /* EngineContractTests.swift */; };
+		DFD722DECD480D98A6693A28 /* Screen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 578BB4F1E3850A161236E355 /* Screen.swift */; };
 		E53868D8915E0ADFC93018F3 /* FamilyOfSolutionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 534F54497856FD5F88EE6A5F /* FamilyOfSolutionsTests.swift */; };
 		E97F775B82DA4B74EF512A69 /* module.modulemap in CopyFiles */ = {isa = PBXBuildFile; fileRef = 2595D168FE788DA9F1A42C64 /* module.modulemap */; };
 		EC5EB2F99465D019D832A88D /* OperandApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD68D1ECFF26F54BAB6543AC /* OperandApp.swift */; };
@@ -32,6 +34,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		47E7B5F505F52147EEAEAE56 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DB6C2B98138975F7B6FD1C74 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 14554C07DAABC41CAF4A98FC;
+			remoteInfo = Operand;
+		};
 		84FB91D1FE8486E376FB8144 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = DB6C2B98138975F7B6FD1C74 /* Project object */;
@@ -84,15 +93,18 @@
 		05E9EE36DC737FDED2560183 /* InterpreterThread.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterpreterThread.swift; sourceTree = "<group>"; };
 		100BAF79F891C1ADD688E880 /* WatchedInterpreter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchedInterpreter.swift; sourceTree = "<group>"; };
 		1638DE2AD4F97550D63E3D52 /* interrupt.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = interrupt.c; sourceTree = "<group>"; };
+		1828FCAA33F94361D334D1A3 /* TouchTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TouchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2595D168FE788DA9F1A42C64 /* module.modulemap */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.module-map"; path = module.modulemap; sourceTree = "<group>"; };
 		2D1128196230E43D20E309F5 /* SymPy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymPy.swift; sourceTree = "<group>"; };
 		348CFB1CDADDD6A95EB0AD3A /* Operand */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Operand; path = ..; sourceTree = SOURCE_ROOT; };
 		37C098B15F17A95D29020933 /* CPythonInterpreter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CPythonInterpreter.swift; sourceTree = "<group>"; };
 		38BCC6FABB70C299710D97B8 /* EngineContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineContractTests.swift; sourceTree = "<group>"; };
 		534F54497856FD5F88EE6A5F /* FamilyOfSolutionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyOfSolutionsTests.swift; sourceTree = "<group>"; };
+		578BB4F1E3850A161236E355 /* Screen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen.swift; sourceTree = "<group>"; };
 		59D4A0792063FDDF0192AAAC /* OperationExampleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OperationExampleTests.swift; sourceTree = "<group>"; };
 		78ABFDCA6E8B84320F8E95EE /* SymPyEngineTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SymPyEngineTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B01E2C526DB05599BD48CCC /* shim.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = shim.h; sourceTree = "<group>"; };
+		7BCBCBACE339650D9999A0F6 /* TouchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchTests.swift; sourceTree = "<group>"; };
 		9B79E149942F5B3935E03B9E /* LimitFromBothSidesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LimitFromBothSidesTests.swift; sourceTree = "<group>"; };
 		9C839A322B110CFBB57DE054 /* libSymPyEngine.a */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = archive.ar; path = libSymPyEngine.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		AD68D1ECFF26F54BAB6543AC /* OperandApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OperandApp.swift; sourceTree = "<group>"; };
@@ -161,6 +173,7 @@
 				9C839A322B110CFBB57DE054 /* libSymPyEngine.a */,
 				DB3BA924CDAD094CD33F99F0 /* Operand.app */,
 				78ABFDCA6E8B84320F8E95EE /* SymPyEngineTests.xctest */,
+				1828FCAA33F94361D334D1A3 /* TouchTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -193,6 +206,7 @@
 				1BAB372E225070B5AAB4EAB6 /* Packages */,
 				740BCB4320EACAB755EFDAA5 /* Sources */,
 				FF18DEF96E90BD779B69426E /* SymPyEngineTests */,
+				FBC92BCBB4083BA7252491B1 /* TouchTests */,
 				294CFB521643856FA306D6BC /* Frameworks */,
 				617E63D03EE051E7AA3BBE9A /* Products */,
 			);
@@ -205,6 +219,16 @@
 			);
 			name = Config;
 			path = ../Config;
+			sourceTree = "<group>";
+		};
+		FBC92BCBB4083BA7252491B1 /* TouchTests */ = {
+			isa = PBXGroup;
+			children = (
+				578BB4F1E3850A161236E355 /* Screen.swift */,
+				7BCBCBACE339650D9999A0F6 /* TouchTests.swift */,
+			);
+			name = TouchTests;
+			path = ../Tests/TouchTests;
 			sourceTree = "<group>";
 		};
 		FF18DEF96E90BD779B69426E /* SymPyEngineTests */ = {
@@ -250,6 +274,24 @@
 			productName = Operand;
 			productReference = DB3BA924CDAD094CD33F99F0 /* Operand.app */;
 			productType = "com.apple.product-type.application";
+		};
+		27E1ECDB2DEBB00269865E04 /* TouchTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3FAEA23EC2E6882175527F42 /* Build configuration list for PBXNativeTarget "TouchTests" */;
+			buildPhases = (
+				483E0B3C1ED8DF81A5E3B754 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				401878F0EA9E50FEE0C82290 /* PBXTargetDependency */,
+			);
+			name = TouchTests;
+			packageProductDependencies = (
+			);
+			productName = TouchTests;
+			productReference = 1828FCAA33F94361D334D1A3 /* TouchTests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 		2D848163BAD386AC19AF7671 /* SymPyEngineTests */ = {
 			isa = PBXNativeTarget;
@@ -305,6 +347,9 @@
 					14554C07DAABC41CAF4A98FC = {
 						ProvisioningStyle = Automatic;
 					};
+					27E1ECDB2DEBB00269865E04 = {
+						TestTargetID = 14554C07DAABC41CAF4A98FC;
+					};
 				};
 			};
 			buildConfigurationList = BA8A8EB6E8F3094E0E54AA6D /* Build configuration list for PBXProject "Operand" */;
@@ -327,6 +372,7 @@
 				14554C07DAABC41CAF4A98FC /* Operand */,
 				FA6F0FC7A7855AF91E8AACED /* SymPyEngine */,
 				2D848163BAD386AC19AF7671 /* SymPyEngineTests */,
+				27E1ECDB2DEBB00269865E04 /* TouchTests */,
 			);
 		};
 /* End PBXProject section */
@@ -370,6 +416,15 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		483E0B3C1ED8DF81A5E3B754 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DFD722DECD480D98A6693A28 /* Screen.swift in Sources */,
+				6BAB3752256FC5C3F77FB553 /* TouchTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8A9ABC3B4C3C87454D311B6B /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -408,6 +463,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		401878F0EA9E50FEE0C82290 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 14554C07DAABC41CAF4A98FC /* Operand */;
+			targetProxy = 47E7B5F505F52147EEAEAE56 /* PBXContainerItemProxy */;
+		};
 		55C3787AC09A170724EDD9A2 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 14554C07DAABC41CAF4A98FC /* Operand */;
@@ -513,6 +573,26 @@
 				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
+		};
+		3B79A971769AD0E69BC93E10 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.mattogrady.operand.touch-tests";
+				SDKROOT = iphoneos;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Operand;
+			};
+			name = Release;
 		};
 		3F3DB70A5182A94202450CFE /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -646,6 +726,26 @@
 			};
 			name = Debug;
 		};
+		C745E975EF4718990B2E00BD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.mattogrady.operand.touch-tests";
+				SDKROOT = iphoneos;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Operand;
+			};
+			name = Debug;
+		};
 		EAD49F37745237AA5FEB18E0 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E4E63BF16EFF4B0C0DC62D79 /* Version.xcconfig */;
@@ -700,6 +800,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		3FAEA23EC2E6882175527F42 /* Build configuration list for PBXNativeTarget "TouchTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C745E975EF4718990B2E00BD /* Debug */,
+				3B79A971769AD0E69BC93E10 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		5F97821AA7ACCD73EFD851D1 /* Build configuration list for PBXNativeTarget "Operand" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

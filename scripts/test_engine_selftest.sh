@@ -1,7 +1,7 @@
 #!/bin/sh
 # For a scripts/test_engine.sh that lets two runs into one simulator at once,
-# keeps a run waiting for one that is gone, or passes a run whose tests
-# failed. The script runs as it is, in two folders that stand for two
+# keeps a run waiting for one that is gone, passes a run whose tests failed,
+# or does not say which. The script runs as it is, in two folders that stand for two
 # checkouts, with an xcodebuild and a list of simulators that are made up, so
 # nothing is built and no simulator is started. The made-up xcodebuild notes
 # when it starts and ends, and stays until it is let go.
@@ -23,7 +23,8 @@ cat > "$scratch/bin/xcrun" <<STUB
 #!/bin/sh
 case "\$1" in
 simctl) echo '{"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-27-1": [{"udid": "$device", "name": "iPhone"}]}}' ;;
-xcresulttool) ;;
+xcresulttool)
+	[ "\$2" != get ] || echo '{"testFailures": [{"testName": "planted()", "failureText": "It did not happen"}]}' ;;
 *) exec /usr/bin/xcrun "\$@" ;;
 esac
 STUB
@@ -112,5 +113,8 @@ start first
 status=1
 wait "$started" || status=0
 verdict "$status" "a run whose tests fail fails"
+status=0
+grep -Fqx 'test_engine: planted() failed: It did not happen' "$scratch/first.out" || status=1
+verdict "$status" "it names each test that failed, with what it said"
 
 exit "$failed"

@@ -122,7 +122,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/toolchain
-      - name: Run the engine contract on SymPy in the app
+      - name: Run the engine contract on SymPy, and the tests of touch, in the app
         run: make test-engine
   unused:
     name: Unused Code

@@ -69,6 +69,7 @@ refuses check-boundaries
 
 # SymPyEngine, its tests, and its folder.
 expect SymPyEngine/Sources/Planted.swift ':1: SymPyEngine imports SwiftUI, which its row does not allow' 'import SwiftUI'
+expect Tests/TouchTests/Planted.swift ':1: TouchTests imports AppUI, which its row does not allow \(it allows XCTest\)' 'import AppUI'
 expect Tests/SymPyEngineTests/Planted.swift ':1: SymPyEngineTests imports SwiftUI, which its row does not allow' 'import SwiftUI'
 expect SymPyEngine/Notices/Planted.swift ': in no module' 'let planted = 0'
 # SymPyEngine's C: only the files NATIVE names, each including only what it
