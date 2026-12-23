@@ -1263,7 +1263,7 @@ the engine's queue over a scripted engine.
   grow with the space it is given; a press sends the key's action, and
   each key's accessibility label is its name in the table, which no key that
   does something else shares. The definite
-  integral's key carries small limits, so it is told from the integral's.
+  integral's key has its limits, so it is told from the integral's.
   <!-- test: KeypadTests.everyKeyIsDrawnInOneCell -->
   <!-- test: KeypadTests.eachRowCoversItsSixColumnsWithNoGapOrOverlap -->
   <!-- test: KeypadTests.eachKeyIsDrawnWhereTheTablePlacesIt -->
@@ -1275,9 +1275,27 @@ the engine's queue over a scripted engine.
   shows it upright in the same font, so the letters e and i are told from
   the constants. No other key is drawn so: the times key keeps an upright
   `×`.
-  <!-- test: KeypadTests.onlyTheKeysThatTypeANameOrAConstantAreLettersAndTimesIsNotOne -->
+  <!-- test: KeypadTests.onlyTheKeysThatTypeANameAConstantOrAFunctionAreLettersAndTimesIsNotOne -->
   <!-- test: KeypadTests.eachLayersLettersAreDrawnByTheCallerItalicForANameAndUprightForAConstant -->
   <!-- test: EditorTests.aLettersFormIsTheWorksheetsItalicGlyphAndTimesStaysUpright -->
+- A key that types a template shows it as the maths layout sets it on an empty
+  line, with a box of one size for every slot: `x` with a raised box, or a sum
+  with its limits. What follows the sign of an integral, a sum, a product, a
+  limit or a derivative is left out, at every size. A function's key has its
+  name, upright as the worksheet draws it, and the brackets' keys are `(` and
+  `)`.
+  <!-- test: KeypadTests.everyTemplatesKeyHasItsTemplateButAFunctionsAndTheBrackets -->
+  <!-- test: KeypadTests.eachPagesTemplatesAreDrawnByTheCaller -->
+  <!-- test: AppUITests.everyTemplatesKeyIsDrawnByTheMathsLayoutAtOneSizeAndFitsIt -->
+  <!-- test: AppUITests.aTemplateIsToldFromTheOthersWithoutItsBodyAtEverySize -->
+- A key is as light as what it does: the digits and the point the lightest,
+  what else types between, and what turns the keypad, moves the caret or
+  takes back what was typed the darkest, but for `)`, which is as light as
+  `(`. `EXE` is amber. What is written on a key that is not dimmed has a
+  contrast with it of at least 4.5 to 1.
+  <!-- test: KeypadTests.eachKeyHasTheToneOfWhatItDoes -->
+  <!-- test: KeypadTests.whatIsWrittenOnAKeyCanBeRead -->
+  <!-- test: KeypadTests.eachToneIsLighterThanTheNextAndAllThanTheGround -->
 - The degree key is on the template row's third page, and marks the number
   before the cursor.
   <!-- test: KeypadTests.theDegreeKeyMarksTheNumberBeforeTheCursor -->

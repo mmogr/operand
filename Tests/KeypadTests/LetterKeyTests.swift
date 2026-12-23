@@ -4,8 +4,8 @@ import Testing
 @testable import Keypad
 
 /// A key that types a letter shows it as the caller draws a name, one that
-/// types a constant as the caller draws a constant, and no other key does
-/// either; every accessibility label is the key's name in the table.
+/// types a constant or a function as the caller draws those, and no other key
+/// is drawn so; every accessibility label is the key's name in the table.
 @MainActor
 struct LetterKeyTests {
     /// The labels the letter drawing was asked for, and as what.
@@ -18,10 +18,12 @@ struct LetterKeyTests {
         let asked = Asked()
         let view = KeypadView(
             face: KeypadFace(layer: layer),
-            letter: { text, letter in
-                asked.labels[text] = letter
-                return Text(text)
-            },
+            drawing: KeyDrawing(
+                letter: { text, letter in
+                    asked.labels[text] = letter
+                    return Text(text)
+                },
+                template: { _ in AnyView(Color.clear) }),
             send: { _ in })
         #expect(ImageRenderer(content: view.frame(width: 390, height: 520)).cgImage != nil)
         return asked.labels
@@ -31,11 +33,13 @@ struct LetterKeyTests {
         Dictionary(uniqueKeysWithValues: letters.map { (String($0), .name) })
     }
 
-    @Test func onlyTheKeysThatTypeANameOrAConstantAreLettersAndTimesIsNotOne() throws {
+    @Test func onlyTheKeysThatTypeANameAConstantOrAFunctionAreLettersAndTimesIsNotOne() throws {
         for key in KeyTable.keys {
             switch key.action {
             case .edit(.insert(.name(let name))): #expect(key.letter == .name && key.label == name.text)
             case .edit(.insert(.constant)): #expect(key.letter == .constant)
+            case .edit(.insertTemplate(.function(let name))):
+                #expect(key.letter == .function && key.label == name.text)
             default: #expect(key.letter == nil, "\(key.name)")
             }
         }
@@ -47,7 +51,17 @@ struct LetterKeyTests {
         #expect(asked(.digits) == ["x": .name, "y": .name, "π": .constant])
         #expect(asked(.letters) == Self.names("abcdefghijklmnopqrstuvwxyz"))
         #expect(asked(.capitals) == Self.names("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
-        #expect(asked(.functions) == ["f": .name, "x": .name, "e": .constant, "i": .constant, "∞": .constant])
+        let functions = asked(.functions)
+        #expect(
+            functions.filter { $0.value != .function }
+                == ["f": .name, "x": .name, "e": .constant, "i": .constant, "∞": .constant])
+        #expect(functions["sin"] == .function && functions["gamma"] == .function)
+    }
+
+    @Test func aSignIsSetHeavierAndADigitIsNot() {
+        let signs = Set(KeyTable.keys.filter(\.isSign).map(\.label))
+        #expect(signs.isSuperset(of: ["÷", "×", "−", "+", "=", ":=", "(", ")", "!", ",", "°"]))
+        #expect(signs.isDisjoint(with: ["0", "7", ".", "x", "π", "sin", "ans", "⌫", "→", "EXE", "⊞"]))
     }
 
     /// The letters e and i, and their capitals, are called by other names
