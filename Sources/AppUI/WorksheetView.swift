@@ -86,7 +86,7 @@ public struct WorksheetView: View {
                     lines(size: size, layout: layout)
                 } keypad: {
                     KeypadView(
-                        page: session.editor.page, isEnabled: Line.carriesOut, context: context, letter: Self.letter
+                        face: session.editor.face, isEnabled: Line.carriesOut, context: context, letter: Self.letter
                     ) {
                         session.press($0)
                     }
@@ -269,9 +269,12 @@ public struct WorksheetView: View {
         }
     }
 
-    /// A letter key's label, as the worksheet draws a name, or `nil` to
-    /// draw it as text when the maths font cannot be loaded.
-    static let letter: ((String) -> Text)? = MathFont.stixTwo.map { font in { font.italic($0, size: 24) } }
+    /// The label of a key that types a letter or a constant, as the
+    /// worksheet draws a name or a constant, or `nil` to draw it as text
+    /// when the maths font cannot be loaded.
+    static let letter: ((String, KeyLetter) -> Text)? = MathFont.stixTwo.map { font in
+        { $1 == .name ? font.italic($0, size: 24) : font.upright($0, size: 24) }
+    }
 
     /// The line's font size in points for `width` points across: a
     /// fourteenth of the width, so a line of some twenty characters fits,

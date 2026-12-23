@@ -138,7 +138,7 @@ public final class Session {
         if id == editing { return editor.tap(place) }
         guard let line = history.present.line(id) else { return }
         editing = id
-        editor = Line(editing: line.expression, at: place, page: editor.page)
+        editor = Line(editing: line.expression, at: place, face: editor.face)
     }
 
     /// `EXE`: the keypad moves to the line after, or on the last line to a
@@ -242,7 +242,7 @@ public final class Session {
     private func edit(_ id: LineID) {
         guard let line = history.present.line(id) else { return }
         editing = id
-        editor = Line(editing: line.expression, page: editor.page)
+        editor = Line(editing: line.expression, face: editor.face)
     }
 
     /// Takes `history` as the present one after an undo or a redo: the
@@ -253,7 +253,7 @@ public final class Session {
         let id = history.present.line(editing) == nil ? lines.last?.id : editing
         if let id, let line = history.present.line(id) {
             editing = id
-            editor = Line(editing: line.expression, at: editor.cursor, page: editor.page)
+            editor = Line(editing: line.expression, at: editor.cursor, face: editor.face)
         }
         follow()
     }

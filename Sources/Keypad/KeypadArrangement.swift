@@ -1,5 +1,5 @@
 /// Where the keypad view draws each key of `KeyTable`: the template row of
-/// a page and the five rows of the grid, each six columns wide, the same at
+/// a page and the five rows of a layer of the grid, each six columns wide, the same at
 /// every size. A rule about the arrangement, kept apart from the view that
 /// draws it.
 enum KeypadArrangement {
@@ -16,15 +16,16 @@ enum KeypadArrangement {
     }
 
     /// The template row on `page`, turned past the last page back to the
-    /// first.
-    static func templateRow(page: Int) -> [Cell] {
+    /// first, with the keys that turn the grid from `layer`.
+    static func templateRow(page: Int, layer: GridLayer) -> [Cell] {
         let page = (page % KeyTable.pageCount + KeyTable.pageCount) % KeyTable.pageCount
-        return row(KeyTable.keys.filter { $0.place.part == .templates(page: page) })
+        return row(KeyTable.keys.filter { [.templates(page: page), .besideTemplates(layer)].contains($0.place.part) })
     }
 
-    /// The grid's rows, top to bottom.
-    static var grid: [[Cell]] {
-        (0..<gridRows).map { index in row(KeyTable.keys.filter { $0.place.part == .grid && $0.place.row == index }) }
+    /// The rows of `layer` of the grid, top to bottom.
+    static func grid(_ layer: GridLayer) -> [[Cell]] {
+        let keys = KeyTable.keys.filter { $0.place.part == .grid(layer) }
+        return (0..<gridRows).map { index in row(keys.filter { $0.place.row == index }) }
     }
 
     /// The row holding `keys`, from its first column to its last, with an

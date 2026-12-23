@@ -15,11 +15,24 @@ public struct Key: Hashable, Sendable {
     /// its limits tell the two apart.
     public let limits: KeyLimits?
 
-    /// Whether the key types a letter, a name: its label is drawn as the
-    /// worksheet draws a name, in the maths italic face.
-    public var isLetter: Bool {
-        if case .edit(.insert(.name)) = action { true } else { false }
+    /// How the worksheet draws what the key types, if it is a letter or the
+    /// sign of a constant, or `nil` for any other key: the label is drawn so
+    /// too, which tells the letter e from the constant.
+    public var letter: KeyLetter? {
+        switch action {
+        case .edit(.insert(.name)): .name
+        case .edit(.insert(.constant)): .constant
+        default: nil
+        }
     }
+}
+
+/// The two ways the worksheet draws a letter.
+public enum KeyLetter: Hashable, Sendable {
+    /// A name, in the maths italic face.
+    case name
+    /// A constant, upright.
+    case constant
 }
 
 /// The two small marks a key draws at its label's right, one above the
@@ -29,15 +42,17 @@ public struct KeyLimits: Hashable, Sendable {
     public let lower: String
 }
 
-/// Where a key sits: in the grid's first layer, or on a page of the
-/// template row, at a row and a column counted from 0, over `width`
-/// columns.
+/// Where a key sits: in a layer of the grid, or in the template row, at a
+/// row and a column counted from 0, over `width` columns.
 public struct KeyPlace: Hashable, Sendable {
     public enum Part: Hashable, Sendable {
-        /// The fixed grid of six columns.
-        case grid
+        /// The grid of six columns, while it shows this layer.
+        case grid(GridLayer)
         /// The template row, on this page, counted from 0.
         case templates(page: Int)
+        /// The template row on every page, while the grid shows this layer:
+        /// the place of the keys that turn the grid.
+        case besideTemplates(GridLayer)
     }
 
     public let part: Part
@@ -47,6 +62,18 @@ public struct KeyPlace: Hashable, Sendable {
 
     /// The columns the key covers.
     public var columns: Range<Int> { column..<column + width }
+}
+
+/// What the grid shows.
+public enum GridLayer: Hashable, Sendable, CaseIterable {
+    /// The digits, the operations and the commonest signs.
+    case digits
+    /// The letters a to z.
+    case letters
+    /// The letters A to Z.
+    case capitals
+    /// The functions, the constants e, i and ∞, `!` and the comma.
+    case functions
 }
 
 /// What a key does: an edit of the expression, or an action of the keypad
@@ -69,6 +96,14 @@ public enum KeypadAction: Hashable, Sendable, CaseIterable {
     /// Turns the template row to its next page, and from the last back to
     /// the first.
     case nextPage
+    /// Turns the grid to its digits.
+    case digits
+    /// Turns the grid to its letters.
+    case letters
+    /// Turns the grid to its functions.
+    case functions
+    /// Turns the letters to capitals for the next one typed, and back.
+    case shift
     /// Starts a new section at the line the keypad edits: a divider.
     case insertDivider
 }

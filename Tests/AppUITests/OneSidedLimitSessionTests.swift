@@ -38,10 +38,8 @@ struct OneSidedLimitSessionTests {
         let spoken: String
     }
 
-    /// No key types ∞, so it is inserted as a suggestion would insert it.
     private static func typedTargets() throws -> [TypedTarget] {
-        let infinity = KeyAction.edit(.insert(.constant(.infinity)))
-        return [
+        [
             TypedTarget(keys: try ["minus", "2"].map(LineTests.key), approached: "-2", spoken: "negative 2"),
             TypedTarget(
                 keys: try ["y", "plus", "1"].map(LineTests.key), approached: #"["add","y",1]"#, spoken: "y plus 1"),
@@ -51,7 +49,7 @@ struct OneSidedLimitSessionTests {
                 keys: try ["pi", "divide", "2"].map(LineTests.key), approached: #"["div",["constant","pi"],2]"#,
                 spoken: "pi over 2"),
             TypedTarget(
-                keys: [try LineTests.key("minus"), infinity], approached: #"["mul",-1,["constant","infinity"]]"#,
+                keys: try ["minus", "infinity"].map(LineTests.key), approached: #"["mul",-1,["constant","infinity"]]"#,
                 spoken: "negative infinity"),
         ]
     }

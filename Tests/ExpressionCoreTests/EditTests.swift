@@ -54,6 +54,8 @@ struct EditTests {
         Row("1+{2*3}+4", .insertTemplate(.fraction), "1+@frac(2*3;|)+4"),
         Row("@frac({x};2)", .insertTemplate(.brackets), "@frac(@br(x)|;2)"),
         Row("1{}2", .insertTemplate(.fraction), "1@frac(|;)2"),
+        // The power of e: its exponent empty, or the run.
+        Row("2|x", .insertPowerOfE, "2@pow(ℯ;|)x"), Row("1+{x+2}", .insertPowerOfE, "1+@pow(ℯ;x+2)|"),
         // An atom over a selection replaces it.
         Row("1+{23}", .insert(.digit(Digit(4)!)), "1+4|"), Row("{@frac(1;2)}", why, "y|"),
     ]

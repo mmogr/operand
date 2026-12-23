@@ -53,10 +53,27 @@ The keypad is the same in every pose and on every device. It has three parts:
 
 - a **context row**, which shows what fits the cursor or the selection: slot
   suggestions, breadcrumb chips, operation badges, or a result's other forms;
-- a **template row**, with a pages key that turns to further templates;
-- a fixed **grid of six columns**. Its first layer holds the digits and the
-  four operations, fraction, power, root, π, `x`, `y`, `=`, `:=`, the
-  next-slot key, `ans` and `EXE`.
+- a **template row** of six columns: three templates, then on every page
+  `f(x)`, `abc` and the pages key, which turns to further templates;
+- a **grid of six columns** and five rows, with four layers:
+  - the digits and the four operations, fraction, power, root, π, `x`, `y`,
+    `=`, `:=`, `ans` and the brackets;
+  - the letters a to z, from `abc`, with a shift to A to Z that holds for
+    one letter. The layer stays after a letter is typed;
+  - the functions the engine takes, with the constants e, i and ∞, `!` and
+    the comma, from `f(x)`. After any of them is typed the grid goes back
+    to the digits.
+
+  Each layer has backspace, the next-slot key and `EXE` in the same places.
+  On its own layer `f(x)` or `abc` reads `123`, and goes back to the digits.
+
+A letter is drawn in italic and a constant upright, on its key as in the
+worksheet, so the letter e and the constant e are told apart where they are
+typed. The first page of templates has a key for eˣ, whose e is the
+constant.
+
+Every atom, template, constant and function that is meant to be typed has a
+key, and a test fails when one has none.
 
 The keys, their layers and their actions are one table in the source. The
 keypad view draws that table and holds no key of its own.

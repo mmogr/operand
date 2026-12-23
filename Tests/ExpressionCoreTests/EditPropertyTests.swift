@@ -45,7 +45,7 @@ struct EditPropertyTests {
         return [id]
     }
 
-    /// The identities an edit takes away, and whether it makes a node.
+    /// The identities an edit takes away, and how many it makes.
     static func change(of step: EditGenerator.Step, at cursor: Cursor, in tree: ExpressionTree) -> (Set<NodeID>, Int) {
         switch step {
         case .atCursor(.backspace): return (removedByBackspace(at: cursor, of: tree), 0)
@@ -58,6 +58,8 @@ struct EditPropertyTests {
             let row = tree.slot(selection.slot)?.nodes ?? []
             let removed = RowLevels(nodes: row, role: nil).deleted(selection.range)
             return (identities(in: Selection(slot: selection.slot, range: removed), of: tree), 0)
+        // The power, and the e that is its base.
+        case .atCursor(.insertPowerOfE), .overSelection(.insertPowerOfE, _): return ([], 2)
         case .overSelection(.insert, let selection): return (identities(in: selection, of: tree), 1)
         case .atCursor, .overSelection, .move: return ([], 1)
         }

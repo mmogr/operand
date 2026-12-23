@@ -2,21 +2,22 @@ import ExpressionCore
 import Keypad
 
 /// The line the keypad edits, as the editor holds it: its tree, its cursor,
-/// any selection and its path, the source of its nodes' identities, and the
-/// page the template row shows. `Session` takes each change to its tree
+/// any selection and its path, the source of its nodes' identities, and what
+/// the keypad shows. `Session` takes each change to its tree
 /// into the worksheet line it is, which holds the result, the saved form
 /// and undo.
 ///
 /// A key's action goes to `ExpressionCore`: an edit to `applying(_:at:ids:)`,
 /// or to `applying(_:over:ids:)` over the selection when there is one,
 /// next-slot to `moving(_:_:)` and `)` to `leavingBrackets(_:)`. An action
-/// the model refuses leaves the line as it was. Taps select (`tap(_:)`),
+/// the model refuses leaves the line as it was, and one that only turns the
+/// keypad keeps the selection too, for the key it turns to. Taps select (`tap(_:)`),
 /// and a suggestion for the cursor's slot is typed as its key would be
 /// (`choose(_:)`).
 public struct Line {
     public internal(set) var tree = ExpressionTree.empty
     public internal(set) var cursor = Cursor(slot: .root, offset: 0)
-    public private(set) var page = 0
+    public private(set) var face = KeypadFace()
     /// The selected run, or `nil`.
     public internal(set) var selection: Selection?
     /// The levels from the node first selected out to the line's own row,
@@ -29,12 +30,12 @@ public struct Line {
     }
 
     /// The editor of `tree`, with the cursor at `place`, or at its end when
-    /// `place` is not one of its places, on template page `page`.
-    public init(editing tree: ExpressionTree, at place: Cursor? = nil, page: Int = 0) {
+    /// `place` is not one of its places, with the keypad showing `face`.
+    public init(editing tree: ExpressionTree, at place: Cursor? = nil, face: KeypadFace = KeypadFace()) {
         self.tree = tree
         ids = IdentitySource(after: tree)
         cursor = place.flatMap { tree.contains($0) ? $0 : nil } ?? tree.places.last ?? cursor
-        self.page = page
+        self.face = face
     }
 
     /// Whether the keypad carries `action` out. `ans` waits for a result to
@@ -46,6 +47,8 @@ public struct Line {
     /// The line after a key with `action` is pressed. The key acts over the
     /// selection when there is one, and leaves nothing selected.
     public mutating func press(_ action: KeyAction) {
+        face.press(action)
+        if action.onlyTurnsTheKeypad { return }
         let selected = selection
         clearSelection()
         switch action {
@@ -59,8 +62,7 @@ public struct Line {
             cursor = edited.cursor
         case .keypad(.nextSlot): cursor = tree.moving(cursor, .nextSlot) ?? cursor
         case .keypad(.leaveBrackets): cursor = tree.leavingBrackets(cursor) ?? cursor
-        case .keypad(.nextPage): page = (page + 1) % KeyTable.pageCount
-        case .keypad(.answer), .keypad(.execute), .keypad(.insertDivider): break
+        case .keypad: break
         }
     }
 }

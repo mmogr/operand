@@ -10,13 +10,21 @@ import ExpressionCore
 /// the cursor into its template (`Edit.insertTemplateOverOperand`), so `x`
 /// then power gives `x` to a power; every other template key inserts its
 /// template empty, or wraps the selection; the matrix key's template is a
-/// 2×2 of empty cells, which the context row then grows or shrinks. The
-/// template row's pages hold
-/// the other templates and the degree key, which marks the number before
-/// the cursor as degrees; its last page holds the section divider's key;
-/// and its last column is the pages key.
+/// 2×2 of empty cells, which the context row then grows or shrinks.
+///
+/// The grid's other layers are the letters a to z, the letters A to Z, with
+/// a shift between the two, and the functions the engine takes with the
+/// constants e, i and ∞, `!` and the comma. Each has backspace, next-slot
+/// and `EXE` where the digits have them. The template row's pages hold the
+/// other templates, three to a page, the power of e and the degree key,
+/// which marks the number before the cursor as degrees; its last page holds
+/// the section divider's key. After them, on every page, come the key that
+/// turns the grid to its functions or back, the one that turns it to its
+/// letters or back, and the pages key.
 public enum KeyTable {
-    public static let keys: [Key] = grid + templates
+    public static let keys: [Key] =
+        grid + letters("abcdefghijklmnopqrstuvwxyz", .letters)
+        + letters("ABCDEFGHIJKLMNOPQRSTUVWXYZ", .capitals, prefix: "capital ") + functions + templates + turns
 
     /// The number of pages of the template row.
     public static let pageCount = 4
@@ -29,9 +37,9 @@ public enum KeyTable {
         Key(label: label, name: name, place: place, action: action, limits: limits)
     }
 
-    /// A place in the grid.
-    private static func cell(_ row: Int, _ column: Int, width: Int = 1) -> KeyPlace {
-        KeyPlace(part: .grid, row: row, column: column, width: width)
+    /// A place in a layer of the grid.
+    private static func cell(_ row: Int, _ column: Int, _ layer: GridLayer = .digits, width: Int = 1) -> KeyPlace {
+        KeyPlace(part: .grid(layer), row: row, column: column, width: width)
     }
 
     /// A place on a page of the template row.
@@ -39,12 +47,14 @@ public enum KeyTable {
         KeyPlace(part: .templates(page: page), row: 0, column: column, width: 1)
     }
 
-    private static func digit(_ value: Int, _ row: Int, _ column: Int) -> Key {
-        key(String(value), String(value), cell(row, column), edit(.insert(.digit(Digit(value)!))))
+    /// A place in the template row, on every page, while the grid shows
+    /// `layer`.
+    private static func besideTemplates(_ column: Int, _ layer: GridLayer) -> KeyPlace {
+        KeyPlace(part: .besideTemplates(layer), row: 0, column: column, width: 1)
     }
 
-    private static func function(_ text: String, _ place: KeyPlace) -> Key {
-        key(text, text, place, edit(.insertTemplate(.function(Name(text)!))))
+    private static func digit(_ value: Int, _ row: Int, _ column: Int) -> Key {
+        key(String(value), String(value), cell(row, column), edit(.insert(.digit(Digit(value)!))))
     }
 
     static let grid: [Key] = [
@@ -73,23 +83,81 @@ public enum KeyTable {
         key("EXE", "execute", cell(4, 4, width: 2), .keypad(.execute)),
     ]
 
+    /// A layer of `alphabet`, in order, around the keys it keeps where the
+    /// digits have them; each letter is called `prefix` and the letter.
+    private static func letters(_ alphabet: String, _ layer: GridLayer, prefix: String = "") -> [Key] {
+        let shift = cell(4, 0, layer)
+        let kept = kept(layer) + [key("⇧", "shift", shift, .keypad(.shift))]
+        let free = (0..<30).map { cell($0 / 6, $0 % 6, layer) }.filter { place in !kept.contains { $0.place == place } }
+        return kept
+            + zip(alphabet, free).map { letter, place in
+                key(String(letter), prefix + String(letter), place, edit(.insert(.name(Name(String(letter))!))))
+            }
+    }
+
+    /// Backspace, next-slot and `EXE` in a layer other than the digits', in
+    /// the last column, where the digits have them.
+    private static func kept(_ layer: GridLayer) -> [Key] {
+        [
+            key("⌫", "backspace", cell(1, 5, layer), edit(.backspace)),
+            key("→", "next slot", cell(2, 5, layer), .keypad(.nextSlot)),
+            key("EXE", "execute", cell(4, 5, layer), .keypad(.execute)),
+        ]
+    }
+
+    private static func function(_ text: String, _ name: String, _ row: Int, _ column: Int) -> Key {
+        key(text, name, cell(row, column, .functions), edit(.insertTemplate(.function(Name(text)!))))
+    }
+
+    static let functions: [Key] =
+        kept(.functions) + [
+            function("sin", "sine", 0, 0), function("cos", "cosine", 0, 1), function("tan", "tangent", 0, 2),
+            function("asin", "inverse sine", 0, 3), function("acos", "inverse cosine", 0, 4),
+            function("atan", "inverse tangent", 0, 5),
+            function("sinh", "hyperbolic sine", 1, 0), function("cosh", "hyperbolic cosine", 1, 1),
+            function("tanh", "hyperbolic tangent", 1, 2),
+            function("ln", "natural log", 1, 3), function("log", "log", 1, 4),
+            function("asinh", "inverse hyperbolic sine", 2, 0), function("acosh", "inverse hyperbolic cosine", 2, 1),
+            function("atanh", "inverse hyperbolic tangent", 2, 2), function("exp", "exponential", 2, 3),
+            key("!", "factorial", cell(2, 4, .functions), edit(.insert(.factorial))),
+            function("cot", "cotangent", 3, 0), function("sec", "secant", 3, 1), function("csc", "cosecant", 3, 2),
+            key("e", "the constant e", cell(3, 3, .functions), edit(.insert(.constant(.euler)))),
+            key("i", "the imaginary unit i", cell(3, 4, .functions), edit(.insert(.constant(.imaginaryUnit)))),
+            key("∞", "infinity", cell(3, 5, .functions), edit(.insert(.constant(.infinity)))),
+            function("gamma", "gamma function", 4, 0), function("erf", "error function", 4, 1),
+            function("erfi", "imaginary error function", 4, 2), function("besselj", "Bessel function", 4, 3),
+            key(",", "comma", cell(4, 4, .functions), edit(.insert(.comma))),
+        ]
+
     static let templates: [Key] =
         [
-            key("d/d□", "derivative", page(0, 0), edit(.insertTemplate(.derivative))),
             key(
-                "∫", "definite integral", page(0, 1), edit(.insertTemplate(.definiteIntegral)),
+                "∫", "definite integral", page(0, 0), edit(.insertTemplate(.definiteIntegral)),
                 limits: KeyLimits(upper: "b", lower: "a")),
-            key("Σ", "sum", page(0, 2), edit(.insertTemplate(.sum))),
-            key("lim", "limit", page(0, 3), edit(.insertTemplate(.limit))),
-            key("[□]", "matrix", page(0, 4), edit(.insertTemplate(.matrix(MatrixSize(rows: 2, columns: 2)!)))),
-            key("∫", "integral", page(1, 0), edit(.insertTemplate(.integral))),
-            key("Π", "product", page(1, 1), edit(.insertTemplate(.product))),
-            key("|□|", "absolute value", page(1, 2), edit(.insertTemplate(.absoluteValue))),
-            key("ⁿ√□", "root", page(1, 3), edit(.insertTemplate(.root))),
-            function("sin", page(1, 4)),
-            function("cos", page(2, 0)), function("tan", page(2, 1)), function("ln", page(2, 2)),
-            function("log", page(2, 3)),
-            key("°", "degrees", page(2, 4), edit(.insert(.degree))),
-            key("§", "section divider", page(3, 0), .keypad(.insertDivider)),
+            key("d/d□", "derivative", page(0, 1), edit(.insertTemplate(.derivative))),
+            key("eˣ", "e to a power", page(0, 2), edit(.insertPowerOfE)),
+            key("lim", "limit", page(1, 0), edit(.insertTemplate(.limit))),
+            key("Σ", "sum", page(1, 1), edit(.insertTemplate(.sum))),
+            key("[□]", "matrix", page(1, 2), edit(.insertTemplate(.matrix(MatrixSize(rows: 2, columns: 2)!)))),
+            key("°", "degrees", page(2, 0), edit(.insert(.degree))),
+            key("|□|", "absolute value", page(2, 1), edit(.insertTemplate(.absoluteValue))),
+            key("∫", "integral", page(2, 2), edit(.insertTemplate(.integral))),
+            key("ⁿ√□", "root", page(3, 0), edit(.insertTemplate(.root))),
+            key("Π", "product", page(3, 1), edit(.insertTemplate(.product))),
+            key("§", "section divider", page(3, 2), .keypad(.insertDivider)),
         ] + (0..<pageCount).map { key("⊞", "more templates", page($0, 5), .keypad(.nextPage)) }
+
+    /// The keys that turn the grid, on every page: the one that turned it to
+    /// what it shows turns it back.
+    static let turns: [Key] = GridLayer.allCases.flatMap { layer in
+        let (functions, letters) = (besideTemplates(3, layer), besideTemplates(4, layer))
+        return [
+            layer == .functions
+                ? key("123", "digits", functions, .keypad(.digits))
+                : key("f(x)", "functions", functions, .keypad(.functions)),
+            layer == .letters || layer == .capitals
+                ? key("123", "digits", letters, .keypad(.digits))
+                : key("abc", "letters", letters, .keypad(.letters)),
+        ]
+    }
 }
