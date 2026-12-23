@@ -1,3 +1,4 @@
+import Editor
 import Graph
 import Worksheet
 
@@ -21,6 +22,22 @@ extension Session {
         guard offersPlot else { return }
         apply(.plotLine(editing))
         editor.endSelection()
+    }
+
+    /// The line `id` as a touch and hold lifts it, to be dropped on the graph:
+    /// the edited one while Plot is offered on it, so only one wholly
+    /// selected that has a curve.
+    func lifted(_ id: LineID) -> LiftedLine? {
+        id == editing && offersPlot ? LiftedLine(id.value) : nil
+    }
+
+    /// A drop on the graph, or on its button: plots the line dropped, as a
+    /// tap on Plot does. It gives whether it did, which is not so of one that
+    /// is no longer lifted.
+    func drop(_ dropped: [LiftedLine]) -> Bool {
+        guard dropped.count == 1, dropped.first == lifted(editing) else { return false }
+        plot()
+        return true
     }
 
     /// A tap on the mark of the line `id`: its curve is taken away.

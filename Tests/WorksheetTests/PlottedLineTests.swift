@@ -58,6 +58,19 @@ struct PlottedLineTests {
         #expect(answered.lines[1].curve == (try Self.height(#"["mul",["sqrt",2],"x"]"#)))
     }
 
+    @Test func aPlottedLineHasNoCurveWhileANameItUsesHasADefinitionThatDoesNotRead() async throws {
+        let typed = try await Worksheet().keying("a:4", "a*x")
+        let (definition, line) = (typed.lines[0].id, typed.lines[1].id)
+        let plotted = try typed.applying(.plotLine(line))
+        let unread = try await plotted.changing(.editLine(definition, try Keyed.tree("a:3+")))
+        #expect(unread.lines[1].plot == 0 && unread.lines[1].curve == .none(nil))
+        // The line says why itself, so its mark does not say it again.
+        #expect(unread.lines[1].plotSentence == nil)
+        #expect(unread.lines[1].state == .refused(.definitionRefused(try VariableTests.name("a"))))
+        let read = try await unread.changing(.editLine(definition, try Keyed.tree("a:4")))
+        #expect(read.lines[1].curve == plotted.lines[1].curve && plotted.lines[1].curve != .none(nil))
+    }
+
     @Test func aFunctionOfOneNameAndACallHaveTheCurveOfWhatTheFunctionSays() async throws {
         let lines = try await Worksheet().keying(
             "a:2", "f(x):ax^2", "f(x)", "f(t+1)", "f(3)", "g(x,y):x-y", "g(x,1)", "g(x,z)", "y=f(x)"

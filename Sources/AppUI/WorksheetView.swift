@@ -22,7 +22,7 @@ import Worksheet
 /// Graph, Variables, Help and Undo, where the system puts an app's toolbar;
 /// there is no tab bar. Graph shows and hides the graph where `ScreenLayout`
 /// puts it; one in the keypad's place goes when a line is touched to be
-/// edited. A tap on Plot opens the graph, and a plotted line starts with its
+/// edited. A tap on Plot opens the graph, as does a line dropped on Graph, and a plotted line starts with its
 /// curve's mark, which takes the curve away. Help lists every operation's example, and a long
 /// press on a badge shows its own. A badge that asks what goes in place of
 /// a name opens a row above the keypad to fill it in (`ReplacementRow`). Undo, its Redo, and the system's undo
@@ -91,6 +91,7 @@ public struct WorksheetView: View {
                     }
                 } graph: {
                     GraphView(session.graph)
+                        .dropDestination(for: LiftedLine.self) { lines, _ -> Bool in drop(lines) }
                 }
             }
             .task { session.start() }
@@ -107,7 +108,7 @@ public struct WorksheetView: View {
                 WorksheetToolbar(
                     canUndo: session.canUndo, canRedo: session.canRedo, undo: systemUndo.undo, redo: systemUndo.redo,
                     showHelp: { showsHelp = true }, showVariables: { showsVariables = true },
-                    showsGraph: $showsGraph)
+                    showsGraph: $showsGraph, dropOnGraph: drop)
             }
             .sheet(isPresented: $showsHelp) {
                 NavigationStack { HelpScreen() }
@@ -207,7 +208,7 @@ public struct WorksheetView: View {
                     isEdited ? session.lineEditor.tree : line.expression,
                     cursor: isEdited && session.replacing == nil && layout.showsKeypad ? session.editor.cursor : nil,
                     selection: isEdited ? session.lineEditor.selection : nil, mark: line.state.unreadablePart,
-                    pointSize: size,
+                    pointSize: size, lifted: session.lifted(line.id),
                     onDoubleTap: {
                         editing(in: layout)
                         session.doubleTap(line.id, at: $0)
@@ -244,6 +245,13 @@ public struct WorksheetView: View {
         .padding(.leading, line.origin == nil ? 0 : size)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isEdited ? .isSelected : [])
+    }
+
+    /// A line dropped on the graph, or on its button, which opens the graph.
+    private func drop(_ lines: [LiftedLine]) -> Bool {
+        guard session.drop(lines) else { return false }
+        showsGraph = true
+        return true
     }
 
     /// The context row. A tap on Plot opens the graph, which has the curve.

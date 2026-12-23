@@ -9,7 +9,8 @@ import SwiftUI
 /// size (Dynamic Type). A tap sends the place nearest it to `onTap`, and a
 /// double tap, or a long press, to `onDoubleTap`; a drag across it, mostly
 /// sideways, or one after a long press, sends the places nearest where it
-/// began and where it is to `onDrag` as it goes. It draws what `Drawing`
+/// began and where it is to `onDrag` as it goes. With `lifted`, a long press
+/// lifts the expression as that instead, to be dropped elsewhere. It draws what `Drawing`
 /// works out and holds no rule of its own; if the
 /// bundled font cannot be loaded it says so in words where the expression
 /// would be.
@@ -26,6 +27,15 @@ public struct ExpressionView: View {
     let onTap: ((Cursor) -> Void)?
     let onDoubleTap: ((Cursor) -> Void)?
     let onDrag: ((Cursor, Cursor) -> Void)?
+    let lifted: LiftedLine?
+    /// While a long press or a drag selects, what a long press lifted when it
+    /// began. So the selection changing under the finger, to the whole line
+    /// or from it, does not end the touch or turn it into a lift.
+    @GestureState private var touch: Touch?
+
+    private struct Touch {
+        let lifted: LiftedLine?
+    }
     /// The line's font size in points at the default text size.
     let pointSize: Double
     /// How far the reader's text size scales the line: 1 at the default.
@@ -33,7 +43,8 @@ public struct ExpressionView: View {
 
     public init(
         _ tree: ExpressionTree, cursor: Cursor? = nil, selection: Selection? = nil, mark: Selection? = nil,
-        pointSize: Double = 24, onDoubleTap: ((Cursor) -> Void)? = nil, onDrag: ((Cursor, Cursor) -> Void)? = nil,
+        pointSize: Double = 24, lifted: LiftedLine? = nil, onDoubleTap: ((Cursor) -> Void)? = nil,
+        onDrag: ((Cursor, Cursor) -> Void)? = nil,
         onTap: ((Cursor) -> Void)? = nil
     ) {
         self.tree = tree
@@ -43,6 +54,7 @@ public struct ExpressionView: View {
         self.pointSize = pointSize
         self.onDoubleTap = onDoubleTap
         self.onDrag = onDrag
+        self.lifted = lifted
         self.onTap = onTap
     }
 
@@ -64,6 +76,7 @@ public struct ExpressionView: View {
             let selected = selection.flatMap {
                 Self.selectionFrame($0, in: tree, layout: layout, fontSize: fontSize)
             }
+            let lifted = if let touch { touch.lifted } else { lifted }
             let marked = mark.flatMap { Self.underline($0, in: tree, layout: layout, fontSize: fontSize) }
             Canvas { context, _ in
                 if let marked {
@@ -91,17 +104,24 @@ public struct ExpressionView: View {
             }
             .gesture(
                 LongPressGesture(minimumDuration: Self.longPress).sequenced(before: DragGesture(minimumDistance: 0))
+                    .updating($touch) { value, touch, _ in
+                        if case .second = value { touch = touch ?? Touch(lifted: lifted) }
+                    }
                     .onChanged { value in
                         guard case .second(true, let drag?) = value else { return }
                         touched(from: drag.startLocation, to: drag.location, layout: layout)
-                    }
+                    },
+                including: lifted == nil ? .all : .subviews
             )
             .simultaneousGesture(
-                DragGesture(minimumDistance: Self.dragStart).onChanged { drag in
-                    guard Self.isSideways(drag.translation) else { return }
-                    touched(from: drag.startLocation, to: drag.location, layout: layout)
-                }
+                DragGesture(minimumDistance: Self.dragStart)
+                    .updating($touch) { _, touch, _ in touch = touch ?? Touch(lifted: lifted) }
+                    .onChanged { drag in
+                        guard Self.isSideways(drag.translation) else { return }
+                        touched(from: drag.startLocation, to: drag.location, layout: layout)
+                    }
             )
+            .modifier(Lifting(line: lifted))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Expression"))
             .accessibilityValue(Text(Self.spoken(tree, cursor: cursor).form))

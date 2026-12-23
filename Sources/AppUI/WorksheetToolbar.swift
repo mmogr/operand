@@ -1,3 +1,4 @@
+import Editor
 import Keypad
 import SwiftUI
 
@@ -5,7 +6,8 @@ import SwiftUI
 /// drawn as a list, sends `showVariables`, which opens the Variables panel,
 /// and Help sends `showHelp`, which opens Help. Undo sends `undo`, and its
 /// menu, on a long press, holds Redo, which sends `redo`. Graph
-/// shows and hides the graph, and is drawn and read as on while it shows.
+/// shows and hides the graph, is drawn and read as on while it shows, and
+/// takes a line dropped on it.
 struct WorksheetToolbar: ToolbarContent {
     let canUndo: Bool
     let canRedo: Bool
@@ -14,6 +16,8 @@ struct WorksheetToolbar: ToolbarContent {
     let showHelp: () -> Void
     let showVariables: () -> Void
     @Binding var showsGraph: Bool
+    /// Takes the lines dropped on Graph, and gives whether it plotted one.
+    let dropOnGraph: ([LiftedLine]) -> Bool
 
     /// The Variables button's label, which VoiceOver reads.
     static let variables = "Variables"
@@ -23,8 +27,15 @@ struct WorksheetToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
-            Toggle("Graph", systemImage: "chart.xyaxis.line", isOn: $showsGraph)
-                .tint(showsGraph ? KeypadView.amber : .white)
+            Toggle(isOn: $showsGraph) {
+                // The system's toolbar takes a drop on an image, and none on
+                // the toggle, or on a label with a title.
+                Image(systemName: "chart.xyaxis.line")
+                    .foregroundStyle(showsGraph ? KeypadView.graphite : .white)
+                    .accessibilityLabel(Text("Graph"))
+                    .dropDestination(for: LiftedLine.self) { lines, _ -> Bool in dropOnGraph(lines) }
+            }
+            .tint(showsGraph ? KeypadView.amber : .white)
             Button(Self.variables, systemImage: Self.variablesIcon, action: showVariables)
             Button(HelpScreen.title, systemImage: "questionmark.circle", action: showHelp)
             Menu("Undo", systemImage: "arrow.uturn.backward") {

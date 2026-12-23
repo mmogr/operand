@@ -1115,7 +1115,7 @@ the engine's queue over a scripted engine.
 - Graph shows and hides the graph. In regular
   width it is beside the lines and the keypad when the space is wider than
   tall, and above the lines otherwise. In compact width it takes the keypad's
-  place, and a tap, a drag or a long press on a line's expression brings the
+  place, and a tap, a drag or a long press that selects brings the
   keypad back.
   <!-- test: AppUITests.inCompactWidthTheGraphTakesTheKeypadsPlaceUntilALineIsTouched -->
   <!-- test: AppUITests.inRegularWidthTheGraphIsBesideOrAboveTheLinesAndTheKeypadStays -->
@@ -1146,6 +1146,11 @@ the engine's queue over a scripted engine.
   <!-- test: WorksheetTests.aLineABadgeMadeHasTheCurveOfItsResultIfThatIsAnExpression -->
   <!-- test: WorksheetTests.aLineThatHoldsATemplateTheEngineWorksOutHasTheCurveOfItsAnswer -->
   <!-- test: AppUITests.aDerivativeIsDrawnFromItsAnswerAndNeverFromTheAnswerOfTheLineAsItWas -->
+- While Plot is offered, a touch and hold on the line lifts it, and a drop on
+  the graph, or on the Graph button, plots it as a tap on Plot does. A drop
+  anywhere else, or of a line whose selection has changed since, changes
+  nothing. The tests make the drop in code, not by touch.
+  <!-- test: AppUITests.aLineDroppedOnTheGraphIsPlottedAsPlotDoesAndOnlyWhilePlotIsOffered -->
 - A plotted line starts with its curve's mark, its colour and its dash, and a
   tap on it takes the curve away. The curve follows the line through edits,
   undo and redo and the values it uses. A line that no longer has a curve
