@@ -142,7 +142,7 @@ seen.
 | A job that can write runs nothing of a pull request; `scripts/workflow_trust.py` lists the rules and what it does not see | `scripts/check_workflows.sh`, in `make lint` |
 | An issue or a pull request is given only labels the issue form lists, or `needs-triage`; every file has a component | `scripts/labels_selftest.sh`, in `make selftest` |
 | Workflows keep the CI rules below | `scripts/check_workflows.sh`, in `make lint` |
-| No unused code in the package, its tests, the app or `SymPyEngine`; code only a test uses is used, and `Trial/` is not scanned | `scripts/check_unused.sh`, in `make unused` |
+| No unused code in the package, its tests, the app or `SymPyEngine`; code only a test uses is used, and `Trial/` is not scanned; it fails if the scan left a file out, as it does all of them in a checkout inside a folder named `.build` | `scripts/check_unused.sh`, in `make unused` |
 | A check refuses the violation it exists for | `make selftest` |
 | `make selftest` fails on a failing, silent or missing self-test | `scripts/selftest_loop_selftest.sh`, in `make selftest` |
 

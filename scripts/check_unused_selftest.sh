@@ -7,6 +7,7 @@
 set -eu
 
 selftest=check_unused_selftest
+fixture_in=checkout
 # shellcheck source=scripts/selftest_fixture.sh
 . "$(dirname "$0")/selftest_fixture.sh"
 
@@ -114,5 +115,12 @@ judge unused 'check_unused: App/Operand: the build wrote no index of Operand,' "
 # The tests left out of the build of the package.
 edit scripts/check_unused.sh ' --build-tests' ''
 judge unused 'check_unused: Tests/[A-Za-z]+Tests: the build wrote no index of [A-Za-z]+Tests,' "a build of the package without its tests"
+
+# The checkout in a folder named .build, where periphery reads no file and
+# finds nothing unused.
+mkdir "$scratch/.build"
+mv "$fixture" "$scratch/.build/fixture"
+fixture="$scratch/.build/fixture"
+plant unused 'check_unused: .*\.swift: periphery did not read it' $core/Planted.swift 'func unused() {}'
 
 finish
