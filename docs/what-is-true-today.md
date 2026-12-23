@@ -655,8 +655,7 @@ in the README, that names a test that does not exist or a check that
   key that is taken back leaves it, and a change to the other coordinate says
   nothing of it. It is offered no badge, as the line a badge makes would show its
   digits as exact. In `p := (≈ 0.7390851332, 0)` it is marked too, in the
-  Variables panel as well, and a line that uses `p` is refused. Nothing in the
-  app makes such a line yet.
+  Variables panel as well, and a line that uses `p` is refused.
   <!-- test: WorksheetTests.aPointIsAPairStraightBelowItsCurvesLine -->
   <!-- test: WorksheetTests.aRoundedCoordinateIsHeldToTheDigitsAnAnswerIsShownWithAndSaidToBeRounded -->
   <!-- test: WorksheetTests.aRoundedCoordinateOffersNoBadgeAndAnExactOneBesideItDoes -->
@@ -1596,6 +1595,22 @@ the engine's queue over a scripted engine.
   anywhere else, or of a line whose selection has changed since, changes
   nothing. `make test-ui-graph` makes the drop by touch, in a simulator.
   <!-- test: AppUITests.aLineDroppedOnTheGraphIsPlottedAsPlotDoesAndOnlyWhilePlotIsOffered -->
+- The label of a marked point has the button Add to worksheet, which puts the
+  point in a line of its own straight below its curve's, with each coordinate
+  exact where the engine has that. The label held is lifted, and a drop of it
+  on the lines does the same. The line is one step to undo, its section is
+  unfolded, the lines scroll to it, and the edited line stays as it is. A
+  point where curves meet goes below the line of the first. One whose height
+  is not known has no button and is not lifted, and one the graph marks no
+  longer is not taken. A line and a point are lifted as types of their own, so
+  a place that takes the one shows no sign of taking the other.
+  <!-- test: AppUITests.aPointAddedIsALineStraightBelowItsCurvesAndOneStep -->
+  <!-- test: AppUITests.aPointWithNoKnownHeightIsNeitherLiftedNorAdded -->
+  <!-- test: AppUITests.onlyAPointTheGraphStillMarksIsTakenWhereItIsDropped -->
+  <!-- test: AppUITests.aPointWhoseExactFormCameWhileItWasHeldIsAddedAsThat -->
+  <!-- test: AppUITests.aPointAddedToAFoldedSectionUnfoldsIt -->
+  <!-- test: AppUITests.aLineAndAPointAreNeverTakenForEachOther -->
+  <!-- test: AppUITests.aLineAndAPointAreOfTypesOfTheirOwnThatTheAppDeclares -->
 - A plotted line starts with its curve's mark, its colour and its dash, and a
   tap on it takes the curve away. The curve follows the line through edits,
   undo and redo and the values it uses. A line that no longer has a curve

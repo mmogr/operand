@@ -9,10 +9,14 @@ import Worksheet
 /// coordinate is shown as a line's answer is, exact first where the engine has
 /// that. A tap turns both to their next forms, as √2 to ≈ 1.414213562 and back.
 /// A height that is not known is left out. What is too large for the graph
-/// scrolls.
+/// scrolls. Where both coordinates are known, the label held is lifted
+/// (`LiftedPoint`), to be dropped on the worksheet's lines, and a button does
+/// the same as the drop.
 struct PointLabel: View {
     let place: MarkedPlace
     let curves: [PlacedCurve]
+    /// Adds the point to the worksheet.
+    let add: () -> Void
     /// How many times it has been turned.
     @State private var turns = 0
     /// The size of its maths and its words, in points at the default text size.
@@ -20,17 +24,26 @@ struct PointLabel: View {
     @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
 
     var body: some View {
+        if let lifted = LiftedPoint(place.point) { card.draggable(lifted) } else { card }
+    }
+
+    private var card: some View {
         ReadoutCard(styles: Self.isShared(curves) ? [] : curves.map(\.style)) {
-            // It scrolls only the way it is too long, as a view that scrolls
-            // takes all the room there is that way.
-            ViewThatFits {
-                said
-                ViewThatFits(in: .vertical) {
-                    ScrollView(.horizontal) { said }
-                    ViewThatFits(in: .horizontal) {
-                        ScrollView(.vertical) { said }
-                        ScrollView([.horizontal, .vertical]) { said }
+            VStack(alignment: .leading, spacing: 4) {
+                // It scrolls only the way it is too long, as a view that scrolls
+                // takes all the room there is that way.
+                ViewThatFits {
+                    said
+                    ViewThatFits(in: .vertical) {
+                        ScrollView(.horizontal) { said }
+                        ViewThatFits(in: .horizontal) {
+                            ScrollView(.vertical) { said }
+                            ScrollView([.horizontal, .vertical]) { said }
+                        }
                     }
+                }
+                if place.point.height != nil {
+                    Button("Add to worksheet", action: add).font(words).buttonStyle(.bordered)
                 }
             }
         }

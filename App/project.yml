@@ -46,6 +46,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.mattogrady.operand
         PRODUCT_NAME: Operand
         GENERATE_INFOPLIST_FILE: YES
+        # What has no build setting: the types of what is lifted in the app.
+        INFOPLIST_FILE: Info.plist
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         # The screen is graphite whatever the system is set to, so everything
         # drawn on it takes the colours of the dark appearance.

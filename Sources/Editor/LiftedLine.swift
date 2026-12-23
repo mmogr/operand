@@ -11,7 +11,7 @@ public struct LiftedLine: Hashable, Sendable, Codable, Transferable {
     }
 
     public static var transferRepresentation: some TransferRepresentation {
-        CodableRepresentation(contentType: .data).visibility(.ownProcess)
+        CodableRepresentation(contentType: .init(exportedAs: "com.mattogrady.operand.line")).visibility(.ownProcess)
     }
 }
 
