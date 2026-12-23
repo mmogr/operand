@@ -47,7 +47,7 @@ struct LetterKeyTests {
         #expect(asked(.digits) == ["x": .name, "y": .name, "π": .constant])
         #expect(asked(.letters) == Self.names("abcdefghijklmnopqrstuvwxyz"))
         #expect(asked(.capitals) == Self.names("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
-        #expect(asked(.functions) == ["e": .constant, "i": .constant, "∞": .constant])
+        #expect(asked(.functions) == ["f": .name, "x": .name, "e": .constant, "i": .constant, "∞": .constant])
     }
 
     /// The letters e and i, and their capitals, are called by other names

@@ -4,19 +4,22 @@ import Graph
 import Operations
 import SwiftUI
 
-/// One entry of Help, from the operation table: an operation's worked
-/// examples, or Plot's, whose line is drawn with the mark of its curve.
+/// One entry of Help: how a function is defined and called, or, from the
+/// operation table, an operation's worked examples or Plot's, whose line is
+/// drawn with the mark of its curve.
 enum HelpEntry: Identifiable {
     case operation(Operations.Operation)
     case plot
+    case function
 
-    /// Every operation in the table's order, then Plot.
-    static let all = OperationTable.operations.map(HelpEntry.operation) + [.plot]
+    /// A function's definition, then every operation in the table's order,
+    /// then Plot.
+    static let all = [.function] + OperationTable.operations.map(HelpEntry.operation) + [.plot]
 
     var id: String {
         switch self {
         case .operation(let operation): operation.id.rawValue
-        case .plot: name
+        case .plot, .function: name
         }
     }
 
@@ -24,6 +27,7 @@ enum HelpEntry: Identifiable {
         switch self {
         case .operation(let operation): operation.name
         case .plot: OperationTable.plot.name
+        case .function: FunctionExampleView.name
         }
     }
 }
@@ -35,6 +39,7 @@ struct HelpEntryView: View {
     var body: some View {
         switch entry {
         case .operation(let operation): WorkedExampleView(operation: operation, pointSize: pointSize)
+        case .function: FunctionExampleView(pointSize: pointSize)
         case .plot:
             VStack(alignment: .leading, spacing: pointSize / 4) {
                 OperationCaption(name: entry.name, replacement: nil)

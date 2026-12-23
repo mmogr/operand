@@ -21,7 +21,7 @@ public struct KeypadFace: Hashable, Sendable {
     public mutating func press(_ action: KeyAction) {
         switch action {
         case .keypad(.nextPage): page = (page + 1) % KeyTable.pageCount
-        case .keypad(.digits): layer = .digits
+        case .keypad(.digits), .keypad(.defineFunction): layer = .digits
         case .keypad(.letters): layer = .letters
         case .keypad(.functions): layer = .functions
         case .keypad(.shift): layer = layer == .capitals ? .letters : .capitals

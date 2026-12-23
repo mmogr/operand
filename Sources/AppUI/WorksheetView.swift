@@ -88,8 +88,8 @@ public struct WorksheetView: View {
                     lines(size: size, layout: layout)
                 } keypad: {
                     KeypadView(
-                        face: session.editor.face, isEnabled: Line.carriesOut, context: AnyView(context),
-                        letter: Self.letter
+                        face: session.editor.face, isEnabled: session.carriesOut, context: AnyView(context),
+                        letter: Self.letter, function: session.functionToDefine?.text
                     ) {
                         session.press($0)
                     }

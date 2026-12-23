@@ -1066,7 +1066,7 @@ the engine's queue over a scripted engine.
   <!-- test: KeypadTests.everyLatinLetterHasAKeyAndNoGreekOneDoes -->
   <!-- test: KeypadTests.everyFunctionTheEngineTakesHasAKey -->
 - `abc` turns the grid to the letters, where a shift holds for one capital
-  and the layer stays after a letter; `f(x)` turns it to the functions,
+  and the layer stays after a letter; `sin…` turns it to the functions,
   which go back to the digits once anything is inserted; `123` goes back to
   the digits. Every layer has backspace, next-slot and `EXE` where the
   digits have them. Turning the grid or the page keeps the selection, so a
@@ -1077,6 +1077,19 @@ the engine's queue over a scripted engine.
   <!-- test: KeypadTests.thePagesKeyTurnsThePageAndLeavesTheLayer -->
   <!-- test: KeypadTests.everyLayerKeepsBackspaceNextSlotAndExecuteWhereTheDigitsHaveThem -->
   <!-- test: AppUITests.turningTheKeypadKeepsTheSelection -->
+- Among the functions, the key `f(x) :=` starts the definition of a function
+  on an empty line, with the caret after it, as one step to undo. It takes
+  the first of f, g and h that no other line of the section defines, above or
+  below, and shows which. It is dimmed, and does nothing, on a line that
+  holds anything, while an expression is typed in place of a name, and when
+  all three are taken. The last page of templates holds erf, erfi and
+  Bessel's function.
+  <!-- test: AppUITests.aFunctionIsDefinedByItsKeyAndCalledOnTheNextLine -->
+  <!-- test: AppUITests.itTakesTheFirstOfFGAndHTheSectionDoesNotDefineAndThenNone -->
+  <!-- test: AppUITests.aNameDefinedBelowOrAsAValueIsTaken -->
+  <!-- test: KeypadTests.theKeyForADefinitionShowsTheFunctionItWouldDefine -->
+  <!-- test: AppUITests.itDoesNothingOnALineThatHoldsAnythingOrInPlaceOfAName -->
+  <!-- test: KeypadTests.theDividerKeyIsOnTheFourthPageAndThreeFunctionsOnTheLast -->
 - Typed key by key, `a := 5`, eˣ, 5!, the sum of 1/k² from 1 to ∞, the limit
   of 1/x at ∞ and at 0 from the right, and asin(½) read as they say. Two
   letters one after the other are two names, and read as their product.
@@ -1105,8 +1118,8 @@ the engine's queue over a scripted engine.
 - The degree key is on the template row's third page, and marks the number
   before the cursor.
   <!-- test: KeypadTests.theDegreeKeyMarksTheNumberBeforeTheCursor -->
-- The section divider's key is on the template row's last page.
-  <!-- test: KeypadTests.theDividerKeyIsOnTheLastPage -->
+- The section divider's key is on the template row's fourth page.
+  <!-- test: KeypadTests.theDividerKeyIsOnTheFourthPageAndThreeFunctionsOnTheLast -->
 - No file of the Keypad module but the table writes a key's text.
   <!-- gate: scripts/check_one_key_table.sh -->
 - A key whose action the caller cannot carry out yet is drawn dimmed and
@@ -1295,7 +1308,7 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.theScreenRendersWithAPlottedLineAndOneThatIsNotDrawn -->
   <!-- test: WorksheetTests.aPlottedLineKeepsItsNumberAsItIsEditedAndSaysWhyItHasNoCurve -->
   <!-- test: WorksheetTests.aPlottedLineWaitsForTheValuesItUses -->
-- The divider key, on the template row's last page, starts a new section
+- The divider key, on the template row's fourth page, starts a new section
   at the line the keypad edits, and each line it moves there is drawn as it
   is typed. A divider's title is edited in place, a run
   of edits to it one step to undo, and a title the worksheet does not allow
@@ -1405,8 +1418,8 @@ the engine's queue over a scripted engine.
   <!-- test: WorksheetTests.aDefinedNameWithNoValueYetOrNoneAtAllIsSaidOfTheReplacementAsOfAnyLine -->
   <!-- test: WorksheetTests.theLineIsSavedAndReopenedWithWhatWasPutInPlaceAndItsAnswer -->
   <!-- test: SymPyEngineTests.whatGoesInPlaceOfANameGoesThereOnceAndIsNotBoundByATemplate -->
-- Help, opened from the toolbar, lists every operation of the table as its
-  worked examples, then Plot as a plotted line, and a long press on a badge
+- Help, opened from the toolbar, says how a function is defined and called,
+  then lists every operation of the table as its worked examples, then Plot as a plotted line, and a long press on a badge
   shows its own. Each operation's
   is drawn by the views a worksheet line is drawn by: the operation's name,
   the expression, and the answer the table gives, so none waits for the

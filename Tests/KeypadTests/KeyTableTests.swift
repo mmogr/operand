@@ -39,6 +39,12 @@ struct KeyTableTests {
         #expect(actions == Set(KeypadAction.allCases))
     }
 
+    @Test func theKeyForADefinitionShowsTheFunctionItWouldDefine() throws {
+        let key = try #require(KeyTable.keys.first { $0.action == .keypad(.defineFunction) })
+        #expect(KeyTable.definition(of: nil).map(\.text).joined() == key.label)
+        #expect(KeyTable.definition(of: "g").map(\.text).joined() == "g(x) :=")
+    }
+
     @Test func theMatrixKeyInsertsATwoByTwoOfEmptyCells() throws {
         let matrix = try #require(KeyTable.keys.first { $0.name == "matrix" })
         #expect(matrix.action == .edit(.insertTemplate(.matrix(MatrixSize(rows: 2, columns: 2)!))))
@@ -93,11 +99,14 @@ struct KeyTableTests {
         #expect(try edited.tree.read() == .operation(.degrees, [.whole(WholeNumber(digits: "30")!)]))
     }
 
-    /// The section divider's key is on the template row's last page.
-    @Test func theDividerKeyIsOnTheLastPage() throws {
+    /// The section divider's key is on the template row's fourth page, and
+    /// the last holds the three functions the functions' layer has no room for.
+    @Test func theDividerKeyIsOnTheFourthPageAndThreeFunctionsOnTheLast() throws {
         let divider = try #require(KeyTable.keys.first { $0.action == .keypad(.insertDivider) })
         #expect(divider.name == "section divider" && divider.label == "§")
-        #expect(divider.place.part == .templates(page: KeyTable.pageCount - 1))
+        #expect(divider.place.part == .templates(page: 3))
+        let last = KeyTable.keys.filter { $0.place.part == .templates(page: KeyTable.pageCount - 1) }.map(\.label)
+        #expect(last == ["erf", "erfi", "besselj", "⊞"])
     }
 }
 

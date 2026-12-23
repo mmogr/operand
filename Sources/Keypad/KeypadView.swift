@@ -12,22 +12,25 @@ import SwiftUI
 /// dimmed and sends nothing. A key that types a letter or a constant shows
 /// it as `letter` draws it, which the caller gives as the worksheet does,
 /// and a key's accessibility label is its name in the table whatever it
-/// shows.
+/// shows. The key for a definition shows `function`, the name it would
+/// define, if it is given.
 public struct KeypadView: View {
     let face: KeypadFace
     let isEnabled: (KeyAction) -> Bool
     let context: AnyView?
     let letter: ((String, KeyLetter) -> Text)?
+    let function: String?
     let send: (KeyAction) -> Void
 
     public init(
         face: KeypadFace, isEnabled: @escaping (KeyAction) -> Bool = { _ in true }, context: AnyView? = nil,
-        letter: ((String, KeyLetter) -> Text)? = nil, send: @escaping (KeyAction) -> Void
+        letter: ((String, KeyLetter) -> Text)? = nil, function: String? = nil, send: @escaping (KeyAction) -> Void
     ) {
         self.face = face
         self.isEnabled = isEnabled
         self.context = context
         self.letter = letter
+        self.function = function
         self.send = send
     }
 
@@ -70,7 +73,7 @@ public struct KeypadView: View {
                         Button {
                             press(key)
                         } label: {
-                            KeyLabel(key: key, letter: letter)
+                            KeyLabel(key: key, letter: letter, function: function)
                         }
                         .buttonStyle(KeyStyle(prominent: key.action == .keypad(.execute)))
                         .disabled(!isEnabled(key.action))
@@ -86,14 +89,25 @@ public struct KeypadView: View {
 }
 
 /// A key's label, a letter or a constant as `letter` draws it, with its limits small at
-/// its right when it has them.
+/// its right when it has them; or the start of the definition of `function`.
 private struct KeyLabel: View {
     let key: Key
     let letter: ((String, KeyLetter) -> Text)?
+    let function: String?
 
     var body: some View {
         HStack(spacing: 1) {
-            if let kind = key.letter, let letter { letter(key.label, kind) } else { Text(key.label) }
+            if key.action == .keypad(.defineFunction) {
+                HStack(spacing: 0) {
+                    ForEach(KeyTable.definition(of: function), id: \.self) { part in
+                        if let kind = part.letter, let letter { letter(part.text, kind) } else { Text(part.text) }
+                    }
+                }
+            } else if let kind = key.letter, let letter {
+                letter(key.label, kind)
+            } else {
+                Text(key.label)
+            }
             if let limits = key.limits {
                 VStack(spacing: 0) {
                     Text(limits.upper)

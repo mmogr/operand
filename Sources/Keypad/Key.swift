@@ -35,6 +35,13 @@ public enum KeyLetter: Hashable, Sendable {
     case constant
 }
 
+/// A part of a label that is drawn in more than one way, and the letter it
+/// is, if it is one.
+struct KeyLabelPart: Hashable {
+    let text: String
+    let letter: KeyLetter?
+}
+
 /// The two small marks a key draws at its label's right, one above the
 /// other.
 public struct KeyLimits: Hashable, Sendable {
@@ -72,7 +79,8 @@ public enum GridLayer: Hashable, Sendable, CaseIterable {
     case letters
     /// The letters A to Z.
     case capitals
-    /// The functions, the constants e, i and ∞, `!` and the comma.
+    /// The functions, the constants e, i and ∞, `!`, the comma and the key
+    /// for a definition of a function.
     case functions
 }
 
@@ -106,4 +114,6 @@ public enum KeypadAction: Hashable, Sendable, CaseIterable {
     case shift
     /// Starts a new section at the line the keypad edits: a divider.
     case insertDivider
+    /// Starts the definition of a function on an empty line: `f(x) :=`.
+    case defineFunction
 }
