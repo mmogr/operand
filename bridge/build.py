@@ -13,12 +13,26 @@ that SymPy takes for a whole number. A limit is from both sides, and
 `limit-left` and `limit-right` from the one: at ∞ only the left has a
 meaning and at −∞ only the right, where each is the limit there, and the
 other is refused.
+
+SymPy works with infinities as numbers: to it 6/0 is the complex infinity,
+and 1 over that is 0. So a part that has no value would be taken up by what
+holds it, and 1/(√7 + 6/0) be 0. Here a node that comes out as no value, or
+holds one, gives the whole none (not-defined), and so does one that comes
+out as ∞ or −∞ where no part of it was (not-finite): atanh 1, and so
+1/atanh 1. ∞ that is typed is a number to work with, as SymPy has it: 1/∞
+is 0 and ∞ + 1 is ∞. An integral, a sum, a product and a limit are built
+and not worked out here: what one comes to, and what SymPy then makes of
+that, is not held to this, so a limit that is ∞ gives ∞, and 0 times it 0.
+0 to the power of an expression with a name in it, which SymPy writes
+with its complex infinity, is no part without a value: it is 0 where the
+power is above 0.
 """
 
 import sympy
 
 from . import eliminate
 from .coding import Name, Refused
+from .sentences import Failed
 
 # Any whole number: the k of a family of solutions, as x = kπ (families.py).
 # It is a whole number to SymPy and no name: the name k is another symbol,
@@ -35,6 +49,9 @@ FUNCTIONS = {
     "exp": sympy.exp, "ln": sympy.log, "log": lambda x: sympy.log(x, 10),
     "gamma": sympy.gamma, "erf": sympy.erf, "erfi": sympy.erfi, "besselj": sympy.besselj,
 }
+
+
+INFINITIES = (sympy.oo, -sympy.oo)
 
 
 def _limits(variable, lower, upper):
@@ -132,7 +149,59 @@ def build(structure):
     if head in HEADS:
         if head in OVER_A_VARIABLE and not isinstance(built[1], sympy.Symbol):
             raise Refused("a variable that is not a name")
-        return HEADS[head](*built)
+        return _with_a_value(HEADS[head](*built), built)
     if head in FUNCTIONS:
-        return FUNCTIONS[head](*built)
+        return _with_a_value(FUNCTIONS[head](*built), built)
     return sympy.Function(str(head))(*built)
+
+
+def _with_a_value(made, parts):
+    """`made`, which was made of `parts`, where it has a value or is an
+    infinity that one of them brought, as the docstring above says: Failed
+    otherwise, with the key that says why."""
+    if not isinstance(made, sympy.Basic):
+        return made
+    # 0^(−x), which SymPy writes zoo^x, is left out of what is looked at.
+    seen = made.replace(lambda part: part.is_Pow and part.base is sympy.zoo and bool(part.exp.free_symbols),
+                        lambda part: sympy.S.One) if made.has(sympy.zoo) else made
+    if seen.has(sympy.zoo, sympy.nan):
+        raise Failed("not-defined")
+    if made.has(*INFINITIES) and not any(isinstance(part, sympy.Basic) and part.has(*INFINITIES) for part in parts):
+        raise Failed("not-finite")
+    return made
+
+
+def put(structure, name, replacement):
+    """`structure` with `replacement` wherever `name` stands in it and is
+    not the variable something in it is taken over: what Substitute is asked
+    for, as it would be typed. Refused where the replacement would go into
+    an integral, a sum, a product, a limit or a derivative over a variable
+    that is a name in the replacement: typed so, that name would be the
+    variable's, which it is not, as with k for y in the sum of 1/(y − k)
+    over k."""
+    return _put(structure, name, replacement, names(replacement))
+
+
+def names(structure):
+    """The names in a structure."""
+    if isinstance(structure, Name):
+        return {structure}
+    if isinstance(structure, int) or structure[0] in ("constant", "decimal"):
+        return set()
+    rows = structure[1:] if structure[0] == "matrix" else [structure[1:]]
+    return set().union(*(names(child) for row in rows for child in row))
+
+
+def _put(structure, name, replacement, held):
+    if isinstance(structure, Name):
+        return replacement if structure == name else structure
+    if isinstance(structure, int) or structure[0] in ("constant", "decimal"):
+        return structure
+    head, children = structure[0], structure[1:]
+    if head == "matrix":
+        return [head] + [[_put(entry, name, replacement, held) for entry in row] for row in children]
+    kept = 2 if head in OVER_A_VARIABLE and len(children) > 1 and children[1] == name else 0
+    made = [head] + list(children[:kept]) + [_put(child, name, replacement, held) for child in children[kept:]]
+    if head in OVER_A_VARIABLE and len(children) > 1 and children[1] in held and made != list(structure):
+        raise Refused("a replacement with the variable of what it goes into")
+    return made

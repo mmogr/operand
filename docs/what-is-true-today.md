@@ -1806,6 +1806,22 @@ the engine's queue over a scripted engine.
   series. A series is taken from both sides of 0, so that of |x|, which
   differs on the two, says there is none.
   <!-- test: SymPyEngineTests.aTemplateWithNoValueSaysWhyAndASeriesAboutAPoleIsALaurentSeries -->
+- An expression in which a part, as it is built from what is typed, has no
+  value has none, whatever holds the part. SymPy works with infinities as
+  numbers, so that to it 6/0 is an infinity and 1 over that is 0:
+  `1/(√7 + 6/0)`, `1/tan(π/2)` and `1/ln 0` say "This is not defined.",
+  where each showed 0, in every operation, in a result's other forms and
+  as an entry of a matrix. A part that comes out as ∞ from parts that are
+  finite gives the whole no finite value: `atanh 1` says so, where it
+  showed ∞, and `1/atanh 1`, where it showed 0. Substitute has no value
+  where the expression typed with the replacement in place has none as it
+  is built, so `1/tan x` at π/2 is not defined. ∞ that is typed is still a
+  number to work with: `1/∞` is 0 and `∞ + 1` is ∞. What an integral, a
+  sum, a product or a limit comes to is not held to this, nor what is then
+  made of it: `1/lim 1/x²` at 0 is 0, and so is `0·lim 1/x²`, where `0·∞`
+  typed is not defined.
+  <!-- test: SymPyEngineTests.whatHoldsAPartWithNoValueHasNone -->
+  <!-- test: SymPyEngineTests.infinityThatIsTypedOrIsALimitsAnswerIsWorkedWith -->
 - Roots that have no exact form the encoded form can write, or whose exact
   form is past 50 operations long, are given as decimals, the result marked
   approximate and each root checked at points: x³ − 3x + 1 = 0 shows

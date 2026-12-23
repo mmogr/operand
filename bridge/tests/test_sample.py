@@ -9,7 +9,7 @@ import unittest
 import sympy
 
 import bridge
-from bridge import build, coding, sample
+from bridge import build, coding, sample, sentences
 
 # For each entry of HEADS and FUNCTIONS, structures of x, which between them
 # use the entry in each way it is worked out.
@@ -68,7 +68,11 @@ class SampleTests(unittest.TestCase):
             for structure in map(named, structures):
                 for over, under in POINTS:
                     with self.subTest(structure, point="%d/%d" % (over, under)):
-                        exact = build.build(put(structure, over if under == 1 else ["div", over, under]))
+                        try:
+                            exact = build.build(put(structure, over if under == 1 else ["div", over, under]))
+                        except sentences.Failed:
+                            # No value there, as 1/x has none at 0.
+                            exact = sympy.nan
                         value = sympy.N(exact, 30)
                         found, = sample.heights(structure, "x", {}, [over / under])
                         if value.is_real and value.is_finite:

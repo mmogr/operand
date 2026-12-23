@@ -10,7 +10,7 @@ import unittest
 import sympy
 
 import bridge
-from bridge import build, coding, samples
+from bridge import build, coding, samples, sentences
 from bridge.tests import fixture
 
 EXPONENTS = [(over, under) for under in range(1, 8) for over in range(-7, 8) if sympy.gcd(over, under) == 1]
@@ -74,7 +74,8 @@ class ExactTests(unittest.TestCase):
             with self.subTest(case):
                 try:
                     built = build.build(structure(case))
-                except coding.Refused:
+                except (coding.Refused, sentences.Failed):
+                    # As 0 to a negative power, which has no value.
                     continue
                 self.assertFalse(built.has(sympy.Float), built)
 
