@@ -28,7 +28,7 @@ extension Session {
     public var replacementRefusal: LineError? {
         guard replacing != nil else { return nil }
         do throws(LineError) {
-            _ = try Replacement.read(editor.tree)
+            _ = try Replacement.read(editor.tree, with: editor.names)
             return nil
         } catch {
             return error
@@ -38,7 +38,7 @@ extension Session {
     /// Asks for `replacement`: the keypad edits an empty slot.
     func ask(for replacement: Replacement) {
         replacing = Replacing(replacement: replacement, line: editor)
-        editor = Line(editing: .empty, face: editor.face)
+        editor = Line(editing: .empty, face: editor.face, names: editor.names)
     }
 
     /// Closes what is asked for, if anything is, and adds nothing: the
@@ -47,13 +47,14 @@ extension Session {
         guard let line = replacing?.line else { return }
         replacing = nil
         editor = line
+        editor.take(names: namesAbove)
     }
 
     /// Adds the line the operation makes with what is typed, and closes
     /// what was asked for; nothing while what is typed is empty or cannot
     /// go in place of the name.
     func fillReplacement() {
-        guard let asked = replacing?.replacement, let typed = try? Replacement.read(editor.tree),
+        guard let asked = replacing?.replacement, let typed = try? Replacement.read(editor.tree, with: editor.names),
             let change = try? history.present.operating(
                 asked.offer, replacement: typed, on: asked.selection, in: asked.source)
         else { return }

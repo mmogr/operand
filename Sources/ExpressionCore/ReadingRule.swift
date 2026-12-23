@@ -56,15 +56,25 @@ public enum ReadingRule: String, CaseIterable, Sendable {
     case quotient
     /// An operand followed straight by a name, a constant or a template is
     /// multiplied by it: `2x`, `xy`, `2√x`, `(a)(b)`, `2(x+1)`, `x sin(x)`,
-    /// and a number after a factorial, `3!2!`. Not a name before plain
-    /// brackets (`nameBeforeBrackets`): the function template draws the
-    /// same, and a product where a function was meant would be a wrong
-    /// answer, so the sum's answer `n(n+1)(2n+1)/6` is typed with `×`, and a
-    /// function is applied with its template. Not a power whose base starts
+    /// and a number after a factorial, `3!2!`. A name before brackets
+    /// multiplies them only when a definition gives it a value: with `a := 3`
+    /// above, `a(b + 1)` is `3(b + 1)`, or when it is a parameter in its own
+    /// definition or a template's variable in its body, which are values:
+    /// `f(x) := x(x + 1)`, unless a function is spelt the same
+    /// (`variableSpeltAsAFunction`). A name with no definition is refused
+    /// there (`nameBeforeBrackets`), as a product where a function was meant
+    /// would be a wrong answer, so the sum's answer `n(n+1)(2n+1)/6` is typed
+    /// with `×`. Not a power whose base starts
     /// with a digit, a point or a sign (`powerAfterOperand`), nor a fraction
     /// of two plain numbers after a number (`mixedNumber`), since each draws
     /// as one number.
     case impliedProduct
+    /// A name a definition above gives a function, and the brackets after
+    /// it, are one operand, the function of what they list, whatever stands
+    /// around it: after `f(x) := x²`, `2f(3)` is twice `f(3)`, `f(2)!` its
+    /// factorial and `f(2)²` its square. A definition's own name is read so
+    /// in it.
+    case call
     /// Each template reads its slots as rows: a fraction is a quotient, a
     /// power a power, a root `sqrt` or `root`, an absolute value `abs`,
     /// brackets what they hold, an integral, a sum, a product, a limit and a

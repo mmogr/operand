@@ -12,6 +12,10 @@ public struct Line: Hashable, Sendable {
     /// Its result, what it waits for, or why it has none. Worked out again
     /// after every change to the worksheet.
     public internal(set) var state: LineState
+    /// What the definitions above the line, in its section, give each name,
+    /// for reading the line (`ExpressionTree.read(with:)`). Found again with
+    /// its state.
+    public internal(set) var names: [Name: NameMeaning] = [:]
     /// An answer read from a saved worksheet, `.answered`, taken once the
     /// line asks what it answers. It is kept while the line waits for an
     /// input, and let go once the line is worked out otherwise.

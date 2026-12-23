@@ -7,11 +7,14 @@ import ExpressionCore
 /// walked on a small stack.
 struct Measure {
     let free: [Name]
+    /// The functions it applies, each once, in the order they first appear.
+    let functions: [Name]
     let nodes: Int
     let depth: Int
 
     init(_ structure: Structure) {
         var free: [Name] = []
+        var functions: [Name] = []
         var seen: Set<Name> = []
         var nodes = 0
         var deepest = 0
@@ -24,7 +27,8 @@ struct Measure {
             case .name(let name):
                 if !bound.contains(name), seen.insert(name).inserted { free.append(name) }
             case .whole, .decimal, .constant: break
-            case .function(_, let arguments):
+            case .function(let name, let arguments):
+                if !functions.contains(name) { functions.append(name) }
                 pending += arguments.reversed().map { Part(structure: $0, bound: bound, depth: depth + 1) }
             case .matrix(let rows):
                 pending += rows.joined().reversed().map { Part(structure: $0, bound: bound, depth: depth + 2) }
@@ -42,6 +46,7 @@ struct Measure {
             }
         }
         self.free = free
+        self.functions = functions
         self.nodes = nodes
         depth = deepest
     }

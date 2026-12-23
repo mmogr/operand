@@ -29,7 +29,7 @@ extension Worksheet {
     ) throws(ChangeRefusal) -> Change {
         guard let (section, index) = place(of: source) else { throw .noSuchLine(source) }
         let line = sections[section].lines[index]
-        guard let level = line.expression.path(from: selection).first, let meaning = level.meaning,
+        guard let level = line.expression.path(from: selection, with: line.names).first, let meaning = level.meaning,
             OperationTable.offers(for: level).contains(offer), (offer.replacing == nil) == (replacement == nil)
         else { throw .notOffered }
         let tree: ExpressionTree

@@ -103,7 +103,7 @@ struct VariableTests {
         #expect(captured.lines[1].state == .refused(.captured(try Self.name("y"), variable: try Self.name("t"))))
         #expect(
             captured.lines[1].state.sentence
-                == "The value of y holds t, which a template here takes as its own variable.")
+                == "The name y depends on t, which a template here takes as its own variable.")
         #expect(captured.lines[2].state == .waiting(try WorksheetModelTests.simplify(#"["sum","t","k",1,3]"#)))
     }
 
@@ -112,7 +112,7 @@ struct VariableTests {
             #"["define","a","b"]"#, #"["define","b",2]"#, #"["add","a","b"]"#, #"["mul","a",3]"#, #""b""#)
         let refused = LineState.refused(.definedBelow(try Self.name("a"), uses: try Self.name("b")))
         #expect(worksheet.lines[2].state == refused && worksheet.lines[3].state == refused)
-        #expect(worksheet.lines[2].state.sentence == "The value of a holds b, which is defined only below a.")
+        #expect(worksheet.lines[2].state.sentence == "The name a depends on b, which is defined only below a.")
         #expect(worksheet.lines[4].state == (try Self.number("2")))
         let cycle = try await Worksheet().typing(#"["define","a","b"]"#, #"["define","b",["add","a",1]]"#)
         #expect(cycle.lines[1].state == .refused(.definesItself(try Self.name("b"))))
@@ -132,14 +132,7 @@ struct VariableTests {
             .insertLine(try Typed.tree(#"["pow","x",2]"#), origin: origin, section: typed.sections[0].id, index: 4))
         #expect(made.lines[4].state == .refused(.variableIsDefined(try Self.name("x"))))
         #expect(
-            made.lines[4].state.sentence == "The name x has a value in this section, so it cannot be a variable here.")
-    }
-
-    @Test func aFunctionsDefinitionIsRefusedAndDefinesNothing() async throws {
-        let worksheet = try await Worksheet().typing(#"["define",["f","x"],["pow","x",2]]"#, #"["define","f",2]"#)
-        #expect(worksheet.lines[0].state == .refused(.functionDefinition))
-        #expect(worksheet.lines[0].state.sentence == "A function cannot be defined yet.")
-        #expect(worksheet.lines[1].state == (try Self.number("2")))
+            made.lines[4].state.sentence == "The name x is defined in this section, so it cannot be a variable here.")
     }
 
     @Test func aValueThatWouldTakeALinePastTheBoundsIsRefused() async throws {
@@ -157,7 +150,8 @@ struct VariableTests {
             .changing(.insertLine(deep, origin: nil, section: section, index: 1))
         #expect(worksheet.lines[1].state == .refused(.tooLarge))
         let large = Structure.operation(.add, Array(repeating: .whole(WholeNumber(digits: "1")!), count: 15_000))
-        var wide = Substitution(values: [try Self.name("a"): .init(large)], defined: [try Self.name("a")])
+        var wide = Substitution(
+            values: [try Self.name("a"): .init(large)], functions: [:], defined: [try Self.name("a")])
         #expect(throws: LineError.tooLarge) { try wide.apply(to: try Typed.structure(#"["add","a","a"]"#)) }
     }
 

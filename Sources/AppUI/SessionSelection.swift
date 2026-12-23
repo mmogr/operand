@@ -31,7 +31,7 @@ extension Session {
         guard id != editing else { return true }
         guard let line = history.present.line(id) else { return false }
         editing = id
-        editor = Line(editing: line.expression, face: editor.face)
+        editor = Line(editing: line.expression, face: editor.face, names: line.names)
         return true
     }
 }

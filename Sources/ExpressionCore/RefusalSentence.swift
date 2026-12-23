@@ -14,7 +14,15 @@ extension ReadingRefusal.Reason {
         case .numberAfterFactor:
             "This number follows a factor with no operator, so it could be a product, a power or a subscript."
         case .nameBeforeBrackets:
-            "This name is followed by brackets, which could be a function or a product. Put × between them."
+            "This name before brackets could be a function or a product. Put × between them, or define it above."
+        case .functionWithoutArguments: "This name is a function, so brackets with what it is given go after it."
+        case .powerInsideACall:
+            "This power is of the brackets and not of the function before them. Put brackets around the whole call."
+        case .variableSpeltAsAFunction:
+            "This name is a variable here and a function elsewhere. Put × between it and the brackets, or rename one."
+        case .wrongArgumentCount: "This function is given more or fewer values than its definition takes."
+        case .valueBeforeArguments: "This name is a value here and not a function, so it cannot be given a list."
+        case .repeatedParameter: "This definition names the same parameter twice."
         case .impliedProductAfterDivide:
             "A product straight after ÷ is read in more than one way. Use a fraction or brackets."
         case .factorialWithoutOperand: "This factorial mark has nothing before it."

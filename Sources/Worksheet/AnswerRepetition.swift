@@ -9,14 +9,16 @@ import ExpressionCore
 extension Line {
     /// Whether the line's answer says only the line again.
     public var answerRepeatsTheLine: Bool {
-        guard origin == nil, case .answered = state, let structure = try? expression.read() else { return false }
+        guard origin == nil, case .answered = state, let structure = try? expression.read(with: names) else {
+            return false
+        }
         let line: Structure =
             if case .operation(.define, let parts) = structure { parts[1] } else { structure }
         let forms = state.forms
         return !forms.isEmpty
             && forms.allSatisfy { form in
                 if case .maths(let tree) = form.content, !form.isApproximate {
-                    (try? tree.read()) == line
+                    (try? tree.read(with: names)) == line
                 } else {
                     false
                 }

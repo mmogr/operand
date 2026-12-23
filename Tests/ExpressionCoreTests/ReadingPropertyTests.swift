@@ -123,5 +123,15 @@ struct ReadingPropertyTests {
         for tree in trees {
             #expect(SmallStack.run { (try? tree.read()) != nil || tree == trees[3] })
         }
+        for (shape, tree) in try CallReadingTests.nested() {
+            #expect(
+                SmallStack.run {
+                    guard let read = try? tree.read(with: CallReadingTests.names),
+                        let written = try? ExpressionTree(writing: read, ids: IdentitySource())
+                    else { return false }
+                    return (try? written.read(with: CallReadingTests.names)) == read
+                        && tree.path(from: Cursor(slot: .root, offset: 0), with: CallReadingTests.names).count > 1
+                }, "\(shape)")
+        }
     }
 }

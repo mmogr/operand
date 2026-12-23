@@ -163,7 +163,7 @@ struct SelectionLevelTests {
             let tree = try TreeNotation.tree(row.row)
             let line = try tree.read()
             let named = levels(["number", "factorial", "item", "argument"], of: tree)
-            for level in named + tree.places.flatMap(tree.path) {
+            for level in named + tree.places.flatMap({ tree.path(from: $0) }) {
                 if let meaning = level.meaning { #expect(line.holds(meaning), "\(row.row) \(level)") }
             }
         }

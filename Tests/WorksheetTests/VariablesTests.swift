@@ -26,15 +26,15 @@ struct VariablesTests {
     @Test func aFailedDefinitionIsListedWithItsSentenceAndASecondIsNotListed() async throws {
         let worksheet = try await Worksheet().typing(
             #"["define","x",["div",1,0]]"#, #"["define","x",2]"#, #"["define","z",["add","z",1]]"#,
-            #"["define",["f","x"],"x"]"#)
+            #"["define",["sin","x"],"x"]"#)
         let names = worksheet.variables[0].names
-        #expect(names.map(\.name.text) == ["x", "z", "f"])
+        #expect(names.map(\.name.text) == ["x", "z", "sin"])
         #expect(names.map(\.line) == [worksheet.lines[0].id, worksheet.lines[2].id, worksheet.lines[3].id])
         #expect(names.allSatisfy { $0.value == nil })
         #expect(
             names.map(\.sentence) == [
                 "This divides by zero.", "The name z is defined in terms of itself.",
-                "A function cannot be defined yet.",
+                "The name sin is a function already, so it cannot be defined.",
             ])
     }
 

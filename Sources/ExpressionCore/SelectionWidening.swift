@@ -3,7 +3,7 @@
 ///
 /// Inside one row, the levels are the runs the reading gives a meaning
 /// (`ReadingRule`): a number, a number with its degree mark, an operand
-/// with its factorial marks, a term
+/// with its factorial marks, a call of a function defined above, a term
 /// of a sum, a side of an equation or a definition, and an item between
 /// commas, then the whole slot. Each is a run of the row, so a selection
 /// holds it, and widening passes through each, so a tap reaches `3y` in
@@ -16,45 +16,49 @@
 /// as the one before it is not a level of its own.
 extension ExpressionTree {
     /// The selection one level wider, or the same selection at the line's
-    /// own row or when the tree has no such run.
-    public func widening(_ selection: Selection) -> Selection {
-        unread(selection).dropFirst().first?.selection ?? selection
+    /// own row or when the tree has no such run, with `names` for what the
+    /// definitions above the line give each name.
+    public func widening(_ selection: Selection, with names: [Name: NameMeaning] = [:]) -> Selection {
+        unread(selection, calls: readParts(with: names)?.calls ?? []).dropFirst().first?.selection ?? selection
     }
 
     /// The levels from `selection` itself to the line's own row, each wider
     /// than the one before; empty when the tree has no such run.
-    public func path(from selection: Selection) -> [SelectionLevel] {
-        let levels = unread(selection)
-        guard !levels.isEmpty, let parts = readParts() else { return levels }
-        return levels.map { SelectionLevel(selection: $0.selection, name: $0.name, meaning: parts[$0.selection]) }
+    public func path(from selection: Selection, with names: [Name: NameMeaning] = [:]) -> [SelectionLevel] {
+        let parts = readParts(with: names)
+        let levels = unread(selection, calls: parts?.calls ?? [])
+        guard let meanings = parts?.meanings else { return levels }
+        return levels.map { SelectionLevel(selection: $0.selection, name: $0.name, meaning: meanings[$0.selection]) }
     }
 
-    /// The levels from `selection`, with no meaning given to any.
-    private func unread(_ selection: Selection) -> [SelectionLevel] {
+    /// The levels from `selection`, with no meaning given to any, and with
+    /// each of `calls` around it a level.
+    private func unread(_ selection: Selection, calls: [Selection]) -> [SelectionLevel] {
         guard contains(selection), let nodes = slot(selection.slot)?.nodes else { return [] }
         let run = selection.range
         let name = run.count == 1 ? nodes[run.lowerBound].kind.levelName : "selection"
-        return levels(from: SelectionLevel(selection: selection, name: name))
+        return levels(from: SelectionLevel(selection: selection, name: name), calls: calls)
     }
 
     /// The levels from the node around `cursor`, the one before it or else
     /// the one after it, to the line's own row; from the slot itself when
     /// the slot is empty; empty when the cursor names no place.
-    public func path(from cursor: Cursor) -> [SelectionLevel] {
+    public func path(from cursor: Cursor, with names: [Name: NameMeaning] = [:]) -> [SelectionLevel] {
         guard contains(cursor), let nodes = slot(cursor.slot)?.nodes else { return [] }
         let offset = cursor.offset > 0 ? cursor.offset - 1 : cursor.offset
         let run = nodes.isEmpty ? 0..<0 : offset..<offset + 1
-        return path(from: Selection(slot: cursor.slot, range: run))
+        return path(from: Selection(slot: cursor.slot, range: run), with: names)
     }
 
-    private func levels(from start: SelectionLevel) -> [SelectionLevel] {
+    private func levels(from start: SelectionLevel, calls: [Selection]) -> [SelectionLevel] {
         var path = [start]
         var current = start.selection
         while true {
             guard let nodes = slot(current.slot)?.nodes else { return path }
             let role: SlotRole? =
                 if case .slot(let role, _) = current.slot { role } else { nil }
-            var widths = RowLevels(nodes: nodes, role: role).levels(around: current.range)
+            let called = calls.filter { $0.slot == current.slot }.map(\.range)
+            var widths = RowLevels(nodes: nodes, role: role, calls: called).levels(around: current.range)
             widths.append((0..<nodes.count, role?.levelName ?? "line"))
             for (range, name) in widths {
                 if range.count > current.range.count {
@@ -77,6 +81,8 @@ extension ExpressionTree {
 struct RowLevels {
     let nodes: [Node]
     let role: SlotRole?
+    /// The runs of the row read as calls of functions defined above.
+    var calls: [Range<Int>] = []
 
     /// What a node splits the row at: `+` or `−` between terms, `=` or `:=`
     /// between sides, `,` between items, or nothing.
@@ -134,12 +140,26 @@ struct RowLevels {
         return levels
     }
 
-    /// The number around `run`, if `run` is part of one, with the degree
+    /// A call's name in a breadcrumb: the function's, or a power when it is
+    /// the power of the call that is read.
+    private func name(ofCall call: Range<Int>) -> String {
+        if case .power = nodes[call.upperBound - 1].kind { return nodes[call.upperBound - 1].kind.levelName }
+        if case .name(let name) = nodes[call.lowerBound].kind { return name.text }
+        return "selection"
+    }
+
+    /// The call around `run`, if one is. The number around `run`, if `run` is part of one, with the degree
     /// mark after it, if one follows, and the operand with the factorial
     /// marks after it, if any follow.
     private func operandLevels(around run: Range<Int>) -> [(Range<Int>, String)] {
         var levels: [(Range<Int>, String)] = []
         var operand = run
+        if !run.isEmpty,
+            let call = calls.first(where: { $0.contains(run.lowerBound) && run.upperBound <= $0.upperBound })
+        {
+            operand = call
+            levels.append((call, name(ofCall: call)))
+        }
         if !run.isEmpty, run.allSatisfy({ nodes[$0].kind.isPartOfANumber }) {
             var (lower, upper) = (run.lowerBound, run.upperBound)
             while lower > 0, nodes[lower - 1].kind.isPartOfANumber { lower -= 1 }

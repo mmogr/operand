@@ -26,9 +26,30 @@ public struct ReadingRefusal: Error, Hashable, Sendable {
         /// `(x+1)2`, `x²3`. It could be a product, a power or a subscript.
         /// After a factorial, as `3!2!`, it is a product.
         case numberAfterFactor
-        /// A name followed by brackets: `f(x)` is a function applied, or `f`
-        /// times `x`, depending on what `f` is, which a row alone cannot say.
+        /// A name followed by brackets, or by a power of them, that no
+        /// definition above gives a meaning: `f(x)` is a function applied,
+        /// or `f` times `x`, depending on what `f` is, which a row alone
+        /// cannot say.
         case nameBeforeBrackets
+        /// A function defined above with no brackets after its name, as the
+        /// `f` of `f + 1`.
+        case functionWithoutArguments
+        /// A power straight after a function that holds more than the
+        /// brackets it draws first, as the `(2)!` of `f` and `(2)!` squared.
+        case powerInsideACall
+        /// A parameter in its own definition, or a template's variable in its
+        /// body, before brackets, where a function is spelt the same: after
+        /// `f(x) := x²`, the `f(2)` of `g(f) := f(2)`.
+        case variableSpeltAsAFunction
+        /// A function defined above given another count of arguments than
+        /// its definition has parameters.
+        case wrongArgumentCount
+        /// A name defined as a value before brackets that hold a comma, as
+        /// `a(1, 2)`, or such a parameter or variable: it is written as a
+        /// call, and `a` is no function there.
+        case valueBeforeArguments
+        /// A definition that names one parameter twice, as `f(x, x) := x`.
+        case repeatedParameter
         /// An implied product straight after `÷`: `1÷2x`, `6÷2(1+2)`.
         /// Calculators and textbooks read these differently.
         case impliedProductAfterDivide

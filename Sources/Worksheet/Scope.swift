@@ -12,12 +12,25 @@ import ExpressionCore
 /// that holds a name defined only below its own definition is refused where
 /// it is used, as it could be read either way. A definition that reaches
 /// its own name, directly as `x := x + 1` or through the definitions it
-/// uses, is refused, and so is a function's definition, which is not worked
-/// out yet.
+/// uses, is refused.
+///
+/// A line typed as `f(x) := expression` defines a function: a call of it on
+/// a line below is its expression as typed, with what the call gives in
+/// place of the parameters (`Substitution`). It asks nothing itself, so
+/// what it says at a value is not what the engine makes of it before: after
+/// `f(x) := x/x`, `f(0)` divides by zero. The names in it that are not its
+/// parameters have the values the lines above it give them.
 struct Scope {
     private var definitions: [Name: Definition] = [:]
     /// The value of each definition that has one.
     private var values: [Name: Substitution.Value] = [:]
+    /// Each function whose definition can be used.
+    private var functions: [Name: Function] = [:]
+    /// What each name defined means before brackets, for reading the lines
+    /// below (`ExpressionTree.read(with:)`).
+    private(set) var meanings: [Name: NameMeaning] = [:]
+    /// The names whose definitions do not read, and so define nothing.
+    private var unread: Set<Name> = []
 
     /// What a definition gives the lines below it.
     private struct Definition {
@@ -33,15 +46,21 @@ struct Scope {
         guard !line.expression.root.nodes.isEmpty else { return .empty }
         let structure: Structure
         do {
-            structure = try line.expression.read()
+            structure = try line.expression.read(with: meanings)
         } catch {
-            return .refused(.unreadable(error))
+            if line.origin == nil, let name = line.expression.nameDefined { unread.insert(name) }
+            return .refused(
+                unmet(by: error, in: line.expression).map(LineError.definitionRefused) ?? .unreadable(error))
         }
         guard line.origin == nil, case .operation(.define, let parts) = structure else {
             return answer(structure, line).state
         }
-        guard case .name(let name) = parts[0] else { return .refused(.functionDefinition) }
+        guard case .name(let name) = parts[0] else {
+            guard case .function(let name, let parameters) = parts[0] else { return .asTyped }
+            return define(name, of: parameters, as: parts[1])
+        }
         guard definitions[name] == nil else { return .refused(.definedTwice(name)) }
+        meanings[name] = .value
         let reach = reach(of: parts[1])
         guard !reach.contains(name) else {
             definitions[name] = Definition(given: .failed, reach: reach)
@@ -52,6 +71,17 @@ struct Scope {
         definitions[name] = Definition(given: given, reach: reach)
         if case .value(let value) = given { values[name] = value }
         return state
+    }
+
+    /// The name before brackets that `refusal` finds no definition of, when
+    /// a line above would define it if that line read.
+    private func unmet(by refusal: ReadingRefusal, in tree: ExpressionTree) -> Name? {
+        guard refusal.reason == .nameBeforeBrackets, let row = tree.slot(refusal.place.slot)?.nodes,
+            row.indices.contains(refusal.place.range.lowerBound - 1),
+            case .name(let name) = row[refusal.place.range.lowerBound - 1].kind, meanings[name] == nil,
+            unread.contains(name)
+        else { return nil }
+        return name
     }
 
     /// The state of a line that asks about `question`, with the names above
@@ -65,14 +95,8 @@ struct Scope {
         var arguments = line.origin?.arguments ?? []
         let replacement = line.origin?.replacementIndex
         let read = [question] + (replacement.map { [arguments[$0]] } ?? [])
-        let used = read.flatMap { Measure($0).free }.filter { definitions[$0] != nil }
-        if let failed = used.first(where: { if case .failed = definitions[$0]?.given { true } else { false } }) {
-            return (.refused(.inputFailed(failed)), nil)
-        }
-        if let waiting = used.first(where: { if case .waiting = definitions[$0]?.given { true } else { false } }) {
-            return (.waitingForInput(waiting), nil)
-        }
-        var substitution = Substitution(values: values, defined: Set(definitions.keys))
+        if let state = missing(from: read) { return (state, nil) }
+        var substitution = Substitution(values: values, functions: functions, defined: Set(definitions.keys))
         // Each structure is held to the bounds on its own.
         var beside = substitution
         do throws(LineError) {
@@ -84,10 +108,60 @@ struct Scope {
         }
     }
 
-    /// The names `structure` is worked out from: each it uses, and each
-    /// that the definition of one of them reaches.
-    private func reach(of structure: Structure) -> Set<Name> {
-        Measure(structure).free.reduce(into: []) { reach, name in
+    /// The state of a line that defines the function `name`, whose
+    /// parameters are the names in `parameters`, as `body`.
+    private mutating func define(_ name: Name, of parameters: [Structure], as body: Structure) -> LineState {
+        guard !Name.engineFunctions.contains(name) else { return .refused(.functionIsBuiltIn(name)) }
+        guard definitions[name] == nil else { return .refused(.definedTwice(name)) }
+        meanings[name] = .function(parameters: parameters.count)
+        let names = parameters.compactMap { if case .name(let name) = $0 { name } else { nil } }
+        let reach = reach(of: body, besides: Set(names))
+        guard !reach.contains(name) else {
+            definitions[name] = Definition(given: .failed, reach: reach)
+            return .refused(.definesItself(name))
+        }
+        if let state = missing(from: [body], besides: Set(names)) {
+            let isWaiting = if case .waitingForInput = state { true } else { false }
+            definitions[name] = Definition(given: isWaiting ? .waiting : .failed, reach: reach)
+            return state
+        }
+        var substitution = Substitution(values: values, functions: functions, defined: Set(definitions.keys))
+        do throws(LineError) {
+            functions[name] = Function(
+                parameters: names, body: try substitution.apply(to: body, parameters: Set(names)))
+            definitions[name] = Definition(given: .function, reach: reach)
+            return .asTyped
+        } catch {
+            definitions[name] = Definition(given: .failed, reach: reach)
+            return .refused(error)
+        }
+    }
+
+    /// What a line says that uses, in `structures`, a function no line
+    /// above defines, or a name whose definition failed or has no value
+    /// yet; `nil` when it uses none. The names in `parameters` are the
+    /// line's own.
+    private func missing(from structures: [Structure], besides parameters: Set<Name> = []) -> LineState? {
+        let measures = structures.map { Measure($0) }
+        let called = measures.flatMap(\.functions).filter { !Name.engineFunctions.contains($0) }
+        if let unknown = called.first(where: { if case .function = meanings[$0] { false } else { true } }) {
+            return .refused(.functionNotDefined(unknown))
+        }
+        let functionNames = Set(called)
+        let used = measures.flatMap(\.free).filter { definitions[$0] != nil && !parameters.contains($0) } + called
+        if let failed = used.first(where: { if case .failed = definitions[$0]?.given { true } else { false } }) {
+            return .refused(functionNames.contains(failed) ? .definitionRefused(failed) : .inputFailed(failed))
+        }
+        return used.first { if case .waiting = definitions[$0]?.given { true } else { false } }
+            .map(LineState.waitingForInput)
+    }
+
+    /// The names `structure` is worked out from: each it uses but
+    /// `parameters`, each function it calls, and each that the definition of
+    /// one of them reaches.
+    private func reach(of structure: Structure, besides parameters: Set<Name> = []) -> Set<Name> {
+        let measure = Measure(structure)
+        return (measure.free.filter { !parameters.contains($0) } + measure.functions).reduce(into: []) { reach, name in
             reach.insert(name)
             reach.formUnion(definitions[name]?.reach ?? [])
         }
@@ -111,6 +185,8 @@ struct Scope {
 /// What a definition gives the lines below it.
 private enum Given {
     case value(Substitution.Value)
+    /// A function that can be called.
+    case function
     /// The line has no value yet.
     case waiting
     /// The line was refused, or its answer is not a value.

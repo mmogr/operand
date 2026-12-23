@@ -28,11 +28,14 @@ public struct Replacement: Hashable, Sendable {
 
     /// What `tree` puts in place of the name, `nil` when it is empty, or why
     /// it cannot go there: it does not read, or it is not an expression.
-    public static func read(_ tree: ExpressionTree) throws(LineError) -> Structure? {
+    /// `names` is what the line acted on is read with (`Line.names`).
+    public static func read(
+        _ tree: ExpressionTree, with names: [Name: NameMeaning] = [:]
+    ) throws(LineError) -> Structure? {
         guard !tree.root.nodes.isEmpty else { return nil }
         let structure: Structure
         do {
-            structure = try tree.read()
+            structure = try tree.read(with: names)
         } catch {
             throw .unreadable(error)
         }

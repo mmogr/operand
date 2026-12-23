@@ -82,15 +82,17 @@ private struct ExpressionState {
         return true
     }
 
-    /// Takes the operand at `index` with the degree mark and the factorial
+    /// Takes the operand at `index`, a call of a function defined above or
+    /// one token, with the degree mark and the factorial
     /// mark after it, and says where the next token is.
     mutating func takeFactor(_ part: ArraySlice<RowToken>, at index: Int) throws(ReadingRefusal) -> Int {
         let token = part[index]
-        let place = reader.place(token)
-        if !expecting { try checkSideBySide(token, at: place) }
+        if !expecting { try checkSideBySide(token, at: reader.place(token)) }
         if termStart == nil { termStart = token.range.lowerBound }
-        let primary = try reader.trees.primary(token, at: place)
-        let (factor, next) = try marked(primary, of: token, in: part, at: index + 1)
+        let call = try reader.trees.call(in: part, at: index, of: reader.slot)
+        let place = call?.place ?? reader.place(token)
+        let primary = if let call { call.built } else { try reader.trees.primary(token, at: place) }
+        let (factor, next) = try marked(primary, of: token, in: part, at: index + (call == nil ? 1 : 2))
         previous = part[next - 1]
         var factorItems = [factor]
         var foldable = next == index + 1 && token.isNumber
@@ -152,7 +154,7 @@ private struct ExpressionState {
     /// something else, or that calculators read differently.
     private func checkSideBySide(_ token: RowToken, at place: Selection) throws(ReadingRefusal) {
         if token.isNumber, previous?.isFactorial != true { throw ReadingRefusal(.numberAfterFactor, place) }
-        if case .name = previous?.kind, token.isBrackets { throw ReadingRefusal(.nameBeforeBrackets, place) }
+        if case .name(let name) = previous?.kind { try reader.trees.checkBrackets(token, after: name, at: place) }
         if afterDivide { throw ReadingRefusal(.impliedProductAfterDivide, place) }
         guard case .template(let node) = token.kind else { return }
         if case .power = node.kind, node.startsLikeANumber { throw ReadingRefusal(.powerAfterOperand, place) }
@@ -212,10 +214,4 @@ extension RowToken {
     var isNumber: Bool { if case .number = kind { true } else { false } }
     var isFactorial: Bool { if case .factorial = kind { true } else { false } }
     var isDegree: Bool { if case .degree = kind { true } else { false } }
-
-    /// Whether the token is a pair of brackets.
-    var isBrackets: Bool {
-        guard case .template(let node) = kind, case .brackets = node.kind else { return false }
-        return true
-    }
 }
