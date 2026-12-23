@@ -2,9 +2,10 @@
 # For a scripts/test_engine.sh that lets two runs into one simulator at once,
 # keeps a run waiting for one that is gone, passes a run whose tests failed,
 # does not say which, or the steps it took, or what the simulator logged of a
-# drag, or builds in the folder that `make build-app` builds in. The script
-# runs as it is, in two folders that stand for two checkouts, with an
-# xcodebuild and a list of simulators that are made up, so
+# drag, or builds in the folder that `make build-app` builds in; and for a test
+# target of the app that `make test-engine` and `make test-ui` leave out, or
+# both run. The script runs as it is, in two folders that stand for two
+# checkouts, with an xcodebuild and a list of simulators that are made up, so
 # nothing is built and no simulator is started. The made-up xcodebuild notes
 # when it starts and ends, and stays until it is let go.
 set -eu
@@ -48,9 +49,16 @@ echo "\$name ends" >> "$log"
 STUB
 chmod +x "$scratch/bin/xcrun" "$scratch/bin/xcodebuild"
 
-# start <folder>: starts the script there, as the process `started`.
+# leg <target>: what `make <target>` asks of the script.
+leg() {
+	make -n -C "$root" "$1" | sed -n 's|^scripts/test_engine.sh ||p'
+}
+engine=$(leg test-engine)
+touch=$(leg test-ui)
+
+# start <folder> <leg>: starts the script there, as the process `started`.
 start() {
-	(cd "$scratch/$1" && PATH="$scratch/bin:$PATH" exec "$root/scripts/test_engine.sh") > "$scratch/$1.out" 2>&1 &
+	(cd "$scratch/$1" && PATH="$scratch/bin:$PATH" exec "$root/scripts/test_engine.sh" "$2") > "$scratch/$1.out" 2>&1 &
 	started=$!
 }
 
@@ -75,10 +83,10 @@ verdict() {
 	fi
 }
 
-start first
+start first "$engine"
 first=$started
 holds 'first starts' "$log" || true
-start second
+start second "$touch"
 second=$started
 status=1
 if holds 'waiting for the simulator' "$scratch/second.out" && ! grep -Fq 'second starts' "$log" &&
@@ -91,10 +99,43 @@ wait "$second" || status=1
 [ "$(tr '\n' ' ' < "$log")" = 'first starts first ends second starts second ends ' ] || status=1
 verdict "$status" "the second run starts once the first has ended, and both pass"
 
+# once <project>: passes when each test target of the Xcode project runs in one
+# of the two runs above and not in both, by what each asked of xcodebuild and
+# whether the scheme runs the target at all.
+once() {
+	plutil -convert json -o "$scratch/project.json" "$1/project.pbxproj"
+	xcrun python3 -I -c '
+import json, sys, xml.etree.ElementTree as xml
+project, scheme, *runs = sys.argv[1:]
+targets = {one["name"] for one in json.load(open(project))["objects"].values()
+           if one.get("productType", "").endswith((".unit-test", ".ui-testing"))}
+listed = {one.find("BuildableReference").get("BlueprintName")
+          for one in xml.parse(scheme).iter("TestableReference") if one.get("skipped") == "NO"}
+def named(run, option):
+    return {word.split(":", 1)[1] for word in open(run).read().split() if word.startswith(option)}
+wrong = []
+for target in sorted(targets):
+    count = sum(target in listed and target not in named(run, "-skip-testing:")
+                and target in (named(run, "-only-testing:") or listed) for run in runs)
+    if count != 1: wrong.append("%s runs in %d of the two" % (target, count))
+print("\n".join(wrong))
+sys.exit(bool(wrong) or not targets)' "$scratch/project.json" "$1/xcshareddata/xcschemes/Operand.xcscheme" \
+		"$scratch/first.asked" "$scratch/second.asked" > "$scratch/once.out" 2>&1
+}
+status=0
+once "$root/App/Operand.xcodeproj" || status=1
+verdict "$status" "each test target of the app runs in make test-engine or in make test-ui"
+cp -R "$root/App/Operand.xcodeproj" "$scratch/planted.xcodeproj"
+sed -i '' '/TestableReference/,/>/s/skipped = "NO"/skipped = "YES"/' "$scratch/planted.xcodeproj/xcshareddata/xcschemes/Operand.xcscheme"
+status=1
+once "$scratch/planted.xcodeproj" || status=0
+grep -Fq 'SymPyEngineTests runs in 0 of the two' "$scratch/once.out" || status=1
+verdict "$status" "a test target the scheme skips is refused"
+
 for signal in TERM KILL; do
 	rm -f "$scratch/go"
 	: > "$log"
-	start first
+	start first "$touch"
 	first=$started
 	holds 'first starts' "$log" || true
 	runner=$(sed 's/process \([0-9]*\),.*/\1/' "$lock")
@@ -105,7 +146,7 @@ for signal in TERM KILL; do
 		kill -KILL "$first" "$runner"
 	fi
 	wait "$first" 2> /dev/null || true
-	start second
+	start second "$engine"
 	second=$started
 	# It starts while nothing has let the first go. What the first started
 	# may hold the lock for the moment it takes to end.
@@ -118,7 +159,7 @@ for signal in TERM KILL; do
 done
 
 touch "$scratch/fail"
-start first
+start first "$touch"
 status=1
 wait "$started" || status=0
 verdict "$status" "a run whose tests fail fails"

@@ -233,17 +233,17 @@ test:
 
 # For an engine that breaks its contract (TestSupport's EngineContract) with
 # SymPy in the embedded CPython: SymPyEngine's tests, in the app, on an iOS
-# simulator. For a touch that does not do in the app what it should, too:
-# TouchTests, in the same build and simulator. It installs what the app embeds
-# first.
+# simulator, and those of any test target the app's scheme gains. It installs
+# what the app embeds first.
 .PHONY: test-engine
 test-engine: app-engine
-	scripts/test_engine.sh
+	scripts/test_engine.sh engine
 
-# The tests of touch alone, which make test-engine runs with the engine's.
+# For a touch that does not do in the app what it should: TouchTests, in the
+# same build and simulator.
 .PHONY: test-ui
 test-ui: app-engine
-	scripts/test_engine.sh TouchTests
+	scripts/test_engine.sh ui
 
 # For Swift in the package, its tests or the app that nothing uses. It builds
 # both afresh, for the index periphery reads, so it installs what the app
@@ -270,4 +270,4 @@ selftest:
 	done; \
 	[ "$$found" = 1 ] || { echo 'selftest: no scripts/*_selftest.sh, so no check was tested' >&2; exit 1; }
 
-ci: toolchain fmt-check lint enforce build build-app build-trial test test-bridge test-engine unused selftest
+ci: toolchain fmt-check lint enforce build build-app build-trial test test-bridge test-engine test-ui unused selftest

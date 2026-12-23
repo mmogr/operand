@@ -122,8 +122,19 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/toolchain
-      - name: Run the engine contract on SymPy, and the tests of touch, in the app
+      - name: Run the engine contract on SymPy, in the app
         run: make test-engine
+  test-ui:
+    name: Test UI
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - name: Run the tests of touch in the app
+        run: make test-ui
   unused:
     name: Unused Code
     runs-on: xcode-27
@@ -161,6 +172,7 @@ jobs:
       - test
       - test-bridge
       - test-engine
+      - test-ui
       - unused
       - selftest
     runs-on: xcode-27
