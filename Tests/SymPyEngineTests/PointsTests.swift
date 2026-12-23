@@ -115,4 +115,15 @@ struct PointsTests {
                     + "slowest \(HeightsTests.text(warm[9]))")
         }
     }
+
+    /// ⁷√(1/(x − √7)) − 1/⁷√(x − √7) is 0 wherever it has a value. SymPy's own
+    /// test of that looks for a polynomial, for as long as it takes.
+    @Test(.timeLimit(.minutes(1)))
+    func aRequestEndsWhereASumOfHighRootsIsZero() async throws {
+        let part = #"["add","x",["mul",-1,["sqrt",7]]]"#
+        let found = try await EngineContractTests.engine.points(
+            try Self.request(
+                #"["add",["root",["div",1,\#(part)],7],["mul",-1,["div",1,["root",\#(part),7]]]]"#, in: [-5..<5]))
+        #expect(found.looked == 1 && found.points.isEmpty)
+    }
 }

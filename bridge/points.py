@@ -49,7 +49,7 @@ import json
 
 import sympy
 
-from . import bounds, build, coding, decimals, roots, sample, sentences, state, write
+from . import bounds, build, coding, decimals, roots, sample, searches, sentences, state, write, zero
 from .bounds import Unbounded, Undefined
 from .coding import Name, Refused
 
@@ -704,8 +704,12 @@ def _simplest(low, high, most=MOST_UNDER):
 def exactly(structure, variable, number):
     """The exact value and slope of a structure at a rational number, the
     slope None where none is known. None if any part has no value, is not
-    shown to be real, or may be of more than MOST_BITS, which is asked before
-    it is worked out."""
+    shown to be real or on one side of 0 or at it, or may be of more than
+    MOST_BITS, which is asked before it is worked out.
+
+    So no part that is 0 is left as a sum of roots for what holds it. A part of
+    a sum may be: 1 + √2 − √2, with the last two written another way, is not 0
+    and stands as it is."""
     if isinstance(structure, Name):
         return (number, sympy.Integer(1)) if structure == variable else None
     if isinstance(structure, int):
@@ -714,7 +718,8 @@ def exactly(structure, variable, number):
     if head == "decimal" and _decimal_bits(*children) > MOST_BITS:
         return None
     if head in ("constant", "decimal"):
-        return _shown(build.build(structure), sympy.Integer(0))
+        value = _settled(build.build(structure))
+        return None if value is None else (value, sympy.Integer(0))
     if head not in build.HEADS and head not in build.FUNCTIONS:
         return None
     parts = [exactly(child, variable, number) for child in children]
@@ -724,11 +729,17 @@ def exactly(structure, variable, number):
     if not _is_small(head, values, slopes):
         return None
     made = build.HEADS[head] if head in build.HEADS else build.FUNCTIONS[head]
+    if head in build.FUNCTIONS and len(values) == 1 and _settled(1 - abs(values[0])) == 0:
+        # Where an inverse function ends, and ln is 0.
+        values[0] = sympy.sign(values[0])
     try:
-        value = made(*values)
+        value = _settled(made(*values))
     except Refused:
         return None
-    return None if _shown(value, None) is None else _shown(value, _slope(head, made, values, slopes))
+    if value is None:
+        return None
+    slope = _slope(head, made, values, slopes)
+    return value, None if slope is None else _settled(slope)
 
 
 def _is_small(head, values, slopes):
@@ -740,7 +751,7 @@ def _is_small(head, values, slopes):
         if head == "root" and values[1] == 0:
             return False
         power = values[1] if head == "pow" else 1 / values[1]
-        if not abs(power) < MOST_POWER:
+        if not abs(sympy.N(power, 15)) < MOST_POWER:
             return False
         if power.is_Rational:
             size *= _times(power)
@@ -764,7 +775,7 @@ def _slope(head, made, values, slopes):
     if head == "div":
         return slopes[0] / values[1] - values[0] * slopes[1] / values[1] ** 2
     if head == "abs":
-        return None if _shown_zero(values[0]) else sympy.sign(values[0]) * slopes[0]
+        return None if values[0] == 0 else sympy.sign(values[0]) * slopes[0]
     if head == "pow" and slopes[1] != 0:
         return made(*values) * (slopes[1] * sympy.log(values[0]) + values[1] * slopes[0] / values[0]) \
             if values[0].is_positive else None
@@ -772,7 +783,7 @@ def _slope(head, made, values, slopes):
         return sympy.Integer(0)
     if head in ("pow", "root", "sqrt"):
         power = values[1] if head == "pow" else sympy.Rational(1, 2) if head == "sqrt" else 1 / values[1]
-        if head == "root" and slopes[1] != 0 or _shown_zero(values[0]) and not power > 1:
+        if head == "root" and slopes[1] != 0 or values[0] == 0 and not power > 1:
             return None
         return power * slopes[0] * made(*values) / values[0] if values[0] != 0 else sympy.Integer(0)
     if len(values) != 1:
@@ -781,26 +792,31 @@ def _slope(head, made, values, slopes):
     return sympy.diff(made(inner), inner).subs(inner, values[0]) * slopes[0]
 
 
-def _shown(value, slope):
-    """The two, or None if the value is not shown to be a real number of no
-    great size with no decimal in it, and the slope as None if that is not."""
-    for number in (value, slope):
-        is_real = isinstance(number, sympy.Expr) and not number.has(sympy.Float) \
-            and _bits(number) <= MOST_BITS and number.is_real and number.is_finite and abs(sympy.N(number, 15)) < LARGEST
-        if not is_real:
-            return None if number is value else (value, None)
-    return value, slope
+def _settled(number):
+    """A number, or 0 if it is shown to be that. None if it may be and is not
+    shown to be, or if it is not shown to be a real number of no great size
+    with no decimal in it."""
+    if not isinstance(number, sympy.Expr) or number.has(sympy.Float, sympy.nan, sympy.zoo, sympy.oo, -sympy.oo):
+        return None
+    if number.is_Rational:
+        return number if _bits(number) <= MOST_BITS and abs(number) < LARGEST else None
+    if _bits(number) > MOST_ROOT_BITS:
+        # Of a longer one that is 0 SymPy may give digits that are not 0, as
+        # ones it knows.
+        return None
+    # Of 1 bit where it cannot be told from 0.
+    near = sympy.N(number, 15)
+    if near == 0 or near.is_Float and near._prec == 1:
+        return sympy.Integer(0) if zero.is_shown(number) else None
+    # One of roots alone is finite, and real if its decimal is: what is under
+    # each root was told from 0 before it was put there.
+    is_real = near.is_Float if zero.is_of_roots(number) else number.is_real and number.is_finite
+    return number if is_real and abs(near) < LARGEST else None
 
 
 def _is_zero(structure, variable, number, order=0):
     found = exactly(structure, variable, number)
-    return found is not None and found[order] is not None and _shown_zero(found[order])
-
-
-def _shown_zero(value):
-    """Whether a number is 0 as SymPy works it out, with nothing simplified,
-    which can take minutes."""
-    return value == 0 or value.is_zero is True
+    return found is not None and found[order] == 0
 
 
 def request(data):
@@ -874,6 +890,9 @@ def reply(data, solve, meeting):
     `meeting` makes the search for where two curves meet (meets.py)."""
     try:
         structure, other, variable, places, kind = request(data)
+        if kind is None:
+            # A line waits for this one, and it has no limit of time.
+            searches.refuse()
         written, same = [], None
         if other is not None:
             found, looked, same = meeting(structure, other, variable).found(places, solve if kind else None)

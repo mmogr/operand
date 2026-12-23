@@ -149,6 +149,24 @@ the bits of what it would come to are bounded: 4,000 where all is rational, and
 that a point is not proved exactly. Without the bound the second row took more
 than 150 seconds.
 
+A request for points does not let SymPy look for the minimal polynomial of a
+number, which has no bound of time and which SymPy does for the sign of any
+number that rounding does not tell from 0. It was let at first, and
+∛(1/(x − √7)) − 1/∛(x − √7), which is 0 wherever it has a value, took 0.6 s of
+processor time from −5 to 5, 3.4 s with fifth roots, and was stopped at 14 s
+with seventh roots. `bridge/zero.py` works the number out to as many digits as
+it takes to tell it from any of its kind that is not 0, and takes one of more
+than 2,000 binary digits as not shown. The three then took 54, 55 and 53 ms,
+each a median of 9, in the same interpreter on the same Mac while it was busy.
+Each value of an exact working is told to be 0 or not before it is worked with.
+A part of a sum may still be 0 and not told, as in 1 + A − A with one A written
+another way, and SymPy asks for the sign of such a part in places that turn on
+an order it shuffles in each process. So the search itself is refused while a
+request for points runs (`bridge/searches.py`), SymPy takes that sign for one
+that is not known, and what it did not learn for that is forgotten after.
+Requests for exact forms, which give way to a line and have a limit of time,
+may search.
+
 A point is given as a decimal at once, unless it is at a rational number, and
 its exact form is asked for after, when nothing else wants the engine
 (`bridge/solved.py`). That request runs solve, whose time has no bound, so it

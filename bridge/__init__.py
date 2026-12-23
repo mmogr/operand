@@ -12,17 +12,22 @@ and one for the points marked on it is `points.py`'s, with `solved.py` for
 their exact forms and `meets.py` for where it meets another.
 """
 
-from . import build, check, coding, meets, operations, points, reals, sample, sentences, solved, state, write
+from . import (
+    build, check, coding, meets, operations, points, reals, sample, searches, sentences, solved, state, write)
 
 
 def reply(data):
     """The encoded reply to the encoded request `data`. It raises nothing but
     what is not an Exception, such as the KeyboardInterrupt a cancel is."""
     operation, data = None, bytes(data)
+    searches.allow()
     if data.startswith(sample.PREFIX):
         return sample.reply(data)
     if data.startswith(points.PREFIX):
-        return points.reply(data, solved.put, meets.Meeting)
+        try:
+            return points.reply(data, solved.put, meets.Meeting)
+        finally:
+            searches.allow()
     try:
         operation, expression, arguments = coding.request(data)
         checks = check.Checks(check.Points(check.SEED))
