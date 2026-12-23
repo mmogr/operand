@@ -1,3 +1,5 @@
+import ExpressionCore
+
 /// A number of the form units × 10^exponent, held as two whole numbers, so
 /// it is written exactly: 0.3 is 3 tenths, and never 0.30000000000000004.
 public struct DecimalText: Hashable, Sendable {
@@ -23,8 +25,24 @@ public struct DecimalText: Hashable, Sendable {
         self.init(units: units, exponent: exponent)
     }
 
+    /// The digits of a decimal form, which are all of them. A decimal form has
+    /// ten or fewer.
+    public init(_ form: DecimalForm) {
+        let units = Int(form.digits) ?? 0
+        self.init(units: form.isNegative ? -units : units, exponent: form.exponent - form.digits.count + 1)
+    }
+
+    /// The number itself, as an expression holds it.
+    public var structure: Structure {
+        let zeros = String(repeating: "0", count: max(0, exponent))
+        guard let number = WholeNumber(digits: digits + zeros, isNegative: units < 0) else {
+            preconditionFailure("The digits of a number are digits")
+        }
+        return exponent < 0 ? .decimal(number, scale: -exponent) : .whole(number)
+    }
+
     /// The nearest number to it.
-    var value: Double { Double("\(units)e\(exponent)") ?? 0 }
+    public var value: Double { Double("\(units)e\(exponent)") ?? 0 }
 
     /// As it is drawn: in full from 0.0001 to 9,999,999, and past those as
     /// digits and a power of ten, 1.5×10⁷.

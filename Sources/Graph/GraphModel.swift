@@ -33,8 +33,12 @@ public final class GraphModel {
     private(set) var drawn: [Int: Drawn] = [:]
     /// Why each curve that could not be sampled was not.
     private var failures: [Int: Sentence] = [:]
+    /// The point followed along a curve, if one is.
+    var trace: Trace?
+    /// Finds the height a trace shows.
+    @ObservationIgnored let reader: TraceReader
     /// The view's size in points, once it has one.
-    @ObservationIgnored private var size: CGSize?
+    @ObservationIgnored private(set) var size: CGSize?
     /// What each curve was last sampled for, whether or not it gave points.
     @ObservationIgnored private var settled: [Int: Request] = [:]
     @ObservationIgnored private var underway: [Int: Sampling] = [:]
@@ -64,17 +68,29 @@ public final class GraphModel {
     nonisolated static let signposter = OSSignposter(subsystem: "com.mattogrady.operand", category: "graph")
 
     /// A graph whose curves' heights the engine gives through `queue`, each
-    /// asked for as the owner whose value is the curve's id.
-    public convenience init(_ queue: EngineQueue) {
-        self.init { height, id in
+    /// asked for as the owner whose value is the curve's id. The time a trace
+    /// takes is told by `clock`.
+    public convenience init(_ queue: EngineQueue, clock: any Clock<Duration>) {
+        let tracer: TraceReader.Source = { question throws(EngineError) in
+            try await question.answer(from: queue, on: clock)
+        }
+        self.init(tracer: tracer, clock: clock) { height, id in
             await queue.sampler(
                 of: height.expression, over: height.variable ?? Self.usualName, for: RequestOwner(id))
         }
     }
 
-    init(sampler: @escaping @Sendable (PlottedCurve.Height, Int) async -> PointSampler) {
+    init(
+        tracer: @escaping TraceReader.Source = { _ in .notKnown }, clock: any Clock<Duration> = ContinuousClock(),
+        sampler: @escaping @Sendable (PlottedCurve.Height, Int) async -> PointSampler
+    ) {
         self.sampler = sampler
         window = Self.square
+        reader = TraceReader(tracer, clock: clock)
+        reader.answered = { [weak self] question, height in
+            guard self?.trace?.across == question.across else { return }
+            self?.trace?.height = height
+        }
     }
 
     /// The name the horizontal axis has when no curve is over another.
@@ -107,6 +123,9 @@ public final class GraphModel {
             drawn[old.id] = nil
             settled[old.id] = nil
             failures[old.id] = nil
+        }
+        for old in self.curves where !curves.contains(where: { $0.id == old.id && $0.height == old.height }) {
+            if trace?.curve.id == old.id { endTrace() }
         }
         if curves != self.curves { self.curves = curves }
         sample()
@@ -166,8 +185,16 @@ public final class GraphModel {
     }
 
     private func show(_ window: PlotWindow) {
-        if window != self.window { self.window = window }
+        if window != self.window {
+            endTrace()
+            self.window = window
+        }
         sample()
+    }
+
+    func endTrace() {
+        reader.stop()
+        trace = nil
     }
 
     /// Starts sampling each curve that has not been for the present window and
@@ -218,6 +245,7 @@ public final class GraphModel {
         case .failure(.failed(let sentence)):
             drawn[id] = nil
             failures[id] = sentence
+            if trace?.curve.id == id { endTrace() }
         case .failure(.cancelled), .failure(.superseded): break
         }
         sample()

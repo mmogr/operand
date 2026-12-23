@@ -69,4 +69,10 @@ struct Pixels {
     func hasGround(in area: CGRect) -> Bool {
         has(in: area) { max($0.red, $0.green, $0.blue) < 50 }
     }
+
+    /// Whether the ink of a traced point's readout is in `area`: whiter than
+    /// anything else drawn.
+    func hasWhite(in area: CGRect) -> Bool {
+        has(in: area) { min($0.red, $0.green, $0.blue) > 235 }
+    }
 }

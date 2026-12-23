@@ -1,11 +1,12 @@
 import SwiftUI
 
 extension View {
-    /// The drag and the pinch of a graph, on this view alone, so a touch on
-    /// the worksheet beside it is never the graph's.
+    /// The drag and the pinch of a graph, and the press held that traces a
+    /// curve, on this view alone, so a touch on the worksheet beside it is
+    /// never the graph's.
     func graphGestures(_ model: GraphModel) -> some View {
         #if os(iOS)
-            gesture(PanGesture(model: model)).gesture(PinchGesture(model: model))
+            gesture(PanGesture(model: model)).gesture(PinchGesture(model: model)).gesture(TraceGesture(model: model))
         #else
             self
         #endif
@@ -55,6 +56,54 @@ extension View {
             recognizer.scale = 1
             guard recognizer.state == .changed, recognizer.numberOfTouches == 2 else { return }
             model.zoom(by: scale, about: context.converter.localLocation)
+        }
+    }
+
+    /// A finger held still on or near a curve, and where it goes after. UIKit's
+    /// recogniser fails as soon as the finger moves before it is held, or when
+    /// no curve is near it, so the drag has the touch.
+    private struct TraceGesture: UIGestureRecognizerRepresentable {
+        let model: GraphModel
+
+        func makeCoordinator(converter: CoordinateSpaceConverter) -> NearACurve {
+            NearACurve(model: model, converter: converter)
+        }
+
+        func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+            let recognizer = UILongPressGestureRecognizer()
+            recognizer.minimumPressDuration = 0.4
+            recognizer.delegate = context.coordinator
+            return recognizer
+        }
+
+        func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+            let place = context.converter.localLocation
+            switch recognizer.state {
+            case .began: model.trace(from: place)
+            case .changed: model.trace(to: place)
+            default: model.leaveTrace()
+            }
+        }
+    }
+
+    /// Lets a press be held only near a curve, and tells the graph of each
+    /// finger put down on it.
+    private final class NearACurve: NSObject, UIGestureRecognizerDelegate {
+        private let model: GraphModel
+        private let converter: UIGestureRecognizerRepresentableCoordinateSpaceConverter
+
+        init(model: GraphModel, converter: UIGestureRecognizerRepresentableCoordinateSpaceConverter) {
+            self.model = model
+            self.converter = converter
+        }
+
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            model.touch()
+            return true
+        }
+
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            model.curve(near: converter.localLocation) != nil
         }
     }
 

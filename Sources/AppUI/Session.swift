@@ -80,7 +80,7 @@ public final class Session {
     public init(_ opening: Opening, engine: any Engine, clock: any Clock<Duration>, saving: any WorksheetSaving) {
         let queue = EngineQueue(engine)
         recalculation = Recalculation(queue)
-        graph = GraphModel(queue)
+        graph = GraphModel(queue, clock: clock)
         self.clock = clock
         self.saving = saving
         var worksheet = opening.worksheet

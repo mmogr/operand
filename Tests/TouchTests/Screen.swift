@@ -77,6 +77,12 @@ import XCTest
         XCTAssertEqual(came, .completed, "The engine did not answer \(count) lines", file: file, line: line)
     }
 
+    /// What is said of the point traced along the one curve, or nothing when
+    /// it is not traced.
+    var traced: String {
+        element("label BEGINSWITH %@", "Trace curve").value as? String ?? ""
+    }
+
     private func element(_ format: String, _ value: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: format, value)).firstMatch
     }

@@ -232,7 +232,7 @@ struct GraphModelTests {
     /// away is sampled after the window it left.
     @Test func throughTheQueueTheNewestLineAndWindowAreDrawn() async throws {
         let engine = ScriptedEngine(holdsHeights: true, curve: { $0 })
-        let model = GraphModel(EngineQueue(engine))
+        let model = GraphModel(EngineQueue(engine), clock: TestClock())
         model.resize(to: Self.size)
         let name = GraphModel.usualName
         model.show([Self.curve(line: "1", value: "1", over: name)])

@@ -20,7 +20,7 @@ public struct AxisSteps: Hashable, Sendable {
             return
         }
         let pointsPerUnit = length / (span.upperBound - span.lowerBound)
-        var step = Step(atLeast: min(spacing / length, 1) * (span.upperBound - span.lowerBound))
+        var step = DecimalStep(atLeast: min(spacing / length, 1) * (span.upperBound - span.lowerBound))
         var marks = step.marks(in: span)
         while let widest = marks.map({ room($0.label) }).max(), widest > step.value * pointsPerUnit {
             step = step.next
@@ -32,33 +32,7 @@ public struct AxisSteps: Hashable, Sendable {
     }
 }
 
-/// A step of 1, 2 or 5 times a power of ten.
-private struct Step {
-    let leading: Int
-    let exponent: Int
-
-    private init(leading: Int, exponent: Int) {
-        self.leading = leading
-        self.exponent = exponent
-    }
-
-    /// The smallest that is `length` or more.
-    init(atLeast length: Double) {
-        var step = Self(leading: 1, exponent: DecimalText.power(under: length))
-        while step.value < length { step = step.next }
-        self = step
-    }
-
-    var value: Double { DecimalText(units: leading, exponent: exponent).value }
-
-    var next: Self {
-        switch leading {
-        case 1: Self(leading: 2, exponent: exponent)
-        case 2: Self(leading: 5, exponent: exponent)
-        default: Self(leading: 1, exponent: exponent + 1)
-        }
-    }
-
+extension DecimalStep {
     /// Its multiples inside `span`. One more is tried at each end, as the
     /// division rounds.
     func marks(in span: ClosedRange<Double>) -> [AxisSteps.Mark] {
