@@ -37,7 +37,7 @@ HEADS = {
     "list": range(2, MAXIMUM_NODES + 1), "tuple": range(2, MAXIMUM_NODES + 1),
     "div": (2,), "pow": (2,), "root": (2,), "eq": (2,), "define": (2,), "derivative": (2,),
     "sqrt": (1,), "abs": (1,), "factorial": (1,), "degrees": (1,),
-    "integral": (2, 4), "sum": (4,), "product": (4,), "limit": (3,),
+    "integral": (2, 4), "sum": (4,), "product": (4,), "limit": (3,), "limit-left": (3,), "limit-right": (3,),
 }
 # Python refuses to turn more digits than this into an int at once.
 _CHUNK = 4000

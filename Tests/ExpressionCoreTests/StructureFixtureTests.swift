@@ -115,6 +115,8 @@ struct StructureFixtureTests {
         "an angle in degrees": 0x6455_440C_6FB5_AF88,
         "any whole number": 0x57B8_F319_E70C_494B,
         "a family of solutions": 0xAE75_6AD4_81E0_18D5,
+        "a limit from the left": 0x1DA2_6934_6DF9_5007,
+        "a limit from the right": 0x32A1_FC1C_A443_0B42,
     ]
 
     @Test func noCaseOfTheFixtureChangesWithinItsVersion() throws {

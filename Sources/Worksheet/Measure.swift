@@ -58,7 +58,7 @@ struct Measure {
     /// its children: an integral's, a sum's, a product's, a limit's or a
     /// derivative's.
     static func variable(_ head: Head, _ children: [Structure]) -> Name? {
-        guard [.integral, .sum, .product, .limit, .derivative].contains(head), children.count > 1,
+        guard [.integral, .sum, .product, .derivative].contains(head) || head.isLimit, children.count > 1,
             case .name(let name) = children[1]
         else { return nil }
         return name
@@ -75,6 +75,6 @@ struct Measure {
     /// variable in its body, its first child: a definite integral, a sum, a
     /// product and a limit do.
     static func binds(_ head: Head, _ count: Int) -> Bool {
-        head == .sum || head == .product || head == .limit || (head == .integral && count == 4)
+        head == .sum || head == .product || head.isLimit || (head == .integral && count == 4)
     }
 }

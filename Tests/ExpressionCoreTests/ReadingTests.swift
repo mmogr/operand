@@ -66,10 +66,15 @@ struct ReadingTests {
     }
 
     @Test func aFunctionNamedAsAHeadIsRefused() throws {
-        for word in Head.reserved.sorted() {
+        // A head with a hyphen in it, as a limit's from one side, is no
+        // name, so no function can be spelt as it.
+        let spelt = Head.reserved.sorted().compactMap(Name.init)
+        #expect(Head.reserved.subtracting(spelt.map(\.text)) == ["limit-left", "limit-right"])
+        for name in spelt {
+            let word = name.text
             let function = Node(
                 id: NodeID(1),
-                kind: .function(Name(word)!, argument: Slot([Node(id: NodeID(2), kind: .name(Name("x")!))])))
+                kind: .function(name, argument: Slot([Node(id: NodeID(2), kind: .name(Name("x")!))])))
             let tree = try ExpressionTree(root: Slot([function]))
             #expect(throws: ReadingRefusal(.functionNameIsAHead, Selection(slot: .root, range: 0..<1)), "\(word)") {
                 try tree.read()

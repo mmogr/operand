@@ -26,6 +26,8 @@ DIGITS = (50, 400, 3000)
 # How large a number a function or an exponent is worked out at: e^(e^1000)
 # would take more memory than there is.
 MAXIMUM = 100_000
+# How near two workings of a value are, against its size, to agree.
+AGREE = sympy.Rational(1, 10**20)
 # The samples nearer 0 than this are the small ones. At the others two sides
 # may be too near to be told apart, as tanh 1000 and 1 are.
 SMALL = 9
@@ -106,6 +108,29 @@ def _equal(equation, at, near=False):
     return None
 
 
+def settled(part, at, most):
+    """The decimal `part` is at the numbers `at`, one for each of its names,
+    worked out part by part as a side of an equation is, to each of DIGITS
+    in turn until two workings running agree to AGREE of their size: what a
+    working loses to rounding, as 1 + x² does its x² at an x of 10⁻³², the
+    next shows. A function or an exponent is worked out at a number up to
+    `most` in size, a power of e among them. None where it has no value, or
+    no two workings agree."""
+    before = None
+    for digits in DIGITS:
+        try:
+            found = _value(part, at, digits, most)
+        except _Lost:
+            before = None
+            continue
+        if found is None:
+            return None
+        if before is not None and abs(found - before) <= AGREE * max(1, abs(found)):
+            return found
+        before = found
+    return None
+
+
 def _sum(terms, digits):
     """The sum of numbers worked out to `digits`."""
     found = sympy.N(sympy.Add(*terms), digits)
@@ -116,9 +141,11 @@ def _sum(terms, digits):
     return sympy.S.Zero
 
 
-def _value(part, at, digits):
+def _value(part, at, digits, most=None):
     """The decimal `part` is at the numbers `at`, or None where it has no
-    value or one too large to work out."""
+    value or one too large to work out: a function or an exponent past
+    MAXIMUM, though a power of e is worked out at any number; or, where
+    `most` is given, anything past `most`."""
     if part in at:
         return sympy.N(at[part], digits)
     if not all(isinstance(item, sympy.Expr) for item in part.args):
@@ -127,25 +154,25 @@ def _value(part, at, digits):
     if not part.args:
         found = sympy.N(part, digits)
     else:
-        values = [_value(item, at, digits) for item in part.args]
+        values = [_value(item, at, digits, most) for item in part.args]
         if None in values:
             return None
         if isinstance(part, sympy.Pow):
-            found = _power(part, *values, digits)
+            found = _power(part, *values, digits, most or MAXIMUM)
         elif isinstance(part, sympy.Add):
             found = _sum(values, digits)
         elif isinstance(part, sympy.Mul):
             found = sympy.N(sympy.expand(sympy.Mul(*values)), digits)
-        elif isinstance(part, sympy.exp) or all(abs(value) <= MAXIMUM for value in values):
+        elif isinstance(part, sympy.exp) and most is None or all(abs(value) <= (most or MAXIMUM) for value in values):
             found = sympy.N(part.func(*values), digits)
         else:
             return None
     return found if found is not None and found.is_number and found.is_finite else None
 
 
-def _power(power, base, exponent, digits):
+def _power(power, base, exponent, digits, most):
     size = abs(exponent)
-    if size > MAXIMUM or base != 0 and size * abs(sympy.log(abs(base))) > MAXIMUM:
+    if size > most or base != 0 and size * abs(sympy.log(abs(base))) > most:
         return None
     if base == 0:
         return sympy.S.One if exponent == 0 else sympy.S.Zero if sympy.re(exponent) > 0 else None

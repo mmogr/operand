@@ -86,8 +86,15 @@ struct Speaker {
         return closed(short, long, [variable, lower, upper, body], leaves: [body])
     }
 
-    func limit(_ variable: Spoken, _ target: Spoken, _ body: Spoken) -> Spoken {
-        closed(.shortLimit, .limit, [variable, target, body], leaves: [body])
+    /// A limit, from `side` when it is taken from one.
+    func limit(_ variable: Spoken, _ target: Spoken, _ body: Spoken, from side: LimitSide?) -> Spoken {
+        let (short, long): (Phrase, Phrase) =
+            switch side {
+            case nil: (.shortLimit, .limit)
+            case .left: (.shortLimitFromLeft, .limitFromLeft)
+            case .right: (.shortLimitFromRight, .limitFromRight)
+            }
+        return closed(short, long, [variable, target, body], leaves: [body])
     }
 
     func derivative(_ variable: Spoken, _ body: Spoken) -> Spoken {

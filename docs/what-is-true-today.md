@@ -326,7 +326,8 @@ in the README, that names a test that does not exist or a check that
   gives.
   <!-- test: OperationsTests.aQuotientIsOfferedPartialFractionsOnceForEachFreeNameAndNothingElseIs -->
   <!-- test: OperationsTests.substituteIsOfferedOnceForEachFreeNameAndAsksForItsReplacement -->
-- A limit, a sum or a product is offered the operation that works it out.
+- A limit, from both sides or from one, a sum or a product is offered the
+  operation that works it out.
   An expression that is more than a lone name is offered a series in each
   name free in it, about 0, up to the name's sixth power.
   <!-- test: OperationsTests.aLimitASumOrAProductIsOfferedTheOperationThatWorksItOut -->
@@ -1161,6 +1162,48 @@ The curves here are functions written in Swift, as no line can be plotted.
   <!-- test: ExpressionCoreTests.theLetterIsTheFirstOfKNMJAndThenTheAlphabetThatIsNotUsed -->
   <!-- test: ExpressionCoreTests.aFamilyIsShownWithTheLetterInPlaceOfTheConstantAndHoldsNoNameOfItsOwn -->
   <!-- test: SymPyEngineTests.aFamilyHasNoOtherFormAndAnEquationSolvedOverTheRealNumbersIsAnsweredAsItWas -->
+- A limit is asked for from one side by a − or a + raised after its target,
+  as it is written by hand: `x → 0⁻` is from the left and `x → 0⁺` from the
+  right. It is typed with the keys there are: the target, the power key and
+  the sign. The power key raises the sign over the operand before it, and a
+  target slot that ends in such a power names the side for the whole slot,
+  which reads as it would with no sign: `−2⁺`, `y + 1⁺`, `2π⁺`, `π ÷ 2⁺`
+  and `−∞⁺` approach −2, y + 1, 2π, π/2 and −∞ from the right. A power
+  whose exponent is a lone sign read as nothing before, so the tree and a
+  saved worksheet hold the limit with no change to their form. It reads to
+  a head of its own, `limit-left` or `limit-right`, is written back with the
+  sign raised over the whole target, which reads to the same, and VoiceOver
+  reads "the limit as x approaches negative 2 from the right of". A limit
+  whose target ends otherwise is from both sides, and reads and is encoded
+  as it was. Help shows the limit of `1/x` at 0 from the right, ∞, beside
+  the limit of `sin x / x`.
+  <!-- test: ExpressionCoreTests.aTargetWithARaisedSignReadsAsTheLimitFromThatSide -->
+  <!-- test: ExpressionCoreTests.aRaisedSignAfterTheLastOperandNamesTheSideForTheWholeTarget -->
+  <!-- test: AppUITests.aRaisedSignAfterANegativeOrCompoundTargetIsReadSpokenSavedAndOpenedAgain -->
+  <!-- test: ExpressionCoreTests.aPowerThatIsNotARaisedSignAloneIsReadAsAPower -->
+  <!-- test: ExpressionCoreTests.aLimitFromOneSideIsWrittenWithItsRaisedSignAndReadsBack -->
+  <!-- test: ExpressionCoreTests.aLimitFromOneSideIsSpokenWithItsSideFromTheTreeAndFromTheStructure -->
+  <!-- test: AppUITests.theTargetThenThePowerKeyThenASignTypesALimitFromThatSide -->
+  <!-- test: AppUITests.aLimitFromTheRightIsOfferedLimitAndShowsItsAnswerAndIsReadAloudWithItsSide -->
+  <!-- test: WorksheetTests.aLineWithALimitFromOneSideIsSavedAndOpensAgainWithItsSide -->
+  <!-- test: WorksheetTests.theVariableOfALimitFromOneSideIsItsOwnAndItsTargetTakesAValue -->
+  <!-- test: WorksheetTests.theLimitOperationsExamplesShowALimitFromBothSidesAndOneFromTheRight -->
+- Through that engine a limit from one side is the limit on that side: of
+  `1/x` at 0, ∞ from the right and −∞ from the left, where from both sides
+  it still says the limit does not exist, and of `|x|/x`, 1 and −1. It is
+  given only when the values of its body at three points on that side bear
+  it out: a number only when the body closes in on it, an infinity only
+  when the body is real there and keeps growing. So the limit of `ln x` at
+  0 from the left, where `ln x` is not real and SymPy gives −∞, says the
+  limit does not exist, and that of `ln √(x²)` at −1 from the left, which
+  is 0 and SymPy gives as −2, says the engine could not do it. An odd root
+  is the real root on the side asked for, so the limit of `1/∛x` at 0 from
+  the left is −∞, and that of `∛x` at −8 from either side is −2. With another
+  name in it a limit is given only when it is borne out at each of six
+  numbers for the name, of both signs, and otherwise says the engine could
+  not do it. At ∞ only the left is asked about, and at −∞ only the right.
+  <!-- test: SymPyEngineTests.aLimitFromOneSideIsTheLimitOnThatSide -->
+  <!-- test: SymPyEngineTests.aLimitWithNoValueOnItsSideSaysSoAndOneFromBothSidesIsAnsweredAsItWas -->
 - Through it, an improper integral that diverges, an integral with no
   antiderivative, a limit whose sides disagree and a sum that diverges each
   say why in a sentence, and the series of 1/sin x about 0 is its Laurent
@@ -1300,13 +1343,29 @@ every number, with no word that a must not be 0. One false only of some, as
 one root has no exact form to give, every root is
 given as a decimal, as for (x − ½)(x⁵ − x + 1) = 0. An integral SymPy
 gives in pieces says the engine could not do it, and ∫₀^∞ e^(−ax) dx gives
-the wrong reason. A limit cannot be asked for from one side. A sum with a
+the wrong reason. A limit from both sides is not held to the values of its
+body as one from a side is: that of ln x at 0 is given as −∞, though ln x
+is not real below 0. A limit from one side says the engine could not do it,
+though it has one, when its body nears it more slowly than the sixth root
+of the distance, as 1/ln x does at 0 from the right; when it is an infinity
+that grows more slowly than ln ln(1/x); when SymPy gives the wrong limit,
+as it does of 2^(1/x) and (½)^(1/x) at 0 from the left; when its body
+cannot be worked out a hundred-millionth from the target, as a power to an
+exponent past 10¹⁰⁰ cannot; when it holds another name and rests on the
+name's sign, as that of ln(a·x) at 0 does; and at ∞ from the right or −∞
+from the left. A body with a pole very near the target on that side may be
+refused too. What holds a limit to its side is no proof: with another name
+it tries six numbers, and does not see an answer that rests on the name's
+being a whole number or 0. No key or suggestion offers the raised sign,
+which is typed with the power key, and no key types ∞ outside an
+integral's limits. A sum with a
 term that has no value, as Σ 1/n² from 0 to 3, says it does not converge,
 and the product of ½ to infinity gives 0. Some requests take minutes, and
 hold the engine until they are cancelled: among them, solving for x an
 equation with a root of x added to or multiplied by a quotient or an absolute
 value, as ∛x + x/(2x + 4) = 4. An odd root of a name is its real
-root only in solve: elsewhere SymPy's principal root stands, so −8 put in
+root only in solve and in a limit from one side: elsewhere, a limit from
+both sides among them, SymPy's principal root stands, so −8 put in
 place of x in ∛x gives 2∛(−1), not −2, as the real root of a name has no
 form the encoded form can write. Factoring a result for its other forms has no
 guard on its size, as expanding has, and shows no working mark. A whole

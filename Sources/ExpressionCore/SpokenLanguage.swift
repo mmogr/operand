@@ -14,6 +14,7 @@ public enum Phrase: CaseIterable, Sendable {
     case shortFunction, function
     case integral, definiteIntegral
     case shortSum, sum, shortProduct, product, shortLimit, limit, shortDerivative, derivative
+    case shortLimitFromLeft, limitFromLeft, shortLimitFromRight, limitFromRight
     case equation, definition
     case numerator, denominator, base, exponent, index, radicand, argument, contents
     case lowerLimit, upperLimit, integrand, variable, target, body, cell
@@ -70,6 +71,10 @@ public struct SpokenLanguage: Sendable {
             .product: "the product from {1} equals {2} to {3} of {4}, end product",
             .shortLimit: "the limit as {1} approaches {2} of {3}",
             .limit: "the limit as {1} approaches {2} of {3}, end limit",
+            .shortLimitFromLeft: "the limit as {1} approaches {2} from the left of {3}",
+            .limitFromLeft: "the limit as {1} approaches {2} from the left of {3}, end limit",
+            .shortLimitFromRight: "the limit as {1} approaches {2} from the right of {3}",
+            .limitFromRight: "the limit as {1} approaches {2} from the right of {3}, end limit",
             .shortDerivative: "the derivative with respect to {1} of {2}",
             .derivative: "the derivative with respect to {1} of {2}, end derivative",
             .equation: "{1} equals {2}", .definition: "{1} is defined as {2}",

@@ -18,8 +18,9 @@
 /// `eq`, `list`, `tuple`, `constant`, `matrix` and function names), the form
 /// adds `decimal`, `root`, `abs`, `factorial`, `degrees`, `define`,
 /// `integral`, `sum`, `product`, `limit` and `derivative`, and the constant
-/// `i`, for what the tree holds and the trial does not, and the constant
-/// `whole-number`, which the engine gives and no key types.
+/// `i`, for what the tree holds and the trial does not, the constant
+/// `whole-number`, which the engine gives and no key types, and `limit-left`
+/// and `limit-right` for a limit from one side.
 ///
 /// Versions follow the tree's policy (`TreeCoding.swift`): until the app's
 /// first release, version 1 may gain a head or a constant, and the bytes of

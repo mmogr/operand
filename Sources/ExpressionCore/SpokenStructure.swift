@@ -92,7 +92,8 @@ private struct StructureSpeaker {
             case .tuple: return speaker.bracketed(speaker.list(held))
             case .integral: return speaker.integral(held.count == 4 ? (held[2], held[3]) : nil, held[0], held[1])
             case .sum, .product: return speaker.sum(head, held[1], held[2], held[3], held[0])
-            case .limit: return speaker.limit(held[1], held[2], held[0])
+            case .limit, .limitFromLeft, .limitFromRight:
+                return speaker.limit(held[1], held[2], held[0], from: head.limitSide)
             case .derivative: return speaker.derivative(held[1], held[0])
             }
         }

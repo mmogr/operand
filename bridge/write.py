@@ -11,7 +11,7 @@ the key of the sentence that says so.
 import sympy
 
 from . import coding
-from .build import CONSTANTS, FUNCTIONS
+from .build import CONSTANTS, FUNCTIONS, OneSided
 from .sentences import Failed
 
 _CONSTANTS = {value: ["constant", name] for name, value in CONSTANTS.items()}
@@ -19,6 +19,8 @@ _CONSTANTS = {value: ["constant", name] for name, value in CONSTANTS.items()}
 # as a quotient of natural logarithms.
 _FUNCTIONS = {function: name for name, function in FUNCTIONS.items() if name != "log"}
 _UNDONE = {sympy.Integral: "integral", sympy.Sum: "sum", sympy.Product: "product"}
+# The head of a limit asked for from a side, by the side.
+_SIDES = {"-": "limit-left", "+": "limit-right"}
 
 
 class Written:
@@ -117,8 +119,11 @@ def _held(value, depth):
             limit = value.limits[0]
             return [head, _write(value.function, depth + 1)] + [_write(part, depth + 1) for part in limit]
     if isinstance(value, sympy.Limit):
-        body, variable, target = value.args[:3]
-        return ["limit"] + [_write(part, depth + 1) for part in (body, variable, target)]
+        body, variable, target, side = value.args
+        # SymPy holds a side for some limits from both, so the head is the
+        # side's only for one asked for from a side.
+        head = _SIDES[str(side)] if isinstance(value, OneSided) else "limit"
+        return [head] + [_write(part, depth + 1) for part in (body, variable, target)]
     if isinstance(value, sympy.Derivative) and len(value.variable_count) == 1 and value.variable_count[0][1] == 1:
         return ["derivative", _write(value.expr, depth + 1), _write(value.variables[0], depth + 1)]
     raise Failed("could-not-do-this")

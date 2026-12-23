@@ -9,7 +9,10 @@ a negative number is SymPy's principal root, so √(−4) is 2i. A decimal is
 built as the exact rational it writes, never as a float,
 and an angle in degrees as its number times π/180, as Degree.swift's
 `inRadians` writes it. The constant `whole-number` is a symbol of its own
-that SymPy takes for a whole number.
+that SymPy takes for a whole number. A limit is from both sides, and
+`limit-left` and `limit-right` from the one: at ∞ only the left has a
+meaning and at −∞ only the right, where each is the limit there, and the
+other is refused.
 """
 
 import sympy
@@ -36,6 +39,26 @@ FUNCTIONS = {
 
 def _limits(variable, lower, upper):
     return (variable, lower, upper)
+
+
+class OneSided(sympy.Limit):
+    """A limit asked for from one side. SymPy's own limit holds a side for
+    one from both, at a target such as ∞·i, so which was asked for is told
+    by this and never by the side SymPy holds."""
+
+
+def _from(side):
+    """A limit from `side`, "-" for the left and "+" for the right."""
+    def limit(body, variable, target):
+        # SymPy takes a limit at ∞ from the left and one at −∞ from the
+        # right whatever it is asked: there each is the limit, and the side
+        # that has no meaning is refused here.
+        if target in (sympy.oo, -sympy.oo):
+            if target is (sympy.oo if side == "+" else -sympy.oo):
+                raise Refused("no numbers on that side of infinity")
+            return sympy.Limit(body, variable, target)
+        return OneSided(body, variable, target, dir=side)
+    return limit
 
 
 def _real(base, exponent):
@@ -71,8 +94,14 @@ HEADS = {
     "sum": lambda body, variable, lower, upper: sympy.Sum(body, _limits(variable, lower, upper)),
     "product": lambda body, variable, lower, upper: sympy.Product(body, _limits(variable, lower, upper)),
     "limit": lambda body, variable, target: sympy.Limit(body, variable, target, dir="+-"),
+    "limit-left": _from("-"),
+    "limit-right": _from("+"),
     "derivative": lambda body, variable: sympy.Derivative(body, variable),
 }
+
+
+# The heads whose second child is the variable they are taken over.
+OVER_A_VARIABLE = ("integral", "sum", "product", "limit", "limit-left", "limit-right", "derivative")
 
 
 def as_typed(structure):
@@ -99,7 +128,7 @@ def build(structure):
         raise Refused("a definition is not something to work out")
     built = [build(child) for child in children]
     if head in HEADS:
-        if head in ("integral", "sum", "product", "limit", "derivative") and not isinstance(built[1], sympy.Symbol):
+        if head in OVER_A_VARIABLE and not isinstance(built[1], sympy.Symbol):
             raise Refused("a variable that is not a name")
         return HEADS[head](*built)
     if head in FUNCTIONS:

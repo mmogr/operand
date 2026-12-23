@@ -113,7 +113,10 @@ extension Speaker {
             return sum(.sum, speak(variable), speak(lower), speak(upper), speak(body))
         case .product(let variable, let lower, let upper, let body):
             return sum(.product, speak(variable), speak(lower), speak(upper), speak(body))
-        case .limit(let variable, let target, let body): return limit(speak(variable), speak(target), speak(body))
+        case .limit(let variable, let target, let body):
+            // A target that names a side is said as what is approached.
+            let sided = target.sidedTarget
+            return limit(speak(variable), speak(sided?.approached ?? target), speak(body), from: sided?.side)
         case .derivative(let variable, let body): return derivative(speak(variable), speak(body))
         case .matrix(let cells): return matrix(cells.rows.map { $0.map(speak) })
         }

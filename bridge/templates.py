@@ -12,14 +12,20 @@ could not do is never given as though it were an answer.
 - A sum or a product whose value is infinite or undefined says
   does-not-converge, as does a sum SymPy leaves undone and finds does not
   converge; any other left undone says could-not-do-this.
-- A limit is taken from both sides. Sides that disagree, a limit that is
-  complex infinity, as for 1/x at 0, and one only bounded, as for sin(1/x)
-  at 0, say limit-does-not-exist. A real infinity, as for 1/x² at 0, is
-  given as the limit. One SymPy hands back undone says could-not-do-this.
+- A limit is taken from both sides, or from the left or the right when it
+  is asked for from one. Sides that disagree, a limit that is complex
+  infinity, as for 1/x at 0, and one only bounded, as for sin(1/x) at 0,
+  say limit-does-not-exist. A real infinity, as for 1/x² at 0, or for 1/x
+  at 0 from the right, is given as the limit. One SymPy hands back undone
+  says could-not-do-this. A limit asked for from one side (build.OneSided)
+  is worked out with its odd roots real on that side, and held to the
+  body's values there before it is given (sides.py).
 """
 
 import sympy
 
+from . import sides
+from .build import OneSided
 from .sentences import Failed
 
 TEMPLATES = (sympy.Derivative, sympy.Integral, sympy.Sum, sympy.Product, sympy.Limit)
@@ -54,6 +60,9 @@ def _sum_or_product(template):
 
 
 def _limit(template):
+    # By what was asked for: SymPy holds a side for some limits from both.
+    if isinstance(template, OneSided):
+        return sides.held(template)
     try:
         found = template.doit()
     except ValueError:
