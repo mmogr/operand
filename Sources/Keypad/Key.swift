@@ -15,24 +15,27 @@ public struct Key: Hashable, Sendable {
     /// its limits tell the two apart.
     public let limits: KeyLimits?
 
-    /// How the worksheet draws what the key types, if it is a letter or the
-    /// sign of a constant, or `nil` for any other key: the label is drawn so
-    /// too, which tells the letter e from the constant.
+    /// How the worksheet draws what the key types, if it is a letter, the sign
+    /// of a constant or a function's name, or `nil` for any other key: the
+    /// label is drawn so too, which tells the letter e from the constant.
     public var letter: KeyLetter? {
         switch action {
         case .edit(.insert(.name)): .name
         case .edit(.insert(.constant)): .constant
+        case .edit(.insertTemplate(.function)): .function
         default: nil
         }
     }
 }
 
-/// The two ways the worksheet draws a letter.
+/// What is drawn in the worksheet's maths font, and how.
 public enum KeyLetter: Hashable, Sendable {
     /// A name, in the maths italic face.
     case name
     /// A constant, upright.
     case constant
+    /// A function's name, upright.
+    case function
 }
 
 /// A part of a label that is drawn in more than one way, and the letter it

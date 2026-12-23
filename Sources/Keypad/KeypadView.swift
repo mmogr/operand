@@ -9,27 +9,27 @@ import SwiftUI
 /// the caller gives it, as the path of a selection or the suggestions for
 /// a slot. A key whose action
 /// `isEnabled` refuses, one the caller cannot carry out yet, is drawn
-/// dimmed and sends nothing. A key that types a letter or a constant shows
-/// it as `letter` draws it, which the caller gives as the worksheet does,
-/// and a key's accessibility label is its name in the table whatever it
-/// shows. The key for a definition shows `function`, the name it would
+/// dimmed and sends nothing. A key that types a letter, a constant or a
+/// template shows it as `drawing` draws it, which the caller gives as the
+/// worksheet does, and a key's accessibility label is its name in the table
+/// whatever it shows. The key for a definition shows `function`, the name it would
 /// define, if it is given.
 public struct KeypadView: View {
     let face: KeypadFace
     let isEnabled: (KeyAction) -> Bool
     let context: AnyView?
-    let letter: ((String, KeyLetter) -> Text)?
+    let drawing: KeyDrawing?
     let function: String?
     let send: (KeyAction) -> Void
 
     public init(
         face: KeypadFace, isEnabled: @escaping (KeyAction) -> Bool = { _ in true }, context: AnyView? = nil,
-        letter: ((String, KeyLetter) -> Text)? = nil, function: String? = nil, send: @escaping (KeyAction) -> Void
+        drawing: KeyDrawing? = nil, function: String? = nil, send: @escaping (KeyAction) -> Void
     ) {
         self.face = face
         self.isEnabled = isEnabled
         self.context = context
-        self.letter = letter
+        self.drawing = drawing
         self.function = function
         self.send = send
     }
@@ -73,9 +73,9 @@ public struct KeypadView: View {
                         Button {
                             press(key)
                         } label: {
-                            KeyLabel(key: key, letter: letter, function: function)
+                            KeyLabel(key: key, drawing: drawing, function: function)
                         }
-                        .buttonStyle(KeyStyle(prominent: key.action == .keypad(.execute)))
+                        .buttonStyle(KeyStyle(tone: KeyTone(key.action)))
                         .disabled(!isEnabled(key.action))
                         .accessibilityLabel(Text(key.name))
                     } else {
@@ -88,25 +88,34 @@ public struct KeypadView: View {
     }
 }
 
-/// A key's label, a letter or a constant as `letter` draws it, with its limits small at
-/// its right when it has them; or the start of the definition of `function`.
+/// A key's template, letter or constant as `drawing` draws it, or its label as
+/// text, with its limits small at its right when it has them; or the start of
+/// the definition of `function`.
 private struct KeyLabel: View {
     let key: Key
-    let letter: ((String, KeyLetter) -> Text)?
+    let drawing: KeyDrawing?
     let function: String?
 
     var body: some View {
+        if let drawing, let template = key.template { drawing.template(template) } else { text }
+    }
+
+    private var text: some View {
         HStack(spacing: 1) {
             if key.action == .keypad(.defineFunction) {
                 HStack(spacing: 0) {
                     ForEach(KeyTable.definition(of: function), id: \.self) { part in
-                        if let kind = part.letter, let letter { letter(part.text, kind) } else { Text(part.text) }
+                        if let kind = part.letter, let drawing {
+                            drawing.letter(part.text, kind)
+                        } else {
+                            Text(part.text).fontWeight(.semibold)
+                        }
                     }
                 }
-            } else if let kind = key.letter, let letter {
-                letter(key.label, kind)
+            } else if let kind = key.letter, let drawing {
+                drawing.letter(key.label, kind)
             } else {
-                Text(key.label)
+                Text(key.label).fontWeight(key.isSign ? .semibold : nil)
             }
             if let limits = key.limits {
                 VStack(spacing: 0) {
@@ -119,22 +128,23 @@ private struct KeyLabel: View {
         .font(.title3)
         .lineLimit(1)
         .minimumScaleFactor(0.5)
+        .padding(.horizontal, 5)
     }
 }
 
-/// A key filling its cell, drawn pressed in the frame it is touched, and
-/// dimmed when it is disabled.
+/// A key filling its cell in the colour of its tone, drawn pressed in the
+/// frame it is touched, and dimmed when it is disabled.
 private struct KeyStyle: ButtonStyle {
-    let prominent: Bool
+    let tone: KeyTone
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .foregroundStyle(prominent ? KeypadView.graphite : Color.white)
+            .foregroundStyle(tone.ink)
             .background(
                 RoundedRectangle(cornerRadius: 10)
-                    .fill(prominent ? KeypadView.amber : Color.white.opacity(0.12))
+                    .fill(tone.ground)
                     .opacity(configuration.isPressed ? 0.6 : 1)
             )
             .opacity(isEnabled ? 1 : 0.35)

@@ -31,6 +31,9 @@ public enum KeyTable {
     /// The number of pages of the template row.
     public static let pageCount = 5
 
+    /// What the power key is drawn on: `x`.
+    static let operand = Edit.insert(.name(Name("x")!))
+
     /// What the key for a definition shows, in the parts it is drawn in:
     /// `g(x) :=` for the function g, and its label, of f, for none.
     static func definition(of function: String?) -> [KeyLabelPart] {
