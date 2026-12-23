@@ -1339,7 +1339,7 @@ the engine's queue over a scripted engine.
   drag across a line that begins mostly sideways, or one in any direction
   after a long press, selects the run from where it began to where it is,
   reaching round a template it starts or ends inside. A drag that begins up
-  or down is left to scroll the lines. Each further tap
+  or down is left to scroll the lines, whatever is selected. Each further tap
   inside the selection widens it by one level, and the context row shows
   the levels from that node to the line as chips, a tap on one selecting
   it; on ∫₀¹ (x+1)/2 dx, four taps on x go from x to the numerator, the

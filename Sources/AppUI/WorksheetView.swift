@@ -168,6 +168,12 @@ public struct WorksheetView: View {
                     }
                     revealed = nil
                 }
+                .onGeometryChange(for: CGSize.self) {
+                    $0.size
+                } action: { _ in
+                    showEdited(proxy)
+                }
+                .onChange(of: session.lineEditor.tree) { showEdited(proxy) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             if let asked = session.replacing {
@@ -175,6 +181,14 @@ public struct WorksheetView: View {
                     .simultaneousGesture(TapGesture().onEnded { editing(in: layout) })
             }
         }
+    }
+
+    /// Scrolls the edited line into view, as little as shows all of it, and
+    /// not at all where all of it shows. It is done when a key changes the line
+    /// and when the lines have another size, as once the phone is opened, and
+    /// not as they are scrolled, so a line scrolled away stays away.
+    private func showEdited(_ proxy: ScrollViewProxy) {
+        if let row = RowID(of: session.editing, in: session.history.present) { proxy.scrollTo(row) }
     }
 
     /// A line, or what goes in place of a name, was touched to be edited, so
