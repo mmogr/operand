@@ -1527,6 +1527,14 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.theNamesTypedAreListedWithTheirValuesAndATapSendsTheirLine -->
   <!-- test: AppUITests.theVariablesButtonIsAListLabelledVariables -->
   <!-- test: AppUITests.aSectionWithNoTitleIsHeadedAsUntitled -->
+- A tap on a line moves the caret as the finger lifts, so a key pressed
+  straight after goes in where the tap was. The first tap of a double tap
+  acts so too: in what is selected already it shows the selection a level
+  wider until the second tap selects the node there.
+  VoiceOver's double tap on a line acts as a tap at its middle.
+  <!-- test: AppUITests.aDoubleTapSelectsTheSameAfterTheTapThatBeginsIt -->
+  <!-- test: EditorTests.activatingAnExpressionTapsItsMiddle -->
+  <!-- test: EditorTests.aTapIsTheSecondOfTwoOnlySoonAfterAFirstInItsPlace -->
 - A double tap or a long press on a part of a line selects the node there,
   as does a tap where the cursor is, or Select in the context row, which
   is offered with the caret in a line and selects the node beside it. A
