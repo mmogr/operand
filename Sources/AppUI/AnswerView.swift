@@ -21,8 +21,12 @@ struct AnswerView: View {
     let sentence: String?
     var remark: EngineResult.Remark?
     var wholeNumber: Name?
+    /// The answer's font size in points at the default text size.
     let pointSize: Double
     let turn: (() -> Void)?
+    /// How far the reader's text size scales what is written as text: as far as
+    /// `ExpressionView` scales maths.
+    @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
 
     var body: some View {
         if let form {
@@ -59,21 +63,28 @@ struct AnswerView: View {
     /// The form, with its mark.
     private func marked(_ form: AnswerForm, _ turn: @escaping () -> Void) -> some View {
         HStack(alignment: .center, spacing: pointSize / 4) {
-            if let mark = Self.mark(form) { Text(mark).font(.system(size: pointSize)) }
+            if let mark = Self.mark(form) { Text(mark).font(.system(size: pointSize * textScale)) }
             switch form.content {
             case .maths(let tree): ExpressionView(tree, pointSize: pointSize, onTap: { _ in turn() })
             case .list(let trees):
                 ForEach(trees.indices, id: \.self) { index in
                     ExpressionView(trees[index], pointSize: pointSize, onTap: { _ in turn() })
                     if let mark = Self.separator(after: index, of: trees.count, remark: remark) {
-                        Text(mark).font(.system(size: pointSize, design: .serif))
+                        Text(mark).font(.system(size: pointSize * textScale, design: .serif))
                     }
                 }
             case .text(let text):
-                Text(text).font(.system(size: pointSize, design: .serif)).onTapGesture(perform: turn)
+                Text(Self.typeset(text)).font(.system(size: pointSize * textScale, design: .serif))
+                    .onTapGesture(perform: turn)
             }
-            if remark?.leads == true { Text(".").font(.system(size: pointSize, design: .serif)) }
+            if remark?.leads == true { Text(".").font(.system(size: pointSize * textScale, design: .serif)) }
         }
+    }
+
+    /// A number as it is drawn, with a minus sign as maths has, in place of the
+    /// hyphen it is copied and read with.
+    nonisolated static func typeset(_ number: String) -> String {
+        number.replacing("-", with: "\u{2212}")
     }
 
     /// The mark drawn before the form: ≈ when it is approximate.

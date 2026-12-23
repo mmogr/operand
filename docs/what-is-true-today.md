@@ -1002,7 +1002,9 @@ in the README, that names a test that does not exist or a check that
   then `0.25`. The engine's forms come in its order, as maths; one it marks
   approximate that is a number is rounded to ten significant digits and is
   approximate, as `≈ 3.141592654` for π. A form that cannot be written is
-  left out, and a result with none says so.
+  left out, and a result with none says so. A negative decimal is drawn with
+  a minus sign.
+  <!-- test: AppUITests.aNegativeDecimalIsDrawnWithAMinusSignAndReadAsItIsWritten -->
   <!-- test: WorksheetTests.aThirdIsExactThenApproximateAndAQuarterIsExactThenExact -->
   <!-- test: WorksheetTests.aFractionAboveOneEndsWithItsMixedNumber -->
   <!-- test: WorksheetTests.anApproximateNumberFromTheEngineIsRoundedAndMarked -->
