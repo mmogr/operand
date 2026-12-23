@@ -34,6 +34,7 @@ private struct SavedFormWriter {
         append("{\"id\":\(line.id.value),\"tree\":")
         bytes += line.expression.encoded
         if let plot = line.plot { append(",\"plot\":\(plot)") }
+        if let range = line.range { append(",\"range\":\"\(range.lower.text):\(range.upper.text)\"") }
         if let origin = line.origin {
             append(",\"origin\":{\"operation\":\"\(origin.operation.rawValue)\",\"arguments\":[")
             for (index, argument) in origin.arguments.enumerated() {

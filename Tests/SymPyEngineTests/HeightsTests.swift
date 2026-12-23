@@ -18,6 +18,9 @@ struct HeightsTests {
             (#"["pow",["sqrt","x"],2]"#, [-4: nil, 4: 4]), (#"["root","x",3]"#, [-8: -2, 8: 2]),
             (#"["div",1,"x"]"#, [0: nil, 0.5: 2]), (#"["log","x"]"#, [-1: nil, 1_000: 3]),
             (#"["sin",["degrees","x"]]"#, [90: 1, 0: 0]), (#"["pow",["constant","e"],"x"]"#, [1e4: nil, 0: 1]),
+            // A slider at 0.2 gives x^a the exact fraction, as a double has
+            // no real root to take left of 0.
+            (#"["pow","x",["div",1,5]]"#, [-1: -1, 1: 1]),
         ] as [(String, KeyValuePairs<Double, Double?>)] {
             let found = try await engine.heights(
                 HeightsRequest(try Self.structure(expression), of: Self.nameX, at: heights.map(\.key)))

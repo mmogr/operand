@@ -37,6 +37,14 @@ struct Scope {
     /// What the line last worked out says (`Line.reading`).
     private(set) var reading: Structure?
 
+    /// What a line that waits is taken to come to, when the lines are worked
+    /// out only to judge by.
+    let supposition: Supposition?
+
+    init(supposing supposition: Supposition? = nil) {
+        self.supposition = supposition
+    }
+
     /// What a definition gives the lines below it.
     private struct Definition {
         let given: Given
@@ -109,7 +117,9 @@ struct Scope {
             let asked = try substitution.apply(to: question)
             if let replacement { arguments[replacement] = try beside.apply(to: arguments[replacement]) }
             reading = asked
-            return (line.working(asked, arguments: arguments), asked)
+            let state = line.working(asked, arguments: arguments)
+            guard let supposition, case .waiting(let request) = state else { return (state, asked) }
+            return (supposition.state(of: line, waitingFor: request), asked)
         } catch {
             return (.refused(error), nil)
         }

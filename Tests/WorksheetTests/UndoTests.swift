@@ -27,6 +27,8 @@ struct UndoTests {
             .removeSection(first),
             .removeSection(second),
             .plotLine(plottable),
+            .slide(ids[1], try #require(PlainNumber(text: "0.5"))),
+            .setRange(ids[1], try SliderRange(from: "0", to: "5")),
         ]
         for change in changes {
             let before = History(start)

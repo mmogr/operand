@@ -60,14 +60,14 @@ struct RecalculationRaceTests {
         let recalculation = Recalculation(EngineQueue(ScriptedEngine()))
         let started = await recalculation.follow(worksheet)
         #expect(started.map(\.request.isNative) == [true])
-        let edited = try worksheet.applying(.editLine(worksheet.lines[0].id, try Typed.tree("1")))
+        let edited = try worksheet.applying(.editLine(worksheet.lines[0].id, try Typed.tree(#"["add",1,1]"#)))
         let again = await recalculation.follow(edited)
         // Worked out to the end, the sum would be answered with its number
         // however late the cancel came; it has no answer only if it was
         // stopped, which `exactValue(stoppingWhen:)` does by refusing it.
         #expect(await recalculation.answer(to: started[0]) == nil)
         #expect(throws: ArithmeticRefusal.stopped) { try sum.exactValue(stoppingWhen: { true }) }
-        #expect(await recalculation.answer(to: again[0]) == .number(try Typed.number("1")))
+        #expect(await recalculation.answer(to: again[0]) == .number(try Typed.number("2")))
     }
 
     @Test func undoWhileTheEngineWorksCancelsWhatTheLineAskedAndGivesBackItsAnswer() async throws {

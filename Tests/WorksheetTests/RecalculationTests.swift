@@ -120,17 +120,52 @@ struct RecalculationTests {
         let engine = ScriptedEngine(script: [try Self.ask(#"["sqrt",2]"#): .result(try Self.result(#"["sqrt",2]"#))])
         let recalculation = Recalculation(EngineQueue(engine))
         let settled = await Self.settle(
-            try Worksheet().typing(#"["add",["div",1,2],["div",1,3]]"#, Self.chain[0], "7"), recalculation)
+            try Worksheet().typing(#"["add",["div",1,2],["div",1,3]]"#, Self.chain[0], #"["add",3,4]"#), recalculation)
         #expect(await engine.events == [.began(try Self.ask(#"["sqrt",2]"#)), .ended(try Self.ask(#"["sqrt",2]"#))])
-        let edited = try settled.applying(.editLine(settled.lines[2].id, try Typed.tree("8")))
+        let edited = try settled.applying(.editLine(settled.lines[2].id, try Typed.tree(#"["add",3,5]"#)))
         #expect(edited.asking.map(\.line) == [settled.lines[2].id])
         let started = await recalculation.follow(edited)
         #expect(started.map(\.request.isNative) == [true])
         let answer = try #require(await recalculation.answer(to: started[0]))
         let again = edited.answering(started[0].line, started[0].request, with: answer)
-        #expect(again.lines[2].state == (try VariableTests.number("8")))
+        #expect(again.lines[2].state == (try VariableTests.number(#"["add",3,5]"#)))
         #expect(again.lines[1].state == settled.lines[1].state)
         #expect(await engine.events.count == 2)
+    }
+
+    /// The lines that ask as a slider moves are of its value, so nothing
+    /// is put before the curves until it stops.
+    @Test func whileASliderMovesOnlyWhatTheCurvesNeedIsStartedAndNothingIsAskedOfTheEngine() async throws {
+        let engine = ScriptedEngine(script: [
+            try Self.ask(#"["pow",2,["div",1,2]]"#): .result(try Self.result(#"["sqrt",2]"#)),
+            try Self.ask(#"["sqrt",["div",1,2]]"#): .held(.result(try Self.result("1"))),
+        ])
+        let recalculation = Recalculation(EngineQueue(engine))
+        // b is of the native shape, and so is c until its exponent is seen.
+        let start = try await SliderTests.plotted(["a:2", "b:3a", "c:2^a", "b*x+c", "a+1"], [3])
+            .typing(#"["sqrt","a"]"#)
+        let half = try start.applying(.slide(start.lines[0].id, try SliderTests.number("0.5")))
+        let started = await recalculation.follow(half, whileSliding: true)
+        #expect(started.map(\.line) == [half.lines[1].id, half.lines[2].id])
+        var moving = half
+        for asked in started {
+            guard let answer = await recalculation.answer(to: asked) else { continue }
+            moving = moving.answering(asked.line, asked.request, with: answer)
+        }
+        #expect(moving.lines[1].state == (try VariableTests.number(#"["mul",3,["div",1,2]]"#)))
+        #expect(moving.lines[2].state == half.lines[2].state)
+        // c needs the engine, so it is left, and not started over and over.
+        #expect(await recalculation.follow(moving, whileSliding: true).isEmpty)
+        #expect(await engine.events.isEmpty)
+        let rested = await recalculation.follow(moving)
+        #expect(rested.map(\.line) == [2, 4, 5].map { moving.lines[$0].id })
+        await engine.wait(for: .began(try Self.ask(#"["sqrt",["div",1,2]]"#)))
+        // It moves on: what was asked for the value passed is stopped.
+        let further = try moving.applying(.slide(start.lines[0].id, try SliderTests.number("4")))
+        #expect(
+            await recalculation.follow(further, whileSliding: true).map(\.line) == [1, 2].map { further.lines[$0].id })
+        for asked in rested { _ = await recalculation.answer(to: asked) }
+        #expect(await engine.events.last == .stopped(try Self.ask(#"["sqrt",["div",1,2]]"#)))
     }
 
     /// What a line typed as `expression`, its names replaced, asks.

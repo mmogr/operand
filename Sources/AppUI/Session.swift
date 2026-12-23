@@ -37,6 +37,8 @@ public final class Session {
     /// share, so a run of edits to one title is one step to undo.
     @ObservationIgnored var retitling: (section: SectionID, gesture: Gesture)?
     @ObservationIgnored var gestures = 0
+    /// The drag of a slider under way (`SessionSliders.swift`).
+    @ObservationIgnored var sliding: Sliding?
     /// The curves of the plotted lines, sampled through the queue the lines
     /// are worked out through (`SessionPlotting.swift`).
     @ObservationIgnored let graph: GraphModel
@@ -255,6 +257,7 @@ public final class Session {
     /// keypad edits the same line as it is there, with the caret where it
     /// was if it is a place there, or the last line if it is not there.
     private func reopen(_ history: History) {
+        leaveSlider()
         self.history = history
         let id = history.present.line(editing) == nil ? lines.last?.id : editing
         if let id, let line = history.present.line(id) {
@@ -272,9 +275,10 @@ public final class Session {
     }
 
     /// Applies `change` as part of `gesture`, if one is given; any other
-    /// change ends the edit of a title.
+    /// change ends the edit of a title, and each ends a drag of a slider.
     func apply(_ change: Change, gesture: Gesture? = nil) {
         if gesture == nil { retitling = nil }
+        endSliding()
         guard let changed = try? history.applying(change, gesture: gesture) else { return }
         history = changed
         editor.take(names: namesAbove)
@@ -286,15 +290,17 @@ public final class Session {
 
     /// Starts what the present worksheet waits for, once the follow before
     /// has, measures each waiting line's delay, and gives it to be saved and
-    /// its curves to be drawn.
+    /// its curves to be drawn. While a slider moves only what its curves need
+    /// is started, and no delay is measured.
     func follow() {
         draw()
-        measure()
+        let isMoving = sliding?.isMoving == true
+        if !isMoving { measure() }
         save()
         let (worksheet, previous, recalculation) = (history.present, lastFollow, recalculation)
         let follow = start {
             await previous?.value
-            for asked in await recalculation.follow(worksheet) {
+            for asked in await recalculation.follow(worksheet, whileSliding: isMoving) {
                 self.start { self.take(asked, await recalculation.answer(to: asked)) }
             }
         }

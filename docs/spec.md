@@ -145,11 +145,13 @@ and the [log of the engine trial](adr/log-0003.md).
   and hold lifts a line that is wholly selected and can be plotted, and a
   drop on the graph, or on the Graph button when the graph is hidden, does
   what "Plot" does. A drop anywhere else changes nothing. A line
-  that can be plotted says an expression in one free name, `y = …` with one or
-  none, or a function of one name, `f(x) := …`, once the names defined above it have their values. A line a
+  that can be plotted says an expression with a free name, `y = …`, or a
+  function of one name, `f(x) := …`, once the names defined above it have their values. A line a
   badge made, and one that holds a derivative, an integral, a sum, a product
-  or a limit, is plotted as its answer, when that is an expression in one
-  free name. An antiderivative that was not checked is not plotted. "Plot"
+  or a limit, is plotted as its answer, when that is an expression; an
+  answer that has lost its question's one name, as the derivative of 3x has,
+  is a level line, and so is a derivative's answer with no name left, over the
+  name it differentiates by. An antiderivative that was not checked is not plotted. "Plot"
   shows the graph if it is hidden, and ends the selection, so that the next
   tap places the caret and the next key adds to the line.
 - A plotted line starts with its curve's mark, a length of it in its colour
@@ -160,7 +162,28 @@ and the [log of the engine trial](adr/log-0003.md).
   with the new one, so a slider does not make it flicker.
 - The horizontal axis is x. When a curve is over another name, the axis is
   labelled with every name the curves are over.
-- A name in the plotted expression that has no definition becomes a slider.
+- A curve is over a function's parameter, or over x if x is free in the
+  line, otherwise t, otherwise θ, otherwise the last of its names in
+  alphabetical order. "Plot" gives each other name with no definition the
+  value 1, on a line of its own, in one step with the curve: above the first
+  definition that uses it and that the line, or one below it, is worked out
+  from, and otherwise straight above the line. It does so when it is tapped and never while a line is
+  typed; a plotted line that has lost a value can be plotted again.
+- "Plot" is not offered, and a plotted line says why, where a name it needs
+  is x or y, is defined on a line below, is what the line differentiates or
+  integrates by, or is one that, with a value, would cost another plotted line
+  its curve or leave another line refused.
+- Each name the plotted lines use whose definition is one plain number has a
+  slider, one typed by hand included. The slider's value is that definition:
+  moving it types the number again, as a short decimal, so every line that
+  uses the name follows. One drag is one step to undo.
+- A slider goes from −10 to 10 until its range is changed, and the range is
+  saved. A value typed outside it widens it, and a range that leaves the
+  value outside moves the value to its nearer end.
+- While a slider moves the curves are sampled at its newest value and values
+  passed are skipped; a curve of an answer the engine gives, as a
+  derivative's, follows once it rests. The other lines that use the name show no answer until
+  it rests or the drag ends.
 - Roots, turning points and intersections are marked. A marked point can be
   dragged back to the worksheet, where it becomes a line holding its exact
   coordinates when the engine can give them.

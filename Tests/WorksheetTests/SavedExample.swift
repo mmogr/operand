@@ -4,11 +4,14 @@ import TestSupport
 
 @testable import Worksheet
 
-/// The worksheet `fixtures/worksheet-version-3.json` saves, and that file,
-/// and the same worksheet saved in versions 1 and 2, with no line plotted.
+/// The worksheet `fixtures/worksheet-version-4.json` saves, and that file,
+/// and the same worksheet saved in each earlier version, without what that
+/// version does not have.
 enum SavedExample {
     /// The file's path from the root of the repository.
-    static let path = "fixtures/worksheet-version-3.json"
+    static let path = "fixtures/worksheet-version-4.json"
+    /// The same worksheet in version 3, which has no slider's range.
+    static let versionThreePath = "fixtures/worksheet-version-3.json"
     /// The same worksheet in version 2, which has no plotted line.
     static let versionTwoPath = "fixtures/worksheet-version-2.json"
     /// The same worksheet in version 1, which said only whether an answer
@@ -25,6 +28,11 @@ enum SavedExample {
         try CommittedFile.bytes(versionOnePath)
     }
 
+    /// The committed version 3 file's bytes.
+    static func versionThree() throws -> [UInt8] {
+        try CommittedFile.bytes(versionThreePath)
+    }
+
     /// The committed version 2 file's bytes.
     static func versionTwo() throws -> [UInt8] {
         try CommittedFile.bytes(versionTwoPath)
@@ -37,8 +45,9 @@ enum SavedExample {
     /// holding an equation, shown as typed, and two lines operations made
     /// from it, one with an approximate answer. One line was removed, so
     /// the identities have a gap. `y + 1`, which waits, is plotted if
-    /// `isPlotted`.
-    static func worksheet(isPlotted: Bool = true) async throws -> Worksheet {
+    /// the worksheet is as `version` holds it, and `a`, which was a plain
+    /// number before it was √2, has a slider's range.
+    static func worksheet(asIn version: Int = SavedForm.version) async throws -> Worksheet {
         var worksheet = try await Worksheet().typing(
             #"["define","x",["div",1,2]]"#, #"["define","a",["sqrt",2]]"#, #"["add","a","x"]"#, "7",
             #"["ln",0]"#, "1", #"["add","y",1]"#)
@@ -69,7 +78,10 @@ enum SavedExample {
             }
             worksheet = worksheet.answering(line, request, with: reply)
         }
-        if isPlotted { worksheet = try worksheet.applying(.plotLine(worksheet.lines[5].id)) }
+        if version >= 4 {
+            worksheet.sections[0].lines[1].range = try SliderRange(from: "-2.5", to: "4")
+        }
+        if version >= 3 { worksheet = try worksheet.applying(.plotLine(worksheet.lines[5].id)) }
         return await worksheet.settled
     }
 

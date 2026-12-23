@@ -13,7 +13,7 @@ import Worksheet
 /// Each test has a folder of its own in the temporary folder.
 @Suite(.timeLimit(.minutes(1)))
 struct WorksheetStoreTests {
-    static let fixture = "fixtures/worksheet-version-3.json"
+    static let fixture = "fixtures/worksheet-version-4.json"
 
     /// A new empty folder, which `body` is given and which is removed after.
     static func inFolder(_ body: (URL) async throws -> Void) async throws {
@@ -131,9 +131,9 @@ struct WorksheetStoreTests {
     }
 
     @Test func aFileOfAnEarlierVersionIsOpenedAndSavedAgainInTheLatestVersion() async throws {
-        let earlier = try (1...2).map { try CommittedFile.bytes("fixtures/worksheet-version-\($0).json") }
-        let worksheet = try Worksheet(saved: earlier[1])
+        let earlier = try (1...3).map { try CommittedFile.bytes("fixtures/worksheet-version-\($0).json") }
         for bytes in earlier {
+            let worksheet = try Worksheet(saved: bytes)
             try await Self.inFolder { folder in
                 let file = SavedFile(folder: folder)
                 try file.write(bytes)
@@ -142,7 +142,7 @@ struct WorksheetStoreTests {
                 await store.changed(store.opening.worksheet)
                 await store.saveNow()
                 #expect(Self.bytes(file.url) == (try worksheet.saved()))
-                #expect(Self.bytes(file.url)?.starts(with: Array(#"{"version":3,"#.utf8)) == true)
+                #expect(Self.bytes(file.url)?.starts(with: Array(#"{"version":4,"#.utf8)) == true)
                 #expect(Self.bytes(folder.appending(path: SavedFile.keptName(1))) == nil)
             }
         }
