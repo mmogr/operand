@@ -61,7 +61,41 @@ def turn(kind, across, height):
     return kind, across, height
 
 
-class PointsTests(unittest.TestCase):
+class Held(unittest.TestCase):
+    """Holds a point to the values of its structure close by it."""
+
+    def isOne(self, structure, point, kind):
+        """Whether it was held to be one, or could not be: the values close by
+        are the same to 80 digits, or are none."""
+        across = sympy.N(point.across, DIGITS)
+        near = lambda power: max(abs(across), sympy.Float(1, DIGITS) / 10) * sympy.Float(10, DIGITS) ** power
+        step = near(-29) if kind == "root" else near(-25)
+        try:
+            before, here, after = (value(structure, across + sign * step) for sign in (-1, 0, 1))
+        except NoValue:
+            self.assertFalse(point.reach, (structure, kind, point.across))
+            return False
+        if kind == "root":
+            # An odd root of what is 0 but for its last digits is not as near.
+            is_one = before * after <= 0 if point.reach else \
+                abs(here) < sympy.Float(10) ** -40 or abs(here) * 10 ** 8 < min(abs(before), abs(after))
+        elif before == here == after:
+            return False
+        else:
+            is_one = before > here < after if kind == "minimum" else before < here > after
+        self.assertTrue(is_one, (structure, kind, point.across, point.reach, before, here, after))
+        if point.height is not None and kind != "root":
+            # Its 30 digits: the height is as good as level so near the point,
+            # but at a corner. One that is exactly 0 is not, worked out here.
+            if point.height == 0:
+                self.assertLess(abs(here), sympy.Float(10) ** -40, (structure, point.across, here))
+                return True
+            self.assertLessEqual(abs(sympy.N(point.height, DIGITS) - here), abs(here) * sympy.Float(10, DIGITS) ** -27,
+                            (structure, point.across, point.height, here))
+        return True
+
+
+class PointsTests(Held):
     def assertMarks(self, structure, *expected):
         self.assertEqual(marks(structure), list(expected), structure)
 
@@ -115,6 +149,15 @@ class PointsTests(unittest.TestCase):
         found = asked(["add", ["pow", ["add", SQUARE, -2], 2], ["decimal", 1, 20]])
         self.assertEqual([point["kinds"] for point in found], [["minimum"], ["maximum"], ["minimum"]])
         self.assertEqual(found[2]["height"]["forms"][0], {"expression": ["decimal", 10 ** 29, 49], "approximate": True})
+
+    def test_a_point_is_given_the_same_whatever_place_it_is_found_in(self):
+        for structure in (["add", SQUARE, -2], ["sin", "x"], ["add", ["pow", "x", 3], ["mul", -3, "x"], 1],
+                          ["mul", "x", ["pow", EXP, ["mul", -1, SQUARE]]], ["root", ["add", SQUARE, -2], 3]):
+            given = [json.dumps(asked(structure, [[1.38 - low, 1.6 + low], [1.7 + low, 3.2 + low]]))
+                     if structure[0] != "mul" else json.dumps(asked(structure, [[0.6 - low, 0.8 + low]]))
+                     for low in (0, 0.01, 0.0371, 0.09)]
+            self.assertEqual(len(set(given)), 1, given)
+            self.assertIn("across", given[0])
 
     def test_an_inflection_is_a_root_and_no_turning_point(self):
         for structure in (["pow", "x", 3], ["root", "x", 3], ["atan", ["mul", 100_000, "x"]]):
@@ -231,6 +274,190 @@ class PointsTests(unittest.TestCase):
                      b'{"version":3,"points":"x","variable":"x","places":[[0.0,NaN]]}'):
             self.assertEqual(json.loads(bridge.reply(data))["failed"], "could-not-do-this", data)
 
+    def test_a_root_so_flat_that_doubles_do_not_tell_it_from_0_about_it_is_one(self):
+        for name in ("sin", "tan", "atan"):
+            self.assertIn(root("0"), marks(["add", [name, "x"], ["mul", -1, "x"]]), name)
+        self.assertIn(root("1"), marks(["add", ["pow", "x", 3], ["mul", -3, SQUARE], ["mul", 3, "x"], -1]))
+
+    def test_a_level_stretch_narrower_than_what_is_looked_at_whole_has_no_point(self):
+        def level(first, last, size):
+            return ["add", ["abs", ["add", "x", first]], ["abs", ["add", "x", last]], ["mul", -1, size]]
+        thousandth, hundredth = ["div", 1, 1000], ["decimal", 1, 2]
+        for structure, places in (
+            (level(["mul", -1, thousandth], thousandth, ["div", 2, 1000]),
+             ([[-0.5, 0.7]], [[-1.0, 1.0]], [[-3.0, 0.1]], [[-20.0, 31.0]])),
+            (level(-1, ["mul", -1, ["decimal", 101, 2]], hundredth), ([[-10.0, 10.0]], [[0.5, 1.7]], [[0.0, 9.0]])),
+        ):
+            for place in places:
+                self.assertEqual(marks(structure, place), [], (structure, place))
+
+    def test_a_level_stretch_has_no_point_however_narrow(self):
+        def cube(first):
+            return ["pow", ["pow", ["add", "x", first], 2], ["div", 3, 2]]
+        for digits in (4, 8, 11, 13, 17, 25, 40, 60):
+            size = ["decimal", 1, digits]
+            for centre in (0, 1, -2):
+                near = [["add", "x", -centre, size], ["add", "x", -centre, ["mul", -1, size]]]
+                level = ["add", ["abs", near[0]], ["abs", near[1]], ["mul", -2, size]]
+                arc = ["mul", ["sqrt", near[0]], ["sqrt", ["mul", -1, near[1]]]]
+                for structure in (
+                    level, ["add", level, 1], ["pow", level, 2], ["exp", level],
+                    # Of |u|³, written another way, and 0 between.
+                    ["add", cube(near[1][-1]), ["pow", near[1], 3], cube(size), ["mul", -1, ["pow", near[0], 3]]]
+                    if not centre else level,
+                    # It is 0 all along, and has a value nowhere else.
+                    ["add", ["pow", arc, 2], ["pow", "x", 2], ["mul", -1, ["pow", size, 2]]] if not centre else level,
+                ):
+                    for places in ([[-3.1, 3.3]], [[centre - 0.4, centre + 0.7]], [[centre - 1e-6, centre + 3e-6]]):
+                        self.assertEqual(marks(structure, places), [], (structure, places))
+
+    def test_a_flat_root_is_one_though_a_part_may_have_a_corner_there(self):
+        third = ["add", "x", ["div", -1, 3]]
+        cube = ["pow", ["add", "x", -1], 3]
+        for structure, across in (
+            (["pow", ["pow", third, 2], ["div", 3, 2]], "1/3"), (["sqrt", ["abs", ["div", cube, ["add", 2, "x"]]]], "1"),
+            (["abs", ["mul", cube, ["add", "x", 4], third]], "1"), (["acos", ["mul", 3, "x"]], "1/3"),
+            (["acosh", ["mul", 3, "x"]], "1/3"), (["pow", ["add", "x", ["mul", -1, ["div", 1, 3]]], ["div", 8, 3]], "1/3"),
+            (["sqrt", ["mul", -1, ["pow", third, 4]]], "1/3"), (["add", ["abs", ["ln", 1]], ["abs", third]], "1/3"),
+        ):
+            self.assertIn(across, [point[1] for point in marks(structure) if point[0].startswith("root")], structure)
+        self.assertMarks(["pow", "x", ["div", 8, 3]], ("root+minimum", "0", "0"))
+
+    def test_curves_that_touch_0_have_their_roots_in_every_form_and_level_ones_beside_them_none(self):
+        # Under each: itself, |u|, √|u|, ∛u, |u|³, |u|(x + 9) and |u| + |2u|.
+        # One left out is a root there is that is not proved.
+        both, none = ["0", "1"], []
+        for name, part, expected in (
+            ("x² − 2x + 1", ["add", SQUARE, ["mul", -2, "x"], 1], [["1"], ["1"], none, none, none, ["1"], ["1"]]),
+            ("x − sin x", ["add", "x", ["mul", -1, ["sin", "x"]]], [["0"], ["0"], none, ["0"], none, none, none]),
+            ("x⁴ − x⁵", ["add", ["pow", "x", 4], ["mul", -1, ["pow", "x", 5]]],
+             [both, both, ["0"], both, ["0"], both, both]),
+            ("x⁴ − 2x² + 1", ["add", ["pow", "x", 4], ["mul", -2, SQUARE], 1],
+             [["-1", "1"], ["-1", "1"], none, ["-1", "1"], none, ["-1", "1"], none]),
+            ("x³ − 3x + 2", ["add", ["pow", "x", 3], ["mul", -3, "x"], 2],
+             [["-2", "1"], ["-2", "1"], ["-2"], ["-2"], ["-2"], ["-2", "1"], ["-2", "1"]]),
+            ("x² − x³", ["add", SQUARE, ["mul", -1, ["pow", "x", 3]]], [both] * 7),
+            ("sin x³", ["sin", ["pow", "x", 3]], [["0"]] * 7),
+            ("1 − cos x°", ["add", 1, ["mul", -1, ["cos", ["degrees", "x"]]]], [["0"]] * 7),
+            ("e^x − 1 − x", ["add", ["pow", EXP, "x"], -1, ["mul", -1, "x"]],
+             [["0"], ["0"], none, ["0"], none, ["0"], none]),
+        ):
+            size = ["abs", part]
+            forms = [part, size, ["sqrt", size], ["root", part, 3], ["pow", size, 3], ["mul", size, ["add", "x", 9]],
+                     ["add", size, ["abs", ["mul", part, 2]]]]
+            for number, (structure, roots) in enumerate(zip(forms, expected)):
+                found = {point[1] for point in marks(structure) if "root" in point[0] and "≈" not in point[1]}
+                self.assertTrue(set(roots) <= found, (name, number, found))
+        # The same parts less a little at each end of a stretch: 0 between.
+        for digits in (3, 9, 14, 25, 40):
+            for centre in (0, 1):
+                ends = [["add", "x", -centre, ["mul", sign, ["decimal", 1, digits]]] for sign in (1, -1)]
+                level = ["add", ["abs", ends[0]], ["abs", ends[1]], ["mul", -2, ["decimal", 1, digits]]]
+                for structure in (level, ["abs", level], ["pow", level, 3], ["mul", level, ["add", SQUARE, 9]],
+                                  ["add", level, ["abs", ["mul", 2, level]]], ["abs", ["sin", level]],
+                                  ["sqrt", level], ["root", level, 3]):
+                    found = [point for point in marks(structure) if point[1] in ("0", "1") and "root" in point[0]]
+                    self.assertEqual(found, [], (structure, digits))
+
+    def shownFirst(self, part, whole=None):
+        """Whether a part is shown to be 0 at 0 alone, as far as 1/8."""
+        search = points.Search(whole or part, Name("x"))
+        span = sympy.Float(0, points.WORKING), sympy.Float(1, points.WORKING) / 8
+        try:
+            return search._is_first(part, sympy.Integer(0), span, span[1], {})
+        except bounds.Undefined:
+            return False
+
+    def test_a_part_that_is_not_smooth_at_the_number_is_given_no_derivative(self):
+        x = Name("x")
+        for part in (["sqrt", x], ["pow", x, ["div", 5, 2]], ["pow", x, ["div", 7, 3]], ["root", x, 3], ["abs", x],
+                     ["asin", x], ["acosh", x], ["pow", x, x], ["mul", x, ["abs", x]], ["sin", ["sqrt", x]]):
+            self.assertIsNone(points._derivative(part, x), part)
+        # x² − x³ is shown so by its second derivative, and with a root or an
+        # absolute value in place of x is not, though it is 0 there alone.
+        def curve(under):
+            return ["add", ["pow", under, 2], ["mul", -1, ["pow", under, 3]]]
+        self.assertTrue(self.shownFirst(curve(x)))
+        for under in (["sqrt", x], ["abs", x], ["pow", x, ["div", 3, 2]]):
+            self.assertFalse(self.shownFirst(curve(under)), under)
+
+    def test_a_derivative_that_is_only_near_0_at_the_number_is_not_0(self):
+        # Each has another root nearer than bounds of fifty digits tell.
+        x, little = Name("x"), ["decimal", 1, 70]
+        for part in (["add", ["pow", x, 2], ["mul", -1, little, x]],
+                     ["add", ["pow", x, 3], ["mul", -1, little, x]],
+                     ["add", ["pow", x, 4], ["mul", -1, little, ["pow", x, 2]]]):
+            self.assertFalse(self.shownFirst(part), part)
+        self.assertTrue(self.shownFirst(["add", ["pow", x, 4], ["mul", -1, ["pow", x, 5]]]))
+
+    def test_a_derivative_past_the_most_there_may_be_shows_nothing(self):
+        part = ["add", ["pow", Name("x"), 4], ["mul", -1, ["pow", Name("x"), 5]]]
+        self.assertTrue(self.shownFirst(part))
+        for name, most in (("MOST_ORDER", 3), ("MOST_COST", points._cost(part) + 1)):
+            kept = getattr(points, name)
+            try:
+                search = points.Search(part, Name("x"))
+                setattr(points, name, most)
+                span = sympy.Float(0, points.WORKING), sympy.Float(1, points.WORKING) / 8
+                self.assertFalse(search._is_first(part, sympy.Integer(0), span, span[1], {}), name)
+            finally:
+                setattr(points, name, kept)
+
+    def test_a_derivative_of_a_structure_is_its_slope(self):
+        chance, held = Chance(1717), 0
+        for _ in range(400):
+            structure = named(drawn(chance, chance.randint(1, 4)))
+            slope = points._derivative(structure, Name("x"))
+            number = sympy.Rational(chance.randint(-300, 300), 101)
+            try:
+                expected = bounds.Expression(structure, Name("x"), bounds.Precise(50)).at(sympy.Float(number, 50))[1]
+                low, high = bounds.Expression(slope, Name("x"), bounds.Precise(50)).at(sympy.Float(number, 50))[0] \
+                    if slope is not None else (None, None)
+            except (bounds.Undefined, bounds.Unbounded):
+                continue
+            if slope is not None:
+                self.assertTrue(low <= expected[1] and expected[0] <= high, (structure, slope, number))
+                held += points._varies(structure)
+        self.assertGreater(held, 60)
+
+    def test_a_root_is_one_though_another_corner_is_very_near(self):
+        first = ["add", "x", ["div", -9, 4]]
+        for digits in (4, 12, 14, 20, 28):
+            second = ["add", first, ["mul", -1, ["decimal", 1, digits]]]
+            for places in ([[2.0, 2.6]], [[-3.1, 3.3]], [[-50.0, 51.0]]):
+                for structure in (["abs", ["mul", first, second]], ["sqrt", ["abs", ["mul", first, second]]]):
+                    found = marks(structure, places)
+                    self.assertTrue([point for point in found if "root" in point[0] and point[1] == "9/4"],
+                                    (structure, places, found))
+
+    def test_a_point_at_a_corner_is_given_once_whatever_the_place(self):
+        chance, corners = Chance(273), 0
+        inner = [["add", ["mul", 6, SQUARE], ["mul", 6, "x"], 1], ["add", SQUARE, ["div", -7, 2]],
+                 ["add", ["pow", EXP, ["add", "x", ["mul", -1, ["root", 2, 4]]]], ["mul", -1, "x"]],
+                 ["mul", ["add", ["pow", "x", 4], ["mul", -12, SQUARE], 3], ["add", SQUARE, ["mul", -1, "x"], -4]],
+                 ["add", ["pow", "x", 3], ["mul", -3, "x"], 1], ["add", ["sin", "x"], ["div", -1, 3]]]
+        outer = [lambda part: ["abs", part], lambda part: ["sqrt", ["abs", part]], lambda part: ["root", part, 3],
+                 lambda part: ["add", ["abs", part], ["div", SQUARE, 100]]]
+        for _ in range(80):
+            structure = chance.choice(outer)(chance.choice(inner))
+            low = chance.uniform(-6, 2)
+            ends = [low, low + chance.uniform(0.05, 4), low + chance.uniform(4, 9)]
+            places = [ends[:2], ends[1:]]
+            for order, kind in enumerate(points.SOLVED):
+                found = points.Search(named(structure), Name("x")).points(places, (order,), bounds.INFINITY)[0]
+                across = sorted(sympy.N(point.across, 40) for point in found)
+                corners += sum(point.zero is not None for point in found)
+                for one, other in zip(across, across[1:]):
+                    self.assertGreater(other - one, 10 ** -20, (structure, places, kind))
+            found = asked(structure, places)
+            texts = [json.dumps(point["across"]["forms"][0]) for point in found]
+            self.assertEqual(len(set(texts)), len(texts), (structure, places))
+        self.assertGreater(corners, 100)
+
+    def test_a_curve_with_a_power_that_is_0_there_turns_at_0(self):
+        self.assertMarks(["add", ["pow", EXP, "x"], ["mul", -1, "x"]], turn("minimum", "0", "1"))
+        self.assertMarks(["add", ["pow", EXP, "x"], ["mul", -1, "x"], -1], ("root+minimum", "0", "0"))
+
     def test_a_point_at_the_end_of_a_place_is_in_the_place_it_starts_alone(self):
         for places, count in (([[-1.0, 0.0]], 0), ([[0.0, 1.0]], 1), ([[-1.0, 0.0], [0.0, 1.0]], 1)):
             self.assertEqual(len(asked("x", places)), count, places)
@@ -286,31 +513,6 @@ class PointsTests(unittest.TestCase):
                 for kind in point.kinds:
                     held[kind] += self.isOne(structure, point, kind)
         self.assertGreater(min(held.values()), 25, held)
-
-    def isOne(self, structure, point, kind):
-        """Whether it was held to be one, or could not be: the values close by
-        are the same to 80 digits, or are none."""
-        across = sympy.Float(point.across, DIGITS)
-        near = lambda power: max(abs(across), sympy.Float(1, DIGITS) / 10) * sympy.Float(10, DIGITS) ** power
-        step = near(-29) if kind == "root" else near(-25)
-        try:
-            before, here, after = (value(structure, across + sign * step) for sign in (-1, 0, 1))
-        except NoValue:
-            self.assertFalse(point.reach, (structure, kind, point.across))
-            return False
-        if kind == "root":
-            is_one = abs(here) < sympy.Float(10) ** -40 if not point.reach else before * after <= 0
-        elif before == here == after:
-            return False
-        else:
-            is_one = before > here < after if kind == "minimum" else before < here > after
-        self.assertTrue(is_one, (structure, kind, point.across, point.reach, before, here, after))
-        if point.height is not None and kind != "root":
-            # Its 30 digits: the height is as good as level so near the point,
-            # but at a corner.
-            self.assertLessEqual(abs(sympy.N(point.height, DIGITS) - here), abs(here) * sympy.Float(10, DIGITS) ** -27,
-                            (structure, point.across, point.height, here))
-        return True
 
 
 if __name__ == "__main__":

@@ -37,6 +37,9 @@ HEADS = tuple(sample.HEADS)
 MOST_FACTORIAL = 170
 # The largest exponent of e, and the largest power, that are worked out.
 MOST_EXPONENT = 100_000
+# The functions with a value only as far as 1 and -1, where the slope has no
+# end: the sign 1 less the square of what is under it has, and its ends.
+ENDS = {"asin": (1, (-1, 1)), "acos": (1, (-1, 1)), "acosh": (-1, (1, INFINITY))}
 
 
 class Undefined(Exception):
@@ -465,9 +468,8 @@ def _lowest(over, under):
 
 class Expression:
     """The bounds of a structure over a span of its variable. `sides` gives
-    parts, each an absolute value or an odd root by the id of its list, the
-    sign, 1 or -1, that what is under it has all over the span but at an
-    end."""
+    parts, each one of `edges` by the id of its list, the sign, 1 or -1, that
+    what is under it has all over the span but at an end."""
 
     def __init__(self, structure, variable, arithmetic=DOUBLE, sides=None):
         self.rules = Rules(arithmetic)
@@ -475,6 +477,12 @@ class Expression:
         # The parts that may have a corner or a cusp, each its list and the
         # bounds of what is under it.
         self.bends = []
+        # The parts that may not be smooth where something is 0, though all
+        # in them is smooth: each its list, what is 0 there, and the sign that
+        # must have for it to have a value, or 0. A part comes after those in
+        # it. Where none of these is 0, and there is a value, the whole is
+        # analytic.
+        self.edges = []
         self._made = self._make(structure)[0]
 
     def over(self, low, high):
@@ -549,8 +557,12 @@ class Expression:
             return self._number(rules.ratio(int(sympy.factorial(whole[0]))))
         if head not in HEADS and (head not in FUNCTIONS or len(children) != 1):
             raise Unbounded("a head with no bounds")
-        made = [self._make(child) for child in children]
-        return self._joined(structure, [part for part, _ in made]), any(varies for _, varies in made)
+        made, count = [self._make(child) for child in children], len(self.edges)
+        joined, varies = self._joined(structure, [part for part, _ in made]), any(varies for _, varies in made)
+        if not varies:
+            # It is at no edge, as |0| is not, being the same all along.
+            del self.edges[count:]
+        return joined, varies
 
     def _number(self, bound):
         return (lambda _: (bound, ZERO, ZERO)), False
@@ -568,11 +580,17 @@ class Expression:
         if head == "degrees":
             turn = rules.mul(rules.wide(self._arithmetic.pi, self._arithmetic.pi), rules.ratio(1, 180))
             return lambda x: rules.product([first(x), (turn, ZERO, ZERO)])
+        if head in ENDS:
+            square = ["add", 1, ["mul", -1, ["pow", children[0], 2]]]
+            return self._edged(structure, square, first, lambda inner: rules.of(head, inner), *ENDS[head])
         if head in FUNCTIONS:
             return lambda x: rules.of(head, first(x))
-        exponent = _exponent(head, children)
+        exponent = power_of(head, children)
         if exponent is not None and exponent[1] > 1 and exponent[1] % 2:
             return self._bent(structure, first, lambda inner, side: rules.to_power(inner, *exponent, side))
+        if exponent is not None and exponent[1] > 1:
+            return self._edged(structure, children[0], first, lambda inner: rules.to_power(inner, *exponent),
+                               1, (0, INFINITY))
         if exponent is not None:
             return lambda x: rules.to_power(first(x), *exponent)
         if head == "pow" and children[0] == ["constant", "e"]:
@@ -588,6 +606,7 @@ class Expression:
         """The function of a part with a corner or a cusp where what is under
         it is 0, taken on one side of there if `sides` has it."""
         self.bends.append((structure, under))
+        self.edges.append((structure, structure[1], 0))
         side = self._sides.get(id(structure))
         if side is None:
             return lambda x: made(under(x), 0)
@@ -598,8 +617,21 @@ class Expression:
             return made((bound, slope, bend), side)
         return sided
 
+    def _edged(self, structure, zero, under, made, needs, ends):
+        """The function of a part that has a value only where `zero` has the
+        sign it `needs`, or is 0. If `sides` has it, what is under it is
+        between the `ends`, though its bounds be a little past them."""
+        self.edges.append((structure, zero, needs))
+        if id(structure) not in self._sides:
+            return lambda x: made(under(x))
 
-def _exponent(head, children):
+        def within(x):
+            bound, slope, bend = under(x)
+            return made((tuple(min(max(end, ends[0]), ends[1]) for end in bound), slope, bend))
+        return within
+
+
+def power_of(head, children):
     """The numerator and the denominator of the power a power or a root is,
     or None when it is not a known fraction."""
     if head == "sqrt":

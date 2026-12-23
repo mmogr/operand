@@ -8,10 +8,11 @@ answered with the family alone, as it was sent. After a request that raised,
 SymPy's state is put back (`state.py`); after one that ran to its end, the
 record of it is kept current.
 A request for the heights of a curve is `sample.py`'s, and runs none of SymPy,
-and one for the points marked on it is `points.py`'s.
+and one for the points marked on it is `points.py`'s, with `solved.py` for
+their exact forms.
 """
 
-from . import build, check, coding, operations, points, reals, sample, sentences, state, write
+from . import build, check, coding, operations, points, reals, sample, sentences, solved, state, write
 
 
 def reply(data):
@@ -21,7 +22,7 @@ def reply(data):
     if data.startswith(sample.PREFIX):
         return sample.reply(data)
     if data.startswith(points.PREFIX):
-        return points.reply(data)
+        return points.reply(data, solved.put)
     try:
         operation, expression, arguments = coding.request(data)
         checks = check.Checks(check.Points(check.SEED))

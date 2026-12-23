@@ -24,6 +24,7 @@
 		AADC00B06E6070D534ACF8A6 /* EngineHost in Frameworks */ = {isa = PBXBuildFile; productRef = 11E31BA36FBDCAA34BA9B2EE /* EngineHost */; };
 		BE3AD4BF678F0054E69DB962 /* CPythonInterpreter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C098B15F17A95D29020933 /* CPythonInterpreter.swift */; };
 		C489EADD7055042BF16CC483 /* HeightsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2CBC25A9976AADB4BC579EE /* HeightsTests.swift */; };
+		D02915976979004676FFCAA8 /* MarkedPointTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CBC2FC18754146E1C610E19 /* MarkedPointTests.swift */; };
 		D1AEEDAB593074EF711843FB /* EngineContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38BCC6FABB70C299710D97B8 /* EngineContractTests.swift */; };
 		DFD722DECD480D98A6693A28 /* Screen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 578BB4F1E3850A161236E355 /* Screen.swift */; };
 		E53868D8915E0ADFC93018F3 /* FamilyOfSolutionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 534F54497856FD5F88EE6A5F /* FamilyOfSolutionsTests.swift */; };
@@ -108,6 +109,7 @@
 		7BCBCBACE339650D9999A0F6 /* TouchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchTests.swift; sourceTree = "<group>"; };
 		9B79E149942F5B3935E03B9E /* LimitFromBothSidesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LimitFromBothSidesTests.swift; sourceTree = "<group>"; };
 		9C839A322B110CFBB57DE054 /* libSymPyEngine.a */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = archive.ar; path = libSymPyEngine.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		9CBC2FC18754146E1C610E19 /* MarkedPointTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkedPointTests.swift; sourceTree = "<group>"; };
 		AD68D1ECFF26F54BAB6543AC /* OperandApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OperandApp.swift; sourceTree = "<group>"; };
 		B101B7C0E9BF1EDBE8CC2D8B /* ExamplesAfterCancelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExamplesAfterCancelTests.swift; sourceTree = "<group>"; };
 		B2CBC25A9976AADB4BC579EE /* HeightsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeightsTests.swift; sourceTree = "<group>"; };
@@ -242,6 +244,7 @@
 				BE70B7FC860F10986037531B /* FunctionCallTests.swift */,
 				B2CBC25A9976AADB4BC579EE /* HeightsTests.swift */,
 				9B79E149942F5B3935E03B9E /* LimitFromBothSidesTests.swift */,
+				9CBC2FC18754146E1C610E19 /* MarkedPointTests.swift */,
 				FCFF8344BFAA0A1CB555C3E0 /* OneSidedLimitTests.swift */,
 				59D4A0792063FDDF0192AAAC /* OperationExampleTests.swift */,
 				EFDEE1C4E6057FFC682D1594 /* PointsTests.swift */,
@@ -446,6 +449,7 @@
 				3764D46C489EA75E1F0DA695 /* FunctionCallTests.swift in Sources */,
 				C489EADD7055042BF16CC483 /* HeightsTests.swift in Sources */,
 				1F7927F3FE52BBA8A892F578 /* LimitFromBothSidesTests.swift in Sources */,
+				D02915976979004676FFCAA8 /* MarkedPointTests.swift in Sources */,
 				A430ED4F95D2FC0BB743AE94 /* OneSidedLimitTests.swift in Sources */,
 				09F46F7A76D0144F3A4BD128 /* OperationExampleTests.swift in Sources */,
 				EEF5DC90345B6C871E50904F /* PointsTests.swift in Sources */,

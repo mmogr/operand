@@ -19,24 +19,30 @@ expression, as typed, has a value in, so that it is continuous there:
   first proof, and the slope is of one sign before it and of the other after.
 - Any other root, as one at which the curve touches 0 or its domain ends, only
   at a rational number at which the expression, each part a real number, is
-  worked out exactly to be 0, and which has numbers close on each side at
-  which it is not 0 or has no value: a stretch along which it is 0 has no
-  root marked. A turning point as flat as x⁴ has is one only
-  at a rational number at which the slope is exactly 0, too.
+  worked out exactly to be 0. A turning point as flat as x⁴ has is one only at
+  a rational number at which the slope is exactly 0, too, and is of one sign
+  before it and of the other after, or 0.
+- Neither of those is in a stretch along which the curve is 0 or level,
+  however narrow: beside it the expression is shown to be analytic, as it is
+  where nothing under an absolute value or a root is 0, and no inverse sine,
+  cosine or cosh is at its end, and is not 0 all the way.
 
 So √x has the root 0, and (x² − 2)² has turning points at ±√2 but no root
 there: its height is within 10⁻⁶⁰ of 0, which does not show that it is 0.
 
 A coordinate is exact when the simplest rational number near the point is shown
 to be the point exactly. Otherwise it is a decimal of DIGITS digits, held by
-the same proof on both sides of it, RELATIVE its size away. A height is not
+the same proof on both sides of it, RELATIVE its size away, unless the request
+asks for its exact form, which solved.py looks for. A height is not
 given where it cannot be told from 0 and is not shown to be 0, or is not known
 to DIGITS digits.
 
 A request is answered place by place until it has done MOST_WORK, and says how
 many it `looked` in: the rest are for another request, so that a line waits
 for no more than one. A place with more in it than PLACE_WORK finds, as sin(1/x)
-has about 0, gives the points it has.
+has about 0, gives the points it has. A request for exact forms is for the
+points of one kind alone (SOLVED), and looks in every place it names: it may
+take as long as solve does, and is one a line stops.
 """
 
 import json
@@ -50,6 +56,9 @@ from .coding import Name, Refused
 PREFIX = b'{"version":%d,"points":' % coding.VERSION
 KEYS = ["version", "points", "variable", "places"]
 MOST_PLACES = 64
+# What a request may ask for the exact forms of, each with the order of what
+# is 0 at one: the value or the slope.
+SOLVED = {"roots": 0, "turns": 1}
 # The largest expression that is looked at. An expression costs 1 for each
 # node, and more for a function and for a long number, by its bits.
 MOST_COST = 150
@@ -60,6 +69,8 @@ RECIPROCAL_COST = 8
 # of an expression for each time its bounds are worked out in doubles:
 # PLACE_WORK is for the roots of a place, and again for its turning points.
 MOST_SPANS = 400
+# The most derivatives of a part looked at to show it is 0 at one number alone.
+MOST_ORDER = 8
 MOST_WORK = 16_000
 PLACE_WORK = 16_000
 # What working one out in many digits, or exactly, costs against doubles.
@@ -72,6 +83,8 @@ WORKING = 50
 RELATIVE = sympy.Float(10, WORKING) ** -32
 # A span this narrow, against its place, is not divided further.
 NARROW = 2.0 ** -44
+# How much of a place is looked at whole where the work on it ran out.
+CLOSE = 2.0 ** -8
 # Where a span is divided: not in half, as a point is often there.
 DIVIDED = 0.4871
 # The largest power that is worked out exactly.
@@ -94,15 +107,34 @@ MOST_ROOT_BITS = 600
 class Point:
     """A point found: its place on the axis, a rational number if it is
     exact, how far from it the point may be if it is not, its kinds and its
-    height, a SymPy number, or None when that is not known."""
+    height, a SymPy number, or None when that is not known. `zero` is the
+    structure that is 0 at the point and nowhere else in a span about it, or
+    None when that is the slope of the whole. `span` is one it is proved to
+    be the only root in, or for an `order` of 1 the only turning point."""
 
-    def __init__(self, across, reach, kinds, height):
-        self.across, self.reach, self.kinds, self.height = across, reach, kinds, height
+    def __init__(self, across, reach, kinds, height, order, span, zero=None):
+        self.across, self.reach, self.kinds, self.height, self.zero = across, reach, kinds, height, zero
+        self.order, self.span = order, span
 
     def is_same(self, other):
-        """Whether the two are shown to be one: a decimal, however near, may
-        be of a point beside the other."""
-        return not self.reach and not other.reach and self.across == other.across
+        """Whether the two are shown to be one: exact and equal, or of one
+        order with one of them in the span that holds no other. A decimal,
+        however near, may otherwise be of a point beside the other."""
+        if not self.reach and not other.reach:
+            return self.across == other.across
+        return self.order == other.order and (self._is_where(other) or other._is_where(self))
+
+    def _is_where(self, other):
+        return self.span[0] < other.across - other.reach and other.across + other.reach < self.span[1]
+
+    def take(self, other):
+        """Takes in what is known of the same point: its kinds, and its exact
+        place if this one has none."""
+        kinds = self.kinds + [kind for kind in other.kinds if kind not in self.kinds]
+        if self.reach and not other.reach:
+            self.across, self.reach, self.height, self.zero = other.across, other.reach, other.height, other.zero
+            self.order, self.span = other.order, other.span
+        self.kinds = kinds
 
 
 class Search:
@@ -118,27 +150,30 @@ class Search:
         # The work done, and what it may come to in the search under way.
         self.work = self._most = 0
 
-    def points(self, places):
+    def points(self, places, orders=(0, 1), most=MOST_WORK):
         """The points proved in the places, from least to greatest, and how
-        many of the places were looked in. A point is in a place from its low
-        end up to, and not at, its high."""
-        found, looked = [], 0
+        many of the places were looked in before `most` work was done. A point
+        is in a place from its low end up to, and not at, its high. With an
+        order of 0 alone they are the roots, and of 1 the turning points."""
+        found, looked, before = [], 0, []
         for low, high in places:
-            if self.work >= MOST_WORK:
+            if self.work >= most:
                 break
             looked += 1
             here = []
-            for order in (0, 1):
+            for order in orders:
                 self._most = self.work + PLACE_WORK
                 for point in self._of(order, low, high):
-                    same = next((other for other in here if other.is_same(point)), None)
                     if not low <= point.across < high:
                         continue
+                    # One at the end of a place may be found from both sides.
+                    same = next((other for other in before + here if other.is_same(point)), None)
                     if same is None:
                         here.append(point)
                     else:
-                        same.kinds += [kind for kind in point.kinds if kind not in same.kinds]
+                        same.take(point)
             found += sorted(here, key=lambda point: point.across)
+            before = here
         return found, looked
 
     def _spend(self, precisely=0, quickly=0, exactly=0):
@@ -150,34 +185,123 @@ class Search:
         the slope, changes sign, and the roots that do not."""
         # A point is often at the end of a place: look a little past both.
         margin = (high - low) / 7
-        crossings, unsettled = self._divided(order, low - margin, high + margin)
+        low, high = low - margin, high + margin
+        narrow = max((high - low) * NARROW, 64 * bounds.DOUBLE.rounding * max(abs(low), abs(high)))
+        crossings, unsettled, wide = self._divided(order, low, high, narrow)
         for span, rises in crossings:
             found = self._settled(self.low, self.high, order, span, rises, lambda number: self._is_zero(order, number))
             if found:
-                yield self._point(order, found, rises)
+                yield self._point(order, found, rises, span)
             if self.work >= self._most:
                 return
+        point = None
         for span in unsettled:
-            if order == 0:
-                number = _simplest(*span)
-                if number is not None and self._is_alone(*span) and self._is_zero(0, number):
-                    yield Point(number, 0, ["root"], sympy.Integer(0))
-            else:
-                found = self._bend(*span) or self._flat(*span)
-                if found:
-                    yield self._point(1, *found)
+            point = self._unsettled(order, *span)
+            if point:
+                yield point
             if self.work >= self._most:
                 return
+        # It holds the last of those, and so the point found in that.
+        if wide and point is None:
+            point = self._unsettled(order, *wide)
+            if point:
+                yield point
 
-    def _point(self, order, found, rises):
-        """A crossing of the value, or of the slope: a turning point is alone,
-        so it is a root too if the value there is exactly 0."""
+    def _unsettled(self, order, low, high):
+        """The point in a span in which it is not proved to cross 0, if there
+        is shown to be one."""
         if order == 0:
-            return Point(*found, ["root"], sympy.Integer(0))
+            number = _simplest(low, high)
+            is_root = number is not None and self._is_alone(low, high) and self._is_zero(0, number) and \
+                self._is_isolated(number, low, high)
+            # Another may be in the span.
+            return Point(number, 0, ["root"], sympy.Integer(0), 0, (number, number)) if is_root else None
+        found = self._bend(low, high) or self._flat(low, high)
+        return self._point(1, found[0], found[1], (low, high), *found[2:]) if found else None
+
+    def _is_isolated(self, number, low, high):
+        """Whether a rational number in a span at which the value is 0, and is
+        not at the ends, is shown to be in no stretch along which it is. If
+        a corner near it stands in the way, it is looked at from nearer."""
+        if None not in (self._beside(number, low), self._beside(number, high)):
+            return True
+        near = sympy.Rational(1, 10 ** DIGITS) * max(abs(number), 1)
+        for end in (number - near, number + near):
+            if self._beside(number, end) is None:
+                return False
+            try:
+                self._spend(precisely=1)
+                if _may_be_zero(self.high.at(sympy.Float(end, WORKING))[0]):
+                    return False
+            except Undefined as nowhere:
+                if not nowhere.everywhere:
+                    return False
+        return True
+
+    def _beside(self, number, end):
+        """The bounds of the expression from a rational number to `end`, if
+        it is shown to be analytic all the way between them, and so is 0, or
+        level, along no stretch there unless it is all the way: () if it has
+        no value between them, and None if neither is shown.
+
+        It is analytic where no part is at an edge, so each that may be must
+        be at one at the number and nowhere else (`_is_first`)."""
+        middle, end = sympy.Float(number, WORKING), sympy.Float(end, WORKING)
+        if sympy.Rational(middle) != number:
+            # The number itself must be in the span.
+            out = abs(middle) * bounds.Precise(WORKING).rounding
+            middle += out if middle > end else -out
+        span, sides = (min(middle, end), max(middle, end)), {}
+        try:
+            for part, zero, needs in self.high.edges:
+                self._spend(precisely=1)
+                if not all(self._is_first(factor, number, span, end, sides) for factor in _factors(zero)):
+                    return None
+                last = bounds.Expression(zero, self.variable, bounds.Precise(WORKING), sides).at(end)[0]
+                if _may_be_zero(last):
+                    return None
+                sides[id(part)] = 1 if last[0] > 0 else -1
+                if needs and sides[id(part)] != needs:
+                    return ()
+            self._spend(precisely=1)
+            return bounds.Expression(self.structure, self.variable, bounds.Precise(WORKING), sides).over(*span)
+        except Undefined as nowhere:
+            return () if nowhere.everywhere else None
+
+    def _is_first(self, zero, number, span, end, sides):
+        """Whether a part is 0 nowhere in a span but, if there, at the number
+        it starts from. It is analytic between by the proof before, and
+        either is of one slope, or level, from the number to the end, where it
+        is not 0, or that is so of a derivative of it, or one is not 0 in the
+        span, and it and each derivative before that are 0 at the number: each
+        then goes from 0 one way."""
+        for _ in range(MOST_ORDER):
+            # A derivative may be longer than the whole.
+            self.work += PRECISE_WORK * _cost(zero)
+            there = bounds.Expression(zero, self.variable, bounds.Precise(WORKING), sides)
+            value, slope, _ = there.over(*span)
+            if not _may_be_zero(value):
+                return True
+            self.work += EXACT_WORK * _cost(zero)
+            if not _is_zero(zero, self.variable, number):
+                return False
+            if not (_may_be_zero(there.at(end)[0]) or slope[0] < 0 < slope[1]):
+                return True
+            zero = _derivative(zero, self.variable)
+            if zero is None or _cost(zero) > MOST_COST:
+                return False
+        return False
+
+    def _point(self, order, found, rises, span, zero=None):
+        """The crossing in a span of the value, or of the slope: a turning
+        point is alone, so it is a root too if the value there is exactly 0.
+        `zero` is what is 0 at a corner or a cusp."""
+        if order == 0:
+            return Point(*found, ["root"], sympy.Integer(0), 0, span, self.structure)
         kind = "minimum" if rises else "maximum"
         if not found[1] and self._is_zero(0, found[0]):
-            return Point(*found, ["root", kind], sympy.Integer(0))
-        return Point(*found, [kind], self._height(*found))
+            return Point(*found, ["root", kind], sympy.Integer(0), 1, span)
+        return Point(*found, [kind], self._height(*found), 1, span, zero)
 
     def _is_alone(self, low, high):
         """Whether the value is not 0, or there is none, at both ends."""
@@ -190,11 +314,12 @@ class Search:
                     return False
         return True
 
-    def _divided(self, order, low, high):
+    def _divided(self, order, low, high, narrow):
         """The spans in which it is proved to cross 0 once, each with whether
-        it rises, and those too narrow to divide of which nothing is proved,
-        joined where they meet."""
-        narrow = max((high - low) * NARROW, 64 * bounds.DOUBLE.rounding * max(abs(low), abs(high)))
+        it rises; those too `narrow` to divide of which nothing is proved,
+        joined where they meet; and a wider one about the last of those, or
+        None if all that is near it was divided."""
+        extent = high - low
         spans, crossings, unsettled = 0, [], []
         pending = [(low, high, False)]
         # Half the work is kept for what is found.
@@ -224,7 +349,14 @@ class Search:
                 unsettled[-1] = (unsettled[-1][0], high)
             else:
                 unsettled.append((low, high))
-        return crossings, unsettled
+        if not unsettled or not pending:
+            return crossings, unsettled, None
+        # Doubles do not tell it from 0 some way about a flat root, as that
+        # of sin x - x.
+        low, high = unsettled[-1]
+        while pending and pending[-1][1] - low <= extent * CLOSE:
+            high = pending.pop()[1]
+        return crossings, unsettled, (low - (high - low) / 8, high)
 
     def _crosses(self, order, low, high):
         """Whether it is 0 once in the span and `rises` or `falls` there:
@@ -313,7 +445,7 @@ class Search:
 
     def _bend(self, low, high):
         """The turning point at a corner or a cusp in a span, as `_settled`
-        gives it, and whether the curve rises after it."""
+        gives it, whether the curve rises after it, and what is 0 there."""
         found, shared, before, after = None, None, {}, {}
         self._spend(quickly=8)
         try:
@@ -335,8 +467,8 @@ class Search:
         except Undefined:
             return None
         if first[1] < 0 < last[0]:
-            return found, True
-        return (found, False) if last[1] < 0 < first[0] else None
+            return found, True, shared
+        return (found, False, shared) if last[1] < 0 < first[0] else None
 
     def _flat(self, low, high):
         """A turning point at a rational number at which the slope is exactly
@@ -344,19 +476,18 @@ class Search:
         number = _simplest(low, high)
         if number is None or not low < number < high or not self._is_zero(1, number):
             return None
-        middle = sympy.Float(number, WORKING)
-        self._spend(precisely=2)
         try:
             ends = self.low.at(low)[1], self.low.at(high)[1]
-            first, last = self.high.over(sympy.Float(low, WORKING), middle)[1], \
-                self.high.over(middle, sympy.Float(high, WORKING))[1]
         except Undefined:
             return None
         if any(map(_may_be_zero, ends)):
             return None
-        if first[1] <= 0 <= last[0]:
+        before, after = self._beside(number, low), self._beside(number, high)
+        if not before or not after:
+            return None
+        if before[1][1] <= 0 <= after[1][0]:
             return (number, 0), True
-        return ((number, 0), False) if last[1] <= 0 <= first[0] else None
+        return ((number, 0), False) if after[1][1] <= 0 <= before[1][0] else None
 
     def _is_zero(self, order, number):
         """Whether the value, or the slope, is exactly 0 at a rational
@@ -376,7 +507,7 @@ class Search:
         DIGITS digits, or None when it is not known so nearly."""
         self._spend(precisely=1, exactly=0 if reach else 1)
         if not reach:
-            exact = _exactly(self.structure, self.variable, across)
+            exact = exactly(self.structure, self.variable, across)
             if exact is not None and roots.exact(exact[0]):
                 return exact[0]
         for digits in (WORKING, 2 * WORKING):
@@ -433,6 +564,69 @@ def _times(power):
 
 def _varies(structure):
     return isinstance(structure, Name) or isinstance(structure, list) and any(map(_varies, structure[1:]))
+
+
+def _factors(structure):
+    """Parts of a structure, one of which is 0 wherever it is."""
+    if isinstance(structure, list):
+        head, children = structure[0], structure[1:]
+        if head == "mul":
+            return [factor for child in children for factor in _factors(child)]
+        if head in ("abs", "div", "atan", "sinh", "tanh", "asinh", "sqrt"):
+            return _factors(children[0])
+        if head == "root" or head == "pow" and children[0] != ["constant", "e"]:
+            exponent = bounds.power_of(head, children)
+            if exponent is not None and exponent[0] > 0:
+                return _factors(children[0])
+    return [structure]
+
+
+def _derivative(structure, variable):
+    """The derivative of a structure of whole powers, sums, products and a few
+    functions that are smooth wherever they have a value, or None."""
+    if not _varies(structure):
+        return 0
+    if isinstance(structure, Name):
+        return 1
+    head, children = structure[0], structure[1:]
+    slopes = [_derivative(child, variable) for child in children]
+    if None in slopes:
+        return None
+    if head == "add":
+        return _sum(slopes)
+    if head == "mul":
+        return _sum([_product([slope, *children[:place], *children[place + 1:]])
+                     for place, slope in enumerate(slopes)])
+    under, slope = children[0], slopes[0]
+    if head == "div":
+        over = _sum([_product([slope, children[1]]), _product([-1, under, slopes[1]])])
+        return over if over == 0 else ["div", over, ["pow", children[1], 2]]
+    if head == "pow" and isinstance(children[1], int):
+        power = children[1] - 1
+        return _product([children[1], under if power == 1 else 1 if power == 0 else ["pow", under, power], slope])
+    if head == "pow" and under == ["constant", "e"]:
+        return _product([structure, slopes[1]])
+    if head == "degrees":
+        return 0 if slope == 0 else ["degrees", slope]
+    outer = {
+        "sin": ["cos", under], "cos": ["mul", -1, ["sin", under]], "exp": structure,
+        "ln": ["div", 1, under], "log": ["div", 1, ["mul", under, ["ln", 10]]],
+        "sinh": ["cosh", under], "cosh": ["sinh", under], "tan": ["add", 1, ["pow", structure, 2]],
+        "tanh": ["add", 1, ["mul", -1, ["pow", structure, 2]]], "atan": ["div", 1, ["add", 1, ["pow", under, 2]]],
+    }.get(head)
+    return outer and _product([outer, slope])
+
+
+def _sum(parts):
+    parts = [part for part in parts if part != 0]
+    return ["add", *parts] if len(parts) > 1 else parts[0] if parts else 0
+
+
+def _product(parts):
+    if 0 in parts:
+        return 0
+    parts = [part for part in parts if part != 1]
+    return ["mul", *parts] if len(parts) > 1 else parts[0] if parts else 1
 
 
 def _may_be_zero(bound):
@@ -493,7 +687,7 @@ def _simplest(low, high, most=MOST_UNDER):
     return found if found.q <= most else None
 
 
-def _exactly(structure, variable, number):
+def exactly(structure, variable, number):
     """The exact value and slope of a structure at a rational number, the
     slope None where none is known. None if any part has no value, is not
     shown to be real, or may be of more than MOST_BITS, which is asked before
@@ -509,7 +703,7 @@ def _exactly(structure, variable, number):
         return _shown(build.build(structure), sympy.Integer(0))
     if head not in build.HEADS and head not in build.FUNCTIONS:
         return None
-    parts = [_exactly(child, variable, number) for child in children]
+    parts = [exactly(child, variable, number) for child in children]
     if any(part is None for part in parts):
         return None
     values, slopes = [part[0] for part in parts], [part[1] for part in parts]
@@ -557,11 +751,14 @@ def _slope(head, made, values, slopes):
         return slopes[0] / values[1] - values[0] * slopes[1] / values[1] ** 2
     if head == "abs":
         return None if _shown_zero(values[0]) else sympy.sign(values[0]) * slopes[0]
+    if head == "pow" and slopes[1] != 0:
+        return made(*values) * (slopes[1] * sympy.log(values[0]) + values[1] * slopes[0] / values[0]) \
+            if values[0].is_positive else None
     if head == "pow" and values[1] == 0:
-        return sympy.Integer(0) if slopes[1] == 0 else None
+        return sympy.Integer(0)
     if head in ("pow", "root", "sqrt"):
         power = values[1] if head == "pow" else sympy.Rational(1, 2) if head == "sqrt" else 1 / values[1]
-        if len(slopes) > 1 and slopes[1] != 0 or _shown_zero(values[0]) and not power > 1:
+        if head == "root" and slopes[1] != 0 or _shown_zero(values[0]) and not power > 1:
             return None
         return power * slopes[0] * made(*values) / values[0] if values[0] != 0 else sympy.Integer(0)
     if len(values) != 1:
@@ -582,7 +779,7 @@ def _shown(value, slope):
 
 
 def _is_zero(structure, variable, number, order=0):
-    found = _exactly(structure, variable, number)
+    found = exactly(structure, variable, number)
     return found is not None and found[order] is not None and _shown_zero(found[order])
 
 
@@ -593,14 +790,16 @@ def _shown_zero(value):
 
 
 def request(data):
-    """The expression, the variable and the places `data` encodes."""
+    """The expression, the variable, the places and the kind whose exact forms
+    are asked for, or None, that `data` encodes."""
     if len(data) > coding.MAXIMUM_BYTES:
         raise Refused("too many bytes")
     try:
         found = json.loads(data.decode("utf-8"), parse_int=coding.whole, parse_constant=_refused)
     except (ValueError, RecursionError) as error:
         raise Refused(str(error)) from None
-    if not isinstance(found, dict) or list(found) != KEYS:
+    if not isinstance(found, dict) or list(found) not in (KEYS, KEYS + ["solved"]) \
+            or found.get("solved", "roots") not in tuple(SOLVED):
         raise Refused("not a request for points")
     variable, places = found["variable"], found["places"]
     if not isinstance(variable, str) or not coding.is_name(variable) or not isinstance(places, list) \
@@ -615,7 +814,7 @@ def request(data):
     structure = coding.structure(found["points"])
     if not data.startswith(PREFIX + coding.encoded_structure(structure).encode("utf-8") + b',"variable":"'):
         raise Refused("not the one spelling")
-    return structure, Name(variable), places
+    return structure, Name(variable), places, found.get("solved")
 
 
 def _refused(text):
@@ -642,14 +841,18 @@ def _height(value):
         return "null"
 
 
-def reply(data):
+def reply(data, solve):
     """The encoded reply to the encoded request `data`, one that starts with
-    PREFIX."""
+    PREFIX. `solve` gives the points of a search their exact forms."""
     try:
-        structure, variable, places = request(data)
+        structure, variable, places, kind = request(data)
         search = Search(structure, variable)
         written = []
-        found, looked = search.points(places)
+        if kind is None:
+            found, looked = search.points(places)
+        else:
+            found, looked = search.points(places, (SOLVED[kind],), bounds.INFINITY)
+            solve(search, found)
         for point in found:
             across = sympy.Float(point.across, DIGITS) if point.reach else point.across
             written.append('{"kinds":[%s],"across":%s,"height":%s}' % (
