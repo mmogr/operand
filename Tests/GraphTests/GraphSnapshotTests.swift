@@ -56,6 +56,22 @@ struct GraphSnapshotTests {
         #expect(!pixels.isGrey(near: Self.point(model, 7.1, 4.9)))
     }
 
+    /// A level curve at 2 passes through that number beside the y axis. It is
+    /// drawn between the number and the axis, where only the number's backing
+    /// could hide it, and the number is over it with a dark edge.
+    @Test func aCurveIsWholeWhereItPassesThroughANumberAndTheNumberIsRead() async throws {
+        let model = GraphModel { _, _ in { points in points.map { _ in 2 } } }
+        model.resize(to: Self.size)
+        let height = PlottedCurve.Height(.name(GraphModel.usualName), over: GraphModel.usualName)
+        model.show([PlottedCurve(id: 1, style: CurveStyle(slot: 0), line: .empty, height: height)])
+        await model.settle()
+        let pixels = try Self.pixels(model)
+        let row = Self.point(model, 0, 2)
+        #expect(pixels.isAmber(near: CGPoint(x: row.x - 3, y: row.y)))
+        let number = CGRect(x: row.x - 11, y: row.y - 0.5, width: 7, height: 1)
+        #expect(pixels.hasText(in: number) && pixels.hasGround(in: number))
+    }
+
     @Test func aWindowWithBothAxesOffTheScreen() async throws {
         let model = Self.model()
         model.zoom(by: 10, about: Self.point(model, 5, 3.25))
