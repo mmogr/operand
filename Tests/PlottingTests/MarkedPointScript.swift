@@ -109,7 +109,8 @@ enum Marks {
     }
 }
 
-/// What was found of a curve, each time `mark` gave it.
+/// What was found of a curve, or of two: first by `mark` or `meet`, and then
+/// each time `solve` gave it.
 actor Updates<Found: Sendable> {
     private(set) var all: [Found] = []
 

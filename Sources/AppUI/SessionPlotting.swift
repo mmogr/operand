@@ -71,7 +71,9 @@ extension Session {
                 guard let plot = line.plot else { return nil }
                 let height: PlottedCurve.Height?
                 switch line.curve {
-                case .height(let drawn): height = .init(drawn.expression, over: drawn.variable)
+                case .height(let drawn):
+                    height = .init(
+                        drawn.expression, over: drawn.variable, isApproximate: line.isCurveApproximate)
                 case .waiting: height = nil
                 case .none: return nil
                 }

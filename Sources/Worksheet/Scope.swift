@@ -201,7 +201,7 @@ struct Scope {
         switch state {
         case .answered(.number(let number), _): .value(Substitution.Value(number.structure))
         case .asTyped: asked.map { .value(Substitution.Value($0)) } ?? .failed
-        // The form the engine gave first, exact unless it was asked to approximate.
+        case .answered(.result, _) where state.isApproximate: .rounded
         case .answered(.result(let result), _): .value(Substitution.Value(result.forms[0].expression))
         case .answered(.divisionByZero, _), .answered(.tooLarge, _), .answered(.failed, _), .refused, .stopped, .empty:
             .failed
@@ -215,11 +215,19 @@ private enum Given {
     case value(Substitution.Value)
     /// A function that can be called.
     case function
-    /// A point of the graph with a rounded coordinate (`PointLine.swift`),
-    /// which a line that used it would show as exact.
+    /// A point of the graph with a rounded coordinate (`PointLine.swift`), or
+    /// an answer whose first form is approximate, which a line that used it
+    /// would show as exact.
     case rounded
     /// The line has no value yet.
     case waiting
     /// The line was refused, or its answer is not a value.
     case failed
+}
+
+extension LineState {
+    /// Whether the engine answered, first, with an approximate form.
+    var isApproximate: Bool {
+        if case .answered(.result(let result), _) = self { result.forms[0].isApproximate } else { false }
+    }
 }

@@ -144,7 +144,7 @@ struct PointLineTests {
         #expect(worksheet.lines[6].state == .refused(.inputFailed(try VariableTests.name("q"))))
         #expect(
             worksheet.lines[2].state.sentence
-                == "The name p is a point with a rounded number, so it cannot be used here.")
+                == "The name p has a rounded number in it, so it cannot be used here.")
         #expect(worksheet.variables[0].names.first?.value?.isApproximate == true)
         let read = try Worksheet(saved: try worksheet.saved())
         #expect(read.lines[1].rounded == line.rounded && read.lines[2].state == worksheet.lines[2].state)

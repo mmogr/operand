@@ -86,7 +86,8 @@ public enum LineError: Error, Hashable, Sendable {
     /// was refused, or its answer is not one.
     case inputFailed(Name)
     /// The line uses a name whose definition above is a point of the graph
-    /// with a rounded coordinate, which would read as exact here.
+    /// with a rounded coordinate, or has an approximate answer, which would
+    /// read as exact here.
     case holdsRounded(Name)
     /// The line uses a name whose definition above does not read, or, as a
     /// function or before brackets, one whose definition is refused.
@@ -135,7 +136,7 @@ public enum LineError: Error, Hashable, Sendable {
         case .definesItself(let name): "The name \(name.text) is defined in terms of itself."
         case .inputFailed(let name): "The line that defines \(name.text) has no value."
         case .holdsRounded(let name):
-            "The name \(name.text) is a point with a rounded number, so it cannot be used here."
+            "The name \(name.text) has a rounded number in it, so it cannot be used here."
         case .definitionRefused(let name):
             "The line above that defines \(name.text) is refused, so \(name.text) cannot be used here."
         case .variableIsDefined(let name):

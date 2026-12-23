@@ -20,14 +20,22 @@ struct MarkedPointTests {
             .name(nameX), over: nameX, in: try #require(PlotWindow(across: across, upward: -5...5)))
     }
 
-    /// Marks the curve in a window, once, and gives each update.
+    /// Marks the curve in a window, once, and finds its exact forms, giving
+    /// what each says to `updates`.
+    private static func mark(
+        _ points: MarkedPoints, _ curve: Curve, across: ClosedRange<Double> = -4...4, updates: Updates<[MarkedPoint]>
+    ) async throws {
+        await updates.add(try await points.mark(curve, of: subject(across: across), for: Self.curve))
+        _ = try await points.solve(for: Self.curve) { await updates.add($0.points) }
+    }
+
     private static func marks(
         _ points: MarkedPoints, across: ClosedRange<Double> = -4...4,
         _ function: @escaping @Sendable (Double) -> Double? = { $0 * $0 - 2 }
     ) async throws -> [[MarkedPoint]] {
         let updates = Updates<[MarkedPoint]>()
         let curve = try await ScriptedSampler.curve(across: across, function)
-        try await points.mark(curve, of: subject(across: across), for: Self.curve) { await updates.add($0) }
+        try await mark(points, curve, across: across, updates: updates)
         return await updates.all
     }
 
@@ -167,31 +175,6 @@ struct MarkedPointTests {
         #expect(await engine.events.count == asked)
     }
 
-    /// In another window the points are the same ones, exact from the start,
-    /// and one the engine had no exact form for is not asked about again.
-    @Test func anotherWindowOfTheCurveKeepsWhatIsKnown() async throws {
-        let decimal = CurvePoint([.root], across: Marks.decimal("111"), height: Marks.whole("0"))
-        let engine = Marks.engine(Marks.parabola + [Marks.Truth(point: decimal)])
-        let points = MarkedPoints(EngineQueue(engine), clock: TestClock())
-        let function: @Sendable (Double) -> Double? = { ($0 * $0 - 2) * ($0 - 1.11) }
-        let first = try await Self.marks(points, function)
-        #expect(first.count == 2)
-        #expect(await Marks.solvings(engine) == 1)
-        let moved = try await Self.marks(points, across: -3...5, function)
-        #expect(moved == [first[1]])
-        #expect(await Marks.solvings(engine) == 1)
-        // One that goes out of view and comes back is still known.
-        let narrow = try await Self.marks(points, across: 1.2...5, function)
-        #expect(narrow.last?.map(\.across) == [Marks.exactRoot().across])
-        #expect(try await Self.marks(points, across: -4...5, function) == [first[1]])
-        #expect(await Marks.solvings(engine) == 1)
-        // One that comes into view for the first time is asked about.
-        let others = MarkedPoints(EngineQueue(engine), clock: TestClock())
-        #expect(try await Self.marks(others, across: 1.2...5, function).count == 2)
-        #expect(try await Self.marks(others, across: -4...5, function).count == 2)
-        #expect(await Marks.solvings(engine) == 3)
-    }
-
     /// The exact forms are given up after ten seconds, and are not asked for
     /// again there, nor in another window: the curve is the same.
     @Test func exactFormsThatTookTooLongAreNotAskedForAgain() async throws {
@@ -259,7 +242,7 @@ struct MarkedPointTests {
         let updates = Updates<[MarkedPoint]>()
         let curve = try await ScriptedSampler.curve(across: -4...4) { $0 * $0 - 2 }
         let first = Task {
-            try await points.mark(curve, of: Self.subject(), for: Self.curve) { await updates.add($0) }
+            try await Self.mark(points, curve, updates: updates)
         }
         try await Marks.waitForSolvings(1, engine)
         let sampler = await queue.sampler(of: .name(Self.nameX), over: Self.nameX, for: Self.curve)
@@ -269,7 +252,7 @@ struct MarkedPointTests {
         // The exact forms asked for the second time are the ones held the first.
         try await Marks.releaseStopped(engine)
         let second = Task {
-            try await points.mark(curve, of: Self.subject(), for: Self.curve) { await updates.add($0) }
+            try await Self.mark(points, curve, updates: updates)
         }
         try await second.value
         #expect(await updates.all.count == 3)

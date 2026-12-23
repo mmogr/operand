@@ -1061,12 +1061,12 @@ A plotted line's curve is sampled through the engine.
 
 - The points marked on a curve are looked for where its samples change sign or
   turn and at the ends of its runs, in the window alone, in up to 128 places,
-  those nearest the middle. Each comes at once, as a decimal unless it is at a
-  rational number, and again with its exact form when the engine has one. It is
+  those nearest the middle. Each is first given as a decimal unless it is at a
+  rational number, and in a second step, which may take long, again with its
+  exact form when the engine has one. It is
   the same point then: its identity and where it is drawn do not change. An
   exact form that is of another kind, or that does not agree with the decimals
-  there were to more digits than are shown, is not taken. No screen shows the
-  points yet.
+  there were to more digits than are shown, is not taken.
   <!-- test: PlottingTests.eachRootAndTurningPointHasAPlaceAndOneAlone -->
   <!-- test: PlottingTests.aFastWaveIsLookedInNearTheMiddleAlone -->
   <!-- test: PlottingTests.aPointFarAboveOrBelowTheWindowHasNoPlace -->
@@ -1084,8 +1084,8 @@ A plotted line's curve is sampled through the engine.
   are remembered, and past 128 curves the one marked longest ago is forgotten.
   Each two whose meetings are marked count as one more, so with 16 curves and
   every two of them there are 136, and some are asked about again. Those that
-  were stopped for lines or curves three times are, when the curve is next
-  marked, in the same window or another. A window has no more points looked for
+  were stopped for lines or curves three times are, when they are next looked
+  for, in the same window or another. A window has no more points looked for
   once it has 256 or has asked for them 48 times.
   <!-- test: PlottingTests.aGraphLeftAloneAsksTheEngineNothingMore -->
   <!-- test: PlottingTests.anotherWindowOfTheCurveKeepsWhatIsKnown -->
@@ -1101,8 +1101,7 @@ A plotted line's curve is sampled through the engine.
   as the points of one curve are: each point is on both, keeps its identity,
   and has its exact form when the engine has one. Two that are drawn as one
   along five samples or more are asked about, and said to be the same along
-  that stretch, less a sample at each end, once the engine shows it. No screen
-  asks for this yet.
+  that stretch, less a sample at each end, once the engine shows it.
   <!-- test: PlottingTests.whereTheyMeetIsGivenAsDecimalsAndThenExactlyOnBothCurves -->
   <!-- test: PlottingTests.eachRequestIsOfBothCurvesOverTheFirstsVariable -->
   <!-- test: PlottingTests.aStretchAlongWhichTheyAreTheSameIsSaidOnceItIsShown -->
@@ -1202,6 +1201,28 @@ the engine's queue over a scripted engine.
   <!-- test: GraphTests.aCurveWhoseLineIsEditedGoesAtOnceAndIsNeverDrawnAsItWas -->
   <!-- test: GraphTests.aCurveWithAValueThatChangesEveryFrameIsDrawnAsItGoes -->
   <!-- test: GraphTests.aCurveTakenAwayIsNotDrawnWhenItsSamplingEnds -->
+- The graph asks for the points marked on its curves once it is on the screen
+  and has been still for 250 ms with every curve sampled for its window: first
+  those of each curve, then where each two of the first 6 curves meet, and then
+  the exact forms of all of them. A graph that is left alone, hidden and shown
+  again, or given the curves it has asks the engine for nothing more, unless
+  exact forms were given up to let a line be worked out, or something else asked
+  of a curve cut its points short: those are asked for after the next answer.
+  Two level lines are not asked about. No view draws the points yet.
+  <!-- test: GraphTests.aGraphLeftAloneIsMarkedOnceAndThenAsksNothing -->
+  <!-- test: GraphTests.nothingIsAskedWhileItMovesOrIsOffTheScreen -->
+  <!-- test: GraphTests.thePointsOfEveryCurveComeBeforeAnyExactFormAndSixCurvesAreMet -->
+  <!-- test: GraphTests.exactFormsGivenUpForALineAreAskedForAfterIt -->
+  <!-- test: GraphTests.pointsThatAreCutShortAreAskedForAfterTheNextAnswer -->
+  <!-- test: GraphTests.aCurveThatCannotBeMarkedIsDrawnWithNoneAndIsNotAskedAboutAgain -->
+- A curve's points, and those where it meets another, go as soon as its height
+  changes. Those of a curve that is of an approximate answer are all marked
+  approximate, and have no exact form looked for. No other curve uses one: a
+  line that uses a name whose answer is approximate is refused, though the
+  engine gives no line that defines a name such an answer.
+  <!-- test: GraphTests.aCurvesPointsGoAsSoonAsItsHeightChangesAndTheOthersStay -->
+  <!-- test: GraphTests.thePointsOfACurveWithAnApproximateValueAreApproximate -->
+  <!-- test: WorksheetTests.aNameWithAnApproximateAnswerCannotBeUsedAndItsOwnCurveIsApproximate -->
 - VoiceOver reads the graph as its window and how many curves it draws.
   <!-- test: PlottingTests.aWindowIsReadToAHundredthOfItsSpan -->
   <!-- test: GraphTests.aCurveThatCannotBeSampledIsNotDrawnAndSaysWhyUntilItCan -->

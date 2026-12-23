@@ -22,6 +22,8 @@ import os
 /// stays until it is sampled with the new value, so a value changed every
 /// frame does not make it flicker.
 ///
+/// Once the graph is still its points are asked for (`GraphMarker`).
+///
 /// Each sampling has a sampler of its own, as the engine's queue orders a
 /// curve's windows by them (`EngineQueue.sampler(of:over:values:for:)`).
 @MainActor @Observable
@@ -37,6 +39,15 @@ public final class GraphModel {
     var trace: Trace?
     /// Finds the height a trace shows.
     @ObservationIgnored let reader: TraceReader
+    /// The points marked that are true of the curves as they are drawn, from
+    /// left to right: a curve's go as soon as its height changes. They are
+    /// values of x and y, so what is drawn of them moves with the window.
+    public private(set) var points: [GraphPoint] = []
+    /// Those of each curve, and of each two that meet, by their ids.
+    @ObservationIgnored private var marks: [[Int]: [GraphPoint]] = [:]
+    /// The point tapped, if any. It is found among `points` by its id, so it
+    /// takes its exact form as they do, and is none once it is not among them.
+    var selection: GraphPoint.ID?
     /// The view's size in points, once it has one.
     @ObservationIgnored private(set) var size: CGSize?
     /// What each curve was last sampled for, whether or not it gave points.
@@ -45,16 +56,23 @@ public final class GraphModel {
     @ObservationIgnored private var tickets = 0
     /// Makes the sampler for one sampling of the curve with the id.
     @ObservationIgnored private let sampler: @Sendable (PlottedCurve.Height, Int) async -> PointSampler
+    /// Asks for the points, unless the graph marks none.
+    @ObservationIgnored private let marker: GraphMarker?
+    /// How many views show the graph: two for a moment as one takes the
+    /// other's place.
+    @ObservationIgnored private var views = 0
 
-    /// A curve's points, and the name they are drawn over, if they depend on
-    /// one.
+    /// A curve's points, and what they were sampled for.
     struct Drawn {
         let curve: Curve
-        let variable: Name?
+        let request: Request
+
+        /// The name they are drawn over, if they depend on one.
+        var variable: Name? { request.height.variable }
     }
 
     /// What a sampling is for.
-    private struct Request: Equatable {
+    struct Request: Equatable {
         let window: PlotWindow
         let height: PlottedCurve.Height
     }
@@ -68,23 +86,26 @@ public final class GraphModel {
     nonisolated static let signposter = OSSignposter(subsystem: "com.mattogrady.operand", category: "graph")
 
     /// A graph whose curves' heights the engine gives through `queue`, each
-    /// asked for as the owner whose value is the curve's id. The time a trace
-    /// takes is told by `clock`.
+    /// asked for as the owner whose value is the curve's id. It marks their
+    /// points once it has been still on `clock`, by which the time a trace
+    /// takes is told too.
     public convenience init(_ queue: EngineQueue, clock: any Clock<Duration>) {
         let tracer: TraceReader.Source = { question throws(EngineError) in
             try await question.answer(from: queue, on: clock)
         }
-        self.init(tracer: tracer, clock: clock) { height, id in
+        self.init(marker: GraphMarker(queue, clock: clock), tracer: tracer, clock: clock) { height, id in
             await queue.sampler(
                 of: height.expression, over: height.variable ?? Self.usualName, for: RequestOwner(id))
         }
     }
 
     init(
-        tracer: @escaping TraceReader.Source = { _ in .notKnown }, clock: any Clock<Duration> = ContinuousClock(),
+        marker: GraphMarker? = nil, tracer: @escaping TraceReader.Source = { _ in .notKnown },
+        clock: any Clock<Duration> = ContinuousClock(),
         sampler: @escaping @Sendable (PlottedCurve.Height, Int) async -> PointSampler
     ) {
         self.sampler = sampler
+        self.marker = marker
         window = Self.square
         reader = TraceReader(tracer, clock: clock)
         reader.answered = { [weak self] question, height in
@@ -125,6 +146,7 @@ public final class GraphModel {
             failures[old.id] = nil
         }
         for old in self.curves where !curves.contains(where: { $0.id == old.id && $0.height == old.height }) {
+            unmark(old.id)
             if trace?.curve.id == old.id { endTrace() }
         }
         if curves != self.curves { self.curves = curves }
@@ -134,6 +156,18 @@ public final class GraphModel {
     /// Why the curve `id` is not drawn, once the engine has said it cannot
     /// sample it, or `nil`.
     public func sentence(of id: Int) -> String? { failures[id]?.text }
+
+    /// A view shows the graph: its points are asked for while one does.
+    func appear() {
+        views += 1
+        follow()
+    }
+
+    /// A view that showed the graph no longer does.
+    func disappear() {
+        views -= 1
+        follow()
+    }
 
     /// Fits the window to a view of `size` points: the middle and the span
     /// of x stay, and the span of y changes so that a unit of y keeps its
@@ -211,6 +245,37 @@ public final class GraphModel {
             let request = Request(window: window, height: height)
             if settled[curve.id] != request { start(curve.id, for: request) }
         }
+        follow()
+    }
+
+    /// Tells the marker how the graph is.
+    private func follow() {
+        guard let marker else { return }
+        guard views > 0, underway.isEmpty else { return marker.follow(nil) { _, _ in } }
+        let sampled = curves.compactMap { curve -> GraphMarker.Sampled? in
+            guard let height = curve.height, let drawn = drawn[curve.id],
+                drawn.request == Request(window: window, height: height)
+            else { return nil }
+            return GraphMarker.Sampled(id: curve.id, height: height, samples: drawn.curve)
+        }
+        marker.follow(GraphMarker.Still(window: window, curves: sampled)) { [weak self] curves, points in
+            self?.take { $0[curves] = points }
+        }
+    }
+
+    /// Takes away the points of the curve `id`, and those where it meets
+    /// another.
+    private func unmark(_ id: Int) {
+        take { marks in marks = marks.filter { !$0.key.contains(id) } }
+    }
+
+    private func take(_ change: (inout [[Int]: [GraphPoint]]) -> Void) {
+        change(&marks)
+        let points = marks.values.joined().sorted { one, other in
+            (one.place.across, one.place.height, one.curves.count, one.curves[0])
+                < (other.place.across, other.place.height, other.curves.count, other.curves[0])
+        }
+        if points != self.points { self.points = points }
     }
 
     private func start(_ id: Int, for request: Request) {
@@ -241,9 +306,10 @@ public final class GraphModel {
         settled[id] = sampling.request
         failures[id] = nil
         switch result {
-        case .success(let curve): drawn[id] = Drawn(curve: curve, variable: sampling.request.height.variable)
+        case .success(let curve): drawn[id] = Drawn(curve: curve, request: sampling.request)
         case .failure(.failed(let sentence)):
             drawn[id] = nil
+            unmark(id)
             failures[id] = sentence
             if trace?.curve.id == id { endTrace() }
         case .failure(.cancelled), .failure(.superseded): break

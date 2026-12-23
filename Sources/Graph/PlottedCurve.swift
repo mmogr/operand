@@ -17,10 +17,14 @@ public struct PlottedCurve: Identifiable, Hashable, Sendable {
         /// The name that is how far across, or `nil` for a height that is
         /// the same everywhere.
         public let variable: Name?
+        /// Whether the expression holds an approximate answer, so that no
+        /// point of the curve is known exactly.
+        public let isApproximate: Bool
 
-        public init(_ expression: Structure, over variable: Name?) {
+        public init(_ expression: Structure, over variable: Name?, isApproximate: Bool = false) {
             self.expression = expression
             self.variable = variable
+            self.isApproximate = isApproximate
         }
     }
 
