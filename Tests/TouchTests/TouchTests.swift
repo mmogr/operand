@@ -74,13 +74,16 @@ import XCTest
         let screen = Screen(worksheet: worksheet)
         screen.press("1", "minus", "x")
         screen.selectLine()
+        screen.expectAnswers(1)
         lift(screen.line("1 minus x"), to: screen.graphButton)
+        screen.expect(screen.graph, "a line dropped on the Graph button opens the graph")
         screen.expect(screen.graph("1 curve"), "a line dropped on the Graph button is plotted")
         screen.graphButton.tap()
         screen.press("execute", "2", "minus", "x")
         screen.selectLine()
         screen.graphButton.tap()
         screen.expect(screen.graph("1 curve"), "the graph is shown again")
+        screen.expectAnswers(2)
         lift(screen.line("2 minus x"), to: screen.graph("1 curve"))
         screen.expect(screen.graph("2 curves"), "a line dropped on the graph is plotted")
     }
@@ -105,8 +108,14 @@ import XCTest
         XCTAssertTrue(slider.waitForNonExistence(timeout: Screen.patience), "The next undo did not take Plot back")
     }
 
-    /// Holds `line` until it lifts, and drops it on `target`.
+    /// Holds `line` until it lifts, and drops it on `target`. The gesture is
+    /// timed before it starts, so nothing in it can be waited for. The app
+    /// lifts a line about 0.6 s after the touch, and the drop is lost when the
+    /// finger lifts before the app has answered that the line is over
+    /// `target`. Both come late when the app's main thread is held up. With it
+    /// held for 400 or 600 ms at a time, 4 drops of 5 came through with these
+    /// times, and none of 8 with 1 s and 0.5 s.
     private func lift(_ line: XCUIElement, to target: XCUIElement) {
-        line.press(forDuration: 1, thenDragTo: target, withVelocity: .default, thenHoldForDuration: 0.5)
+        line.press(forDuration: 3, thenDragTo: target, withVelocity: .default, thenHoldForDuration: 3)
     }
 }

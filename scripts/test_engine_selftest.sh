@@ -1,7 +1,7 @@
 #!/bin/sh
 # For a scripts/test_engine.sh that lets two runs into one simulator at once,
 # keeps a run waiting for one that is gone, passes a run whose tests failed,
-# or does not say which. The script runs as it is, in two folders that stand for two
+# or does not say which, or the steps it took. The script runs as it is, in two folders that stand for two
 # checkouts, with an xcodebuild and a list of simulators that are made up, so
 # nothing is built and no simulator is started. The made-up xcodebuild notes
 # when it starts and ends, and stays until it is let go.
@@ -24,7 +24,10 @@ cat > "$scratch/bin/xcrun" <<STUB
 case "\$1" in
 simctl) echo '{"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-27-1": [{"udid": "$device", "name": "iPhone"}]}}' ;;
 xcresulttool)
-	[ "\$2" != get ] || echo '{"testFailures": [{"testName": "planted()", "failureText": "It did not happen"}]}' ;;
+	case "\$2 \$4" in
+	"get summary") echo '{"testFailures": [{"testName": "planted()", "failureText": "It did not happen", "testIdentifierString": "Planted/planted()"}]}' ;;
+	"get activities") echo '{"testRuns": [{"activities": [{"title": "Set Up", "startTime": 5}, {"title": "Tap", "startTime": 7.5, "childActivities": [{"title": "Find", "startTime": 7.75}]}]}]}' ;;
+	esac ;;
 *) exec /usr/bin/xcrun "\$@" ;;
 esac
 STUB
@@ -116,5 +119,8 @@ verdict "$status" "a run whose tests fail fails"
 status=0
 grep -Fqx 'test_engine: planted() failed: It did not happen' "$scratch/first.out" || status=1
 verdict "$status" "it names each test that failed, with what it said"
+status=0
+grep -Fqx '     2.75 s   Find' "$scratch/first.out" || status=1
+verdict "$status" "it gives the steps of a test that failed, with when each came"
 
 exit "$failed"

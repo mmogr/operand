@@ -53,12 +53,28 @@ stop() {
 	exit 143
 }
 # failures: prints each test that failed and what it said, which -quiet leaves
-# out. A test of touch keeps what was on screen in the result bundle too.
+# out, then its steps, each with the seconds since its first. A test of touch
+# keeps what was on screen in the result bundle too.
 failures() {
-	xcrun xcresulttool get test-results summary --path "$results" | xcrun python3 -I -c '
-import json, sys
-for one in json.load(sys.stdin)["testFailures"]:
-    print("test_engine: %s failed: %s" % (one["testName"], one["failureText"]))' >&2
+	xcrun python3 -I -c '
+import json, subprocess, sys
+def read(*what):
+    return json.loads(subprocess.run(["xcrun", "xcresulttool", "get", "test-results", *what, "--path", sys.argv[1]],
+                                     check=True, capture_output=True).stdout)
+def show(steps, start, depth):
+    for step in steps:
+        at = step.get("startTime", start)
+        print("  %7.2f s %s%s" % (at - start, "  " * depth, step["title"]))
+        if depth < 1: show(step.get("childActivities", []), start, depth + 1)
+found = read("summary")["testFailures"]
+for one in found:
+    print("test_engine: %s failed: %s" % (one["testName"], one["failureText"]))
+for name in dict.fromkeys(one["testIdentifierString"] for one in found):
+    for run in read("activities", "--test-id", name)["testRuns"]:
+        steps = run.get("activities", [])
+        print("test_engine: the steps of %s:" % name)
+        show(steps, next((step["startTime"] for step in steps if "startTime" in step), 0), 0)
+' "$results" >&2
 }
 trap 'rm -rf "$readings"' EXIT
 trap stop INT TERM HUP
