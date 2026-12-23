@@ -29,7 +29,8 @@ on that interpreter, in a simulator, as the app will run the bridge.
 first, which installs the interpreter, SymPy and mpmath the app embeds into
 `.build/python`, from the same pins, downloading them the first time.
 `make test-engine` runs the engine's contract against SymPy in the app, in a
-simulator.
+simulator. A second run on the same Mac, from any checkout, waits for the
+first, as they share the simulator.
 
 `make engine-trial DEVICE=<name>` is not a check. It takes the engine
 trial's readings on a simulator or a paired iPhone and prints them beside
