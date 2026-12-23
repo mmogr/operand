@@ -7,9 +7,10 @@ import SwiftUI
 /// frame when there is one, the run `mark` names, a part that does not
 /// read, underlined with a dashed amber rule when there is one, at `pointSize` scaled by the reader's text
 /// size (Dynamic Type). A tap sends the place nearest it to `onTap`, and a
-/// double tap, or a long press, to `onDoubleTap`; a drag across it, mostly
-/// sideways, or one after a long press, sends the places nearest where it
-/// began and where it is to `onDrag` as it goes. With `lifted`, a long press
+/// double tap, or a long press, to `onDoubleTap`; a drag across it that begins
+/// mostly sideways, or one after a long press, sends the places nearest where
+/// it began and where it is to `onDrag` as it goes, and any other scrolls what
+/// the expression is in. With `lifted`, a long press
 /// lifts the expression as that instead, to be dropped elsewhere. It draws what `Drawing`
 /// works out and holds no rule of its own; if the
 /// bundled font cannot be loaded it says so in words where the expression
@@ -31,7 +32,7 @@ public struct ExpressionView: View {
     /// While a long press or a drag selects, what a long press lifted when it
     /// began. So the selection changing under the finger, to the whole line
     /// or from it, does not end the touch or turn it into a lift.
-    @GestureState private var touch: Touch?
+    @State private var touch: Touch?
 
     private struct Touch {
         let lifted: LiftedLine?
@@ -57,11 +58,6 @@ public struct ExpressionView: View {
         self.lifted = lifted
         self.onTap = onTap
     }
-
-    /// How long a press is held before it selects.
-    static let longPress = 0.4
-    /// How far a drag goes before it selects, in points.
-    static let dragStart = 12.0
 
     private var fontSize: Double { pointSize * textScale }
 
@@ -102,24 +98,9 @@ public struct ExpressionView: View {
             .onTapGesture { location in
                 onTap?(Self.place(at: location, in: layout, fontSize: fontSize))
             }
-            .gesture(
-                LongPressGesture(minimumDuration: Self.longPress).sequenced(before: DragGesture(minimumDistance: 0))
-                    .updating($touch) { value, touch, _ in
-                        if case .second = value { touch = touch ?? Touch(lifted: lifted) }
-                    }
-                    .onChanged { value in
-                        guard case .second(true, let drag?) = value else { return }
-                        touched(from: drag.startLocation, to: drag.location, layout: layout)
-                    },
-                including: lifted == nil ? .all : .subviews
-            )
-            .simultaneousGesture(
-                DragGesture(minimumDistance: Self.dragStart)
-                    .updating($touch) { _, touch, _ in touch = touch ?? Touch(lifted: lifted) }
-                    .onChanged { drag in
-                        guard Self.isSideways(drag.translation) else { return }
-                        touched(from: drag.startLocation, to: drag.location, layout: layout)
-                    }
+            .selectingGestures(
+                canHold: lifted == nil, isSelecting: { touch = $0 ? touch ?? Touch(lifted: lifted) : nil },
+                select: { touched(from: $0, to: $1, layout: layout) }
             )
             .modifier(Lifting(line: lifted))
             .accessibilityElement(children: .ignore)
@@ -141,12 +122,6 @@ public struct ExpressionView: View {
             Self.place(at: start, in: layout, fontSize: fontSize), Self.place(at: end, in: layout, fontSize: fontSize)
         )
         if first == last { onDoubleTap?(first) } else { onDrag?(first, last) }
-    }
-
-    /// Whether a drag that has moved by `translation` is mostly sideways, so
-    /// it selects rather than scrolls the lines.
-    nonisolated static func isSideways(_ translation: CGSize) -> Bool {
-        abs(translation.width) > 2 * abs(translation.height)
     }
 
     /// What VoiceOver reads: the line's spoken form, and where the cursor
