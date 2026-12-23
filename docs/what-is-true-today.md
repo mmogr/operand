@@ -1265,6 +1265,40 @@ The curves here are functions written in Swift, as no line can be plotted.
   not do it. At ∞ only the left is asked about, and at −∞ only the right.
   <!-- test: SymPyEngineTests.aLimitFromOneSideIsTheLimitOnThatSide -->
   <!-- test: SymPyEngineTests.aLimitWithNoValueOnItsSideSaysSoAndOneFromBothSidesIsAnsweredAsItWas -->
+- A limit from both sides is given only when both sides have it, each held
+  to the body's values on that side as a limit from one side is, with its
+  odd roots real there: `sin x / x` at 0 gives 1, `x^(−2/3)` at 0 gives ∞,
+  and `∛x` at −8 gives −2. Where the two sides are shown to differ, as for
+  `1/x`, `|x|/x`, `1/∛x` and `2^(1/x)` at 0, it says the limit does not
+  exist. Where a side's limit is not borne out it says the engine could not
+  do it, and the other side's is not given in its place: so say `|acos x|`
+  at 2, to which SymPy gives a negative number, `ln √(x²)` at −1, which is
+  0, and `ln(a·x)` at 0, which rests on the sign of a. Where the body is
+  real on one side of the target alone, the limit is the one from that
+  side: `√x` at 0 gives 0, `ln x` at 0 gives −∞ and `1/√x` at 0 gives ∞.
+  <!-- test: SymPyEngineTests.aLimitFromBothSidesIsGivenWhenBothSidesHaveItAndOtherwiseSaysWhichItIs -->
+  <!-- test: SymPyEngineTests.whereTheBodyIsRealOnOneSideAloneTheLimitIsThatSides -->
+- A limit towards ∞ or −∞ is held to its body's values on the way there as
+  a limit from one side is, and a power of a number runs the way its base
+  takes it: towards −∞, `2ˣ` gives 0, `(½)ˣ` gives ∞ and `3ˣ/2ˣ` gives 0,
+  where SymPy gives ∞, 0 and ∞, and `(2ˣ − 1)/x` at 0 still gives ln 2.
+  `√(x² + x) − x` towards ∞ gives ½ and `1/ln x` gives 0. A limit that is
+  not borne out says the engine could not do it, as `(1 + 1/x)^(x²)`
+  towards −∞ does, which goes to 0 and to which SymPy gives ∞; and so does
+  one that holds another name and is not borne out at each number the name
+  is given, as `ln(a·x)` towards ∞ and `ln(x + a)` towards −∞ are not.
+  `ln x` towards −∞, where it is not real, says the limit does not exist.
+  <!-- test: SymPyEngineTests.aPowerOfANumberRunsTheWayItsBaseTakesItAndALimitTowardsAnInfinityIsHeldToItsBody -->
+  <!-- test: SymPyEngineTests.whereTheBodyIsRealOnOneSideAloneTheLimitIsThatSides -->
+- A body that swings has no limit, and says so once it is shown to swing at
+  points that share no step with each other: `sin(π/x)`, `0.0001·sin(1/x)`
+  and `sin(1/x)/x` at 0 say the limit does not exist. So does `Γ(x)` at −1,
+  whose sides differ. One that outgrows every number while it swings has ∞
+  for its limit: `(2 + sin(1/x))/x²` at 0 gives ∞. A limit the body nears
+  slowly is worked out far nearer the target, so `⁷√x`, `x^(1/8)` and
+  `1/ln x` at 0 give 0. With another name the answer is one form whatever
+  number the name is: `∛x` at a gives ∛a, and `√(a·x)` at 0 gives 0.
+  <!-- test: SymPyEngineTests.aBodyThatSwingsHasNoLimitAndOneThatOutgrowsEveryNumberOrNearsItsLimitSlowlyHasIt -->
 - Through it, an improper integral that diverges, an integral with no
   antiderivative, a limit whose sides disagree and a sum that diverges each
   say why in a sentence, and the series of 1/sin x about 0 is its Laurent
@@ -1411,27 +1445,39 @@ every number, with no word that a must not be 0. One false only of some, as
 one root has no exact form to give, every root is
 given as a decimal, as for (x − ½)(x⁵ − x + 1) = 0. An integral SymPy
 gives in pieces says the engine could not do it, and ∫₀^∞ e^(−ax) dx gives
-the wrong reason. A limit from both sides is not held to the values of its
-body as one from a side is: that of ln x at 0 is given as −∞, though ln x
-is not real below 0. A limit from one side says the engine could not do it,
-though it has one, when its body nears it more slowly than the sixth root
-of the distance, as 1/ln x does at 0 from the right; when it is an infinity
-that grows more slowly than ln ln(1/x); when SymPy gives the wrong limit,
-as it does of 2^(1/x) and (½)^(1/x) at 0 from the left; when its body
-cannot be worked out a hundred-millionth from the target, as a power to an
-exponent past 10¹⁰⁰ cannot; when it holds another name and rests on the
-name's sign, as that of ln(a·x) at 0 does; and at ∞ from the right or −∞
-from the left. A body with a pole very near the target on that side may be
-refused too. What holds a limit to its side is no proof: with another name
-it tries six numbers, and does not see an answer that rests on the name's
-being a whole number or 0. A sum with a
+the wrong reason. A limit, from one side, from both or towards an infinity,
+says the engine could not do it, though it has one, when its body nears it
+more slowly than the power 3/16 of the distance and cannot be worked out
+far nearer the target, as 1 + ⁹√(x − 2) at 2 and sin(1/x)/ln x at 0
+cannot, nor sin x/ln x towards ∞; when it is an infinity that grows as
+slowly as ln ln ln ln(1/x) does at 0; when SymPy
+gives the wrong limit, as it does of (1 + 1/x)^(x²) towards −∞; when its
+body cannot be worked out as near as 10⁻¹⁶ from the target, or as far out
+as 10¹⁶ towards an infinity, as a power to an exponent past 10¹⁰⁰ cannot, so
+e^(e^x) towards ∞ is refused; when it holds another name and rests on the
+name's sign, as those of ln(a·x) and 1/√(a·x) at 0 do, or when its
+target is not real for some number the name is
+given, as that of x² at √a; and at ∞ from the right or −∞ from the left. A
+body with a pole very near the target on that side may be refused too, and
+so is cos(10²⁰·x) at 0. From both sides it says so as well where only one
+side's limit is borne out, though the limit may be that one, as for
+ln √(x²) at −1, which is 0; and where SymPy gives a side only bounds and the
+body settles there, as for asin(atan(1/(2x))) at 0. A body with no limit
+says the engine could not do it, and not that the limit does not exist,
+when it is not shown to swing: sin(ln x) at 0 from the right and
+sin(ln ln ln(1/|x|)) at 0 swing too slowly, sin(e^(1/x)) cannot be worked
+out near 0, and SymPy gives (−1)ˣ towards ∞ no bounds. What holds a limit to its body's values is no
+proof: with another name it tries six numbers, and does not see an answer
+that rests on the name's being a whole number or 0, so a/x at 0 says the
+limit does not exist, with no word that a must not be 0. A limit at a
+target off the real line is not held to its body's values. A sum with a
 term that has no value, as Σ 1/n² from 0 to 3, says it does not converge,
 and the product of ½ to infinity gives 0. Some requests take minutes, and
 hold the engine until they are cancelled: among them, solving for x an
 equation with a root of x added to or multiplied by a quotient or an absolute
 value, as ∛x + x/(2x + 4) = 4. An odd root of a name is its real
-root only in solve and in a limit from one side: elsewhere, a limit from
-both sides among them, SymPy's principal root stands, so −8 put in
+root only in solve and in a limit at a target on the real line or at an
+infinity: elsewhere SymPy's principal root stands, so −8 put in
 place of x in ∛x gives 2∛(−1), not −2, as the real root of a name has no
 form the encoded form can write. Factoring a result for its other forms has no
 guard on its size, as expanding has, and shows no working mark. A whole

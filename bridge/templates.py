@@ -13,13 +13,16 @@ could not do is never given as though it were an answer.
   does-not-converge, as does a sum SymPy leaves undone and finds does not
   converge; any other left undone says could-not-do-this.
 - A limit is taken from both sides, or from the left or the right when it
-  is asked for from one. Sides that disagree, a limit that is complex
-  infinity, as for 1/x at 0, and one only bounded, as for sin(1/x) at 0,
-  say limit-does-not-exist. A real infinity, as for 1/x² at 0, or for 1/x
-  at 0 from the right, is given as the limit. One SymPy hands back undone
-  says could-not-do-this. A limit asked for from one side (build.OneSided)
-  is worked out with its odd roots real on that side, and held to the
-  body's values there before it is given (sides.py).
+  is asked for from one (build.OneSided). From one side, from both at a
+  target with two sides, and towards an infinity, it is worked out side by
+  side and given only when the body's values bear it out (sides.py): sides
+  shown to differ, as for 1/x at 0, and a body shown to swing, as sin(1/x)
+  at 0, say limit-does-not-exist, and what is not shown either way says
+  could-not-do-this. A real infinity, as for 1/x² at 0, or for 1/x at 0
+  from the right, is given as the limit. At a target off the real line the
+  limit is given as SymPy gives it: one it hands back undone says
+  could-not-do-this, and a complex infinity or bounds say
+  limit-does-not-exist.
 """
 
 import sympy
@@ -61,8 +64,11 @@ def _sum_or_product(template):
 
 def _limit(template):
     # By what was asked for: SymPy holds a side for some limits from both.
-    if isinstance(template, OneSided):
+    target = template.args[2]
+    if isinstance(template, OneSided) or target in (sympy.oo, -sympy.oo):
         return sides.held(template)
+    if sides.applies(target):
+        return sides.both(template)
     try:
         found = template.doit()
     except ValueError:
