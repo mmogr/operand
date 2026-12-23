@@ -115,8 +115,8 @@ No measurement. The argument above is the whole of it.
 The reading is the count of operations whose example is skipped as
 unsupported, out of the operations in the list, which `OperationExampleTests`
 attaches to its result in `make test-engine` as `skipped-as-unsupported.txt`:
-`xcrun xcresulttool export attachments --path <the run's .xcresult under
-.build/xcode/Logs/Test> --output-path <a folder>` writes it out. The test
+`xcrun xcresulttool export attachments --path .build/test-engine.xcresult
+--output-path <a folder>` writes it out. The test
 skips an example the engine answers with a sentence rather than fail on it.
 At acceptance it is 0 of 9: no example is skipped. Since acceptance, issue
 #119 added limit, sum, product and series, and the reading is 0 of 13;
