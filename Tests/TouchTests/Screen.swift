@@ -38,6 +38,21 @@ import XCTest
         return element("label == '\(name)' AND value == %@", value)
     }
 
+    /// The graph, whether or not it draws a curve.
+    var graph: XCUIElement { graph("x from") }
+
+    /// Waits until `count` lines have an answer, so the engine has loaded and
+    /// nothing the lines asked it for is still running.
+    func expectAnswers(_ count: Int, file: StaticString = #filePath, line: UInt = #line) {
+        let answers = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label == 'Result' OR label BEGINSWITH 'Worked out'"))
+        let all = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == %d", count), object: answers)
+        let came = XCTContext.runActivity(named: "the engine answers \(count) lines") { _ in
+            XCTWaiter.wait(for: [all], timeout: Self.patience)
+        }
+        XCTAssertEqual(came, .completed, "The engine did not answer \(count) lines", file: file, line: line)
+    }
+
     private func element(_ format: String, _ value: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: format, value)).firstMatch
     }
