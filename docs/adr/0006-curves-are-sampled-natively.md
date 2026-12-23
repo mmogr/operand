@@ -157,3 +157,13 @@ for a quarter of a second. It has three tries in all, and is given up after ten
 seconds of the engine in any one. The three are choices and not measured
 limits. One stopped three times is asked for again when the curve is next
 marked, and one out of time is not, while the expression is the same.
+
+Where two curves meet is where their difference is 0 (`bridge/meets.py`), so it
+rests on the same proof. That two are the same along a stretch is either plain
+from how they are written, which is counted as work in each place as it is come
+to, so the first is always looked in, or is SymPy's to simplify, which goes with
+the exact forms and gives way as they do. SymPy reads a power over the complex
+numbers and the app over the real ones, so it is asked only where the sign of
+what is under each odd root, and under each power of an exponent that is not a
+known fraction, is shown all over the stretch. It was asked without that at
+first, and said √(x^(2/3)) and ∛x to be the same from −1 to 16.5.

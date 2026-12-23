@@ -10,6 +10,7 @@
 		080F9DC76F9B7E902F927158 /* ExamplesAfterCancelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B101B7C0E9BF1EDBE8CC2D8B /* ExamplesAfterCancelTests.swift */; };
 		09F46F7A76D0144F3A4BD128 /* OperationExampleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59D4A0792063FDDF0192AAAC /* OperationExampleTests.swift */; };
 		1F7927F3FE52BBA8A892F578 /* LimitFromBothSidesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B79E149942F5B3935E03B9E /* LimitFromBothSidesTests.swift */; };
+		2946C5AFAB1505C42473C053 /* MeetingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BD83260D27A18DE5F143B87 /* MeetingTests.swift */; };
 		33DBA4FD41AD821EAB09CACE /* shim.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 7B01E2C526DB05599BD48CCC /* shim.h */; };
 		3764D46C489EA75E1F0DA695 /* FunctionCallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE70B7FC860F10986037531B /* FunctionCallTests.swift */; };
 		3A5AE356736F533677912089 /* AppUI in Frameworks */ = {isa = PBXBuildFile; productRef = C5DAD3D1753D072714788DFA /* AppUI */; };
@@ -114,6 +115,7 @@
 		78ABFDCA6E8B84320F8E95EE /* SymPyEngineTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SymPyEngineTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B01E2C526DB05599BD48CCC /* shim.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = shim.h; sourceTree = "<group>"; };
 		7BCBCBACE339650D9999A0F6 /* TouchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchTests.swift; sourceTree = "<group>"; };
+		8BD83260D27A18DE5F143B87 /* MeetingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingTests.swift; sourceTree = "<group>"; };
 		949BB6E08419FADF5CE218DC /* TraceRequestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraceRequestTests.swift; sourceTree = "<group>"; };
 		9B79E149942F5B3935E03B9E /* LimitFromBothSidesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LimitFromBothSidesTests.swift; sourceTree = "<group>"; };
 		9C839A322B110CFBB57DE054 /* libSymPyEngine.a */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = archive.ar; path = libSymPyEngine.a; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -256,6 +258,7 @@
 				B2CBC25A9976AADB4BC579EE /* HeightsTests.swift */,
 				9B79E149942F5B3935E03B9E /* LimitFromBothSidesTests.swift */,
 				9CBC2FC18754146E1C610E19 /* MarkedPointTests.swift */,
+				8BD83260D27A18DE5F143B87 /* MeetingTests.swift */,
 				FCFF8344BFAA0A1CB555C3E0 /* OneSidedLimitTests.swift */,
 				59D4A0792063FDDF0192AAAC /* OperationExampleTests.swift */,
 				EFDEE1C4E6057FFC682D1594 /* PointsTests.swift */,
@@ -465,6 +468,7 @@
 				C489EADD7055042BF16CC483 /* HeightsTests.swift in Sources */,
 				1F7927F3FE52BBA8A892F578 /* LimitFromBothSidesTests.swift in Sources */,
 				D02915976979004676FFCAA8 /* MarkedPointTests.swift in Sources */,
+				2946C5AFAB1505C42473C053 /* MeetingTests.swift in Sources */,
 				A430ED4F95D2FC0BB743AE94 /* OneSidedLimitTests.swift in Sources */,
 				09F46F7A76D0144F3A4BD128 /* OperationExampleTests.swift in Sources */,
 				EEF5DC90345B6C871E50904F /* PointsTests.swift in Sources */,

@@ -58,7 +58,7 @@ def _zero(search, point):
         return build.build(point.zero)
     middle = sympy.Float(point.across, points.WORKING)
     try:
-        structure = _signed(search.structure, search.variable, (middle - point.reach, middle + point.reach))
+        structure = signed(search.structure, search.variable, (middle - point.reach, middle + point.reach))
     except bounds.Undefined:
         return None
     slope = sympy.diff(build.build(structure), build.build(search.variable))
@@ -84,18 +84,18 @@ def _parts(value, variable):
                 continue
 
 
-def _signed(structure, variable, span):
+def signed(structure, variable, span, numbers=bounds.Precise(points.WORKING)):
     """The structure with each absolute value written as what is under it, or
     as its negative, which it is all over the span."""
     if not isinstance(structure, list) or structure[0] in ("constant", "decimal"):
         return structure
-    head, children = structure[0], [_signed(child, variable, span) for child in structure[1:]]
+    head, children = structure[0], [signed(child, variable, span, numbers) for child in structure[1:]]
     if head != "abs":
         return [head] + children
-    low, high = bounds.Expression(children[0], variable, bounds.Precise(points.WORKING)).close(*span)[0]
-    if low <= 0 <= high:
+    low, high = bounds.Expression(children[0], variable, numbers).close(*span)[0]
+    if low < 0 < high:
         raise bounds.Undefined()
-    return children[0] if low > 0 else ["mul", -1, children[0]]
+    return children[0] if low >= 0 else ["mul", -1, children[0]]
 
 
 def _answers(structure, variable):
@@ -154,14 +154,19 @@ def _is_it(search, point, number):
 
 def _raise_height(search, point, number):
     """Gives the point at `number` its exact height, where it has one that
-    agrees with what is known of it, and says it is a root if that is 0."""
-    found = None if "root" in point.kinds else points.exactly(search.structure, search.variable, number)
+    agrees with what is known of it, and says a turning point is a root if
+    that is 0."""
+    if "root" in point.kinds:
+        return
+    each = (points.exactly(curve, search.variable, number) for curve in search.curves)
+    found = next((values for values in each if values is not None), None)
     if found is None:
         return
     height = sympy.simplify(found[0])
     if point.height is None:
         if height == 0:
-            point.kinds, point.height = ["root"] + point.kinds, height
+            point.kinds = point.kinds if "intersection" in point.kinds else ["root"] + point.kinds
+            point.height = height
     elif not height.has(sympy.Float) and roots.exact(height) \
             and abs(sympy.N(height, DIGITS) - point.height) <= AGREES * abs(point.height):
         point.height = height

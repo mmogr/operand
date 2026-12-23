@@ -9,10 +9,10 @@ SymPy's state is put back (`state.py`); after one that ran to its end, the
 record of it is kept current.
 A request for the heights of a curve is `sample.py`'s, and runs none of SymPy,
 and one for the points marked on it is `points.py`'s, with `solved.py` for
-their exact forms.
+their exact forms and `meets.py` for where it meets another.
 """
 
-from . import build, check, coding, operations, points, reals, sample, sentences, solved, state, write
+from . import build, check, coding, meets, operations, points, reals, sample, sentences, solved, state, write
 
 
 def reply(data):
@@ -22,7 +22,7 @@ def reply(data):
     if data.startswith(sample.PREFIX):
         return sample.reply(data)
     if data.startswith(points.PREFIX):
-        return points.reply(data, solved.put)
+        return points.reply(data, solved.put, meets.Meeting)
     try:
         operation, expression, arguments = coding.request(data)
         checks = check.Checks(check.Points(check.SEED))

@@ -16,7 +16,9 @@ import Operations
 ///     {"version":3,"heights":[0.25,null,...]}
 ///     {"version":3,"points":E,"variable":"x","places":[[0.5,1.5],...]}
 ///     {"version":3,"points":E,"variable":"x","places":[[0.5,1.5],...],"solved":"roots"}
+///     {"version":3,"points":E,"meets":E,"variable":"x","places":[[0.5,1.5],...]}
 ///     {"version":3,"looked":1,"points":[{"kinds":["root"],"across":C,"height":C},...]}
+///     {"version":3,"looked":2,"same":[1],"points":[]}
 ///
 /// A request names its operation by `OperationID`'s raw value, and has one
 /// argument for each of the operation's parameters in `OperationTable`, so
@@ -29,9 +31,11 @@ import Operations
 /// own. A key the table does not have is read as `could-not-do-this`, never
 /// as the key's text, and is so not written back as it came.
 /// The two with heights ask for those of a curve and give them
-/// (`HeightsRequest`), and the last three ask for the points marked on one, or
-/// for the exact forms of those of a kind, and give them (`PointsRequest`): `C` is a coordinate, a result's
-/// `{"forms":[...],"checked":"..."}`, and a height may be `null`. The points,
+/// (`HeightsRequest`), and the last five ask for the points marked on one, for
+/// the exact forms of those of a kind, or for where it meets another, and give
+/// them (`PointsRequest`): `C` is a coordinate, a result's
+/// `{"forms":[...],"checked":"..."}`, a height may be `null`, and `same` names
+/// places by number and is there when `meets` was. The points,
 /// the values, the places and the heights alone are doubles, each written in
 /// as many digits as read back to it, and no other request or reply holds one.
 /// `fixtures/expressions.json` holds a case of every kind of structure,

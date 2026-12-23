@@ -1,8 +1,8 @@
 import EngineInterface
 import ExpressionCore
 
-/// A point marked on a curve: where it is 0, or where it turns. The engine
-/// proves there is one, and gives its coordinates as results.
+/// A point marked on a curve: where it is 0, where it turns, or where another
+/// meets it. The engine proves there is one, and gives its coordinates as results.
 public struct MarkedPoint: Identifiable, Hashable, Sendable {
     /// Which point it is: the same as its coordinates change from decimals to
     /// their exact forms, and as the window moves.
@@ -14,7 +14,7 @@ public struct MarkedPoint: Identifiable, Hashable, Sendable {
     }
 
     public let id: Identity
-    /// One or two: a root may be a turning point too.
+    /// One, or two: a root may be a turning point too.
     public let kinds: Set<CurvePoint.Kind>
     /// How far across it is: its exact form with its decimal after it, or
     /// until there is one, and if there is none, the decimal alone.
@@ -27,14 +27,14 @@ public struct MarkedPoint: Identifiable, Hashable, Sendable {
     /// The curves it is on.
     public let curves: [RequestOwner]
 
-    /// A point the engine gave of `curve`, drawn at `place`.
-    init(_ point: CurvePoint, on curve: RequestOwner, at place: Curve.Point) {
-        id = Identity(curves: [curve], across: point.across)
+    /// A point the engine gave of `curves`, drawn at `place`.
+    init(_ point: CurvePoint, on curves: [RequestOwner], at place: Curve.Point) {
+        id = Identity(curves: curves, across: point.across)
         kinds = point.kinds
         across = point.across
         height = point.height
         self.place = place
-        curves = [curve]
+        self.curves = curves
     }
 
     private init(_ point: Self, kinds: Set<CurvePoint.Kind>, across: EngineResult, height: EngineResult?) {
@@ -60,9 +60,9 @@ public struct MarkedPoint: Identifiable, Hashable, Sendable {
         else { return nil }
         guard let height else {
             // Shown to be 0, or not known still.
-            let isZero = solved.kinds.contains(.root) && solved.height?.value == 0
+            let isZero = solved.height?.value == 0 && !solved.kinds.isDisjoint(with: [.root, .intersection])
             return Self(
-                self, kinds: isZero ? kinds.union([.root]) : kinds, across: solved.across,
+                self, kinds: isZero ? kinds.union(solved.kinds) : kinds, across: solved.across,
                 height: isZero ? solved.height : nil)
         }
         guard let known = height.value, let found = solved.height?.value, Self.agree(known, found) else { return nil }
@@ -76,7 +76,7 @@ public struct MarkedPoint: Identifiable, Hashable, Sendable {
 
 extension PointsRequest.Solving {
     /// The kinds of the points it is for.
-    fileprivate var kinds: Set<CurvePoint.Kind> { self == .roots ? [.root] : [.minimum, .maximum] }
+    fileprivate var kinds: Set<CurvePoint.Kind> { self == .roots ? [.root, .intersection] : [.minimum, .maximum] }
 }
 
 extension EngineResult {

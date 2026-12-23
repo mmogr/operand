@@ -417,7 +417,7 @@ class PointsTests(Held):
                 continue
             if slope is not None:
                 self.assertTrue(low <= expected[1] and expected[0] <= high, (structure, slope, number))
-                held += points._varies(structure)
+                held += points.varies(structure)
         self.assertGreater(held, 60)
 
     def test_a_root_is_one_though_another_corner_is_very_near(self):

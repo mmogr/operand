@@ -55,6 +55,7 @@ from .coding import Name, Refused
 
 PREFIX = b'{"version":%d,"points":' % coding.VERSION
 KEYS = ["version", "points", "variable", "places"]
+MEETING_KEYS = ["version", "points", "meets", "variable", "places"]
 MOST_PLACES = 64
 # What a request may ask for the exact forms of, each with the order of what
 # is 0 at one: the value or the slope.
@@ -142,6 +143,8 @@ class Search:
 
     def __init__(self, structure, variable):
         self.structure, self.variable = structure, variable
+        # What has the height of a point: any of these.
+        self.curves = [structure]
         self.cost = _cost(structure)
         if self.cost > MOST_COST:
             raise Unbounded("too large an expression")
@@ -160,6 +163,9 @@ class Search:
             if self.work >= most:
                 break
             looked += 1
+            if self._is_passed(looked - 1, low, high):
+                before = []
+                continue
             here = []
             for order in orders:
                 self._most = self.work + PLACE_WORK
@@ -175,6 +181,10 @@ class Search:
             found += sorted(here, key=lambda point: point.across)
             before = here
         return found, looked
+
+    def _is_passed(self, _number, _low, _high):
+        """Whether no point is looked for in a place, the one of that number."""
+        return False
 
     def _spend(self, precisely=0, quickly=0, exactly=0):
         """Counts so many workings of the whole expression."""
@@ -215,7 +225,7 @@ class Search:
             is_root = number is not None and self._is_alone(low, high) and self._is_zero(0, number) and \
                 self._is_isolated(number, low, high)
             # Another may be in the span.
-            return Point(number, 0, ["root"], sympy.Integer(0), 0, (number, number)) if is_root else None
+            return self._point(0, (number, 0), None, (number, number)) if is_root else None
         found = self._bend(low, high) or self._flat(low, high)
         return self._point(1, found[0], found[1], (low, high), *found[2:]) if found else None
 
@@ -505,9 +515,13 @@ class Search:
     def _height(self, across, reach):
         """The height at a point: a SymPy number, exact or a decimal of
         DIGITS digits, or None when it is not known so nearly."""
+        heights = (self._height_of(curve, across, reach) for curve in self.curves)
+        return next((height for height in heights if height is not None), None)
+
+    def _height_of(self, structure, across, reach):
         self._spend(precisely=1, exactly=0 if reach else 1)
         if not reach:
-            exact = exactly(self.structure, self.variable, across)
+            exact = exactly(structure, self.variable, across)
             if exact is not None and roots.exact(exact[0]):
                 return exact[0]
         for digits in (WORKING, 2 * WORKING):
@@ -515,7 +529,7 @@ class Search:
             # As far as the point may be from its decimal.
             out = max(reach, abs(middle) * precise.rounding)
             try:
-                low, high = bounds.Expression(self.structure, self.variable, precise).close(
+                low, high = bounds.Expression(structure, self.variable, precise).close(
                     middle - out, middle + out)[0]
             except Undefined:
                 return None
@@ -536,7 +550,7 @@ def _cost(structure):
     if structure[0] == "decimal":
         return 1 + _decimal_bits(*structure[1:]) // NUMBER_BITS
     head, children = structure[0], structure[1:]
-    is_function = head in bounds.FUNCTIONS or head in ("pow", "root") and _varies(children[1])
+    is_function = head in bounds.FUNCTIONS or head in ("pow", "root") and varies(children[1])
     return sum(map(_cost, children)) + (
         RECIPROCAL_COST if head in ("cot", "sec", "csc") else FUNCTION_COST if is_function else 1)
 
@@ -562,8 +576,8 @@ def _times(power):
     return max(abs(power.p), power.q)
 
 
-def _varies(structure):
-    return isinstance(structure, Name) or isinstance(structure, list) and any(map(_varies, structure[1:]))
+def varies(structure):
+    return isinstance(structure, Name) or isinstance(structure, list) and any(map(varies, structure[1:]))
 
 
 def _factors(structure):
@@ -584,7 +598,7 @@ def _factors(structure):
 def _derivative(structure, variable):
     """The derivative of a structure of whole powers, sums, products and a few
     functions that are smooth wherever they have a value, or None."""
-    if not _varies(structure):
+    if not varies(structure):
         return 0
     if isinstance(structure, Name):
         return 1
@@ -790,15 +804,17 @@ def _shown_zero(value):
 
 
 def request(data):
-    """The expression, the variable, the places and the kind whose exact forms
-    are asked for, or None, that `data` encodes."""
+    """The expression, the one whose curve it meets or None, the variable, the
+    places and the kind whose exact forms are asked for or None, that `data`
+    encodes."""
     if len(data) > coding.MAXIMUM_BYTES:
         raise Refused("too many bytes")
     try:
         found = json.loads(data.decode("utf-8"), parse_int=coding.whole, parse_constant=_refused)
     except (ValueError, RecursionError) as error:
         raise Refused(str(error)) from None
-    if not isinstance(found, dict) or list(found) not in (KEYS, KEYS + ["solved"]) \
+    if not isinstance(found, dict) or [key for key in found if key != "solved"] not in (KEYS, MEETING_KEYS) \
+            or list(found)[-1] not in ("places", "solved") or "meets" in found and found.get("solved") == "turns" \
             or found.get("solved", "roots") not in tuple(SOLVED):
         raise Refused("not a request for points")
     variable, places = found["variable"], found["places"]
@@ -812,9 +828,13 @@ def request(data):
     if any(place[1] > following[0] for place, following in zip(places, places[1:])):
         raise Refused("places that are not in order")
     structure = coding.structure(found["points"])
-    if not data.startswith(PREFIX + coding.encoded_structure(structure).encode("utf-8") + b',"variable":"'):
+    spelling = coding.encoded_structure(structure)
+    other = coding.structure(found["meets"]) if "meets" in found else None
+    if other is not None:
+        spelling += ',"meets":' + coding.encoded_structure(other)
+    if not data.startswith(PREFIX + spelling.encode("utf-8") + b',"variable":"'):
         raise Refused("not the one spelling")
-    return structure, Name(variable), places, found.get("solved")
+    return structure, other, Name(variable), places, found.get("solved")
 
 
 def _refused(text):
@@ -841,16 +861,20 @@ def _height(value):
         return "null"
 
 
-def reply(data, solve):
+def reply(data, solve, meeting):
     """The encoded reply to the encoded request `data`, one that starts with
-    PREFIX. `solve` gives the points of a search their exact forms."""
+    PREFIX. `solve` gives the points of a search their exact forms, and
+    `meeting` makes the search for where two curves meet (meets.py)."""
     try:
-        structure, variable, places, kind = request(data)
-        search = Search(structure, variable)
-        written = []
-        if kind is None:
+        structure, other, variable, places, kind = request(data)
+        written, same = [], None
+        if other is not None:
+            found, looked, same = meeting(structure, other, variable).found(places, solve if kind else None)
+        elif kind is None:
+            search = Search(structure, variable)
             found, looked = search.points(places)
         else:
+            search = Search(structure, variable)
             found, looked = search.points(places, (SOLVED[kind],), bounds.INFINITY)
             solve(search, found)
         for point in found:
@@ -858,7 +882,9 @@ def reply(data, solve):
             written.append('{"kinds":[%s],"across":%s,"height":%s}' % (
                 ",".join('"%s"' % kind for kind in point.kinds), _coordinate(across),
                 _height(point.height)))
-        answer = '{"version":%d,"looked":%d,"points":[%s]}' % (coding.VERSION, looked, ",".join(written))
+        answer = '{"version":%d,"looked":%d,%s"points":[%s]}' % (
+            coding.VERSION, looked, "" if same is None else '"same":%s,' % json.dumps(same, separators=(",", ":")),
+            ",".join(written))
         if len(answer) > coding.MAXIMUM_BYTES:
             raise sentences.Failed("too-large")
         state.keep()
