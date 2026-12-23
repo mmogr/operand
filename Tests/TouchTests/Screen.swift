@@ -27,6 +27,9 @@ import XCTest
     /// The expression that reads `value`.
     func line(_ value: String) -> XCUIElement { element("label == 'Expression' AND value == %@", value) }
 
+    /// The answer that reads `value`.
+    func answer(_ value: String) -> XCUIElement { element("label == 'Result' AND value == %@", value) }
+
     var graphButton: XCUIElement { app.switches["Graph"].firstMatch }
 
     /// The graph, while it says it draws `curves`, such as "1 curve".

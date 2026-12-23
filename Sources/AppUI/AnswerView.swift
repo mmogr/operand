@@ -60,10 +60,10 @@ struct AnswerView: View {
         HStack(alignment: .center, spacing: pointSize / 4) {
             if let mark = Self.mark(form) { Text(mark).font(.system(size: pointSize)) }
             switch form.content {
-            case .maths(let tree): ExpressionView(tree, pointSize: pointSize) { _ in turn() }
+            case .maths(let tree): ExpressionView(tree, pointSize: pointSize, onTap: { _ in turn() })
             case .list(let trees):
                 ForEach(trees.indices, id: \.self) { index in
-                    ExpressionView(trees[index], pointSize: pointSize) { _ in turn() }
+                    ExpressionView(trees[index], pointSize: pointSize, onTap: { _ in turn() })
                     if let mark = Self.separator(after: index, of: trees.count, remark: remark) {
                         Text(mark).font(.system(size: pointSize, design: .serif))
                     }

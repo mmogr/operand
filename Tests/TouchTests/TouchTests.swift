@@ -62,6 +62,17 @@ import XCTest
         }
     }
 
+    func testATapOnAnAnswerTurnsItToItsNextFormAndThenTheFirst() {
+        let screen = Screen(worksheet: worksheet)
+        screen.press("1", "divide", "3")
+        let (exact, decimal) = (screen.answer("1 over 3"), screen.answer("approximately 0.3333333333"))
+        screen.expect(exact, "the answer is a third")
+        exact.tap()
+        screen.expect(decimal, "a tap turns it to its decimal")
+        decimal.tap()
+        screen.expect(exact, "a tap on the last form turns it to the first")
+    }
+
     func testPlotPlotsALine() {
         let screen = Screen(worksheet: worksheet)
         screen.press("1", "minus", "x")
