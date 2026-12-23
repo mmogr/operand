@@ -18,6 +18,13 @@ import ExpressionCore
 /// as solve does. It gives each point it proves in those places again, exact
 /// where it has such a form and otherwise as before.
 ///
+/// A request with a `meeting` asks instead where that curve and the one of
+/// `expression` meet (`bridge/meets.py`), at the height of both, and in which
+/// of the places the two are the same all along (`FoundPoints.same`). Both are
+/// over `variable`. The points it may ask the exact forms of are the `roots` of
+/// the difference, and it is then that two curves not written alike may be
+/// shown to be the same.
+///
 /// It is encoded as `EngineCoding` documents.
 public struct PointsRequest: Hashable, Sendable {
     /// The points whose exact forms are asked for.
@@ -31,14 +38,20 @@ public struct PointsRequest: Hashable, Sendable {
     public static let maximumPlaces = 64
 
     public let expression: Structure
+    /// The curve `expression` may meet; `nil` for the points of its own.
+    public let meeting: Structure?
     public let variable: Name
     /// In order, none of them overlapping.
     public let places: [Range<Double>]
     /// `nil` for the points themselves, of every kind.
     public let solving: Solving?
 
-    public init(_ expression: Structure, of variable: Name, in places: [Range<Double>], solving: Solving? = nil) {
+    public init(
+        _ expression: Structure, meeting: Structure? = nil, of variable: Name, in places: [Range<Double>],
+        solving: Solving? = nil
+    ) {
         self.expression = expression
+        self.meeting = meeting
         self.variable = variable
         self.places = places
         self.solving = solving
@@ -54,6 +67,7 @@ public struct PointsRequest: Hashable, Sendable {
         else { throw .placesDoNotFit }
         var bytes = Array(#"{"version":\#(EngineCoding.version),"points":"#.utf8)
         bytes += try EngineRequest.expression(expression)
+        if let meeting { bytes += Array(#","meets":"#.utf8) + (try EngineRequest.expression(meeting)) }
         let spans = places.map { "[\($0.lowerBound),\($0.upperBound)]" }.joined(separator: ",")
         bytes += Array(#","variable":"\#(variable.text)","places":[\#(spans)]"#.utf8)
         bytes += Array((solving.map { #","solved":"\#($0.rawValue)"}"# } ?? "}").utf8)
@@ -74,6 +88,8 @@ public struct CurvePoint: Hashable, Sendable {
         case minimum
         /// The curve rises before it and falls after it.
         case maximum
+        /// The two curves asked of are both there. It is of no other kind.
+        case intersection
     }
 
     /// One or two of them: a root may be a turning point too.
@@ -103,10 +119,14 @@ public struct FoundPoints: Hashable, Sendable {
     /// it stopped to let another request in: at least one, if any were
     /// asked for. The rest are for another request.
     public let looked: Int
+    /// Which of the places looked in, by number, the two curves are shown to
+    /// be the same all along, wherever they have a value: none for one curve.
+    public let same: [Int]
 
-    public init(_ points: [CurvePoint], looked: Int) {
+    public init(_ points: [CurvePoint], looked: Int, same: [Int] = []) {
         self.points = points
         self.looked = looked
+        self.same = same
     }
 }
 
@@ -128,10 +148,16 @@ public enum PointsReply: Hashable, Sendable {
         }
         try reader.expect(#""looked":"#)
         let looked = try reader.whole()
+        let start = reader.position
+        var same: [Int] = []
+        if reader.take(#","same":"#) {
+            same = try reader.list(allowsNone: true) { reader throws(EngineCodingError) in try reader.whole() }
+        }
+        guard same.allSatisfy({ (0..<looked).contains($0) }) else { throw .unreadable(start) }
         try reader.expect(#","points":"#)
         let points = try reader.list(allowsNone: true) { reader throws(EngineCodingError) in try reader.point() }
         try reader.end()
-        self = .found(FoundPoints(points, looked: looked))
+        self = .found(FoundPoints(points, looked: looked, same: same))
     }
 }
 

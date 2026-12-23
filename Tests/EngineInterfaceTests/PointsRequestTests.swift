@@ -18,6 +18,11 @@ struct PointsRequestTests {
         #expect(
             try PointsRequest(Self.line, of: Self.nameX, in: []).encoded()
                 == Array(#"{"version":3,"points":"x","variable":"x","places":[]}"#.utf8))
+        #expect(
+            try PointsRequest(square, meeting: Self.line, of: Self.nameX, in: [0..<1], solving: .roots).encoded()
+                == Array(
+                    (#"{"version":3,"points":["pow","x",2],"meets":"x","variable":"x","#
+                        + #""places":[[0.0,1.0]],"solved":"roots"}"#).utf8))
         for solving in PointsRequest.Solving.allCases {
             #expect(
                 try PointsRequest(Self.line, of: Self.nameX, in: [0..<1], solving: solving).encoded()
@@ -61,6 +66,9 @@ struct PointsRequestTests {
         #expect(
             try PointsReply(encoded: Array(#"{"version":3,"looked":0,"points":[]}"#.utf8))
                 == .found(FoundPoints([], looked: 0)))
+        #expect(
+            try PointsReply(encoded: Array(#"{"version":3,"looked":3,"same":[0,2],"points":[]}"#.utf8))
+                == .found(FoundPoints([], looked: 3, same: [0, 2])))
     }
 
     @Test func aReplyInAnyOtherSpellingIsRefused() {
@@ -72,6 +80,7 @@ struct PointsRequestTests {
             #"{"version":3,"looked":1,"points":[{"kinds":["pole"],"across":\#(zero),"height":null}]}"#,
             #"{"version":3,"looked":1,"points":[{"kinds":["root"],"across":null,"height":null}]}"#,
             #"{"version":3,"looked":1,"points":[{"kinds":["root"],"across":\#(zero),"height":0.5}]}"#,
+            #"{"version":3,"looked":1,"same":[1],"points":[]}"#, #"{"version":3,"looked":1,"same":null,"points":[]}"#,
             #"{"version":3,"heights":[0.25]}"#, #"{"version":2,"looked":1,"points":[]}"#,
         ] {
             #expect(throws: EngineCodingError.self, "\(text)") { try PointsReply(encoded: Array(text.utf8)) }

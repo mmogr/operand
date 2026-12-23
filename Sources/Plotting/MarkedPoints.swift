@@ -33,8 +33,8 @@ public actor MarkedPoints {
     /// The most points of one expression whose exact forms, or their having
     /// none, are remembered: past it, those of the present window alone are.
     static let mostSettled = 1_024
-    /// The most curves of which anything is: past it, the one marked longest
-    /// ago is forgotten.
+    /// The most curves, and pairs of them, of which anything is: past it, the
+    /// one marked longest ago is forgotten.
     static let mostCurves = 128
 
     /// A curve as it is marked: the height of `expression` over `variable`,
@@ -51,16 +51,53 @@ public actor MarkedPoints {
         }
     }
 
-    /// What is known of a curve: its points in the last window it was marked
-    /// in, and, for its expression, what ran out of time and each point whose
-    /// exact form is known, or known not to be had, as it came to be.
-    private struct Marked {
-        let owner: RequestOwner
+    /// What is looked for: the points of a curve, or where it and another
+    /// over the same variable meet.
+    struct Question: Hashable {
         let subject: Subject
+        var meeting: Structure?
+
+        /// Whether it is of the same curves, in any window.
+        func isOfTheSame(as other: Self) -> Bool {
+            subject.expression == other.subject.expression && subject.variable == other.subject.variable
+                && meeting == other.meeting
+        }
+    }
+
+    /// Where to look: the places a point may be in, in order, and those of
+    /// them along which two curves may be the same.
+    struct Places {
+        var all: [Range<Double>]
+        var stretches: Set<Range<Double>> = []
+    }
+
+    /// What may take the engine long, each asked for in requests of its own,
+    /// so that none costs another what it finds.
+    enum Slow: Hashable {
+        /// The exact forms of the points of one kind.
+        case exactForms(PointsRequest.Solving)
+        /// Whether two curves are the same along a stretch.
+        case stretches
+
+        /// How the engine is asked: it is shown with the roots of the
+        /// difference that two curves are the same.
+        var solving: PointsRequest.Solving { if case .exactForms(let solving) = self { solving } else { .roots } }
+    }
+
+    /// What is known of a curve, or of two: the points in the last window it
+    /// was marked in, where two are the same, and, for the expressions, what
+    /// ran out of time and each point whose exact form is known, or known not
+    /// to be had, as it came to be.
+    struct Marked {
+        /// What it is asked and kept for: the curve, or the pair.
+        let owner: RequestOwner
+        let question: Question
+        let curves: [RequestOwner]
         /// Which marking it is of, in the order they began.
         var turn = 0
         var points: [MarkedPoint] = []
-        var slow: Set<PointsRequest.Solving> = []
+        var same: [Range<Double>] = []
+        var slow: Set<Slow> = []
         var settled: [MarkedPoint.Identity: MarkedPoint] = [:]
         /// Whether there is no more to ask in the window.
         var isWhole = false
@@ -74,7 +111,7 @@ public actor MarkedPoints {
         }
     }
 
-    private let queue: EngineQueue
+    let queue: EngineQueue
     private let clock: any Clock<Duration>
     private var marked: [RequestOwner: Marked] = [:]
     /// The owners in `marked`, from the one marked longest ago.
@@ -101,37 +138,51 @@ public actor MarkedPoints {
         _ curve: Curve, of subject: Subject, for owner: RequestOwner,
         update: @Sendable ([MarkedPoint]) async -> Void
     ) async throws(EngineError) {
-        let known = marked[owner]
-        if let known, known.subject == subject, known.isWhole {
-            keep(known)
-            return await update(known.points)
+        let question = Question(subject: subject)
+        if let known = finished(question, for: owner) { return await update(known.points) }
+        let places = Places(all: curve.places(in: subject.window))
+        try await look(for: Marked(owner: owner, question: question, curves: [owner]), in: places) {
+            await update($0.points)
         }
+    }
+
+    /// What is known of `question` for `owner`, if there is no more to ask.
+    func finished(_ question: Question, for owner: RequestOwner) -> Marked? {
+        guard let known = marked[owner], known.question == question, known.isWhole else { return nil }
+        keep(known)
+        return known
+    }
+
+    /// Asks the engine for all of `new` that is not known, and keeps it as it
+    /// is learned, giving it to `update` as `mark` says.
+    func look(for new: Marked, in places: Places, update: @Sendable (Marked) async -> Void) async throws(EngineError) {
+        let known = marked[new.owner].flatMap { $0.question.isOfTheSame(as: new.question) ? $0 : nil }
+        var now = new
         turns += 1
-        let turn = turns
-        let window = await queue.window(for: owner, to: .marking)
-        let places = curve.places(in: subject.window)
-        var now = Marked(owner: owner, subject: subject, turn: turn)
-        if let known, known.subject.expression == subject.expression, known.subject.variable == subject.variable {
-            now.slow = known.slow
-            now.settled = known.settled
-        }
-        if let known, known.subject == subject {
+        now.turn = turns
+        let window = await queue.window(for: new.owner, to: .marking)
+        now.slow = known?.slow ?? []
+        now.settled = known?.settled ?? [:]
+        if let known, known.question == new.question {
             now.points = known.points
+            now.same = known.same
         } else {
-            now.points = try await proved(in: places, of: subject, for: owner, in: window)
-                .map { now.settled[$0.id] ?? $0 }
+            try await prove(&now, in: places.all, of: window)
         }
         keep(now)
-        await update(now.points)
-        for solving in PointsRequest.Solving.allCases where !now.slow.contains(solving) {
-            guard try await solve(&now, solving, in: places, in: window, update: update) else { return }
+        await update(now)
+        let all: [Slow] =
+            new.question.meeting == nil
+            ? PointsRequest.Solving.allCases.map(Slow.exactForms) : [.exactForms(.roots), .stretches]
+        for slow in all where !now.slow.contains(slow) {
+            guard try await solve(&now, slow, in: places, of: window, update: update) else { return }
         }
         now.isWhole = true
         keep(now)
     }
 
-    /// Keeps what is known of a curve, for the next time, unless a marking
-    /// that began later has.
+    /// Keeps what is known of a curve, or of two, for the next time, unless a
+    /// marking that began later has.
     private func keep(_ now: Marked) {
         guard now.turn >= marked[now.owner]?.turn ?? 0 else { return }
         marked[now.owner] = now
@@ -141,49 +192,58 @@ public actor MarkedPoints {
     }
 
     /// Asks for the exact forms of the points of one kind that have none and
-    /// were not found to have none. It is `false` if that was given up to let
-    /// other requests in.
+    /// were not found to have none, or whether two curves are the same along
+    /// the stretches they were not shown to be. It is `false` if that was
+    /// given up to let other requests in.
     private func solve(
-        _ now: inout Marked, _ solving: PointsRequest.Solving, in places: [Range<Double>], in window: CurveWindow,
-        update: @Sendable ([MarkedPoint]) async -> Void
+        _ now: inout Marked, _ slow: Slow, in places: Places, of window: CurveWindow,
+        update: @Sendable (Marked) async -> Void
     ) async throws(EngineError) -> Bool {
-        let unsolved = now.points.filter { $0.isUnsolved(solving) && now.settled[$0.id] == nil }
-        let left = places.filter { place in unsolved.contains { place.contains($0.place.across) } }
+        let solving = slow.solving
+        let unsolved =
+            slow == .stretches ? [] : now.points.filter { $0.isUnsolved(solving) && now.settled[$0.id] == nil }
+        let stretches = slow == .stretches ? places.stretches.subtracting(now.same) : []
+        let left = places.all.filter { place in
+            stretches.contains(place) || unsolved.contains { place.contains($0.place.across) }
+        }
         for first in stride(from: 0, to: left.count, by: PointsRequest.maximumPlaces) {
-            let asked = Array(left[first..<min(left.count, first + PointsRequest.maximumPlaces)])
-            let request = PointsRequest(
-                now.subject.expression, of: now.subject.variable, in: asked, solving: solving)
+            let request = now.question.request(
+                in: left[first..<min(left.count, first + PointsRequest.maximumPlaces)], solving: solving)
             let outcome = try await exactForms(request, in: window)
             guard case .found(let found) = outcome else {
                 guard outcome == .outOfTime else { return false }
-                now.slow.insert(solving)
+                now.slow.insert(slow)
                 keep(now)
                 return true
             }
             let before = now.points
-            let ids = Set(unsolved.filter { point in asked.contains { $0.contains(point.place.across) } }.map(\.id))
+            let ids = Set(
+                unsolved.filter { point in request.places.contains { $0.contains(point.place.across) } }.map(\.id))
             now.points = Self.solve(before, with: found.points, solving)
             now.settle(now.points.filter { ids.contains($0.id) })
+            now.same += found.same.map { request.places[$0] }
             keep(now)
-            if now.points != before { await update(now.points) }
+            if now.points != before || !found.same.isEmpty { await update(now) }
         }
         return true
     }
 
-    /// The points proved in `places` that are in the window, each once.
-    private func proved(
-        in places: [Range<Double>], of subject: Subject, for owner: RequestOwner, in window: CurveWindow
-    ) async throws(EngineError) -> [MarkedPoint] {
+    /// Adds the points proved in `places` that are in the window, each once
+    /// and with its exact form if that is known, and the places two curves
+    /// are the same in.
+    private func prove(
+        _ now: inout Marked, in places: [Range<Double>], of window: CurveWindow
+    ) async throws(EngineError) {
+        let subject = now.question.subject
         var found: [CurvePoint] = []
         var left = places[...]
         var calls = 0
         while !left.isEmpty, found.count < Self.mostPoints, calls < Self.mostCalls {
             calls += 1
-            let reply = try await queue.points(
-                PointsRequest(
-                    subject.expression, of: subject.variable, in: Array(left.prefix(PointsRequest.maximumPlaces))),
-                in: window)
+            let request = now.question.request(in: left.prefix(PointsRequest.maximumPlaces))
+            let reply = try await queue.points(request, in: window)
             found += reply.points
+            now.same += reply.same.map { request.places[$0] }
             left = left.dropFirst(max(1, reply.looked))
         }
         let across = found.compactMap { point in point.across.value.map { (point, $0) } }
@@ -196,13 +256,15 @@ public actor MarkedPoints {
                 HeightsRequest(subject.expression, of: subject.variable, at: unknown), in: window)
             for (place, height) in zip(unknown, heights) { drawn[place] = height }
         }
-        return across.reduce(into: []) { points, next in
+        let (curves, settled) = (now.curves, now.settled)
+        now.points = across.reduce(into: []) { points, next in
             let (point, place) = next
             guard let height = point.height?.value ?? drawn[place], subject.window.across.contains(place),
                 subject.window.upward.contains(height), points.last?.across != point.across
             else { return }
-            points.append(MarkedPoint(point, on: owner, at: Curve.Point(across: place, height: height)))
+            points.append(MarkedPoint(point, on: curves, at: Curve.Point(across: place, height: height)))
         }
+        .map { settled[$0.id] ?? $0 }
     }
 
     /// What became of `request`: none is found if the engine cannot give any.
@@ -233,5 +295,15 @@ public actor MarkedPoints {
             }
             return only
         }
+    }
+}
+
+extension MarkedPoints.Question {
+    /// The request for its points in `places`.
+    fileprivate func request(
+        in places: ArraySlice<Range<Double>>, solving: PointsRequest.Solving? = nil
+    ) -> PointsRequest {
+        PointsRequest(
+            subject.expression, meeting: meeting, of: subject.variable, in: Array(places), solving: solving)
     }
 }

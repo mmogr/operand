@@ -198,7 +198,9 @@ and the [log of the engine trial](adr/log-0003.md).
 - A point is marked only where the engine proves there is one, so some can be
   missing. Each is a decimal at first, unless it is at a rational number, and
   takes its exact form once the engine has found one. A pole, a jump and a
-  stretch along which a curve is level have none.
+  stretch along which a curve is level have none. Two curves that are the same
+  along a stretch are said to be where the engine shows it, and have no point
+  marked there.
 - Pan, pinch to zoom, and trace along a curve by touch.
 - Curves are sampled through the engine, by functions its Python makes from
   the tree once for each request and calls for each point. See

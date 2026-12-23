@@ -521,6 +521,19 @@ in the README, that names a test that does not exist or a check that
   root of cos x − x does.
   <!-- test: SymPyEngineTests.theRootsOfAParabolaAreDecimalsAndThenSquareRootsExactly -->
   <!-- test: SymPyEngineTests.aTurningPointWhoseHeightIsShownToBeZeroIsARoot -->
+- A request may name a second curve over the same variable. It gives where the
+  two meet, at the height of both, as they are proved and then in their exact
+  forms, and which of its places the two are the same all along, wherever both
+  have a value: at once where they are written alike once each absolute value
+  is what is under it or its negative, as x and |x| are for x not negative, and
+  with the exact forms where SymPy simplifies their difference to 0, as it does
+  (x + 1)² − x² − 2x − 1, and the two agree to 40 digits at eight numbers. That
+  is said only where what is under each odd root is shown to be of one sign all
+  over the place, as SymPy's root of a negative number is another than the
+  app's. No point is marked where they are the same, and curves that only come
+  close are not said to be.
+  <!-- test: SymPyEngineTests.aParabolaAndALineMeetAtADecimalAndThenAtASquareRoot -->
+  <!-- test: SymPyEngineTests.curvesThatAreTheSameAlongAStretchAreSaidToBeAndHaveNoPointThere -->
 - A request for points stops after a set amount of work and says how many of
   its places it looked in; the rest are for another request. One stopped by a
   cancel leaves an engine that gives the same points. Points cannot be marked
@@ -1067,9 +1080,11 @@ A plotted line's curve is sampled through the engine.
   for again. That is so of a marking cut short, too, as by a pan: it keeps what
   it had learned. Past 1,024 points of an expression only those in the window
   are remembered, and past 128 curves the one marked longest ago is forgotten.
-  Those that were stopped for lines or curves three times are, when
-  the curve is next marked, in the same window or another. A window has no more
-  points looked for once it has 256 or has asked for them 48 times.
+  Each two whose meetings are marked count as one more, so with 16 curves and
+  every two of them there are 136, and some are asked about again. Those that
+  were stopped for lines or curves three times are, when the curve is next
+  marked, in the same window or another. A window has no more points looked for
+  once it has 256 or has asked for them 48 times.
   <!-- test: PlottingTests.aGraphLeftAloneAsksTheEngineNothingMore -->
   <!-- test: PlottingTests.anotherWindowOfTheCurveKeepsWhatIsKnown -->
   <!-- test: PlottingTests.aMarkingCutShortKeepsWhatItLearned -->
@@ -1080,6 +1095,17 @@ A plotted line's curve is sampled through the engine.
   <!-- test: PlottingTests.exactFormsThatTookTooLongAreNotAskedForAgain -->
   <!-- test: PlottingTests.aCurveSampledAnewEndsItsMarkingAndItIsMarkedAgain -->
   <!-- test: PlottingTests.noMoreAreLookedForOnceThereAreSoManyOrItHasAskedSoOften -->
+- Where two curves meet is looked for in samples of their difference, and given
+  as the points of one curve are: each point is on both, keeps its identity,
+  and has its exact form when the engine has one. Two that are drawn as one
+  along five samples or more are asked about, and said to be the same along
+  that stretch, less a sample at each end, once the engine shows it. No screen
+  asks for this yet.
+  <!-- test: PlottingTests.whereTheyMeetIsGivenAsDecimalsAndThenExactlyOnBothCurves -->
+  <!-- test: PlottingTests.eachRequestIsOfBothCurvesOverTheFirstsVariable -->
+  <!-- test: PlottingTests.aStretchAlongWhichTheyAreTheSameIsSaidOnceItIsShown -->
+  <!-- test: PlottingTests.curvesThatAreOnlyNearAreNotSaidToBeTheSame -->
+  <!-- test: PlottingTests.aHeightThatIsShownToBeZeroIsGiven -->
 
 - A graph's grid lines are at multiples of 1, 2 or 5 times a power of ten,
   far enough apart for their labels, in windows from the narrowest there is to
@@ -1879,12 +1905,15 @@ variable, as that of x^x − 1 at 0, one with another corner within about 10⁻�
 of it, and some of powers and absolute values one inside another. A root the
 curve has on its own, with no value on either side, as √(−x²) has at 0, is
 marked as any other. Two points closer than 30 digits tell apart are marked as
-one. Some are left out where there are too many in one place, as those of
-sin(1/x) near 0, or where the expression is long. That a span holds one point, and has a value throughout, is worked
-out in doubles, and rests on the functions of the system's math library (sin,
-cos, tan and their inverses, sinh, cosh, tanh and theirs, e to a power, ln,
-log and a power that is not whole) being out by no more than about eight units
-in the last place, which is not proved.
+one. Two curves that touch and do not cross at a number that is not rational are
+not marked there, and two that are the same may not be said to be. Where two
+meet may be marked with the one named first and not with the other. Some are
+left out where there are too many in one place, as those of sin(1/x) near 0, or
+where the expression is long. That a span holds one point, and has a value
+throughout, is worked out in doubles, and rests on the functions of the
+system's math library (sin, cos, tan and their inverses, sinh, cosh, tanh and
+theirs, e to a power, ln, log and a power that is not whole) being out by no
+more than about eight units in the last place, which is not proved.
 
 An equation whose real roots are families says it cannot be solved when
 it holds another name, as sin(ax) = 0, or an absolute value, as
