@@ -57,18 +57,22 @@ The keypad is the same in every pose and on every device. It has three parts:
   are offered a variable or the usual limits, ∞ among them, and a limit's
   target that holds something is offered the raised − and + of its sides;
 - a **template row** of six columns: three templates, then on every page
-  `f(x)`, `abc` and the pages key, which turns to further templates;
+  `sin…`, `abc` and the pages key, which turns to further templates, and
+  last to the functions used least: erf, erfi and Bessel's;
 - a **grid of six columns** and five rows, with four layers:
   - the digits and the four operations, fraction, power, root, π, `x`, `y`,
     `=`, `:=`, `ans` and the brackets;
   - the letters a to z, from `abc`, with a shift to A to Z that holds for
     one letter. The layer stays after a letter is typed;
   - the functions the engine takes, with the constants e, i and ∞, `!` and
-    the comma, from `f(x)`. After any of them is typed the grid goes back
-    to the digits.
+    the comma, from `sin…`, and a wide key, `f(x) :=`, that starts the
+    definition of a function on an empty line. It takes the first of f, g
+    and h the section does not define, shows which, and is dimmed on a line
+    that holds anything and once all three are defined. After any of them is
+    typed the grid goes back to the digits.
 
   Each layer has backspace, the next-slot key and `EXE` in the same places.
-  On its own layer `f(x)` or `abc` reads `123`, and goes back to the digits.
+  On its own layer `sin…` or `abc` reads `123`, and goes back to the digits.
 
 A letter is drawn in italic and a constant upright, on its key as in the
 worksheet, so the letter e and the constant e are told apart where they are
@@ -108,7 +112,8 @@ keypad view draws that table and holds no key of its own.
   fails its check is not shown, and the line says so in a sentence.
 - **Errors are sentences.** No engine trace reaches the screen.
 - **Help** for an operation is its worked example, shown as the app would
-  show it. The same example runs as a test.
+  show it. The same example runs as a test. Help begins with how a function
+  is defined and called.
 
 ## The engine
 

@@ -51,7 +51,10 @@ struct TypedLineTests {
         ),
         (["functions", "inverse sine", "fraction", "1", "next slot", "2"], #"["asin",["div",1,2]]"#),
         (
-            ["functions", "Bessel function", "0", "functions", "comma", "x"], #"["besselj",0,"x"]"#
+            [
+                "more templates", "more templates", "more templates", "more templates", "Bessel function", "0",
+                "functions", "comma", "x",
+            ], #"["besselj",0,"x"]"#
         ),
         (["letters", "a", "b", "shift", "capital C", "d"], #"["mul","a","b","C","d"]"#),
     ])

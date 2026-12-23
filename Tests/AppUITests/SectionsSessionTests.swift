@@ -6,12 +6,12 @@ import Testing
 @testable import AppUI
 @testable import Worksheet
 
-/// A divider is put in from the template row's last page, its title is
+/// A divider is put in from the template row's fourth page, its title is
 /// edited in place as one step, and a tap on it folds its section away and
 /// unfolds it.
 @MainActor @Suite(.timeLimit(.minutes(1)))
 struct SectionsSessionTests {
-    /// `x := 2`, then on a new line the divider key from the last page,
+    /// `x := 2`, then on a new line the divider key from the fourth page,
     /// and `x + 1` typed in the new section.
     static func divided() throws -> Session {
         try WorksheetSessionTests.pressing(

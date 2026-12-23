@@ -33,7 +33,8 @@ struct KeypadFaceTests {
 
     @Test func theFunctionsGoBackToTheDigitsOnceAnythingIsInserted() {
         let inserts = [
-            Self.sine, .edit(.insert(.constant(.euler))), .edit(.insert(.factorial)), .edit(.insert(.comma)),
+            Self.sine, .keypad(.defineFunction), .edit(.insert(.constant(.euler))), .edit(.insert(.factorial)),
+            .edit(.insert(.comma)),
         ]
         for insert in inserts { #expect(Self.layer([.keypad(.functions), insert]) == .digits) }
         #expect(Self.layer([.keypad(.functions), .edit(.backspace), .keypad(.nextSlot)]) == .functions)

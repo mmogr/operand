@@ -14,11 +14,13 @@ import ExpressionCore
 ///
 /// The grid's other layers are the letters a to z, the letters A to Z, with
 /// a shift between the two, and the functions the engine takes with the
-/// constants e, i and ∞, `!` and the comma. Each has backspace, next-slot
+/// constants e, i and ∞, `!`, the comma and the key that starts a function's
+/// definition, `f(x) :=`. Each has backspace, next-slot
 /// and `EXE` where the digits have them. The template row's pages hold the
 /// other templates, three to a page, the power of e and the degree key,
-/// which marks the number before the cursor as degrees; its last page holds
-/// the section divider's key. After them, on every page, come the key that
+/// which marks the number before the cursor as degrees; the fourth holds
+/// the section divider's key, and the last the three functions least used,
+/// whose cells the key for a definition takes. After them, on every page, come the key that
 /// turns the grid to its functions or back, the one that turns it to its
 /// letters or back, and the pages key.
 public enum KeyTable {
@@ -27,7 +29,16 @@ public enum KeyTable {
         + letters("ABCDEFGHIJKLMNOPQRSTUVWXYZ", .capitals, prefix: "capital ") + functions + templates + turns
 
     /// The number of pages of the template row.
-    public static let pageCount = 4
+    public static let pageCount = 5
+
+    /// What the key for a definition shows, in the parts it is drawn in:
+    /// `g(x) :=` for the function g, and its label, of f, for none.
+    static func definition(of function: String?) -> [KeyLabelPart] {
+        [
+            KeyLabelPart(text: function ?? "f", letter: .name), KeyLabelPart(text: "(", letter: nil),
+            KeyLabelPart(text: "x", letter: .name), KeyLabelPart(text: ") :=", letter: nil),
+        ]
+    }
 
     private static func edit(_ edit: Edit) -> KeyAction { .edit(edit) }
 
@@ -106,7 +117,11 @@ public enum KeyTable {
     }
 
     private static func function(_ text: String, _ name: String, _ row: Int, _ column: Int) -> Key {
-        key(text, name, cell(row, column, .functions), edit(.insertTemplate(.function(Name(text)!))))
+        function(text, name, cell(row, column, .functions))
+    }
+
+    private static func function(_ text: String, _ name: String, _ place: KeyPlace) -> Key {
+        key(text, name, place, edit(.insertTemplate(.function(Name(text)!))))
     }
 
     static let functions: [Key] =
@@ -124,8 +139,8 @@ public enum KeyTable {
             key("e", "the constant e", cell(3, 3, .functions), edit(.insert(.constant(.euler)))),
             key("i", "the imaginary unit i", cell(3, 4, .functions), edit(.insert(.constant(.imaginaryUnit)))),
             key("∞", "infinity", cell(3, 5, .functions), edit(.insert(.constant(.infinity)))),
-            function("gamma", "gamma function", 4, 0), function("erf", "error function", 4, 1),
-            function("erfi", "imaginary error function", 4, 2), function("besselj", "Bessel function", 4, 3),
+            function("gamma", "gamma function", 4, 0),
+            key("f(x) :=", "define a function", cell(4, 1, .functions, width: 3), .keypad(.defineFunction)),
             key(",", "comma", cell(4, 4, .functions), edit(.insert(.comma))),
         ]
 
@@ -145,6 +160,8 @@ public enum KeyTable {
             key("ⁿ√□", "root", page(3, 0), edit(.insertTemplate(.root))),
             key("Π", "product", page(3, 1), edit(.insertTemplate(.product))),
             key("§", "section divider", page(3, 2), .keypad(.insertDivider)),
+            function("erf", "error function", page(4, 0)), function("erfi", "imaginary error function", page(4, 1)),
+            function("besselj", "Bessel function", page(4, 2)),
         ] + (0..<pageCount).map { key("⊞", "more templates", page($0, 5), .keypad(.nextPage)) }
 
     /// The keys that turn the grid, on every page: the one that turned it to
@@ -154,7 +171,7 @@ public enum KeyTable {
         return [
             layer == .functions
                 ? key("123", "digits", functions, .keypad(.digits))
-                : key("f(x)", "functions", functions, .keypad(.functions)),
+                : key("sin…", "functions", functions, .keypad(.functions)),
             layer == .letters || layer == .capitals
                 ? key("123", "digits", letters, .keypad(.digits))
                 : key("abc", "letters", letters, .keypad(.letters)),
