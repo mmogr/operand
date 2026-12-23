@@ -176,10 +176,13 @@ build:
 # the simulator, and for an app bundle scripts/check_engine_bundle.sh
 # refuses. It installs what the app embeds first, which downloads it on the
 # first run. Its DerivedData is kept under .build, so a copy of the tree
-# builds in a folder of its own.
+# builds in a folder of its own, and apart from that of `make test-engine`.
+# The app built with its tests has some of the package as frameworks. Xcode
+# made an app that crashed from a folder that held a build of the tests from
+# an earlier commit, and failed to build the tests the other way round.
 build-app: app-engine
 	xcodebuild build -project App/Operand.xcodeproj -scheme Operand -configuration Debug \
-		-destination 'generic/platform=iOS Simulator' -derivedDataPath .build/xcode -quiet
+		-destination 'generic/platform=iOS Simulator' -derivedDataPath .build/xcode-app -quiet
 
 # For an engine trial that does not build for the simulator, in Release as its
 # readings are taken, with the interpreter, SymPy and mpmath python.lock pins.

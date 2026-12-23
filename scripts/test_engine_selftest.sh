@@ -1,8 +1,9 @@
 #!/bin/sh
 # For a scripts/test_engine.sh that lets two runs into one simulator at once,
 # keeps a run waiting for one that is gone, passes a run whose tests failed,
-# or does not say which, or the steps it took. The script runs as it is, in two folders that stand for two
-# checkouts, with an xcodebuild and a list of simulators that are made up, so
+# does not say which, or the steps it took, or builds in the folder that
+# `make build-app` builds in. The script runs as it is, in two folders that
+# stand for two checkouts, with an xcodebuild and a list of simulators that are made up, so
 # nothing is built and no simulator is started. The made-up xcodebuild notes
 # when it starts and ends, and stays until it is let go.
 set -eu
@@ -34,6 +35,7 @@ STUB
 cat > "$scratch/bin/xcodebuild" <<STUB
 #!/bin/sh
 name=\$(basename "\$PWD")
+echo "\$*" > "$scratch/\$name.asked"
 echo "\$name starts" >> "$log"
 tries=0
 while [ ! -e "$scratch/go" ] && [ "\$tries" -lt 600 ]; do sleep 0.1; tries=\$((tries + 1)); done
@@ -122,5 +124,15 @@ verdict "$status" "it names each test that failed, with what it said"
 status=0
 grep -Fqx '     2.75 s   Find' "$scratch/first.out" || status=1
 verdict "$status" "it gives the steps of a test that failed, with when each came"
+
+# folder: the DerivedData an xcodebuild line names.
+folder() {
+	tr -s '[:space:]' '\n' | sed -n '/^-derivedDataPath$/{n;p;}'
+}
+tests=$(folder < "$scratch/first.asked")
+app=$(make -n -C "$root" build-app | folder)
+status=0
+[ -n "$tests" ] && [ -n "$app" ] && [ "$tests" != "$app" ] || status=1
+verdict "$status" "the tests and make build-app each build in a folder of their own"
 
 exit "$failed"

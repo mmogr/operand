@@ -5,6 +5,8 @@
 # outside it. With an argument it runs the test target of that name alone.
 # The app's build phase copies in what `make app-engine`
 # installed, and fails on a bundle scripts/check_engine_bundle.sh refuses.
+# It builds in a folder no other build uses; `build-app` in the Makefile says
+# why.
 # It then prints the readings the tests kept in the result bundle, each named
 # reading, such as how long 1,000 points of a curve take; none is a limit.
 #
@@ -80,7 +82,7 @@ trap 'rm -rf "$readings"' EXIT
 trap stop INT TERM HUP
 rm -rf "$results"
 xcodebuild test -project App/Operand.xcodeproj -scheme Operand -destination "platform=iOS Simulator,id=$device" \
-	-derivedDataPath .build/xcode -resultBundlePath "$results" -quiet -collect-test-diagnostics never ${1:+"-only-testing:$1"} &
+	-derivedDataPath .build/xcode-test -resultBundlePath "$results" -quiet -collect-test-diagnostics never ${1:+"-only-testing:$1"} &
 runner=$!
 echo "process $runner, from $PWD" > "$lock"
 status=0
