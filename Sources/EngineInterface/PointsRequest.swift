@@ -12,8 +12,21 @@ import ExpressionCore
 /// expression with a part the engine proves nothing of, as gamma, or too
 /// large a one, is said by `Sentence.cannotBeMarked`.
 ///
+/// A request with a `solving` asks for the exact forms of the points of one
+/// kind that an earlier request gave as decimals, in the places it gave them
+/// in. The engine solves for them (`bridge/solved.py`), which may take as long
+/// as solve does. It gives each point it proves in those places again, exact
+/// where it has such a form and otherwise as before.
+///
 /// It is encoded as `EngineCoding` documents.
 public struct PointsRequest: Hashable, Sendable {
+    /// The points whose exact forms are asked for.
+    public enum Solving: String, Hashable, Sendable, CaseIterable {
+        case roots
+        /// The turning points.
+        case turns
+    }
+
     /// The most places one request may ask for.
     public static let maximumPlaces = 64
 
@@ -21,11 +34,14 @@ public struct PointsRequest: Hashable, Sendable {
     public let variable: Name
     /// In order, none of them overlapping.
     public let places: [Range<Double>]
+    /// `nil` for the points themselves, of every kind.
+    public let solving: Solving?
 
-    public init(_ expression: Structure, of variable: Name, in places: [Range<Double>]) {
+    public init(_ expression: Structure, of variable: Name, in places: [Range<Double>], solving: Solving? = nil) {
         self.expression = expression
         self.variable = variable
         self.places = places
+        self.solving = solving
     }
 
     /// The request in its encoded form, or why it has none: too many places,
@@ -39,7 +55,8 @@ public struct PointsRequest: Hashable, Sendable {
         var bytes = Array(#"{"version":\#(EngineCoding.version),"points":"#.utf8)
         bytes += try EngineRequest.expression(expression)
         let spans = places.map { "[\($0.lowerBound),\($0.upperBound)]" }.joined(separator: ",")
-        bytes += Array(#","variable":"\#(variable.text)","places":[\#(spans)]}"#.utf8)
+        bytes += Array(#","variable":"\#(variable.text)","places":[\#(spans)]"#.utf8)
+        bytes += Array((solving.map { #","solved":"\#($0.rawValue)"}"# } ?? "}").utf8)
         guard bytes.count <= EngineCoding.maximumEncodedBytes else { throw .tooManyBytes(bytes.count) }
         return bytes
     }
@@ -61,8 +78,10 @@ public struct CurvePoint: Hashable, Sendable {
 
     /// One or two of them: a root may be a turning point too.
     public let kinds: Set<Kind>
-    /// Where it is along the variable's axis: a rational number, exact, or a
-    /// decimal of 30 digits marked approximate.
+    /// Where it is along the variable's axis: exact, or a decimal of 30 digits
+    /// marked approximate. An exact one is a rational number, or, for a
+    /// request for exact forms (`Solving`), may be another, as √2, with its
+    /// decimal after it.
     public let across: EngineResult
     /// Its height, exact or as `across` is; `nil` where the engine does not
     /// know it to so many digits, as at a turning point whose height cannot

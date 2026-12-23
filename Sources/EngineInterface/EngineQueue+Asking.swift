@@ -13,7 +13,8 @@ extension EngineQueue {
     }
 
     /// Waits until `engine` has loaded, or could not; `false` if the task is
-    /// cancelled first.
+    /// cancelled first. It does not start the loading: something else must,
+    /// as the app does when it opens, or it waits for a request that does.
     static func hasLoaded(_ engine: any Engine) async -> Bool {
         if await engine.state == .loading {
             for await state in await engine.states() where state != .loading { break }

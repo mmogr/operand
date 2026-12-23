@@ -196,7 +196,9 @@ and the [log of the engine trial](adr/log-0003.md).
   dragged back to the worksheet, where it becomes a line holding its exact
   coordinates when the engine can give them.
 - A point is marked only where the engine proves there is one, so some can be
-  missing. A pole, a jump and a stretch along which a curve is level have none.
+  missing. Each is a decimal at first, unless it is at a rational number, and
+  takes its exact form once the engine has found one. A pole, a jump and a
+  stretch along which a curve is level have none.
 - Pan, pinch to zoom, and trace along a curve by touch.
 - Curves are sampled through the engine, by functions its Python makes from
   the tree once for each request and calls for each point. See

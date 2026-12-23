@@ -496,18 +496,31 @@ in the README, that names a test that does not exist or a check that
   typed has a value in; or, at a rational number, the value is worked out
   exactly to be 0. So a pole, a jump and a hole are none, x³ has no turning
   point at 0, and |x| and x^(2/3) have one there. A constant, and a stretch
-  along which a curve is level or 0, have none marked. The bounds this rests
+  along which a curve is level or 0, however narrow, have none marked, and no
+  point is given twice in a request's places. The bounds this rests
   on are held to values of 80 digits, of expressions and spans drawn at random
   from a fixed seed.
   <!-- test: SymPyEngineTests.aPoleAJumpAHoleAndAFlatStretchHaveNoneAndACornerIsATurningPoint -->
 - A marked point's coordinates are results. Each is exact when it is a
   rational number of no large denominator, and otherwise a decimal of 30
-  digits marked approximate, as √2 is for x² − 2. A height that is not known
-  to so many digits is left out, as that of (x² − 2)² at √2 is: it is there a
-  minimum and is not said to be a root. Nor is one given that is 10^1000 or
-  more, or as small as 1 over that.
+  digits marked approximate, as √2 is for x² − 2 until its exact form is asked
+  for. A height that is not known to so many digits is left out, as that of
+  (x² − 2)² at √2 is: it is there a minimum and is not said to be a root. Nor
+  is one given that is 10^1000 or more, or as small as 1 over that.
   <!-- test: SymPyEngineTests.aRootIsADecimalOfThirtyDigitsAndATurningPointAtAWholeNumberIsExact -->
   <!-- test: EngineInterfaceTests.aReplyIsThePointsAndHowManyPlacesWereLookedInOrASentence -->
+- A request for exact forms gives those points again, of one kind, each with
+  the exact form solve has for it, and its decimal after it: ±√2 for the roots
+  of x² − 2, and π/2 for a maximum of sin x. Nothing solve gives is taken on
+  its word. An exact form must lie as near the point's decimal as the point
+  itself may, where there is only one point, and what is 0 at the point must
+  come to exactly 0 there. Numbers that are not the point, one 10⁻⁴⁰ away
+  among them, are put in solve's place in the tests and none is taken. The
+  height is then exact too, and (x² − 2)² has a root at √2, as its height there
+  is shown to be 0. A point solve has no such form for stays a decimal, as the
+  root of cos x − x does.
+  <!-- test: SymPyEngineTests.theRootsOfAParabolaAreDecimalsAndThenSquareRootsExactly -->
+  <!-- test: SymPyEngineTests.aTurningPointWhoseHeightIsShownToBeZeroIsARoot -->
 - A request for points stops after a set amount of work and says how many of
   its places it looked in; the rest are for another request. One stopped by a
   cancel leaves an engine that gives the same points. Points cannot be marked
@@ -552,7 +565,8 @@ in the README, that names a test that does not exist or a check that
   loaded, begins on it, and a stop before then is not one of the three. A cancel
   or a newer window of its curve ends it at once, while it waits as well. While
   lines or curves never leave the engine 250 ms it waits, for as long as that
-  lasts. Nothing in the app asks for either yet.
+  lasts. A request for exact forms is asked so, with ten seconds, which is a
+  choice: no reading of the time these take set it.
   <!-- test: EngineInterfaceTests.aLineIsFirstThenHeightsThenPointsThenSlowPoints -->
   <!-- test: EngineInterfaceTests.pointsTheEngineHasAreLeftToEndAndALineIsNext -->
   <!-- test: EngineInterfaceTests.slowPointsAreStoppedForAnythingButPointsAndAskedAgain -->
@@ -564,6 +578,7 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineInterfaceTests.theQueueDoesWhatItsDocsSay -->
   <!-- test: EngineInterfaceTests.slowPointsStoppedThreeTimesAreGivenUpAndNotAskedAgain -->
   <!-- test: EngineInterfaceTests.slowPointsThatTakeTooLongAreStoppedAndGivenUp -->
+  <!-- test: SymPyEngineTests.exactFormsGivenUpLeaveAnEngineThatGivesTheSame -->
   <!-- test: EngineInterfaceTests.whateverTheOrderEachRequestEndsAndEveryLineHasItsResult -->
 - A curve's points are marked in windows of their own, which supersede no
   sampling of it: a newer window to draw it supersedes both.
@@ -1000,6 +1015,43 @@ A plotted line's curve is sampled through the engine.
 - A window pans, and zooms about a point that stays where it is.
   <!-- test: PlottingTests.aPanMovesBothSpans -->
   <!-- test: PlottingTests.aZoomKeepsItsPointWhereItIs -->
+
+- The points marked on a curve are looked for where its samples change sign or
+  turn and at the ends of its runs, in the window alone, in up to 128 places,
+  those nearest the middle. Each comes at once, as a decimal unless it is at a
+  rational number, and again with its exact form when the engine has one. It is
+  the same point then: its identity and where it is drawn do not change. An
+  exact form that is of another kind, or that does not agree with the decimals
+  there were to more digits than are shown, is not taken. No screen shows the
+  points yet.
+  <!-- test: PlottingTests.eachRootAndTurningPointHasAPlaceAndOneAlone -->
+  <!-- test: PlottingTests.aFastWaveIsLookedInNearTheMiddleAlone -->
+  <!-- test: PlottingTests.aPointFarAboveOrBelowTheWindowHasNoPlace -->
+  <!-- test: PlottingTests.theRootsComeAsDecimalsAndThenExactlyAndKeepTheirIdentity -->
+  <!-- test: PlottingTests.aWrongExactFormIsNotTaken -->
+  <!-- test: PlottingTests.anExactFormThatIsNotForOnePointAloneIsNotTaken -->
+  <!-- test: PlottingTests.aPointThatIsGivenTwiceIsOneWithItsExactForm -->
+  <!-- test: PlottingTests.aTurningPointIsARootOnceItsHeightIsShownToBeZero -->
+- A curve marked once in a window is not asked about there again, so a graph
+  left alone leaves the engine idle. While the expression is the same, its
+  points in another window are exact from the start where they were before, and
+  exact forms the engine did not have, or that ran out of time, are not asked
+  for again. That is so of a marking cut short, too, as by a pan: it keeps what
+  it had learned. Past 1,024 points of an expression only those in the window
+  are remembered, and past 128 curves the one marked longest ago is forgotten.
+  Those that were stopped for lines or curves three times are, when
+  the curve is next marked, in the same window or another. A window has no more
+  points looked for once it has 256 or has asked for them 48 times.
+  <!-- test: PlottingTests.aGraphLeftAloneAsksTheEngineNothingMore -->
+  <!-- test: PlottingTests.anotherWindowOfTheCurveKeepsWhatIsKnown -->
+  <!-- test: PlottingTests.aMarkingCutShortKeepsWhatItLearned -->
+  <!-- test: PlottingTests.thePointsOfACurveAreNotRememberedWithoutEnd -->
+  <!-- test: PlottingTests.theCurveMarkedLongestAgoIsForgottenPastSoMany -->
+  <!-- test: PlottingTests.exactFormsThatWereStoppedAreAskedForWhenTheCurveIsNextMarked -->
+  <!-- test: PlottingTests.markingACurveLeavesASamplingOfItWhole -->
+  <!-- test: PlottingTests.exactFormsThatTookTooLongAreNotAskedForAgain -->
+  <!-- test: PlottingTests.aCurveSampledAnewEndsItsMarkingAndItIsMarkedAgain -->
+  <!-- test: PlottingTests.noMoreAreLookedForOnceThereAreSoManyOrItHasAskedSoOften -->
 
 - A graph's grid lines are at multiples of 1, 2 or 5 times a power of ten,
   far enough apart for their labels, in windows from the narrowest there is to
@@ -1788,14 +1840,19 @@ hold. None of it is a claim; each sentence here is true today and is to
 leave this section in the change that makes it untrue.
 
 Points marked on a curve are not all of them, and nothing says that some are
-missing. One the engine cannot prove is left out: a root at which the curve
-touches 0, or at which its domain ends, that is not rational, as those of
-√(2 − x²) are not; a turning point as flat as that of (3x − 1)⁴; and one at
-which two corners meet that is not rational. A root the curve has on its own, with
-no value on either side, as √(−x²) has at 0, is marked as any other. Two
-points closer than 30 digits tell apart are marked as two that read the same. Some are left out where there are
-too many in one place, as those of sin(1/x) near 0, or where the expression
-is long. That a span holds one point, and has a value throughout, is worked
+missing. One the engine cannot prove is left out: a root at which the curve's
+domain ends that is not rational, as those of √(2 − x²) are not; one at which
+the curve touches 0 is marked as a turning point alone where it is not rational
+and solve has no exact form for it; a turning point as flat as that of
+(3x − 1)⁴; one at which two corners meet that is not rational; and a root at
+which the curve only touches 0, or ends, that is not shown to be in no stretch
+along which it is 0: one of a power whose base and exponent both hold the
+variable, as that of x^x − 1 at 0, one with another corner within about 10⁻³⁰
+of it, and some of powers and absolute values one inside another. A root the
+curve has on its own, with no value on either side, as √(−x²) has at 0, is
+marked as any other. Two points closer than 30 digits tell apart are marked as
+one. Some are left out where there are too many in one place, as those of
+sin(1/x) near 0, or where the expression is long. That a span holds one point, and has a value throughout, is worked
 out in doubles, and rests on the functions of the system's math library (sin,
 cos, tan and their inverses, sinh, cosh, tanh and theirs, e to a power, ln,
 log and a power that is not whole) being out by no more than about eight units

@@ -18,6 +18,12 @@ struct PointsRequestTests {
         #expect(
             try PointsRequest(Self.line, of: Self.nameX, in: []).encoded()
                 == Array(#"{"version":3,"points":"x","variable":"x","places":[]}"#.utf8))
+        for solving in PointsRequest.Solving.allCases {
+            #expect(
+                try PointsRequest(Self.line, of: Self.nameX, in: [0..<1], solving: solving).encoded()
+                    == Array(
+                        #"{"version":3,"points":"x","variable":"x","places":[[0.0,1.0]],"solved":"\#(solving)"}"#.utf8))
+        }
     }
 
     @Test func placesThatAreTooManyOrEmptyOrNotFiniteOrOverlapHaveNoEncodedForm() throws {

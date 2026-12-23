@@ -138,7 +138,9 @@ in the interpreter the app embeds as a process of its own, each a median of 9:
 
 A second run gave the same to within 5 ms. The slowest is of 20,000 expressions
 drawn at random, with nested powers, long products and decimals of up to 900
-places among them; a slower one may exist. None of it is measured on a phone.
+places among them; a slower one may exist. Read later in processor time, while
+that Mac was busy, sin(e/x) from −3.1 to 3.3 in 6 places took about a fifth
+longer than it. None of it is measured on a phone.
 
 Work is counted before it is done, by what is written, so a number may not
 grow past that count as it is worked out. Before each step of an exact working
@@ -146,3 +148,12 @@ the bits of what it would come to are bounded: 4,000 where all is rational, and
 600 elsewhere, as SymPy looks for the factors of what is under a root. Past
 that a point is not proved exactly. Without the bound the second row took more
 than 150 seconds.
+
+A point is given as a decimal at once, unless it is at a rational number, and
+its exact form is asked for after, when nothing else wants the engine
+(`bridge/solved.py`). That request runs solve, whose time has no bound, so it
+is stopped for a line or a curve, and asked again once those have been quiet
+for a quarter of a second. It has three tries in all, and is given up after ten
+seconds of the engine in any one. The three are choices and not measured
+limits. One stopped three times is asked for again when the curve is next
+marked, and one out of time is not, while the expression is the same.

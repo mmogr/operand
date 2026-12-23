@@ -33,6 +33,9 @@ struct PointsTests {
         for expression in [
             #"["div",1,"x"]"#, #"["div",["abs","x"],"x"]"#, #"["div",["pow","x",2],"x"]"#, "3",
             #"["add",["abs","x"],["abs",["add","x",-1]]]"#,
+            // Level between two numbers 1/500 apart, and then 2/10^20.
+            #"["add",["abs",["add","x",["div",1,1000]]],["abs",["add","x",["div",-1,1000]]],["div",-1,500]]"#,
+            #"["add",["abs",["add","x",["decimal",1,20]]],["abs",["add","x",["decimal",-1,20]]],["decimal",-2,20]]"#,
         ] {
             #expect(try await engine.points(try Self.request(expression)).points.isEmpty, "\(expression)")
         }
@@ -40,6 +43,9 @@ struct PointsTests {
             let corner = try await engine.points(try Self.request(expression))
             #expect(corner.points.map(\.kinds) == [[.root, .minimum]], "\(expression)")
         }
+        let twoCorners = #"["abs",["add",["mul",6,["pow","x",2]],["mul",6,"x"],1]]"#
+        let corners = try await engine.points(try Self.request(twoCorners)).points.map(\.across)
+        #expect(!corners.isEmpty && Set(corners).count == corners.count)
         let inflection = try await engine.points(try Self.request(#"["pow","x",3]"#))
         #expect(inflection.points.map(\.kinds) == [[.root]])
     }
