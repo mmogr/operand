@@ -38,6 +38,7 @@
 		ED0F9CDE1808BA8CEA7EF773 /* SymPy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D1128196230E43D20E309F5 /* SymPy.swift */; };
 		ED6589AC34CF8F401B61F281 /* Python.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = D443FBE321BE81DEB6AD1D17 /* Python.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		EEF5DC90345B6C871E50904F /* PointsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFDEE1C4E6057FFC682D1594 /* PointsTests.swift */; };
+		FAE2121D011DA16D42F8E01E /* WideLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F4704C231089287D09F6726 /* WideLineTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -116,6 +117,7 @@
 		7B01E2C526DB05599BD48CCC /* shim.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = shim.h; sourceTree = "<group>"; };
 		7BCBCBACE339650D9999A0F6 /* TouchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchTests.swift; sourceTree = "<group>"; };
 		8BD83260D27A18DE5F143B87 /* MeetingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingTests.swift; sourceTree = "<group>"; };
+		8F4704C231089287D09F6726 /* WideLineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WideLineTests.swift; sourceTree = "<group>"; };
 		949BB6E08419FADF5CE218DC /* TraceRequestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraceRequestTests.swift; sourceTree = "<group>"; };
 		9B79E149942F5B3935E03B9E /* LimitFromBothSidesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LimitFromBothSidesTests.swift; sourceTree = "<group>"; };
 		9C839A322B110CFBB57DE054 /* libSymPyEngine.a */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = archive.ar; path = libSymPyEngine.a; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -243,6 +245,7 @@
 				578BB4F1E3850A161236E355 /* Screen.swift */,
 				3EEBEA25D1BC4535EDC4FC63 /* TouchTestCase.swift */,
 				7BCBCBACE339650D9999A0F6 /* TouchTests.swift */,
+				8F4704C231089287D09F6726 /* WideLineTests.swift */,
 			);
 			name = TouchTests;
 			path = ../Tests/TouchTests;
@@ -446,6 +449,7 @@
 				DFD722DECD480D98A6693A28 /* Screen.swift in Sources */,
 				9BE7254298288BAEF5739C25 /* TouchTestCase.swift in Sources */,
 				6BAB3752256FC5C3F77FB553 /* TouchTests.swift in Sources */,
+				FAE2121D011DA16D42F8E01E /* WideLineTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -7,7 +7,8 @@ import Worksheet
 /// A line's answer, in the form it is shown in: maths drawn as the editor
 /// draws a line, a list of maths with a comma after each item but the last,
 /// or a number as text, with ≈ before a form that is
-/// approximate. Below it is what the line says beside it, its remark, if it
+/// approximate. A form too wide for its space scrolls sideways.
+/// Below it is what the line says beside it, its remark, if it
 /// has one; a remark that leads is above it instead, and the form ends its
 /// sentence, as "Every number except x = −1 and x = 1." does. A remark on a
 /// family of solutions names the letter the form shows any whole number by,
@@ -44,7 +45,7 @@ struct AnswerView: View {
             if let remark, remark.leads {
                 Text(Self.text(remark, wholeNumber)).font(.callout).foregroundStyle(.secondary)
             }
-            marked(form, turn)
+            SidewaysScroll { _ in marked(form, turn) }
             if let remark, !remark.leads {
                 Text(Self.text(remark, wholeNumber)).font(.caption).foregroundStyle(.secondary)
                     .multilineTextAlignment(.trailing)

@@ -1311,6 +1311,19 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.aTapOnALineMakesItTheOneTheKeypadEditsWithTheCaretWhereItWasTapped -->
   <!-- test: AppUITests.aLineOpenedForEditingHasItsCaretWhereItWasTappedOrAtItsEnd -->
   <!-- test: AppUITests.executeMovesToTheLineAfterAndOnTheLastStartsOneButNotFromAnEmptyLine -->
+- Where a line and its answer do not fit side by side, the answer is on the
+  right of the row beneath. A line or an answer wider than its row scrolls
+  sideways inside it, fades out at each edge it runs past, and leaves a drag
+  up or down to scroll the lines. A line keeps its caret in sight as it is
+  typed.
+  <!-- test: AppUITests.anAnswerIsBesideItsLineOnlyWhereBothFit -->
+  <!-- test: AppUITests.theTwoTakeOneRowOrTwo -->
+  <!-- test: AppUITests.whatIsTooWideFadesAtEachEdgeItRunsPast -->
+- The edited line is brought into view again as its answer comes and its row
+  gets another height, unless the lines were scrolled by hand since. A row
+  taller than the list is shown from its top.
+  <!-- test: AppUITests.aRowOfAnotherHeightIsShownAgainUnlessTheLinesWereScrolledByHand -->
+  <!-- test: AppUITests.aRowTallerThanTheListIsShownFromItsTop -->
 - There is no tab bar. The toolbar holds Graph, Variables, Help and Undo.
   Undo undoes the latest step, and its menu, on a long press,
   holds Redo; the keypad then edits the same line as it is there, or the
@@ -1502,7 +1515,9 @@ the engine's queue over a scripted engine.
   drag across a line that begins mostly sideways, or one in any direction
   after a long press, selects the run from where it began to where it is,
   reaching round a template it starts or ends inside. A drag that begins up
-  or down is left to scroll the lines, whatever is selected. Each further tap
+  or down is left to scroll the lines, whatever is selected, and one
+  sideways on a line wider than its row scrolls that line, which also
+  follows a selection dragged to its edge. Each further tap
   inside the selection widens it by one level, and the context row shows
   the levels from that node to the line as chips, a tap on one selecting
   it; on ∫₀¹ (x+1)/2 dx, four taps on x go from x to the numerator, the

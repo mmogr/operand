@@ -51,19 +51,34 @@ import XCTest
             forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: edge + 10)), withVelocity: 100,
             thenHoldForDuration: 0.3)
         XCTAssertFalse(lines.frame.contains(line.frame), "The line is not partly hidden to begin with")
+        let margin = line.frame.minX
         func expectShown(_ line: XCUIElement, _ what: String) {
             let shown = NSPredicate { _, _ in line.exists && lines.frame.insetBy(dx: 0, dy: -1).contains(line.frame) }
-            let came = XCTWaiter.wait(for: [expectation(for: shown, evaluatedWith: nil)], timeout: 5)
-            XCTAssertEqual(came, .completed, "\(what) left the edited line partly or wholly hidden")
+            // It looks before it waits, as the wait looks once a second.
+            let isShown =
+                shown.evaluate(with: nil)
+                || XCTWaiter.wait(for: [expectation(for: shown, evaluatedWith: nil)], timeout: 5) == .completed
+            XCTAssertTrue(isShown, "\(what) left the edited line partly or wholly hidden")
+            XCTAssertEqual(line.frame.minX, margin, accuracy: 0.5, "\(what) moved the lines sideways")
         }
-        screen.press("plus", "x")
-        expectShown(screen.line("21 plus x"), "A key")
+        for key in ["plus", "x"] {
+            screen.press(key)
+            expectShown(screen.line(holding: "21 plus"), "The key \(key)")
+        }
         screen.selectLine()
         screen.press("badge Substitute for x")
         screen.expect(screen.key("Cancel"), "the app asks what goes in place of x")
         expectShown(screen.line("21 plus x"), "A row under the lines")
         screen.press("Cancel", "fraction")
         expectShown(screen.line(holding: "21 plus x"), "A key that made the line taller")
+        // The line after is past the edge, and so is the row its answer has.
+        screen.press("execute")
+        expectShown(screen.line("22"), "EXE")
+        for key in ["power", "9", "9"] {
+            screen.press(key)
+            expectShown(screen.line(holding: "22"), "The key \(key)")
+        }
+        expectShown(screen.answer(beginning: "7,940,455"), "An answer that came beneath its line")
     }
 
     /// The system's keyboard, which types a title, takes room from the lines.
@@ -147,5 +162,18 @@ import XCTest
         screen.expect(keyboard, "a second tap on the title brings the keyboard back")
         screen.press("4")
         XCTAssertTrue(keyboard.waitForNonExistence(timeout: Screen.patience), "A key left the keyboard up")
+    }
+
+    func testATapOnANameInVariablesShowsTheLineThatDefinesIt() {
+        let screen = Screen(worksheet: worksheet, opening: ["x:4"] + (1...10).map(String.init))
+        let lines = screen.app.scrollViews.firstMatch
+        let line = screen.line(holding: "x")
+        XCTAssertFalse(line.exists && lines.frame.contains(line.frame), "The line is in view to begin with")
+        screen.press("Variables")
+        screen.expect(screen.key("variable x"), "the panel lists x")
+        // Between its name and its value.
+        screen.key("variable x").tap()
+        XCTAssertTrue(screen.key("variable x").waitForNonExistence(timeout: Screen.patience), "The panel is open")
+        XCTAssertTrue(line.waitForExistence(timeout: 5) && lines.frame.contains(line.frame), "The line is not shown")
     }
 }
