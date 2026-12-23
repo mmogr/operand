@@ -40,6 +40,25 @@ extension Session {
         restarts(sliding.gesture)
     }
 
+    /// The finger on the slider `id` is at `value`. A drag that an undo or
+    /// another change has ended goes on as a step of its own.
+    public func drag(_ id: LineID, to value: PlainNumber) {
+        if sliding?.line != id { startSliding(id) }
+        slide(to: value)
+    }
+
+    /// The slider `id` is given `value` at once, as VoiceOver gives it: a
+    /// step of its own.
+    public func set(_ id: LineID, to value: PlainNumber) {
+        startSliding(id)
+        slide(to: value)
+        endSliding()
+    }
+
+    /// Whether the slider `id` can be taken hold of: not while another is
+    /// being dragged, so two fingers do not make a step of each value.
+    func canSlide(_ id: LineID) -> Bool { sliding == nil || sliding?.line == id }
+
     /// The drag ends.
     public func endSliding() {
         guard sliding != nil else { return }

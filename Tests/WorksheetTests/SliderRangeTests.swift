@@ -39,6 +39,44 @@ struct SliderRangeTests {
         #expect(far.nearest(to: 999_999_999.2512).text == "999999999.25")
     }
 
+    /// Where the slider is and what it gives there agree, so a finger that
+    /// takes hold of it and goes nowhere changes nothing, but for a number
+    /// typed between two steps.
+    @Test func aPlaceAlongTheRangeAndTheNumberThereAgree() throws {
+        for (lower, upper) in [("-10", "10"), ("0", "0.000000001"), ("999999999", "999999999.5"), ("-0.33", "9.87")] {
+            let range = try SliderRange(from: lower, to: upper)
+            for count in 0...100 {
+                let number = range.number(at: Double(count) / 100)
+                #expect(range.number(at: range.fraction(of: number)) == number, "\(number) of \(lower) to \(upper)")
+            }
+            #expect(range.fraction(of: range.lower) == 0 && range.fraction(of: range.upper) == 1)
+            #expect(range.number(at: 0) == range.lower && range.number(at: 1) == range.upper)
+        }
+    }
+
+    @Test func anAdjustmentIsFiveStepsAndStopsAtAnEnd() throws {
+        let range = SliderRange.starting
+        for (from, upward, text) in [
+            ("1", true, "2"), ("1", false, "0"), ("0", false, "-1"), ("9.6", true, "10"), ("-10", false, "-10"),
+            ("1.23", true, "2.2"),
+        ] {
+            #expect(range.adjusted(try Self.number(from), upward: upward).text == text, "\(from) upward \(upward)")
+        }
+    }
+
+    @Test func noNumberTheSliderGivesIsLongerThanTheLongest() throws {
+        for (lower, upper) in [
+            ("-10", "10"), ("0", "1"), ("0.1", "3"), ("-1000", "1000"), ("0", "7"), ("-0.33", "9.87"),
+        ] {
+            let range = try SliderRange(from: lower, to: upper)
+            let most = range.longestToWrite.map(\.text.count).max() ?? 0
+            for count in 0...500 {
+                let text = range.number(at: Double(count) / 500).text
+                #expect(text.count <= most, "\(text) of \(lower) to \(upper)")
+            }
+        }
+    }
+
     @Test func aRangeThatIsEmptyReversedOrNotOfNumbersIsRefusedWithASentence() throws {
         for (lower, upper, refusal) in [
             ("1", "1.0", SliderRangeRefusal.empty), ("2", "1", .reversed), ("", "1", .notNumbers),

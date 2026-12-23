@@ -64,7 +64,7 @@ struct ScreenLayoutTests {
     }
 
     /// Which pane's colour is at a place, the greatest of its three parts.
-    private static func pane(in image: CGImage, across: Int, down: Int) throws -> String? {
+    static func pane(in image: CGImage, across: Int, down: Int) throws -> String? {
         let one = try #require(image.cropping(to: CGRect(x: across, y: down, width: 1, height: 1)))
         var parts = [UInt8](repeating: 0, count: 4)
         let context = try #require(

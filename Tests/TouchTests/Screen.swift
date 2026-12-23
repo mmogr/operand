@@ -32,6 +32,12 @@ import XCTest
     /// The graph, while it says it draws `curves`, such as "1 curve".
     func graph(_ curves: String) -> XCUIElement { element("label == 'Graph' AND value CONTAINS %@", curves) }
 
+    /// The slider of `name`, while it reads `value`, or whatever it reads.
+    func slider(_ name: String, at value: String? = nil) -> XCUIElement {
+        guard let value else { return element("value != '' AND label == %@", name) }
+        return element("label == '\(name)' AND value == %@", value)
+    }
+
     private func element(_ format: String, _ value: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: format, value)).firstMatch
     }

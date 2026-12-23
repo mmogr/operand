@@ -23,7 +23,8 @@ import Worksheet
 /// there is no tab bar. Graph shows and hides the graph where `ScreenLayout`
 /// puts it; one in the keypad's place goes when a line is touched to be
 /// edited. A tap on Plot opens the graph, as does a line dropped on Graph, and a plotted line starts with its
-/// curve's mark, which takes the curve away. Help lists every operation's example, and a long
+/// curve's mark, which takes the curve away. Beneath the graph is a slider for each name its curves use
+/// that is a plain number (`SliderList`). Help lists every operation's example, and a long
 /// press on a badge shows its own. A badge that asks what goes in place of
 /// a name opens a row above the keypad to fill it in (`ReplacementRow`). Undo, its Redo, and the system's undo
 /// gestures go through the window's undo manager, kept to the session's history (`SystemUndo`).
@@ -77,9 +78,12 @@ public struct WorksheetView: View {
         NavigationStack {
             GeometryReader { space in
                 let size = Self.lineSize(width: space.size.width)
+                // The system's keyboard makes the space shorter and its inset
+                // as much taller, and must not turn the layout, which would
+                // take away the field being typed in.
                 let layout = ScreenLayout(
-                    isRegular: widthClass == .regular, width: space.size.width, height: space.size.height,
-                    showsGraph: showsGraph)
+                    isRegular: widthClass == .regular, width: space.size.width,
+                    height: space.size.height + space.safeAreaInsets.bottom, showsGraph: showsGraph)
                 WorksheetPanes(layout: layout, height: space.size.height) {
                     lines(size: size, layout: layout)
                 } keypad: {
@@ -90,8 +94,12 @@ public struct WorksheetView: View {
                         session.press($0)
                     }
                 } graph: {
-                    GraphView(session.graph)
-                        .dropDestination(for: LiftedLine.self) { lines, _ -> Bool in drop(lines) }
+                    let sliders = session.sliders
+                    GraphOverSliders(rows: sliders.count) {
+                        GraphView(session.graph)
+                            .dropDestination(for: LiftedLine.self) { lines, _ -> Bool in drop(lines) }
+                        if !sliders.isEmpty { SliderList(session: session, sliders: sliders) }
+                    }
                 }
             }
             .task { session.start() }
@@ -100,7 +108,9 @@ public struct WorksheetView: View {
             .onChange(of: session.history.stepsMade) { systemUndo.follow() }
             .onChange(of: session.replacing == nil) { systemUndo.follow() }
             .onChange(of: phase) { _, phase in
-                if phase != .active { session.saveNow() }
+                guard phase != .active else { return }
+                session.endSliding()
+                session.saveNow()
             }
             .background(KeypadView.graphite)
             .foregroundStyle(.white)
