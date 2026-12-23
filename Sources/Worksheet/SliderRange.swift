@@ -51,6 +51,33 @@ public struct SliderRange: Hashable, Sendable {
         return PlainNumber(ticks: min(max(Int(count) * step, lower.ticks), upper.ticks))
     }
 
+    /// How far along the range `number` is, from 0 at its start to 1 at its
+    /// end.
+    public func fraction(of number: PlainNumber) -> Double {
+        Double(clamped(number).ticks - lower.ticks) / Double(upper.ticks - lower.ticks)
+    }
+
+    /// The number the slider gives `fraction` of the way along.
+    public func number(at fraction: Double) -> PlainNumber {
+        nearest(to: lower.value + fraction * (upper.value - lower.value))
+    }
+
+    /// The number one adjustment from `number`, as VoiceOver makes with a
+    /// swipe: five steps, so 1 in the range a slider starts with.
+    public func adjusted(_ number: PlainNumber, upward: Bool) -> PlainNumber {
+        let change = upward ? 5 * step : -5 * step
+        return nearest(to: Double(number.ticks + change) / Double(PlainNumber.ticksInOne))
+    }
+
+    /// The numbers the slider gives that take the most room to write are
+    /// among these: its ends, and a step in from each.
+    public var longestToWrite: [PlainNumber] {
+        [lower, upper]
+            + [lower.ticks + step, upper.ticks - step].map {
+                nearest(to: Double($0) / Double(PlainNumber.ticksInOne))
+            }
+    }
+
     /// The step, in ticks. It is not so small that a multiple of it inside
     /// the range has more than 15 digits, so the nearest double is told from
     /// the next one's.

@@ -177,6 +177,9 @@ and the [log of the engine trial](adr/log-0003.md).
   slider, one typed by hand included. The slider's value is that definition:
   moving it types the number again, as a short decimal, so every line that
   uses the name follows. One drag is one step to undo.
+- The sliders are beneath the graph. They take two fifths of its height
+  before they scroll, and part of a row then shows that there are more. Each shows its name, its value and the ends
+  of its range, which are edited in place, and VoiceOver adjusts it.
 - A slider goes from −10 to 10 until its range is changed, and the range is
   saved. A value typed outside it widens it, and a range that leaves the
   value outside moves the value to its nearer end.

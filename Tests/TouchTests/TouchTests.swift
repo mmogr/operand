@@ -85,6 +85,26 @@ import XCTest
         screen.expect(screen.graph("2 curves"), "a line dropped on the graph is plotted")
     }
 
+    func testADragOfASliderIsOneStepToUndo() {
+        let screen = Screen(worksheet: worksheet)
+        screen.press("letters", "a", "x")
+        screen.selectLine()
+        screen.press("badge Plot")
+        screen.expect(screen.slider("a", at: "1"), "Plot gives a the value 1 and a slider")
+        let slider = screen.slider("a")
+        // From −10 to 10 the value 1 is at 0.55 of the way. Slow enough for
+        // many values on the way.
+        slider.place(across: 0.55).drag(to: slider.place(across: 0.85), speed: 100)
+        let isMoved = NSPredicate(format: "value != '1'")
+        XCTAssertTrue(isMoved.evaluate(with: slider), "The drag did not move the slider")
+        screen.press("Undo")
+        screen.expect(screen.slider("a", at: "1"), "one undo gives back the value before the drag")
+        screen.expect(screen.graph("1 curve"), "the undo leaves the curve")
+        // The step before the drag is Plot, so the drag left no other.
+        screen.press("Undo")
+        XCTAssertTrue(slider.waitForNonExistence(timeout: Screen.patience), "The next undo did not take Plot back")
+    }
+
     /// Holds `line` until it lifts, and drops it on `target`.
     private func lift(_ line: XCUIElement, to target: XCUIElement) {
         line.press(forDuration: 1, thenDragTo: target, withVelocity: .default, thenHoldForDuration: 0.5)

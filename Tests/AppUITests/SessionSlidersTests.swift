@@ -138,6 +138,32 @@ struct SessionSlidersTests {
         #expect(session.editor.tree == session.history.present.line(slider)?.expression)
     }
 
+    /// The finger is still down after the undo, and moves on.
+    @Test func aFingerThatMovesOnAfterAnUndoMakesAStepOfItsOwn() async throws {
+        let (session, slider) = try await Self.plotted()
+        let depth = session.history.depth
+        session.startSliding(slider)
+        for text in ["3", "4"] { session.drag(slider, to: try #require(PlainNumber(text: text))) }
+        #expect(session.history.depth == depth + 1)
+        session.undo()
+        for text in ["5", "6"] { session.drag(slider, to: try #require(PlainNumber(text: text))) }
+        session.endSliding()
+        #expect(session.sliders.map(\.value.text) == ["6"] && session.history.depth == depth + 1)
+        session.undo()
+        #expect(session.sliders.map(\.value.text) == ["1"])
+    }
+
+    @Test func eachAdjustmentIsAStepAndNoOtherSliderMovesDuringADrag() async throws {
+        let (session, slider) = try await Self.plotted()
+        let depth = session.history.depth
+        for text in ["2", "3"] { session.set(slider, to: try #require(PlainNumber(text: text))) }
+        #expect(session.history.depth == depth + 2 && session.canSlide(session.editing))
+        session.startSliding(slider)
+        #expect(session.canSlide(slider) && !session.canSlide(session.editing))
+        session.endSliding()
+        #expect(session.canSlide(session.editing))
+    }
+
     /// The key after a drag goes on from the value the slider typed.
     @Test func aSliderOfTheLineTheKeypadEditsLeavesNoOldValueForTheNextKey() async throws {
         let (session, slider) = try await Self.plotted()

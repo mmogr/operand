@@ -1184,10 +1184,21 @@ the engine's queue over a scripted engine.
   <!-- test: WorksheetTests.aNameDefinedInAnotherSectionHasNoValueHereAndIsDefinedHere -->
   <!-- test: WorksheetTests.aNameThatIsAlsoATemplatesVariableIsDefinedForWhereItIsFree -->
   <!-- test: WorksheetTests.tenNamesAreDefinedAtOnceAndNoneWhenThereIsNoRoom -->
-- The worksheet and the session have sliders, which no view shows yet: one
-  for each name the plotted lines use whose definition is one plain number,
-  a whole number or a decimal with at most nine digits before the point and
-  nine after. A move types the definition again as an exact decimal, a
+- Beneath the graph is a slider for each name the plotted lines use whose
+  definition is one plain number, a whole number or a decimal with at most
+  nine digits before the point and nine after. It shows the name, its value
+  and the two ends of its range, each edited in place. Ends that are no range
+  stay as they are typed, with a sentence that says why, and the slider keeps
+  the range it had. The sliders take two fifths of the graph's height
+  before they scroll, and then half of a row shows, for which they may take
+  up to three fifths. VoiceOver reads each as one element and
+  adjusts it five steps at a time, 1 in the range it starts with.
+  <!-- test: AppUITests.endsThatAreARangeAreTakenOnceAndShownWithAMinusSign -->
+  <!-- test: AppUITests.endsThatAreNoRangeStayWithTheReasonUntilEitherIsPutRight -->
+  <!-- test: AppUITests.theSlidersTakeWhatTheyNeedUpToTheirShareAndTheGraphHasTheRest -->
+  <!-- test: AppUITests.whereRowsAreHiddenHalfOfOneShows -->
+  <!-- test: WorksheetTests.anAdjustmentIsFiveStepsAndStopsAtAnEnd -->
+- Moving a slider types the definition again as an exact decimal, a
   multiple of a round step or an end of the range, so `x^a` at 0.2 has the
   exponent 1/5 and a point at −1. The range is −10 to 10 until it is changed
   or a value typed outside it is moved, and is saved.
@@ -1201,8 +1212,10 @@ the engine's queue over a scripted engine.
   <!-- test: WorksheetTests.aRangeIsAStepOfItsOwnAndBringsAValueOutsideItToItsNearerEnd -->
   <!-- test: WorksheetTests.deletingTheDefinitionTakesTheSliderAndUndoGivesItBackWithItsRange -->
   <!-- test: WorksheetTests.aValueOfZeroThatLeavesNoCurveKeepsTheSlider -->
-- One drag of a slider is one step to undo, and an undo or any other change
-  in the middle of it ends it. Each value of it moves the curves and is given
+- One drag of a slider is one step to undo, and so is one adjustment by
+  VoiceOver. An undo or any other change in the middle of a drag ends it, and
+  a finger that moves on begins a step of its own. While one slider is
+  dragged no other can be. Each value of a drag moves the curves and is given
   to be saved. While it moves the engine is asked for no line, so no line
   goes ahead of the curves in its queue, and a line that uses the name shows
   no answer; the lines are worked out once it has rested a quarter of a
@@ -1211,6 +1224,7 @@ the engine's queue over a scripted engine.
   otherwise once it rests. So does a curve of an answer the engine gives, as
   a derivative's or a badge's line's, which stays as it was meanwhile. What the engine is already working out for a line
   that does not use the name is left to end, and the curves wait for it.
+  `make test-ui` makes a drag and its undo by touch, in a simulator.
   <!-- test: WorksheetTests.aDragIsOneStepAndOneThatEndsWhereItBeganIsNone -->
   <!-- test: WorksheetTests.whileASliderMovesOnlyWhatTheCurvesNeedIsStartedAndNothingIsAskedOfTheEngine -->
   <!-- test: AppUITests.eachValueOfADragMovesTheCurveAndTheEngineIsAskedForNoLineUntilItEnds -->
@@ -1218,6 +1232,8 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.anUndoOrAnotherChangeInTheMiddleOfADragEndsIt -->
   <!-- test: AppUITests.aTitleEditedInTheMiddleOfADragEndsIt -->
   <!-- test: AppUITests.askingForAReplacementOnTheSlidersLineEndsTheDragAndCancelKeepsItsValue -->
+  <!-- test: AppUITests.aFingerThatMovesOnAfterAnUndoMakesAStepOfItsOwn -->
+  <!-- test: AppUITests.eachAdjustmentIsAStepAndNoOtherSliderMovesDuringADrag -->
   <!-- test: AppUITests.aSliderOfTheLineTheKeypadEditsLeavesNoOldValueForTheNextKey -->
   <!-- test: AppUITests.aDragLeftWithTheAppIsSavedAndOpensWithItsValueAndRange -->
   <!-- test: AppUITests.aCurveThatTakesTheNameThroughADefinitionFollowsWhileTheSliderMoves -->
