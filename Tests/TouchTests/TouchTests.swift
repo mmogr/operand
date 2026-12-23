@@ -1,26 +1,7 @@
 import XCTest
 
-/// What a touch does in the app itself, on a simulator. No test of the
-/// package sees it: which gesture has a touch, and which row is drawn again,
-/// are settled by SwiftUI and UIKit in the running app.
-@MainActor final class TouchTests: XCTestCase {
-    /// The folder the app keeps the test's worksheet in, new for each test.
-    private var worksheet = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-
-    override func setUp() async throws { continueAfterFailure = false }
-
-    /// A test that failed keeps what was on screen in the result bundle.
-    override func tearDown() async throws {
-        if let testRun, testRun.totalFailureCount > 0 {
-            let screen = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            screen.name = "failed \(name)"
-            screen.lifetime = .keepAlways
-            add(screen)
-        }
-        XCUIApplication().terminate()
-        try? FileManager.default.removeItem(at: worksheet)
-    }
-
+/// What a touch does with the lines, their answers and the keys.
+@MainActor final class TouchTests: TouchTestCase {
     func testALineReadsAsItIsTypedAndSoDoesOneInANewSection() {
         let screen = Screen(worksheet: worksheet)
         screen.press("2", "minus", "x")
@@ -34,8 +15,7 @@ import XCTest
     }
 
     func testADragDownFromTheMathsScrollsTheLines() {
-        let screen = Screen(worksheet: worksheet)
-        for digit in 1...9 { screen.press("\(digit)", "minus", "x", "execute") }
+        let screen = Screen(worksheet: worksheet, opening: (1...9).map { "\($0)-x" } + ["0"])
         let line = screen.line("7 minus x")
         /// Drags down from the middle of the line, and back beside it.
         func drag(_ step: String, speed: Double) {
@@ -60,8 +40,7 @@ import XCTest
     /// The lines have less room while the app asks what goes in place of a
     /// name, as they have when the phone is opened.
     func testTheEditedLineIsShownWhenAKeyIsPressedAndWhenTheLinesHaveLessRoom() {
-        let screen = Screen(worksheet: worksheet)
-        for number in 11...24 { screen.press("\(number / 10)", "\(number % 10)", "execute") }
+        let screen = Screen(worksheet: worksheet, opening: (11...25).map(String.init))
         let line = screen.line("21")
         let lines = screen.app.scrollViews.firstMatch
         line.place(across: 0.97).tap()
@@ -89,17 +68,12 @@ import XCTest
 
     /// The system's keyboard, which types a title, takes room from the lines.
     func testATitleIsShownWhileItIsTypedFarFromTheEditedLine() {
-        let screen = Screen(worksheet: worksheet)
-        for number in 11...24 { screen.press("\(number / 10)", "\(number % 10)", "execute") }
-        for _ in 0..<5 where !screen.key("section divider").exists { screen.press("more templates") }
-        screen.press("section divider", "9")
+        let screen = Screen(worksheet: worksheet, opening: (11...24).map(String.init), ["9"])
         let lines = screen.app.scrollViews.firstMatch
         let title = screen.app.textFields["Section title"].firstMatch
         for _ in 0..<10 where !screen.line("11").isHittable {
-            let top = lines.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.3))
-            top.press(
-                forDuration: 0, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 120)), withVelocity: 400,
-                thenHoldForDuration: 0.2)
+            let top = lines.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.2))
+            top.drag(to: top.withOffset(CGVector(dx: 0, dy: 160)), speed: 1000)
         }
         // Its words, as a tap on the rule beside them folds the section.
         title.place(across: 0.1).tap()
@@ -173,80 +147,5 @@ import XCTest
         screen.expect(keyboard, "a second tap on the title brings the keyboard back")
         screen.press("4")
         XCTAssertTrue(keyboard.waitForNonExistence(timeout: Screen.patience), "A key left the keyboard up")
-    }
-
-    func testPlotPlotsALine() {
-        let screen = Screen(worksheet: worksheet)
-        screen.press("1", "minus", "x")
-        screen.selectLine()
-        screen.press("badge Plot")
-        screen.expect(screen.graph("1 curve"), "Plot opens the graph with the line's curve")
-    }
-
-    func testALineDraggedToTheGraphOrItsButtonIsPlotted() {
-        let screen = Screen(worksheet: worksheet)
-        screen.press("1", "minus", "x")
-        screen.selectLine()
-        screen.expectAnswers(1)
-        startTheSystemsPartOfADrag(of: screen.line("1 minus x"), in: screen)
-        lift(screen.line("1 minus x"), to: screen.graphButton)
-        screen.expect(screen.graph, "a line dropped on the Graph button opens the graph")
-        screen.expect(screen.graph("1 curve"), "a line dropped on the Graph button is plotted")
-        screen.graphButton.tap()
-        screen.press("execute", "2", "minus", "x")
-        screen.selectLine()
-        screen.graphButton.tap()
-        screen.expect(screen.graph("1 curve"), "the graph is shown again")
-        screen.expectAnswers(2)
-        lift(screen.line("2 minus x"), to: screen.graph("1 curve"))
-        screen.expect(screen.graph("2 curves"), "a line dropped on the graph is plotted")
-    }
-
-    func testADragOfASliderIsOneStepToUndo() {
-        let screen = Screen(worksheet: worksheet)
-        screen.press("letters", "a", "x")
-        screen.selectLine()
-        screen.press("badge Plot")
-        screen.expect(screen.slider("a", at: "1"), "Plot gives a the value 1 and a slider")
-        let slider = screen.slider("a")
-        // From −10 to 10 the value 1 is at 0.55 of the way. Slow enough for
-        // many values on the way.
-        slider.place(across: 0.55).drag(to: slider.place(across: 0.85), speed: 100)
-        let isMoved = NSPredicate(format: "value != '1'")
-        XCTAssertTrue(isMoved.evaluate(with: slider), "The drag did not move the slider")
-        screen.press("Undo")
-        screen.expect(screen.slider("a", at: "1"), "one undo gives back the value before the drag")
-        screen.expect(screen.graph("1 curve"), "the undo leaves the curve")
-        // The step before the drag is Plot, so the drag left no other.
-        screen.press("Undo")
-        XCTAssertTrue(slider.waitForNonExistence(timeout: Screen.patience), "The next undo did not take Plot back")
-    }
-
-    /// Drags `line`, the only one, to a key, where a drop does nothing, and
-    /// leaves it as it was, selected.
-    ///
-    /// iOS runs a drag in a process of its own, `druid`, which it starts at the
-    /// first touch of something that can be dragged, and which stays. When the
-    /// line moves, UIKit gives `druid` 2.2 s to answer and then cancels the
-    /// drag, and the app is told of none. So where `druid` is slow to start,
-    /// the first drag in a simulator is lost, however long the finger holds the
-    /// target. No test can see whether it is ready, so this only gives it time:
-    /// with it held up by 12 s as it started the next drag came through, and by
-    /// 20 s it did not.
-    private func startTheSystemsPartOfADrag(of line: XCUIElement, in screen: Screen) {
-        lift(line, to: screen.key("execute"))
-        XCTAssertTrue(line.exists && screen.key("badge Plot").exists, "A line dropped on a key is not as it was")
-        XCTAssertFalse(screen.graph.exists, "A line dropped on a key opened the graph")
-    }
-
-    /// Holds `line` until it lifts, and drops it on `target`. The gesture is
-    /// timed before it starts, so nothing in it can be waited for. The app
-    /// lifts a line about 0.6 s after the touch, and the drop is lost when the
-    /// finger lifts before the app has answered that the line is over
-    /// `target`. Both come late when the app's main thread is held up. With it
-    /// held for 400 or 600 ms at a time, 4 drops of 5 came through with these
-    /// times, and none of 8 with 1 s and 0.5 s, though `druid` was running.
-    private func lift(_ line: XCUIElement, to target: XCUIElement) {
-        line.press(forDuration: 3, thenDragTo: target, withVelocity: .default, thenHoldForDuration: 3)
     }
 }

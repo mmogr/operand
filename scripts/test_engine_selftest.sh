@@ -2,10 +2,10 @@
 # For a scripts/test_engine.sh that lets two runs into one simulator at once,
 # keeps a run waiting for one that is gone, passes a run whose tests failed,
 # does not say which, or the steps it took, or what the simulator logged of a
-# drag, or builds in the folder that `make build-app` builds in; and for a test
-# target of the app that `make test-engine` and `make test-ui` leave out, or
-# both run. The script runs as it is, in two folders that stand for two
-# checkouts, with an xcodebuild and a list of simulators that are made up, so
+# drag, does not say how long a test of touch took, or builds in the folder that `make build-app` builds in; and for a test
+# of the app that none of `make test-engine`, `make test-ui` and
+# `make test-ui-graph` runs, or more than one. The script runs as it is, in
+# folders that stand for checkouts, with an xcodebuild and a list of simulators that are made up, so
 # nothing is built and no simulator is started. The made-up xcodebuild notes
 # when it starts and ends, and stays until it is let go.
 set -eu
@@ -17,7 +17,7 @@ scratch=$(mktemp -d)
 device="selftest-$$"
 lock="$(getconf DARWIN_USER_TEMP_DIR)operand-test-engine-$device.lock"
 trap 'touch "$scratch/go"; rm -rf "$scratch" "$lock"' EXIT
-mkdir -p "$scratch/bin" "$scratch/first/.build" "$scratch/second/.build"
+mkdir -p "$scratch/bin" "$scratch/first/.build" "$scratch/second/.build" "$scratch/third/.build"
 log="$scratch/log"
 : > "$log"
 failed=0
@@ -32,6 +32,7 @@ simctl)
 xcresulttool)
 	case "\$2 \$4" in
 	"get summary") echo '{"testFailures": [{"testName": "planted()", "failureText": "It did not happen", "testIdentifierString": "Planted/planted()"}]}' ;;
+	"get tests") echo '{"testNodes": [{"children": [{"nodeType": "Test Case", "name": "planted()", "nodeIdentifier": "Planted/planted()", "durationInSeconds": 9.5}]}]}' ;;
 	"get activities") echo '{"testRuns": [{"activities": [{"title": "Set Up", "startTime": 5}, {"title": "Tap", "startTime": 7.5, "childActivities": [{"title": "Find", "startTime": 7.75}]}]}]}' ;;
 	esac ;;
 *) exec /usr/bin/xcrun "\$@" ;;
@@ -55,6 +56,7 @@ leg() {
 }
 engine=$(leg test-engine)
 touch=$(leg test-ui)
+graph=$(leg test-ui-graph)
 
 # start <folder> <leg>: starts the script there, as the process `started`.
 start() {
@@ -99,38 +101,70 @@ wait "$second" || status=1
 [ "$(tr '\n' ' ' < "$log")" = 'first starts first ends second starts second ends ' ] || status=1
 verdict "$status" "the second run starts once the first has ended, and both pass"
 
-# once <project>: passes when each test target of the Xcode project runs in one
-# of the two runs above and not in both, by what each asked of xcodebuild and
-# whether the scheme runs the target at all.
+status=0
+grep -Fqx '    9.5 s planted()' "$scratch/second.out" && grep -Fqx '        2.5 s Set Up' "$scratch/second.out" || status=1
+verdict "$status" "it gives how long each test of touch took, and its longest steps"
+
+# once <project> <folder>: passes when each test target of the Xcode project
+# runs in one of the three runs above and in no other, by what each asked of
+# xcodebuild and whether the scheme runs the target at all. The tests of touch
+# are taken class by class, from the Swift of the folder, and one in a class
+# that others are made from is refused, as each of those would run it.
 once() {
 	plutil -convert json -o "$scratch/project.json" "$1/project.pbxproj"
 	xcrun python3 -I -c '
-import json, sys, xml.etree.ElementTree as xml
-project, scheme, *runs = sys.argv[1:]
+import glob, json, re, sys, xml.etree.ElementTree as xml
+project, scheme, folder, *runs = sys.argv[1:]
 targets = {one["name"] for one in json.load(open(project))["objects"].values()
            if one.get("productType", "").endswith((".unit-test", ".ui-testing"))}
 listed = {one.find("BuildableReference").get("BlueprintName")
           for one in xml.parse(scheme).iter("TestableReference") if one.get("skipped") == "NO"}
+final, tested = set(), set()
+for path in glob.glob(folder + "/*.swift"):
+    owner = None
+    for line in open(path):
+        if found := re.search(r"^[^/]*?(final )?\b(?:class|extension) (\w+)", line):
+            owner = found[2]
+            if found[1]: final.add(owner)
+        if re.search(r"^\s*(?:@\w+ )*func test\w", line): tested.add(owner)
 def named(run, option):
     return {word.split(":", 1)[1] for word in open(run).read().split() if word.startswith(option)}
-wrong = []
-for target in sorted(targets):
-    count = sum(target in listed and target not in named(run, "-skip-testing:")
-                and target in (named(run, "-only-testing:") or listed) for run in runs)
-    if count != 1: wrong.append("%s runs in %d of the two" % (target, count))
+def runs_in(run, target, name):
+    only = named(run, "-only-testing:")
+    return (target in listed and not {target, name} & named(run, "-skip-testing:")
+            and (not only or bool({target, name} & only)))
+wrong = ["%s holds a test and is not final" % one for one in sorted(tested - final)]
+units = [(one, one) for one in targets - {"TouchTests"}] + [("TouchTests", "TouchTests/" + one) for one in tested]
+for target, name in sorted(units):
+    count = sum(runs_in(run, target, name) for run in runs)
+    if count != 1: wrong.append("%s runs in %d of the three" % (name, count))
 print("\n".join(wrong))
-sys.exit(bool(wrong) or not targets)' "$scratch/project.json" "$1/xcshareddata/xcschemes/Operand.xcscheme" \
-		"$scratch/first.asked" "$scratch/second.asked" > "$scratch/once.out" 2>&1
+sys.exit(bool(wrong) or not targets or not tested)' "$scratch/project.json" "$1/xcshareddata/xcschemes/Operand.xcscheme" \
+		"$2" "$scratch/first.asked" "$scratch/second.asked" "$scratch/third.asked" > "$scratch/once.out" 2>&1
 }
+start third "$graph"
 status=0
-once "$root/App/Operand.xcodeproj" || status=1
-verdict "$status" "each test target of the app runs in make test-engine or in make test-ui"
+wait "$started" || status=1
+once "$root/App/Operand.xcodeproj" "$root/Tests/TouchTests" || status=1
+verdict "$status" "each test of the app runs in one of make test-engine, make test-ui and make test-ui-graph"
 cp -R "$root/App/Operand.xcodeproj" "$scratch/planted.xcodeproj"
 sed -i '' '/TestableReference/,/>/s/skipped = "NO"/skipped = "YES"/' "$scratch/planted.xcodeproj/xcshareddata/xcschemes/Operand.xcscheme"
 status=1
-once "$scratch/planted.xcodeproj" || status=0
-grep -Fq 'SymPyEngineTests runs in 0 of the two' "$scratch/once.out" || status=1
+once "$scratch/planted.xcodeproj" "$root/Tests/TouchTests" || status=0
+grep -Fq 'SymPyEngineTests runs in 0 of the three' "$scratch/once.out" || status=1
 verdict "$status" "a test target the scheme skips is refused"
+cp -R "$root/Tests/TouchTests" "$scratch/touch"
+printf 'extension TouchTestCase {\n    func testPlanted() {}\n}\n' > "$scratch/touch/Planted.swift"
+status=1
+once "$root/App/Operand.xcodeproj" "$scratch/touch" || status=0
+grep -Fqx 'TouchTestCase holds a test and is not final' "$scratch/once.out" || status=1
+verdict "$status" "a test in a class that others are made from is refused"
+sed 's/ -skip-testing:[^ ]*//' "$scratch/second.asked" > "$scratch/both.asked"
+mv "$scratch/both.asked" "$scratch/second.asked"
+status=1
+once "$root/App/Operand.xcodeproj" "$root/Tests/TouchTests" || status=0
+grep -Fqx 'TouchTests/GraphTouchTests runs in 2 of the three' "$scratch/once.out" || status=1
+verdict "$status" "a class of tests that runs in two legs is refused"
 
 for signal in TERM KILL; do
 	rm -f "$scratch/go"

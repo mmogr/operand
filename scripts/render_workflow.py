@@ -31,7 +31,8 @@ JOBS = {
     "test": ("test", "Test", 20, [("Run the tests", "make test")]),
     "test-bridge": ("test-bridge", "Test Bridge", 20, [("Run the bridge tests on the pinned interpreter", "make test-bridge")]),
     "test-engine": ("test-engine", "Test Engine", 30, [("Run the engine contract on SymPy, in the app", "make test-engine")]),
-    "test-ui": ("test-ui", "Test UI", 30, [("Run the tests of touch in the app", "make test-ui")]),
+    "test-ui": ("test-ui", "Test UI", 30, [("Run the tests of touch in the app but those of the graph", "make test-ui")]),
+    "test-ui-graph": ("test-ui-graph", "Test UI Graph", 30, [("Run the tests of touch of the graph in the app", "make test-ui-graph")]),
     "unused": ("unused", "Unused Code", 20, [("Look for code nothing uses", "make unused")]),
     "selftest": ("selftest", "Self-test", 30, [("Plant a violation for each check", "make selftest")]),
 }

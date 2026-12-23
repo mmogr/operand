@@ -14,12 +14,14 @@
 		3764D46C489EA75E1F0DA695 /* FunctionCallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE70B7FC860F10986037531B /* FunctionCallTests.swift */; };
 		3A5AE356736F533677912089 /* AppUI in Frameworks */ = {isa = PBXBuildFile; productRef = C5DAD3D1753D072714788DFA /* AppUI */; };
 		401CCE7058EBE1107A0269E1 /* WatchedInterpreter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100BAF79F891C1ADD688E880 /* WatchedInterpreter.swift */; };
+		453196D9EAEC7317C2C2E3AC /* GraphTouchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EC88CEEA5C51323B3F5776C /* GraphTouchTests.swift */; };
 		5BFF8F41BDDD7652160DFC94 /* interrupt.c in Sources */ = {isa = PBXBuildFile; fileRef = 1638DE2AD4F97550D63E3D52 /* interrupt.c */; };
 		6BAB3752256FC5C3F77FB553 /* TouchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BCBCBACE339650D9999A0F6 /* TouchTests.swift */; };
 		7227CAAA0AE567529041DA50 /* libSymPyEngine.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 9C839A322B110CFBB57DE054 /* libSymPyEngine.a */; };
 		8541BB24090EB8F3F53BB198 /* InterpreterThread.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E9EE36DC737FDED2560183 /* InterpreterThread.swift */; };
 		8B815D8A8EF2968C60050457 /* WorksheetStore in Frameworks */ = {isa = PBXBuildFile; productRef = B90B1D43CFCC7678620A69F3 /* WorksheetStore */; };
 		8C38A9ED9D29408CBE673F48 /* TestSupport in Frameworks */ = {isa = PBXBuildFile; productRef = F06B9CDDCEE3EA2582EEDF1D /* TestSupport */; };
+		9BE7254298288BAEF5739C25 /* TouchTestCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EEBEA25D1BC4535EDC4FC63 /* TouchTestCase.swift */; };
 		A430ED4F95D2FC0BB743AE94 /* OneSidedLimitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCFF8344BFAA0A1CB555C3E0 /* OneSidedLimitTests.swift */; };
 		AADC00B06E6070D534ACF8A6 /* EngineHost in Frameworks */ = {isa = PBXBuildFile; productRef = 11E31BA36FBDCAA34BA9B2EE /* EngineHost */; };
 		BE3AD4BF678F0054E69DB962 /* CPythonInterpreter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C098B15F17A95D29020933 /* CPythonInterpreter.swift */; };
@@ -29,6 +31,7 @@
 		DFD722DECD480D98A6693A28 /* Screen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 578BB4F1E3850A161236E355 /* Screen.swift */; };
 		E53868D8915E0ADFC93018F3 /* FamilyOfSolutionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 534F54497856FD5F88EE6A5F /* FamilyOfSolutionsTests.swift */; };
 		E97F775B82DA4B74EF512A69 /* module.modulemap in CopyFiles */ = {isa = PBXBuildFile; fileRef = 2595D168FE788DA9F1A42C64 /* module.modulemap */; };
+		EB9DBD7EB04CB47144D525B0 /* SavedLines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02F7B709FC104323F23DEBD6 /* SavedLines.swift */; };
 		EC5EB2F99465D019D832A88D /* OperandApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD68D1ECFF26F54BAB6543AC /* OperandApp.swift */; };
 		ED0F9CDE1808BA8CEA7EF773 /* SymPy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D1128196230E43D20E309F5 /* SymPy.swift */; };
 		ED6589AC34CF8F401B61F281 /* Python.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = D443FBE321BE81DEB6AD1D17 /* Python.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -92,6 +95,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		02F7B709FC104323F23DEBD6 /* SavedLines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedLines.swift; sourceTree = "<group>"; };
 		05E9EE36DC737FDED2560183 /* InterpreterThread.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterpreterThread.swift; sourceTree = "<group>"; };
 		100BAF79F891C1ADD688E880 /* WatchedInterpreter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchedInterpreter.swift; sourceTree = "<group>"; };
 		1638DE2AD4F97550D63E3D52 /* interrupt.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = interrupt.c; sourceTree = "<group>"; };
@@ -101,6 +105,8 @@
 		348CFB1CDADDD6A95EB0AD3A /* Operand */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Operand; path = ..; sourceTree = SOURCE_ROOT; };
 		37C098B15F17A95D29020933 /* CPythonInterpreter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CPythonInterpreter.swift; sourceTree = "<group>"; };
 		38BCC6FABB70C299710D97B8 /* EngineContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineContractTests.swift; sourceTree = "<group>"; };
+		3EC88CEEA5C51323B3F5776C /* GraphTouchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphTouchTests.swift; sourceTree = "<group>"; };
+		3EEBEA25D1BC4535EDC4FC63 /* TouchTestCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchTestCase.swift; sourceTree = "<group>"; };
 		534F54497856FD5F88EE6A5F /* FamilyOfSolutionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyOfSolutionsTests.swift; sourceTree = "<group>"; };
 		578BB4F1E3850A161236E355 /* Screen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen.swift; sourceTree = "<group>"; };
 		59D4A0792063FDDF0192AAAC /* OperationExampleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OperationExampleTests.swift; sourceTree = "<group>"; };
@@ -228,7 +234,10 @@
 		FBC92BCBB4083BA7252491B1 /* TouchTests */ = {
 			isa = PBXGroup;
 			children = (
+				3EC88CEEA5C51323B3F5776C /* GraphTouchTests.swift */,
+				02F7B709FC104323F23DEBD6 /* SavedLines.swift */,
 				578BB4F1E3850A161236E355 /* Screen.swift */,
+				3EEBEA25D1BC4535EDC4FC63 /* TouchTestCase.swift */,
 				7BCBCBACE339650D9999A0F6 /* TouchTests.swift */,
 			);
 			name = TouchTests;
@@ -426,7 +435,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				453196D9EAEC7317C2C2E3AC /* GraphTouchTests.swift in Sources */,
+				EB9DBD7EB04CB47144D525B0 /* SavedLines.swift in Sources */,
 				DFD722DECD480D98A6693A28 /* Screen.swift in Sources */,
+				9BE7254298288BAEF5739C25 /* TouchTestCase.swift in Sources */,
 				6BAB3752256FC5C3F77FB553 /* TouchTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
