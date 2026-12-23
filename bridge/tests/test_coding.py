@@ -4,8 +4,10 @@ for digit."""
 
 import unittest
 
+import sympy
+
 import bridge
-from bridge import coding
+from bridge import coding, sentences, write
 
 REFUSED = b'{"version":3,"failed":"could-not-do-this"}'
 
@@ -47,6 +49,20 @@ class CodingTests(unittest.TestCase):
         coding.request(request(within))
         with self.assertRaises(coding.Refused):
             coding.request(b" " * (coding.MAXIMUM_BYTES + 1))
+
+    def test_decimals_of_too_many_places_are_refused_in_every_request_before_10_is_raised_to_them(self):
+        refused = b'{"version":3,"failed":"too-large"}'
+        for text in ('["decimal",1,30000000]', '["decimal",1,%d]' % (coding.MAXIMUM_PLACES + 1),
+                     '["add",["decimal",1,%d],["decimal",1,1]]' % coding.MAXIMUM_PLACES):
+            for data in (request(text), ('{"version":3,"forms":%s}' % text).encode(),
+                         ('{"version":3,"sample":%s,"variable":"x","values":[],"points":[1.0]}' % text).encode(),
+                         ('{"version":3,"points":%s,"variable":"x","places":[[0.0,1.0]]}' % text).encode()):
+                self.assertEqual(bridge.reply(data), refused, data[:80])
+        coding.structure(["decimal", 1, coding.MAXIMUM_PLACES])
+        # Nor is a result of more given, which the app could not read.
+        with self.assertRaises(sentences.Failed) as failed:
+            write.write(sympy.Float("1e-%d" % coding.MAXIMUM_PLACES, 15))
+        self.assertEqual(failed.exception.key, "too-large")
 
     def test_a_whole_number_of_any_length_is_held_digit_for_digit(self):
         digits = "9" * 5000 + "1" + "0" * 4000

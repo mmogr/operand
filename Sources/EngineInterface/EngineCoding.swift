@@ -14,6 +14,8 @@ import Operations
 ///     {"version":3,"failed":"no-solution"}
 ///     {"version":3,"sample":E,"variable":"x","values":[["a",1.5],...],"points":[0.5,...]}
 ///     {"version":3,"heights":[0.25,null,...]}
+///     {"version":3,"points":E,"variable":"x","places":[[0.5,1.5],...]}
+///     {"version":3,"looked":1,"points":[{"kinds":["root"],"across":C,"height":C},...]}
 ///
 /// A request names its operation by `OperationID`'s raw value, and has one
 /// argument for each of the operation's parameters in `OperationTable`, so
@@ -25,9 +27,12 @@ import Operations
 /// of the fixed table (`Sentence`) by its key and carries no text of its
 /// own. A key the table does not have is read as `could-not-do-this`, never
 /// as the key's text, and is so not written back as it came.
-/// The last two ask for the heights of a curve and give them
-/// (`HeightsRequest`); their numbers alone are doubles, each written in as
-/// many digits as read back to it, and no other request or reply holds one.
+/// The two with heights ask for those of a curve and give them
+/// (`HeightsRequest`), and the last two ask for the points marked on one and
+/// give them (`PointsRequest`): `C` is a coordinate, a result's
+/// `{"forms":[...],"checked":"..."}`, and a height may be `null`. The points,
+/// the values, the places and the heights alone are doubles, each written in
+/// as many digits as read back to it, and no other request or reply holds one.
 /// `fixtures/expressions.json` holds a case of every kind of structure,
 /// every worked example of the operation table, and every key of the
 /// table, in this form, for the Swift tests and the engine's own to read.
@@ -41,7 +46,9 @@ import Operations
 /// form inside it, which carries no version of its own here, is a new
 /// version of this form. The reader refuses more than `maximumEncodedBytes`
 /// before it reads, another version before it reads on, and anything not
-/// written in this spelling.
+/// written in this spelling. The engine refuses too, as `too-large`, a
+/// request whose decimals have more than 99,999 places between them, the
+/// most the reader takes of one.
 public enum EngineCoding {
     public static let version = 3
     /// The most bytes a request or a reply may take: what one structure may.
@@ -67,6 +74,10 @@ public enum EngineCodingError: Error, Hashable, Sendable {
     /// A request for heights at more points than it may have, or with a
     /// point or a value that is not finite.
     case pointsDoNotFit
+    /// A request for the points marked on a curve in more places than it may
+    /// have, or in one that is empty, not finite, or before the end of the
+    /// one ahead of it.
+    case placesDoNotFit
     case structure(StructureCodingError)
 }
 
@@ -147,18 +158,7 @@ extension EngineReply {
             self = .failed(Sentence(key: key))
             return
         }
-        try reader.expect(#""forms":"#)
-        let forms = try reader.list(allowsNone: false) { reader throws(EngineCodingError) in
-            try reader.expect(#"{"expression":"#)
-            let expression = try reader.structure()
-            try reader.expect(#","approximate":"#)
-            let approximate = try reader.bool()
-            try reader.expect("}")
-            return EngineResult.Form(expression, isApproximate: approximate)
-        }
-        try reader.expect(#","checked":"#)
-        let start = reader.position
-        guard let check = EngineResult.Check(rawValue: try reader.string()) else { throw .unreadable(start) }
+        let (forms, check) = try reader.forms()
         var remark: EngineResult.Remark?
         if reader.take(#","remark":"#) {
             let start = reader.position

@@ -120,6 +120,26 @@ public actor HostedEngine: Engine {
         }
     }
 
+    /// The points the engine proves are on a curve, in the places asked for,
+    /// as far as it looked (`FoundPoints.looked`). It ends as `result` does,
+    /// and what no point can be proved on throws `.failed(.cannotBeMarked)`.
+    public func points(_ request: PointsRequest) async throws(EngineError) -> FoundPoints {
+        let bytes: [UInt8]
+        do {
+            bytes = try request.encoded()
+        } catch {
+            throw .failed(.tooLarge)
+        }
+        let reply = try await reply(to: bytes)
+        switch try? PointsReply(encoded: reply) {
+        case .found(let found)
+        where found.looked <= request.places.count && (found.looked > 0 || request.places.isEmpty):
+            return found
+        case .failed(let sentence): throw .failed(sentence)
+        case .found, nil: throw .failed(.couldNotDoThis)
+        }
+    }
+
     /// The result in the reply to a request's encoded `bytes`.
     private func send(_ bytes: [UInt8]) async throws(EngineError) -> EngineResult {
         let reply = try await reply(to: bytes)

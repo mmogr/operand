@@ -13,7 +13,7 @@ KEYS = (
     "every-number", "cannot-solve",
     "no-antiderivative", "check-failed", "not-defined", "not-finite", "not-rational",
     "limit-does-not-exist", "does-not-converge", "no-series", "no-inverse", "not-square", "shapes-do-not-fit",
-    "cannot-be-sampled",
+    "cannot-be-sampled", "cannot-be-marked",
 )
 
 
