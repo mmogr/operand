@@ -98,11 +98,12 @@ for name in dict.fromkeys(one["testIdentifierString"] for one in found):
 ' "$results" >&2
 }
 # unstarted: passes when all that failed is that the app or the test runner was
-# not started. Each failure says so in one of the three ways XCTest is known to,
+# not started. Each failure says so in one of the four ways XCTest is known to,
 # and either its last step is the launch or, where the runner itself did not
 # start, it has none. The words alone could come from a later launch in a test,
 # and the steps alone are those of an app that crashes as it starts, which XCTest
-# says in other words.
+# says in other words. The fourth is a runner that XCTest itself ends, as it waits
+# too long before any test: one that crashes in any other place is not taken.
 unstarted() {
 	xcrun python3 -I -c '
 import json, re, subprocess, sys
@@ -111,12 +112,16 @@ def read(*what):
                                      check=True, capture_output=True).stdout)
 launch = re.compile(r"Failed to launch <.*> via Xcode: Timed out while launching application via Xcode\.?"
                     r"|The test runner exited with code 75 before finishing running tests\..*", re.DOTALL)
-runner = "The test runner failed to initialize for UI testing. (Underlying Error: Timed out waiting for AX loaded notification)"
+runner = ["The test runner failed to initialize for UI testing. "
+          "(Underlying Error: Timed out waiting for AX loaded notification)",
+          "Early unexpected exit, operation never finished bootstrapping - no restart will be attempted. "
+          "(Underlying Error: The test runner crashed while preparing to run tests: "
+          "TouchTests-Runner at -[XCTWaiter(StallHandling) handleStalledWait:])"]
 def titles(steps):
     return [re.sub(r"^(Start Test at|Open|Launch) .*", r"\1", step["title"]) for step in steps
             if step["title"] != "kXCTAttachmentScreenRecording"]
 def stopped(steps, said):
-    if said == runner: return titles(steps) in ([], [runner])
+    if said in runner: return titles(steps) in ([], [said])
     return (bool(launch.fullmatch(said)) and titles(steps) == ["Start Test at", "Set Up", "Open"]
             and titles(steps[-1].get("childActivities", [])) == ["Launch"])
 found = read("summary")["testFailures"]
@@ -185,14 +190,14 @@ run() {
 }
 products=.build/xcode-test/Build/Products
 app=com.mattogrady.operand
-# ready: builds the tests of touch as the simulator starts, then installs the app
-# in it and opens it once, on a worksheet of its own. xcodebuild would install
-# the app inside the first test, as it launches what the test run names as the
-# app under test, so the run made here names the test runner there. The tests
-# open the app by its identifier.
+# ready: builds the tests of touch, starts the simulator, installs the app in
+# it and opens it once, on a worksheet of its own. The simulator starts once
+# the build has ended: on GitHub's machine, a build beside it took 12 minutes
+# where it takes one. xcodebuild would install the app inside the first test,
+# as it launches what the test run names as the app under test, so the run made
+# here names the test runner there. The tests open the app by its identifier.
 ready() {
 	since=$(date +%s)
-	xcrun simctl boot "$device" 2> /dev/null && started=1
 	rm -f "$products"/*.xctestrun
 	run build-for-testing -project App/Operand.xcodeproj -scheme Operand -derivedDataPath .build/xcode-test "$@"
 	[ "$status" = 0 ] || exit "$status"
@@ -201,8 +206,10 @@ ready() {
 		"$products/touch.xctestrun"
 	plutil -replace TouchTests.DependentProductPaths -json '["__TESTROOT__/Debug-iphonesimulator/TouchTests-Runner.app",
 		"__TESTROOT__/Debug-iphonesimulator/TouchTests-Runner.app/PlugIns/TouchTests.xctest"]' "$products/touch.xctestrun"
+	echo "test_engine: the tests were built after $(($(date +%s) - since)) s"
+	xcrun simctl boot "$device" 2> /dev/null && started=1
 	xcrun simctl bootstatus "$device" -b > /dev/null
-	echo "test_engine: the tests were built and the simulator had started after $(($(date +%s) - since)) s"
+	echo "test_engine: the simulator had started after $(($(date +%s) - since)) s"
 	xcrun simctl install "$device" "$products/Debug-iphonesimulator/Operand.app"
 	echo "test_engine: the app was installed after $(($(date +%s) - since)) s"
 	# The tests find what is wrong with an app that does not open.

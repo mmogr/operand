@@ -2,14 +2,16 @@
 # For a scripts/test_engine.sh that lets two runs into one simulator at once,
 # keeps a run waiting for one that is gone, passes a run whose tests failed,
 # does not say which, or the steps it took, or what the simulator logged of a
-# drag, does not say how long a test of touch took, does not open the app before
-# the first test of touch, tests an app it could not install, does not run the tests of touch once more when the app
-# was not started, or runs any other failure again, or builds in the folder that `make build-app` builds in; and for a test
-# of the app that none of `make test-engine`, `make test-ui` and
-# `make test-ui-graph` runs, or more than one. The script runs as it is, in
-# folders that stand for checkouts, with an xcodebuild and a list of simulators that are made up, so
-# nothing is built and no simulator is started. The made-up xcodebuild notes
-# when it starts and ends, and stays until it is let go.
+# drag, does not say how long a test of touch took, does not open the app
+# before the first test of touch, tests an app it could not install, does not
+# run the tests of touch once more when the app was not started, or runs any
+# other failure again, or builds in the folder that `make build-app` builds
+# in; and for a test of touch that opens the test runner in place of the app,
+# and one of the app that none of `make test-engine`, `make test-ui` and `make
+# test-ui-graph` runs, or more than one. The script runs as it is, in folders
+# that stand for checkouts, with an xcodebuild and a list of simulators that
+# are made up, so nothing is built and no simulator is started. The made-up
+# xcodebuild notes when it starts and ends, and stays until it is let go.
 set -eu
 
 selftest=test_engine_selftest
@@ -48,12 +50,12 @@ cat > "$scratch/bin/xcodebuild" <<STUB
 #!/bin/sh
 name=\$(basename "\$PWD")
 echo "\$*" >> "$scratch/builds"
+[ "\$1" = test ] || echo "\$1" >> "$scratch/simctl"
 if [ "\$1" = build-for-testing ]; then
 	mkdir -p .build/xcode-test/Build/Products
 	echo '{"TouchTests": {"UITargetAppPath": "Operand.app"}}' > .build/xcode-test/Build/Products/planted.xctestrun
 	exit
 fi
-[ "\$1" != test-without-building ] || echo "\$1" >> "$scratch/simctl"
 echo "\$*" > "$scratch/\$name.asked"
 mkdir -p "\$PWD/\$(echo "\$*" | sed 's/.*-resultBundlePath \([^ ]*\).*/\1/')"
 echo "\$name starts" >> "$log"
@@ -116,9 +118,9 @@ wait "$second" || status=1
 verdict "$status" "the second run starts once the first has ended, and both pass"
 
 status=0
-[ "$(tr '\n' ' ' < "$scratch/simctl")" = 'boot bootstatus install launch terminate test-without-building shutdown ' ] || status=1
+[ "$(tr '\n' ' ' < "$scratch/simctl")" = 'build-for-testing boot bootstatus install launch terminate test-without-building shutdown ' ] || status=1
 ! grep -Fq Operand.app "$scratch/second/.build/xcode-test/Build/Products/touch.xctestrun" || status=1
-verdict "$status" "the app is installed and has opened before the first test of touch, and not again in it"
+verdict "$status" "after the build a simulator starts, and the app is installed and opened before the first test of touch, and not in it"
 
 status=0
 grep -Fqx '    9.5 s planted()' "$scratch/second.out" && grep -Fqx '        2.5 s Set Up' "$scratch/second.out" &&
@@ -129,7 +131,9 @@ verdict "$status" "it gives how long each test of touch took, and its longest st
 # runs in one of the three runs above and in no other, by what each asked of
 # xcodebuild and whether the scheme runs the target at all. The tests of touch
 # are taken class by class, from the Swift of the folder, and one in a class
-# that others are made from is refused, as each of those would run it.
+# that others are made from is refused, as each of those would run it. So is
+# `XCUIApplication()`, which opens the test runner and not the app
+# (`Screen.operand`).
 once() {
 	plutil -convert json -o "$scratch/project.json" "$1/project.pbxproj"
 	xcrun python3 -I -c '
@@ -139,10 +143,12 @@ targets = {one["name"] for one in json.load(open(project))["objects"].values()
            if one.get("productType", "").endswith((".unit-test", ".ui-testing"))}
 listed = {one.find("BuildableReference").get("BlueprintName")
           for one in xml.parse(scheme).iter("TestableReference") if one.get("skipped") == "NO"}
-final, tested = set(), set()
+final, tested, wrong = set(), set(), []
 for path in glob.glob(folder + "/*.swift"):
     owner = None
-    for line in open(path):
+    for number, line in enumerate(open(path), 1):
+        if re.search(r"XCUIApplication\s*(\.init\s*)?\(\s*\)", line.split("//")[0]):
+            wrong.append("%s:%d opens the test runner, and Screen.operand the app" % (path.split("/")[-1], number))
         if found := re.search(r"^[^/]*?(final )?\b(?:class|extension) (\w+)", line):
             owner = found[2]
             if found[1]: final.add(owner)
@@ -153,7 +159,7 @@ def runs_in(run, target, name):
     only = named(run, "-only-testing:")
     return (target in listed and not {target, name} & named(run, "-skip-testing:")
             and (not only or bool({target, name} & only)))
-wrong = ["%s holds a test and is not final" % one for one in sorted(tested - final)]
+wrong += ["%s holds a test and is not final" % one for one in sorted(tested - final)]
 units = [(one, one) for one in targets - {"TouchTests"}] + [("TouchTests", "TouchTests/" + one) for one in tested]
 for target, name in sorted(units):
     count = sum(runs_in(run, target, name) for run in runs)
@@ -179,6 +185,12 @@ status=1
 once "$root/App/Operand.xcodeproj" "$scratch/touch" || status=0
 grep -Fqx 'TouchTestCase holds a test and is not final' "$scratch/once.out" || status=1
 verdict "$status" "a test in a class that others are made from is refused"
+printf 'let planted = XCUIApplication()\n' > "$scratch/touch/Planted.swift"
+status=1
+once "$root/App/Operand.xcodeproj" "$scratch/touch" || status=0
+grep -Fqx 'Planted.swift:1 opens the test runner, and Screen.operand the app' "$scratch/once.out" || status=1
+[ "$(grep -c . "$scratch/once.out")" = 1 ] || status=1
+verdict "$status" "a test of touch that opens the test runner in place of the app is refused"
 sed 's/ -skip-testing:[^ ]*//' "$scratch/second.asked" > "$scratch/both.asked"
 mv "$scratch/both.asked" "$scratch/second.asked"
 status=1
@@ -252,12 +264,18 @@ print(json.dumps({"testFailures": [{"testName": "planted()", "failureText": said
 timeout='Failed to launch <XCUIApplicationImpl: 0x1 app at /Operand.app> via Xcode: Timed out while launching application via Xcode.'
 exited="The test runner exited with code 75 before finishing running tests. This may be due to your code calling 'exit'."
 runner='The test runner failed to initialize for UI testing. (Underlying Error: Timed out waiting for AX loaded notification)'
+crash='Early unexpected exit, operation never finished bootstrapping - no restart will be attempted. (Underlying Error: The test runner crashed while preparing to run tests: TouchTests-Runner at '
+stall="$crash-[XCTWaiter(StallHandling) handleStalledWait:])"
 launch='{"title": "Start Test at 1", "startTime": 1, "childActivities": [{"title": "kXCTAttachmentScreenRecording"}]}, {"title": "Set Up"},
 	{"title": "Open app", "childActivities": [{"title": "Launch app", "childActivities": [{"title": "Setting up automation session"}]}]}'
 touch "$scratch/fail-once"
 again "$touch" 2 passes "$timeout" "$launch" "tests of touch whose app was not started in time run once more, and it says so"
 again "$graph" 2 passes "$exited" "$launch" "so do those whose runner ended at the launch"
 again "$touch" 2 passes "$runner" "{\"title\": \"$runner\"}" "so do those whose runner did not start"
+again "$touch" 2 passes "$stall" "{\"title\": \"$stall\", \"childActivities\": [{\"title\": \"kXCTAttachmentLegacyDiagnosticReportData\"}]}" \
+	"so do those whose runner XCTest ended before any test"
+again "$touch" 1 fails "${crash}Screen.init())" "{\"title\": \"${crash}Screen.init())\"}" "a runner that crashes in another place is not run again"
+again "$touch" 1 fails "$stall" "$launch" "nor is one that XCTest ended in a test"
 again "$touch" 1 fails "app crashed" "$launch" "an app that crashes as it starts is not run again"
 again "$touch" 1 fails "$timeout" "$launch, {\"title\": \"Tap\"}" "nor is a test that had taken a step"
 again "$touch" 1 fails "$timeout
