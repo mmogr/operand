@@ -1,8 +1,9 @@
 #!/bin/sh
 # Runs the app's tests on an iOS simulator, an iPhone of the newest runtime
-# installed: SymPyEngine's, the engine's contract against SymPy in the
-# embedded CPython, in the app, and TouchTests, which touch the app from
-# outside it. With an argument it runs the test target of that name alone.
+# installed. With `ui` it runs TouchTests, which touch the app from outside
+# it. With `engine` it runs every other test target of the app's scheme, so one
+# added there is run: SymPyEngine's, the engine's contract against SymPy in the
+# embedded CPython, in the app.
 # The app's build phase copies in what `make app-engine`
 # installed, and fails on a bundle scripts/check_engine_bundle.sh refuses.
 # It builds in a folder no other build uses; `build-app` in the Makefile says
@@ -17,6 +18,13 @@
 # and what it starts hold it, and it goes when they do, so a run that is
 # killed leaves none. A run that is told to stop stops its xcodebuild too.
 set -eu
+
+leg=${1:-}
+case "$leg" in
+engine) which=-skip-testing:TouchTests ;;
+ui) which=-only-testing:TouchTests ;;
+*) echo "usage: scripts/test_engine.sh engine|ui" >&2; exit 64 ;;
+esac
 
 device=$(xcrun simctl list devices available -j | xcrun python3 -I -c '
 import json, sys
@@ -47,7 +55,7 @@ elif [ "$status" != 0 ]; then
 fi
 echo "process $$, from $PWD" > "$lock"
 
-results=.build/test-engine.xcresult
+results=.build/test-$leg.xcresult
 began=$(date '+%Y-%m-%d %H:%M:%S')
 readings=$(mktemp -d)
 runner=
@@ -101,7 +109,7 @@ trap 'rm -rf "$readings"' EXIT
 trap stop INT TERM HUP
 rm -rf "$results"
 xcodebuild test -project App/Operand.xcodeproj -scheme Operand -destination "platform=iOS Simulator,id=$device" \
-	-derivedDataPath .build/xcode-test -resultBundlePath "$results" -quiet -collect-test-diagnostics never ${1:+"-only-testing:$1"} &
+	-derivedDataPath .build/xcode-test -resultBundlePath "$results" -quiet -collect-test-diagnostics never "$which" &
 runner=$!
 echo "process $runner, from $PWD" > "$lock"
 status=0
@@ -109,7 +117,7 @@ wait "$runner" || status=$?
 runner=
 if [ "$status" != 0 ]; then
 	failures || echo "test_engine: no test's failure can be read from $results" >&2
-	drags
+	[ "$leg" != ui ] || drags
 	exit "$status"
 fi
 xcrun xcresulttool export attachments --path "$results" --output-path "$readings" --filter 'reading*' > /dev/null
