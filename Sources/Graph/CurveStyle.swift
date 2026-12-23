@@ -8,16 +8,22 @@ public struct CurveStyle: Hashable, Sendable {
     /// The style's place in the order.
     public let slot: Int
 
-    init(slot: Int) { self.slot = slot }
+    public init(slot: Int) { self.slot = slot }
 
-    public var color: Color { Self.colors[slot % Self.colors.count] }
+    var color: Color { Self.colors[slot % Self.colors.count] }
 
     /// The lengths drawn and left out in turn, in points; none is a solid
     /// line.
-    public var dash: [CGFloat] { Self.dashes[slot % Self.dashes.count] }
+    var dash: [CGFloat] { Self.dashes[slot % Self.dashes.count] }
 
-    static let lineWidth = 2.5
+    var stroke: StrokeStyle { StrokeStyle(lineWidth: 2.5, lineCap: .butt, lineJoin: .round, dash: dash) }
 
+    /// The colour and the dash in words: "amber, solid".
+    var spoken: String {
+        "\(Self.names[slot % Self.names.count]), \(["solid", "dashed", "dotted", "dashed and dotted"][slot % 4])"
+    }
+
+    private static let names = ["amber", "blue", "orange", "green", "violet", "pink"]
     private static let colors = [0xFFB547, 0x3987E5, 0xD95926, 0x199E70, 0x9085E9, 0xD55181].map(Color.init(hex:))
     private static let dashes: [[CGFloat]] = [[], [9, 5], [2, 5], [14, 5, 2, 5]]
 }

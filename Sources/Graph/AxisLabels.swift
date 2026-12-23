@@ -21,8 +21,8 @@ struct AxisLabels {
     private static let gap = 4.0
 
     /// The labels of `projection`'s window, each as large as `measure` says
-    /// its text is.
-    init(_ projection: Projection, measure: (String) -> CGSize) {
+    /// its text is, with `name` at an end of the horizontal axis.
+    init(_ projection: Projection, name: String? = nil, measure: (String) -> CGSize) {
         let (window, size) = (projection.window, projection.size)
         let line = measure("0").height
         let across = AxisSteps(over: window.across, length: size.width, spacing: max(36, line * 2)) {
@@ -33,6 +33,15 @@ struct AxisLabels {
         verticalAxis = window.across.contains(0) ? axis.x : nil
         horizontalAxis = window.upward.contains(0) ? axis.y : nil
 
+        if let name {
+            let own = measure(name)
+            // Past the axis from its numbers, and away from the y axis's.
+            let numbers = Self.held(axis.y + Self.gap, to: size.height - own.height - Self.gap)
+            let above = numbers - own.height - Self.gap
+            let left = axis.x > size.width * 3 / 4 ? Self.gap : size.width - own.width - Self.gap
+            let top = above >= Self.gap ? above : numbers + own.height + Self.gap
+            add(name, CGRect(origin: CGPoint(x: left, y: top), size: own), in: size)
+        }
         for mark in across.marks {
             let place = projection.across(mark.value) * size.width
             columns.append(place)

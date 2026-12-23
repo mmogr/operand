@@ -13,7 +13,7 @@ import Worksheet
 /// Each test has a folder of its own in the temporary folder.
 @Suite(.timeLimit(.minutes(1)))
 struct WorksheetStoreTests {
-    static let fixture = "fixtures/worksheet-version-2.json"
+    static let fixture = "fixtures/worksheet-version-3.json"
 
     /// A new empty folder, which `body` is given and which is removed after.
     static func inFolder(_ body: (URL) async throws -> Void) async throws {
@@ -130,17 +130,21 @@ struct WorksheetStoreTests {
         }
     }
 
-    @Test func aFileOfVersionOneIsOpenedAndSavedAgainInTheLatestVersion() async throws {
-        try await Self.inFolder { folder in
-            let (worksheet, bytes) = try Self.fixtureWorksheet()
-            let file = SavedFile(folder: folder)
-            try file.write(try CommittedFile.bytes("fixtures/worksheet-version-1.json"))
-            let store = WorksheetStore(folder: folder, clock: TestClock())
-            #expect(store.opening.worksheet == worksheet && store.opening.sentence == nil)
-            await store.changed(store.opening.worksheet)
-            await store.saveNow()
-            #expect(Self.bytes(file.url) == bytes)
-            #expect(Self.bytes(folder.appending(path: SavedFile.keptName(1))) == nil)
+    @Test func aFileOfAnEarlierVersionIsOpenedAndSavedAgainInTheLatestVersion() async throws {
+        let earlier = try (1...2).map { try CommittedFile.bytes("fixtures/worksheet-version-\($0).json") }
+        let worksheet = try Worksheet(saved: earlier[1])
+        for bytes in earlier {
+            try await Self.inFolder { folder in
+                let file = SavedFile(folder: folder)
+                try file.write(bytes)
+                let store = WorksheetStore(folder: folder, clock: TestClock())
+                #expect(store.opening.worksheet == worksheet && store.opening.sentence == nil)
+                await store.changed(store.opening.worksheet)
+                await store.saveNow()
+                #expect(Self.bytes(file.url) == (try worksheet.saved()))
+                #expect(Self.bytes(file.url)?.starts(with: Array(#"{"version":3,"#.utf8)) == true)
+                #expect(Self.bytes(folder.appending(path: SavedFile.keptName(1))) == nil)
+            }
         }
     }
 

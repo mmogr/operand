@@ -1,6 +1,8 @@
 import EngineInterface
+import ExpressionCore
 import Plotting
 import SwiftUI
+import TestSupport
 import Testing
 
 @testable import Graph
@@ -13,21 +15,32 @@ struct GraphModelTests {
     static let size = CGSize(width: 400, height: 200)
     static let id = 7
 
-    static func model(_ curves: [PlottedCurve] = []) -> GraphModel {
-        let model = GraphModel()
+    static func model(_ curves: [PlottedCurve] = [], by sampler: GatedSampler = GatedSampler()) -> GraphModel {
+        let model = GraphModel { _, _ in
+            { points throws(EngineError) in try await sampler.heights(at: points) }
+        }
         model.resize(to: size)
         model.show(curves)
         return model
     }
 
-    static func gated(_ sampler: GatedSampler, id: Int = id, revision: Int = 0) -> PlottedCurve {
-        PlottedCurve(id: id, revision: revision) { points throws(EngineError) in
-            try await sampler.heights(at: points)
-        }
+    /// The curve of the line `line`, of a height that is `value`, or that is
+    /// not known yet.
+    static func curve(_ id: Int = id, line: String = "1", value: String? = "0", over: Name? = nil) -> PlottedCurve {
+        PlottedCurve(
+            id: id, style: CurveStyle(slot: 0), line: tree(line), height: value.map { .init(whole($0), over: over) })
+    }
+
+    private static func whole(_ digits: String) -> Structure {
+        WholeNumber(digits: digits).map(Structure.whole) ?? .operation(.list, [])
+    }
+
+    private static func tree(_ digits: String) -> ExpressionTree {
+        (try? ExpressionTree(writing: whole(digits), ids: IdentitySource())) ?? .empty
     }
 
     static func height(_ model: GraphModel, _ id: Int = id) -> Double? {
-        model.drawn[id]?.runs.first?.first?.height
+        model.drawn[id]?.curve.runs.first?.first?.height
     }
 
     /// Waits until the curve drawn is the sampling numbered `height`.
@@ -82,7 +95,7 @@ struct GraphModelTests {
 
     @Test func duringALongDragASlowCurveIsStillDrawnAndTheWindowsPassedAreNotSampled() async {
         let sampler = GatedSampler()
-        let model = Self.model([Self.gated(sampler)])
+        let model = Self.model([Self.curve()], by: sampler)
         await sampler.hasBegun(1)
         for _ in 0..<10 { model.pan(by: CGSize(width: -4, height: 0)) }
         #expect(Self.isNear(model.window.across, -8...12))
@@ -94,13 +107,13 @@ struct GraphModelTests {
         #expect(begun.contains(-8) || begun.contains { abs($0 + 8) < 1e-9 })
         #expect(begun.allSatisfy { abs($0 + 10) < 1e-9 || abs($0 + 8) < 1e-9 })
         #expect(await sampler.cancelled == 0)
-        let across = model.drawn[Self.id]?.runs.first?.first?.across ?? .nan
+        let across = model.drawn[Self.id]?.curve.runs.first?.first?.across ?? .nan
         #expect(abs(across + 8) < 1e-9)
     }
 
     @Test func aCurveIsDrawnFromASamplingWhoseWindowHasMovedOnUntilTheNextIsDone() async {
         let sampler = GatedSampler()
-        let model = Self.model([Self.gated(sampler)])
+        let model = Self.model([Self.curve()], by: sampler)
         await sampler.hasBegun(1)
         model.pan(by: CGSize(width: -40, height: 0))
         await sampler.release()
@@ -113,7 +126,7 @@ struct GraphModelTests {
 
     @Test func aSamplingWhoseWindowIsLeftBehindIsCancelledAndNeverDrawn() async {
         let sampler = GatedSampler()
-        let model = Self.model([Self.gated(sampler)])
+        let model = Self.model([Self.curve()], by: sampler)
         await sampler.hasBegun(1)
         model.pan(by: CGSize(width: -4_000, height: 0))
         await sampler.hasBegun(2)
@@ -125,11 +138,15 @@ struct GraphModelTests {
         #expect(await sampler.begun.count == 2)
     }
 
-    @Test func aCurveWhoseFunctionChangesEveryFrameIsDrawnAsItGoes() async {
+    @Test func aCurveWithAValueThatChangesEveryFrameIsDrawnAsItGoes() async {
         let sampler = GatedSampler()
-        let model = Self.model([Self.gated(sampler)])
+        let model = Self.model([Self.curve()], by: sampler)
         await sampler.hasBegun(1)
-        for revision in 1...5 { model.show([Self.gated(sampler, revision: revision)]) }
+        for value in 1...5 {
+            // The value is worked out before the curve is known again.
+            model.show([Self.curve(value: nil)])
+            model.show([Self.curve(value: "\(value)")])
+        }
         #expect(await sampler.begun.count == 1)
         await sampler.release()
         await Self.isDrawn(1, in: model)
@@ -137,39 +154,103 @@ struct GraphModelTests {
         await model.settle()
         #expect(Self.height(model) == 2)
         #expect(await sampler.begun.count == 2)
+        model.show([Self.curve(value: nil)])
+        #expect(Self.height(model) == 2)
+    }
+
+    @Test func aCurveWhoseLineIsEditedGoesAtOnceAndIsNeverDrawnAsItWas() async {
+        let sampler = GatedSampler()
+        let model = Self.model([Self.curve()], by: sampler)
+        await sampler.hasBegun(1)
+        await sampler.release()
+        await Self.isDrawn(1, in: model)
+        model.pan(by: CGSize(width: 40, height: 0))
+        await sampler.hasBegun(2)
+        model.show([Self.curve(line: "2", value: "0")])
+        #expect(model.drawn.isEmpty)
+        await sampler.hasBegun(3)
+        await sampler.release()
+        while await sampler.cancelled == 0 { await Task.yield() }
+        #expect(model.drawn.isEmpty)
+        await sampler.release()
+        await Self.isDrawn(3, in: model)
+        model.show([Self.curve(line: "3", value: nil)])
+        #expect(model.drawn.isEmpty)
     }
 
     @Test func aCurveTakenAwayIsNotDrawnWhenItsSamplingEnds() async {
         let sampler = GatedSampler()
-        let model = Self.model([Self.gated(sampler)])
+        let model = Self.model([Self.curve()], by: sampler)
         await sampler.hasBegun(1)
         model.show([])
         await sampler.open()
         while await sampler.cancelled == 0 { await Task.yield() }
-        #expect(model.drawn.isEmpty && model.curves.isEmpty && model.style(of: Self.id) == nil)
+        #expect(model.drawn.isEmpty && model.curves.isEmpty)
     }
 
-    @Test func aCurveKeepsItsStyleWhenAnotherIsTakenAwayAndTheNextTakesTheOneFree() {
-        let curves = (0..<3).map { number in
-            PlottedCurve(id: number, revision: 0) { $0.map { _ in 0 } }
+    @Test func aCurveThatCannotBeSampledIsNotDrawnAndSaysWhyUntilItCan() async {
+        let model = GraphModel { height, _ in
+            { points throws(EngineError) in
+                if height.variable == nil { throw .failed(.cannotBeSampled) }
+                return points
+            }
         }
-        let model = Self.model(Array(curves[0...1]))
-        #expect(model.style(of: curves[1].id)?.slot == 1)
-        model.show([curves[1]])
-        #expect(model.style(of: curves[1].id)?.slot == 1)
-        model.show([curves[1], curves[2]])
-        #expect(model.style(of: curves[2].id)?.slot == 0)
+        model.resize(to: Self.size)
+        let name = GraphModel.usualName
+        model.show([Self.curve(over: name)])
+        await model.settle()
+        #expect(model.drawn.count == 1 && model.sentence(of: Self.id) == nil)
+        model.show([Self.curve(value: "1")])
+        await model.settle()
+        #expect(model.drawn.isEmpty && model.sentence(of: Self.id) == "The engine cannot draw a curve of this.")
+        #expect(GraphView.spoken(model) == "x from minus 10 to 10, y from minus 5 to 5. No curves.")
+        model.show([Self.curve(value: "1", over: name)])
+        await model.settle()
+        #expect(model.drawn.count == 1 && model.sentence(of: Self.id) == nil)
     }
 
-    @Test func aCurveThatCannotBeSampledIsNotDrawnAndIsNotAskedForAgain() async {
-        let sampler = GatedSampler()
-        await sampler.open()
-        let model = Self.model([Self.gated(sampler)])
-        await model.settle()
-        #expect(model.drawn.count == 1)
-        model.show([PlottedCurve(id: Self.id, revision: 1) { _ throws(EngineError) in throw .failed(.couldNotDoThis) }])
-        await model.settle()
-        #expect(model.drawn.isEmpty)
-        #expect(GraphView.spoken(model) == "x from minus 10 to 10, y from minus 5 to 5. No curves.")
+    @Test func theHorizontalAxisIsTheNamesTheCurvesAreOver() async throws {
+        let model = GraphModel { _, _ in { points in points } }
+        model.resize(to: Self.size)
+        let time = try #require(Name("t"))
+        let (across, over, level) = (
+            Self.curve(1, over: GraphModel.usualName), Self.curve(2, over: time), Self.curve(3)
+        )
+        for (curves, name, spoken) in [
+            ([across, level], nil, "x"), ([level], nil, "x"), ([over, level, over], "t", "t"),
+            ([across, over], "x, t", "x and t"),
+        ] {
+            model.show(curves)
+            await model.settle()
+            #expect(GraphView.axisName(model) == name)
+            #expect(GraphView.spoken(model).hasPrefix("\(spoken) from minus 10 to 10, y"))
+        }
+    }
+
+    /// Through the engine's queue: the sampling of a line edited while the
+    /// engine is on it does not stand in the way of the next, and a pan far
+    /// away is sampled after the window it left.
+    @Test func throughTheQueueTheNewestLineAndWindowAreDrawn() async throws {
+        let engine = ScriptedEngine(holdsHeights: true, curve: { $0 })
+        let model = GraphModel(EngineQueue(engine))
+        model.resize(to: Self.size)
+        let name = GraphModel.usualName
+        model.show([Self.curve(line: "1", value: "1", over: name)])
+        while await Self.requests(of: engine).isEmpty { await Task.yield() }
+        model.show([Self.curve(line: "2", value: "2", over: name)])
+        model.pan(by: CGSize(width: -4_000, height: 0))
+        while model.drawn.isEmpty {
+            for request in await Self.requests(of: engine) { await engine.release(request) }
+            await Task.yield()
+        }
+        #expect(model.drawn[Self.id]?.curve.runs.first?.first?.across == 190)
+        let asked = await Self.requests(of: engine)
+        #expect(
+            asked.first?.expression == Self.whole("1")
+                && asked.dropFirst().allSatisfy { $0.expression == Self.whole("2") })
+    }
+
+    private static func requests(of engine: ScriptedEngine) async -> [HeightsRequest] {
+        await engine.events.compactMap { if case .beganHeights(let request) = $0 { request } else { nil } }
     }
 }

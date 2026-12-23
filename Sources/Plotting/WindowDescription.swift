@@ -1,8 +1,9 @@
 extension PlotWindow {
     /// The window as VoiceOver reads it, each end to a hundredth or so of
-    /// its span: "x from minus 10 to 10, y from minus 5 to 5".
-    public var spoken: String {
-        "x from \(Self.spoken(across)), y from \(Self.spoken(upward))"
+    /// its span, with `name` for what is across: "x from minus 10 to 10, y
+    /// from minus 5 to 5".
+    public func spoken(across name: String) -> String {
+        "\(name) from \(Self.spoken(across)), y from \(Self.spoken(upward))"
     }
 
     private static func spoken(_ span: ClosedRange<Double>) -> String {

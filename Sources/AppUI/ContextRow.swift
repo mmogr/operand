@@ -1,0 +1,40 @@
+import SwiftUI
+
+/// The keypad's context row: Plot when the whole line can be plotted, the
+/// badges and the path of the selection, or with nothing selected Select,
+/// the matrix edits for the cursor's place and the suggestions for its slot,
+/// which the editor gives only then. A tap on Plot sends `plot`, and a long
+/// press on it or on a badge sends its entry of Help to `showExample`.
+struct ContextRow: View {
+    let session: Session
+    let plot: () -> Void
+    let showExample: (HelpEntry) -> Void
+
+    var body: some View {
+        if session.editor.selection == nil {
+            HStack(spacing: 6) {
+                if session.editor.offersSelect {
+                    Chip(text: "Select") { session.selectBesideCaret() }
+                        .accessibilityHint(Text("Selects the part of the line beside the caret."))
+                }
+                MatrixChips(edits: session.editor.matrixEdits) { session.apply($0) }
+                SuggestionChips(suggestions: session.editor.suggestions) { session.choose($0) }
+            }
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    if session.offersPlot {
+                        Chip(text: HelpEntry.plot.name, isAccent: true, hold: { showExample(.plot) }, action: plot)
+                            .accessibilityIdentifier("badge \(HelpEntry.plot.name)")
+                    }
+                    BadgeChips(
+                        offers: session.offers,
+                        showExample: { offer in
+                            HelpEntry.all.first { $0.id == offer.operation.rawValue }.map(showExample)
+                        }, run: { session.run($0) })
+                    PathChips(levels: session.editor.path, selected: session.editor.selection) { session.select($0) }
+                }
+            }
+        }
+    }
+}

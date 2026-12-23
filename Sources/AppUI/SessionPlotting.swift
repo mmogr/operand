@@ -1,0 +1,60 @@
+import Graph
+import Worksheet
+
+/// Plotting on the session: which lines have a curve is the worksheet's, so
+/// each curve drawn or taken away is a step to undo and is saved, and the
+/// graph is given them after every change and every answer, so each follows
+/// its line.
+extension Session {
+    /// Whether the context row shows Plot: the whole of a line that has a
+    /// curve not drawn yet is selected.
+    public var offersPlot: Bool {
+        guard replacing == nil, let selection = editor.selection, selection == editor.path.last?.selection else {
+            return false
+        }
+        return history.present.line(editing)?.isOfferedPlot == true
+    }
+
+    /// A tap on Plot: the edited line's curve is drawn, and its selection
+    /// ends, so that the next key adds to the line.
+    public func plot() {
+        guard offersPlot else { return }
+        apply(.plotLine(editing))
+        editor.endSelection()
+    }
+
+    /// A tap on the mark of the line `id`: its curve is taken away.
+    public func unplot(_ id: LineID) {
+        apply(.unplotLine(id))
+    }
+
+    /// Why the line, which is plotted, has no curve, as the worksheet or the
+    /// engine says, or `nil` when it has one, when its state says why, and
+    /// when the engine has not been asked, as before the graph is first shown.
+    func plotSentence(of line: Worksheet::Line) -> String? {
+        line.plotSentence ?? (line.plot == nil ? nil : graph.sentence(of: line.id.value))
+    }
+
+    /// Whether the plotted line has a curve, as far as is known.
+    func isDrawn(_ line: Worksheet::Line) -> Bool {
+        if case .none = line.curve { return false }
+        return graph.sentence(of: line.id.value) == nil
+    }
+
+    /// Gives the graph the curve of each plotted line. A line with none is
+    /// left out, so the curve it had goes.
+    func draw() {
+        graph.show(
+            lines.compactMap { line in
+                guard let plot = line.plot else { return nil }
+                let height: PlottedCurve.Height?
+                switch line.curve {
+                case .height(let drawn): height = .init(drawn.expression, over: drawn.variable)
+                case .waiting: height = nil
+                case .none: return nil
+                }
+                return PlottedCurve(
+                    id: line.id.value, style: CurveStyle(slot: plot), line: line.expression, height: height)
+            })
+    }
+}

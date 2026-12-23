@@ -1,4 +1,5 @@
 import EngineInterface
+import ExpressionCore
 import Observation
 import Plotting
 import SwiftUI
@@ -11,34 +12,47 @@ import os
 /// y, so what is drawn moves and scales with the window while points for
 /// the newest window are asked for. One sampling of a curve runs at a time.
 /// A window that comes and goes while it runs is never sampled: when the
-/// sampling ends its curve is drawn, and the window and the function as
-/// they are then are sampled next. So a slow sampler still draws during a
-/// long gesture, and no curve is drawn after a newer one. A sampling whose
-/// window shares too little with the present one to be worth drawing is
-/// cancelled, and one whose curve is taken away is too.
+/// sampling ends its curve is drawn, and the window and the height as they
+/// are then are sampled next. So a slow sampler still draws during a long
+/// gesture, and no curve is drawn after a newer one. A sampling whose window
+/// shares too little with the present one to be worth drawing is cancelled.
+///
+/// A curve whose line is edited goes at once, and its sampling is cancelled,
+/// as for one taken away. One whose line stands while a value it uses changes
+/// stays until it is sampled with the new value, so a value changed every
+/// frame does not make it flicker.
+///
+/// Each sampling has a sampler of its own, as the engine's queue orders a
+/// curve's windows by them (`EngineQueue.sampler(of:over:values:for:)`).
 @MainActor @Observable
 public final class GraphModel {
     public private(set) var window: PlotWindow
     /// The curves, in the order they are drawn.
     public private(set) var curves: [PlottedCurve] = []
     /// The latest points there are of each curve.
-    private(set) var drawn: [Int: Curve] = [:]
-    private var styles: [Int: CurveStyle] = [:]
+    private(set) var drawn: [Int: Drawn] = [:]
+    /// Why each curve that could not be sampled was not.
+    private var failures: [Int: Sentence] = [:]
     /// The view's size in points, once it has one.
     @ObservationIgnored private var size: CGSize?
     /// What each curve was last sampled for, whether or not it gave points.
     @ObservationIgnored private var settled: [Int: Request] = [:]
     @ObservationIgnored private var underway: [Int: Sampling] = [:]
     @ObservationIgnored private var tickets = 0
+    /// Makes the sampler for one sampling of the curve with the id.
+    @ObservationIgnored private let sampler: @Sendable (PlottedCurve.Height, Int) async -> PointSampler
+
+    /// A curve's points, and the name they are drawn over, if they depend on
+    /// one.
+    struct Drawn {
+        let curve: Curve
+        let variable: Name?
+    }
 
     /// What a sampling is for.
-    private struct Request {
+    private struct Request: Equatable {
         let window: PlotWindow
-        let revision: Int
-
-        func isFor(_ curve: PlottedCurve, in window: PlotWindow) -> Bool {
-            revision == curve.revision && self.window == window
-        }
+        let height: PlottedCurve.Height
     }
 
     private struct Sampling {
@@ -49,8 +63,30 @@ public final class GraphModel {
 
     nonisolated static let signposter = OSSignposter(subsystem: "com.mattogrady.operand", category: "graph")
 
-    public init() {
+    /// A graph whose curves' heights the engine gives through `queue`, each
+    /// asked for as the owner whose value is the curve's id.
+    public convenience init(_ queue: EngineQueue) {
+        self.init { height, id in
+            await queue.sampler(
+                of: height.expression, over: height.variable ?? Self.usualName, for: RequestOwner(id))
+        }
+    }
+
+    init(sampler: @escaping @Sendable (PlottedCurve.Height, Int) async -> PointSampler) {
+        self.sampler = sampler
         window = Self.square
+    }
+
+    /// The name the horizontal axis has when no curve is over another.
+    nonisolated static let usualName: Name = {
+        guard let name = Name("x") else { preconditionFailure("x is a name") }
+        return name
+    }()
+
+    /// The names the curves drawn are over, each once, in the curves' order:
+    /// what the horizontal axis is.
+    var namesAcross: [Name] {
+        curves.compactMap { drawn[$0.id]?.variable }.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
     }
 
     /// Ten each way from the origin, which a view's shape then makes taller
@@ -63,26 +99,22 @@ public final class GraphModel {
     }()
 
     /// Shows `curves` and no others, each with an id of its own. One that was
-    /// there keeps its style, and its points until those of its new
-    /// revision come.
+    /// there keeps its points, until it is sampled again, if its line is the
+    /// same.
     public func show(_ curves: [PlottedCurve]) {
-        let ids = Set(curves.map(\.id))
-        for id in self.curves.map(\.id) where !ids.contains(id) {
-            underway.removeValue(forKey: id)?.task.cancel()
-            drawn[id] = nil
-            settled[id] = nil
-            styles[id] = nil
+        for old in self.curves where !curves.contains(where: { $0.id == old.id && $0.line == old.line }) {
+            underway.removeValue(forKey: old.id)?.task.cancel()
+            drawn[old.id] = nil
+            settled[old.id] = nil
+            failures[old.id] = nil
         }
-        for curve in curves where styles[curve.id] == nil {
-            let taken = Set(styles.values.map(\.slot))
-            styles[curve.id] = CurveStyle(slot: (0...taken.count).first { !taken.contains($0) } ?? 0)
-        }
-        self.curves = curves
+        if curves != self.curves { self.curves = curves }
         sample()
     }
 
-    /// How the curve `id` is drawn, or `nil` when it is not shown.
-    public func style(of id: Int) -> CurveStyle? { styles[id] }
+    /// Why the curve `id` is not drawn, once the engine has said it cannot
+    /// sample it, or `nil`.
+    public func sentence(of id: Int) -> String? { failures[id]?.text }
 
     /// Fits the window to a view of `size` points: the middle and the span
     /// of x stay, and the span of y changes so that a unit of y keeps its
@@ -138,8 +170,8 @@ public final class GraphModel {
         sample()
     }
 
-    /// Starts sampling each curve that has none for the present window and
-    /// revision, unless one that is still worth drawing is running.
+    /// Starts sampling each curve that has not been for the present window and
+    /// its height, unless a sampling still worth drawing is running.
     private func sample() {
         guard size != nil else { return }
         for curve in curves {
@@ -148,39 +180,44 @@ public final class GraphModel {
                 running.task.cancel()
                 underway[curve.id] = nil
             }
-            if settled[curve.id]?.isFor(curve, in: window) == true { continue }
-            start(curve, for: Request(window: window, revision: curve.revision))
+            guard let height = curve.height else { continue }
+            let request = Request(window: window, height: height)
+            if settled[curve.id] != request { start(curve.id, for: request) }
         }
     }
 
-    private func start(_ curve: PlottedCurve, for request: Request) {
+    private func start(_ id: Int, for request: Request) {
         tickets += 1
         let ticket = tickets
+        let sampler = sampler
         let task = Task { [weak self] in
             let interval = Self.signposter.beginInterval("Sample curve", id: Self.signposter.makeSignpostID())
             let result: Result<Curve, EngineError>
             do throws(EngineError) {
-                result = .success(try await Curve.sampled(in: request.window, by: curve.sampler))
+                result = .success(try await Curve.sampled(in: request.window, by: await sampler(request.height, id)))
             } catch {
                 result = .failure(error)
             }
             Self.signposter.endInterval("Sample curve", interval)
-            self?.finish(curve.id, ticket: ticket, with: result)
+            self?.finish(id, ticket: ticket, with: result)
         }
-        underway[curve.id] = Sampling(ticket: ticket, request: request, task: task)
+        underway[id] = Sampling(ticket: ticket, request: request, task: task)
     }
 
     /// Takes in what the sampling `ticket` gave, unless it was cancelled, and
-    /// samples again if the window or the function has moved on. A curve
+    /// samples again if the window or the height has moved on. A curve
     /// whose sampler failed is not drawn; one stopped by its sampler keeps
     /// the points it has. Neither is asked again for the same window.
     private func finish(_ id: Int, ticket: Int, with result: Result<Curve, EngineError>) {
         guard let sampling = underway[id], sampling.ticket == ticket else { return }
         underway[id] = nil
         settled[id] = sampling.request
+        failures[id] = nil
         switch result {
-        case .success(let curve): drawn[id] = curve
-        case .failure(.failed): drawn[id] = nil
+        case .success(let curve): drawn[id] = Drawn(curve: curve, variable: sampling.request.height.variable)
+        case .failure(.failed(let sentence)):
+            drawn[id] = nil
+            failures[id] = sentence
         case .failure(.cancelled), .failure(.superseded): break
         }
         sample()

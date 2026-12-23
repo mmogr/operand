@@ -5,10 +5,10 @@ import ExpressionCore
 /// white space and the keys in the order below. It is the one form a
 /// worksheet is stored in.
 ///
-///     {"version":2,"next":9,"sections":[S,...]}
+///     {"version":3,"next":9,"sections":[S,...]}
 ///     S: {"id":1,"title":"Forces","lines":[L,...]}
 ///     L: {"id":2,"tree":T}
-///        {"id":3,"tree":T,"origin":O,"answer":A}
+///        {"id":3,"tree":T,"plot":0,"origin":O,"answer":A}
 ///     O: {"operation":"solve","arguments":[E,...],"source":2}
 ///     A: {"asked":E,"forms":[{"expression":E,"approximate":false},...],"checked":"symbolically"}
 ///        {"asked":E,"forms":[...],"checked":"symbolically","remark":"real-solutions-only"}
@@ -20,8 +20,9 @@ import ExpressionCore
 /// expression inside its version, with none of its own here. A title is a
 /// string in which `"` is written `\"` and `\` is written `\\`, and no
 /// other character is escaped; `Section.isTitle(_:)` allows no control
-/// character in one. `origin` and `answer` are left out when a line has
-/// none.
+/// character in one. `plot`, `origin` and `answer` are left out when a line
+/// has none. `plot` is the number that gives a plotted line's curve its
+/// colour (`Line.plot`); two lines may have the same one.
 ///
 /// An answer keeps the forms it has: its first, and the others once a tap
 /// asked the engine for them (`LineState.formsToAsk`), or, kept before the
@@ -41,8 +42,10 @@ import ExpressionCore
 /// back only if the line, read again, asks the engine the same thing; one
 /// that does not, or that this reader no longer reads, as a sentence's key
 /// the table does not have, is let go, and the line waits for the engine
-/// again. Nothing else is let go: the reader refuses the whole file, and
-/// leaves it as it is, rather than read something close to it.
+/// again. A `plot` that is not a whole number below
+/// `Worksheet.maximumLines` is let go too, and the line is not plotted.
+/// Nothing else is let go: the reader refuses the whole file, and leaves it
+/// as it is, rather than read something close to it.
 ///
 /// The reader refuses more than `maximumEncodedBytes` before it reads
 /// anything, then reads the version, and refuses one above `version` as
@@ -56,14 +59,15 @@ import ExpressionCore
 /// first release, a version may gain an operation, a sentence or a remark
 /// (`EngineResult.Remark`), as version 2 has. After it,
 /// a change to this form, or to the structure's form inside it, is a new
-/// version. The reader goes on reading every earlier one. Version 2 says how
+/// version. The reader goes on reading every earlier one. Version 3 adds
+/// `plot`, which an earlier version does not have. Version 2 says how
 /// an answer was checked, as `EngineResult.Check`'s raw value writes it;
 /// version 1 said only whether, with `true` or `false`, and every check was
-/// then symbolic, so it is read as that. `fixtures/worksheet-version-1.json`
-/// and `fixtures/worksheet-version-2.json` are a worksheet of each version,
-/// which `SavedFormTests` reads.
+/// then symbolic, so it is read as that. `fixtures/worksheet-version-1.json`,
+/// `-2.json` and `-3.json` are a worksheet of each version, which
+/// `SavedFormTests` reads.
 public enum SavedForm {
-    public static let version = 2
+    public static let version = 3
     /// The most bytes a saved worksheet may take.
     public static let maximumEncodedBytes = 32_000_000
     /// The sentences that say something of the engine at the time it was

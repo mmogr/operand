@@ -32,6 +32,7 @@ extension Worksheet {
                 worked.sections[section].lines[index].names = scope.meanings
                 let state = scope.work(worked.sections[section].lines[index])
                 worked.sections[section].lines[index].state = state
+                worked.sections[section].lines[index].reading = scope.reading
                 if case .waitingForInput = state { continue }
                 worked.sections[section].lines[index].saved = nil
             }

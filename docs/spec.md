@@ -85,12 +85,14 @@ keypad view draws that table and holds no key of its own.
 
 - **Select, then act.** With a node selected, the context row shows the
   operations that apply to it as badges: "Solve for x" on an equation,
-  "Determinant" and "Eigenvalues" on a square matrix, "Plot" on anything in
-  one variable. A tap on a badge adds a new line holding the result; it
-  never rewrites the line it acted on.
+  "Determinant" and "Eigenvalues" on a square matrix, "Plot" on a whole line
+  in one variable. A tap on a badge adds a new line holding the result; it
+  never rewrites the line it acted on. Plot has no result, so it adds no
+  line: it draws the line's curve.
 - **The operation list** is one table: each operation's name, what it
   applies to, its arguments, the engine command it becomes, and a worked
   example. The badges, the help entries and the tests are all drawn from it.
+  Plot is an entry of its own there, as it is no command of the engine.
 - **First operations:** simplify, expand, factor, partial fractions, solve,
   differentiate, integrate, limit, sum, product, series, substitute,
   approximate; and on matrices, determinant, inverse, transpose, eigenvalues
@@ -139,7 +141,20 @@ and the [log of the engine trial](adr/log-0003.md).
 
 ## Graph
 
-- "Plot" on a line, or a drag of the line onto the graph, plots it.
+- "Plot" on a line, or a drag of the line onto the graph, plots it. A line
+  that can be plotted says an expression in one free name, or `y = …` with
+  one or none, once the names defined above it have their values. A line a
+  badge made is plotted as its result, when that is an expression. "Plot"
+  shows the graph if it is hidden, and ends the selection, so that the next
+  tap places the caret and the next key adds to the line.
+- A plotted line starts with its curve's mark, a length of it in its colour
+  and dash; a tap on that takes the curve away. The mark stays while an edit
+  leaves the line with no curve, crossed, and the line says why.
+- The curve follows its line. An edit takes the old curve away at once. A
+  change of a value the line uses leaves the curve drawn until it is sampled
+  with the new one, so a slider does not make it flicker.
+- The horizontal axis is x. When a curve is over another name, the axis is
+  labelled with every name the curves are over.
 - A name in the plotted expression that has no definition becomes a slider.
 - Roots, turning points and intersections are marked. A marked point can be
   dragged back to the worksheet, where it becomes a line holding its exact

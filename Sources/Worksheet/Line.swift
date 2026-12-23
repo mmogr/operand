@@ -16,6 +16,14 @@ public struct Line: Hashable, Sendable {
     /// for reading the line (`ExpressionTree.read(with:)`). Found again with
     /// its state.
     public internal(set) var names: [Name: NameMeaning] = [:]
+    /// What the line says with its names given their values and its calls
+    /// replaced: a name's definition its right side alone, a function's the
+    /// whole of it. It is `nil` when the line does not read or a name it
+    /// uses has no value. Found again with its state.
+    var reading: Structure?
+    /// Which of the curves drawn is the line's, counting from 0, which gives
+    /// it its colour; `nil` for a line that is not plotted.
+    public internal(set) var plot: Int?
     /// An answer read from a saved worksheet, `.answered`, taken once the
     /// line asks what it answers. It is kept while the line waits for an
     /// input, and let go once the line is worked out otherwise.
