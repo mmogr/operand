@@ -1145,12 +1145,16 @@ the engine's queue over a scripted engine.
   <!-- test: WorksheetTests.aPlottedLineKeepsItsNumberAsItIsEditedAndSaysWhyItHasNoCurve -->
   <!-- test: WorksheetTests.aPlottedLineWaitsForTheValuesItUses -->
 - The divider key, on the template row's last page, starts a new section
-  at the line the keypad edits. A divider's title is edited in place, a run
+  at the line the keypad edits, and each line it moves there is drawn as it
+  is typed. A divider's title is edited in place, a run
   of edits to it one step to undo, and a title the worksheet does not allow
   is refused; a tap on the divider folds its section away, showing how many
   lines it holds, or unfolds it, and a key for a line in a folded section
   unfolds it.
   <!-- test: AppUITests.theDividerKeyOnTheLastPageStartsASectionWhereTheNamesStartAfresh -->
+  <!-- test: AppUITests.aLineADividerMovesIsDrawnAsItIsTyped -->
+  <!-- test: AppUITests.aLineBelowTheOneDividedAtIsDrawnAsItIsTyped -->
+  <!-- test: AppUITests.aLineIsDrawnAsItIsTypedAfterADividerIsUndoneAndRedone -->
   <!-- test: AppUITests.aTitleIsEditedInPlaceAsOneStepAndOneNotAllowedIsRefused -->
   <!-- test: AppUITests.aTapOnTheDividerFoldsTheSectionAndAKeyForALineInItUnfoldsIt -->
   <!-- test: AppUITests.theWorksheetRendersWithAFoldedSection -->
