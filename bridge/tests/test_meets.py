@@ -7,7 +7,7 @@ import unittest
 import sympy
 
 import bridge
-from bridge import bounds, build, check, meets, points, solved
+from bridge import bounds, build, check, meets, points, sentences, solved
 from bridge.coding import Name
 
 from . import patch
@@ -156,7 +156,8 @@ class MeetsTests(unittest.TestCase):
             try:
                 search = meets.Meeting(named(part), 1, Name("x"))
                 given = build.build(search._as_real(solved.signed(named(part), search.variable, span), span))
-            except (bounds.Undefined, bounds.Unbounded, IndexError):
+            except (bounds.Undefined, bounds.Unbounded, IndexError, sentences.Failed):
+                # The last where a part drawn has no value, as 0 to a negative power.
                 continue
             for number in range(5):
                 across = sympy.Rational(span[0] + (span[1] - span[0]) * chance.random())

@@ -70,9 +70,23 @@ def reply(data):
 
 
 def _worked(operation, expression, arguments, checks):
-    """The forms of the result of `operation` on structures, built here."""
-    return operations.work(operation, build.build(expression), [build.build(argument) for argument in arguments],
-                           checks, build.as_typed(expression) if operation == "solve" else None)
+    """The forms of the result of `operation` on structures, built here.
+    What Substitute puts a replacement into is built with it in place as
+    well, as it would be typed, and has no value where that has none:
+    SymPy, putting π/2 for x in 1/tan x, makes it 0."""
+    forms = operations.work(operation, build.build(expression), [build.build(argument) for argument in arguments],
+                            checks, build.as_typed(expression) if operation == "solve" else None)
+    if operation == "substitute":
+        # Once the operation has taken its arguments for a name and an expression.
+        try:
+            build.build(build.put(expression, *arguments))
+        except sentences.Failed as failed:
+            if failed.key in ("not-defined", "not-finite"):
+                raise
+        except Exception:  # noqa: BLE001 - only that it has no value is taken from the typed copy
+            # As where the copy cannot be made, or SymPy will not build it.
+            pass
+    return forms
 
 
 def _written(form):

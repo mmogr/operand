@@ -74,7 +74,7 @@ class GapsTests(unittest.TestCase):
             itself('["tan","x"]'), itself('["div",1,["sin","x"]]'), itself('["gamma","x"]'),
             # SymPy lists the zeros of (3/2)ˣ − 1 short; a·x is 0 for a = 0 too.
             itself('["div",1,["add",["pow",["div",3,2],"x"],-1]]'), '["eq",["div",["mul","a","x"],["mul","a","x"]],1]',
-            itself('["div",1,["add",["pow","x",3],["mul",-3,"x"],1]]'), itself('["add","x",["div",1,0]]'),
+            itself('["div",1,["add",["pow","x",3],["mul",-3,"x"],1]]'),
             itself('["integral",["div",1,"t"],"t",1,"x"]'), itself('["derivative",["abs","x"],"x"]'))])
 
 
