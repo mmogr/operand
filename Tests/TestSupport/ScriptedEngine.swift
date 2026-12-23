@@ -24,6 +24,11 @@ public actor ScriptedEngine: Engine {
         case stopped(EngineRequest)
         /// It gave its reply.
         case ended(EngineRequest)
+        /// It began on a request for heights, stopped it at a cancel, or
+        /// gave the heights.
+        case beganHeights(HeightsRequest)
+        case stoppedHeights(HeightsRequest)
+        case endedHeights(HeightsRequest)
     }
 
     /// Said to a request the script has no reply for.
@@ -43,25 +48,33 @@ public actor ScriptedEngine: Engine {
     public private(set) var formsAsked: [FormsRequest] = []
     private let gates = Gates<EngineRequest>()
     private let formsGates = Gates<FormsRequest>()
+    /// The function heights are of, if any, and whether they are held until
+    /// the test releases them.
+    private let curve: (@Sendable (Double) -> Double?)?
+    private let holdsHeights: Bool
+    private let heightsGates = Gates<HeightsRequest>()
     private let loaded = Gates<Int>()
     private let happened = Gates<Event>()
     private var watchers: [AsyncStream<EngineState>.Continuation] = []
 
     public init(
-        state: EngineState = .ready, script: [EngineRequest: Reply] = [:], forms: [FormsRequest: Reply] = [:]
+        state: EngineState = .ready, script: [EngineRequest: Reply] = [:], forms: [FormsRequest: Reply] = [:],
+        holdsHeights: Bool = false, curve: (@Sendable (Double) -> Double?)? = nil
     ) {
         self.state = state
         self.script = script
         formsScript = forms
+        self.holdsHeights = holdsHeights
+        self.curve = curve
     }
 
     /// An engine that answers each worked example of the operation table
-    /// with its result (`ExampleRequest`), and `endless` with a reply that
-    /// waits until it is cancelled.
+    /// with its result (`ExampleRequest`), `endless` with a reply that waits
+    /// until it is cancelled, and heights with those of 1/x.
     public static func answeringExamples(endless: EngineRequest) -> ScriptedEngine {
         var script: [EngineRequest: Reply] = [endless: .held(.failure(unscripted))]
         for example in ExampleRequest.all { script[example.request] = .result(example.result) }
-        return ScriptedEngine(script: script)
+        return ScriptedEngine(script: script, curve: { $0 == 0 ? nil : 1 / $0 })
     }
 
     public func states() -> AsyncStream<EngineState> {
@@ -86,6 +99,27 @@ public actor ScriptedEngine: Engine {
         if case .failed(let sentence) = state { throw .failed(sentence) }
         formsAsked.append(request)
         return try await give(formsScript[request] ?? .failure(Self.unscripted), toForms: request)
+    }
+
+    public func heights(_ request: HeightsRequest) async throws(EngineError) -> [Double?] {
+        atOnce += 1
+        mostAtOnce = max(mostAtOnce, atOnce)
+        defer { atOnce -= 1 }
+        if state == .loading, await !loaded.wait(for: 0, cancellable: true) { throw .cancelled }
+        if case .failed(let sentence) = state { throw .failed(sentence) }
+        guard let curve else { throw .failed(Self.unscripted) }
+        await record(.beganHeights(request))
+        if holdsHeights, await !heightsGates.wait(for: request, cancellable: true) {
+            await record(.stoppedHeights(request))
+            throw .cancelled
+        }
+        await record(.endedHeights(request))
+        return request.points.map(curve)
+    }
+
+    /// Lets held heights be given.
+    public func release(_ request: HeightsRequest) async {
+        await heightsGates.release(request)
     }
 
     private func give(_ reply: Reply, toForms request: FormsRequest) async throws(EngineError) -> EngineResult {

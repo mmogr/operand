@@ -32,8 +32,8 @@ public struct ContractViolation: Error, CustomStringConvertible {
 }
 
 /// The engine's contract, as `Engine` and `EngineQueue` state it, held by
-/// what any engine can be asked: the operation table's examples, and a
-/// request that runs until it is cancelled. Each check throws a
+/// what any engine can be asked: the operation table's examples, the
+/// heights of 1/x, and a request that runs until it is cancelled. Each check throws a
 /// `ContractViolation` naming what it found; each test target that has an
 /// engine runs every check against it, as its `EngineContractTests`.
 public enum EngineContract {
@@ -56,6 +56,17 @@ public enum EngineContract {
             }
         }
         try require(await queue.state == .ready, "the state after the examples")
+    }
+
+    /// 1/x at three points, and its heights there.
+    public static let reciprocal = HeightsRequest(
+        .operation(.div, [.whole(WholeNumber(digits: "1")!), .name(Name("x")!)]), of: Name("x")!, at: [0.5, 0, -2])
+    public static let reciprocalHeights: [Double?] = [2, nil, -0.5]
+
+    public static func heightsAreOneForEachPointInOrder(_ engine: EngineUnderTest) async throws {
+        let queue = EngineQueue(engine.make())
+        let heights = try await queue.heights(reciprocal, in: queue.window(for: one))
+        try require(heights == reciprocalHeights, "the heights of 1/x")
     }
 
     public static func aCancelledRequestThrowsCancelled(_ engine: EngineUnderTest) async throws {

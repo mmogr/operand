@@ -92,12 +92,24 @@ Read on an Apple M4 Max with nothing measured on a phone:
 | Making the functions | 0.002 ms | 0.01 ms |
 | Calling them for 1,000 points | 0.11 ms | 0.92 ms |
 | The bridge's whole reply, its numbers read and written as text | 0.59 ms | 1.68 ms |
-| Asked for and given back in the app, a debug build in a simulator | 1.91 ms | 3.23 ms |
+| Asked for and given back in the app, a debug build in a simulator | 1.9 to 3.0 ms | 3.2 to 4.5 ms |
 
 The first three are medians of 51 from the interpreter the app embeds, run as
-a process of its own, and the last of 50, warm, which `make test-engine`
-prints at each run. Whether 1,000 points take less than the 4 ms above on an
-iPhone Duo is not known.
+a process of its own. The last is the range of 13 runs' medians of 50, warm,
+on that Mac busy with other work; `make test-engine` prints it at each run.
+Whether 1,000 points take less than the 4 ms above on an iPhone Duo is not
+known.
+
+The most a curve asks for in one window is 2,000 points in 13 calls, each with
+a turn of its own in the engine's queue. For `sin(a·x)` that took a median of
+5.9 to 7.0 ms over nine runs, read as the last row was. A line that wants a
+result goes ahead of the calls still waiting, and waits for the one running,
+which is left to end. The slowest found that the engine accepts took about
+200 ms: a sum of 499 terms of cosh x, or of x!, at 2,000 points from x = 1000.
+That is a median of 9, read as the first three rows were, of each function in
+the table; a slower one may exist. Stopping a call instead would have the
+engine's state put back, which takes 9 ms (`restore` in `bridge/state.py`, a
+median of 9 read the same way) and empties SymPy's caches.
 
 Of what the rejection left open, a point outside the function's domain has no
 height, and which trees cannot be sampled is the table's to say. The frame

@@ -19,6 +19,10 @@ struct AbsentEngine: Engine {
         throw .failed(.engineDidNotLoad)
     }
 
+    func heights(_ request: HeightsRequest) async throws(EngineError) -> [Double?] {
+        throw .failed(.engineDidNotLoad)
+    }
+
     func forms(_ request: FormsRequest) async throws(EngineError) -> EngineResult {
         throw .failed(.engineDidNotLoad)
     }

@@ -3,16 +3,16 @@
 /// `EngineQueue`, which gives it one request at a time and handles
 /// superseding.
 ///
-/// `EngineQueue` calls `calculate` or `forms` with one request at a time,
-/// and never with a request past the encoded form's bounds or without an
-/// argument for each of its operation's parameters. An engine keeps to this
-/// contract, which `EngineContractTests` holds it to:
+/// `EngineQueue` calls `calculate`, `forms` or `heights` with one request at
+/// a time, and never with a request past the encoded form's bounds or
+/// without an argument for each of its operation's parameters. An engine
+/// keeps to this contract, which `EngineContractTests` holds it to:
 ///
 /// - A request made while the engine is loading waits until it has loaded.
 ///   One made when loading has failed, or waiting when it fails, throws
 ///   `.failed` with the state's sentence.
-/// - When the task that called `calculate` or `forms` is cancelled, the
-///   engine stops the request and throws `.cancelled`.
+/// - When the task that called one of them is cancelled, the engine stops
+///   the request and throws `.cancelled`.
 /// - It throws `.failed` with a sentence of the table when it has no
 ///   result, and never
 ///   `.superseded`, which is `EngineQueue`'s.
@@ -25,6 +25,9 @@
 ///   when asked for. A value that is not rational is sent at 30 significant
 ///   digits or more, and the app rounds it to the digits it shows
 ///   (`DecimalForm`).
+/// - `heights` gives one height for each point of the request, in order:
+///   finite, or `nil` where the expression has no real value. They are
+///   doubles, to draw with, and never a result.
 /// - `forms` gives a result whose first form is the request's expression as
 ///   the engine writes it, then its other forms (`FormsRequest`).
 public protocol Engine: Sendable {
@@ -37,6 +40,8 @@ public protocol Engine: Sendable {
     func calculate(_ request: EngineRequest) async throws(EngineError) -> EngineResult
 
     func forms(_ request: FormsRequest) async throws(EngineError) -> EngineResult
+
+    func heights(_ request: HeightsRequest) async throws(EngineError) -> [Double?]
 }
 
 /// Whether the engine can take a request yet. It loads in the background
