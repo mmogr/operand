@@ -2,7 +2,9 @@
 # For a scripts/test_engine.sh that lets two runs into one simulator at once,
 # keeps a run waiting for one that is gone, passes a run whose tests failed,
 # does not say which, or the steps it took, or what the simulator logged of a
-# drag, does not say how long a test of touch took, or builds in the folder that `make build-app` builds in; and for a test
+# drag, does not say how long a test of touch took, does not open the app before
+# the first test of touch, tests an app it could not install, does not run the tests of touch once more when the app
+# was not started, or runs any other failure again, or builds in the folder that `make build-app` builds in; and for a test
 # of the app that none of `make test-engine`, `make test-ui` and
 # `make test-ui-graph` runs, or more than one. The script runs as it is, in
 # folders that stand for checkouts, with an xcodebuild and a list of simulators that are made up, so
@@ -27,9 +29,13 @@ cat > "$scratch/bin/xcrun" <<STUB
 case "\$1" in
 simctl)
 	[ "\$2" != spawn ] || { echo "0000-00-00 11:05:49.000 planted drag \$3"; exit; }
-	[ "\$2" = list ] || exit 0
+	[ "\$2" = list ] || { echo "\$2" >> "$scratch/simctl"; [ "\$2" != install ] || [ ! -e "$scratch/no-room" ]; exit; }
 	echo '{"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-27-1": [{"udid": "$device", "name": "iPhone"}]}}' ;;
 xcresulttool)
+	case "\$2 \$4" in
+	"get summary") [ ! -e "$scratch/failures" ] || { cat "$scratch/failures"; exit; } ;;
+	"get activities") [ ! -e "$scratch/steps" ] || { cat "$scratch/steps"; exit; } ;;
+	esac
 	case "\$2 \$4" in
 	"get summary") echo '{"testFailures": [{"testName": "planted()", "failureText": "It did not happen", "testIdentifierString": "Planted/planted()"}]}' ;;
 	"get tests") echo '{"testNodes": [{"children": [{"nodeType": "Test Case", "name": "planted()", "nodeIdentifier": "Planted/planted()", "durationInSeconds": 9.5}]}]}' ;;
@@ -41,12 +47,20 @@ STUB
 cat > "$scratch/bin/xcodebuild" <<STUB
 #!/bin/sh
 name=\$(basename "\$PWD")
+echo "\$*" >> "$scratch/builds"
+if [ "\$1" = build-for-testing ]; then
+	mkdir -p .build/xcode-test/Build/Products
+	echo '{"TouchTests": {"UITargetAppPath": "Operand.app"}}' > .build/xcode-test/Build/Products/planted.xctestrun
+	exit
+fi
+[ "\$1" != test-without-building ] || echo "\$1" >> "$scratch/simctl"
 echo "\$*" > "$scratch/\$name.asked"
+mkdir -p "\$PWD/\$(echo "\$*" | sed 's/.*-resultBundlePath \([^ ]*\).*/\1/')"
 echo "\$name starts" >> "$log"
 tries=0
 while [ ! -e "$scratch/go" ] && [ "\$tries" -lt 600 ]; do sleep 0.1; tries=\$((tries + 1)); done
 echo "\$name ends" >> "$log"
-[ ! -e "$scratch/fail" ]
+[ ! -e "$scratch/fail" ] || { [ -e "$scratch/fail-once" ] && rm "$scratch/fail"; exit 1; }
 STUB
 chmod +x "$scratch/bin/xcrun" "$scratch/bin/xcodebuild"
 
@@ -102,7 +116,13 @@ wait "$second" || status=1
 verdict "$status" "the second run starts once the first has ended, and both pass"
 
 status=0
-grep -Fqx '    9.5 s planted()' "$scratch/second.out" && grep -Fqx '        2.5 s Set Up' "$scratch/second.out" || status=1
+[ "$(tr '\n' ' ' < "$scratch/simctl")" = 'boot bootstatus install launch terminate test-without-building shutdown ' ] || status=1
+! grep -Fq Operand.app "$scratch/second/.build/xcode-test/Build/Products/touch.xctestrun" || status=1
+verdict "$status" "the app is installed and has opened before the first test of touch, and not again in it"
+
+status=0
+grep -Fqx '    9.5 s planted()' "$scratch/second.out" && grep -Fqx '        2.5 s Set Up' "$scratch/second.out" &&
+	grep -Fqx '        0.2 s Tap' "$scratch/second.out" || status=1
 verdict "$status" "it gives how long each test of touch took, and its longest steps"
 
 # once <project> <folder>: passes when each test target of the Xcode project
@@ -207,14 +227,63 @@ status=0
 grep -Fqx "11:05:49.000 planted drag $device" "$scratch/first.out" || status=1
 verdict "$status" "it gives what the simulator logged of the drags"
 
-# folder: the DerivedData an xcodebuild line names.
-folder() {
-	tr -s '[:space:]' '\n' | sed -n '/^-derivedDataPath$/{n;p;}'
+# again <leg> <times> <passes or fails> <failures> <steps> <what>: runs the leg
+# with tests that fail so, and holds that they run that many times and how the leg
+# then ends. `failures` is what each failed test said, one to a line, and
+# `steps` its steps, as xcresulttool gives them.
+again() {
+	printf '%s\n' "$4" | xcrun python3 -I -c '
+import json, sys
+print(json.dumps({"testFailures": [{"testName": "planted()", "failureText": said, "testIdentifierString": "Planted/planted()"}
+                                   for said in sys.stdin.read().splitlines()]}))' > "$scratch/failures"
+	printf '{"testRuns": [{"activities": [%s]}]}\n' "$5" > "$scratch/steps"
+	touch "$scratch/fail"
+	: > "$log"
+	start first "$1"
+	ended=passes
+	wait "$started" || ended=fails
+	status=0
+	[ "$ended" = "$3" ] && [ "$(grep -c 'first starts' "$log")" = "$2" ] || status=1
+	said=1
+	! grep -Fq 'the tests of touch ran twice' "$scratch/first.out" || said=2
+	[ "$said" = "$2" ] || status=1
+	verdict "$status" "$6"
 }
-tests=$(folder < "$scratch/first.asked")
+timeout='Failed to launch <XCUIApplicationImpl: 0x1 app at /Operand.app> via Xcode: Timed out while launching application via Xcode.'
+exited="The test runner exited with code 75 before finishing running tests. This may be due to your code calling 'exit'."
+runner='The test runner failed to initialize for UI testing. (Underlying Error: Timed out waiting for AX loaded notification)'
+launch='{"title": "Start Test at 1", "startTime": 1, "childActivities": [{"title": "kXCTAttachmentScreenRecording"}]}, {"title": "Set Up"},
+	{"title": "Open app", "childActivities": [{"title": "Launch app", "childActivities": [{"title": "Setting up automation session"}]}]}'
+touch "$scratch/fail-once"
+again "$touch" 2 passes "$timeout" "$launch" "tests of touch whose app was not started in time run once more, and it says so"
+again "$graph" 2 passes "$exited" "$launch" "so do those whose runner ended at the launch"
+again "$touch" 2 passes "$runner" "{\"title\": \"$runner\"}" "so do those whose runner did not start"
+again "$touch" 1 fails "app crashed" "$launch" "an app that crashes as it starts is not run again"
+again "$touch" 1 fails "$timeout" "$launch, {\"title\": \"Tap\"}" "nor is a test that had taken a step"
+again "$touch" 1 fails "$timeout
+It did not happen" "$launch" "nor is a run in which another test failed"
+again "$engine" 1 fails "$timeout" "$launch" "nor are the engine's tests"
+rm "$scratch/fail-once"
+again "$touch" 2 fails "$timeout" "$launch" "an app that is not started twice fails, and is not run a third time"
+rm "$scratch/failures" "$scratch/steps"
+
+touch "$scratch/no-room"
+: > "$log"
+start first "$touch"
+status=1
+wait "$started" || status=0
+! grep -Fq 'first starts' "$log" || status=1
+verdict "$status" "an app that cannot be installed fails the run, and no test opens the one there before"
+rm "$scratch/no-room"
+
+# folder: each DerivedData that xcodebuild lines name.
+folder() {
+	tr -s '[:space:]' '\n' | sed -n '/^-derivedDataPath$/{n;p;}' | sort -u
+}
+tests=$(folder < "$scratch/builds")
 app=$(make -n -C "$root" build-app | folder)
 status=0
-[ -n "$tests" ] && [ -n "$app" ] && [ "$tests" != "$app" ] || status=1
+[ -n "$tests" ] && [ -n "$app" ] && ! printf '%s\n' "$tests" | grep -Fqx -- "$app" || status=1
 verdict "$status" "the tests and make build-app each build in a folder of their own"
 
 exit "$failed"

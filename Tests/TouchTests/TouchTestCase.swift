@@ -18,7 +18,7 @@ import XCTest
             screen.lifetime = .keepAlways
             add(screen)
         }
-        XCUIApplication().terminate()
+        Screen.operand.terminate()
         try? FileManager.default.removeItem(at: worksheet)
     }
 
