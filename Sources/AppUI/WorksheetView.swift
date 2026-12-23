@@ -91,6 +91,7 @@ public struct WorksheetView: View {
                         face: session.editor.face, isEnabled: session.carriesOut, context: AnyView(context),
                         letter: Self.letter, function: session.functionToDefine?.text
                     ) {
+                        SystemKeyboard.putAway()
                         session.press($0)
                     }
                 } graph: {
@@ -178,8 +179,10 @@ public struct WorksheetView: View {
     }
 
     /// A line, or what goes in place of a name, was touched to be edited, so
-    /// a graph in the keypad's place gives it back.
+    /// a graph in the keypad's place gives it back, and the system's keyboard
+    /// goes.
     private func editing(in layout: ScreenLayout) {
+        SystemKeyboard.putAway()
         if !layout.keepsGraphForEditing { showsGraph = false }
     }
 
