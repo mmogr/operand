@@ -552,16 +552,18 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineHostTests.heightsCancelledWhileTheEngineLoadsAreNeverSent -->
   <!-- test: PlottingTests.aCurveIsWholeThoughLinesAskForResultsAllTheWhile -->
   <!-- test: SymPyEngineTests.aLineAskedForWhileACurveIsSampledHasItsResultAndTheCurveItsHeights -->
-- A request for the points marked on a curve waits while any for a result or
-  for heights does, and is left to end as one for heights is. One that may
-  take the engine long waits for every other, and gives way: a line, a line's
-  other forms or a curve's heights stop it, or take it out of line if the
-  engine has not begun on it. It is asked again once 250 ms have gone by with
-  none of those in line or in the engine, counted from when the last of them
-  ended. So a curve sampled in several calls, with less than that between them,
-  stops it once at most, however long each call takes. It is given up, and says
-  which, once the engine has begun on it and been stopped three times, or has
-  taken longer than it was given in one try. That time starts when the engine,
+- A request for the points marked on a curve waits while any for a result, for
+  the height a trace shows or for heights does, for as long as those are asked
+  for, so a finger that keeps moving along a curve keeps it waiting. It is left
+  to end as one for heights is. One that may take the engine long waits for
+  every other, and gives way: a line, a line's other forms, the height a trace
+  shows or a curve's heights stop it, or take it out of line if the engine has
+  not begun on it. It is asked again once 250 ms have gone by with none of those
+  in line or in the engine, counted from when the last of them ended. So a curve
+  sampled in several calls, with less than that between them, stops it once at
+  most, however long each call takes. It is given up, and says which, once the
+  engine has begun on it and been stopped three times, or has taken longer than
+  it was given in one try. That time starts when the engine,
   loaded, begins on it, and a stop before then is not one of the three. A cancel
   or a newer window of its curve ends it at once, while it waits as well. While
   lines or curves never leave the engine 250 ms it waits, for as long as that
@@ -580,6 +582,32 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineInterfaceTests.slowPointsThatTakeTooLongAreStoppedAndGivenUp -->
   <!-- test: SymPyEngineTests.exactFormsGivenUpLeaveAnEngineThatGivesTheSame -->
   <!-- test: EngineInterfaceTests.whateverTheOrderEachRequestEndsAndEveryLineHasItsResult -->
+- The height a trace shows is asked for after every result and before a curve's
+  heights, and one for a newer place takes the place of the last. It gives
+  way as points that may take long do, but to a line and its other forms alone:
+  once one has stopped it, it is asked again when 250 ms have gone by without
+  one, and a curve's heights go before it until then. Heights that wait go
+  before a second trace, so traces one after another hold no curve back for
+  good. It stops points that may take long. Nothing in the app asks for one yet.
+  <!-- test: EngineInterfaceTests.aTraceGoesAfterALineAndAheadOfACurve -->
+  <!-- test: EngineInterfaceTests.aLineStopsATraceWhichIsAskedAgainAndACurveDoesNot -->
+  <!-- test: EngineInterfaceTests.aTraceStopsSlowPointsAndNoHeightsOrForms -->
+  <!-- test: EngineInterfaceTests.aTraceSupersedesTheLastOneOfItsCurveAndNothingElseOfIt -->
+  <!-- test: EngineInterfaceTests.tracesOneAfterAnotherKeepNeitherHeightsNorALineWaiting -->
+  <!-- test: EngineInterfaceTests.theQueueDoesWhatItsDocsSay -->
+- That height is the engine's own approximation of the exact expression at an
+  exact number, and never a double the curve is drawn from: sin(x⁵⁰) at 3.127 is
+  0.674, where its double is 0.985. The doubles say only whether the curve has a
+  value there. Its digits are counted, and are as right as Approximate's: a
+  height the engine gives fewer digits of than are shown is said not to be
+  known, as is one that would take a number of too many digits. One whose
+  digits cannot be counted beforehand, as that of x^(10!) at 1.001, is given up
+  at the time a trace is given.
+  <!-- test: SymPyEngineTests.theDigitsAreTheValuesWhereTheDoublesAreNot -->
+  <!-- test: SymPyEngineTests.whereTheCurveHasNoPointThereIsNoValue -->
+  <!-- test: SymPyEngineTests.aHeightTheEngineCannotGiveIsNotKnown -->
+  <!-- test: SymPyEngineTests.aPowerThatIsNotCountedIsGivenUpAtTheLimitAndTheEngineTakesTheNext -->
+  <!-- test: EngineInterfaceTests.aPowerOfTooManyDigitsIsNeverAskedFor -->
 - A curve's points are marked in windows of their own, which supersede no
   sampling of it: a newer window to draw it supersedes both.
   <!-- test: EngineInterfaceTests.markingACurveSupersedesNoSamplingOfIt -->

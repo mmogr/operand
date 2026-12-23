@@ -4,9 +4,10 @@ import ExpressionCore
 
 /// An engine that holds every call until the test steps it. A call ends with
 /// its answer, or, if it was told to stop and the step honours that, by
-/// throwing `.cancelled`. It counts calls of all four kinds at once.
+/// throwing `.cancelled`. It counts calls of every kind at once. A trace makes
+/// two calls, known by the three places and by the operation it asks for.
 actor SteppedEngine: Engine {
-    enum Kind: String, Sendable { case line, forms, heights, points }
+    enum Kind: String, Sendable { case line, forms, trace, heights, points }
 
     struct Call: Sendable, Equatable {
         let number: Int
@@ -14,7 +15,6 @@ actor SteppedEngine: Engine {
         let key: Int
         /// Its task was cancelled while the engine had it.
         var told = false
-        var ended = false
     }
 
     let state = EngineState.ready
@@ -23,8 +23,10 @@ actor SteppedEngine: Engine {
     private var atOnce = 0
     private var held: [Int: CheckedContinuation<Bool, Never>] = [:]
 
-    /// The calls that have begun and not ended.
-    var open: [Call] { calls.filter { !$0.ended } }
+    /// The calls that are held. One that has been stepped is none of them,
+    /// though it may be yet to end: a trace's first call is not to be taken
+    /// for its second.
+    var open: [Call] { calls.filter { held[$0.number] != nil } }
 
     func states() -> AsyncStream<EngineState> {
         let (stream, watcher) = AsyncStream<EngineState>.makeStream()
@@ -41,7 +43,7 @@ actor SteppedEngine: Engine {
     /// was told to stop, as a stopped call. `nil` if none is held.
     @discardableResult
     func step(stopping: Bool) -> Bool? {
-        guard let call = calls.first(where: { !$0.ended && held[$0.number] != nil }) else { return nil }
+        guard let call = open.first else { return nil }
         let answers = !(stopping && call.told)
         held.removeValue(forKey: call.number)?.resume(returning: answers)
         return answers
@@ -64,13 +66,12 @@ actor SteppedEngine: Engine {
             Task { await self.tell(number) }
         }
         atOnce -= 1
-        calls[number].ended = true
         if !answers { throw .cancelled }
     }
 
     func calculate(_ request: EngineRequest) async throws(EngineError) -> EngineResult {
         let key = Numbered.key(request.expression)
-        try await hold(.line, key)
+        try await hold(request.operation == .approximate ? .trace : .line, key)
         return Numbered.result(key)
     }
 
@@ -82,7 +83,7 @@ actor SteppedEngine: Engine {
 
     func heights(_ request: HeightsRequest) async throws(EngineError) -> [Double?] {
         let key = Int(request.points[0])
-        try await hold(.heights, key)
+        try await hold(request.points.count == 3 ? .trace : .heights, key)
         return Numbered.heights(key)
     }
 
@@ -119,6 +120,10 @@ enum Numbered {
     static func forms(_ number: Int) -> FormsRequest { FormsRequest(whole(number)) }
     static func heightsRequest(_ number: Int) -> HeightsRequest {
         HeightsRequest(.name(nameX), of: nameX, at: [Double(number)])
+    }
+    /// The height of x at `number`, which every double it asks for is.
+    static func traceRequest(_ number: Int) -> TraceRequest {
+        TraceRequest(.name(nameX), of: nameX, at: whole(number), near: Double(number), hair: 0)
     }
     static func pointsRequest(_ number: Int) -> PointsRequest {
         PointsRequest(.name(nameX), of: nameX, in: [Double(number)..<Double(number) + 1])
@@ -163,6 +168,23 @@ enum Numbered {
         do throws(EngineError) {
             let found = try await queue.points(pointsRequest(number), in: window)
             return found == Numbered.found(number) ? "ok" : "WRONG ANSWER \(found)"
+        } catch {
+            return name(error)
+        }
+    }
+
+    static func trace(
+        _ number: Int, in window: CurveWindow, _ queue: EngineQueue, within limit: Duration,
+        on clock: any Clock<Duration>
+    ) async -> String {
+        do throws(EngineError) {
+            switch try await queue.trace(traceRequest(number), in: window, within: limit, on: clock) {
+            case .found(.value(let height, isApproximate: false)):
+                return height.number == String(number) ? "ok" : "WRONG ANSWER \(height)"
+            case .found(let height): return "WRONG ANSWER \(height)"
+            case .outOfTime: return "outOfTime"
+            case .interrupted: return "interrupted"
+            }
         } catch {
             return name(error)
         }

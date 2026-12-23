@@ -1,17 +1,24 @@
 extension EngineQueue {
     /// What the queue knows of the requests that give way, by ticket, and of
-    /// those that stop them.
+    /// what may stop them.
     struct Yielding {
         /// The requests that give way and are in line or in the engine.
-        var givingWay: Set<Int> = []
+        var givingWay: [Int: Line] = [:]
         /// Those of them the engine has been given since it loaded.
         var begun: Set<Int> = []
         /// Those stopped to let another in, until each is asked again.
         var interrupted: Set<Int> = []
-        /// The requests that stop those and have not ended.
-        var stopping: Set<Int> = []
-        /// What waits to be asked again, by the ticket it had, and what wakes it.
-        var pauses: [Int: (window: CurveWindow, wake: @Sendable () -> Void)] = [:]
+        /// The line of every request in one or in the engine, of any kind.
+        var inLine: [Int: Line] = [:]
+        /// What waits to be asked again, by the ticket it had.
+        var pauses: [Int: Pause] = [:]
+    }
+
+    /// A wait to be asked again, for a `line`, and what wakes it.
+    struct Pause {
+        let window: CurveWindow
+        let line: Line
+        let wake: @Sendable () -> Void
     }
 
     /// Puts `ask` in `line` as a request that gives way: `stopWhatGivesWay`
@@ -31,16 +38,16 @@ extension EngineQueue {
                 guard await Self.hasLoaded(engine), await self.begins(ticket) else { throw .cancelled }
                 return try await Self.within(limit, on: clock) { () async throws(EngineError) in try await ask(engine) }
             }
-            yielding.givingWay.insert(ticket)
-            let outcome = await asked.outcome
-            yielding.givingWay.remove(ticket)
+            yielding.givingWay[ticket] = line
+            let outcome = await asked.outcomeForItsCaller
+            yielding.givingWay[ticket] = nil
             if yielding.begun.remove(ticket) != nil { tries += 1 }
             guard yielding.interrupted.remove(ticket) != nil, case .failure(.cancelled) = outcome, !Task.isCancelled
             else {
                 return try outcome.get().map(Tried.found) ?? .outOfTime
             }
             guard tries < Self.mostTries else { return .interrupted }
-            try await quiet(ticket, in: window, on: clock)
+            try await quiet(ticket, in: window, for: line, on: clock)
         }
     }
 
@@ -59,18 +66,20 @@ extension EngineQueue {
     }
 
     /// Waits until `pause` has gone by on `clock` with no request that would
-    /// stop `ticket` in line or in the engine: a curve asks for heights
-    /// several times as it is sampled, and would stop it at each. A cancel or
-    /// a newer window ends the wait at once.
-    private func quiet(_ ticket: Int, in window: CurveWindow, on clock: any Clock<Duration>) async throws(EngineError) {
+    /// stop `ticket`, which is for `line`, in line or in the engine: a curve
+    /// asks for heights several times as it is sampled, and would stop slow
+    /// points at each. A cancel or a newer window ends the wait at once.
+    private func quiet(
+        _ ticket: Int, in window: CurveWindow, for line: Line, on clock: any Clock<Duration>
+    ) async throws(EngineError) {
         while true {
-            let isQuiet = yielding.stopping.isEmpty
+            let isQuiet = !yielding.inLine.values.contains { $0.stops(line) }
             let wait = Task {
                 // It is woken once there is something to count from.
                 guard isQuiet else { return await Self.untilCancelled() }
                 try? await clock.sleep(for: Self.pause)
             }
-            yielding.pauses[ticket] = (window, { wait.cancel() })
+            yielding.pauses[ticket] = Pause(window: window, line: line) { wait.cancel() }
             await withTaskCancellationHandler {
                 await wait.value
             } onCancel: {
@@ -82,16 +91,19 @@ extension EngineQueue {
         }
     }
 
-    /// Has each request that waits to be asked again count its pause anew.
-    func wakeWhatPauses() {
-        let woken = yielding.pauses.values
-        yielding.pauses = [:]
-        for pause in woken { pause.wake() }
+    /// Has each request that waits to be asked again, and that one in `line`
+    /// would stop, count its pause anew.
+    func wakeWhatPauses(for line: Line) {
+        for (ticket, pause) in yielding.pauses where line.stops(pause.line) {
+            yielding.pauses[ticket] = nil
+            pause.wake()
+        }
     }
 
-    /// Stops every request that gives way and is in line or in the engine.
-    func stopWhatGivesWay() {
-        for ticket in yielding.givingWay {
+    /// Stops every request that gives way to one in `line` and is in line or in
+    /// the engine.
+    func stopWhatGivesWay(to line: Line) {
+        for (ticket, its) in yielding.givingWay where line.stops(its) {
             yielding.interrupted.insert(ticket)
             curves[ticket]?.cancel()
         }

@@ -23,6 +23,17 @@ public struct Submission<Value: Sendable>: Sendable {
         }
     }
 
+    /// The same, for the one task that made the request and awaits it. That
+    /// task may be cancelled before it has come to await, and the request end
+    /// before the cancel can reach it: it is given nothing then either.
+    var outcomeForItsCaller: Result<Value, EngineError> {
+        get async {
+            let outcome = await outcome
+            if case .failure(.superseded) = outcome { return outcome }
+            return Task.isCancelled ? .failure(.cancelled) : outcome
+        }
+    }
+
     /// Cancels the request, unless it has ended.
     public func cancel() {
         task.cancel()
@@ -41,12 +52,12 @@ public enum Tried<Value: Sendable>: Sendable {
 
 extension Tried: Equatable where Value: Equatable {}
 
-/// One window of a curve, for every request made as it is sampled, or as its
-/// points are marked: `EngineQueue.window(for:to:)` makes it, newer than each
-/// made before.
+/// One window of a curve, for every request made as it is sampled, as its
+/// points are marked, or for one place it is traced at:
+/// `EngineQueue.window(for:to:)` makes it, newer than each made before.
 public struct CurveWindow: Hashable, Sendable {
     /// What its requests are for.
-    public enum Purpose: Hashable, Sendable { case drawing, marking }
+    public enum Purpose: Hashable, Sendable { case drawing, marking, tracing }
 
     let owner: RequestOwner
     let number: Int
