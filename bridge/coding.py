@@ -3,13 +3,15 @@ Sources/EngineInterface/EngineCoding.swift documents it, read and written
 here as data and never run: JSON in one spelling, with each structure a
 whole number, a name, or a list of a head and its children.
 
-A structure read here is plain Python: an int, a `Name`, or a list whose
-first item is the head as a string. The reader refuses what the Swift reader
-refuses: more than MAXIMUM_BYTES, another version, a float, white space or
-an escape, a name outside the alphabet, a head with the wrong count of
-children, and a structure past MAXIMUM_DEPTH or MAXIMUM_NODES. It reads the
-JSON with the json module, which builds data and runs nothing, then writes
-what it read and refuses the bytes unless they are what it would write.
+A structure read here is plain Python: an int, a `Name`, or a list whose first
+item is the head as a string. The reader refuses what the Swift reader
+refuses: more than MAXIMUM_BYTES, another version, a float, white space or an
+escape, a name outside the alphabet, a head with the wrong count of children,
+and a structure past MAXIMUM_DEPTH or MAXIMUM_NODES. One whose decimals have
+more than MAXIMUM_PLACES places between them is refused as too large, before
+10 is raised to that power. It reads the JSON with the json module, which
+builds data and runs nothing, then writes what it read and refuses the bytes
+unless they are what it would write.
 """
 
 import json
@@ -24,6 +26,8 @@ MAXIMUM_BYTES = 2_000_000
 MAXIMUM_DEPTH = 128
 MAXIMUM_NODES = 20_000
 MAXIMUM_NAME = 32
+# The most the Swift reader takes of one decimal (StructureReader.swift).
+MAXIMUM_PLACES = 99_999
 # The identifiers of the operation table, OperationID's raw values.
 # bridge/tests/test_fixture.py holds them to the table's, through the worked
 # examples of fixtures/expressions.json.
@@ -44,7 +48,12 @@ _CHUNK = 4000
 
 
 class Refused(Exception):
-    """Bytes that are not the encoded form, or a structure it cannot hold."""
+    """Bytes that are not the encoded form, or a structure it cannot hold, and
+    the key of the sentence that says so."""
+
+    def __init__(self, why, key="could-not-do-this"):
+        super().__init__(why)
+        self.key = key
 
 
 class Name(str):
@@ -105,7 +114,7 @@ def structure(value):
     names made `Name`s. Walked with a list of its own."""
     root = [value]
     pending = [(root, 0, 1)]
-    count = 0
+    count = places = 0
     while pending:
         holder, index, depth = pending.pop()
         item = holder[index]
@@ -130,6 +139,9 @@ def structure(value):
         elif head == "decimal":
             if len(children) != 2 or not all(type(c) is int for c in children) or children[1] < 0:
                 raise Refused("not a decimal")
+            places += children[1]
+            if places > MAXIMUM_PLACES:
+                raise Refused("decimals of too many places", "too-large")
         elif head == "matrix":
             if not children or not all(isinstance(row, list) and row for row in children) or \
                     len({len(row) for row in children}) != 1:

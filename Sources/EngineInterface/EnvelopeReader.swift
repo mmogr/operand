@@ -16,10 +16,16 @@ struct EnvelopeReader {
     /// one this code reads.
     mutating func version() throws(EngineCodingError) {
         try expect(#"{"version":"#)
+        let version = try whole()
+        guard version == EngineCoding.version else { throw .unsupportedVersion(version) }
+    }
+
+    /// A whole number of at most nine digits, not negative.
+    mutating func whole() throws(EngineCodingError) -> Int {
         let start = position
-        var version = 0
+        var number = 0
         while position < bytes.count, (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(bytes[position]) {
-            version = version * 10 + Int(bytes[position] - UInt8(ascii: "0"))
+            number = number * 10 + Int(bytes[position] - UInt8(ascii: "0"))
             position += 1
             // No leading zero, and few enough digits not to overflow.
             guard position - start <= 9, bytes[start] != UInt8(ascii: "0") || position - start == 1 else {
@@ -27,7 +33,7 @@ struct EnvelopeReader {
             }
         }
         guard position > start else { throw .unreadable(start) }
-        guard version == EngineCoding.version else { throw .unsupportedVersion(version) }
+        return number
     }
 
     /// Whether `text` comes next, which it reads if so.
@@ -79,6 +85,23 @@ struct EnvelopeReader {
             throw .unreadable(start)
         }
         return value
+    }
+
+    /// A result's forms and how it was checked, inside its braces.
+    mutating func forms() throws(EngineCodingError) -> ([EngineResult.Form], EngineResult.Check) {
+        try expect(#""forms":"#)
+        let forms = try list(allowsNone: false) { reader throws(EngineCodingError) in
+            try reader.expect(#"{"expression":"#)
+            let expression = try reader.structure()
+            try reader.expect(#","approximate":"#)
+            let approximate = try reader.bool()
+            try reader.expect("}")
+            return EngineResult.Form(expression, isApproximate: approximate)
+        }
+        try expect(#","checked":"#)
+        let start = position
+        guard let check = EngineResult.Check(rawValue: try string()) else { throw .unreadable(start) }
+        return (forms, check)
     }
 
     private static let numeric = Set("0123456789+-.e".utf8)

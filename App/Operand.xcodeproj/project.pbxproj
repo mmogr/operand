@@ -31,6 +31,7 @@
 		EC5EB2F99465D019D832A88D /* OperandApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD68D1ECFF26F54BAB6543AC /* OperandApp.swift */; };
 		ED0F9CDE1808BA8CEA7EF773 /* SymPy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D1128196230E43D20E309F5 /* SymPy.swift */; };
 		ED6589AC34CF8F401B61F281 /* Python.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = D443FBE321BE81DEB6AD1D17 /* Python.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		EEF5DC90345B6C871E50904F /* PointsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFDEE1C4E6057FFC682D1594 /* PointsTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -114,6 +115,7 @@
 		D443FBE321BE81DEB6AD1D17 /* Python.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Python.xcframework; path = ../.build/python/python/Python.xcframework; sourceTree = "<group>"; };
 		DB3BA924CDAD094CD33F99F0 /* Operand.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Operand.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E4E63BF16EFF4B0C0DC62D79 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
+		EFDEE1C4E6057FFC682D1594 /* PointsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointsTests.swift; sourceTree = "<group>"; };
 		FCFF8344BFAA0A1CB555C3E0 /* OneSidedLimitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OneSidedLimitTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -242,6 +244,7 @@
 				9B79E149942F5B3935E03B9E /* LimitFromBothSidesTests.swift */,
 				FCFF8344BFAA0A1CB555C3E0 /* OneSidedLimitTests.swift */,
 				59D4A0792063FDDF0192AAAC /* OperationExampleTests.swift */,
+				EFDEE1C4E6057FFC682D1594 /* PointsTests.swift */,
 				100BAF79F891C1ADD688E880 /* WatchedInterpreter.swift */,
 			);
 			name = SymPyEngineTests;
@@ -445,6 +448,7 @@
 				1F7927F3FE52BBA8A892F578 /* LimitFromBothSidesTests.swift in Sources */,
 				A430ED4F95D2FC0BB743AE94 /* OneSidedLimitTests.swift in Sources */,
 				09F46F7A76D0144F3A4BD128 /* OperationExampleTests.swift in Sources */,
+				EEF5DC90345B6C871E50904F /* PointsTests.swift in Sources */,
 				401CCE7058EBE1107A0269E1 /* WatchedInterpreter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

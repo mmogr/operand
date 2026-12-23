@@ -489,6 +489,42 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineInterfaceTests.neitherReplyIsReadAsTheOther -->
   <!-- test: EngineInterfaceTests.aReplyIsOneHeightOrNoneForEachPointOrASentence -->
   <!-- test: EngineHostTests.aFailureIsItsSentenceAndAnyOtherReplyTheGeneralOne -->
+- The engine gives the points marked on a curve, where it is 0 and where it
+  turns, in up to 64 places a request, each a span of the variable. It gives
+  one only where it proves there is one. At each it names, the curve crosses 0
+  or its slope changes sign, in a span the whole of which the expression as
+  typed has a value in; or, at a rational number, the value is worked out
+  exactly to be 0. So a pole, a jump and a hole are none, x³ has no turning
+  point at 0, and |x| and x^(2/3) have one there. A constant, and a stretch
+  along which a curve is level or 0, have none marked. The bounds this rests
+  on are held to values of 80 digits, of expressions and spans drawn at random
+  from a fixed seed.
+  <!-- test: SymPyEngineTests.aPoleAJumpAHoleAndAFlatStretchHaveNoneAndACornerIsATurningPoint -->
+- A marked point's coordinates are results. Each is exact when it is a
+  rational number of no large denominator, and otherwise a decimal of 30
+  digits marked approximate, as √2 is for x² − 2. A height that is not known
+  to so many digits is left out, as that of (x² − 2)² at √2 is: it is there a
+  minimum and is not said to be a root. Nor is one given that is 10^1000 or
+  more, or as small as 1 over that.
+  <!-- test: SymPyEngineTests.aRootIsADecimalOfThirtyDigitsAndATurningPointAtAWholeNumberIsExact -->
+  <!-- test: EngineInterfaceTests.aReplyIsThePointsAndHowManyPlacesWereLookedInOrASentence -->
+- A request for points stops after a set amount of work and says how many of
+  its places it looked in; the rest are for another request. One stopped by a
+  cancel leaves an engine that gives the same points. Points cannot be marked
+  on what cannot be drawn, nor on a curve with gamma, erf or a factorial of
+  the variable in it, or one too long, and the engine says so. One is too long
+  when its numbers, names, sums, products and fixed powers count 1 each, a
+  function 4, and a cotangent, secant or cosecant 8, with 1 more for each
+  1,000 bits of a number, and come to more than 150. A value is worked out
+  exactly only while its numbers are not too long, as those of (x^999)^999 are:
+  a point that needs more is a decimal, or left out.
+  <!-- test: SymPyEngineTests.aRequestStoppedPartwayLeavesAnEngineThatGivesTheSamePoints -->
+  <!-- test: SymPyEngineTests.aCurveWithNoBoundsSaysItCannotBeMarkedAndTheEngineTakesTheNext -->
+  <!-- test: SymPyEngineTests.numbersTooLongAreNotWorkedOut -->
+  <!-- test: EngineHostTests.aFailureIsItsSentenceAndAReplyThatLookedInNoPlaceOrInTooManyIsTheGeneralOne -->
+- A request of any kind whose decimals have more than 99,999 places between
+  them is refused as too large for the engine.
+  <!-- test: SymPyEngineTests.numbersTooLongAreNotWorkedOut -->
 - A request for heights waits while any other request does, and is not
   stopped by one: a line goes ahead of a curve, and the curve is finished
   after it. Lines that ask without a pause hold a curve back for as long as
@@ -1664,6 +1700,20 @@ typed on a line of its own is, as each says if it was plotted before.
 What the engine does not yet do, or does wrongly, that a test does not
 hold. None of it is a claim; each sentence here is true today and is to
 leave this section in the change that makes it untrue.
+
+Points marked on a curve are not all of them, and nothing says that some are
+missing. One the engine cannot prove is left out: a root at which the curve
+touches 0, or at which its domain ends, that is not rational, as those of
+√(2 − x²) are not; a turning point as flat as that of (3x − 1)⁴; and one at
+which two corners meet that is not rational. A root the curve has on its own, with
+no value on either side, as √(−x²) has at 0, is marked as any other. Two
+points closer than 30 digits tell apart are marked as two that read the same. Some are left out where there are
+too many in one place, as those of sin(1/x) near 0, or where the expression
+is long. That a span holds one point, and has a value throughout, is worked
+out in doubles, and rests on the functions of the system's math library (sin,
+cos, tan and their inverses, sinh, cosh, tanh and theirs, e to a power, ln,
+log and a power that is not whole) being out by no more than about eight units
+in the last place, which is not proved.
 
 An equation whose real roots are families says it cannot be solved when
 it holds another name, as sin(ax) = 0, or an absolute value, as

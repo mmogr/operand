@@ -7,10 +7,11 @@ a traceback. A request for the other forms of a family of solutions is
 answered with the family alone, as it was sent. After a request that raised,
 SymPy's state is put back (`state.py`); after one that ran to its end, the
 record of it is kept current.
-A request for the heights of a curve is `sample.py`'s, and runs none of SymPy.
+A request for the heights of a curve is `sample.py`'s, and runs none of SymPy,
+and one for the points marked on it is `points.py`'s.
 """
 
-from . import build, check, coding, operations, reals, sample, sentences, state, write
+from . import build, check, coding, operations, points, reals, sample, sentences, state, write
 
 
 def reply(data):
@@ -19,6 +20,8 @@ def reply(data):
     operation, data = None, bytes(data)
     if data.startswith(sample.PREFIX):
         return sample.reply(data)
+    if data.startswith(points.PREFIX):
+        return points.reply(data)
     try:
         operation, expression, arguments = coding.request(data)
         checks = check.Checks(check.Points(check.SEED))
@@ -49,12 +52,12 @@ def reply(data):
             raise sentences.Failed("too-large")
         state.keep()
         return answer
-    except coding.Refused:
+    except coding.Refused as refused:
         # Refused as the request was read or built into SymPy's objects,
         # before any operation ran: neither restore nor keep is called. What
         # making those objects leaves, such as SymPy's caches, stays, and a
         # module it loaded is dropped by a later restore, to load afresh.
-        return coding.failure("could-not-do-this")
+        return coding.failure(refused.key)
     except sentences.Failed as failed:
         # The bridge's own answer, once SymPy's work had ended.
         state.keep()

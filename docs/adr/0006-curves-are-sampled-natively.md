@@ -114,3 +114,35 @@ median of 9 read the same way) and empties SymPy's caches.
 Of what the rejection left open, a point outside the function's domain has no
 height, and which trees cannot be sampled is the table's to say. The frame
 time of a drag on the phone is still to be read.
+
+## Amendment, 2026-12-23: how marked points are found
+
+A height is never shown, so a marked point's coordinates are not taken from
+the samples. The samples say only where to look, and `bridge/points.py` proves
+what is there from bounds on the expression, its slope and its second
+derivative over a span (`bridge/bounds.py`). It looks in doubles, and settles
+each point in 50 digits. It leaves out what it cannot prove.
+
+A request stops after a set amount of work, so that a line waits for a request
+for points no longer than for one for heights. In one run on an Apple M4 Max,
+in the interpreter the app embeds as a process of its own, each a median of 9:
+
+| Request | Time |
+| --- | --- |
+| x² − 2, in 6 places | 3 ms |
+| (100000x − 99991)(1 + (x^999)^999), in 1 place | 6 ms |
+| (x³−3x+1)/(x²+1)·e^(−x²/4)·sin 3x, as far as one request goes | 62 ms |
+| cos(5π/x²) from −10 to 10, in 5 places | 91 ms |
+| The slowest found: −x^4.08/(14660x²)·cos(6/x) from −10 to 10, in 5 places | 126 ms |
+| Heights of 499 terms of cosh x at 2,000 points, for comparison | 209 ms |
+
+A second run gave the same to within 5 ms. The slowest is of 20,000 expressions
+drawn at random, with nested powers, long products and decimals of up to 900
+places among them; a slower one may exist. None of it is measured on a phone.
+
+Work is counted before it is done, by what is written, so a number may not
+grow past that count as it is worked out. Before each step of an exact working
+the bits of what it would come to are bounded: 4,000 where all is rational, and
+600 elsewhere, as SymPy looks for the factors of what is under a root. Past
+that a point is not proved exactly. Without the bound the second row took more
+than 150 seconds.

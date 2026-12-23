@@ -131,7 +131,7 @@ class SampleTests(unittest.TestCase):
         # A difference of two such has no value to give.
         self.assertEqual(heights(["add", ["exp", "x"], ["mul", -1, ["exp", "x"]]], [1e4]), [None])
         self.assertEqual(heights(["pow", -1, 10 ** 400 + 1], [0.0]), [-1.0])
-        self.assertEqual(heights(["pow", "x", ["decimal", 1, 10 ** 12]], [2.0]), [1.0])
+        self.assertEqual(heights(["pow", "x", ["decimal", 1, coding.MAXIMUM_PLACES]], [2.0]), [1.0])
         self.assertEqual(heights(["decimal", 7 * 10 ** 900, 900], [2.0]), [7.0])
 
     def test_a_named_value_is_read_as_the_number_it_is(self):

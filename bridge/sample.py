@@ -173,7 +173,7 @@ def _is_long(number):
     return number.bit_length() > _EXACT_BITS
 
 
-def _exact(structure, values):
+def exact(structure, values):
     """The numerator and the denominator, in lowest terms, of a structure
     made of whole numbers by sums, products, quotients and whole powers, or
     None: x^(1/3) has a real root to take where x^0.333 has none."""
@@ -185,7 +185,7 @@ def _exact(structure, values):
     elif structure[0] == "decimal" and structure[2] <= _EXACT_BITS // 4:
         found = (structure[1], 10 ** structure[2])
     elif structure[0] in ("add", "mul", "div", "pow"):
-        parts = [_exact(child, values) for child in structure[1:]]
+        parts = [exact(child, values) for child in structure[1:]]
         if None in parts or any(_is_long(number) for part in parts for number in part):
             return None
         found = parts[0]
@@ -258,13 +258,13 @@ def _made(structure, variable, values):
         raise Unsampled("a head the tables leave out")
     parts = [_made(child, variable, values) for child in children]
     functions, varies = [part for part, _ in parts], any(varies for _, varies in parts)
-    exact = None
+    ratio = None
     if head in ("pow", "root") and len(children) == 2:
-        exact = _exact(children[1] if head == "pow" else ["div", 1, children[1]], values)
+        ratio = exact(children[1] if head == "pow" else ["div", 1, children[1]], values)
     if head == "pow" and children[0] == ["constant", "e"]:
         made = _of(_exp)(functions[1:])
-    elif exact is not None:
-        made = _exact_power(functions[0], *exact)
+    elif ratio is not None:
+        made = _exact_power(functions[0], *ratio)
     elif head in HEADS:
         made = HEADS[head](functions)
     elif len(functions) == 1:
@@ -306,7 +306,7 @@ def _nodes(structure):
     return count
 
 
-def _finite(value):
+def finite(value):
     return type(value) is float and math.isfinite(value)
 
 
@@ -328,10 +328,10 @@ def request(data):
     values = {}
     for pair in pairs:
         if not isinstance(pair, list) or len(pair) != 2 or not isinstance(pair[0], str) \
-                or not coding.is_name(pair[0]) or not _finite(pair[1]) or pair[0] in values or pair[0] == variable:
+                or not coding.is_name(pair[0]) or not finite(pair[1]) or pair[0] in values or pair[0] == variable:
             raise Refused("not a name and its value")
         values[pair[0]] = pair[1]
-    if len(points) > MAXIMUM_POINTS or not all(map(_finite, points)):
+    if len(points) > MAXIMUM_POINTS or not all(map(finite, points)):
         raise Refused("not points to sample")
     structure = coding.structure(found["sample"])
     if not data.startswith(PREFIX + coding.encoded_structure(structure).encode("utf-8") + b',"variable":"'):
@@ -351,6 +351,8 @@ def reply(data):
         if _nodes(structure) * len(points) > MAXIMUM_WORK:
             return coding.failure("too-large")
         found = heights(structure, variable, values, points)
+    except Refused as refused:
+        return coding.failure(refused.key)
     except Unsampled:
         return coding.failure("cannot-be-sampled")
     except Exception:  # noqa: BLE001 - every failure leaves as a key

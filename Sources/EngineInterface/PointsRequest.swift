@@ -1,0 +1,141 @@
+import ExpressionCore
+
+/// What the engine is asked for to mark points on a curve: where
+/// `expression` is 0 and where it turns, for `variable` in each of `places`.
+/// A place is a span to look in, as one across which the curve's heights
+/// change sign, and holds a point from its lower bound up to, and not at, its
+/// upper. Every other name in the expression must have its value put in
+/// already.
+///
+/// The engine gives a point only where it proves there is one
+/// (`bridge/points.py`), so a place that gives none may still have one. An
+/// expression with a part the engine proves nothing of, as gamma, or too
+/// large a one, is said by `Sentence.cannotBeMarked`.
+///
+/// It is encoded as `EngineCoding` documents.
+public struct PointsRequest: Hashable, Sendable {
+    /// The most places one request may ask for.
+    public static let maximumPlaces = 64
+
+    public let expression: Structure
+    public let variable: Name
+    /// In order, none of them overlapping.
+    public let places: [Range<Double>]
+
+    public init(_ expression: Structure, of variable: Name, in places: [Range<Double>]) {
+        self.expression = expression
+        self.variable = variable
+        self.places = places
+    }
+
+    /// The request in its encoded form, or why it has none: too many places,
+    /// one that is empty or not finite, or two that overlap or are out of
+    /// order.
+    public func encoded() throws(EngineCodingError) -> [UInt8] {
+        guard places.count <= Self.maximumPlaces,
+            places.allSatisfy({ !$0.isEmpty && $0.lowerBound.isFinite && $0.upperBound.isFinite }),
+            zip(places, places.dropFirst()).allSatisfy({ $0.upperBound <= $1.lowerBound })
+        else { throw .placesDoNotFit }
+        var bytes = Array(#"{"version":\#(EngineCoding.version),"points":"#.utf8)
+        bytes += try EngineRequest.expression(expression)
+        let spans = places.map { "[\($0.lowerBound),\($0.upperBound)]" }.joined(separator: ",")
+        bytes += Array(#","variable":"\#(variable.text)","places":[\#(spans)]}"#.utf8)
+        guard bytes.count <= EngineCoding.maximumEncodedBytes else { throw .tooManyBytes(bytes.count) }
+        return bytes
+    }
+}
+
+/// A point the engine proves is on a curve.
+public struct CurvePoint: Hashable, Sendable {
+    /// What a point is. The raw value is how the encoded form writes it.
+    public enum Kind: String, Hashable, Sendable, CaseIterable {
+        /// The curve is exactly 0 there: it crosses the axis, touches it, or
+        /// ends on it.
+        case root
+        /// The curve falls before it and rises after it, though it may have
+        /// a corner there.
+        case minimum
+        /// The curve rises before it and falls after it.
+        case maximum
+    }
+
+    /// One or two of them: a root may be a turning point too.
+    public let kinds: Set<Kind>
+    /// Where it is along the variable's axis: a rational number, exact, or a
+    /// decimal of 30 digits marked approximate.
+    public let across: EngineResult
+    /// Its height, exact or as `across` is; `nil` where the engine does not
+    /// know it to so many digits, as at a turning point whose height cannot
+    /// be told from 0 and is not shown to be 0. A root's is 0.
+    public let height: EngineResult?
+
+    public init(_ kinds: Set<Kind>, across: EngineResult, height: EngineResult?) {
+        self.kinds = kinds
+        self.across = across
+        self.height = height
+    }
+}
+
+/// What the engine found in the places of a request.
+public struct FoundPoints: Hashable, Sendable {
+    /// From the least along the axis to the greatest.
+    public let points: [CurvePoint]
+    /// How many of the places, from the first, the engine looked in before
+    /// it stopped to let another request in: at least one, if any were
+    /// asked for. The rest are for another request.
+    public let looked: Int
+
+    public init(_ points: [CurvePoint], looked: Int) {
+        self.points = points
+        self.looked = looked
+    }
+}
+
+/// What the engine replies to a request for points.
+public enum PointsReply: Hashable, Sendable {
+    case found(FoundPoints)
+    case failed(Sentence)
+
+    /// The reply `bytes` encode, or why there is none.
+    public init(encoded bytes: [UInt8]) throws(EngineCodingError) {
+        var reader = try EnvelopeReader(bytes)
+        try reader.version()
+        try reader.expect(",")
+        if reader.take(#""failed":"#) {
+            let key = try reader.string()
+            try reader.end()
+            self = .failed(Sentence(key: key))
+            return
+        }
+        try reader.expect(#""looked":"#)
+        let looked = try reader.whole()
+        try reader.expect(#","points":"#)
+        let points = try reader.list(allowsNone: true) { reader throws(EngineCodingError) in try reader.point() }
+        try reader.end()
+        self = .found(FoundPoints(points, looked: looked))
+    }
+}
+
+extension EnvelopeReader {
+    fileprivate mutating func point() throws(EngineCodingError) -> CurvePoint {
+        try expect(#"{"kinds":"#)
+        let start = position
+        let kinds = try list(allowsNone: false) { reader throws(EngineCodingError) in
+            guard let kind = CurvePoint.Kind(rawValue: try reader.string()) else { throw .unreadable(start) }
+            return kind
+        }
+        try expect(#","across":"#)
+        let across = try coordinate()
+        try expect(#","height":"#)
+        let height = take("null") ? nil : try coordinate()
+        try expect("}")
+        return CurvePoint(Set(kinds), across: across, height: height)
+    }
+
+    private mutating func coordinate() throws(EngineCodingError) -> EngineResult {
+        try expect("{")
+        let (forms, check) = try forms()
+        try expect("}")
+        return EngineResult(forms[0], otherForms: Array(forms.dropFirst()), check: check)
+    }
+}
