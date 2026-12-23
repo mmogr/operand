@@ -11,8 +11,11 @@ import ExpressionCore
 /// name or constant, or it defines a function, which asks nothing and is
 /// shown as typed; a line an operation made asks that operation, with the arguments its badge gave,
 /// the names in what it puts in place of a name replaced too.
-/// Working out reads each line and runs no arithmetic, so no change costs
-/// more than reading the worksheet: a line that asks anything waits, and
+/// Working out reads each line and works out no sum, so no change costs
+/// more than reading the worksheet. A line that is one plain number, or
+/// defines a name as one, is its own answer at once, so the lines below that
+/// use the name, and the curves, never wait for it while a slider moves
+/// (`PlainNumber`). A line that asks anything else waits, and
 /// `Recalculation` answers it, by the native arithmetic where the line is
 /// of its shape (ADR 0002) and otherwise by the engine. A line an
 /// operation made always asks the engine. The structure goes to the engine
@@ -22,22 +25,29 @@ import ExpressionCore
 /// change works out again only the lines it reaches.
 extension Worksheet {
     /// The worksheet with every line's state worked out again, reading
-    /// each line and running no arithmetic: a line that asks anything waits
-    /// for `Recalculation` to work it out.
+    /// each line and working out no sum: a line that asks anything, and is
+    /// not one plain number, waits for `Recalculation` to work it out.
     func worked() -> Worksheet {
         var worked = self
-        for section in worked.sections.indices {
-            var scope = Scope()
-            for index in worked.sections[section].lines.indices {
-                worked.sections[section].lines[index].names = scope.meanings
-                let state = scope.work(worked.sections[section].lines[index])
-                worked.sections[section].lines[index].state = state
-                worked.sections[section].lines[index].reading = scope.reading
-                if case .waitingForInput = state { continue }
-                worked.sections[section].lines[index].saved = nil
-            }
-        }
+        for section in worked.sections.indices { worked.sections[section].work() }
         return worked
+    }
+}
+
+extension Section {
+    /// Works out the state of each line of the section again, with what
+    /// `supposition` says in place of each answer still to come, if one is
+    /// given.
+    mutating func work(supposing supposition: Supposition? = nil) {
+        var scope = Scope(supposing: supposition)
+        for index in lines.indices {
+            lines[index].names = scope.meanings
+            let state = scope.work(lines[index])
+            lines[index].state = state
+            lines[index].reading = scope.reading
+            if case .waitingForInput = state { continue }
+            lines[index].saved = nil
+        }
     }
 }
 
@@ -46,13 +56,16 @@ extension Line {
     /// the operation that made it, keeping its answer,
     /// or its cancel, if it asks the same question as when it was answered
     /// or cancelled, or taking one read from a saved worksheet for that
-    /// question; otherwise it waits.
+    /// question, or the number it is; otherwise it waits.
     func working(_ structure: Structure, arguments: [Structure]) -> LineState {
         if origin == nil, structure.isShownAsTyped { return .asTyped }
         let request = EngineRequest(
             operation: origin?.operation ?? .simplify, expression: structure, arguments: arguments)
         if case .answered(_, let asked) = state, asked == request { return state }
         if case .stopped(let asked) = state, asked == request { return state }
+        if origin == nil, PlainNumber(structure) != nil, let number = try? structure.exactValue() {
+            return .answered(.number(number), for: request)
+        }
         if let saved, case .answered(_, let asked) = saved, asked == request { return saved }
         return .waiting(request)
     }

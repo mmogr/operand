@@ -10,7 +10,7 @@
 /// seconds in a debug build. On a Mac, a greatest common divisor of two
 /// 10,000-digit numbers took 0.11 s in release and 2.5 s in debug, and a
 /// sum of 60 fractions with 80-digit parts 0.53 s and 11.7 s. Callers keep
-/// it off the main thread.
+/// it off the main thread, but for one short number, which is only read.
 ///
 /// A decimal is the fraction it writes exactly, so `0.1 + 0.2` is `3/10`.
 /// A factorial, a root, an angle in degrees, a name, a constant, a

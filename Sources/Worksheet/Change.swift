@@ -23,10 +23,17 @@ public enum Change: Hashable, Sendable {
     /// holding the line and the lines after it there (`Divider`).
     case divideSection(before: LineID)
     /// The line's curve is drawn (`Line.plot`), with the lowest number no
-    /// other has.
+    /// other has, or the one it has already; and each name it needs a value
+    /// for is defined as 1 on a line of its own (`PlotOffer`).
     case plotLine(LineID)
     /// The line's curve is taken away.
     case unplotLine(LineID)
+    /// The name the line defines as one plain number (`Slider`) defined as
+    /// this one instead, or as the end of the slider's range nearer to it.
+    case slide(LineID, PlainNumber)
+    /// The range of the line's slider replaced. A value outside it becomes
+    /// the end nearer to it.
+    case setRange(LineID, SliderRange)
 }
 
 /// Why a change was refused. A refused change leaves the worksheet as it
@@ -51,6 +58,8 @@ public enum ChangeRefusal: Error, Hashable, Sendable {
     /// selection is not a run of the line, or Plot is not offered on the
     /// line.
     case notOffered
+    /// The line does not define a name as one plain number.
+    case notASlider(LineID)
     /// The selection's meaning cannot be written as a line.
     case notWritten(WritingRefusal)
 }
@@ -82,15 +91,16 @@ extension Worksheet {
         case .moveLine(let id, let section, let index): try move(id, to: section, at: index)
         case .insertSection, .retitleSection, .removeSection, .divideSection: try applyToSection(change)
         case .plotLine, .unplotLine: try applyToPlot(change)
+        case .slide, .setRange: try applyToSlider(change)
         }
     }
 
     private mutating func applyToPlot(_ change: Change) throws(ChangeRefusal) {
         switch change {
         case .plotLine(let id):
-            let (section, index) = try lineIndex(id)
-            guard sections[section].lines[index].isOfferedPlot else { throw .notOffered }
-            sections[section].lines[index].plot = freePlot
+            _ = try lineIndex(id)
+            guard case .offered(let plotted) = plotOffer(for: id) else { throw .notOffered }
+            self = plotted
         case .unplotLine(let id):
             let (section, index) = try lineIndex(id)
             sections[section].lines[index].plot = nil
@@ -121,7 +131,7 @@ extension Worksheet {
             sections[index].title = title
         case .removeSection(let id): try removeSection(id)
         case .divideSection(let line): try divide(before: line)
-        case .insertLine, .editLine, .removeLine, .moveLine, .plotLine, .unplotLine: break
+        default: break
         }
     }
 

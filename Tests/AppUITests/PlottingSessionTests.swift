@@ -139,13 +139,22 @@ struct PlottingSessionTests {
         await session.graph.settle()
         #expect(Self.heights(session) == [#"["mul",2,"x"]"#] && session.graph.drawn.count == 1)
         session.apply(.editLine(session.lines[0].id, try SessionTests.tree(#"["define","a",3]"#)))
+        // A plain number is its own answer, so the curve waits for none.
+        #expect(Self.heights(session) == [#"["mul",3,"x"]"#] && session.graph.drawn.count == 1)
+        session.apply(.editLine(session.lines[0].id, try SessionTests.tree(#"["define","a",["add",2,2]]"#)))
         #expect(Self.heights(session) == [nil] && session.graph.drawn.count == 1)
         await session.settle()
-        #expect(Self.heights(session) == [#"["mul",3,"x"]"#] && session.graph.drawn.count == 1)
+        #expect(Self.heights(session) == [#"["mul",4,"x"]"#] && session.graph.drawn.count == 1)
         // With no value it is an expression in two names.
         session.apply(.removeLine(session.lines[0].id))
         #expect(session.graph.curves.isEmpty && session.graph.drawn.isEmpty)
-        #expect(session.plotSentence(of: session.lines[0])?.contains("a, x") == true)
+        #expect(session.plotSentence(of: session.lines[0])?.contains("a has no value") == true)
+        // Plot gives it one.
+        session.tap(session.editing, at: Cursor(slot: .root, offset: 0))
+        try SessionTests.selectAll(session)
+        #expect(session.offersPlot)
+        session.plot()
+        #expect(session.lines.count == 2 && Self.heights(session) == [#"["mul",1,"x"]"#])
     }
 
     @Test func aDerivativeIsDrawnFromItsAnswerAndNeverFromTheAnswerOfTheLineAsItWas() async throws {

@@ -28,11 +28,20 @@ import ExpressionCore
 /// with no answer while its line still waits for it, as when the task
 /// awaiting it is cancelled, is forgotten, so the line is started again the
 /// next time the worksheet is followed.
+///
+/// While a slider moves, `follow(_:whileSliding:)` leaves the engine to the
+/// curves: a request for a line goes ahead of a curve in the queue, so one
+/// for each value passed would keep the curves waiting. What a line was
+/// started on for a value passed is cancelled, and only what the curves are
+/// worked out from is started, and that only by the native arithmetic. What
+/// that leaves to the engine is started again once the slider has stopped.
 public actor Recalculation {
     private let queue: EngineQueue
     /// What each line was last started on, while it waits for that.
     private var asked: [LineID: Asked] = [:]
     private var tickets = 0
+    /// The lines whose work ended with no answer while a slider moved.
+    private var leftUnanswered: Set<LineID> = []
     /// The latest request put to the queue, which the next waits for, so
     /// requests reach the queue in the order they were started.
     private var lastSubmitted: Task<Calculation, Never>?
@@ -43,26 +52,35 @@ public actor Recalculation {
 
     /// Starts on what each line of `worksheet` waits for that it has not
     /// been started on, in reading order, and cancels what each other line
-    /// was started on. Gives the work it started.
-    public func follow(_ worksheet: Worksheet) -> [Asked] {
+    /// was started on. Gives the work it started. While a slider moves, only
+    /// what the native arithmetic can give the curves is started.
+    public func follow(_ worksheet: Worksheet, whileSliding isSliding: Bool = false) -> [Asked] {
+        if !isSliding {
+            for line in leftUnanswered { asked[line] = nil }
+            leftUnanswered = []
+        }
         let asking = worksheet.asking
         let waits = Dictionary(uniqueKeysWithValues: asking.map { ($0.line, $0.request) })
         for (line, earlier) in asked where waits[line] != earlier.request {
             earlier.work.cancel()
             asked[line] = nil
+            leftUnanswered.remove(line)
         }
+        let drawnFrom = isSliding ? worksheet.linesDrawnFrom : []
         let typed = Set(worksheet.sections.flatMap(\.lines).filter { $0.origin == nil }.map(\.id))
         var made: [Asked] = []
         for (line, request) in asking where asked[line] == nil {
             let work: Asked.Work
-            if typed.contains(line), request.isNative {
-                let queue = queue
+            let isNative = typed.contains(line) && request.isNative
+            guard !isSliding || (isNative && drawnFrom.contains(line)) else { continue }
+            if isNative {
+                let queue = isSliding ? nil : queue
                 work = .native(Task.detached { await Self.native(request, line, queue) })
             } else {
                 work = .engine(submit(request, for: line))
             }
             tickets += 1
-            let new = Asked(line: line, request: request, work: work, ticket: tickets)
+            let new = Asked(line: line, request: request, work: work, ticket: tickets, isWhileSliding: isSliding)
             asked[line] = new
             made.append(new)
         }
@@ -71,10 +89,12 @@ public actor Recalculation {
 
     /// The answer to `asked`, or `nil` if it was cancelled or superseded
     /// before it had one. Work that ends with no answer is forgotten, unless
-    /// the line has since been started on something else.
+    /// the line has since been started on something else, or, for work
+    /// started while a slider moved, until it has stopped.
     public func answer(to asked: Asked) async -> Answer? {
         let answer = await asked.answer
-        if answer == nil, self.asked[asked.line]?.ticket == asked.ticket { self.asked[asked.line] = nil }
+        guard answer == nil, self.asked[asked.line]?.ticket == asked.ticket else { return answer }
+        if asked.isWhileSliding { leftUnanswered.insert(asked.line) } else { self.asked[asked.line] = nil }
         return answer
     }
 
@@ -108,8 +128,9 @@ public actor Recalculation {
     /// The native arithmetic's answer to `request`, worked out on this
     /// task and stopped between steps once it is cancelled; or the engine's,
     /// when the native arithmetic leaves it to the engine, as for a power
-    /// whose exponent is not whole. `nil` once cancelled.
-    private static func native(_ request: EngineRequest, _ line: LineID, _ queue: EngineQueue) async -> Answer? {
+    /// whose exponent is not whole. `nil` once cancelled, or when it is left
+    /// to the engine and there is no `queue`.
+    private static func native(_ request: EngineRequest, _ line: LineID, _ queue: EngineQueue?) async -> Answer? {
         do throws(ArithmeticRefusal) {
             return .number(try request.expression.exactValue(stoppingWhen: { Task.isCancelled }))
         } catch .divisionByZero {
@@ -117,7 +138,7 @@ public actor Recalculation {
         } catch .tooLarge {
             return .tooLarge
         } catch .needsEngine {
-            guard !Task.isCancelled else { return nil }
+            guard let queue, !Task.isCancelled else { return nil }
             return await Asked.answer(of: await queue.submit(request, for: RequestOwner(line.value)))
         } catch {
             return nil
@@ -133,6 +154,8 @@ public struct Asked: Sendable {
     let work: Work
     /// Which this is, of everything the recalculation started.
     let ticket: Int
+    /// Whether it was started while a slider moved.
+    let isWhileSliding: Bool
 
     enum Work: Sendable {
         case native(Task<Answer?, Never>)

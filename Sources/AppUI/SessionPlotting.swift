@@ -7,17 +7,19 @@ import Worksheet
 /// graph is given them after every change and every answer, so each follows
 /// its line.
 extension Session {
-    /// Whether the context row shows Plot: the whole of a line that has a
-    /// curve not drawn yet is selected.
+    /// Whether the context row shows Plot: the whole of a line is selected,
+    /// and it has a curve not drawn yet, or one that needs names given
+    /// values (`Worksheet.isOfferedPlot(_:)`).
     public var offersPlot: Bool {
         guard replacing == nil, let selection = editor.selection, selection == editor.path.last?.selection else {
             return false
         }
-        return history.present.line(editing)?.isOfferedPlot == true
+        return history.present.isOfferedPlot(editing)
     }
 
     /// A tap on Plot: the edited line's curve is drawn, and its selection
-    /// ends, so that the next key adds to the line.
+    /// ends, so that the next key adds to the line. The names it needs values
+    /// for are given them in the same step.
     public func plot() {
         guard offersPlot else { return }
         apply(.plotLine(editing))
@@ -49,7 +51,9 @@ extension Session {
     /// engine says, or `nil` when it has one, when its state says why, and
     /// when the engine has not been asked, as before the graph is first shown.
     func plotSentence(of line: Worksheet::Line) -> String? {
-        let sentence = line.plotSentence ?? (line.plot == nil ? nil : graph.sentence(of: line.id.value))
+        let sentence =
+            history.present.plotSentence(of: line.id)
+            ?? (line.plot == nil ? nil : graph.sentence(of: line.id.value))
         return sentence == line.state.sentence ? nil : sentence
     }
 

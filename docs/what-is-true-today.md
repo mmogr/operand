@@ -742,18 +742,21 @@ in the README, that names a test that does not exist or a check that
   rather than the question, as that it could not load, and the answer to a
   Substitute whose replacement uses a name the worksheet defines, which is
   asked again; and the number that gives each plotted line its colour, which,
-  when it is not one a worksheet gives, is let go without its line. Reading works
-  nothing out, so a file of long lines of fractions is read at once: what
+  when it is not one a worksheet gives, is let go without its line, as is a
+  slider's range that is not one. Reading works
+  nothing out but a line that is one plain number, so a file of long lines of fractions is read at once: what
   the native arithmetic gives is worked out afterwards by the
   recalculation, each line waiting until then. It reads back as the
   worksheet that was saved, with how each answer was checked, whichever
   operation made a line and whatever an answer says;
-  `fixtures/worksheet-version-3.json` is read as version 3. The same
-  worksheet in version 2, which has no plotted line, and in version 1, which
+  `fixtures/worksheet-version-4.json` is read as version 4. The same
+  worksheet in version 3, which has no slider's range, in version 2, which
+  has no plotted line, and in version 1, which
   said only whether an answer was checked and is read as each check symbolic,
-  are read and saved again as version 3.
-  <!-- test: WorksheetTests.theVersionThreeFixtureReadsAsTheWorksheetItSaves -->
-  <!-- test: WorksheetTests.theVersionTwoFixtureReadsAsTheSameWorksheetWithNoLinePlotted -->
+  are read and saved again as version 4.
+  <!-- test: WorksheetTests.theVersionFourFixtureReadsAsTheWorksheetItSaves -->
+  <!-- test: WorksheetTests.theVersionThreeAndTwoFixturesReadAsTheSameWorksheetWithoutWhatCameLater -->
+  <!-- test: WorksheetTests.aRangeThatIsNoneASliderHasIsLetGoAndItsLineIsKept -->
   <!-- test: WorksheetTests.aPlotThatIsNoneAWorksheetGivesIsLetGoAndItsLineIsKept -->
   <!-- test: WorksheetTests.theVersionOneFixtureReadsAsTheSameWorksheetCheckedSymbolically -->
   <!-- test: WorksheetStoreTests.aFileOfAnEarlierVersionIsOpenedAndSavedAgainInTheLatestVersion -->
@@ -1125,15 +1128,17 @@ the engine's queue over a scripted engine.
   Plot. A tap on it plots the line, one step to undo, and shows the graph.
   It ends the selection with the caret at the line's end, and the next tap on
   the line only places the caret, so the next key adds to the line. A
-  line has a curve when it says an expression in one free name, or `y = …`
-  with one or none and no y, with the names defined above it given their
-  values. A line a badge made has its result's, when that is an expression.
+  line has a curve when it says an expression with a free name, or `y = …`
+  with no y, with the names defined above it given their
+  values and each other name it needs given one by Plot. A line a badge made has its result's, when that is an expression.
   So has a line that holds a derivative, an integral, a sum, a product or a
   limit, once it has an answer: `d/dx x²` is drawn as 2x, and `∫ x dx` as the
-  antiderivative shown, which is drawn only if the engine checked it.
+  antiderivative shown, which is drawn only if the engine checked it, and
+  `d/dx 3x` as the level line 3. `d/dx (3x + c)` is that line too, over x
+  whatever c is.
   A call of a function defined above has the curve of what it says, and a
-  definition of a function of one name has its curve over that name. A line
-  in two free names is not offered Plot, nor is a function of two.
+  definition of a function of one name has its curve over that name. A
+  function of two is not offered Plot.
   <!-- test: AppUITests.plotIsOfferedOnTheWholeLineAndDrawsItsCurveInOneStep -->
   <!-- test: AppUITests.aKeyAfterPlotAddsToTheLineAndUndoAfterPlotLeavesTheLine -->
   <!-- test: OperationsTests.anExpressionInOneFreeNameAndAnEquationOfYHaveACurve -->
@@ -1145,7 +1150,78 @@ the engine's queue over a scripted engine.
   <!-- test: WorksheetTests.aPlottedFunctionAndACallFollowItAndOneLeftWithNoCurveSaysWhy -->
   <!-- test: WorksheetTests.aLineABadgeMadeHasTheCurveOfItsResultIfThatIsAnExpression -->
   <!-- test: WorksheetTests.aLineThatHoldsATemplateTheEngineWorksOutHasTheCurveOfItsAnswer -->
+  <!-- test: WorksheetTests.anAnswerThatHasLostTheOneNameOfItsQuestionIsALevelLineOverIt -->
+  <!-- test: WorksheetTests.aLineThatPutsSomethingInPlaceOfANameIsOverWhatIsPutThere -->
+  <!-- test: OperationsTests.anAnswersCurveIsOverANameOfItsQuestion -->
+  <!-- test: WorksheetTests.aLevelLineIsOverTheNameItsQuestionDifferentiatesBy -->
   <!-- test: AppUITests.aDerivativeIsDrawnFromItsAnswerAndNeverFromTheAnswerOfTheLineAsItWas -->
+- A curve is over x, t, θ or the last of its line's names, the first of those
+  there is. Plot defines each other name that has no value as 1, in one step
+  with the curve, and an undo gives back every line's answer. The definition
+  goes above the first definition that uses the name and that the line, or
+  one below it, is worked out from, or else straight above the line. Plot is
+  not offered where a name it needs is x or y, is defined on a line below, or
+  is what the line differentiates or integrates by, or where a value for it
+  would take another plotted line's curve or leave another line refused; a
+  line already plotted says which. While a definition waits for its answer
+  that is judged by the names it uses, so a plotted line that is waiting too
+  may hold Plot back until it has one. One that has lost a value is offered
+  Plot again, and nothing is defined until it is tapped.
+  <!-- test: OperationsTests.aCurveOfSeveralNamesIsOverXThenTThenThetaThenTheLastOfThem -->
+  <!-- test: OperationsTests.eachRefusalAboutANameSaysWhichNameAndWhy -->
+  <!-- test: WorksheetTests.eachNameIsDefinedAboveTheFirstLineThatNeedsIt -->
+  <!-- test: WorksheetTests.aDefinitionGoesAboveOneThatALineFurtherDownUses -->
+  <!-- test: WorksheetTests.plotIsNotOfferedWhereALineBelowWouldBeRefused -->
+  <!-- test: WorksheetTests.anotherCurveIsNotLostThroughADefinitionTheEngineWorksOut -->
+  <!-- test: WorksheetTests.aNameTheLineDifferentiatesByIsGivenNoValueWhateverElseItUses -->
+  <!-- test: WorksheetTests.theNameBlamedIsTheOneADefinitionDifferentiatesBy -->
+  <!-- test: WorksheetTests.twoCurvesThatLostTheSameValueAreEachOfferedPlot -->
+  <!-- test: WorksheetTests.theCurveOfAFunctionsDefinitionIsOverItsParameterWhateverElseItHolds -->
+  <!-- test: WorksheetTests.definingTheNamesAndPlottingIsOneStepAndUndoGivesBackEveryAnswer -->
+  <!-- test: WorksheetTests.plotIsNotOfferedWhereAValueWouldTakeSomethingAwayAndSaysWhy -->
+  <!-- test: WorksheetTests.aNameTheLineDifferentiatesOrIntegratesByIsNotGivenAValue -->
+  <!-- test: WorksheetTests.aPlottedLineThatLosesAValueIsOfferedPlotAgainAndNothingIsDefinedMeanwhile -->
+  <!-- test: WorksheetTests.aNameDefinedInAnotherSectionHasNoValueHereAndIsDefinedHere -->
+  <!-- test: WorksheetTests.aNameThatIsAlsoATemplatesVariableIsDefinedForWhereItIsFree -->
+  <!-- test: WorksheetTests.tenNamesAreDefinedAtOnceAndNoneWhenThereIsNoRoom -->
+- The worksheet and the session have sliders, which no view shows yet: one
+  for each name the plotted lines use whose definition is one plain number,
+  a whole number or a decimal with at most nine digits before the point and
+  nine after. A move types the definition again as an exact decimal, a
+  multiple of a round step or an end of the range, so `x^a` at 0.2 has the
+  exponent 1/5 and a point at −1. The range is −10 to 10 until it is changed
+  or a value typed outside it is moved, and is saved.
+  <!-- test: WorksheetTests.eachNameACurveUsesThatIsAPlainNumberHasOneSlider -->
+  <!-- test: WorksheetTests.movingItGivesEveryLineBelowTheExactValueAndTheCurveAtOnce -->
+  <!-- test: WorksheetTests.whatIsWrittenAsADefinitionReadsBackAsTheSameNumber -->
+  <!-- test: WorksheetTests.aStepIsRoundAndAtMostAHundredthOfTheRange -->
+  <!-- test: WorksheetTests.aValueIsAMultipleOfTheStepOrAnEnd -->
+  <!-- test: WorksheetTests.aRangeThatIsEmptyReversedOrNotOfNumbersIsRefusedWithASentence -->
+  <!-- test: WorksheetTests.aValueTypedOutsideTheRangeWidensItAndIsKeptOnlyOnceMoved -->
+  <!-- test: WorksheetTests.aRangeIsAStepOfItsOwnAndBringsAValueOutsideItToItsNearerEnd -->
+  <!-- test: WorksheetTests.deletingTheDefinitionTakesTheSliderAndUndoGivesItBackWithItsRange -->
+  <!-- test: WorksheetTests.aValueOfZeroThatLeavesNoCurveKeepsTheSlider -->
+- One drag of a slider is one step to undo, and an undo or any other change
+  in the middle of it ends it. Each value of it moves the curves and is given
+  to be saved. While it moves the engine is asked for no line, so no line
+  goes ahead of the curves in its queue, and a line that uses the name shows
+  no answer; the lines are worked out once it has rested a quarter of a
+  second or ends. A curve that takes the name through another definition
+  follows as it moves where the native arithmetic gives that definition, and
+  otherwise once it rests. So does a curve of an answer the engine gives, as
+  a derivative's or a badge's line's, which stays as it was meanwhile. What the engine is already working out for a line
+  that does not use the name is left to end, and the curves wait for it.
+  <!-- test: WorksheetTests.aDragIsOneStepAndOneThatEndsWhereItBeganIsNone -->
+  <!-- test: WorksheetTests.whileASliderMovesOnlyWhatTheCurvesNeedIsStartedAndNothingIsAskedOfTheEngine -->
+  <!-- test: AppUITests.eachValueOfADragMovesTheCurveAndTheEngineIsAskedForNoLineUntilItEnds -->
+  <!-- test: AppUITests.aDragThatRestsHasItsLinesWorkedOutAndGoesOnAsTheSameStep -->
+  <!-- test: AppUITests.anUndoOrAnotherChangeInTheMiddleOfADragEndsIt -->
+  <!-- test: AppUITests.aTitleEditedInTheMiddleOfADragEndsIt -->
+  <!-- test: AppUITests.askingForAReplacementOnTheSlidersLineEndsTheDragAndCancelKeepsItsValue -->
+  <!-- test: AppUITests.aSliderOfTheLineTheKeypadEditsLeavesNoOldValueForTheNextKey -->
+  <!-- test: AppUITests.aDragLeftWithTheAppIsSavedAndOpensWithItsValueAndRange -->
+  <!-- test: AppUITests.aCurveThatTakesTheNameThroughADefinitionFollowsWhileTheSliderMoves -->
+  <!-- test: AppUITests.aCurveOfAnAnswerOfTheEnginesStaysUntilTheSliderRests -->
 - While Plot is offered, a touch and hold on the line lifts it, and a drop on
   the graph, or on the Graph button, plots it as a tap on Plot does. A drop
   anywhere else, or of a line whose selection has changed since, changes

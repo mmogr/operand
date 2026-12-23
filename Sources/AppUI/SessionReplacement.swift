@@ -35,8 +35,10 @@ extension Session {
         }
     }
 
-    /// Asks for `replacement`: the keypad edits an empty slot.
+    /// Asks for `replacement`: the keypad edits an empty slot. A drag of a
+    /// slider ends, as it would type into the line set aside.
     func ask(for replacement: Replacement) {
+        endSliding()
         replacing = Replacing(replacement: replacement, line: editor)
         editor = Line(editing: .empty, face: editor.face, names: editor.names)
     }

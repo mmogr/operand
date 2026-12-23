@@ -71,4 +71,20 @@ struct SavedFormKeyTests {
             #expect(read.lines.map(\.expression) == typed.lines.map(\.expression), "\(value)")
         }
     }
+
+    @Test func aRangeThatIsNoneASliderHasIsLetGoAndItsLineIsKept() async throws {
+        let plotted = try await SliderTests.plotted(["a:2", "a*x"], [1])
+        let range = try SliderRange(from: "-0.5", to: "12")
+        let saved = SavedExample.text(try plotted.applying(.setRange(plotted.lines[0].id, range)).saved())
+        #expect(saved.contains(#","range":"-0.5:12""#))
+        #expect(try Worksheet(saved: SavedExample.bytes(saved)).sliders.map(\.range) == [range])
+        for value in [
+            #""12:-0.5""#, #""1:1""#, #""0:1000000000""#, #""0""#, #""0:1:2""#, #""a:b""#, "7", "null", "", #""0:1"0"#,
+        ] {
+            let read = try Worksheet(
+                saved: SavedExample.bytes(saved.replacing(#""range":"-0.5:12""#, with: #""range":\#(value)"#)))
+            #expect(read.sliders.map(\.range) == [.starting] && read.lines[0].range == nil, "\(value)")
+            #expect(read.lines.map(\.expression) == plotted.lines.map(\.expression), "\(value)")
+        }
+    }
 }

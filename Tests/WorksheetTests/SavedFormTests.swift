@@ -7,43 +7,51 @@ import Testing
 
 /// A worksheet has one saved form, with a version: it is saved and read
 /// back the same, with the engine's answers and how each was checked, and
-/// every earlier version is read forever after. Reading works nothing out: what the native arithmetic answers is
+/// every earlier version is read forever after. Reading works nothing out but
+/// a line that is one plain number: what else the native arithmetic answers is
 /// worked out afterwards, by the recalculation.
 struct SavedFormTests {
-    @Test func theVersionThreeFixtureReadsAsTheWorksheetItSaves() async throws {
+    @Test func theVersionFourFixtureReadsAsTheWorksheetItSaves() async throws {
         let committed = try SavedExample.committed()
         let worksheet = try await SavedExample.worksheet()
         let read = try Worksheet(saved: committed)
         #expect(await Settling.natively(read) == worksheet)
         #expect(read.lines.compactMap(\.plot) == [0])
+        #expect(read.lines.map(\.range).compactMap(\.self) == [try SliderRange(from: "-2.5", to: "4")])
         #expect(try read.saved() == committed)
         #expect(try worksheet.saved() == committed)
     }
 
-    /// Version 2 had no plotted line, and is saved again in the version this
-    /// app writes.
-    @Test func theVersionTwoFixtureReadsAsTheSameWorksheetWithNoLinePlotted() async throws {
-        let read = try Worksheet(saved: try SavedExample.versionTwo())
-        #expect(await Settling.natively(read) == (try await SavedExample.worksheet(isPlotted: false)))
-        #expect(SavedExample.text(try read.saved()) == (try Self.unplotted()))
-        let planted = SavedExample.text(try SavedExample.committed()).replacing(
-            #"{"version":3"#, with: #"{"version":2"#)
-        #expect(SavedExample.refusal(SavedExample.bytes(planted)) == "unreadable")
+    /// Version 3 had no slider's range, and version 2 no plotted line. Each
+    /// is saved again in the version this app writes, and neither may hold
+    /// what a later one added.
+    @Test func theVersionThreeAndTwoFixturesReadAsTheSameWorksheetWithoutWhatCameLater() async throws {
+        for (version, bytes) in [(3, try SavedExample.versionThree()), (2, try SavedExample.versionTwo())] {
+            let read = try Worksheet(saved: bytes)
+            #expect(await Settling.natively(read) == (try await SavedExample.worksheet(asIn: version)))
+            #expect(SavedExample.text(try read.saved()) == (try Self.committed(asIn: version)))
+            let planted = try Self.committed(asIn: version + 1).replacing(
+                #"{"version":4"#, with: #"{"version":\#(version)"#)
+            #expect(SavedExample.refusal(SavedExample.bytes(planted)) == "unreadable")
+        }
     }
 
-    /// The committed file with no line plotted.
-    private static func unplotted() throws -> String {
-        SavedExample.text(try SavedExample.committed()).replacing(#","plot":0"#, with: "")
+    /// The committed file without what came after `version`.
+    private static func committed(asIn version: Int) throws -> String {
+        var text = SavedExample.text(try SavedExample.committed())
+        if version < 4 { text = text.replacing(#","range":"-2.5:4""#, with: "") }
+        if version < 3 { text = text.replacing(#","plot":0"#, with: "") }
+        return text
     }
 
     /// Version 1 said only whether an answer was checked, and every check
     /// was then symbolic, so it reads as that, and is saved again in the
     /// version this app writes.
     @Test func theVersionOneFixtureReadsAsTheSameWorksheetCheckedSymbolically() async throws {
-        let worksheet = try await SavedExample.worksheet(isPlotted: false)
+        let worksheet = try await SavedExample.worksheet(asIn: 1)
         let read = try Worksheet(saved: try SavedExample.versionOne())
         #expect(await Settling.natively(read) == worksheet)
-        #expect(SavedExample.text(try read.saved()) == (try Self.unplotted()))
+        #expect(SavedExample.text(try read.saved()) == (try Self.committed(asIn: 1)))
         #expect(SavedExample.text(try SavedExample.versionOne()).contains(#""checked":true"#))
         #expect(read.lines[8].state == worksheet.lines[8].state)
         guard case .answered(.result(let result), _) = read.lines[8].state else {

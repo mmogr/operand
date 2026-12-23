@@ -90,9 +90,11 @@ private struct SavedFormReader {
         }
         position = end
         let plot = version >= 3 && take(#","plot":"#) ? self.plot() : nil
+        let range = version >= 4 && take(#","range":"#) ? self.range() : nil
         let origin = take(#","origin":"#) ? try self.origin() : nil
         var line = Line(id: LineID(id), expression: tree, origin: origin)
         line.plot = plot
+        line.range = range
         if take(#","answer":"#) {
             let start = position
             position = try span()
@@ -111,12 +113,24 @@ private struct SavedFormReader {
     /// The number of a line's curve, or `nil` for a value that is not one a
     /// worksheet gives, which loses the curve and not the line.
     private mutating func plot() -> Int? {
+        guard let number = value().flatMap({ Int($0) }) else { return nil }
+        return (0..<Worksheet.maximumLines).contains(number) ? number : nil
+    }
+
+    /// The range of a line's slider, or `nil` for a value that is not one,
+    /// which loses the range and not the line.
+    private mutating func range() -> SliderRange? {
+        guard let ends = value()?.wholeMatch(of: /"(-?[0-9.]+):(-?[0-9.]+)"/)?.output else { return nil }
+        return try? SliderRange(from: String(ends.1), to: String(ends.2))
+    }
+
+    /// What is written up to the next comma or the end of the line.
+    private mutating func value() -> String? {
         let start = position
         while position < bytes.count, ![UInt8(ascii: ","), UInt8(ascii: "}")].contains(bytes[position]) {
             position += 1
         }
-        guard let number = AnswerReader.text(bytes[start..<position]).flatMap({ Int($0) }) else { return nil }
-        return (0..<Worksheet.maximumLines).contains(number) ? number : nil
+        return AnswerReader.text(bytes[start..<position])
     }
 
     /// Whether what a line typed asks is of the native arithmetic's shape,

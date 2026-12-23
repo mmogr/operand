@@ -24,6 +24,10 @@ public struct Line: Hashable, Sendable {
     /// Which of the curves drawn is the line's, counting from 0, which gives
     /// it its colour; `nil` for a line that is not plotted.
     public internal(set) var plot: Int?
+    /// What the slider of a line that defines a name goes between, once it
+    /// has been moved or its range changed (`Slider`); `nil` until then. A
+    /// line edited to say something else keeps it.
+    public internal(set) var range: SliderRange?
     /// An answer read from a saved worksheet, `.answered`, taken once the
     /// line asks what it answers. It is kept while the line waits for an
     /// input, and let go once the line is worked out otherwise.

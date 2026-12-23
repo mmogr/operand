@@ -57,7 +57,9 @@ public struct History: Hashable, Sendable {
         history.future = []
         if let gesture, gesture == self.gesture, let before = past.last {
             history.present = changed
-            if changed.holdsTheSame(as: before) {
+            // A slider moved back types its number again, so its line is
+            // told by what it says.
+            if changed.holdsTheSame(as: before, typedAgain: true) {
                 // Back where the gesture began: that worksheet, with the
                 // answers it had.
                 history.present = before.countingFrom(changed.nextIdentity)
@@ -143,14 +145,16 @@ public struct Gesture: Hashable, Sendable {
 
 extension Worksheet {
     /// Whether the two worksheets hold the same sections and lines, whatever
-    /// each line's state: what a change can make different.
-    fileprivate func holdsTheSame(as other: Worksheet) -> Bool {
+    /// each line's state: what a change can make different. A line typed
+    /// again as it was is the same one if `typedAgain`.
+    fileprivate func holdsTheSame(as other: Worksheet, typedAgain: Bool = false) -> Bool {
         nextIdentity == other.nextIdentity
             && sections.elementsEqual(other.sections) { mine, theirs in
                 mine.id == theirs.id && mine.title == theirs.title
                     && mine.lines.elementsEqual(theirs.lines) {
-                        $0.id == $1.id && $0.expression == $1.expression && $0.origin == $1.origin
-                            && $0.plot == $1.plot
+                        $0.id == $1.id && $0.origin == $1.origin && $0.plot == $1.plot && $0.range == $1.range
+                            && ($0.expression == $1.expression
+                                || (typedAgain && $0.expression.hasSameContent(as: $1.expression)))
                     }
             }
     }

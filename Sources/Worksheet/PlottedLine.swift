@@ -27,38 +27,50 @@ extension Line {
             return .none(nil)
         }
         guard origin != nil || reading.holdsAWorkedTemplate else {
-            return Self.curve(of: reading, isTyped: true)
+            return Self.curve { () throws(PlotRefusal) in try Plot.height(of: reading) }
         }
         switch state {
-        case .answered(.result(let result), _):
+        case .answered(.result(let result), let request):
             if result.check == .unchecked, reading.holdsAnIndefiniteIntegral { return .none(.unchecked) }
-            return Self.curve(of: result.forms[0].expression, isTyped: false)
+            let (names, differentiated) = (namesAsked(by: request), nameDifferentiatedBy(request))
+            return Self.curve { () throws(PlotRefusal) in
+                try Plot.height(ofAnswer: result.forms[0].expression, toQuestionIn: names, by: differentiated)
+            }
         case .waiting: return .waiting
         case .asTyped:
-            let typed = Self.curve(of: reading, isTyped: true)
+            let typed = Self.curve { () throws(PlotRefusal) in try Plot.height(of: reading) }
             return if case .none = typed { typed } else { .none(.notWorkedOut) }
         default: return .none(nil)
         }
     }
 
-    private static func curve(of structure: Structure, isTyped: Bool) -> LineCurve {
+    private static func curve(_ height: () throws(PlotRefusal) -> CurveHeight) -> LineCurve {
         do throws(PlotRefusal) {
-            return .height(try Plot.height(of: structure, isTyped: isTyped))
+            return .height(try height())
         } catch {
             return .none(error)
         }
     }
 
-    /// Whether Plot is offered on the line: it has a curve and is not
-    /// plotted.
-    public var isOfferedPlot: Bool {
-        if plot == nil, case .height = curve { true } else { false }
+    /// The names the answer to `request` may be drawn over: those free in
+    /// what it asks about, with those of what goes in place of a name for
+    /// that name, where the operation that made the line puts something
+    /// there.
+    private func namesAsked(by request: EngineRequest) -> [Name] {
+        let names = Measure(request.expression).free
+        guard let index = origin?.replacementIndex, let replaced = origin?.variables.first else { return names }
+        let given = Measure(request.arguments[index]).free
+        return names.filter { $0 != replaced && !given.contains($0) } + given
     }
 
-    /// Why the line, which is plotted, has no curve, where its state does not
-    /// say so already.
-    public var plotSentence: String? {
-        if plot != nil, case .none(let refusal) = curve { refusal?.sentence } else { nil }
+    /// The name `request` differentiates by, when that is the whole of what
+    /// it asks.
+    private func nameDifferentiatedBy(_ request: EngineRequest) -> Name? {
+        if request.operation == .differentiate { return origin?.variables.first }
+        guard request.operation == .simplify, case .operation(.derivative, let parts) = request.expression else {
+            return nil
+        }
+        return Measure.variable(.derivative, parts)
     }
 }
 
