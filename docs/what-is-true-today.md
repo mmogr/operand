@@ -1195,8 +1195,10 @@ the engine's queue over a scripted engine.
 - A double tap or a long press on a part of a line selects the node there,
   as does a tap where the cursor is, or Select in the context row, which
   is offered with the caret in a line and selects the node beside it. A
-  drag across a line selects the run from where it began to where it is,
-  reaching round a template it starts or ends inside. Each further tap
+  drag across a line that begins mostly sideways, or one in any direction
+  after a long press, selects the run from where it began to where it is,
+  reaching round a template it starts or ends inside. A drag that begins up
+  or down is left to scroll the lines. Each further tap
   inside the selection widens it by one level, and the context row shows
   the levels from that node to the line as chips, a tap on one selecting
   it; on ∫₀¹ (x+1)/2 dx, four taps on x go from x to the numerator, the
@@ -1207,6 +1209,7 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.aKeyActsOverTheSelectionAndClearsIt -->
   <!-- test: AppUITests.aDoubleTapSelectsTheNodeThereAndEachTapInsideWidensIt -->
   <!-- test: AppUITests.aDragSelectsTheRunBetweenItsEndsAndOneThatSpansNothingClears -->
+  <!-- test: EditorTests.aDragMostlySidewaysSelectsAndAnyOtherIsLeftToScroll -->
   <!-- test: AppUITests.selectIsOfferedWithACaretInALineAndSelectsTheNodeBesideIt -->
   <!-- test: AppUITests.aTapOutsideTheSelectionClearsItAndPutsTheCaretThere -->
   <!-- test: AppUITests.aDragAcrossXSquaredLessOneSelectsItWholeAndFactorGivesItsFactors -->
