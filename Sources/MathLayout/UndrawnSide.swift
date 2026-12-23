@@ -8,7 +8,7 @@ import ExpressionCore
 ///   one number (a run of digits and decimal points), or one name, constant,
 ///   pair of brackets, absolute value or function. So `(x + 1)²`, `(-x)²`,
 ///   `(2x)²`, `(x²)³`, `(1/2)²` and `(5!)²` are bracketed, and `x²`, `12²`
-///   and `sin(x)²` are not.
+///   and `sin(x)²` are not (`Slot.isOneOperand`).
 /// - An undrawn end, the body of a sum, a product, a limit or a derivative:
 ///   brackets when the row holds `+`, `-`, `×`, `÷`, `=`, `:=` or a comma
 ///   outside any template. So `Σ(k + 1)` is bracketed, and `Σ 2k` and
@@ -31,32 +31,9 @@ extension Slot {
         case .end: nodes.contains { $0.kind.isOperator }
         }
     }
-
-    /// Whether the row is empty, one number, or one node that is closed on
-    /// both sides.
-    private var isOneOperand: Bool {
-        if nodes.allSatisfy({ $0.kind.isPartOfANumber }) { return true }
-        guard nodes.count == 1 else { return false }
-        switch nodes[0].kind {
-        case .name, .constant, .brackets, .absoluteValue, .function, .matrix: return true
-        case .digit, .decimalPoint, .plus, .minus, .times, .divide, .equals, .defines, .factorial, .degree, .comma,
-            .fraction, .power, .root, .integral, .sum, .product, .limit, .derivative:
-            return false
-        }
-    }
 }
 
 extension NodeKind {
-    fileprivate var isPartOfANumber: Bool {
-        switch self {
-        case .digit, .decimalPoint: true
-        case .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .factorial, .degree, .comma,
-            .fraction, .power, .root, .function, .absoluteValue, .brackets, .integral, .sum, .product, .limit,
-            .derivative, .matrix:
-            false
-        }
-    }
-
     fileprivate var isOperator: Bool {
         switch self {
         case .plus, .minus, .times, .divide, .equals, .defines, .comma: true

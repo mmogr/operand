@@ -215,7 +215,7 @@ a power of 3 after 2	powerAfterOperand	2@pow(3;2)	refused powerAfterOperand 2{@p
 a power of 2 after x	powerAfterOperand	x@pow(2;3)	refused powerAfterOperand x{@pow(2;3)}
 a power of .5 after 2	powerAfterOperand	2@pow(.5;2)	refused powerAfterOperand 2{@pow(.5;2)}
 a power of 3 after a power	powerAfterOperand	@pow(x;2)@pow(3;2)	refused powerAfterOperand @pow(x;2){@pow(3;2)}
-a power of -3 after x	powerAfterOperand	x@pow(-3;2)	refused powerAfterOperand x{@pow(-3;2)}
+a power of -3 after x	nameBeforeBrackets	x@pow(-3;2)	refused nameBeforeBrackets x{@pow(-3;2)}
 a power of x after 2	impliedProduct	2@pow(x;2)	["mul",2,["pow","x",2]]
 2 before a half	mixedNumber	2@frac(1;2)	refused mixedNumber 2{@frac(1;2)}
 2 before x over 3	impliedProduct	2@frac(x;3)	["mul",2,["div","x",3]]
@@ -351,12 +351,12 @@ typed: 6 . 0 2 * 1 0 ^ 2 3	probe	6.02*@pow(10;23)	["mul",["decimal",602,2],["pow
 typed: x ! ^ 2	probe	@pow(x!;2)	["pow",["factorial","x"],2]
 typed: | - 3 > !	probe	@abs(-3)!	["factorial",["abs",-3]]
 typed: e_ ^ i_ pi	probe	@pow(ℯ;ⅈπ)	["pow",["constant","e"],["mul",["constant","i"],["constant","pi"]]]
-a power of a power of 2 after x	powerAfterOperand	x@pow(@pow(2;3);4)	refused powerAfterOperand x{@pow(@pow(2;3);4)}
+a power of a power of 2 after x	nameBeforeBrackets	x@pow(@pow(2;3);4)	refused nameBeforeBrackets x{@pow(@pow(2;3);4)}
 a power of a power of 3 after 2	powerAfterOperand	2@pow(@pow(3;2);2)	refused powerAfterOperand 2{@pow(@pow(3;2);2)}
-a power of a power of 2 times y after x	powerAfterOperand	x@pow(@pow(2;3)y;2)	refused powerAfterOperand x{@pow(@pow(2;3)y;2)}
+a power of a power of 2 times y after x	nameBeforeBrackets	x@pow(@pow(2;3)y;2)	refused nameBeforeBrackets x{@pow(@pow(2;3)y;2)}
 a power of a power of x after 2	impliedProduct	2@pow(@pow(x;2);3)	["mul",2,["pow",["pow","x",2],3]]
 2 before a power of a half	mixedNumber	2@pow(@frac(1;2);2)	refused mixedNumber 2{@pow(@frac(1;2);2)}
-x before a power of a half	impliedProduct	x@pow(@frac(1;2);2)	["mul","x",["pow",["div",1,2],2]]
+x before a power of a half	nameBeforeBrackets	x@pow(@frac(1;2);2)	refused nameBeforeBrackets x{@pow(@frac(1;2);2)}
 a matrix	template	@mat2x2(1;x;@frac(1;2);-3)	["matrix",[1,"x"],[["div",1,2],-3]]
 a 1×1 matrix	template	@mat1x1(x)	["matrix",["x"]]
 a matrix with an empty cell	emptySlot	@mat2x2(1;;3;4)	refused emptySlot @mat2x2(1;{};3;4)
@@ -397,3 +397,14 @@ a function template given two values for one	wrongArgumentCount	f@br(x):=@f(1,2)
 a function given an equation	relationInsideASlot	f@br(x):=f@br(x=1)	refused relationInsideASlot f@br(x):=f@br(x{=}1)
 a value before a list	valueBeforeArguments	a:=a@br(1,2)	refused valueBeforeArguments a:=a{@br(1,2)}
 a parameter named twice	repeatedParameter	f@br(x,y,x):=x	refused repeatedParameter f@br(x,y,{x}):=x
+a name before a power of a sum	nameBeforeBrackets	x@pow(x+1;2)	refused nameBeforeBrackets x{@pow(x+1;2)}
+a name before a power of a factorial of brackets	nameBeforeBrackets	f@pow(@br(2)!;2)	refused nameBeforeBrackets f{@pow(@br(2)!;2)}
+a name before a power of a product that starts with brackets	nameBeforeBrackets	f@pow(@br(x+1)y;2)	refused nameBeforeBrackets f{@pow(@br(x+1)y;2)}
+a name before a factorial of brackets	nameBeforeBrackets	f@br(x+1)!	refused nameBeforeBrackets f{@br(x+1)}!
+a name before a factorial of a power of a sum	nameBeforeBrackets	f@pow(x+1;2)!	refused nameBeforeBrackets f{@pow(x+1;2)}!
+a value before a power of a sum	impliedProduct	a:=a@pow(x+y;2)	["define","a",["mul","a",["pow",["add","x","y"],2]]]
+a parameter spelt as a function before a power of a factorial	variableSpeltAsAFunction	f@br(f):=f@pow(@br(2)!;2)	refused variableSpeltAsAFunction f@br(f):=f{@pow(@br(2)!;2)}
+a parameter spelt as a function before a power of a sum	variableSpeltAsAFunction	f@br(f):=f@pow(x+1;2)	refused variableSpeltAsAFunction f@br(f):=f{@pow(x+1;2)}
+a function before a power of a sum	powerInsideACall	f@br(x):=f@pow(x+1;2)	refused powerInsideACall f@br(x):=f{@pow(x+1;2)}
+a name before a power of a name	impliedProduct	x@pow(y;2)	["mul","x",["pow","y",2]]
+a name before a power of a function	impliedProduct	x@pow(@sin(y);2)	["mul","x",["pow",["sin","y"],2]]

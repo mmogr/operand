@@ -8,7 +8,10 @@ import ExpressionCore
 /// line while the first stands. The name's value is the line's answer, for
 /// the lines below it, or what it is defined as when that asks nothing: one
 /// name or constant, a matrix, an equation, a list or a tuple. A use above
-/// the definition, and a name no line defines, is left as a name. A value
+/// the definition, and a name no line defines, is left as a name. A name
+/// whose definition does not read, as `x := 3 +` part way through being
+/// typed, is refused below it until the line reads or another defines it, as
+/// a line below would otherwise take it for a name with no value. A value
 /// that holds a name defined only below its own definition is refused where
 /// it is used, as it could be read either way. A definition that reaches
 /// its own name, directly as `x := x + 1` or through the definitions it
@@ -143,9 +146,9 @@ struct Scope {
     }
 
     /// What a line says that uses, in `structures`, a function no line
-    /// above defines, or a name whose definition failed or has no value
-    /// yet; `nil` when it uses none. The names in `parameters` are the
-    /// line's own.
+    /// above defines, or a name whose definition does not read, failed or
+    /// has no value yet; `nil` when it uses none. The names in `parameters`
+    /// are the line's own.
     private func missing(from structures: [Structure], besides parameters: Set<Name> = []) -> LineState? {
         let measures = structures.map { Measure($0) }
         let called = measures.flatMap(\.functions).filter { !Name.engineFunctions.contains($0) }
@@ -153,7 +156,11 @@ struct Scope {
             return .refused(.functionNotDefined(unknown))
         }
         let functionNames = Set(called)
-        let used = measures.flatMap(\.free).filter { definitions[$0] != nil && !parameters.contains($0) } + called
+        let free = measures.flatMap(\.free).filter { !parameters.contains($0) }
+        if let unread = free.first(where: { definitions[$0] == nil && unread.contains($0) }) {
+            return .refused(.definitionRefused(unread))
+        }
+        let used = free.filter { definitions[$0] != nil } + called
         if let failed = used.first(where: { if case .failed = definitions[$0]?.given { true } else { false } }) {
             return .refused(functionNames.contains(failed) ? .definitionRefused(failed) : .inputFailed(failed))
         }

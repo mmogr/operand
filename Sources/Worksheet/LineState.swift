@@ -85,8 +85,8 @@ public enum LineError: Error, Hashable, Sendable {
     /// The line uses a name whose definition above has no value: the line
     /// was refused, or its answer is not one.
     case inputFailed(Name)
-    /// The line uses, as a function or before brackets, a name whose
-    /// definition above is refused or does not read.
+    /// The line uses a name whose definition above does not read, or, as a
+    /// function or before brackets, one whose definition is refused.
     case definitionRefused(Name)
     /// A name a definition above defines, as a value or a function, is the
     /// variable of a derivative or an indefinite integral, or of the operation that made

@@ -5,8 +5,9 @@ extension Structure {
     /// Whether `next`, written straight after this factor, would be refused
     /// or read otherwise, or is a matrix: what is drawn first in it being a
     /// number or a sign, or a fraction of two plain numbers after a number
-    /// (`drawnFirst` follows powers' bases down), brackets after a name, or
-    /// a matrix, where `×` says it is a product and not the matrix's name;
+    /// (`drawnFirst` follows powers' bases down), brackets after a name,
+    /// typed or drawn round a power's base (`isBracketedAsABase`), or a
+    /// matrix, where `×` says it is a product and not the matrix's name;
     /// and anything after an angle, so `30°×x` is not heard as a unit.
     func needsTimes(before next: Structure) -> Bool {
         if case .operation(.degrees, _) = self { return true }
@@ -61,7 +62,7 @@ extension Structure {
         }
     }
 
-    /// Whether this, written as an operand, starts with brackets.
+    /// Whether this, written as an operand, is drawn with brackets first.
     private var startsWithBrackets: Bool {
         var part = self
         while true {
@@ -70,6 +71,7 @@ extension Structure {
             case .operation(.factorial, let held):
                 if part.bracketsItsOperand { return true }
                 part = held[0]
+            case .operation(.pow, let held): return held[0].isBracketedAsABase
             default: return false
             }
         }

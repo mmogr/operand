@@ -123,4 +123,43 @@ struct FunctionChangeTests {
             .insertLine(try Keyed.tree("x:2"), origin: nil, section: again.sections[0].id, index: 0))
         #expect(FunctionTests.value(of: defined.lines[1].state) == (try Typed.number("18")))
     }
+
+    @Test func deletingAFunctionNeverMakesARefusedLineAProduct() async throws {
+        for typed in ["f(2)^2", "f(2)!^2", "f(2)^2^3", "f(2)!", "f(2)!^2^3"] {
+            let worksheet = try await Worksheet().keying("f(x):x+1", typed)
+            let deleted = try await worksheet.changing(.removeLine(worksheet.lines[0].id))
+            #expect(FunctionTests.unreadable(deleted.lines[0].state) == .nameBeforeBrackets, "\(typed)")
+            let inside = try await Worksheet().keying("f(x):x+1", "g(f):" + typed)
+            #expect(FunctionTests.unreadable(inside.lines[1].state) == .variableSpeltAsAFunction, "\(typed)")
+        }
+    }
+
+    /// The line of `savedAsAProduct` with its power's base as another form
+    /// once read as a product: `x((x + 1)!)²` as typed, and `x(x + 1)²` as
+    /// the app wrote it, with no brackets in the base.
+    @Test func aSavedPowerThatDrawsBracketsFirstOpensAsTypedAndIsRefused() async throws {
+        let inner =
+            #"{"id":3,"kind":"name","name":"x"},{"id":4,"kind":"plus"},{"id":5,"kind":"digit","digit":1}"#
+        let typed = #"{"id":2,"kind":"brackets","contents":[\#(inner)]}"#
+        let sum = #"["add","x",1]"#
+        for (base, asked, count) in [
+            (typed + #",{"id":8,"kind":"factorial"}"#, #"["factorial",\#(sum)]"#, 2), (inner, sum, 3),
+        ] {
+            let saved = Self.savedAsAProduct.replacing(typed, with: base)
+                .replacing(sum, with: asked)
+            let read = try Worksheet(saved: Array(saved.utf8))
+            let line = try #require(read.lines.first)
+            guard case .power(let slot, _) = line.expression.root.nodes[1].kind else {
+                Issue.record("the line holds no power")
+                continue
+            }
+            #expect(slot.nodes.count == count)
+            #expect(FunctionTests.unreadable(line.state) == .nameBeforeBrackets)
+            #expect(line.state.unreadablePart == Selection(slot: .root, range: 1..<2))
+            #expect(try Worksheet(saved: try read.saved()).lines.map(\.expression) == [line.expression])
+            let defined = try await read.changing(
+                .insertLine(try Keyed.tree("x:2"), origin: nil, section: read.sections[0].id, index: 0))
+            if case .refused = defined.lines[1].state { Issue.record("refused below x := 2: \(asked)") }
+        }
+    }
 }
