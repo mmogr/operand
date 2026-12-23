@@ -58,8 +58,10 @@ struct EditPropertyTests {
             let row = tree.slot(selection.slot)?.nodes ?? []
             let removed = RowLevels(nodes: row, role: nil).deleted(selection.range)
             return (identities(in: Selection(slot: selection.slot, range: removed), of: tree), 0)
-        // The power, and the e that is its base.
-        case .atCursor(.insertPowerOfE), .overSelection(.insertPowerOfE, _): return ([], 2)
+        // The power, and the e that is its base or the sign it raises.
+        case .atCursor(.insertPowerOfE), .overSelection(.insertPowerOfE, _), .atCursor(.nameSide),
+            .overSelection(.nameSide, _):
+            return ([], 2)
         case .overSelection(.insert, let selection): return (identities(in: selection, of: tree), 1)
         case .atCursor, .overSelection, .move: return ([], 1)
         }

@@ -1,7 +1,7 @@
 import ExpressionCore
 import SwiftUI
 
-/// The suggestions for the empty slot the cursor is in, as chips in the
+/// The suggestions for the slot the cursor is in, as chips in the
 /// keypad's context row. A tap on a chip sends its suggestion to `choose`.
 struct SuggestionChips: View {
     let suggestions: [SlotSuggestion]
@@ -11,6 +11,7 @@ struct SuggestionChips: View {
         HStack(spacing: 6) {
             ForEach(suggestions, id: \.self) { suggestion in
                 Chip(text: suggestion.text) { choose(suggestion) }
+                    .accessibilityLabel(Text(suggestion.name))
                     .accessibilityIdentifier("suggestion \(suggestion.text)")
             }
         }

@@ -1,7 +1,7 @@
 import ExpressionCore
 
 /// What the context row offers with nothing selected: the suggestions for
-/// the empty slot the cursor is in, as `ExpressionTree.suggestions(at:)`
+/// the slot the cursor is in, as `ExpressionTree.suggestions(at:)`
 /// gives them, and a tap on one types it there as its key would.
 extension Line {
     /// The suggestions for the cursor's slot; none while a selection's path
@@ -12,6 +12,7 @@ extension Line {
 
     /// Types `suggestion` at the cursor, if it is one the line offers.
     public mutating func choose(_ suggestion: SlotSuggestion) {
-        if suggestions.contains(suggestion) { press(.edit(suggestion.edit)) }
+        guard suggestions.contains(suggestion) else { return }
+        for edit in suggestion.edits { press(.edit(edit)) }
     }
 }

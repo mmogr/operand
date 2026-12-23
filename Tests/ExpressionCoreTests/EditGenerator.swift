@@ -1,7 +1,7 @@
 @testable import ExpressionCore
 
 /// Edits drawn from a seeded generator: atoms, templates, templates over
-/// the operand, the power of e and backspace at the cursor, the same over a selection
+/// the operand, the power of e, a side's sign and backspace at the cursor, the same over a selection
 /// anywhere in the tree, and cursor moves between them so the edits land
 /// everywhere.
 struct EditGenerator {
@@ -29,6 +29,9 @@ struct EditGenerator {
         .matrix(MatrixSize(rows: 1, columns: 1)!),
     ]
 
+    /// The edits that make a power with its base or its exponent filled.
+    static let powers: [Edit] = [.insertPowerOfE, .nameSide(.left), .nameSide(.right)]
+
     mutating func atom() -> Atom {
         Self.atoms.randomElement(using: &random)!
     }
@@ -42,8 +45,8 @@ struct EditGenerator {
             return .overSelection(.insertTemplate(Self.templates.randomElement(using: &random)!), selection(in: tree))
         case 6: return .overSelection(.insert(atom()), selection(in: tree))
         case 7: return .atCursor(.insertTemplateOverOperand(Self.templates.randomElement(using: &random)!))
-        case 11: return .atCursor(.insertPowerOfE)
-        case 12: return .overSelection(.insertPowerOfE, selection(in: tree))
+        case 11: return .atCursor(Self.powers.randomElement(using: &random)!)
+        case 12: return .overSelection(Self.powers.randomElement(using: &random)!, selection(in: tree))
         case 8, 9: return .atCursor(.backspace)
         case 10: return .overSelection(.backspace, selection(in: tree))
         default: return .move(CursorMove.allCases.randomElement(using: &random)!)
