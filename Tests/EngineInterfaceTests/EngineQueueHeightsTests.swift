@@ -115,6 +115,24 @@ struct EngineQueueHeightsTests {
         #expect(!(await engine.events.contains(.stoppedHeights(Self.window(1)))))
     }
 
+    /// A busy machine can hold a caller back between the two, so that it comes
+    /// to await what it asked for after a cancel and after the engine's answer.
+    @Test func aCallerCancelledBeforeTheEngineEndedIsGivenNothing() async throws {
+        let engine = ScriptedEngine(curve: { $0 })
+        let queue = EngineQueue(engine)
+        let request = Self.window(1)
+        let window = await queue.window(for: RequestOwner(1))
+        let submission = await queue.submit(in: window, to: .heights) { engine throws(EngineError) in
+            try await engine.heights(request)
+        }
+        #expect(await submission.task.value == .success([1]))
+        let caller = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await submission.outcomeForItsCaller
+        }
+        #expect(await caller.value == .failure(.cancelled))
+    }
+
     @Test func aRequestForOtherFormsIsNotSupersededByACurve() async throws {
         let forms = FormsRequest(.name(Name("x")!))
         let engine = ScriptedEngine(forms: [forms: .held(.result(Self.result(1)))], curve: { $0 })

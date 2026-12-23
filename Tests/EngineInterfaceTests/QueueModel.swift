@@ -2,7 +2,8 @@
 /// written as a model apart from the queue's code: which request the engine
 /// has, who waits in which line, who has an answer and which.
 struct QueueModel {
-    enum Kind: String { case line, forms, heights, points, slow }
+    enum Kind: String { case line, forms, trace, heights, points, slow }
+    enum Purpose { case drawing, marking, tracing }
     enum Status: Equatable {
         case waiting, running, pausing
         case done(String)
@@ -20,7 +21,7 @@ struct QueueModel {
     struct Window: Equatable {
         let owner: Int
         let number: Int
-        let marking: Bool
+        let purpose: Purpose
     }
 
     struct Request {
@@ -34,10 +35,13 @@ struct QueueModel {
         var interrupted = false
         var timerFired = false
         var stops = 0
+        /// Whether the engine has given a trace whether the curve has a point
+        /// there, and is asked for its digits.
+        var isSecondCall = false
         var elapsed = Duration.zero
         var pauseLeft = Duration.zero
-        /// Slow points asked again by the same move of the clock may be in
-        /// either order.
+        /// Those of one kind asked again by the same move of the clock may be
+        /// in either order.
         var batch = 0
     }
 
@@ -46,12 +50,17 @@ struct QueueModel {
     static let mostStops = 3
 
     var requests: [Request] = []
-    /// Results and other forms, heights, points, slow points.
-    var lines: [[Int]] = [[], [], [], []]
+    /// Results and other forms, traces, heights, points, slow points.
+    var lines: [[Int]] = [[], [], [], [], []]
+    /// Whether the last request the engine was given was a trace, and the one
+    /// before it.
+    var wasTrace = (last: false, before: false)
+    /// The slow points whose pause ended in the same move as a trace's.
+    var raced: Set<Int> = []
     var running: Int?
     var latest: [Int: Int] = [:]
-    /// Each curve's newest window that has asked, to draw it (`false`) and to mark asked.
-    var newest: [Int: [Bool: Int]] = [:]
+    /// Each curve's newest window that has asked, for each purpose.
+    var newest: [Int: [Purpose: Int]] = [:]
     var moves = 0
 
     private mutating func add(_ kind: Kind, _ owner: Int, _ window: Window?) -> Int {
@@ -60,25 +69,40 @@ struct QueueModel {
         return requests.count - 1
     }
 
-    private func stopsSlowPoints(_ request: Request) -> Bool {
-        request.kind == .line || request.kind == .forms || request.kind == .heights
+    /// Whether a request of `kind` stops one of `other`.
+    private static func stops(_ kind: Kind, _ other: Kind) -> Bool {
+        switch other {
+        case .trace: kind == .line || kind == .forms
+        case .slow: kind == .line || kind == .forms || kind == .trace || kind == .heights
+        default: false
+        }
     }
 
-    /// Whether none of those that stop slow points is in line or in the engine.
-    private var isQuiet: Bool {
-        !requests.contains { stopsSlowPoints($0) && ($0.status == .waiting || $0.status == .running) }
+    /// Whether none of those that stop one of `kind` is in line or in the
+    /// engine.
+    func isQuiet(for kind: Kind) -> Bool {
+        !requests.contains { Self.stops($0.kind, kind) && ($0.status == .waiting || $0.status == .running) }
     }
 
-    /// Each pause counts from the end of the last request that stops them.
-    private mutating func restartPauses() {
-        for request in requests.indices where requests[request].status == .pausing {
+    /// Each pause counts from the end of the last request that stops it.
+    private mutating func restartPauses(after kind: Kind) {
+        for request in requests.indices
+        where requests[request].status == .pausing && Self.stops(kind, requests[request].kind) {
             requests[request].pauseLeft = Self.pause
         }
     }
 
+    private mutating func pause(_ request: Int) {
+        requests[request].status = .pausing
+        requests[request].pauseLeft = Self.pause
+        restartPauses(after: requests[request].kind)
+    }
+
     private mutating func end(_ request: Int, _ outcome: String) {
+        let hadAPlace = requests[request].status != .pausing
         requests[request].status = .done(outcome)
-        if stopsSlowPoints(requests[request]) { restartPauses() }
+        // One that waited to be asked again was not in line or in the engine.
+        if hadAPlace { restartPauses(after: requests[request].kind) }
         if requests[request].window == nil, latest[requests[request].owner] == request {
             latest[requests[request].owner] = nil
         }
@@ -99,33 +123,49 @@ struct QueueModel {
         }
     }
 
-    private mutating func stopSlow() {
-        if let running, requests[running].kind == .slow {
-            requests[running].interrupted = true
-        }
+    mutating func stop(for kind: Kind) {
+        if let running, Self.stops(kind, requests[running].kind) { requests[running].interrupted = true }
         // One that waits is taken out of line, and has spent no try.
-        for request in lines[3] {
-            requests[request].status = .pausing
-            requests[request].pauseLeft = Self.pause
+        for other in [Kind.trace, .slow] where Self.stops(kind, other) {
+            let waiting = lines[Self.line(of: other)]
+            lines[Self.line(of: other)] = []
+            for request in waiting { pause(request) }
         }
-        lines[3] = []
     }
 
-    private mutating func advance() {
-        guard running == nil, let line = lines.firstIndex(where: { !$0.isEmpty }) else { return }
+    static func line(of kind: Kind) -> Int {
+        switch kind {
+        case .line, .forms: 0
+        case .trace: 1
+        case .heights: 2
+        case .points: 3
+        case .slow: 4
+        }
+    }
+
+    mutating func advance() {
+        guard running == nil, var line = lines.firstIndex(where: { !$0.isEmpty }) else { return }
+        // Heights that wait go before a second trace.
+        if line == 1, wasTrace.last, !lines[2].isEmpty { line = 2 }
         let next = lines[line].removeFirst()
-        running = next
-        requests[next].status = .running
-        requests[next].elapsed = .zero
-        requests[next].timerFired = false
-        requests[next].interrupted = false
+        wasTrace = (last: line == 1, before: wasTrace.last)
+        run(next)
+    }
+
+    mutating func run(_ request: Int) {
+        running = request
+        requests[request].status = .running
+        requests[request].elapsed = .zero
+        requests[request].timerFired = false
+        requests[request].interrupted = false
+        requests[request].isSecondCall = false
     }
 
     mutating func line(owner: Int, refused: Bool) -> Int {
         let request = add(.line, owner, nil)
         if !refused {
             for other in requests.indices where requests[other].kind == .forms { supersede(other) }
-            stopSlow()
+            stop(for: .line)
         }
         if let earlier = latest[owner] {
             latest[owner] = nil
@@ -144,7 +184,7 @@ struct QueueModel {
 
     mutating func forms(owner: Int) -> Int {
         let request = add(.forms, owner, nil)
-        stopSlow()
+        stop(for: .forms)
         if let earlier = latest[owner] {
             latest[owner] = nil
             supersede(earlier)
@@ -159,13 +199,13 @@ struct QueueModel {
     private mutating func begin(_ window: Window) -> String? {
         let asked = newest[window.owner] ?? [:]
         // A newer window to draw the curve ends every older one.
-        if window.number < asked[false] ?? 0 { return "superseded" }
-        // A newer one to mark it ends only older ones to mark asked.
-        if window.marking, window.number < asked[true] ?? 0 { return "superseded" }
-        newest[window.owner, default: [:]][window.marking] = window.number
+        if window.number < asked[.drawing] ?? 0 { return "superseded" }
+        // A newer one for another purpose ends only older ones for the same.
+        if window.number < asked[window.purpose] ?? 0 { return "superseded" }
+        newest[window.owner, default: [:]][window.purpose] = window.number
         for other in requests.indices {
             guard let older = requests[other].window, older.owner == window.owner, older.number < window.number,
-                !window.marking || older.marking
+                window.purpose == .drawing || older.purpose == window.purpose
             else { continue }
             supersede(other)
         }
@@ -175,11 +215,12 @@ struct QueueModel {
     mutating func curve(_ kind: Kind, in window: Window) -> Int {
         let request = add(kind, window.owner, window)
         if let refusal = begin(window) {
-            end(request, refusal)
+            // It was never in line, so it restarts no pause.
+            requests[request].status = .done(refusal)
             return request
         }
-        if kind == .heights { stopSlow() }
-        lines[kind == .heights ? 1 : kind == .points ? 2 : 3].append(request)
+        stop(for: kind)
+        lines[Self.line(of: kind)].append(request)
         advance()
         return request
     }
@@ -200,7 +241,7 @@ struct QueueModel {
         let asked = requests[request]
         switch asked.kind {
         case .line, .forms: return asked.cancelled || asked.superseded
-        case .slow: return asked.cancelled || asked.superseded || asked.interrupted || asked.timerFired
+        case .slow, .trace: return asked.cancelled || asked.superseded || asked.interrupted || asked.timerFired
         // Heights and points the engine has begun are left to end.
         case .heights, .points: return false
         }
@@ -209,67 +250,29 @@ struct QueueModel {
     /// The engine's call ends, with its answer or stopped.
     mutating func engineEnds(answered: Bool) {
         guard let request = running else { return }
+        if requests[request].kind == .trace, answered, !requests[request].isSecondCall {
+            requests[request].isSecondCall = true
+            return
+        }
         running = nil
         let asked = requests[request]
+        let givesWay = asked.kind == .slow || asked.kind == .trace
         if asked.superseded {
             end(request, "superseded")
         } else if asked.cancelled {
             end(request, "cancelled")
-        } else if asked.kind == .slow, asked.interrupted {
+        } else if givesWay, asked.interrupted {
             requests[request].stops += 1
             if requests[request].stops == Self.mostStops {
                 end(request, "interrupted")
             } else {
-                requests[request].status = .pausing
-                requests[request].pauseLeft = Self.pause
+                pause(request)
             }
-        } else if asked.kind == .slow, asked.timerFired, !answered {
+        } else if givesWay, asked.timerFired, !answered {
             end(request, "outOfTime")
         } else {
             end(request, "ok")
         }
         advance()
-    }
-
-    mutating func clock(_ duration: Duration) {
-        moves += 1
-        if let running, requests[running].kind == .slow, !requests[running].timerFired {
-            requests[running].elapsed += duration
-            if requests[running].elapsed >= Self.limit {
-                requests[running].timerFired = true
-            }
-        }
-        for request in requests.indices where requests[request].status == .pausing && isQuiet {
-            requests[request].pauseLeft -= duration
-            guard requests[request].pauseLeft <= .zero else { continue }
-            requests[request].status = .waiting
-            requests[request].batch = -moves
-            lines[3].append(request)
-        }
-        advance()
-    }
-
-    /// The sleeps on the clock: the limit of slow points the engine has, and
-    /// each pause that has something to count from.
-    var sleepers: Int {
-        var count = isQuiet ? requests.count { $0.status == .pausing } : 0
-        if let running, requests[running].kind == .slow, !requests[running].timerFired { count += 1 }
-        return count
-    }
-
-    /// If the engine has `key` and the model another of the same batch of slow
-    /// points asked again, either order is right: takes the engine's.
-    mutating func reconcile(with key: Int) {
-        guard let running, running != key, requests.indices.contains(key), requests[running].kind == .slow,
-            requests[key].kind == .slow, requests[key].batch == requests[running].batch,
-            requests[running].batch < 0, let place = lines[3].firstIndex(of: key)
-        else { return }
-        lines[3][place] = running
-        requests[running].status = .waiting
-        requests[key].status = .running
-        requests[key].elapsed = .zero
-        requests[key].timerFired = false
-        requests[key].interrupted = false
-        self.running = key
     }
 }

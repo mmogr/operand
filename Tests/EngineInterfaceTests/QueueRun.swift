@@ -81,9 +81,9 @@ final class QueueRun {
         }
     }
 
-    func window(of owner: Int, marking: Bool = false) async -> Window {
-        let real = await queue.window(for: RequestOwner(owner), to: marking ? .marking : .drawing)
-        let made = (real, QueueModel.Window(owner: owner, number: windows.count + 1, marking: marking))
+    func window(of owner: Int, to purpose: QueueModel.Purpose = .drawing) async -> Window {
+        let real = await queue.window(for: RequestOwner(owner), to: purpose.inTheQueue)
+        let made = (real, QueueModel.Window(owner: owner, number: windows.count + 1, purpose: purpose))
         windows.append(made)
         return made
     }
@@ -133,6 +133,9 @@ final class QueueRun {
         let task = Task {
             switch kind {
             case .heights: await outcomes.record(number, await Numbered.heights(number, in: real, queue))
+            case .trace:
+                await outcomes.record(
+                    number, await Numbered.trace(number, in: real, queue, within: QueueModel.limit, on: clock))
             case .points: await outcomes.record(number, await Numbered.points(number, in: real, queue))
             default:
                 await outcomes.record(
@@ -163,9 +166,9 @@ final class QueueRun {
         try await settle()
     }
 
-    /// Ends slow points the engine has, which have been told to stop.
+    /// Ends what the engine has, if it has been told to stop.
     func endStopped() async throws {
-        if let running = model.running, model.requests[running].kind == .slow { try await engineEnds() }
+        if let running = model.running, model.isTold(running) { try await engineEnds() }
     }
 
     func move(_ duration: Duration) async throws {
@@ -187,18 +190,23 @@ final class QueueRun {
     }
 
     /// The newest window made of each curve for each purpose.
-    var current: [Int: [Bool: Window]] = [:]
+    var current: [Int: [QueueModel.Purpose: Window]] = [:]
 
     /// A window drawn from `random`: mostly the curve's newest for the purpose,
     /// now and then a new one, or any old one.
-    func drawnWindow(_ random: inout SplitMix, churn: Int, forHeights: Bool) async -> Window {
+    func drawnWindow(_ random: inout SplitMix, churn: Int, for kind: QueueModel.Kind) async -> Window {
         let owner = random.below(churn > 20 ? 2 : 4)
-        let marking = forHeights ? false : random.below(2) == 0
+        let purpose: QueueModel.Purpose =
+            switch kind {
+            case .trace: .tracing
+            case .heights: .drawing
+            default: random.below(2) == 0 ? .marking : .drawing
+            }
         let draw = random.below(100)
         if draw < 4, !windows.isEmpty { return windows[random.below(windows.count)] }
-        if draw >= 4 + churn, let window = current[owner]?[marking] { return window }
-        let made = await window(of: owner, marking: marking)
-        current[owner, default: [:]][marking] = made
+        if draw >= 4 + churn, let window = current[owner]?[purpose] { return window }
+        let made = await window(of: owner, to: purpose)
+        current[owner, default: [:]][purpose] = made
         return made
     }
 
@@ -207,7 +215,9 @@ final class QueueRun {
     func step(_ random: inout SplitMix, churn: Int) async throws {
         let draw = random.below(100)
         if draw < 50 {
-            let kinds: [QueueModel.Kind] = [.line, .forms, .heights, .heights, .points, .slow, .slow]
+            let kinds: [QueueModel.Kind] = [
+                .line, .forms, .trace, .trace, .heights, .heights, .points, .slow, .slow,
+            ]
             return try await ask(kinds[random.below(kinds.count)], &random, churn: churn)
         }
         if draw < 58 {
@@ -223,7 +233,7 @@ final class QueueRun {
         case .line: try await line(for: 100 + random.below(3), refused: random.below(8) == 0)
         case .forms: try await forms(for: 100 + random.below(3))
         default:
-            try await curve(kind, in: await drawnWindow(&random, churn: churn, forHeights: kind == .heights))
+            try await curve(kind, in: await drawnWindow(&random, churn: churn, for: kind))
         }
     }
 }
@@ -233,8 +243,19 @@ extension QueueModel.Kind {
         switch self {
         case .line: .line
         case .forms: .forms
+        case .trace: .trace
         case .heights: .heights
         case .points, .slow: .points
+        }
+    }
+}
+
+extension QueueModel.Purpose {
+    fileprivate var inTheQueue: CurveWindow.Purpose {
+        switch self {
+        case .drawing: .drawing
+        case .marking: .marking
+        case .tracing: .tracing
         }
     }
 }

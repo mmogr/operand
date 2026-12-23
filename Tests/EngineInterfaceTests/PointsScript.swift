@@ -13,6 +13,7 @@ enum PointsScript {
     static let points = PointsRequest(.name(nameX), of: nameX, in: [0..<1])
     static let slow = PointsRequest(.name(nameX), of: nameX, in: [2..<3])
     static let heights = HeightsRequest(.name(nameX), of: nameX, at: [1])
+    static let laterHeights = HeightsRequest(.name(nameX), of: nameX, at: [2])
     static let found = EngineContract.rootOfTheLine
 
     static func request(_ number: Int) -> EngineRequest { EngineQueueTests.request(number) }

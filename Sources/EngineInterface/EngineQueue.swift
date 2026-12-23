@@ -19,13 +19,21 @@ import Operations
 ///   is left to end, for a result, a newer window or a cancel: the engine
 ///   bounds its work, and putting its state back after an interrupt takes
 ///   longer than most. Its caller still gets `.superseded` or `.cancelled`.
+/// - A request for the height a trace shows (`trace(_:in:within:on:)`) waits
+///   while any for a result or its other forms does, and goes ahead of any for
+///   heights, but that heights which wait go before a second trace: a finger
+///   moving along a curve asks for one after another, and would keep every
+///   curve waiting. It gives way to one for a result or its other forms as
+///   slow points do, and heights go before it while it waits for `pause`.
 /// - A request for the points marked on a curve (`PointsRequest`) waits while
-///   any for a result or for heights does, and is left to end as one for
-///   heights is: the engine bounds its work too. One that may take long
-///   (`slowPoints(_:in:within:on:)`) waits while any other does, and gives
-///   way: a request of any other kind but for points stops one the engine
-///   has, and takes one that waits out of the line. It is asked again once
-///   none of those has been in line or in the engine for `pause`.
+///   any for a result, a trace or heights does, for as long as they are asked
+///   for: a finger that keeps moving along a curve keeps it waiting. It is
+///   left to end as one for heights is: the engine bounds its work too. One
+///   that may take long (`slowPoints(_:in:within:on:)`) waits while any other
+///   does, and gives way: a request of any other kind but for points stops one
+///   the engine has, and takes one that waits out of the line. What gives way
+///   is asked again once none of those that stop it has been in line or in the
+///   engine for `pause`.
 /// - A request for heights or for points is for one window of a curve
 ///   (`CurveWindow`), and supersedes only those for older windows of it. One
 ///   made to mark the curve supersedes none made to draw it. Once a newer
@@ -57,10 +65,13 @@ public actor EngineQueue {
     enum Line: CaseIterable {
         /// Those for a result and for its other forms.
         case results
-        case heights, points, slowPoints
+        case traces, heights, points, slowPoints
 
-        /// Whether its requests stop those that give way.
-        var stopsWhatGivesWay: Bool { self == .results || self == .heights }
+        /// Whether its requests stop those in `other` that give way. Those of
+        /// each line before `other` do, but for points.
+        func stops(_ other: Line) -> Bool {
+            self != .points && Self.allCases.prefix { $0 != other }.contains(self)
+        }
     }
     /// The requests not yet given to the engine, by ticket, in the order
     /// they were submitted.
@@ -69,6 +80,8 @@ public actor EngineQueue {
     private var waiting: [Int: CheckedContinuation<Bool, Never>] = [:]
     /// The request the engine has, if any.
     private var running: Int?
+    /// Whether the last request the engine was given was a trace.
+    private var followsTrace = false
     /// Each owner's latest request, but for heights and points, that has not
     /// ended.
     private var latest: [RequestOwner: (ticket: Int, cancel: @Sendable () -> Void)] = [:]
@@ -153,18 +166,32 @@ public actor EngineQueue {
         guard (try? request.encoded()) != nil else { throw .failed(.tooLarge) }
         return try await submit(in: window, to: .heights) { engine throws(EngineError) in
             try await Self.leftToEnd(by: engine) { engine throws(EngineError) in try await engine.heights(request) }
-        }.result
+        }.outcomeForItsCaller.get()
+    }
+
+    /// The height `request` asks for, for a `window` made to trace the curve,
+    /// once every request for a result or its other forms has ended, or why it
+    /// was given up (`Tried`). It supersedes that for the last place traced,
+    /// and is cancelled as `heights` is, but that the engine stops it.
+    public func trace(
+        _ request: TraceRequest, in window: CurveWindow, within limit: Duration, on clock: any Clock<Duration>
+    ) async throws(EngineError) -> Tried<TracedHeight> {
+        try begin(window)
+        guard request.isWithinBounds else { throw .failed(.tooLarge) }
+        return try await givingWay(
+            in: window, to: .traces, within: limit, on: clock
+        ) { engine throws(EngineError) in try await engine.trace(request) }
     }
 
     /// The points `request` asks for, for one `window` of a curve, once every
-    /// request for a result or for heights has ended. It supersedes and is
-    /// cancelled as `heights` does and is.
+    /// request for a result, a trace or heights has ended. It supersedes and
+    /// is cancelled as `heights` does and is.
     public func points(_ request: PointsRequest, in window: CurveWindow) async throws(EngineError) -> FoundPoints {
         try begin(window)
         guard (try? request.encoded()) != nil else { throw .failed(.tooLarge) }
         return try await submit(in: window, to: .points) { engine throws(EngineError) in
             try await Self.leftToEnd(by: engine) { engine throws(EngineError) in try await engine.points(request) }
-        }.result
+        }.outcomeForItsCaller.get()
     }
 
     /// The points `request` asks for, which may take the engine long, once
@@ -182,18 +209,18 @@ public actor EngineQueue {
     }
 
     /// Takes in that `window` asks, which supersedes its curve's older ones,
-    /// or throws if it cannot. One for drawing supersedes those of both
-    /// purposes, and one for marking, which is of the curve as it was drawn,
-    /// none for drawing.
+    /// or throws if it cannot. One for drawing supersedes those of every
+    /// purpose, and one for another, which is of the curve as it was drawn,
+    /// those of its own alone.
     func begin(_ window: CurveWindow) throws(EngineError) {
         guard !Task.isCancelled else { throw .cancelled }
         let asked = newest[window.owner] ?? [:]
-        let ended = window.purpose == .marking ? [.drawing, .marking] : [CurveWindow.Purpose.drawing]
+        let ended = Set([.drawing, window.purpose])
         guard ended.allSatisfy({ window.number >= asked[$0] ?? 0 }) else { throw .superseded }
         newest[window.owner, default: [:]][window.purpose] = window.number
         let isEnded = { (older: CurveWindow) in
             older.owner == window.owner && older.number < window.number
-                && (window.purpose == .drawing || older.purpose == .marking)
+                && (window.purpose == .drawing || older.purpose == window.purpose)
         }
         for (ticket, older) in curves where isEnded(older.window) {
             superseded.insert(ticket)
@@ -205,10 +232,9 @@ public actor EngineQueue {
     /// Puts the newest ticket in `line`.
     private func join(_ line: Line) {
         lines[line, default: []].append(tickets)
-        guard line.stopsWhatGivesWay else { return }
-        yielding.stopping.insert(tickets)
-        stopWhatGivesWay()
-        wakeWhatPauses()
+        yielding.inLine[tickets] = line
+        stopWhatGivesWay(to: line)
+        wakeWhatPauses(for: line)
     }
 
     /// Puts `ask`, for a `window` that has begun, in `line`.
@@ -268,7 +294,7 @@ public actor EngineQueue {
         if let owner, latest[owner]?.ticket == ticket { latest[owner] = nil }
         fetches[ticket] = nil
         curves[ticket] = nil
-        if yielding.stopping.remove(ticket) != nil { wakeWhatPauses() }
+        if let line = yielding.inLine.removeValue(forKey: ticket) { wakeWhatPauses(for: line) }
         if superseded.remove(ticket) != nil { return .failure(.superseded) }
         return Task.isCancelled ? .failure(.cancelled) : outcome
     }
@@ -301,14 +327,21 @@ public actor EngineQueue {
         advance()
     }
 
-    /// Gives the engine the first request of the first line that has one, if
-    /// the engine is free and that request is waiting for its turn.
+    /// The line whose first request the engine is given next, if any waits.
+    private var next: Line? {
+        let ready = Line.allCases.filter { lines[$0]?.isEmpty == false }
+        return ready.first == .traces && followsTrace && ready.contains(.heights) ? .heights : ready.first
+    }
+
+    /// Gives the engine the first request of the `next` line, if the engine is
+    /// free and that request is waiting for its turn.
     private func advance() {
-        guard running == nil, let line = Line.allCases.first(where: { lines[$0]?.isEmpty == false }),
-            let first = lines[line]?.first, let turn = waiting.removeValue(forKey: first)
+        guard running == nil, let line = next, let first = lines[line]?.first,
+            let turn = waiting.removeValue(forKey: first)
         else { return }
         lines[line]?.removeFirst()
         running = first
+        followsTrace = line == .traces
         turn.resume(returning: true)
     }
 }
