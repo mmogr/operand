@@ -32,7 +32,7 @@ struct EngineQueueHeightsTests {
     }
 
     private static func samplingsWait(_ count: Int, in queue: EngineQueue) async throws {
-        while await queue.samplings.count != count {
+        while await queue.lines[.heights, default: []].count != count {
             try Task.checkCancellation()
             await Task.yield()
         }

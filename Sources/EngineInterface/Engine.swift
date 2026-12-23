@@ -3,8 +3,8 @@
 /// `EngineQueue`, which gives it one request at a time and handles
 /// superseding.
 ///
-/// `EngineQueue` calls `calculate`, `forms` or `heights` with one request at
-/// a time, and never with a request past the encoded form's bounds or
+/// `EngineQueue` calls `calculate`, `forms`, `heights` or `points` with one
+/// request at a time, and never with a request past the encoded form's bounds or
 /// without an argument for each of its operation's parameters. An engine
 /// keeps to this contract, which `EngineContractTests` holds it to:
 ///
@@ -28,6 +28,9 @@
 /// - `heights` gives one height for each point of the request, in order:
 ///   finite, or `nil` where the expression has no real value. They are
 ///   doubles, to draw with, and never a result.
+/// - `points` gives only points it proves are on the curve, and looks in at
+///   least one of the places asked for, if there are any (`FoundPoints`).
+///   Their coordinates are results.
 /// - `forms` gives a result whose first form is the request's expression as
 ///   the engine writes it, then its other forms (`FormsRequest`).
 public protocol Engine: Sendable {
@@ -42,6 +45,8 @@ public protocol Engine: Sendable {
     func forms(_ request: FormsRequest) async throws(EngineError) -> EngineResult
 
     func heights(_ request: HeightsRequest) async throws(EngineError) -> [Double?]
+
+    func points(_ request: PointsRequest) async throws(EngineError) -> FoundPoints
 }
 
 /// Whether the engine can take a request yet. It loads in the background

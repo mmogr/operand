@@ -25,6 +25,11 @@ struct EngineContractTests {
     }
 
     @Test(arguments: engines)
+    func pointsAreThoseOnTheCurve(engine: EngineUnderTest) async throws {
+        try await EngineContract.pointsAreThoseOnTheCurve(engine)
+    }
+
+    @Test(arguments: engines)
     func aCancelledRequestThrowsCancelledAndTheEngineTakesTheNext(engine: EngineUnderTest) async throws {
         try await EngineContract.aCancelledRequestThrowsCancelled(engine)
     }

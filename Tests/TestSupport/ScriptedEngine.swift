@@ -29,6 +29,10 @@ public actor ScriptedEngine: Engine {
         case beganHeights(HeightsRequest)
         case stoppedHeights(HeightsRequest)
         case endedHeights(HeightsRequest)
+        /// Likewise of a request for points.
+        case beganPoints(PointsRequest)
+        case stoppedPoints(PointsRequest)
+        case endedPoints(PointsRequest)
     }
 
     /// Said to a request the script has no reply for.
@@ -53,28 +57,39 @@ public actor ScriptedEngine: Engine {
     private let curve: (@Sendable (Double) -> Double?)?
     private let holdsHeights: Bool
     private let heightsGates = Gates<HeightsRequest>()
+    /// What is said to a request for points, if anything, and which of them
+    /// are held until the test releases them.
+    private let marks: (@Sendable (PointsRequest) -> PointsReply)?
+    private let holdsPoints: @Sendable (PointsRequest) -> Bool
+    private let pointsGates = Gates<PointsRequest>()
     private let loaded = Gates<Int>()
     private let happened = Gates<Event>()
     private var watchers: [AsyncStream<EngineState>.Continuation] = []
 
     public init(
         state: EngineState = .ready, script: [EngineRequest: Reply] = [:], forms: [FormsRequest: Reply] = [:],
-        holdsHeights: Bool = false, curve: (@Sendable (Double) -> Double?)? = nil
+        holdsHeights: Bool = false, curve: (@Sendable (Double) -> Double?)? = nil,
+        holdsPoints: @escaping @Sendable (PointsRequest) -> Bool = { _ in false },
+        points: (@Sendable (PointsRequest) -> PointsReply)? = nil
     ) {
         self.state = state
         self.script = script
         formsScript = forms
         self.holdsHeights = holdsHeights
         self.curve = curve
+        self.holdsPoints = holdsPoints
+        marks = points
     }
 
     /// An engine that answers each worked example of the operation table
     /// with its result (`ExampleRequest`), `endless` with a reply that waits
-    /// until it is cancelled, and heights with those of 1/x.
+    /// until it is cancelled, heights with those of 1/x, and points with
+    /// `EngineContract.rootOfTheLine`.
     public static func answeringExamples(endless: EngineRequest) -> ScriptedEngine {
         var script: [EngineRequest: Reply] = [endless: .held(.failure(unscripted))]
         for example in ExampleRequest.all { script[example.request] = .result(example.result) }
-        return ScriptedEngine(script: script, curve: { $0 == 0 ? nil : 1 / $0 })
+        return ScriptedEngine(
+            script: script, curve: { $0 == 0 ? nil : 1 / $0 }, points: { _ in .found(EngineContract.rootOfTheLine) })
     }
 
     public func states() -> AsyncStream<EngineState> {
@@ -115,6 +130,30 @@ public actor ScriptedEngine: Engine {
         }
         await record(.endedHeights(request))
         return request.points.map(curve)
+    }
+
+    public func points(_ request: PointsRequest) async throws(EngineError) -> FoundPoints {
+        atOnce += 1
+        mostAtOnce = max(mostAtOnce, atOnce)
+        defer { atOnce -= 1 }
+        if state == .loading, await !loaded.wait(for: 0, cancellable: true) { throw .cancelled }
+        if case .failed(let sentence) = state { throw .failed(sentence) }
+        await record(.beganPoints(request))
+        if holdsPoints(request), await !pointsGates.wait(for: request, cancellable: true) {
+            await record(.stoppedPoints(request))
+            throw .cancelled
+        }
+        await record(.endedPoints(request))
+        switch marks?(request) {
+        case .found(let found): return found
+        case .failed(let sentence): throw .failed(sentence)
+        case nil: throw .failed(Self.unscripted)
+        }
+    }
+
+    /// Lets held points be given.
+    public func release(_ request: PointsRequest) async {
+        await pointsGates.release(request)
     }
 
     /// Lets held heights be given.

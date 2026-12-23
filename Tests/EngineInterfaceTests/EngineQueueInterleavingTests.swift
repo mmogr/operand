@@ -99,7 +99,8 @@ struct EngineQueueInterleavingTests {
             case .stopped(let request), .ended(let request):
                 guard open == request else { return false }
                 open = nil
-            case .beganHeights, .stoppedHeights, .endedHeights: return false
+            case .beganHeights, .stoppedHeights, .endedHeights, .beganPoints, .stoppedPoints, .endedPoints:
+                return false
             }
         }
         let numbers = began.map { request -> Int in

@@ -23,6 +23,10 @@ struct AbsentEngine: Engine {
         throw .failed(.engineDidNotLoad)
     }
 
+    func points(_ request: PointsRequest) async throws(EngineError) -> FoundPoints {
+        throw .failed(.engineDidNotLoad)
+    }
+
     func forms(_ request: FormsRequest) async throws(EngineError) -> EngineResult {
         throw .failed(.engineDidNotLoad)
     }
