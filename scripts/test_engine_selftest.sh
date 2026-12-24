@@ -4,8 +4,9 @@
 # does not say which, or the steps it took, or what the simulator logged of a
 # drag, does not say how long a test of touch took, does not open the app
 # before the first test of touch, tests an app it could not install, does not
-# run the tests of touch once more when the app was not started, or runs any
-# other failure again, or builds in the folder that `make build-app` builds
+# run the tests of touch once more when the app was not started, or when they
+# stall, or runs any other failure again, does not say when each test of touch
+# begins and ends or where they stalled, or builds in the folder that `make build-app` builds
 # in; and for a test of touch that opens the test runner in place of the app,
 # and one of the app that none of `make test-engine`, `make test-ui` and `make
 # test-ui-graph` runs, or more than one. The script runs as it is, in folders
@@ -59,6 +60,14 @@ fi
 echo "\$*" > "$scratch/\$name.asked"
 mkdir -p "\$PWD/\$(echo "\$*" | sed 's/.*-resultBundlePath \([^ ]*\).*/\1/')"
 echo "\$name starts" >> "$log"
+[ ! -e "$scratch/says" ] || cat "$scratch/says"
+if [ -e "$scratch/stall" ]; then
+	[ ! -e "$scratch/stall-once" ] || rm "$scratch/stall"
+	# A run that hangs may not end when it is told to.
+	[ ! -e "$scratch/deaf" ] || trap '' TERM
+	echo "\$\$" > "$scratch/stalled"
+	while :; do sleep 0.2; done
+fi
 tries=0
 while [ ! -e "$scratch/go" ] && [ "\$tries" -lt 600 ]; do sleep 0.1; tries=\$((tries + 1)); done
 echo "\$name ends" >> "$log"
@@ -222,6 +231,14 @@ for signal in TERM KILL; do
 	wait "$second" || status=1
 	! grep -Fq 'first ends' "$log" || status=1
 	verdict "$status" "a run after one ended by $signal goes ahead"
+	status=0
+	tries=0
+	while pgrep -f "touch_watch.py .* $first\$" > /dev/null; do
+		tries=$((tries + 1))
+		[ "$tries" -lt 100 ] || { status=1; break; }
+		sleep 0.1
+	done
+	verdict "$status" "and what followed the first is gone"
 done
 
 touch "$scratch/fail"
@@ -263,6 +280,7 @@ print(json.dumps({"testFailures": [{"testName": "planted()", "failureText": said
 }
 timeout='Failed to launch <XCUIApplicationImpl: 0x1 app at /Operand.app> via Xcode: Timed out while launching application via Xcode.'
 exited="The test runner exited with code 75 before finishing running tests. This may be due to your code calling 'exit'."
+unborn="Application 'com.mattogrady.operand' does not have a process ID"
 runner='The test runner failed to initialize for UI testing. (Underlying Error: Timed out waiting for AX loaded notification)'
 crash='Early unexpected exit, operation never finished bootstrapping - no restart will be attempted. (Underlying Error: The test runner crashed while preparing to run tests: TouchTests-Runner at '
 stall="$crash-[XCTWaiter(StallHandling) handleStalledWait:])"
@@ -271,6 +289,7 @@ launch='{"title": "Start Test at 1", "startTime": 1, "childActivities": [{"title
 touch "$scratch/fail-once"
 again "$touch" 2 passes "$timeout" "$launch" "tests of touch whose app was not started in time run once more, and it says so"
 again "$graph" 2 passes "$exited" "$launch" "so do those whose runner ended at the launch"
+again "$touch" 2 passes "$unborn" "$launch" "so do those whose app had no process at the launch"
 again "$touch" 2 passes "$runner" "{\"title\": \"$runner\"}" "so do those whose runner did not start"
 again "$touch" 2 passes "$stall" "{\"title\": \"$stall\", \"childActivities\": [{\"title\": \"kXCTAttachmentLegacyDiagnosticReportData\"}]}" \
 	"so do those whose runner XCTest ended before any test"
@@ -278,12 +297,67 @@ again "$touch" 1 fails "${crash}Screen.init())" "{\"title\": \"${crash}Screen.in
 again "$touch" 1 fails "$stall" "$launch" "nor is one that XCTest ended in a test"
 again "$touch" 1 fails "app crashed" "$launch" "an app that crashes as it starts is not run again"
 again "$touch" 1 fails "$timeout" "$launch, {\"title\": \"Tap\"}" "nor is a test that had taken a step"
+again "$touch" 1 fails "$unborn" "$launch, {\"title\": \"Tap\"}" "and nor is one whose app had none after a step"
 again "$touch" 1 fails "$timeout
 It did not happen" "$launch" "nor is a run in which another test failed"
 again "$engine" 1 fails "$timeout" "$launch" "nor are the engine's tests"
 rm "$scratch/fail-once"
 again "$touch" 2 fails "$timeout" "$launch" "an app that is not started twice fails, and is not run a third time"
-rm "$scratch/failures" "$scratch/steps"
+rm "$scratch/failures" "$scratch/steps" "$scratch/fail"
+
+# stalls <times> <passes or fails> <place> <what>: runs the tests of touch
+# with an xcodebuild that says what `says` holds and then nothing more, and holds
+# that they run that many times, how the leg then ends, that the place is
+# named, and that no xcodebuild is left.
+stalls() {
+	touch "$scratch/stall"
+	: > "$log"
+	: > "$scratch/simctl"
+	export OPERAND_STALL_SECONDS=2
+	start first "$touch"
+	unset OPERAND_STALL_SECONDS
+	ended=passes
+	wait "$started" || ended=fails
+	status=0
+	[ "$ended" = "$2" ] && [ "$(grep -c 'first starts' "$log")" = "$1" ] || status=1
+	grep -Fq "test_engine: the tests stalled: no test has begun or ended for 2 s, and $3." "$scratch/first.out" || status=1
+	! kill -0 "$(cat "$scratch/stalled")" 2> /dev/null || status=1
+	verdict "$status" "$4"
+	rm -f "$scratch/stall"
+}
+began="Test Case '-[TouchTests.Planted testOne]' started."
+steps='    t =     0.02s Set Up
+    t =     1.50s Tap the planted key'
+touch "$scratch/stall-once"
+printf '%s\n' "$began" "$steps" > "$scratch/says"
+stalls 2 passes 'testOne had begun and not ended' "tests of touch that stall are stopped and run once more, and it says where they stalled"
+status=0
+grep -Fqx '    t =     1.50s Tap the planted key' "$scratch/first.out" || status=1
+grep -Fqx 'test_engine: the tests of touch ran twice: the first time they stalled, and no test had failed' "$scratch/first.out" || status=1
+[ -s "$scratch/first/.build/test-ui-stalled.log" ] || status=1
+verdict "$status" "it gives the last steps of a run that stalled, says that they ran twice, and keeps what the first left"
+status=0
+[ "$(tr '\n' ' ' < "$scratch/simctl")" = 'build-for-testing boot bootstatus install launch terminate test-without-building shutdown boot bootstatus launch terminate test-without-building shutdown ' ] || status=1
+verdict "$status" "the simulator is shut down and started afresh before the second try"
+: > "$scratch/says"
+stalls 2 passes 'no test had begun' "so do those that stall before the first test"
+printf '%s\n' "$began" "Test Case '-[TouchTests.Planted testOne]' failed (3.250 seconds)." \
+	"Test Case '-[TouchTests.Planted testTwo]' started." > "$scratch/says"
+stalls 1 fails 'testTwo had begun and not ended' "a run that stalls after a test failed is not run again"
+printf '%s\n' "$began" "/Planted.swift:7: error: -[TouchTests.Planted testOne] : It did not happen" > "$scratch/says"
+stalls 1 fails 'testOne had begun and not ended' "nor is one that stalls in a test that had failed"
+status=0
+grep -Fqx 'test_engine: /Planted.swift:7: error: -[TouchTests.Planted testOne] : It did not happen' "$scratch/first.out" || status=1
+verdict "$status" "it says what had failed when the run stalled"
+rm "$scratch/stall-once"
+touch "$scratch/deaf"
+printf '%s\n' "$began" "Test Case '-[TouchTests.Planted testOne]' passed (3.250 seconds)." > "$scratch/says"
+stalls 2 fails 'testOne had ended and no other had begun' "tests that stall twice fail, though xcodebuild does not end when told to, and are not run a third time"
+status=0
+[ "$(grep -Fxc 'test_engine: testOne began' "$scratch/first.out")" = 2 ] &&
+	[ "$(grep -Fxc 'test_engine: testOne passed after 3.2 s' "$scratch/first.out")" = 2 ] || status=1
+verdict "$status" "it says when each test of touch begins and ends"
+rm "$scratch/says"
 
 touch "$scratch/no-room"
 : > "$log"
