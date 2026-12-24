@@ -855,8 +855,8 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.undoWhileTheEngineWorksCancelsWhatTheLineAskedAndGivesBackItsAnswer -->
   <!-- test: WorksheetTests.aDragWithTheEnginesAnswersInBetweenIsStillOneStep -->
   <!-- test: WorksheetTests.aStepIsCountedWhenItIsMadeAndNotWhenAChangeJoinsOneOrIsUndone -->
-- A line that waits shows nothing until it has waited 300 ms for one
-  request, `LineProgress.delay`, measured on a clock its holder is given;
+- A line that waits shows nothing, or the answer it had before a slider
+  moved, dimmed, until it has waited 300 ms for one request, `LineProgress.delay`, measured on a clock its holder is given;
   then it shows that it is working. Once it is answered, or asks something
   else, it shows nothing until it has waited the delay again. While the
   engine loads, a line that needs it says "The engine is loading."; one
@@ -1501,9 +1501,8 @@ the engine's queue over a scripted engine.
   a finger that moves on begins a step of its own. While one slider is
   dragged no other can be. Each value of a drag moves the curves and is given
   to be saved. While it moves the engine is asked for no line, so no line
-  goes ahead of the curves in its queue, and a line that uses the name shows
-  no answer; the lines are worked out once it has rested a quarter of a
-  second or ends. A curve that takes the name through another definition
+  goes ahead of the curves in its queue; the lines are worked out once it has
+  rested a quarter of a second or ends. A curve that takes the name through another definition
   follows as it moves where the native arithmetic gives that definition, and
   otherwise once it rests. So does a curve of an answer the engine gives, as
   a derivative's or a badge's line's, which stays as it was meanwhile. What the engine is already working out for a line
@@ -1522,6 +1521,28 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.aDragLeftWithTheAppIsSavedAndOpensWithItsValueAndRange -->
   <!-- test: AppUITests.aCurveThatTakesTheNameThroughADefinitionFollowsWhileTheSliderMoves -->
   <!-- test: AppUITests.aCurveOfAnAnswerOfTheEnginesStaysUntilTheSliderRests -->
+- The lines are still while a slider moves. Its own line shows the number
+  with as many digits after the point as the slider's step has, `2.0`
+  between `1.8` and `2.2`, and has no answer beside it, but keeps the room
+  that took; `2.0` is not what is typed or saved. A line that uses the name
+  keeps the answer it had when the slider last rested, dimmed, until its next
+  one comes, however long the engine takes, and one that said why it has no
+  curve goes on saying so. No touch turns a dimmed answer and VoiceOver does
+  not read it. Once the slider rests or the drag ends each line has its
+  answer as it comes, one of the engine's a moment after the rest, and a
+  row may then change height. The edited line, where the slider moves it, is scrolled into view as
+  it begins to move and not at each value.
+  <!-- test: WorksheetTests.aLineASliderMovesKeepsItsAnswerUntilTheNextOne -->
+  <!-- test: WorksheetTests.anAnswerTheSliderComesBackToIsStillHeld -->
+  <!-- test: WorksheetTests.aSliderThatMovesOnHoldsTheAnswersOfItsLastRestOrTheOnesBeforeWhereNoneCame -->
+  <!-- test: WorksheetTests.whyALineHasNoCurveIsHeldWithIt -->
+  <!-- test: WorksheetTests.aMovingNumberHasTheDigitsAfterThePointTheStepHas -->
+  <!-- test: AppUITests.noRowChangesHeightUntilTheSliderRests -->
+  <!-- test: AppUITests.aMovingNumberIsAsWideAtEachValueWithAsManyDigitsBeforeThePoint -->
+  <!-- test: AppUITests.aLineThatUsesTheNameHasAnAnswerUntilTheEngineGivesTheNext -->
+  <!-- test: AppUITests.anUndoOrAnEditHoldsNothing -->
+  <!-- test: AppUITests.aValueThatIsTheOneThereIsMovesNothing -->
+  <!-- test: AppUITests.whatIsOverTheLineTakesNoRoom -->
 - While Plot is offered, a touch and hold on the line lifts it, and a drop on
   the graph, or on the Graph button, plots it as a tap on Plot does. A drop
   anywhere else, or of a line whose selection has changed since, changes

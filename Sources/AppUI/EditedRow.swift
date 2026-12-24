@@ -40,7 +40,8 @@ import Worksheet
 
 /// Scrolls the edited line of a list into view with its answer, as little as
 /// shows all of both, and not at all where all of both shows; where there is
-/// not room for both, the line. It is done when a key changes the line, when
+/// not room for both, the line. It is done when a key changes the line or a
+/// slider begins to, when
 /// the list has another size, as once the phone is opened, and when the
 /// answer comes and makes the row another height. It is not done as the lines
 /// are scrolled, nor for an answer that comes after that, so a line scrolled
@@ -58,7 +59,13 @@ struct ShowsEditedRow: ViewModifier {
                 edited.room = size.height
                 show()
             }
-            .onChange(of: session.lineEditor.tree) { show() }
+            // Once as a slider begins to move it, and not at each value.
+            .onChange(of: session.lineEditor.tree) {
+                if session.held.moving == nil { show() }
+            }
+            .onChange(of: session.held.moving) { _, moving in
+                if moving == session.editing { show() }
+            }
             .onChange(of: edited.height) { was, _ in
                 if edited.isShownAgain(after: was) { show() }
             }

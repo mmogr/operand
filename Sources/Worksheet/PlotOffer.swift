@@ -79,11 +79,11 @@ extension Worksheet {
         return change.refusal(of: line.id).map(PlotOffer.refused) ?? .offered(defined)
     }
 
-    /// The line `name := number`, or `nil` for a name that cannot be written
-    /// so.
-    static func definition(of name: Name, as number: PlainNumber) -> ExpressionTree? {
+    /// The line `name := number`, the number with at least `places` digits
+    /// after the point, or `nil` for a name that cannot be written so.
+    static func definition(of name: Name, as number: PlainNumber, places: Int = 0) -> ExpressionTree? {
         try? ExpressionTree(
-            writing: .operation(.define, [.name(name), number.structure]), ids: IdentitySource())
+            writing: .operation(.define, [.name(name), number.structure(places: places)]), ids: IdentitySource())
     }
 }
 

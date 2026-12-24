@@ -52,9 +52,15 @@ public struct PlainNumber: Hashable, Sendable {
     }
 
     /// The number, as a structure.
-    public var structure: Structure {
-        let digits = WholeNumber(digits: String(units.magnitude), isNegative: units < 0)!
-        return places == 0 ? .whole(digits) : .decimal(digits, scale: places)
+    public var structure: Structure { structure(places: 0) }
+
+    /// The number, as a structure with at least `least` digits after the
+    /// point: 2 with one is `2.0`.
+    func structure(places least: Int) -> Structure {
+        let scale = max(places, least)
+        let size = units.magnitude * UInt(Self.power(scale - places))
+        let digits = WholeNumber(digits: String(size), isNegative: units < 0)!
+        return scale == 0 ? .whole(digits) : .decimal(digits, scale: scale)
     }
 
     /// The number in digits, with `-` before a negative one.

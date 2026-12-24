@@ -44,7 +44,7 @@ struct SliderTests {
             // A fifth, and not the double nearest it, which has no odd root.
             #expect(moved.lines[2].curve == (try PlottedLineTests.height(#"["pow","x",\#(exact)]"#)), "\(text)")
             #expect(moved.lines[1].curve == (try PlottedLineTests.height(#"["mul",\#(exact),"x"]"#)), "\(text)")
-            // The line below asks about the new value, and shows no answer.
+            // The line below asks about the new value, and has no answer.
             guard case .waiting(let request) = moved.lines[3].state else {
                 Issue.record("a + 1 kept an answer")
                 continue
@@ -139,7 +139,7 @@ struct SliderTests {
 
 extension LineState {
     /// Whether the line's answer is `number`, whatever it was asked as.
-    fileprivate func isAnswered(_ number: Fraction) -> Bool {
+    func isAnswered(_ number: Fraction) -> Bool {
         if case .answered(.number(let found), _) = self { found == number } else { false }
     }
 }

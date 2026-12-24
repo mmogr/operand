@@ -51,7 +51,7 @@ struct SessionSlidersTests {
             #expect(PlottingSessionTests.heights(session) == Self.height(exact) && session.graph.drawn.count == 1)
             await session.settle()
             await session.graph.settle()
-            // The line shows no answer, and not the one of the value before.
+            // The line has no answer, and not the one of the value before.
             #expect(session.history.present.line(line)?.state == .waiting(try Self.root(of: exact)))
         }
         #expect(await engine.events.filter { if case .began = $0 { true } else { false } } == before)

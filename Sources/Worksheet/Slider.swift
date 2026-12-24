@@ -17,6 +17,15 @@ public struct Slider: Hashable, Sendable, Identifiable {
     /// starts with, made wider to reach a value typed outside it.
     public let range: SliderRange
 
+    /// The definition as it is shown while the slider moves: its number with
+    /// as many digits after the point as the slider's step has, `2.0` between
+    /// `1.8` and `2.2`, so that it does not grow and shrink on the way. An end
+    /// of the range with more has its own. Only what is typed in the line is
+    /// saved.
+    public var moving: ExpressionTree? {
+        Worksheet.definition(of: name, as: value, places: range.places)
+    }
+
     /// The slider of `line`, or `nil` for a line that is not the definition
     /// of a name as one plain number.
     init?(_ line: Line) {

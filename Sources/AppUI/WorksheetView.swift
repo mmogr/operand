@@ -211,19 +211,26 @@ public struct WorksheetView: View {
     /// holds a point of the graph the same with "From the graph" above, and
     /// on the right, or beneath where the two do not fit, its answer, a quiet
     /// mark when the answer only says the line again, or, while it waits, what
-    /// it shows then and Cancel.
+    /// it shows then and Cancel. While a slider moves, the line it is of has
+    /// its number over what it was, which keeps its room, and the lines that
+    /// use the name are as they were, with their answers dimmed (`HeldAnswers`).
     private func row(_ line: Worksheet::Line, size: Double, layout: ScreenLayout) -> some View {
         let isEdited = line.id == session.editing
+        let held = session.held.shown(line)
+        let isMoving = held?.isMoving == true
         return VStack(alignment: .leading, spacing: 2) {
             caption(of: line)
-            LineAndAnswer(gap: size, spacing: size / 4, wraps: session.shown.form(of: line) == nil) {
+            LineAndAnswer(gap: size, spacing: size / 4, wraps: session.shown.form(of: held?.line ?? line) == nil) {
                 HStack(alignment: .center) {
                     if let plot = line.plot { PlotMark(session: session, line: line, plot: plot) }
-                    expression(line, size: size, layout: layout)
+                    expression(line, was: isMoving ? held?.line : nil, size: size, layout: layout)
+                        .opacity(isMoving ? 0 : 1)
+                        .accessibilityHidden(isMoving)
                 }
-                answer(line, size: size)
+                LineAnswer(session: session, line: line, held: held, pointSize: size)
+                if isMoving { MovingNumber(session: session, line: line, pointSize: size).isOverLine() }
             }
-            if let sentence = session.plotSentence(of: line) {
+            if let sentence = held.map(\.plotSentence) ?? session.plotSentence(of: line) {
                 Text(sentence).font(.callout).foregroundStyle(.secondary)
             }
         }
@@ -244,13 +251,15 @@ public struct WorksheetView: View {
     }
 
     /// The line's expression, which scrolls sideways where it is wider than
-    /// its row, and keeps its caret in view as it is typed.
-    private func expression(_ line: Worksheet::Line, size: Double, layout: ScreenLayout) -> some View {
-        let isEdited = line.id == session.editing
+    /// its row, and keeps its caret in view as it is typed; or as it `was`.
+    private func expression(
+        _ line: Worksheet::Line, was: Worksheet::Line?, size: Double, layout: ScreenLayout
+    ) -> some View {
+        let isEdited = was == nil && line.id == session.editing
         let cursor = isEdited && session.replacing == nil && layout.showsKeypad ? session.editor.cursor : nil
         return SidewaysScroll { isWide in
             ExpressionView(
-                isEdited ? session.lineEditor.tree : line.expression, cursor: cursor,
+                isEdited ? session.lineEditor.tree : (was ?? line).expression, cursor: cursor,
                 selection: isEdited ? session.lineEditor.selection : nil, mark: line.state.unreadablePart,
                 rounded: line.rounded, pointSize: size, lifted: session.lifted(line.id), scrollsSideways: isWide,
                 onDoubleTap: {
@@ -266,25 +275,6 @@ public struct WorksheetView: View {
                     session.tap(line.id, at: $0)
                 }
             )
-        }
-    }
-
-    /// What is at the line's right.
-    @ViewBuilder
-    private func answer(_ line: Worksheet::Line, size: Double) -> some View {
-        if let progress = session.progress(of: line) {
-            WaitingView(progress: progress) { session.cancel(line.id) }
-        } else if line.answerRepeatsTheLine {
-            Image(systemName: "checkmark")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .accessibilityLabel(Text("Worked out, the same as the line"))
-        } else {
-            let wholeNumber = session.history.present.wholeNumberName(for: line)
-            AnswerView(
-                form: session.shown.form(of: line, wholeNumber: wholeNumber), sentence: line.state.sentence,
-                remark: line.state.remark, wholeNumber: wholeNumber, pointSize: size
-            ) { session.turn(line) }
         }
     }
 
