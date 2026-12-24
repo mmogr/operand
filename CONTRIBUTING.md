@@ -341,7 +341,8 @@ of the one below it, and the bottom one on `main`.
   issue or a pull request is never part of a command.
 - A workflow that runs on a push or a pull request has a concurrency group
   named for the workflow, which cancels a superseded run on a pull request
-  and never a run on `main`.
+  and never a run on `main` that has started. Of the runs on `main` waiting
+  to start only the newest is kept.
 - One aggregate job, **CI Success**, needs every other job and fails unless
   each succeeded or was skipped. A run cancelled because a newer one
   superseded it reports a failed CI Success; if that is the latest on a

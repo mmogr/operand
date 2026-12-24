@@ -18,9 +18,9 @@ on:
     branches: [main]
 
 concurrency:
-  # On main each commit is a group of its own, as in ci.yml, so a run is never
-  # cancelled; each reads main as it finds it.
-  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  # As in ci.yml: a run that has started is never cancelled, and of those
+  # waiting only the newest is kept; each reads main as it finds it.
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:

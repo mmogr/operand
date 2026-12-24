@@ -32,7 +32,7 @@ on:
 
 concurrency:
   # As in ci.yml: a newer push or label supersedes the run before.
-  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:

@@ -19,7 +19,7 @@ workflow() {
 	printf '%s\n' "name: Planted
 on: $1
 concurrency:
-  group: \${{ github.workflow }}-\${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  group: \${{ github.workflow }}-\${{ github.ref }}
   cancel-in-progress: \${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
@@ -40,7 +40,7 @@ writer() {
 	printf '%s\n' "name: Planted
 on: pull_request
 concurrency:
-  group: \${{ github.workflow }}-\${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  group: \${{ github.workflow }}-\${{ github.ref }}
   cancel-in-progress: \${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
