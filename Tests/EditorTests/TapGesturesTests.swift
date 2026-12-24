@@ -19,6 +19,26 @@ struct TapGesturesTests {
         #expect(!second.isFollowed(at: soon, count: 3), "the third of three")
     }
 
+    @Test func whatCanBeLiftedWaitsForTheTouchesOnTheLineFromTheMomentTheyAreTold() {
+        let (line, start) = (LiftedLine(1), ContinuousClock.now)
+        let touches = Touches()
+        #expect(touches.lifted(given: line) == line)
+        // The first tap widens the selection to the line, which can then be
+        // lifted, and the very next draw still has it as it was.
+        #expect(!touches.tapped(at: start, count: 1, given: nil, selects: true))
+        #expect(touches.lifted(given: line) == nil)
+        #expect(touches.tapped(at: start + .milliseconds(67), count: 2, given: line, selects: true))
+        #expect(touches.lifted(given: line) == nil)
+        touches.tap = nil
+        #expect(touches.lifted(given: line) == line)
+        // A press held on a part, which goes on to the whole line.
+        touches.isSelecting(true, given: nil)
+        touches.isSelecting(true, given: line)
+        #expect(touches.lifted(given: line) == nil)
+        touches.isSelecting(false, given: line)
+        #expect(touches.lifted(given: line) == line)
+    }
+
     /// The action is the element's own, so it rests on no touch.
     @Test func activatingAnExpressionTapsItsMiddle() async throws {
         let digits = (1...4).map { Node(id: NodeID($0), kind: .digit(Digit($0)!)) }
