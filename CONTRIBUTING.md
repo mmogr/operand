@@ -42,10 +42,10 @@ simulator could not end the app, before a test's first step or in its tear-down.
 Any other test that took a step and failed, or whose app crashed, is not run
 again.
 When each of these tests begins and ends is printed as it does. A run in which
-none has for five minutes has stalled: it is stopped, and where it stood is
-printed. If no test had failed, the simulator is started afresh and they run once
-more. They never run a third time, and a second try is a warning on GitHub's
-page of the run. All that xcodebuild said is in
+none has done either, or taken a step, for five minutes has stalled: it is
+stopped, and where it stood is printed. If no test had failed, the simulator is
+started afresh and they run once more. They never run a third time, and a second
+try is a warning on GitHub's page of the run. All that xcodebuild said is in
 `.build/test-ui.log` or `.build/test-ui-graph.log`.
 A second run of any of them on the same Mac, from any checkout, waits for the
 first, as they share the simulator.

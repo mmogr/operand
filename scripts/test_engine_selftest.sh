@@ -6,7 +6,8 @@
 # before the first test of touch, tests an app it could not install, does not
 # run the tests of touch once more when the app was not started, or when they
 # stall, or runs any other failure again, does not say when each test of touch
-# begins and ends or where they stalled, or builds in the folder that `make build-app` builds
+# begins and ends or where they stalled, stops one that is slow and still takes
+# steps, or builds in the folder that `make build-app` builds
 # in; and for a test of touch that opens the test runner in place of the app,
 # and one of the app that none of `make test-engine`, `make test-ui` and `make
 # test-ui-graph` runs, or more than one. The script runs as it is, in folders
@@ -61,6 +62,9 @@ echo "\$*" > "$scratch/\$name.asked"
 mkdir -p "\$PWD/\$(echo "\$*" | sed 's/.*-resultBundlePath \([^ ]*\).*/\1/')"
 echo "\$name starts" >> "$log"
 [ ! -e "$scratch/says" ] || cat "$scratch/says"
+if [ -e "$scratch/slow" ]; then
+	for at in 0 1 2 3 4 5 6 7 8 9; do sleep 0.4; echo "    t =     \$at.00s     Wait for the app to idle"; done
+fi
 if [ -e "$scratch/stall" ]; then
 	[ ! -e "$scratch/stall-once" ] || rm "$scratch/stall"
 	# A run that hangs may not end when it is told to.
@@ -349,7 +353,7 @@ stalls() {
 	wait "$started" || ended=fails
 	status=0
 	[ "$ended" = "$2" ] && [ "$(grep -c 'first starts' "$log")" = "$1" ] || status=1
-	grep -Fq "test_engine: the tests stalled: no test has begun or ended for 2 s, and $3." "$scratch/first.out" || status=1
+	grep -Fq "test_engine: the tests stalled: no test has begun, taken a step or ended for 2 s, and $3." "$scratch/first.out" || status=1
 	! kill -0 "$(cat "$scratch/stalled")" 2> /dev/null || status=1
 	verdict "$status" "$4"
 	rm -f "$scratch/stall"
@@ -390,7 +394,19 @@ printf '%s\n' "$began" '    t =     0.00s Start Test at 1' '    t =     0.02s Se
 stalls 2 passes 'testOne had begun and not ended' "so are those in which it could not be before a test's first step"
 printf '%s\n' "$began" "$steps" "$unended" '    t =     9.00s Tear Down' > "$scratch/says"
 stalls 1 fails 'testOne had begun and not ended' "but not those in which it could not be in a step of a test"
+touch "$scratch/slow"
+printf '%s\n' "$began" > "$scratch/says"
+stalls 2 passes 'testOne had begun and not ended' "a slow test that stops taking steps has stalled"
 rm "$scratch/stall-once"
+: > "$log"
+status=0
+export OPERAND_STALL_SECONDS=2
+start first "$touch"
+unset OPERAND_STALL_SECONDS
+wait "$started" || status=1
+[ "$(grep -c 'first starts' "$log")" = 1 ] && ! grep -Fq 'the tests stalled' "$scratch/first.out" || status=1
+verdict "$status" "a test that takes twice as long and still takes steps has not"
+rm "$scratch/slow"
 touch "$scratch/deaf"
 printf '%s\n' "$began" "Test Case '-[TouchTests.Planted testOne]' passed (3.250 seconds)." > "$scratch/says"
 stalls 2 fails 'testOne had ended and no other had begun' "tests that stall twice fail, though xcodebuild does not end when told to, and are not run a third time"

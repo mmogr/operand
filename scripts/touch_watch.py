@@ -4,9 +4,9 @@ usage: touch_watch.py <output> <process> <seconds> <ended> <script>
 
 <output> is the file xcodebuild, whose process id is <process>, writes all it
 says to. From it this prints when each test begins and ends, and each failure
-as it comes. When no test has begun or ended for <seconds>, counted from the
-start at first, it says so and where, prints the last lines of the output,
-which are the steps the test took, and stops xcodebuild. It follows until the
+as it comes. When no test has begun, taken a step or ended for <seconds>, counted
+from the start at first, it says so and where, prints the last lines of the
+output, which are the steps the test took, and stops xcodebuild. It follows until the
 file <ended> is there, which scripts/test_engine.sh makes once xcodebuild has
 gone, or until that script, whose process id is <script>, is gone.
 
@@ -25,8 +25,9 @@ import time
 BEGAN = re.compile(r"Test Case '-\[\S+ (\w+)\]' started\.")
 ENDED = re.compile(r"Test Case '-\[\S+ (\w+)\]' (\w+) \(([\d.]+) seconds\)\.")
 FAILURE = re.compile(r".*: error: -\[\S+ \w+\] : (.*)")
-# A step of the test itself, not one inside another, which is further in.
-STEP = re.compile(r"    t = +[\d.]+s (\S.*)")
+# A step, and one of the test itself, not inside another, which is further in.
+ANY_STEP = re.compile(r"    t = +[\d.]+s ")
+STEP = re.compile(ANY_STEP.pattern + r"(\S.*)")
 SET_UP = re.compile(r"(Start Test at|Open) .*|Set Up")
 UNENDED = re.compile(r"Failed to terminate .*")
 # How many of the last lines are printed, and at most how many seconds
@@ -52,6 +53,8 @@ class Run:
 
     def read(self, line):
         self.last = (self.last + [line])[-LINES:]
+        if ANY_STEP.match(line):
+            self.moved = time.monotonic()
         if began := BEGAN.match(line):
             self.at("%s had begun and not ended" % began[1])
             self.stepped = self.stepping = self.unended = False
@@ -98,7 +101,7 @@ def follow(output, process, seconds, ended, script):
         now = time.monotonic()
         if stopped is None and now - run.moved >= seconds:
             stopped = now
-            say("the tests stalled: no test has begun or ended for %d s, and %s. The last lines of the run:"
+            say("the tests stalled: no test has begun, taken a step or ended for %d s, and %s. The last lines of the run:"
                 % (seconds, run.place), sys.stderr)
             for line in run.last:
                 print(line, file=sys.stderr, flush=True)
