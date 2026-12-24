@@ -8,7 +8,7 @@ import unittest
 import bridge
 import sympy
 
-from bridge import coding, decimals, points
+from bridge import coding, decimals, points, signs
 from bridge.sentences import Failed
 from bridge.tests import patch, probe_decimals
 from bridge.tests.test_coding import request
@@ -261,7 +261,7 @@ class DecimalsTests(unittest.TestCase):
         # Digits that two workings agree on are given, whatever SymPy takes
         # the number for: it takes atanh(1 − 10⁻⁷⁰) for 0.
         near = sympy.atanh(1 - sympy.Rational(1, 10**70))
-        self.assertTrue(near.is_zero)
+        self.assertEqual([signs.SYMPYS(near, positive) for positive in (True, False)], [False, False])
         self.assertEqual(text(decimals.decimal(near, 30)), "80.9370518450715715953383169747")
         self.assertTrue(sympy.sqrt(2).is_real)
         with patch.attribute(decimals, "worked", lambda value, digits: sympy.Float(2, digits) * (1 + sympy.I)):

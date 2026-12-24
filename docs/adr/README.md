@@ -15,3 +15,4 @@ when a file of this folder is not listed here by its own title.
 - [ADR 0006: Curves are sampled natively, in floating point](0006-curves-are-sampled-natively.md)
 - [ADR 0007: The app builds with Xcode 27.1 for iOS 27.1, on the `xcode-27` runner](0007-the-app-builds-with-xcode-27-1-for-ios-27-1.md)
 - [ADR 0008: An expression is held as it was typed; its structure is read from it](0008-an-expression-is-held-as-it-was-typed.md)
+- [ADR 0009: The sign SymPy gives a number from 2 digits is held to the number's decimals](0009-the-sign-sympy-gives-a-number-is-held-to-its-decimals.md)

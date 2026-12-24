@@ -126,6 +126,8 @@ LARGEST = 400
 MOST_TERMS = 2000
 TWOFOLD = (sympy.sin, sympy.cos, sympy.sec, sympy.csc, sympy.sinh, sympy.cosh, sympy.sech, sympy.csch)
 FOURFOLD = (sympy.tan, sympy.cot, sympy.tanh, sympy.coth)
+# The most digits of a working that a number's sign is told from.
+SIGN_MOST = 300
 # The largest power of 10 a decimal is read from its digits with.
 WRITTEN = 100_000
 # The digits SymPy isolates a root of a polynomial to before Newton's method
@@ -144,14 +146,9 @@ def decimal(value, digits):
     workings = _Workings(counts[1] if value.has(sympy.Sum, sympy.Product) else None)
     told, high = None, counts[1]
     for low, high in zip(counts, counts[1:]):
-        told = _pair(value, low, high, workings)
-        # A node shown to be 0 is 0 in what holds it, and the pair is
-        # worked again.
-        while isinstance(told, sympy.Basic):
-            value = value.xreplace({told: sympy.S.Zero})
-            if value.is_Rational:
-                return _exactly(value, digits)
-            told = _pair(value, low, high, workings)
+        value, told = _shown(value, low, high, workings)
+        if value.is_Rational:
+            return _exactly(value, digits)
         if told is not None and all(found is None or found >= enough for found in told):
             break
     last, why = workings.of(value, high)
@@ -171,6 +168,103 @@ def _float(fraction, digits):
     2 to the power 100000 has 30,103."""
     precision = sympy.Float(1, digits)._prec
     return sympy.Float._new(fraction._as_mpf_val(precision), precision, zero=False)
+
+
+def _shown(value, low, high, workings):
+    """`value` with each node of it that is shown to be 0 as 0, and what
+    `_pair` then gives of it, which is nothing of a fraction: a node shown
+    to be 0 is 0 in what holds it, and the pair is worked again."""
+    if value.is_Rational:
+        return value, None
+    told = _pair(value, low, high, workings)
+    while isinstance(told, sympy.Basic):
+        value = value.xreplace({told: sympy.S.Zero})
+        if value.is_Rational:
+            return value, None
+        told = _pair(value, low, high, workings)
+    return value, told
+
+
+def sign(value):
+    """1 or −1 where `value`, a number, is shown to be a real number above
+    0 or below it, 0 where it is shown not to be real or to be 0, and None
+    where none of those is shown; and whether the workings ran to their
+    end, which they do not where SymPy fails at one. It is what two
+    workings show FEWEST digits of by the rule above, every node held to
+    it: a real part with no imaginary part, or an imaginary part. The
+    workings are to FEWEST digits and DIGITS more and to twice that, and
+    each pair to twice the last while none passes SIGN_MOST."""
+    try:
+        return _sign(value), True
+    except RecursionError:
+        # The stack was nearly full when this was asked. SymPy was stopped
+        # partway, and what it has half done is not to be gone on with:
+        # the request ends, and its state is put back.
+        raise
+    except Exception:  # noqa: BLE001 - SymPy asks this while it works, and is to go on
+        # A number SymPy cannot work out in decimals shows nothing.
+        return None, False
+
+
+def _sign(value):
+    counts, workings = [FEWEST + DIGITS], _Workings(None)
+    while counts[-1] * 2 <= SIGN_MOST:
+        counts.append(counts[-1] * 2)
+    for low, high in zip(counts, counts[1:]):
+        value, told = _shown(value, low, high, workings)
+        if value.is_Rational:
+            return 1 if value > 0 else -1 if value < 0 else 0
+        if told is None:
+            continue
+        real, imaginary = told
+        if imaginary is not None and imaginary >= FEWEST:
+            return 0
+        if real is not None and real >= FEWEST and imaginary is None:
+            return 1 if workings.of(value, high)[0][0] > 0 else -1
+    return None
+
+
+def is_shown_not_zero(value):
+    """Whether `value`, a number, is shown not to be 0: two workings of it,
+    to FEWEST digits and DIGITS more and to twice that, show FEWEST digits
+    of its real part or of its imaginary part by the rule above. The
+    whole of it is not put to the proof that it is exactly 0: shown to be
+    0 or shown nothing of, it is not shown not to be 0. Nothing is shown
+    of one written past LARGEST, which is not worked out: the difference
+    of an antiderivative's derivative and its integrand runs to thousands
+    of operations, and its workings took five times as long as the
+    integral."""
+    workings, told, low = _Workings(None), None, FEWEST + DIGITS
+    if _size_written(value) > LARGEST:
+        # One working of a difference this long takes as long as the
+        # integral it is the check of.
+        return False
+    try:
+        if not value.is_Rational:
+            # The whole first: where its own two workings show no digit of
+            # it, nothing its nodes show can show it not to be 0, and they
+            # are not worked out. A difference that is 0 is long to work
+            # out node by node: SymPy works each that cancels to more and
+            # more digits.
+            (before, lost), (after, gone) = workings.of(value, low), workings.of(value, 2 * low)
+            if not lost and not gone and all(
+                    one == 0 and other == 0 or _agreed(one, other) < 1 for one, other in zip(before, after)):
+                return False
+        while not value.is_Rational:
+            workings.spared = value
+            told = _pair(value, low, 2 * low, workings)
+            if not isinstance(told, sympy.Basic):
+                break
+            # A node of it that is shown to be 0 is 0 in what holds it.
+            value = value.xreplace({told: sympy.S.Zero})
+    except RecursionError:
+        # As in `sign`: the request ends.
+        raise
+    except Exception:  # noqa: BLE001 - a number SymPy cannot work out in decimals shows nothing
+        return False
+    if value.is_Rational:
+        return value != 0
+    return told is not None and any(found is not None and found >= FEWEST for found in told)
 
 
 def _exactly(value, digits):
@@ -265,6 +359,8 @@ class _Workings:
         self.whole = {}
         self.shown = {}
         self.nothing = set()
+        # A number that is not put to the proof that it is exactly 0.
+        self.spared = None
 
     def of(self, node, count):
         """The working of `node` to `count` digits: its real and imaginary
@@ -283,6 +379,8 @@ class _Workings:
 
     def is_zero(self, value):
         """Whether `value` is shown to be exactly 0, tried once."""
+        if value is self.spared:
+            return False
         if value not in self.shown:
             self.shown[value] = _is_shown_zero(value)
         return self.shown[value]

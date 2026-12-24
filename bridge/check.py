@@ -66,9 +66,31 @@ def with_powers_of_e(value):
 
 
 def simplified_to_zero(value):
-    """Whether SymPy simplifies `value` to 0. It is worked out as it stands
-    first: SymPy takes minutes to simplify 2^(1/100) - 2^(1/100)."""
-    return value.doit() == 0 or sympy.simplify(value) == 0
+    """Whether SymPy simplifies `value` to 0, and its decimals do not show
+    that it is not 0. It is worked out as it stands first: SymPy takes
+    minutes to simplify 2^(1/100) - 2^(1/100). The decimals are those of
+    `value` as it stands, at the first of the seeded points in its names,
+    each made a number of the kind its name is:
+    what SymPy makes 0 because it takes a number in it for 0, as it took
+    acos(0.9999999999), is not 0, and a check that asks SymPy alone would
+    pass by the mistake that made the answer."""
+    if not (value.doit() == 0 or sympy.simplify(value) == 0):
+        return False
+    points = Points(SEED)
+    at = value.subs({name: _of_its_kind(name, points.draw())
+                     for name in sorted(value.free_symbols, key=lambda name: name.name)})
+    return not (at.is_number and decimals.is_shown_not_zero(at))
+
+
+def _of_its_kind(name, point):
+    """`point` made a number of the kind SymPy takes `name` to be: a whole
+    one for any whole number, as the k of a family of solutions is, and one
+    above 0 or below it for a name that is so."""
+    if name.is_integer:
+        point = sympy.Integer(point.p)
+    if name.is_positive or name.is_negative:
+        point = (abs(point) or sympy.Integer(1)) * (1 if name.is_positive else -1)
+    return point
 
 
 def numerically_zero(value, points):

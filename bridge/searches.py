@@ -20,6 +20,9 @@ SYMPYS = sympy.polys.numberfields.minimal_polynomial
 # Whether the search is refused now, and whether one was since the caches were
 # last emptied.
 REFUSED = MISSED = False
+# What else is told that a request starts, each with whether a search was
+# refused since the caches were last emptied (signs.py).
+FORGETS = []
 
 
 def minimal_polynomial(*arguments, **options):
@@ -43,6 +46,8 @@ def allow():
     it does."""
     global REFUSED, MISSED
     REFUSED = False
+    for forget in FORGETS:
+        forget(MISSED)
     if MISSED:
         sympy.core.cache.clear_cache()
         MISSED = False
