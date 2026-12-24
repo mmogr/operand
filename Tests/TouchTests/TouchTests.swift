@@ -122,11 +122,14 @@ import XCTest
             let top = lines.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.2))
             top.drag(to: top.withOffset(CGVector(dx: 0, dy: 160)), speed: 1000)
         }
+        let untouched = title.frame.midY
         // Its words, as a tap on the rule beside them folds the section.
         title.place(across: 0.1).tap()
         title.typeText("Rents")
         XCTAssertEqual(title.value as? String, "Rents")
         XCTAssertTrue(title.isHittable, "The title is out of view while it is typed")
+        XCTAssertEqual(
+            title.frame.midY, untouched, accuracy: 1, "The title is not where it was before the tap and the keyboard")
     }
 
     func testADragAcrossALineSelectsIt() {
