@@ -13,7 +13,8 @@ their exact forms and `meets.py` for where it meets another.
 """
 
 from . import (
-    build, check, coding, meets, operations, points, reals, sample, searches, sentences, solved, state, write)
+    build, check, coding, meets, operations, points, reals, sample, searches, sentences, solved, state, templates,
+    write)
 
 
 def reply(data):
@@ -44,13 +45,25 @@ def reply(data):
             written = [(write.write(first[0]), first[1])] + [
                 (structure, approximate) for structure, approximate in map(_written, others) if structure is not None]
         else:
+            if len(arguments) != operations.ARGUMENTS[operation]:
+                # Before a template is worked out for an operation that will not run.
+                raise sentences.Failed("arguments-do-not-fit")
+            # Each integral, sum, product and limit inside the expression is
+            # worked out here, and one that is a number is put as that
+            # number typed: once, whether or not solve is asked twice.
+            expression = templates.placed(expression, checks)
             try:
                 forms = _worked(operation, expression, arguments, checks)
             except reals.TryReals as nothing:
+                # Built again, as what was built may hold what was put back:
+                # where SymPy's state was, a template that was not put as a
+                # number is worked out again too, and where it was not,
+                # what it came to is kept.
                 if nothing.raised:
                     state.restore()
-                # Built again, as what was built may hold what was put back.
-                checks = check.Checks(check.Points(check.SEED), over_reals=True)
+                    checks = check.Checks(check.Points(check.SEED), over_reals=True)
+                else:
+                    checks = checks.over_reals_again()
                 forms = _worked(operation, expression, arguments, checks)
             written = [(write.write(form), approximate) for form, approximate in forms]
         answer = coding.result(written, checks.how(), checks.remark)
@@ -75,18 +88,31 @@ def reply(data):
 
 
 def _worked(operation, expression, arguments, checks):
-    """The forms of the result of `operation` on structures, built here.
-    What Substitute puts a replacement into is built with it in place as
-    well, as it would be typed, and has no value where that has none:
-    SymPy, putting π/2 for x in 1/tan x, makes it 0."""
+    """The forms of the result of `operation` on structures, built here:
+    `expression` is as templates.placed gave it. What Substitute puts a
+    replacement into is built with it in place as well, as it would be
+    typed, and has no value where that has none: SymPy, putting π/2 for x
+    in 1/tan x, makes it 0.
+    What the first working kept is kept for that copy, so a template with
+    no name in it is not worked out again, and one with the replacement
+    in it is worked out unless the replacement is a number past 20
+    either way, or past 6 where its name stands inside a sum, a product
+    or an integral (templates.is_small): 100000 for a in the integral of tᵃ is worked
+    out in no time from the answer with a in it, and takes a second with
+    100000 in place."""
     forms = operations.work(operation, build.build(expression), [build.build(argument) for argument in arguments],
                             checks, build.as_typed(expression) if operation == "solve" else None)
     if operation == "substitute":
         # Once the operation has taken its arguments for a name and an expression.
         try:
-            build.build(build.put(expression, *arguments))
+            copy = build.put(expression, *arguments)
+            if templates.is_small(arguments[1], arguments[0], expression):
+                again = check.Checks(check.Points(check.SEED))
+                again.worked = checks.worked
+                copy = templates.placed(copy, again)
+            build.build(copy)
         except sentences.Failed as failed:
-            if failed.key in ("not-defined", "not-finite"):
+            if failed.key in templates.NO_VALUE:
                 raise
         except Exception:  # noqa: BLE001 - only that it has no value is taken from the typed copy
             # As where the copy cannot be made, or SymPy will not build it.

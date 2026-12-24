@@ -21,8 +21,9 @@ holds one, gives the whole none (not-defined), and so does one that comes
 out as ∞ or −∞ where no part of it was (not-finite): atanh 1, and so
 1/atanh 1. ∞ that is typed is a number to work with, as SymPy has it: 1/∞
 is 0 and ∞ + 1 is ∞. An integral, a sum, a product and a limit are built
-and not worked out here: what one comes to, and what SymPy then makes of
-that, is not held to this, so a limit that is ∞ gives ∞, and 0 times it 0.
+and not worked out here: one inside an expression is worked out before the
+expression is built, and stands in it as the number it comes to, typed
+(templates.placed).
 0 to the power of an expression with a name in it, which SymPy writes
 with its complex infinity, is no part without a value: it is 0 where the
 power is above 0.
