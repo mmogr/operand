@@ -19,10 +19,11 @@ import Worksheet
 /// divider folds the section away or unfolds it. A line that waits shows
 /// that it is working once it has waited a while, or that the engine is
 /// loading, with Cancel. The toolbar holds
-/// Graph, Variables, Help and Undo, where the system puts an app's toolbar;
-/// there is no tab bar. Graph shows and hides the graph where `ScreenLayout`
-/// puts it; one in the keypad's place goes when a line is touched to be
-/// edited. A tap on Plot opens the graph, as does a line dropped on Graph, and a plotted line starts with its
+/// Graph, Variables, Help and Undo, where the system puts an app's toolbar,
+/// and the system's tab bar holds the keypad's tabs (`KeypadTabBar`). Graph
+/// shows and hides the graph where `ScreenLayout` puts it; one in the keypad's
+/// place goes when a line is touched to be edited or a tab is chosen. A tap on
+/// Plot opens the graph, as does a line dropped on Graph, and a plotted line starts with its
 /// curve's mark, which takes the curve away. Beneath the graph is a slider for each name its curves use
 /// that is a plain number (`SliderList`). Help lists every operation's example, and a long
 /// press on a badge shows its own. A badge that asks what goes in place of
@@ -69,30 +70,32 @@ public struct WorksheetView: View {
 
     public var body: some View {
         NavigationStack {
-            GeometryReader { space in
-                let size = Self.lineSize(width: space.size.width)
-                // The system's keyboard makes the space shorter and its inset
-                // as much taller, and must not turn the layout, which would
-                // take away the field being typed in.
-                let layout = ScreenLayout(
-                    isRegular: widthClass == .regular, width: space.size.width,
-                    height: space.size.height + space.safeAreaInsets.bottom, showsGraph: showsGraph)
-                WorksheetPanes(layout: layout, height: space.size.height) {
-                    lines(size: size, layout: layout)
-                } keypad: {
-                    KeypadView(
-                        face: session.editor.face, isEnabled: session.carriesOut, context: AnyView(context),
-                        drawing: .worksheet, function: session.functionToDefine?.text, choose: session.choose
-                    ) {
-                        SystemKeyboard.putAway()
-                        session.press($0)
-                    }
-                } graph: {
-                    let sliders = session.sliders
-                    GraphOverSliders(rows: sliders.count) {
-                        GraphView(session.graph)
-                            .dropDestination(for: LiftedLine.self) { lines, _ -> Bool in drop(lines) }
-                        if !sliders.isEmpty { SliderList(session: session, sliders: sliders) }
+            KeypadTabBar(chosen: session.editor.face.tab, choose: choose) {
+                GeometryReader { space in
+                    let size = Self.lineSize(width: space.size.width)
+                    // The system's keyboard makes the space shorter and its inset
+                    // as much taller, and must not turn the layout, which would
+                    // take away the field being typed in.
+                    let layout = ScreenLayout(
+                        isRegular: widthClass == .regular, width: space.size.width,
+                        height: space.size.height + space.safeAreaInsets.bottom, showsGraph: showsGraph)
+                    WorksheetPanes(layout: layout, height: space.size.height) {
+                        lines(size: size, layout: layout)
+                    } keypad: {
+                        KeypadView(
+                            face: session.editor.face, isEnabled: session.carriesOut, context: AnyView(context),
+                            drawing: .worksheet, function: session.functionToDefine?.text
+                        ) {
+                            SystemKeyboard.putAway()
+                            session.press($0)
+                        }
+                    } graph: {
+                        let sliders = session.sliders
+                        GraphOverSliders(rows: sliders.count) {
+                            GraphView(session.graph)
+                                .dropDestination(for: LiftedLine.self) { lines, _ -> Bool in drop(lines) }
+                            if !sliders.isEmpty { SliderList(session: session, sliders: sliders) }
+                        }
                     }
                 }
             }
@@ -135,6 +138,14 @@ public struct WorksheetView: View {
                 .presentationDetents([.medium, .large])
             }
         }
+    }
+
+    /// Shows `tab` on the keypad, which comes back when the graph has its
+    /// place, as it has in compact width.
+    private func choose(_ tab: KeypadTab) {
+        SystemKeyboard.putAway()
+        session.choose(tab)
+        if widthClass != .regular { showsGraph = false }
     }
 
     /// The lines in a list that scrolls, and beneath them the row that asks

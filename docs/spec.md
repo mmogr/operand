@@ -49,15 +49,14 @@ that makes it true lands.
 
 ## Keypad
 
-The keypad is the same in every pose and on every device. It has three parts:
+The keypad is the same in every pose and on every device. It has two parts,
+and five tabs that choose its keys:
 
 - a **context row**, which shows what fits the cursor or the selection: slot
   suggestions, breadcrumb chips, operation badges, or a result's other forms.
   The empty slots of an integral, a derivative, a sum, a product and a limit
   are offered a variable or the usual limits, ∞ among them, and a limit's
   target that holds something is offered the raised − and + of its sides;
-- five **tabs**, in a row: `Basic`, `Calc`, `Trig`, `More` and `abc`. The one
-  that shows is marked;
 - **six rows of keys** in six columns. The lower four are the same under every
   tab but `abc`: the digits and the four operations, `x`, `y`, `=`, `:=`,
   `ans`, the decimal point, backspace, the next-slot key and `EXE`. The two
@@ -76,6 +75,7 @@ The keypad is the same in every pose and on every device. It has three parts:
     for one letter. They take the place of the digits too, and of all but the
     last row, with backspace and the next-slot key where the digits have them.
 
+The tabs, `Basic`, `Calc`, `Trig`, `More` and `abc`, are the system's tab bar.
 A tab stays until another is chosen, and choosing one leaves the line, its
 cursor and its selection as they are.
 
@@ -229,15 +229,20 @@ What that gives in each pose:
 | Open, landscape | Worksheet and graph side by side | [open-landscape.png](design/open-landscape.png) |
 | Open, portrait, later | A notebook with Python cells | [notebook.png](design/notebook.png) |
 
-- There is no tab bar. The toolbar holds Graph, Variables, Help and Undo, and the
-  system puts it where it puts every app's toolbar: along the right edge
-  when the phone is closed or open in landscape, and across the top or
-  bottom when it is open in portrait.
+- The toolbar holds Graph, Variables, Help and Undo, and the system puts it
+  where it puts every app's toolbar: along the right edge when the phone is
+  closed or open in landscape, and across the top or bottom when it is open
+  in portrait.
+- The tab bar holds the keypad's tabs, and the system places it too: under the
+  toolbar along the right edge when the phone is closed or open in landscape,
+  and across the bottom when it is open in portrait. The worksheet is one view
+  under every tab.
 - The Graph button shows and hides the graph. In regular width the graph is
   beside the worksheet when the space is wider than tall, and above the lines
   otherwise, and the keypad stays. In compact width it takes the keypad's
   place under the lines, so the lines can be seen while the graph shows. A
-  tap on a line to edit it, or a drag or a long press that selects in it,
+  tap on a line to edit it, a drag or a long press that selects in it, or a
+  tap on one of the keypad's tabs, the chosen one too,
   brings the keypad back, so the keypad is never out of reach of the line
   being edited, and a hold that lifts the line to plot it does not; the button then shows the graph again with its window as it
   was.
