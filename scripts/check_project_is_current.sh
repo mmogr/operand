@@ -1,8 +1,10 @@
 #!/bin/sh
 # For an Xcode project that is not what its spec generates: a change to
-# App/project.yml or Trial/project.yml, or a Swift file added to a folder one
-# names, without `make project`, or a project changed by hand. The build reads
-# the project, so it would go on building what the spec no longer says.
+# App/project.yml or Trial/project.yml, or a Swift file added to the trial's
+# folder, without `make project`, or a project changed by hand. The build reads
+# the project, so it would go on building what the spec no longer says. The
+# app's project names its folders and not their files, so a file added to one
+# changes nothing in it.
 #
 # It copies the files git lists (scripts/tree.py), all but the projects, into
 # a scratch folder, runs the Makefile's own `make project` there, and compares

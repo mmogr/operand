@@ -39,7 +39,7 @@ while read -r folder; do
 	printf 'let fixture = 0\n' > "$folder/Fixture.swift"
 done < "$scratch/folders"
 
-# The project lists the app's file by name, so the app keeps its file name.
+# The app keeps its one file, as the app needs an entry point.
 cat > "$fixture/App/Operand/OperandApp.swift" <<'APP'
 import SwiftUI
 
