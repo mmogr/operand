@@ -164,12 +164,21 @@ def decimal(value, digits):
     return real + imaginary * sympy.I
 
 
+def _float(fraction, digits):
+    """A fraction as a float of `digits` digits, from its numerator and
+    its denominator. `sympy.Float` reads a whole number through its text,
+    and the interpreter turns none of more than 4,300 digits into text:
+    2 to the power 100000 has 30,103."""
+    precision = sympy.Float(1, digits)._prec
+    return sympy.Float._new(fraction._as_mpf_val(precision), precision, zero=False)
+
+
 def _exactly(value, digits):
     """The decimal of a fraction that a number is shown to be: an exact 0,
     or the fraction's digits."""
     if value == 0:
         return sympy.S.Zero
-    return _rounded(sympy.Float(value, digits + DIGITS), digits)
+    return _rounded(_float(value, digits + DIGITS), digits)
 
 
 def _workings(value, digits):
@@ -305,8 +314,8 @@ def _pair(value, low, high, workings):
             alike.append(node)
     moved = {}
     for leaf in {part for node in _nodes(value) if _is_made_of_numbers(node) for part in node.args if part.is_Rational}:
-        image = sympy.Float(leaf, high)
-        if _is_same(sympy.Float(leaf, low), image) and sympy.Rational(image) != leaf:
+        image = _float(leaf, high)
+        if _is_same(_float(leaf, low), image) and sympy.Rational(image) != leaf:
             moved[leaf] = _nudged(image, low, 1 if leaf > sympy.Rational(image) else -1)
     if alike or moved:
         try:
@@ -451,6 +460,9 @@ def _rounded(part, digits):
     if abs(exponent) <= WRITTEN:
         places = digits - 1 - (exponent + bits - 1) * 30103 // 100000
     else:
+        # The exponent is turned into text to count its digits. One of more
+        # than 4,300 digits, as of e to the power e¹⁰⁰⁰⁰, raises there, and
+        # the number has no decimal: it could not be written.
         a_bit = sympy.N(sympy.log(2) / sympy.log(10), DIGITS + len(str(abs(exponent))))
         places = digits - 1 - int(sympy.floor((exponent + bits - 1) * a_bit))
     ten = sympy.Float(10, part._prec * 30103 // 100000 + 1)

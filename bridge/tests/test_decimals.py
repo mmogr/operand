@@ -2,6 +2,7 @@
 two workings agree on, and a number not told from 0 is an exact 0 where it
 is shown to be, and otherwise has no decimal."""
 
+import sys
 import unittest
 
 import bridge
@@ -400,6 +401,46 @@ class DecimalsTests(unittest.TestCase):
             '"checked":"symbolically"}'))
         self.assertIn('{"expression":["decimal",141421356237309504880168872421,29],"approximate":true}',
                       points._coordinate(sympy.sqrt(2)))
+
+    def test_a_number_that_holds_a_whole_number_too_long_for_text_has_its_decimal(self):
+        # The interpreter turns no whole number of more than 4,300 digits
+        # into text, in the app and here. If this runner lifts that limit,
+        # what follows shows nothing of the app.
+        self.assertEqual(sys.get_int_max_str_digits(), 4300)
+        with self.assertRaises(ValueError):
+            str(2**100000)
+        with self.assertRaises(ValueError):
+            sympy.Float(sympy.Integer(2) ** 100000, 30)
+        # ln(2¹⁰⁰⁰⁰⁰), ln(5000!), sin(2⁴⁰⁰⁰⁰), sin(4000!), (−2)^(100001/3),
+        # (2π)⁴⁰⁰⁰⁰, (5000/e)⁵⁰⁰⁰ and π·10⁵⁰⁰⁰: each said the engine could
+        # not do it.
+        for expression, digits in (
+                ('["ln",["pow",2,100000]]', "693147180559945309417232121458,25]"),
+                ('["ln",["factorial",5000]]', "375911435088767665691732208814,25]"),
+                ('["sin",["pow",2,40000]]', "-257784928614375152652463927219,30]"),
+                ('["sin",["factorial",4000]]', "-912713978032350401089673620462,30]"),
+                ('["pow",-2,["div",100001,3]]', "-271351440398703220677560218465" + "0" * 10005 + ",0]"),
+                ('["pow",["mul",2,["constant","pi"]],40000]', "156579291857764832339518484344" + "0" * 31898 + ",0]"),
+                ('["pow",["div",5000,["constant","e"]],5000]', "238567985774856062391023916778" + "0" * 16294 + ",0]"),
+                ('["mul",["constant","pi"],["pow",10,5000]]', "314159265358979323846264338328" + "0" * 4971 + ",0]")):
+            with self.subTest(expression):
+                self.assertEqual(approximate(expression), approximately('["decimal",' + digits))
+        # A number shown to be a whole number of 12,042 digits, 2⁴⁰⁰⁰⁰ and
+        # cosh 1 − sinh 1 − 1/e, which is 0, has that number's digits.
+        nothing = '["cosh",1],["mul",-1,["sinh",1]],["mul",-1,["exp",-1]]'
+        self.assertEqual(approximate('["add",["pow",2,40000],%s]' % nothing),
+                         approximately('["decimal",158426037257307868005973615116' + "0" * 12012 + ",0]"))
+        # A fraction is the float `sympy.Float` makes of it, where that makes one.
+        for fraction in (sympy.S.Zero, sympy.Rational(1, 3), sympy.Integer(7), sympy.Rational(-22, 7),
+                         sympy.Integer(10) ** 40 + 1, sympy.Rational(10**60 + 1, 10**60), sympy.Integer(2) ** 4000,
+                         sympy.Integer(3) ** 2000 + 1, sympy.Rational(-(7**900), 10**700)):
+            for digits in (15, 35, 70, 140):
+                with self.subTest(fraction=fraction, digits=digits):
+                    ours, sympys = decimals._float(fraction, digits), sympy.Float(fraction, digits)
+                    self.assertIsInstance(ours, sympy.Float)
+                    self.assertEqual((ours._mpf_, ours._prec), (sympys._mpf_, sympys._prec))
+        # A number with 0 in it, as J₀(2) has.
+        self.assertEqual(approximate('["besselj",0,2]'), approximately('["decimal",223890779141235668051827454650,30]'))
 
     def test_a_number_with_no_finite_value_says_so(self):
         for expression, key in (('["div",1,0]', "not-defined"), ('["gamma",-1]', "not-defined"),
