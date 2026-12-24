@@ -113,7 +113,8 @@ import XCTest
         expectShown(screen.answer(beginning: "7,940,455"), "An answer that came beneath its line")
     }
 
-    /// The system's keyboard, which types a title, takes room from the lines.
+    /// The system's keyboard, which types a title, takes room from the lines, and
+    /// the keypad, which does not, gives them its own until the title is typed.
     func testATitleIsShownWhileItIsTypedFarFromTheEditedLine() {
         let screen = Screen(worksheet: worksheet, opening: (11...24).map(String.init), ["9"])
         let lines = screen.app.scrollViews.firstMatch
@@ -130,6 +131,14 @@ import XCTest
         XCTAssertTrue(title.isHittable, "The title is out of view while it is typed")
         XCTAssertEqual(
             title.frame.midY, untouched, accuracy: 1, "The title is not where it was before the tap and the keyboard")
+        let seven = screen.key("7")
+        XCTAssertTrue(seven.waitForNonExistence(timeout: Screen.patience), "The keypad is drawn while a title is typed")
+        screen.endTyping()
+        screen.expect(seven, "the keypad comes back once the title is typed")
+        XCTAssertEqual(title.frame.midY, untouched, accuracy: 1, "The lines moved as the keypad came back")
+        screen.press("7")
+        screen.expect(screen.line("97"), "a key types in the edited line")
+        XCTAssertTrue(screen.line("97").isHittable, "A key did not show the edited line")
     }
 
     func testADragAcrossALineSelectsIt() {
@@ -206,23 +215,29 @@ import XCTest
         screen.expect(screen.selected("path name"), "a double tap in the selection selects the name there")
     }
 
-    func testTheSystemKeyboardGoesWhenALineOrAKeyIsTouched() {
-        let screen = Screen(worksheet: worksheet)
-        screen.press("1", "execute")
-        screen.press("More", "section divider", "3")
-        let title = screen.app.textFields["Section title"].firstMatch
+    /// The lines are more than there is room for over the keypad and fewer than
+    /// fill the screen, so they would go to the top of a list that had both.
+    func testTheSystemKeyboardGoesWhenALineIsTouchedOrTheTitleIsDone() {
+        let screen = Screen(worksheet: worksheet, opening: ["1", "2", "4", "5"], ["3"])
+        let titles = screen.app.textFields.matching(NSPredicate(format: "label == 'Section title'"))
+        let title = titles.matching(NSPredicate(format: "value == 'Two'")).firstMatch
         let keyboard = screen.app.keyboards.firstMatch
+        screen.expect(titles.firstMatch, "a title is shown")
+        let untitled = titles.element(boundBy: titles.count - 1)
+        let untouched = untitled.frame.midY
         // Away from the rule beside the title, a tap on which folds.
-        title.place(across: 0.2).tap()
+        untitled.place(across: 0.1).tap()
         screen.expect(keyboard, "a tap on a title brings up the system's keyboard")
-        title.typeText("Two")
+        screen.app.typeText("Two")
+        XCTAssertEqual(title.frame.midY, untouched, accuracy: 1, "Lines moved as the keypad went")
         screen.line("3").tap()
         XCTAssertTrue(keyboard.waitForNonExistence(timeout: Screen.patience), "A tap on a line left the keyboard up")
-        XCTAssertEqual(title.value as? String, "Two", "The title is not as it was typed")
+        XCTAssertEqual(title.frame.midY, untouched, accuracy: 1, "Lines moved as a line was touched")
         title.place(across: 0.02).withOffset(CGVector(dx: 30, dy: 0)).tap()
         screen.expect(keyboard, "a second tap on the title brings the keyboard back")
-        screen.press("4")
-        XCTAssertTrue(keyboard.waitForNonExistence(timeout: Screen.patience), "A key left the keyboard up")
+        screen.endTyping()
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: Screen.patience), "Return left the keyboard up")
+        XCTAssertEqual(title.frame.midY, untouched, accuracy: 1, "Lines moved as the keypad came back")
     }
 
     /// Above the system's keyboard a closed phone has room for three of the

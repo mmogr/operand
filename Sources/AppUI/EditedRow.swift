@@ -2,7 +2,7 @@ import SwiftUI
 import Worksheet
 
 /// What the list of lines knows of the edited line's row: how tall it is, how
-/// tall the list is, whether the lines were scrolled by hand since the row was
+/// large the list is, whether the lines were scrolled by hand since the row was
 /// last shown, and whether a section's title is being typed. It says when the
 /// row is shown again as the list has another size or its answer comes, and
 /// where.
@@ -15,10 +15,20 @@ import Worksheet
 
     var height: Height?
     /// How many points tall the list is.
-    var room: Double
-    var isScrolledByHand = false
+    private(set) var room: Double
+    /// How many points tall it was when no title was being typed.
+    private var roomUntyped: Double?
+    /// How many points tall it was last with the keypad's room as well, while the
+    /// title being typed has been.
+    private var roomTyped: Double?
+    /// How wide it is, once that is known.
+    private var width: Double?
+    private(set) var isScrolledByHand = false
     /// The section whose title is being typed.
     private var titled: SectionID?
+    /// The section whose title was typed last, until the edited line is to be
+    /// shown for another reason than that the keypad comes back.
+    private var still: SectionID?
 
     init(height: Height? = nil, room: Double = 0) {
         (self.height, self.room) = (height, room)
@@ -36,7 +46,28 @@ import Worksheet
     /// The title of `section` begins to be typed, or no longer is. A title that
     /// is touched while another is typed can begin before the other ends.
     func title(of section: SectionID, isTyped: Bool) {
-        if isTyped { titled = section } else if titled == section { titled = nil }
+        if isTyped {
+            (titled, still) = (section, section)
+        } else if titled == section {
+            (titled, roomTyped) = (nil, nil)
+        }
+    }
+
+    /// The lines are scrolled by hand.
+    func scrolledByHand() { isScrolledByHand = true }
+
+    /// A key, a slider or a tap on a line has the edited line shown, so the lines
+    /// no longer stay where a title left them.
+    func isToBeShown() { (isScrolledByHand, still) = (false, nil) }
+
+    /// The list is `size`, and whether the row is now shown in it. One of another
+    /// width is another screen, as when the phone is opened, and not the keypad
+    /// that comes back once a title is typed.
+    func isShown(at size: CGSize, in worksheet: Worksheet) -> Bool {
+        if let width, width != size.width { still = nil }
+        (room, width) = (size.height, size.width)
+        if titled == nil { roomUntyped = room } else if room > roomUntyped ?? room { roomTyped = room }
+        return isShownAtAnotherHeight(in: worksheet)
     }
 
     /// Whether a title is being typed. None is once its divider is gone from
@@ -45,16 +76,31 @@ import Worksheet
         titled.map(worksheet.hasDivider) == true
     }
 
-    /// Whether the row is shown when the list has another size. While a title
-    /// is typed it is not, as the system's keyboard made the list shorter, and
-    /// to scroll to the edited line would take away the field being typed in.
-    func isShownAtAnotherSize(in worksheet: Worksheet) -> Bool { !isTitleTyped(in: worksheet) }
+    /// How much of a list `height` points tall is left empty beneath its lines
+    /// while a title is typed: what it has more than before, now that the keypad
+    /// is not drawn. The lines can then be no higher and no lower than they could
+    /// before, so none moves. A list that is no taller, as the keypad is back,
+    /// leaves as much until the title is no longer typed: the system takes the
+    /// room away before it makes the list shorter, and lines that fit the taller
+    /// one would go to its top.
+    func roomToLeave(in height: Double, in worksheet: Worksheet) -> Double {
+        guard isTitleTyped(in: worksheet), let roomUntyped else { return 0 }
+        return max(0, (height > roomUntyped ? height : roomTyped ?? height) - roomUntyped)
+    }
+
+    /// Whether the row is shown when the list has another height. While a title
+    /// is typed it is not, as to scroll to the edited line would take away the
+    /// field being typed in; nor as the keypad comes back once it is typed, so
+    /// the title that was typed stays in view.
+    private func isShownAtAnotherHeight(in worksheet: Worksheet) -> Bool {
+        !isTitleTyped(in: worksheet) && still.map(worksheet.hasDivider) != true
+    }
 
     /// Whether the row is shown again now that its height is not `was`: if it
     /// is the same line's, as when its answer comes, the lines were not
-    /// scrolled away from it by hand, and no title is being typed.
+    /// scrolled away from it by hand, and they do not stay put for a title.
     func isShownAgain(after was: Height?, in worksheet: Worksheet) -> Bool {
-        isShownAtAnotherSize(in: worksheet) && !isScrolledByHand && was?.line == height?.line
+        isShownAtAnotherHeight(in: worksheet) && !isScrolledByHand && was?.line == height?.line
     }
 }
 
@@ -65,7 +111,8 @@ import Worksheet
 /// the list has another size, as once the phone is opened, and when the
 /// answer comes and makes the row another height. It is not done as the lines
 /// are scrolled, nor for an answer that comes after that, so a line scrolled
-/// away stays away; and while a section's title is typed only a key does it.
+/// away stays away; nor while a section's title is typed, nor as the keypad
+/// comes back after that, until a key, a slider or a tap on a line.
 struct ShowsEditedRow: ViewModifier {
     let session: Session
     let edited: EditedRow
@@ -76,8 +123,7 @@ struct ShowsEditedRow: ViewModifier {
             .onGeometryChange(for: CGSize.self) {
                 $0.size
             } action: { size in
-                edited.room = size.height
-                if edited.isShownAtAnotherSize(in: session.history.present) { show() }
+                if edited.isShown(at: size, in: session.history.present) { show() }
             }
             // Once as a slider begins to move it, and not at each value.
             .onChange(of: session.lineEditor.tree) {
@@ -91,15 +137,31 @@ struct ShowsEditedRow: ViewModifier {
             }
             #if os(iOS)
                 .onScrollPhaseChange { _, phase in
-                    if phase == .interacting { edited.isScrolledByHand = true }
+                    if phase == .interacting { edited.scrolledByHand() }
                 }
             #endif
     }
 
     private func show() {
-        edited.isScrolledByHand = false
+        edited.isToBeShown()
         guard let row = RowID(of: session.editing, in: session.history.present) else { return }
         proxy.scrollTo(row, anchor: edited.anchor(for: row.line))
+    }
+}
+
+/// Leaves the room the keypad gave the lines empty beneath them, as `EditedRow`
+/// says, so none moves as a title begins to be typed or no longer is. With the
+/// graph above the lines it has no effect: the system's container makes the rows
+/// again as its keyboard rises, and they are 9 points lower until it goes.
+struct KeepsItsLines: ViewModifier {
+    let edited: EditedRow
+    let worksheet: Worksheet
+
+    func body(content: Content) -> some View {
+        GeometryReader { list in
+            content.contentMargins(
+                .bottom, edited.roomToLeave(in: list.size.height, in: worksheet), for: .scrollContent)
+        }
     }
 }
 

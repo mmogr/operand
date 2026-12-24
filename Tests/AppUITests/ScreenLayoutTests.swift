@@ -26,6 +26,17 @@ struct ScreenLayoutTests {
         for layout in [beside, above] { #expect(layout.showsKeypad && layout.keepsGraphForEditing) }
     }
 
+    /// Opened upright, as the simulator lays it out while a title is typed: the
+    /// keyboard's inset comes after the space is shorter.
+    @Test func theSystemsKeyboardDoesNotTurnTheLayoutWhileATitleIsTyped() {
+        for inset in [0.0, 350] {
+            let height = ScreenLayout.height(shown: 470, inset: inset, full: 786)
+            let layout = ScreenLayout(isRegular: true, width: 669, height: height, showsGraph: true)
+            #expect(layout == .graphOverLines, "Turned with an inset of \(inset)")
+        }
+        #expect(ScreenLayout.height(shown: 435, inset: 34, full: nil) == 469, "A height from before the phone turned")
+    }
+
     @Test func withNoGraphTheLinesAreAboveTheKeypad() {
         for isRegular in [false, true] {
             #expect(
@@ -81,15 +92,21 @@ struct ScreenLayoutTests {
         #expect(Fold.across(CGSize(width: 382, height: 620), frames: [upright]) == nil, "outside the space")
     }
 
-    /// Each pane is where its layout says, read back by its colour.
+    /// Each pane is where its layout says, read back by its colour, and the
+    /// lines have the keypad's place where it is not drawn.
     @MainActor @Test func eachPaneIsDrawnWhereItsLayoutPutsIt() throws {
-        for (layout, places) in [
-            (ScreenLayout.linesOverKeypad, [(10.0, 10.0, "lines"), (10, 90, "keypad")]),
-            (.linesOverGraph, [(10, 10, "lines"), (10, 90, "graph")]),
-            (.besideGraph, [(10, 10, "graph"), (10, 90, "graph"), (90, 10, "lines"), (90, 90, "keypad")]),
-            (.graphOverLines, [(10, 10, "graph"), (10, 40, "lines"), (10, 90, "keypad")]),
+        for (layout, hidesKeypad, places) in [
+            (ScreenLayout.linesOverKeypad, false, [(10.0, 10.0, "lines"), (10, 90, "keypad")]),
+            (.linesOverKeypad, true, [(10, 10, "lines"), (10, 90, "lines")]),
+            (.linesOverGraph, false, [(10, 10, "lines"), (10, 90, "graph")]),
+            (.linesOverGraph, true, [(10, 10, "lines"), (10, 90, "graph")]),
+            (.besideGraph, false, [(10, 10, "graph"), (10, 90, "graph"), (90, 10, "lines"), (90, 90, "keypad")]),
+            (.besideGraph, true, [(10, 10, "graph"), (10, 90, "graph"), (90, 10, "lines"), (90, 90, "lines")]),
+            (.graphOverLines, false, [(10, 10, "graph"), (10, 40, "lines"), (10, 90, "keypad")]),
+            (.graphOverLines, true, [(10, 10, "graph"), (10, 60, "lines"), (10, 90, "lines")]),
         ] {
-            let panes = WorksheetPanes(layout: layout, size: CGSize(width: 100, height: 100), fold: nil) {
+            let size = CGSize(width: 100, height: 100)
+            let panes = WorksheetPanes(layout: layout, size: size, fold: nil, hidesKeypad: hidesKeypad) {
                 Color.red
             } keypad: {
                 Color.green
@@ -98,7 +115,9 @@ struct ScreenLayoutTests {
             }
             let image = try #require(ImageRenderer(content: panes.frame(width: 100, height: 100)).cgImage)
             for (across, down, pane) in places {
-                #expect(try Self.pane(in: image, across: Int(across), down: Int(down)) == pane, "\(layout) \(down)")
+                #expect(
+                    try Self.pane(in: image, across: Int(across), down: Int(down)) == pane,
+                    "\(layout) \(hidesKeypad) \(down)")
             }
         }
     }

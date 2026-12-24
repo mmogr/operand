@@ -45,6 +45,8 @@ public struct WorksheetView: View {
     @State private var revealed: LineID?
     /// How tall the edited line's row is and the list, which keeps it in view.
     @State private var edited = EditedRow()
+    /// How tall the space is with no system keyboard over it.
+    @State private var fullHeight = 0.0
     /// The operation whose example a long press on its badge asked for.
     @State private var example: HelpEntry?
     /// Whether the graph is open; the session keeps what it shows while it is
@@ -71,14 +73,18 @@ public struct WorksheetView: View {
             KeypadTabBar(chosen: session.editor.face.tab, choose: choose) {
                 GeometryReader { space in
                     let size = Self.lineSize(width: space.size.width)
-                    // The system's keyboard makes the space shorter and its inset
-                    // as much taller, and must not turn the layout, which would
-                    // take away the field being typed in.
+                    let isTitleTyped = edited.isTitleTyped(in: session.history.present)
+                    let height = ScreenLayout.height(
+                        shown: space.size.height, inset: space.safeAreaInsets.bottom,
+                        full: isTitleTyped ? fullHeight : nil)
                     let layout = ScreenLayout(
-                        isRegular: widthClass == .regular, width: space.size.width,
-                        height: space.size.height + space.safeAreaInsets.bottom, showsGraph: showsGraph)
+                        isRegular: widthClass == .regular, width: space.size.width, height: height,
+                        showsGraph: showsGraph)
                     let fold = Fold.across(space)
-                    WorksheetPanes(layout: layout, size: space.size, fold: fold) {
+                    WorksheetPanes(
+                        layout: layout, size: space.size, fold: fold,
+                        hidesKeypad: isTitleTyped && space.size.height < fullHeight
+                    ) {
                         lines(size: size, layout: layout)
                     } keypad: {
                         KeypadView(
@@ -107,6 +113,14 @@ public struct WorksheetView: View {
                             GraphLegend(session: session)
                             if !sliders.isEmpty { SliderList(session: session, sliders: sliders) }
                         }
+                    }
+                    .background {
+                        Color.clear.onGeometryChange(for: Double.self) {
+                            $0.size.height
+                        } action: {
+                            fullHeight = $0
+                        }
+                        .ignoresSafeArea(.keyboard)
                     }
                 }
             }
@@ -168,6 +182,7 @@ public struct WorksheetView: View {
                     revealed = nil
                 }
                 .modifier(ShowsEditedRow(session: session, edited: edited, proxy: proxy))
+                .modifier(KeepsItsLines(edited: edited, worksheet: session.history.present))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .dropDestination(for: LiftedPoint.self) { points, _ -> Bool in
@@ -182,10 +197,11 @@ public struct WorksheetView: View {
     }
 
     /// A line, or what goes in place of a name, was touched to be edited, so
-    /// a graph in the keypad's place gives it back, and the system's keyboard
-    /// goes.
+    /// a graph in the keypad's place gives it back, the system's keyboard goes,
+    /// and the edited line is shown as the keypad comes back.
     private func editing(in layout: ScreenLayout) {
         SystemKeyboard.putAway()
+        edited.isToBeShown()
         if !layout.keepsGraphForEditing { showsGraph = false }
     }
 

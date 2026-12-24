@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The lines, the keypad and the graph, each where `layout` puts it in a
-/// space `size`, which a phone's `fold` may cross from top to bottom. Beside
+/// space `size`, which a phone's `fold` may cross from top to bottom. With
+/// `hidesKeypad` the lines have the keypad's room too. Beside
 /// the lines the graph ends where the fold begins, and they start where it
 /// ends. With the graph above them, the two sides
 /// are the system's arrangement container, which keeps them clear of the
@@ -11,11 +12,22 @@ struct WorksheetPanes<Lines: View, Keypad: View, Graph: View>: View {
     let layout: ScreenLayout
     let size: CGSize
     let fold: ClosedRange<Double>?
+    let hidesKeypad: Bool
     @ViewBuilder let lines: Lines
     @ViewBuilder let keypad: Keypad
     @ViewBuilder let graph: Graph
 
-    private var keypadHeight: Double { layout.keypadHeight(width: size.width, height: size.height, fold: fold) }
+    /// The height of the keypad, or of the graph in its place. A hidden keypad
+    /// leaves a point: the system draws a list that reaches its keyboard on
+    /// beneath it, and takes the keyboard's room from that list before it makes
+    /// it shorter again, so lines that fit the screen would go to its top.
+    private var keypadHeight: Double {
+        hidesKeypad && layout.showsKeypad ? 1 : layout.keypadHeight(width: size.width, height: size.height, fold: fold)
+    }
+
+    @ViewBuilder private var shownKeypad: some View {
+        if hidesKeypad { Color.clear } else { keypad }
+    }
 
     var body: some View {
         switch layout {
@@ -23,7 +35,7 @@ struct WorksheetPanes<Lines: View, Keypad: View, Graph: View>: View {
             VStack(spacing: 0) {
                 lines
                 Group {
-                    if layout.showsKeypad { keypad } else { graph }
+                    if layout.showsKeypad { shownKeypad } else { graph }
                 }
                 .frame(height: keypadHeight)
             }
@@ -36,7 +48,7 @@ struct WorksheetPanes<Lines: View, Keypad: View, Graph: View>: View {
                 graph.frame(width: end)
                 VStack(spacing: 0) {
                     lines
-                    keypad.frame(height: keypadHeight)
+                    shownKeypad.frame(height: keypadHeight)
                 }
             }
         case .graphOverLines:
@@ -48,7 +60,7 @@ struct WorksheetPanes<Lines: View, Keypad: View, Graph: View>: View {
                     }
                 }
             } second: {
-                keypad
+                shownKeypad
             }
         }
     }

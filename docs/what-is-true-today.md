@@ -1674,6 +1674,18 @@ the engine's queue over a scripted engine.
   taller than the list is shown from its top.
   <!-- test: AppUITests.aRowOfAnotherHeightIsShownAgainUnlessTheLinesWereScrolledByHand -->
   <!-- test: AppUITests.aRowTallerThanTheListIsShownFromItsTop -->
+- While a divider's title is typed on the system's keyboard the keypad and the
+  row above it are not drawn, and the lines have their room; few lines stay where
+  they are and leave it empty beneath them. The two come back as that keyboard
+  goes, on its return key or a tap on a line, and the lines stay where they are
+  until a key, a slider or a tap on a line shows the edited one. Two things do
+  move: a title less than 20 points from the top of the list goes down to 20,
+  and opened upright with the graph above them the lines are 9 points lower
+  while a title is typed.
+  <!-- test: AppUITests.eachPaneIsDrawnWhereItsLayoutPutsIt -->
+  <!-- test: AppUITests.theLinesStayWhereTheyAreWhileATitleIsTypedAndAsTheKeypadComesBack -->
+  <!-- test: AppUITests.theRoomTheKeypadGaveUpIsLeftEmptyBeneathTheLinesWhileATitleIsTyped -->
+  <!-- test: AppUITests.aKeyATapOnALineOrAScreenOfAnotherWidthShowsTheEditedLineOnceATitleIsTyped -->
 - The toolbar holds Graph, Variables, Undo and a menu with Clear worksheet and
   Help, and the system's tab bar the keypad's five tabs.
   While a divider's title is typed Graph is left out of a toolbar at the side,
