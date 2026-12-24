@@ -25,6 +25,9 @@ edit $ci 'actions/checkout@[0-9a-f]{40}' 'actions/checkout@v7'
 judge check-workflows "$rule.*actions/checkout@v7, which is not pinned" "actions/checkout@v7"
 edit $ci '^  cancel-in-progress: .*$' '  cancel-in-progress: true'
 judge check-workflows "$rule.*concurrency must be" "cancel-in-progress: true"
+# shellcheck disable=SC2016
+edit $ci '^  group: .*$' '  group: ${{ github.workflow }}-${{ github.ref == '"'refs/heads/main'"' && github.sha || github.ref }}'
+judge check-workflows "$rule.*concurrency must be" "a group for each commit on main"
 edit $ci '^  pull_request:$' '  pull_request:\n    branches: [main]'
 judge check-workflows "$rule.*pull_request trigger has a filter" "a branch filter on pull_request"
 edit $ci '^    timeout-minutes: ([0-9]+)$' '    timeout-minutes: \1\n    continue-on-error: true'

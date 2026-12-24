@@ -11,7 +11,9 @@ Each rule exists for a failure:
 - A `uses:` outside the repository that is not a 40-character commit SHA
   runs whatever its tag points at today.
 - A workflow that runs on a push or a pull request without the concurrency
-  group cancels a run on main, or lets superseded runs pile up. The group
+  group cancels a run on main that has started, or lets superseded runs
+  pile up: on a pull request, or on main, where a group for each commit
+  kept every merge's run waiting ahead of the pull requests'. The group
   carries the workflow's name, so two workflows never cancel each other.
 - A pull_request trigger with a branch or path filter skips a pull request
   in a stack.
@@ -73,7 +75,7 @@ SHA_PIN = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$")
 CHECKOUT = re.compile(r"^actions/checkout@[0-9a-f]{40}$")
 TOOLCHAIN_ACTION = "./.github/actions/toolchain"
 CONCURRENCY = {
-    "group": "${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}",
+    "group": "${{ github.workflow }}-${{ github.ref }}",
     "cancel-in-progress": "${{ github.ref != 'refs/heads/main' }}",
 }
 AGGREGATE = "ci-success"

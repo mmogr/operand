@@ -15,11 +15,14 @@ on:
   pull_request:
 
 concurrency:
-  # On main each commit is a group of its own, so a merge never cancels the
-  # run of the merge before it. On a pull request a newer push cancels the
-  # run it supersedes, which tests a commit that will not be merged. The
+  # Main is one group, and nothing in it is cancelled once it has started.
+  # GitHub keeps one run of a group waiting behind the one that runs, the
+  # newest: a merge takes the place of a run on main that has not started,
+  # so merges close together do not fill the queue ahead of the pull
+  # requests behind them. On a pull request a newer push cancels the run it
+  # supersedes, which tests a commit that will not be merged. The
   # workflow's name keeps another workflow's runs out of the group.
-  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
