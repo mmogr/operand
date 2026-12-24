@@ -55,6 +55,18 @@ struct OperationExampleTests {
         }
     }
 
+    @Test func aRootWithAFractionTakenAwayIsDrawnWithTheMinusBeforeTheFraction() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let line = try Self.structure(#"["eq",["add",["mul",2,"x"],["mul",3,"y"]],1]"#)
+        let request = EngineRequest(operation: .solve, expression: line, arguments: [try Self.structure(#""y""#)])
+        let form = try #require(try await queue.submit(request, for: Self.owner).result.forms.first).expression
+        #expect(form == (try Self.structure(#"["eq","y",["add",["div",1,3],["div",["mul",-2,"x"],3]]]"#)))
+        // y = 1/3 − 2x/3, and not 1/3 + (−2x)/3.
+        let drawn = try ExpressionTree(writing: form, ids: IdentitySource()).read()
+        let term = #"["mul",-1,["div",["mul",2,"x"],3]]"#
+        #expect(drawn == (try Self.structure(#"["eq","y",["add",["div",1,3],\#(term)]]"#)))
+    }
+
     @Test func anEquationWithSeveralRootsGivesThemAllAsAListAndOneWithNoneSaysSo() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         let roots = try await queue.submit(try Self.solve(#"["eq",["pow","x",2],4]"#), for: Self.owner).result
