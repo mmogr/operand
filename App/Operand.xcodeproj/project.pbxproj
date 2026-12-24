@@ -29,6 +29,7 @@
 		AADC00B06E6070D534ACF8A6 /* EngineHost in Frameworks */ = {isa = PBXBuildFile; productRef = 11E31BA36FBDCAA34BA9B2EE /* EngineHost */; };
 		AC63ABEA98804F8BFF8DB927 /* TraceRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949BB6E08419FADF5CE218DC /* TraceRequestTests.swift */; };
 		BE3AD4BF678F0054E69DB962 /* CPythonInterpreter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C098B15F17A95D29020933 /* CPythonInterpreter.swift */; };
+		C036B166FEBEA6C0CFADFD6D /* MarkedPointTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 030A627AE781E547626400A8 /* MarkedPointTests.swift */; };
 		C489EADD7055042BF16CC483 /* HeightsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2CBC25A9976AADB4BC579EE /* HeightsTests.swift */; };
 		D02915976979004676FFCAA8 /* MarkedPointTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CBC2FC18754146E1C610E19 /* MarkedPointTests.swift */; };
 		D1AEEDAB593074EF711843FB /* EngineContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38BCC6FABB70C299710D97B8 /* EngineContractTests.swift */; };
@@ -101,6 +102,7 @@
 
 /* Begin PBXFileReference section */
 		02F7B709FC104323F23DEBD6 /* SavedLines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedLines.swift; sourceTree = "<group>"; };
+		030A627AE781E547626400A8 /* MarkedPointTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkedPointTests.swift; sourceTree = "<group>"; };
 		05C052039B408D52A26BDDFF /* DecimalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecimalTests.swift; sourceTree = "<group>"; };
 		05E9EE36DC737FDED2560183 /* InterpreterThread.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterpreterThread.swift; sourceTree = "<group>"; };
 		100BAF79F891C1ADD688E880 /* WatchedInterpreter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchedInterpreter.swift; sourceTree = "<group>"; };
@@ -245,6 +247,7 @@
 			isa = PBXGroup;
 			children = (
 				3EC88CEEA5C51323B3F5776C /* GraphTouchTests.swift */,
+				030A627AE781E547626400A8 /* MarkedPointTests.swift */,
 				02F7B709FC104323F23DEBD6 /* SavedLines.swift */,
 				578BB4F1E3850A161236E355 /* Screen.swift */,
 				3EEBEA25D1BC4535EDC4FC63 /* TouchTestCase.swift */,
@@ -451,6 +454,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				453196D9EAEC7317C2C2E3AC /* GraphTouchTests.swift in Sources */,
+				C036B166FEBEA6C0CFADFD6D /* MarkedPointTests.swift in Sources */,
 				EB9DBD7EB04CB47144D525B0 /* SavedLines.swift in Sources */,
 				DFD722DECD480D98A6693A28 /* Screen.swift in Sources */,
 				9BE7254298288BAEF5739C25 /* TouchTestCase.swift in Sources */,
@@ -671,6 +675,7 @@
 					"\"../.build/python/python\"",
 				);
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -800,6 +805,7 @@
 					"\"../.build/python/python\"",
 				);
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
 				LD_RUNPATH_SEARCH_PATHS = (

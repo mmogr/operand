@@ -94,7 +94,11 @@ public struct WorksheetView: View {
                         GraphOverSliders(rows: sliders.count) {
                             GraphView(session.graph)
                                 .dropDestination(for: LiftedLine.self) { lines, _ -> Bool in drop(lines) }
-                                .overlay { SelectedPoint(session.graph) { PointLabel(place: $0, curves: $1) } }
+                                .overlay {
+                                    SelectedPoint(session.graph) { place, curves in
+                                        PointLabel(place: place, curves: curves) { revealed = session.add(place.point) }
+                                    }
+                                }
                             if !sliders.isEmpty { SliderList(session: session, sliders: sliders) }
                         }
                     }
@@ -179,6 +183,10 @@ public struct WorksheetView: View {
                 .modifier(ShowsEditedRow(session: session, edited: edited, proxy: proxy))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .dropDestination(for: LiftedPoint.self) { points, _ -> Bool in
+                revealed = session.drop(points)
+                return revealed != nil
+            }
             if let asked = session.replacing {
                 ReplacementRow(session: session, replacement: asked.replacement, pointSize: size)
                     .simultaneousGesture(TapGesture().onEnded { editing(in: layout) })
