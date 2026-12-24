@@ -40,6 +40,9 @@ import XCTest
         ).firstMatch
     }
 
+    /// The words `words`, as an alert or a title has them.
+    func text(_ words: String) -> XCUIElement { app.staticTexts[words].firstMatch }
+
     func press(_ keys: String...) {
         for name in keys { key(name).tap() }
     }

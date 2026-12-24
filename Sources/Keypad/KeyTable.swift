@@ -134,6 +134,9 @@ public enum KeyTable {
         key("EXE", "execute", cell(.last, 5, 4, width: 2), .keypad(.execute)),
     ]
 
+    /// What a press held on backspace does, as VoiceOver says it.
+    static let emptyingTheLine = "Empty the line"
+
     /// Backspace and next-slot, in the same places in the digits and the
     /// letters.
     private static func erasing(_ part: KeyPlace.Part) -> [Key] {

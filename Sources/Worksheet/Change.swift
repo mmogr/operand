@@ -13,7 +13,12 @@ public enum Change: Hashable, Sendable {
     /// The line's expression replaced, as each edit to it is made. A line
     /// that is emptied keeps nothing of a point of the graph.
     case editLine(LineID, ExpressionTree)
+    /// The line taken away with its answer, its curve and its slider. The
+    /// divider of a section it was the only line of goes with it, and an empty
+    /// line takes the place of the only line of the worksheet (`Removal.swift`).
     case removeLine(LineID)
+    /// Every line and section taken away, for one empty line.
+    case clear
     /// The line taken out and put at `index` in the section, counted
     /// without it.
     case moveLine(LineID, section: SectionID, index: Int)
@@ -85,9 +90,7 @@ extension Worksheet {
             let (section, index) = try lineIndex(id)
             if expression.root.nodes.isEmpty { sections[section].lines[index].point = nil }
             sections[section].lines[index].expression = expression
-        case .removeLine(let id):
-            let (section, index) = try lineIndex(id)
-            sections[section].lines.remove(at: index)
+        case .removeLine, .clear: try applyRemoval(change)
         case .moveLine(let id, let section, let index): try move(id, to: section, at: index)
         case .insertSection, .retitleSection, .removeSection, .divideSection: try applyToSection(change)
         case .plotLine, .unplotLine: try applyToPlot(change)

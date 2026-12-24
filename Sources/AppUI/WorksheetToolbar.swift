@@ -2,10 +2,11 @@ import Editor
 import Keypad
 import SwiftUI
 
-/// The worksheet's toolbar: Graph, Variables, Help and Undo. Variables,
-/// drawn as a list, sends `showVariables`, which opens the Variables panel,
-/// and Help sends `showHelp`, which opens Help. Undo sends `undo`, and its
-/// menu, on a long press, holds Redo, which sends `redo`. Graph
+/// The worksheet's toolbar: Graph, Variables, Undo and a menu. Variables,
+/// drawn as a list, sends `showVariables`, which opens the Variables panel.
+/// Undo sends `undo`, and its menu, on a long press, holds Redo, which sends
+/// `redo`. The menu at the end holds what is wanted least: Clear worksheet,
+/// which sends `clear`, and Help, which sends `showHelp` and opens Help. Graph
 /// shows and hides the graph, is drawn and read as on while it shows, and
 /// takes a line dropped on it.
 struct WorksheetToolbar: ToolbarContent {
@@ -13,12 +14,16 @@ struct WorksheetToolbar: ToolbarContent {
     let canRedo: Bool
     let undo: () -> Void
     let redo: () -> Void
+    let canClear: Bool
+    let clear: () -> Void
     let showHelp: () -> Void
     let showVariables: () -> Void
     @Binding var showsGraph: Bool
     /// Takes the lines dropped on Graph, and gives whether it plotted one.
     let dropOnGraph: ([LiftedLine]) -> Bool
 
+    /// The menu's label, which no key or tab of the keypad has.
+    static let menu = "Worksheet menu"
     /// The Variables button's label, which VoiceOver reads.
     static let variables = "Variables"
     /// The Variables button's icon: a list beside its marks, as the panel
@@ -37,7 +42,6 @@ struct WorksheetToolbar: ToolbarContent {
             }
             .tint(showsGraph ? KeypadView.amber : .white)
             Button(Self.variables, systemImage: Self.variablesIcon, action: showVariables)
-            Button(HelpScreen.title, systemImage: "questionmark.circle", action: showHelp)
             Menu("Undo", systemImage: "arrow.uturn.backward") {
                 Button("Redo", systemImage: "arrow.uturn.forward", action: redo)
                     .disabled(!canRedo)
@@ -45,6 +49,11 @@ struct WorksheetToolbar: ToolbarContent {
                 undo()
             }
             .disabled(!canUndo && !canRedo)
+            Menu(Self.menu, systemImage: "ellipsis") {
+                Button("Clear worksheet", systemImage: "trash", role: .destructive, action: clear)
+                    .disabled(!canClear)
+                Button(HelpScreen.title, systemImage: "questionmark.circle", action: showHelp)
+            }
         }
     }
 }

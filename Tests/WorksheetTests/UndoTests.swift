@@ -21,6 +21,7 @@ struct UndoTests {
                 index: 0),
             .editLine(ids[1], try Typed.tree(#"["define","x",3]"#)),
             .removeLine(ids[1]),
+            .clear,
             .moveLine(ids[2], section: second, index: 1),
             .insertSection(title: "C", index: 0),
             .retitleSection(first, title: "A"),

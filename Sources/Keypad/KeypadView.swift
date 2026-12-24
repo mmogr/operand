@@ -19,11 +19,12 @@ public struct KeypadView: View {
     let context: AnyView?
     let drawing: KeyDrawing?
     let function: String?
+    let emptyLine: (() -> Void)?
     let send: (KeyAction) -> Void
 
     public init(
         face: KeypadFace, isEnabled: @escaping (KeyAction) -> Bool = { _ in true }, context: AnyView? = nil,
-        drawing: KeyDrawing? = nil, function: String? = nil,
+        drawing: KeyDrawing? = nil, function: String? = nil, emptyLine: (() -> Void)? = nil,
         send: @escaping (KeyAction) -> Void
     ) {
         self.face = face
@@ -31,6 +32,7 @@ public struct KeypadView: View {
         self.context = context
         self.drawing = drawing
         self.function = function
+        self.emptyLine = emptyLine
         self.send = send
     }
 
@@ -69,20 +71,31 @@ public struct KeypadView: View {
             ForEach(cells, id: \.self) { cell in
                 Group {
                     if let key = cell.key {
-                        Button {
-                            press(key)
-                        } label: {
-                            KeyLabel(key: key, drawing: drawing, function: function)
-                        }
-                        .buttonStyle(KeyStyle(tone: KeyTone(key.action)))
-                        .disabled(!isEnabled(key.action))
-                        .accessibilityLabel(Text(key.name))
+                        button(key)
+                            .disabled(!isEnabled(key.action))
+                            .accessibilityLabel(Text(key.name))
                     } else {
                         Color.clear
                     }
                 }
                 .gridCellColumns(cell.columns.count)
             }
+        }
+    }
+}
+
+extension KeypadView {
+    /// A key, which a tap presses; and backspace, which a press held empties
+    /// the line with, where the caller takes that.
+    @ViewBuilder
+    private func button(_ key: Key) -> some View {
+        let label = KeyLabel(key: key, drawing: drawing, function: function)
+        let style = KeyStyle(tone: KeyTone(key.action))
+        if key.action == .edit(.backspace), let emptyLine {
+            HeldButton(holdName: KeyTable.emptyingTheLine, hold: emptyLine, press: { press(key) }, label: { label })
+                .buttonStyle(style)
+        } else {
+            Button(action: { press(key) }, label: { label }).buttonStyle(style)
         }
     }
 }

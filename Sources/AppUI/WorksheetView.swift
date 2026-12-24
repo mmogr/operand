@@ -19,11 +19,12 @@ import Worksheet
 /// divider folds the section away or unfolds it. A line that waits shows
 /// that it is working once it has waited a while, or that the engine is
 /// loading, with Cancel. The toolbar holds
-/// Graph, Variables, Help and Undo, where the system puts an app's toolbar,
-/// and the system's tab bar holds the keypad's tabs (`KeypadTabBar`). Graph
-/// shows and hides the graph where `ScreenLayout` puts it; one in the keypad's
-/// place goes when a line is touched to be edited or a tab is chosen. A tap on
-/// Plot opens the graph, as does a line dropped on Graph, and a plotted line starts with its
+/// Graph, Variables, Undo and a menu with Clear worksheet and Help, where the
+/// system puts an app's toolbar, and the system's tab bar holds the keypad's
+/// tabs (`KeypadTabBar`). Graph shows and hides the graph where `ScreenLayout`
+/// puts it; one in the keypad's place goes when a line is touched to be edited
+/// or a tab is chosen. A tap on Plot opens the graph, as does a line dropped on
+/// Graph, and a plotted line starts with its
 /// curve's mark, which takes the curve away. Beneath the graph is a slider for each name its curves use
 /// that is a plain number (`SliderList`). Help lists every operation's example, and a long
 /// press on a badge shows its own. A badge that asks what goes in place of
@@ -34,7 +35,7 @@ import Worksheet
 /// is drawn before anything is worked out, which starts once it is on
 /// screen; a sentence about its file, or about saving, is shown above the
 /// lines, and the worksheet is saved at once when the app leaves the
-/// screen. Keys, taps, chips, badges and the toolbar go to
+/// screen. Clear worksheet asks first, saying how many lines go. Keys, taps, chips, badges and the toolbar go to
 /// `Session`, which holds the state and sends every rule to the model; this
 /// view only draws it.
 public struct WorksheetView: View {
@@ -48,6 +49,8 @@ public struct WorksheetView: View {
     /// Whether Help is open, and the operation whose example a long press
     /// on its badge asked for.
     @State private var showsHelp = false
+    /// Whether it is asked if the worksheet is to be cleared.
+    @State private var asksToClear = false
     @State private var example: HelpEntry?
     /// Whether the graph is open; the session keeps what it shows while it is
     /// closed.
@@ -84,11 +87,15 @@ public struct WorksheetView: View {
                     } keypad: {
                         KeypadView(
                             face: session.editor.face, isEnabled: session.carriesOut, context: AnyView(context),
-                            drawing: .worksheet, function: session.functionToDefine?.text
-                        ) {
-                            SystemKeyboard.putAway()
-                            session.press($0)
-                        }
+                            drawing: .worksheet, function: session.functionToDefine?.text,
+                            emptyLine: {
+                                SystemKeyboard.putAway()
+                                session.emptyLine()
+                            },
+                            send: {
+                                SystemKeyboard.putAway()
+                                session.press($0)
+                            })
                     } graph: {
                         let sliders = session.sliders
                         GraphOverSliders(rows: sliders.count) {
@@ -114,8 +121,15 @@ public struct WorksheetView: View {
             .toolbar {
                 WorksheetToolbar(
                     canUndo: session.canUndo, canRedo: session.canRedo, undo: systemUndo.undo, redo: systemUndo.redo,
+                    canClear: session.history.present.canClear, clear: { asksToClear = true },
                     showHelp: { showsHelp = true }, showVariables: { showsVariables = true },
                     showsGraph: $showsGraph, dropOnGraph: drop)
+            }
+            .alert("Clear the worksheet?", isPresented: $asksToClear) {
+                Button("Cancel", role: .cancel) {}
+                Button("Clear", role: .destructive) { session.clear() }
+            } message: {
+                Text(session.clearingQuestion)
             }
             .sheet(isPresented: $showsHelp) {
                 NavigationStack { HelpScreen() }
@@ -286,6 +300,7 @@ public struct WorksheetView: View {
                     session.tap(line.id, at: $0)
                 }
             )
+            .accessibilityAction(named: Text("Delete line")) { session.delete(line.id) }
         }
     }
 

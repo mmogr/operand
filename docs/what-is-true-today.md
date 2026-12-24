@@ -976,6 +976,17 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.oneUndoTakesADividerAway -->
   <!-- test: WorksheetTests.aSectionFoldsAndUnfoldsAndRevealingALineUnfoldsItsSection -->
   <!-- test: WorksheetTests.everySectionHasADividerButALoneUntitledFirstOne -->
+- Removing a line is one change, and takes its answer, its curve and its
+  slider. The only line of a section takes the section and its divider, but
+  for the only section, and the only line of a worksheet is replaced by an
+  empty one; that one, empty and with no curve's mark, is not removed.
+  Clearing is one change too, and leaves one untitled section with one empty
+  line. One undo gives back every line, answer, curve, slider and title.
+  <!-- test: WorksheetTests.aLineGoesWithItsCurveOrItsSliderAndAnUndoGivesBackBoth -->
+  <!-- test: WorksheetTests.theOnlyLineUnderADividerTakesTheDividerInTheSameStep -->
+  <!-- test: WorksheetTests.theOnlyLineIsReplacedByAnEmptyOneAndAnEmptyOneIsNotRemoved -->
+  <!-- test: WorksheetTests.clearingLeavesOneEmptyLineAndAnUndoGivesBackEveryLine -->
+  <!-- test: WorksheetTests.theKeypadGoesToTheLineBeforeOneRemovedAndFromTheFirstToTheNext -->
 - `EXE` on a line moves to the line after it, through every section; on
   the last line it is one change, a new empty line after it, and on an
   empty last line it does nothing.
@@ -1370,6 +1381,28 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.aTapOnALineMakesItTheOneTheKeypadEditsWithTheCaretWhereItWasTapped -->
   <!-- test: AppUITests.aLineOpenedForEditingHasItsCaretWhereItWasTappedOrAtItsEnd -->
   <!-- test: AppUITests.executeMovesToTheLineAfterAndOnTheLastStartsOneButNotFromAnEmptyLine -->
+- Lines are taken away in four ways, each one step to undo. A press held on
+  backspace for half a second empties what the keypad edits, once, however
+  long it is held, and presses one after another never do. Backspace on an
+  empty line, or a hold on it, removes the line, and the keypad goes to the
+  end of the line before it, or from the first line to the start of the next.
+  Delete, in the context row while the whole of a line is selected, removes
+  it. Clear worksheet, in the toolbar's menu, asks first, saying how many
+  lines go; the cleared worksheet is saved as any change is, and undo, while
+  the app is open, gives back the lines and saves them. VoiceOver has an
+  action on each line that deletes it, and one on backspace that empties the
+  line.
+  <!-- test: AppUITests.aHoldOnBackspaceEmptiesTheLineInOneStepAndLeavesIt -->
+  <!-- test: AppUITests.aHoldOnAnEmptyLineRemovesItAsATapDoes -->
+  <!-- test: AppUITests.backspaceOnAnEmptyLineRemovesItAndTheCaretIsAtTheEndOfTheLineBefore -->
+  <!-- test: AppUITests.backspaceOnTheFirstLineGoesToTheStartOfTheNextAndOnTheOnlyOneDoesNothing -->
+  <!-- test: AppUITests.deleteIsOfferedOnAWholeLineAndRemovesIt -->
+  <!-- test: AppUITests.aLineThatIsNotEditedIsDeletedAndTheKeypadStaysWhereItWas -->
+  <!-- test: AppUITests.theOnlyLineUnderADividerTakesItAndTheKeypadGoesAbove -->
+  <!-- test: AppUITests.inPlaceOfANameAHoldEmptiesWhatIsTypedAndNoLineGoes -->
+  <!-- test: AppUITests.theWorksheetClearedIsSavedAsOneEmptyLineAndAnUndoSavesItAsItWas -->
+  <!-- test: AppUITests.theMenusLabelIsNoTabs -->
+  <!-- test: KeypadTests.aHoldIsNoPressAsTheFingerLiftsAndTheNextTouchIsAPress -->
 - Where a line and its answer do not fit side by side, the answer is on the
   right of the row beneath. A line or an answer wider than its row scrolls
   sideways inside it, fades out at each edge it runs past, and leaves a drag
@@ -1383,8 +1416,8 @@ the engine's queue over a scripted engine.
   taller than the list is shown from its top.
   <!-- test: AppUITests.aRowOfAnotherHeightIsShownAgainUnlessTheLinesWereScrolledByHand -->
   <!-- test: AppUITests.aRowTallerThanTheListIsShownFromItsTop -->
-- The toolbar holds Graph, Variables, Help and Undo, and the system's tab bar
-  the keypad's five tabs.
+- The toolbar holds Graph, Variables, Undo and a menu with Clear worksheet and
+  Help, and the system's tab bar the keypad's five tabs.
   Undo undoes the latest step, and its menu, on a long press,
   holds Redo; the keypad then edits the same line as it is there, or the
   last line if it is gone. The window's undo manager, which a shake, a
@@ -1686,7 +1719,7 @@ the engine's queue over a scripted engine.
   <!-- test: WorksheetTests.aDefinedNameWithNoValueYetOrNoneAtAllIsSaidOfTheReplacementAsOfAnyLine -->
   <!-- test: WorksheetTests.theLineIsSavedAndReopenedWithWhatWasPutInPlaceAndItsAnswer -->
   <!-- test: SymPyEngineTests.whatGoesInPlaceOfANameGoesThereOnceAndIsNotBoundByATemplate -->
-- Help, opened from the toolbar, says how a function is defined and called,
+- Help, opened from the toolbar's menu, says how a function is defined and called,
   then lists every operation of the table as its worked examples, then Plot as a plotted line, and a long press on a badge
   shows its own. Each operation's
   is drawn by the views a worksheet line is drawn by: the operation's name,

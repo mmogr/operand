@@ -127,7 +127,8 @@ public final class Session {
 
     /// Presses the key with `action`: `EXE` moves on (`execute()`), the
     /// divider key divides the section (`insertDivider()`), the key for a
-    /// definition starts one (`functionToDefine`), and any other
+    /// definition starts one (`functionToDefine`), backspace on an empty line
+    /// removes it (`SessionRemoval.swift`), and any other
     /// key changes the editor's line, and the worksheet with it. The
     /// section of the line the keypad then edits is unfolded.
     public func press(_ action: KeyAction) {
@@ -139,6 +140,9 @@ public final class Session {
             editor.press(action)
             editor.define(name)
             commit()
+        case .edit(.backspace) where removesLine:
+            editor.press(action)
+            delete(editing)
         default:
             editor.press(action)
             commit()
@@ -259,11 +263,11 @@ public final class Session {
     }
 
     /// Makes the line `id` the one the keypad edits, with the caret at its
-    /// end.
-    private func edit(_ id: LineID) {
+    /// end, or at `place`.
+    func edit(_ id: LineID, at place: Cursor? = nil) {
         guard let line = history.present.line(id) else { return }
         editing = id
-        editor = Line(editing: line.expression, face: editor.face, names: line.names)
+        editor = Line(editing: line.expression, at: place, face: editor.face, names: line.names)
     }
 
     /// Takes `history` as the present one after an undo or a redo: the
@@ -283,7 +287,7 @@ public final class Session {
 
     /// Takes the editor's line into the worksheet, if it changed; what is
     /// typed to go in place of a name is no line of it.
-    private func commit() {
+    func commit() {
         guard replacing == nil, history.present.line(editing)?.expression != editor.tree else { return }
         apply(.editLine(editing, editor.tree))
     }
