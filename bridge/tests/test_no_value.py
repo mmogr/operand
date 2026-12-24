@@ -218,12 +218,14 @@ class NoValueTests(unittest.TestCase):
                                   ('["mul","a",%s]' % squares, exact('["div",["mul",["pow",["constant","pi"],2],"a"],6]'))):
             with self.subTest(expression):
                 self.assertEqual(asked("simplify", expression), found)
-        # One whose value has a name in it stays, and so does a complex infinity: 0 times the
-        # sum of i·n is still 0.
+        # One whose value has a name in it stays. An infinity that is not real is no value: the
+        # sum of i·n does not converge, alone or times 0.
         checks = check.Checks(check.Points(check.SEED))
         named = coding.structure(["mul", 0, ["integral", ["mul", "a", "x"], "x", 0, 1]])
         self.assertEqual(templates.placed(named, checks), named)
-        self.assertEqual(asked("simplify", '["mul",0,["sum",["mul",["constant","i"],"n"],"n",1,%s]]' % INFINITY), exact("0"))
+        unreal = '["sum",["mul",["constant","i"],"n"],"n",1,%s]' % INFINITY
+        for expression in (unreal, '["mul",0,%s]' % unreal):
+            self.assertEqual(asked("simplify", expression), coding.failure("does-not-converge"))
         # A template is worked out once for a request, however often it is asked, and what it
         # came to is written in.
         checks = check.Checks(check.Points(check.SEED))

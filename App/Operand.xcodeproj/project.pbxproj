@@ -19,6 +19,7 @@
 		54C65D471EC12EED9BA284E5 /* ClearingTouchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFDE228129EEBF1F55B368CD /* ClearingTouchTests.swift */; };
 		58DE29188ACA20490C068877 /* DecimalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05C052039B408D52A26BDDFF /* DecimalTests.swift */; };
 		5BFF8F41BDDD7652160DFC94 /* interrupt.c in Sources */ = {isa = PBXBuildFile; fileRef = 1638DE2AD4F97550D63E3D52 /* interrupt.c */; };
+		5D9694FAEA202D28C476929A /* TakenForZeroTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC573B9847F6DC1CCD3DA5E4 /* TakenForZeroTests.swift */; };
 		6BAB3752256FC5C3F77FB553 /* TouchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BCBCBACE339650D9999A0F6 /* TouchTests.swift */; };
 		7227CAAA0AE567529041DA50 /* libSymPyEngine.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 9C839A322B110CFBB57DE054 /* libSymPyEngine.a */; };
 		8541BB24090EB8F3F53BB198 /* InterpreterThread.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E9EE36DC737FDED2560183 /* InterpreterThread.swift */; };
@@ -138,6 +139,7 @@
 		DB3BA924CDAD094CD33F99F0 /* Operand.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Operand.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E4E63BF16EFF4B0C0DC62D79 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
 		EFDEE1C4E6057FFC682D1594 /* PointsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointsTests.swift; sourceTree = "<group>"; };
+		FC573B9847F6DC1CCD3DA5E4 /* TakenForZeroTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TakenForZeroTests.swift; sourceTree = "<group>"; };
 		FCFF8344BFAA0A1CB555C3E0 /* OneSidedLimitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OneSidedLimitTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -277,6 +279,7 @@
 				FCFF8344BFAA0A1CB555C3E0 /* OneSidedLimitTests.swift */,
 				59D4A0792063FDDF0192AAAC /* OperationExampleTests.swift */,
 				EFDEE1C4E6057FFC682D1594 /* PointsTests.swift */,
+				FC573B9847F6DC1CCD3DA5E4 /* TakenForZeroTests.swift */,
 				949BB6E08419FADF5CE218DC /* TraceRequestTests.swift */,
 				100BAF79F891C1ADD688E880 /* WatchedInterpreter.swift */,
 			);
@@ -492,6 +495,7 @@
 				A430ED4F95D2FC0BB743AE94 /* OneSidedLimitTests.swift in Sources */,
 				09F46F7A76D0144F3A4BD128 /* OperationExampleTests.swift in Sources */,
 				EEF5DC90345B6C871E50904F /* PointsTests.swift in Sources */,
+				5D9694FAEA202D28C476929A /* TakenForZeroTests.swift in Sources */,
 				AC63ABEA98804F8BFF8DB927 /* TraceRequestTests.swift in Sources */,
 				401CCE7058EBE1107A0269E1 /* WatchedInterpreter.swift in Sources */,
 			);

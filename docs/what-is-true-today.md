@@ -2048,8 +2048,9 @@ the engine's queue over a scripted engine.
   at ∞ over itself is not defined, where it showed 1. One with no value
   gives the whole its own sentence, so the sum of 1/n less itself does
   not converge, where it showed 0. A limit that is the whole of what is
-  asked still shows ∞. One whose value has a name in it is left as it
-  was, and so is a complex infinity: 0 times the sum of i·n is 0. Where
+  asked still shows ∞. An infinity that is not real is no value: the sum
+  of i·n does not converge, alone or times 0, where it showed ∞·i and 0.
+  One whose value has a name in it is left as it was. Where
   one in the expression cannot be worked out, the others are left as they
   were too, and the answer is what it was. Substitute works one out with
   the replacement in place unless the replacement is a number past 20
@@ -2089,6 +2090,24 @@ the engine's queue over a scripted engine.
   <!-- test: SymPyEngineTests.aDecimalHasTheDigitsOfANumberWhoseTermsCancelAndAnExactZeroWhereItIsShownToBeZero -->
   <!-- test: SymPyEngineTests.aDecimalRootKeepsAnImaginaryPartThatIsSmall -->
   <!-- test: SymPyEngineTests.aNumberThatHoldsAWholeNumberTooLongForTextHasItsDecimal -->
+- Where the decimals of a number show whether it is above 0 or below it,
+  the engine goes by them and not by SymPy's 2 digits of the number.
+  SymPy decides whether some numbers are above 0 or below it, and which of
+  two is the larger, from 2 digits, and to 2 digits 0.9999999999 is 1: so
+  it takes `atanh(0.9999999999)`, which is about 11.86, and
+  `acosh(1.0000000001)`, about 0.000014, to be neither, and so to be 0.
+  Simplify of each gives it back as it is, where it gave 0; the integral
+  of `acos(0.9999999999)` is `x·acos(0.9999999999)`, where it was 0 and
+  said to be checked; `acos(0.9999999999)·x = 1` has the solution
+  `1/acos(0.9999999999)`, where it had none; and
+  `x + acosh(1.0000000001) = x` has no solution, where it said the engine
+  cannot solve it. Where the decimals show nothing, SymPy's own answer
+  stands as it was, right or wrong: `√(acosh(0.3)²)` is `acosh(0.3)` as
+  before, and `acosh(1 + 10⁻²⁰⁰)` is still 0. A check that SymPy
+  simplifies a difference to 0 passes only where the decimals of the
+  difference, at a point in its names, do not show that it is not 0; of a
+  difference written past 400 operations they are not asked.
+  <!-- test: SymPyEngineTests.noAnswerIsZeroBecauseSymPyTakesANumberForZero -->
 - A line that has waited 300 ms on the app's clock shows a working mark
   and Cancel in place of its answer, and one answered sooner never does.
   While the engine loads, a line that needs it says "The engine is
@@ -2279,7 +2298,17 @@ joined or its nested roots undone: atan ½ + atan ⅓ − π/4, which is 0, has
 no decimal. A number in which a part comes to exactly 0, or to the same
 number, in every working, with the rest turning on what that part is, as
 1 + ln(1 + 10⁻³³⁰⁰) does and asin(1 + 10⁻⁴⁰⁰⁰), has no decimal, though the
-first is 1 to every digit. An integral SymPy
+first is 1 to every digit. Only what SymPy says of a number's sign from 2
+digits of it is held to its decimals: what it says by a rule of its own
+for a function is not, and nor is what it says of a number that holds an
+integral, a sum or a product it left undone, or of one written with i or
+with the real or the imaginary part of another: `√(acosh(0.9999999999)²)`
+is minus that number in about a third of launches, which is wrong. The
+decimals show the sign of `acosh(1 + 10⁻ᵏ)` to k = 125, of
+`acos(1 − 10⁻ᵏ)` to 126 and of `atanh(1 − 10⁻ᵏ)` to 129, and past that
+each is still taken for 0. The integral of `x^asin(10⁻²⁰⁰⁰)` is not done
+in 25 s, and the sum of `e^(−Γ(−3 − 10⁻¹⁰⁰⁰)·n)` takes 10 s to say the
+engine could not do it. An integral SymPy
 gives in pieces says the engine could not do it, and ∫₀^∞ e^(−ax) dx gives
 the wrong reason. A limit, from one side, from both or towards an infinity,
 says the engine could not do it, though it has one, when its body nears it
@@ -2323,10 +2352,9 @@ as the name is in general, so `[[a, 1], [1, a]]` reduces to the identity,
 though it does not at a = ±1. |M| of a matrix M is each entry's magnitude,
 not its determinant. The operations on a large matrix of names can take
 minutes, and stop at a cancel. An integral, a sum, a product or a limit
-inside an expression whose value is a complex infinity, or has a name in
-it, is not worked with as that value typed is: 0 times the sum of i·n is
-0, though the sum alone shows ∞·i. Nor is one beside another that cannot
-be worked out. A limit from the right at a limit that is ∞ says the
+inside an expression whose value has a name in it is not worked with as
+that value typed is, nor is one beside another that cannot be worked
+out. A limit from the right at a limit that is ∞ says the
 engine could not do it, as one at ∞ typed does. An integral, a sum, a
 product or a limit that SymPy cancelled as it built the expression is
 worked out all the same, and takes what it takes alone: 0 times the sum

@@ -13,8 +13,8 @@ their exact forms and `meets.py` for where it meets another.
 """
 
 from . import (
-    build, check, coding, meets, operations, points, reals, sample, searches, sentences, solved, state, templates,
-    write)
+    build, check, coding, meets, operations, points, reals, sample, searches, sentences, signs, solved, state,
+    templates, write)
 
 
 def reply(data):

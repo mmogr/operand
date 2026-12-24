@@ -31,8 +31,9 @@ before the expression is built for its operation. One that comes to a
 number, ∞ and −∞ among them, stands in the expression as that number
 typed, of which build.py makes what it makes of the number typed: 0 over
 a limit that is 0 is not defined. One with no value gives the whole its
-own sentence. One whose value has a name in it stays as it is, and so
-does a complex infinity.
+own sentence, and an infinity that is not real is no value: 0 times the
+sum of i·n does not converge. One whose value has a name in it stays as
+it is.
 
 Each is worked out once for a request, what it failed with as much as
 what it came to (`Checks.worked`), and in the order SymPy works them out
@@ -78,7 +79,12 @@ _NO_VALUE = (sympy.S.Infinity, sympy.S.NegativeInfinity, sympy.zoo, sympy.nan)
 
 
 def _no_value(value):
-    return value in _NO_VALUE or value.has(sympy.AccumBounds)
+    """Whether what a template came to is no value: an infinity, what is
+    undefined or only bounded, or a number with one of those in it, as
+    SymPy gives ∞ + 1/c for the integral of e^(−cx) to ∞ once it knows
+    that c is below 0, and then simplifies that to 0."""
+    return value in _NO_VALUE or value.has(sympy.AccumBounds) \
+        or bool(value.is_number) and value.has(*_NO_VALUE)
 
 
 def _integral(template, checks):
@@ -307,8 +313,7 @@ def _typed(found, made):
     """What a template that came to `found` is written as: ∞ or −∞ typed,
     a finite number as it is written, where building what is written
     gives that number again, and otherwise the template `made`, as one is
-    that has a name in its value, a decimal SymPy worked out, or a
-    complex infinity."""
+    that has a name in its value, or a decimal SymPy worked out."""
     if found is sympy.oo:
         return ["constant", "infinity"]
     if found is -sympy.oo:
