@@ -32,7 +32,7 @@ import XCTest
 
     func testADragOfASliderIsOneStepToUndo() {
         let screen = Screen(worksheet: worksheet)
-        screen.press("letters", "a", "x")
+        screen.press("Letters", "a", "x")
         screen.selectLine()
         screen.press("badge Plot")
         screen.expect(screen.slider("a", at: "1"), "Plot gives a the value 1 and a slider")

@@ -7,16 +7,28 @@ import XCTest
         screen.press("2", "minus", "x")
         screen.expect(screen.line("2 minus x"), "the first line reads 2 minus x")
         screen.press("execute")
-        // The key is on one of the few pages of templates.
-        for _ in 0..<5 where !screen.key("section divider").exists { screen.press("more templates") }
-        screen.expect(screen.key("section divider"), "a page of templates has the section divider")
+        screen.press("More")
+        screen.expect(screen.key("section divider"), "the tab More has the section divider")
         screen.press("section divider", "x", "plus", "1")
         screen.expect(screen.line("x plus 1"), "the line after the divider reads x plus 1")
     }
 
+    func testEachTabShowsItsKeysAndKeepsTheLine() {
+        let screen = Screen(worksheet: worksheet)
+        for (tab, key, line) in [
+            ("Letters", "theta", "θ"), ("Trigonometry", "sine", "sine"),
+            ("More", "natural log", "natural log"), ("Calculus", "infinity", "infinity"), ("Basic", "pi", "pi"),
+        ] {
+            screen.press(tab)
+            screen.expect(screen.selected(tab), "\(tab) is the tab chosen")
+            screen.press(key)
+            screen.expect(screen.line(holding: line), "the line has \(key)")
+        }
+    }
+
     func testADragDownFromTheMathsScrollsTheLines() {
         let screen = Screen(worksheet: worksheet, opening: (1...9).map { "\($0)-x" } + ["0"])
-        let line = screen.line("7 minus x")
+        let line = screen.line("6 minus x")
         /// Drags down from the middle of the line, and back beside it.
         func drag(_ step: String, speed: Double) {
             let (start, top) = (line.place(across: 0.5), line.frame.midY)
@@ -174,8 +186,7 @@ import XCTest
     func testTheSystemKeyboardGoesWhenALineOrAKeyIsTouched() {
         let screen = Screen(worksheet: worksheet)
         screen.press("1", "execute")
-        for _ in 0..<5 where !screen.key("section divider").exists { screen.press("more templates") }
-        screen.press("section divider", "3")
+        screen.press("More", "section divider", "3")
         let title = screen.app.textFields["Section title"].firstMatch
         let keyboard = screen.app.keyboards.firstMatch
         // Away from the rule beside the title, a tap on which folds.

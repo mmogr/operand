@@ -13,12 +13,12 @@ import Testing
 struct FunctionSessionTests {
     /// `f(x) := x²`, and then the line below it.
     static let square = [
-        "letters", "f", "digits", "brackets", "x", "close brackets", "defined as", "x", "power", "2", "execute",
+        "f", "brackets", "x", "close brackets", "defined as", "x", "power", "2", "execute",
     ]
 
     @Test func aFunctionTypedIsCalledOnTheNextLine() async throws {
         let session = try SessionTests.typed(
-            Self.square + ["letters", "f", "digits", "brackets", "2", "close brackets"])
+            Self.square + ["f", "brackets", "2", "close brackets"])
         await session.settle()
         #expect(session.lines[0].state == .asTyped)
         #expect(session.shown.form(of: session.lines[1])?.content == (try WorksheetSessionTests.number("4")))
@@ -30,7 +30,7 @@ struct FunctionSessionTests {
 
     @Test func aNameDefinedAsAValueMultipliesTheBracketsTypedAfterIt() async throws {
         let session = try SessionTests.typed([
-            "letters", "a", "digits", "defined as", "3", "execute", "letters", "a", "digits", "brackets", "2", "plus",
+            "a", "defined as", "3", "execute", "a", "brackets", "2", "plus",
             "1", "close brackets",
         ])
         await session.settle()
@@ -42,7 +42,7 @@ struct FunctionSessionTests {
             operation: .factor, expression: try SessionTests.structure(#"["pow",["add","y",1],2]"#), arguments: [])
         let session = try SessionTests.typed(
             Self.square + [
-                "letters", "f", "digits", "brackets", "y", "plus", "1", "close brackets", "plus", "2",
+                "f", "brackets", "y", "plus", "1", "close brackets", "plus", "2",
             ])
         session.tap(session.editing, at: Cursor(slot: .root, offset: 0))
         session.selectBesideCaret()
@@ -55,7 +55,7 @@ struct FunctionSessionTests {
 
     @Test func theEditedLineFollowsAChangeAboveIt() async throws {
         let session = try SessionTests.typed(
-            Self.square + ["letters", "f", "digits", "brackets", "y", "close brackets"])
+            Self.square + ["f", "brackets", "y", "close brackets"])
         session.tap(session.editing, at: Cursor(slot: .root, offset: 0))
         session.selectBesideCaret()
         session.select(try #require(session.editor.path.last))
@@ -69,7 +69,7 @@ struct FunctionSessionTests {
         let session = try SessionTests.typed(Self.square + ["x", "plus", "1"])
         try SessionTests.selectAll(session)
         session.run(try #require(session.offers.first { $0.badge == "Substitute for x" }))
-        for key in ["letters", "f", "digits", "brackets", "3", "close brackets"] {
+        for key in ["f", "brackets", "3", "close brackets"] {
             session.press(try LineTests.key(key))
         }
         #expect(session.replacementRefusal == nil)

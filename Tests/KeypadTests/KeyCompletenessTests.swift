@@ -86,14 +86,14 @@ struct KeyCompletenessTests {
         #expect(Set(typed) == Set(Constant.allCases).subtracting([.wholeNumber]))
     }
 
-    /// Every Latin letter. The Greek letters a name may hold have no key,
-    /// and no key types a name of more than one letter.
-    @Test func everyLatinLetterHasAKeyAndNoGreekOneDoes() {
+    /// Every Latin letter, and of the Greek ones a name may hold theta alone.
+    /// No key types a name of more than one letter.
+    @Test func everyLatinLetterHasAKeyAndOfTheGreekOnlyTheta() {
         let typed = Self.atoms.compactMap { if case .name(let name) = $0 { name.text } else { nil } }
         let latin = (UInt8(ascii: "a")...UInt8(ascii: "z")).flatMap { value in
             [value, value - 32].map { String(UnicodeScalar($0)) }
         }
-        #expect(latin.count == 52 && Set(typed) == Set(latin))
+        #expect(latin.count == 52 && Set(typed) == Set(latin + ["θ", "Θ"]))
     }
 
     /// The functions with a key are those `FUNCTIONS` names in the engine's

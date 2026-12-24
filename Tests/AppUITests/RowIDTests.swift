@@ -9,7 +9,7 @@ import Testing
 /// there: after each key the screen is what a view made then draws.
 @MainActor @Suite(.timeLimit(.minutes(1)))
 struct RowIDTests {
-    private static let divider = Array(repeating: "more templates", count: 3) + ["section divider"]
+    private static let divider = ["section divider"]
 
     /// `session`'s worksheet in a window that stays, as the app's does.
     @MainActor private struct Screen {

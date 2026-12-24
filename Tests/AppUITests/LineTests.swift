@@ -42,11 +42,9 @@ struct LineTests {
         #expect(line.cursor == Cursor(slot: .root, offset: 2))
     }
 
-    @Test func backspaceAtTheStartDoesNothingAndThePagesKeyTurnsThePage() throws {
+    @Test func backspaceAtTheStartDoesNothing() throws {
         let line = try Self.typed(["backspace"])
         #expect(line.tree == .empty && line.cursor == Cursor(slot: .root, offset: 0))
-        let turned = try Self.typed(Array(repeating: "more templates", count: KeyTable.pageCount + 1))
-        #expect(turned.face.page == 1)
     }
 
     @Test func answerIsNotCarriedOutYet() throws {
@@ -63,8 +61,8 @@ struct LineTests {
         #expect(Line(editing: typed.tree, at: start).cursor == start)
         #expect(Line(editing: typed.tree).cursor == typed.tree.places.last)
         #expect(Line(editing: typed.tree, at: Cursor(slot: .root, offset: 99)).cursor == typed.tree.places.last)
-        var opened = Line(editing: typed.tree, face: KeypadFace(page: 2, layer: .letters))
-        #expect(opened.face == KeypadFace(page: 2, layer: .letters) && opened.selection == nil)
+        var opened = Line(editing: typed.tree, face: KeypadFace(tab: .letters))
+        #expect(opened.face == KeypadFace(tab: .letters) && opened.selection == nil)
         opened.press(try Self.key("4"))
         #expect(opened.tree.root.nodes.count == 4 && opened.cursor == opened.tree.places.last)
     }

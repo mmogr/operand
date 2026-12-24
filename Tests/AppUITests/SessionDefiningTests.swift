@@ -10,19 +10,19 @@ import Testing
 @MainActor @Suite(.timeLimit(.minutes(1)))
 struct SessionDefiningTests {
     private static let key = KeyAction.keypad(.defineFunction)
-    private static let defining = ["functions", "define a function", "x"]
+    private static let defining = ["define a function", "x"]
 
     private static func press(_ names: [String], in session: Session) throws {
         for name in names { session.press(try LineTests.key(name)) }
     }
 
     @Test func aFunctionIsDefinedByItsKeyAndCalledOnTheNextLine() async throws {
-        let session = try SessionTests.typed(["functions", "define a function"])
-        #expect(session.editor.cursor == Cursor(slot: .root, offset: 3) && session.editor.face.layer == .digits)
+        let session = try SessionTests.typed(["define a function"])
+        #expect(session.editor.cursor == Cursor(slot: .root, offset: 3))
         #expect(session.history.depth == 1)
         try Self.press(["x", "power", "2", "execute"], in: session)
         #expect(try session.lines[0].expression.read() == FunctionExampleView.definition)
-        try Self.press(["letters", "f", "digits", "brackets", "2"], in: session)
+        try Self.press(["f", "brackets", "2"], in: session)
         await session.settle()
         #expect(try session.lines[1].expression.read(with: session.lines[1].names) == FunctionExampleView.call)
         #expect(session.shown.form(of: session.lines[1])?.content == (try WorksheetSessionTests.number("4")))
@@ -50,7 +50,7 @@ struct SessionDefiningTests {
 
     /// The name may be taken below the line, or by a value.
     @Test func aNameDefinedBelowOrAsAValueIsTaken() throws {
-        let session = try SessionTests.typed(["1", "execute", "letters", "f", "digits", "defined as", "3"])
+        let session = try SessionTests.typed(["1", "execute", "f", "defined as", "3"])
         session.tap(session.lines[0].id, at: Cursor(slot: .root, offset: 1))
         #expect(!session.carriesOut(Self.key))
         session.press(.edit(.backspace))

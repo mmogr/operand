@@ -27,7 +27,7 @@ struct FunctionExampleView: View {
                 Spacer(minLength: pointSize)
                 expression(Self.answer)
             }
-            Text("On an empty line, press sin… and then f(x) :=. Lines below it can use f.")
+            Text("On an empty line, choose the tab Calc, then f(x) :=. Lines below it can use f.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }

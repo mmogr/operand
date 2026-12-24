@@ -52,17 +52,21 @@ public struct KeyLimits: Hashable, Sendable {
     public let lower: String
 }
 
-/// Where a key sits: in a layer of the grid, or in the template row, at a
-/// row and a column counted from 0, over `width` columns.
+/// Where a key sits: in a part of the keypad, at a row and a column counted
+/// from 0 at the keypad's top left, over `width` columns.
 public struct KeyPlace: Hashable, Sendable {
+    /// The keys that show together.
     public enum Part: Hashable, Sendable {
-        /// The grid of six columns, while it shows this layer.
-        case grid(GridLayer)
-        /// The template row, on this page, counted from 0.
-        case templates(page: Int)
-        /// The template row on every page, while the grid shows this layer:
-        /// the place of the keys that turn the grid.
-        case besideTemplates(GridLayer)
+        /// The first two rows, under a tab other than the letters'.
+        case tab(KeypadTab)
+        /// The three rows of digits below them, under the same tabs.
+        case digits
+        /// The first five rows under the letters' tab: a to z, and θ.
+        case letters
+        /// The same rows once shift is pressed: A to Z, and Θ.
+        case capitals
+        /// The last row, under every tab.
+        case last
     }
 
     public let part: Part
@@ -72,19 +76,6 @@ public struct KeyPlace: Hashable, Sendable {
 
     /// The columns the key covers.
     public var columns: Range<Int> { column..<column + width }
-}
-
-/// What the grid shows.
-public enum GridLayer: Hashable, Sendable, CaseIterable {
-    /// The digits, the operations and the commonest signs.
-    case digits
-    /// The letters a to z.
-    case letters
-    /// The letters A to Z.
-    case capitals
-    /// The functions, the constants e, i and ∞, `!`, the comma and the key
-    /// for a definition of a function.
-    case functions
 }
 
 /// What a key does: an edit of the expression, or an action of the keypad
@@ -104,15 +95,6 @@ public enum KeypadAction: Hashable, Sendable, CaseIterable {
     case answer
     /// Works the line out: `EXE`.
     case execute
-    /// Turns the template row to its next page, and from the last back to
-    /// the first.
-    case nextPage
-    /// Turns the grid to its digits.
-    case digits
-    /// Turns the grid to its letters.
-    case letters
-    /// Turns the grid to its functions.
-    case functions
     /// Turns the letters to capitals for the next one typed, and back.
     case shift
     /// Starts a new section at the line the keypad edits: a divider.

@@ -35,7 +35,7 @@ enum ScreenLayout: Hashable {
     /// The part of the height the keypad takes, or the graph in its place;
     /// the lines have the rest. With the graph above the lines it takes
     /// less, so there is room for both.
-    var keypadShare: Double { self == .graphOverLines ? 0.5 : 0.62 }
+    var keypadShare: Double { self == .graphOverLines ? 0.5 : 0.66 }
 
     /// The part of the height above the keypad the graph takes when it is
     /// above the lines, and of the width when it is beside them.

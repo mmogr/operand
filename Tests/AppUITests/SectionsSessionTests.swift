@@ -1,4 +1,3 @@
-import ExpressionCore
 import Keypad
 import SwiftUI
 import Testing
@@ -6,26 +5,24 @@ import Testing
 @testable import AppUI
 @testable import Worksheet
 
-/// A divider is put in from the template row's fourth page, its title is
+/// A divider is put in by its key, its title is
 /// edited in place as one step, and a tap on it folds its section away and
 /// unfolds it.
 @MainActor @Suite(.timeLimit(.minutes(1)))
 struct SectionsSessionTests {
-    /// `x := 2`, then on a new line the divider key from the fourth page,
-    /// and `x + 1` typed in the new section.
+    /// `x := 2`, then on a new line the divider key, and `x + 1` typed in the
+    /// new section.
     static func divided() throws -> Session {
         try WorksheetSessionTests.pressing(
-            ["x", "defined as", "2", "execute"] + Array(repeating: "more templates", count: KeyTable.pageCount - 1)
-                + ["section divider", "x", "plus", "1"])
+            ["x", "defined as", "2", "execute", "section divider", "x", "plus", "1"])
     }
 
-    @Test func theDividerKeyOnTheLastPageStartsASectionWhereTheNamesStartAfresh() async throws {
+    @Test func theDividerKeyStartsASectionWhereTheNamesStartAfresh() async throws {
         let session = try Self.divided()
         await session.settle()
         let sections = session.history.present.sections
         #expect(sections.count == 2 && sections.map(\.lines.count) == [1, 1])
         #expect(session.editing == sections[1].lines[0].id)
-        #expect(session.editor.face.page == KeyTable.pageCount - 1)
         #expect(sections[1].lines[0].state.sentence == "The engine could not do this.")
         session.undo()
         session.undo()

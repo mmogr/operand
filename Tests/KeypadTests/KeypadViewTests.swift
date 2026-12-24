@@ -5,28 +5,27 @@ import Testing
 /// The keypad view draws every key of the table once, in rows of six
 /// columns with no gap or overlap, and a press sends the key's action.
 struct KeypadViewTests {
-    /// Every face: each page with each layer.
-    static let faces = (0..<KeyTable.pageCount).flatMap { page in
-        GridLayer.allCases.map { KeypadFace(page: page, layer: $0) }
-    }
+    /// Every face: each tab, and the letters in capitals.
+    static let faces: [KeypadFace] = {
+        var capitals = KeypadFace(tab: .letters)
+        capitals.press(.keypad(.shift))
+        return KeypadTab.allCases.map { KeypadFace(tab: $0) } + [capitals]
+    }()
 
-    /// The rows drawn for `face`: the template row, then the grid's.
-    static func rows(_ face: KeypadFace) -> [[KeypadArrangement.Cell]] {
-        [KeypadArrangement.templateRow(page: face.page, layer: face.layer)] + KeypadArrangement.grid(face.layer)
+    /// The keys drawn for `face`.
+    static func keys(_ face: KeypadFace) -> [Key] {
+        KeypadArrangement.rows(face).flatMap { $0 }.compactMap(\.key)
     }
 
     @Test func everyKeyIsDrawnInOneCell() {
-        for face in Self.faces {
-            let drawn = Self.rows(face).flatMap { $0.compactMap(\.key) }
-            #expect(Set(drawn).count == drawn.count, "\(face)")
-        }
-        #expect(Set(Self.faces.flatMap { Self.rows($0).flatMap { $0.compactMap(\.key) } }) == Set(KeyTable.keys))
+        for face in Self.faces { #expect(Set(Self.keys(face)).count == Self.keys(face).count, "\(face)") }
+        #expect(Set(Self.faces.flatMap(Self.keys)) == Set(KeyTable.keys))
     }
 
     @Test func eachRowCoversItsSixColumnsWithNoGapOrOverlap() {
         for face in Self.faces {
-            let rows = Self.rows(face)
-            #expect(rows.count == KeypadArrangement.gridRows + 1)
+            let rows = KeypadArrangement.rows(face)
+            #expect(rows.count == KeypadArrangement.rows)
             for row in rows {
                 #expect(row.flatMap { Array($0.columns) } == Array(0..<KeypadArrangement.columns), "\(face)")
                 #expect(row.allSatisfy { $0.key != nil }, "\(face)")
@@ -36,21 +35,40 @@ struct KeypadViewTests {
 
     @Test func eachKeyIsDrawnWhereTheTablePlacesIt() {
         for face in Self.faces {
-            for (index, row) in KeypadArrangement.grid(face.layer).enumerated() {
-                #expect(
-                    row.allSatisfy {
-                        $0.key?.place.part == .grid(face.layer) && $0.key?.place.row == index
-                            && $0.key?.place.columns == $0.columns
-                    })
+            for (index, row) in KeypadArrangement.rows(face).enumerated() {
+                #expect(row.allSatisfy { $0.key?.place.row == index && $0.key?.place.columns == $0.columns })
             }
-            let keys = Self.rows(face)[0].compactMap(\.key)
-            #expect(keys.prefix(3).allSatisfy { $0.place.part == .templates(page: face.page) })
-            #expect(keys[3...4].allSatisfy { $0.place.part == .besideTemplates(face.layer) })
-            #expect(keys.last?.action == .keypad(.nextPage))
         }
+    }
+
+    /// The digits, the operations and what is beside them are the same keys
+    /// in the same cells under every tab but the letters', which keeps the
+    /// last row, backspace and next-slot.
+    @Test func theLowerFourRowsAreTheSameUnderEveryTabButTheLetters() throws {
+        let lower = KeypadArrangement.rows(KeypadFace()).suffix(4)
+        #expect(lower.joined().compactMap(\.key).count == 23)
+        for face in Self.faces where face.tab != .letters { #expect(KeypadArrangement.rows(face).suffix(4) == lower) }
+        for face in Self.faces {
+            let rows = KeypadArrangement.rows(face)
+            #expect(rows.last == lower.last, "\(face)")
+            for (row, name) in [(2, "backspace"), (3, "next slot")] {
+                #expect(rows[row].last?.key?.name == name, "\(face)")
+            }
+        }
+    }
+
+    @Test func eachTabHasAnotherTwoRowsAboveTheDigits() {
+        let above = KeypadTab.allCases.map { tab in
+            KeypadArrangement.rows(KeypadFace(tab: tab)).prefix(2).flatMap { $0 }.compactMap(\.key?.label)
+        }
+        #expect(above[0] == ["□/□", "x□", "√□", "ⁿ√□", "(", ")", "|□|", "eˣ", "π", "e", "°", ","])
+        #expect(above[1] == ["∫", "∫", "d/d□", "lim", "Σ", "Π", "[□]", "∞", "i", "!", "f(x) :="])
         #expect(
-            KeypadArrangement.templateRow(page: KeyTable.pageCount, layer: .digits)
-                == KeypadArrangement.templateRow(page: 0, layer: .digits))
+            above[2] == [
+                "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",
+            ])
+        #expect(above[3] == ["ln", "log", "exp", "cot", "sec", "csc", "gamma", "erf", "erfi", "besselj", "§"])
+        #expect(above[4] == "abcdefghijkl".map(String.init))
     }
 
     @MainActor @Test func aPressSendsTheKeysAction() {
@@ -59,8 +77,8 @@ struct KeypadViewTests {
         }
         for face in Self.faces {
             let sent = Sent()
-            let view = KeypadView(face: face) { sent.actions.append($0) }
-            let keys = Self.rows(face).flatMap { $0 }.compactMap(\.key)
+            let view = KeypadView(face: face, choose: { _ in }, send: { sent.actions.append($0) })
+            let keys = Self.keys(face)
             for key in keys { view.press(key) }
             #expect(sent.actions == keys.map(\.action))
         }
@@ -72,8 +90,9 @@ struct KeypadViewTests {
         }
         let sent = Sent()
         let view = KeypadView(
-            face: KeypadFace(), isEnabled: { $0 != .keypad(.execute) }, send: { sent.actions.append($0) })
-        for key in KeyTable.keys where key.place.part == .grid(.digits) { view.press(key) }
+            face: KeypadFace(), isEnabled: { $0 != .keypad(.execute) }, choose: { _ in },
+            send: { sent.actions.append($0) })
+        for key in KeyTable.keys where key.place.part == .last { view.press(key) }
         #expect(!sent.actions.isEmpty && !sent.actions.contains(.keypad(.execute)))
     }
 

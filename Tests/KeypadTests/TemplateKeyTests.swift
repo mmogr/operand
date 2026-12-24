@@ -27,7 +27,7 @@ struct TemplateKeyTests {
                 == typed.tree.root.nodes.map(\.kind))
     }
 
-    @Test func eachPagesTemplatesAreDrawnByTheCaller() {
+    @Test func eachTabsTemplatesAreDrawnByTheCaller() {
         final class Asked {
             var trees: Set<ExpressionTree> = []
         }
@@ -39,10 +39,9 @@ struct TemplateKeyTests {
                     asked.trees.insert($0)
                     return AnyView(Color.clear)
                 })
-            let view = KeypadView(face: face, drawing: drawing) { _ in }
+            let view = KeypadView(face: face, drawing: drawing, choose: { _ in }, send: { _ in })
             #expect(ImageRenderer(content: view.frame(width: 390, height: 520)).cgImage != nil)
-            let keys = KeypadViewTests.rows(face).flatMap { $0 }.compactMap(\.key)
-            #expect(asked.trees == Set(keys.compactMap(\.template)), "\(face)")
+            #expect(asked.trees == Set(KeypadViewTests.keys(face).compactMap(\.template)), "\(face)")
         }
     }
 }
