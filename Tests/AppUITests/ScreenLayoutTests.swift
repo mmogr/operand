@@ -33,6 +33,31 @@ struct ScreenLayoutTests {
         }
     }
 
+    /// iPhone Duo opened upright, as the simulator lays it out: the space below
+    /// the toolbar and above the tab bar, and the fold's region across it.
+    @Test(arguments: [false, true])
+    func openedUprightTheKeypadIsBelowTheFoldWithKeysTallEnough(_ showsGraph: Bool) {
+        let space = CGRect(x: 0, y: 82, width: 669, height: 786)
+        let fold = 455.5...495.5
+        let layout = ScreenLayout(
+            isRegular: true, width: space.width, height: space.height, showsGraph: showsGraph)
+        let height = layout.keypadHeight(width: space.width, height: space.height)
+        #expect(space.maxY - height > fold.upperBound)
+        // The context row and four rows, with a space around each.
+        #expect((height - 6 * 6) / 5 >= 44)
+        // The graph ends above the fold, with its sliders at its foot.
+        #expect(space.minY + (space.height - height) * ScreenLayout.graphShareAbove < fold.lowerBound)
+    }
+
+    @Test func theKeypadTakesItsShareWhereItHasSixRowsAndNoMoreThanItNeedsWhereItHasFour() {
+        for (layout, width, height, keypad) in [
+            (ScreenLayout.linesOverKeypad, 382.0, 620.0, 384.4), (.besideGraph, 867, 611, 378.82),
+            (.linesOverKeypad, 867, 611, 276), (.graphOverLines, 500, 800, 376), (.linesOverKeypad, 700, 300, 186),
+        ] {
+            #expect(abs(layout.keypadHeight(width: width, height: height) - keypad) < 0.01, "\(width)")
+        }
+    }
+
     /// Each pane is where its layout says, read back by its colour.
     @MainActor @Test func eachPaneIsDrawnWhereItsLayoutPutsIt() throws {
         for (layout, places) in [
@@ -41,7 +66,7 @@ struct ScreenLayoutTests {
             (.besideGraph, [(10, 10, "lines"), (10, 90, "keypad"), (90, 10, "graph"), (90, 90, "graph")]),
             (.graphOverLines, [(10, 10, "graph"), (10, 40, "lines"), (10, 90, "keypad")]),
         ] {
-            let panes = WorksheetPanes(layout: layout, height: 100) {
+            let panes = WorksheetPanes(layout: layout, size: CGSize(width: 100, height: 100)) {
                 Color.red
             } keypad: {
                 Color.green

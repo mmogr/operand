@@ -28,7 +28,9 @@ which pose the phone is in.**
   when the phone is closed or open in landscape.
 - A control near the fold reads the active division regions and moves off
   them. Scrolling content does not move.
-- The keypad is the same keypad at every size.
+- The keypad is one table of keys in two arrangements, and the width it is
+  given chooses between them: six rows of six, or from 580 points across four
+  rows of nine. Both are the same keys with the same names and actions.
 
 ## Evidence and its scope
 

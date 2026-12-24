@@ -17,7 +17,7 @@ struct TypedLineTests {
                 line.choose(tab)
                 continue
             }
-            let shown = KeypadArrangement.rows(line.face).flatMap { $0 }.compactMap(\.key)
+            let shown = KeypadArrangement.tall.rows(line.face).flatMap { $0 }.compactMap(\.key)
             line.press(try #require(shown.first { $0.name == name }, "\(name) is not shown").action)
         }
         return line

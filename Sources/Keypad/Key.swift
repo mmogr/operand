@@ -52,21 +52,22 @@ public struct KeyLimits: Hashable, Sendable {
     public let lower: String
 }
 
-/// Where a key sits: in a part of the keypad, at a row and a column counted
-/// from 0 at the keypad's top left, or at the left of the row over the key that
-/// offers it, over `width` columns.
+/// Where a key sits: in a part of the keypad, at a cell of each of its two
+/// arrangements, or at the left of the row over the key that offers it, over
+/// `width` columns in both.
 public struct KeyPlace: Hashable, Sendable {
     /// The keys that show together.
     public enum Part: Hashable, Sendable {
-        /// The first two rows, under a tab other than the letters'.
+        /// The twelve cells that change with the tab, under one other than the
+        /// letters'.
         case tab(KeypadTab)
-        /// The three rows of digits below them, under the same tabs.
+        /// The digits and what is beside them, under the same tabs.
         case digits
-        /// The first five rows under the letters' tab: a to z, and θ.
+        /// Under the letters' tab, all but the last row: a to z, and θ.
         case letters
-        /// The same rows once shift is pressed: A to Z, and Θ.
+        /// The same cells once shift is pressed: A to Z, and Θ.
         case capitals
-        /// The last row, under every tab.
+        /// The last row of the digits, under every tab.
         case last
         /// What a press held on the key with this action offers, in a row over
         /// that key wherever it is (`HeldRow`), by column from the left. No row
@@ -75,12 +76,25 @@ public struct KeyPlace: Hashable, Sendable {
     }
 
     public let part: Part
-    public let row: Int
-    public let column: Int
     public let width: Int
+    let tall: KeyCell
+    let wide: KeyCell
+
+    /// The cell the key starts at.
+    func cell(in arrangement: KeypadArrangement) -> KeyCell { arrangement == .tall ? tall : wide }
 
     /// The columns the key covers.
-    public var columns: Range<Int> { column..<column + width }
+    func columns(in arrangement: KeypadArrangement) -> Range<Int> {
+        let first = cell(in: arrangement).column
+        return first..<first + width
+    }
+}
+
+/// A row and a column of an arrangement, counted from 0 at the keypad's top
+/// left.
+struct KeyCell: Hashable {
+    let row: Int
+    let column: Int
 }
 
 /// What a key does: an edit of the expression, or an action of the keypad

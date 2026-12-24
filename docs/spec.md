@@ -49,18 +49,21 @@ that makes it true lands.
 
 ## Keypad
 
-The keypad is the same in every pose and on every device. It has two parts,
-and five tabs that choose its keys:
+The keypad has the same keys in every pose and on every device, in one of two
+arrangements that go by the width it is given, never by the pose. It has two
+parts, and five tabs that choose its keys:
 
 - a **context row**, which shows what fits the cursor or the selection: slot
   suggestions, breadcrumb chips, operation badges, or a result's other forms.
   The empty slots of an integral, a derivative, a sum, a product and a limit
   are offered a variable or the usual limits, ∞ among them, and a limit's
   target that holds something is offered the raised − and + of its sides;
-- **six rows of keys** in six columns. The lower four are the same under every
-  tab but `abc`: the digits and the four operations, `x`, `y`, `=`, `:=`,
-  `ans`, the decimal point, backspace, the next-slot key and `EXE`. The two
-  above them change with the tab:
+- the **keys**. Four rows of six are the same under every tab but `abc`: the
+  digits and the four operations, `x`, `y`, `=`, `:=`, `ans`, the decimal
+  point, backspace, the next-slot key and `EXE`. Twelve cells change with the
+  tab. They are two rows of six above the others, or, where the keypad is at
+  least 580 points across, four rows of three to the left of them, with a gap
+  between, so the keypad is four rows high and leaves the lines more room:
   - `Basic`, where the keypad opens: fraction, power, square root, root, the
     brackets, absolute value, e to a power, π, e, the degree mark and the
     comma;
@@ -71,8 +74,8 @@ and five tabs that choose its keys:
     holds anything and once all three are defined;
   - `Trig`: the trigonometric and hyperbolic functions and their inverses;
   - `More`: the other functions the engine takes, and the section divider;
-  - `abc`: the letters a to z and θ, with a shift to A to Z and Θ that holds
-    for one letter. They take the place of the digits too, and of all but the
+  - `abc`: the letters a to z in order across the keypad and θ beside shift,
+    which turns them to A to Z and Θ for one letter. They take the place of the digits too, and of all but the
     last row, with backspace and the next-slot key where the digits have them.
 
 A press held on `=` offers `<`, `>`, `≤` and `≥` in a row over it, and what the

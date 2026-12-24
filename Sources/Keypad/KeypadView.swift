@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// The keypad: the context row, and six rows of keys in six columns,
-/// drawn from `KeyTable` through `KeypadArrangement`, holding no key of its
-/// own. Every key grows with the space the view is given, and the arrangement
-/// is the same at every size. A press sends the key's action to `send`. The
+/// The keypad: the context row, and the rows of keys beneath it, drawn from
+/// `KeyTable` in the `KeypadArrangement` for the width the view is given,
+/// holding no key of its own. Every key grows with the space. A press sends the key's action to `send`. The
 /// tab shown is the caller's (`KeypadFace`), who shows the tabs themselves too.
 /// The context row shows what the caller gives it, as the path of a selection
 /// or the suggestions for a slot. A key whose action
@@ -48,19 +47,21 @@ public struct KeypadView: View {
     enum Space: Hashable { case keypad }
 
     public var body: some View {
-        Grid(horizontalSpacing: Self.spacing, verticalSpacing: Self.spacing) {
-            // The context row: what the caller gives, as a selection's path
-            // or a slot's suggestions, or nothing.
-            GridRow {
+        GeometryReader { space in
+            let arrangement = KeypadArrangement(width: space.size.width)
+            VStack(spacing: Self.spacing) {
+                // The context row: what the caller gives, as a selection's path
+                // or a slot's suggestions, or nothing.
                 Group {
                     if let context { context } else { Color.clear }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .gridCellColumns(KeypadArrangement.columns)
+                ForEach(Array(arrangement.rows(face).enumerated()), id: \.offset) { _, cells in
+                    row(cells, in: arrangement, column: arrangement.columnWidth(in: space.size.width))
+                }
             }
-            ForEach(Array(KeypadArrangement.rows(face).enumerated()), id: \.offset) { _, cells in row(cells) }
+            .padding(Self.spacing)
         }
-        .padding(Self.spacing)
         .background(Self.graphite)
         .coordinateSpace(.named(Space.keypad))
     }
@@ -71,9 +72,13 @@ public struct KeypadView: View {
         send(key.action)
     }
 
-    private func row(_ cells: [KeypadArrangement.Cell]) -> some View {
-        GridRow {
+    /// The keys of a row whose columns are each `column` points wide.
+    private func row(
+        _ cells: [KeypadArrangement.Cell], in arrangement: KeypadArrangement, column: Double
+    ) -> some View {
+        HStack(spacing: Self.spacing) {
             ForEach(cells, id: \.self) { cell in
+                let covered = Double(cell.columns.count)
                 Group {
                     if let key = cell.key {
                         button(key)
@@ -83,7 +88,8 @@ public struct KeypadView: View {
                         Color.clear
                     }
                 }
-                .gridCellColumns(cell.columns.count)
+                .frame(width: column * covered + Self.spacing * (covered - 1))
+                .padding(.leading, cell.columns.lowerBound == arrangement.columnAfterGap ? KeypadArrangement.gap : 0)
             }
         }
     }

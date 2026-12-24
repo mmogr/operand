@@ -7,14 +7,16 @@ import Testing
 /// that does something.
 struct KeyTableTests {
     @Test func noTwoKeysShareACell() {
-        var taken: [String: String] = [:]
-        for key in KeyTable.keys {
-            for column in key.place.columns {
-                let cell = "\(key.place.part) \(key.place.row) \(column)"
-                #expect(taken[cell] == nil, "\(key.label) and \(taken[cell] ?? "") in \(cell)")
-                taken[cell] = key.label
+        for arrangement in KeypadArrangement.allCases {
+            var taken: [String: String] = [:]
+            for key in KeyTable.keys {
+                for column in key.place.columns(in: arrangement) {
+                    let cell = "\(arrangement) \(key.place.part) \(key.place.cell(in: arrangement).row) \(column)"
+                    #expect(taken[cell] == nil, "\(key.label) and \(taken[cell] ?? "") in \(cell)")
+                    taken[cell] = key.label
+                }
+                #expect(key.place.columns(in: arrangement).upperBound <= arrangement.columns, "\(key.label)")
             }
-            #expect(key.place.columns.upperBound <= 6, "\(key.label)")
         }
     }
 

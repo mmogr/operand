@@ -2,8 +2,8 @@ import Testing
 
 @testable import Keypad
 
-/// The keypad view draws every key of the table once, in rows of six
-/// columns with no gap or overlap, and a press sends the key's action.
+/// The keypad view draws every key of the table once, in rows of six columns
+/// or of nine with no gap or overlap, and a press sends the key's action.
 struct KeypadViewTests {
     /// Every face: each tab, and the letters in capitals.
     static let faces: [KeypadFace] = {
@@ -13,34 +13,30 @@ struct KeypadViewTests {
     }()
 
     /// The keys drawn for `face`.
-    static func keys(_ face: KeypadFace) -> [Key] {
-        KeypadArrangement.rows(face).flatMap { $0 }.compactMap(\.key)
+    static func keys(_ face: KeypadFace, _ arrangement: KeypadArrangement = .tall) -> [Key] {
+        arrangement.rows(face).flatMap { $0 }.compactMap(\.key)
     }
 
     /// Or is offered by one that is.
-    @Test func everyKeyIsDrawnInOneCell() {
-        for face in Self.faces { #expect(Set(Self.keys(face)).count == Self.keys(face).count, "\(face)") }
-        let drawn = Set(Self.faces.flatMap(Self.keys))
+    @Test(arguments: KeypadArrangement.allCases)
+    func everyKeyIsDrawnInOneCell(_ arrangement: KeypadArrangement) {
+        for face in Self.faces {
+            let keys = Self.keys(face, arrangement)
+            #expect(Set(keys).count == keys.count && Set(keys) == Set(Self.keys(face)), "\(face)")
+        }
+        let drawn = Set(Self.faces.flatMap { Self.keys($0, arrangement) })
         let held = drawn.flatMap(KeyTable.held)
         #expect(drawn.isDisjoint(with: held) && drawn.union(held) == Set(KeyTable.keys))
         #expect(drawn.count + held.count == KeyTable.keys.count)
     }
 
-    @Test func eachRowCoversItsSixColumnsWithNoGapOrOverlap() {
+    @Test(arguments: [(KeypadArrangement.tall, 6, 6), (.wide, 4, 9)])
+    func eachRowCoversItsColumnsWithNoGapOrOverlap(_ arrangement: KeypadArrangement, rows: Int, columns: Int) {
         for face in Self.faces {
-            let rows = KeypadArrangement.rows(face)
-            #expect(rows.count == KeypadArrangement.rows)
-            for row in rows {
-                #expect(row.flatMap { Array($0.columns) } == Array(0..<KeypadArrangement.columns), "\(face)")
+            #expect(arrangement.rows(face).count == rows)
+            for row in arrangement.rows(face) {
+                #expect(row.flatMap { Array($0.columns) } == Array(0..<columns), "\(face)")
                 #expect(row.allSatisfy { $0.key != nil }, "\(face)")
-            }
-        }
-    }
-
-    @Test func eachKeyIsDrawnWhereTheTablePlacesIt() {
-        for face in Self.faces {
-            for (index, row) in KeypadArrangement.rows(face).enumerated() {
-                #expect(row.allSatisfy { $0.key?.place.row == index && $0.key?.place.columns == $0.columns })
             }
         }
     }
@@ -48,22 +44,35 @@ struct KeypadViewTests {
     /// The digits, the operations and what is beside them are the same keys
     /// in the same cells under every tab but the letters', which keeps the
     /// last row, backspace and next-slot.
-    @Test func theLowerFourRowsAreTheSameUnderEveryTabButTheLetters() throws {
-        let lower = KeypadArrangement.rows(KeypadFace()).suffix(4)
-        #expect(lower.joined().compactMap(\.key).count == 23)
-        for face in Self.faces where face.tab != .letters { #expect(KeypadArrangement.rows(face).suffix(4) == lower) }
-        for face in Self.faces {
-            let rows = KeypadArrangement.rows(face)
-            #expect(rows.last == lower.last, "\(face)")
-            for (row, name) in [(2, "backspace"), (3, "next slot")] {
-                #expect(rows[row].last?.key?.name == name, "\(face)")
-            }
+    @Test(arguments: [(KeypadArrangement.tall, 0), (.wide, 3)])
+    func theLowerFourRowsAreTheSameUnderEveryTabButTheLetters(_ arrangement: KeypadArrangement, first: Int) {
+        /// The last four rows from the digits' first column.
+        func fixed(_ face: KeypadFace) -> [[KeypadArrangement.Cell]] {
+            arrangement.rows(face).suffix(4).map { $0.filter { $0.columns.lowerBound >= first } }
+        }
+        let digits = fixed(KeypadFace())
+        #expect(
+            digits.map { $0.compactMap(\.key?.label).joined(separator: " ") }
+                == ["7 8 9 ÷ x ⌫", "4 5 6 × y →", "1 2 3 − = :=", "0 . ans + EXE"])
+        for face in Self.faces where face.tab != .letters { #expect(fixed(face) == digits) }
+        for face in Self.faces where face.tab == .letters {
+            let letters = fixed(face)
+            #expect(letters.last == digits.last)
+            #expect(letters[0].last?.key?.name == "backspace" && letters[1].last?.key?.name == "next slot")
         }
     }
 
-    @Test func eachTabHasAnotherTwoRowsAboveTheDigits() {
+    /// Beside the digits a tab's keys are read in the same order as above them.
+    @Test func eachTabHasItsOwnTwelveCellsInOneOrder() {
+        for tab in KeypadTab.allCases where tab != .letters {
+            let above = KeypadArrangement.tall.rows(KeypadFace(tab: tab)).prefix(2).flatMap { $0 }
+            let beside = KeypadArrangement.wide.rows(KeypadFace(tab: tab)).flatMap {
+                $0.filter { $0.columns.upperBound <= 3 }
+            }
+            #expect(above.compactMap(\.key) == beside.compactMap(\.key), "\(tab)")
+        }
         let above = KeypadTab.allCases.map { tab in
-            KeypadArrangement.rows(KeypadFace(tab: tab)).prefix(2).flatMap { $0 }.compactMap(\.key?.label)
+            KeypadArrangement.tall.rows(KeypadFace(tab: tab)).prefix(2).flatMap { $0 }.compactMap(\.key?.label)
         }
         #expect(above[0] == ["□/□", "x□", "√□", "ⁿ√□", "(", ")", "|□|", "eˣ", "π", "e", "°", ","])
         #expect(above[1] == ["∫", "∫", "d/d□", "lim", "Σ", "Π", "[□]", "∞", "i", "!", "f(x) :="])
@@ -72,7 +81,26 @@ struct KeypadViewTests {
                 "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",
             ])
         #expect(above[3] == ["ln", "log", "exp", "cot", "sec", "csc", "gamma", "erf", "erfi", "besselj", "§"])
-        #expect(above[4] == "abcdefghijkl".map(String.init))
+    }
+
+    @Test func theLettersRunAcrossTheKeypadInOrder() {
+        func read(_ arrangement: KeypadArrangement) -> [String] {
+            arrangement.rows(KeypadFace(tab: .letters)).map { $0.compactMap(\.key?.label).joined() }
+        }
+        #expect(read(.tall) == ["abcdef", "ghijkl", "mnopq⌫", "rstuv→", "⇧θwxyz", "0.ans+EXE"])
+        #expect(read(.wide) == ["abcdefgh⌫", "ijklmnop→", "qrstuvwxy", "⇧θz0.ans+EXE"])
+    }
+
+    /// At the widths the keypad has on iPhone Duo: closed, beside the graph on
+    /// its side, and upright. A key is never narrower than 44 points.
+    @Test func theArrangementGoesByTheWidthAndLeavesEveryKeyWideEnough() {
+        for (width, arrangement) in [
+            (382.0, KeypadArrangement.tall), (372, .tall), (433.5, .tall), (579, .tall), (580, .wide), (669, .wide),
+            (867, .wide),
+        ] {
+            #expect(KeypadArrangement(width: width) == arrangement, "\(width)")
+            #expect(arrangement.columnWidth(in: width) >= 44, "\(width)")
+        }
     }
 
     @MainActor @Test func aPressSendsTheKeysAction() {

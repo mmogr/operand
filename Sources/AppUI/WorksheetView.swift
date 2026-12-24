@@ -82,7 +82,7 @@ public struct WorksheetView: View {
                     let layout = ScreenLayout(
                         isRegular: widthClass == .regular, width: space.size.width,
                         height: space.size.height + space.safeAreaInsets.bottom, showsGraph: showsGraph)
-                    WorksheetPanes(layout: layout, height: space.size.height) {
+                    WorksheetPanes(layout: layout, size: space.size) {
                         lines(size: size, layout: layout)
                     } keypad: {
                         KeypadView(
