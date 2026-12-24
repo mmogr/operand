@@ -3,7 +3,7 @@ import Testing
 @testable import Plotting
 
 /// The curve of an equation in x and y where it crosses itself, or nearly does.
-@Suite(.timeLimit(.minutes(5)))
+@Suite(.serialized, .timeLimit(.minutes(5)))
 struct ImplicitCrossingTests {
     @Test func whereACurveCrossesItselfItIsDrawnThrough() async throws {
         // Two lines cross at 0: something is drawn within a fine cell of it on

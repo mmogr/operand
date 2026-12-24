@@ -4,7 +4,7 @@ import Testing
 
 /// The curve of an equation in x and y: where the difference of its sides is
 /// 0, and not where it only changes sign.
-@Suite(.timeLimit(.minutes(5)))
+@Suite(.serialized, .timeLimit(.minutes(5)))
 struct ImplicitSamplingTests {
     @Test func aCircleIsOneClosedRunOfPointsOnIt() async throws {
         for pass in [PlaneCurve.Pass.coarse, .fine] {

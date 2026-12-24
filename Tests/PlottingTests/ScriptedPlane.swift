@@ -19,14 +19,18 @@ actor ScriptedPlane {
         return places.map { function($0.across, $0.height) }
     }
 
-    /// What is drawn of where `function` is 0, and below it if it `fills`.
+    /// What is drawn of where `function` is 0, and below it if it `fills`. Its
+    /// sampler lets go of the thread as an engine's does, or the tests that
+    /// draw for seconds hold every thread there is, and one that waits its turn
+    /// for each step runs out of time.
     static func curve(
         across: ClosedRange<Double> = -5...5, upward: ClosedRange<Double> = -4...4, _ pass: PlaneCurve.Pass = .fine,
         fills: Bool = false, _ function: @escaping Function
     ) async throws -> PlaneCurve {
         guard let window = PlotWindow(across: across, upward: upward) else { throw ScriptedSampler.NoWindow() }
         return try await PlaneCurve.sampled(in: window, pass, fills: fills) { places in
-            places.map { function($0.across, $0.height) }
+            await Task.yield()
+            return places.map { function($0.across, $0.height) }
         }
     }
 }
