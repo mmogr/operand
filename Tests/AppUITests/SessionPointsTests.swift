@@ -42,10 +42,12 @@ struct SessionPointsTests {
             }
         }
 
-        /// Waits until the exact form is asked for, and gives it.
+        /// Moves the clock until the exact form is asked for, and gives it. It is
+        /// asked for after a rest on the clock where a line's result came first.
         func solve() async {
             var asked: PointsRequest?
             while asked == nil, !Task.isCancelled {
+                await clock.move(by: .milliseconds(250))
                 await Task.yield()
                 asked = await engine.events.lazy.compactMap {
                     if case .beganPoints(let request) = $0, request.solving != nil { request } else { nil }
