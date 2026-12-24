@@ -52,7 +52,7 @@ public struct Worksheet: Hashable, Sendable {
     }
 
     /// The count of lines in every section.
-    var lineCount: Int {
+    public var lineCount: Int {
         sections.reduce(0) { $0 + $1.lines.count }
     }
 

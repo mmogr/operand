@@ -144,6 +144,13 @@ and the [log of the engine trial](adr/log-0003.md).
 - A change to a line recalculates the lines that depend on it. A line whose
   inputs failed says which input, and shows no stale value.
 - Undo and redo cover every change, and a slider drag is one step.
+- A press held on backspace empties the line being edited, once, and leaves
+  it. Backspace on an empty line removes it. "Delete", in the context row
+  while a whole line is selected, removes the line, with its curve and its
+  slider. The only line under a divider takes the divider with it, and the
+  last line left is kept, empty. "Clear worksheet" leaves one empty line, and
+  asks first, saying how many lines go, as undo does not outlast the app
+  being closed. Each is one step to undo.
 - The Variables panel lists each section's names and values.
 - A matrix is built by touch: a grid of slots with keys that add and remove
   a row or a column.
@@ -232,10 +239,10 @@ What that gives in each pose:
 | Open, landscape | Worksheet and graph side by side | [open-landscape.png](design/open-landscape.png) |
 | Open, portrait, later | A notebook with Python cells | [notebook.png](design/notebook.png) |
 
-- The toolbar holds Graph, Variables, Help and Undo, and the system puts it
-  where it puts every app's toolbar: along the right edge when the phone is
-  closed or open in landscape, and across the top or bottom when it is open
-  in portrait.
+- The toolbar holds Graph, Variables, Undo and a menu with Clear worksheet and
+  Help, and the system puts it where it puts every app's toolbar: along the
+  right edge when the phone is closed or open in landscape, and across the top
+  or bottom when it is open in portrait.
 - The tab bar holds the keypad's tabs, and the system places it too: under the
   toolbar along the right edge when the phone is closed or open in landscape,
   and across the bottom when it is open in portrait. The worksheet is one view
