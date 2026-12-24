@@ -182,7 +182,7 @@ def _worked(template, checks):
     return template.doit()
 
 
-def placed(structure, checks):
+def placed(structure, checks, held=False):
     """`structure` with each integral, sum, product and limit inside it
     that comes to a number written as that number, typed, so that what is
     made of it is what is made of the number typed (build.py): 0 times one
@@ -200,11 +200,13 @@ def placed(structure, checks):
     it did. For the last, SymPy's state is put back first, as it may be
     left half done, and what was built is then built a second time. What
     SymPy fails at as the expression itself is built ends the request, as
-    it did."""
+    it did. Where `held`, as for Approximate, a power that would take long
+    to make is held beside a template as it is anywhere else (sizes.py);
+    one inside a template is too large, as it is without this."""
     if not _holds(structure):
         return structure
     try:
-        settle(build.build(structure), checks)
+        settle(build.build(structure, held), checks)
         without = []
         written = _written_in(structure, checks, without)
     except Failed as failed:

@@ -644,12 +644,12 @@ in the README, that names a test that does not exist or a check that
   value there. Its digits are counted, and are as right as Approximate's: a
   height the engine gives fewer digits of than are shown is said not to be
   known, as is one that would take a number of too many digits. One whose
-  digits cannot be counted beforehand, as that of x^(10!) at 1.001, is given up
-  at the time a trace is given.
+  digits cannot be counted beforehand, as that of x^(10!) at 1.001, is asked
+  for, and the engine works it out in decimals alone: ≈ 1.514805773×10^1575.
   <!-- test: SymPyEngineTests.theDigitsAreTheValuesWhereTheDoublesAreNot -->
   <!-- test: SymPyEngineTests.whereTheCurveHasNoPointThereIsNoValue -->
   <!-- test: SymPyEngineTests.aHeightTheEngineCannotGiveIsNotKnown -->
-  <!-- test: SymPyEngineTests.aPowerThatIsNotCountedIsGivenUpAtTheLimitAndTheEngineTakesTheNext -->
+  <!-- test: SymPyEngineTests.aPowerThatIsNotCountedIsWorkedOutInDecimalsAlone -->
   <!-- test: EngineInterfaceTests.aPowerOfTooManyDigitsIsNeverAskedFor -->
 - A curve's points are marked in windows of their own, which supersede no
   sampling of it: a newer window to draw it supersedes both.
@@ -2240,6 +2240,39 @@ the engine's queue over a scripted engine.
   <!-- test: SymPyEngineTests.whatHoldsAPartWithNoValueHasNone -->
   <!-- test: SymPyEngineTests.infinityThatIsTypedOrIsALimitsAnswerIsWorkedWith -->
   <!-- test: SymPyEngineTests.whatALimitOrASumComesToIsHeldAsATypedPartIs -->
+- A power or a factorial of numbers that would take long to make is refused
+  before it is made. Its bits are counted, not worked out, and the bound is
+  on the count: 5,000,000 for a whole number, some 1,500,000 digits, which
+  takes the engine under a second, and 2,000,000 for a power that is not
+  whole, as two such take seconds to add. Simplify of `1.000001^100000000`
+  says "This is too large for the engine to work out." at once, where it
+  did not end, and so do a power of such a power, `10000000!`,
+  `Γ(1000000.5)`, and a power SymPy would make while it works, as when
+  1.000001 is put for x in `x^100000000`. One under the bound is made
+  whatever its size, and what is too long to read back is refused where it
+  is written, as before: `5000!/4998!` is 24995000, and
+  `200000!/(100000!·100000!)` is its whole number of 60,204 digits.
+  Approximate of a power past the bound still gives its decimal, worked
+  out in decimals alone: `1.000001^100000000` is 2.687982739×10⁴³, and
+  `(1 + 10⁻⁴⁰)^(10⁴⁰)` is 2.718281828. For Approximate the bound of a
+  whole power is 2,000,000 too, so `3^3000000/2^4700000` has its decimal
+  at once, where the two took 16 s to divide. What is held so is a number for
+  arithmetic only: a function of it, as its sine, is refused, but its
+  logarithm, which is its exponent times that of its base, so
+  `ln(2^82589933)` is 57246979.2. A sum with a held number in it is used
+  only once its decimals show which side of 0 it is on, or, for one that
+  is not real, that it is not 0: `4^3000000 − 2^6000000`, which is 0, and
+  0 over it, say the engine could not do it, with i beside them or
+  without, and the cube root of a held difference that is below 0 is
+  real. A
+  decimal is refused before it is rounded or written only where a reply
+  could not hold it, past 2,000,000 digits, or where it is smaller than a
+  decimal is read with, under 10⁻⁹⁹⁹⁹⁹: `e^300000` is written, of 130,289
+  digits, and `e^(e^9000)`, which was not rounded in 20 s, is refused at
+  once. A request that is slow for its size still, as the integral of
+  `x^10000000` is, is stopped by a cancel.
+  <!-- test: SymPyEngineTests.aPowerThatWouldTakeLongToMakeIsRefusedAtOnceAndItsDecimalIsGiven -->
+  <!-- test: SymPyEngineTests.aRequestThatIsSlowForItsSizeIsStoppedByACancelAndTheEngineTakesTheNext -->
 - Roots that have no exact form the encoded form can write, or whose exact
   form is past 50 operations long, are given as decimals, the result marked
   approximate and each root checked at points: x³ − 3x + 1 = 0 shows
@@ -2547,4 +2580,17 @@ facts asked in one order a request takes the same time in every launch,
 the long way where that is the one the order comes to: simplify of the
 integral of `e^(−asin(1 + 10⁻¹⁵⁰)·x)` from 0 to ∞ takes 8 s to say the
 engine could not do it, where it said 0 in 0.1 s, which was wrong, and
-the eigenvalues of `[[acos(1 + 10⁻¹⁵⁰), 1], [1, 0]]` take 2.1 s.
+the eigenvalues of `[[acos(1 + 10⁻¹⁵⁰), 1], [1, 0]]` take 2.1 s. The points marked on a curve that holds a
+typed whole number of more than 4,300 digits are not looked for: the engine
+says it could not do it. A sum from a whole number of 5,000 digits does not
+end in 10 seconds, and stops at a cancel. A power to a held number is
+refused though its base is 0 or 1: `1^(4^3000000)` and `0^(4^3000000)` say
+the number is too large, and so does `Γ(50000.5)`, which would take a
+second. Solve of `(x − 7)·2^(1000000x) = 0` says it is too large, where
+it gave 7: the check of the root makes 2 to the power 7,000,000. For
+Approximate a whole power past 2,000,000 bits is held, so a difference of
+two such that is 0, as `4^1200000 − 2^2400000` is, says the engine could
+not do it, and 0 over it too, where Simplify, which makes both, says the
+second is not defined. Two fractions each under their bound can take seconds to add:
+`1.000001^100000 − 1.000001^50000` takes 7 s, and a cancel waits for the
+step.

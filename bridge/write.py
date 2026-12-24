@@ -149,6 +149,10 @@ def _decimal(value):
     whole, _, fraction = mantissa.partition(".")
     unscaled = coding.whole(whole + fraction)
     scale = len(fraction) - (coding.whole(exponent.lstrip("+")) if exponent else 0)
+    if -scale > coding.MAXIMUM_BYTES:
+        # Before its noughts are written out: there may be 200 million,
+        # and a reply holds no more than that many bytes.
+        raise Failed("too-large")
     if scale < 0:
         unscaled, scale = unscaled * 10 ** -scale, 0
     return ["decimal", -unscaled if negative else unscaled, scale]

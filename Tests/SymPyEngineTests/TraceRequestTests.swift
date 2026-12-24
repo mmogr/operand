@@ -76,10 +76,11 @@ struct TraceRequestTests {
     }
 
     /// 1.001^(10!) has 11 million digits, which its exponent hides from the
-    /// count made before the engine is asked.
-    @Test func aPowerThatIsNotCountedIsGivenUpAtTheLimitAndTheEngineTakesTheNext() async throws {
+    /// count made before the engine is asked. The engine makes no such
+    /// number: it works the power out in decimals alone.
+    @Test func aPowerThatIsNotCountedIsWorkedOutInDecimalsAlone() async throws {
         let power = #"["pow","x",["factorial",10]]"#
-        #expect(try await Self.height(power, at: 1001, scale: 3, within: .milliseconds(300)) == "given up")
+        #expect(try await Self.height(power, at: 1001, scale: 3) == "≈ 1.514805773×10^1575")
         #expect(try await Self.height(#"["pow","x",2]"#, at: 12, scale: 1) == "1.44")
     }
 }

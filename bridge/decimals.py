@@ -87,7 +87,7 @@ What this does not see:
 
 import sympy
 
-from . import sums
+from . import coding, sums
 from .sentences import Failed
 
 # The digits a first working has past those asked for.
@@ -222,6 +222,28 @@ def _sign(value):
         if real is not None and real >= FEWEST and imaginary is None:
             return 1 if workings.of(value, high)[0][0] > 0 else -1
     return None
+
+
+def is_told_from_0(value):
+    """Whether the workings `sign` makes, to as many digits, show FEWEST
+    digits of the real part of `value` or of its imaginary part: it is
+    then not 0, whether or not it is real."""
+    counts, workings = [FEWEST + DIGITS], _Workings(None)
+    while counts[-1] * 2 <= SIGN_MOST:
+        counts.append(counts[-1] * 2)
+    try:
+        for low, high in zip(counts, counts[1:]):
+            value, told = _shown(value, low, high, workings)
+            if value.is_Rational:
+                return value != 0
+            if told is not None and any(found is not None and found >= FEWEST for found in told):
+                return True
+    except RecursionError:
+        # As in `sign`: the request ends.
+        raise
+    except Exception:  # noqa: BLE001 - a number SymPy cannot work out in decimals shows nothing
+        return False
+    return False
 
 
 def is_shown_not_zero(value):
@@ -550,17 +572,27 @@ def _rounded(part, digits):
     `part` is a working to more digits than those, and is moved to where
     its digits are a whole number as a float, to its own digits: as a
     fraction, 10 to the power of 10⁸ has more digits than there is room
-    for."""
+    for. A number too large or too small to write as a decimal is refused
+    before it is rounded: one with more noughts after its digits than a
+    reply has bytes (coding.MAXIMUM_BYTES), or more before them than a
+    decimal is read with (coding.MAXIMUM_PLACES)."""
     _, _, exponent, bits = part._mpf_
+    size = (exponent + bits) * 30103 // 100000
+    if size > coding.MAXIMUM_BYTES or -size > coding.MAXIMUM_PLACES + digits + 1:
+        # It could not be written, and to round it takes longer than a
+        # person waits: e to the power e²⁰ was not rounded in 20 s, nor
+        # was π over 10 to the power 1,999,000. One this side of that is
+        # written as it was: e to the power 4,000,000, of 1,737,178
+        # digits, in 3 s.
+        raise Failed("too-large")
     # The place of its first digit, to within one, from its size in bits:
     # by 0.30103 a bit, or for a number past 2 to the power WRITTEN by the
     # logarithm of 2 to as many digits as tell its place.
     if abs(exponent) <= WRITTEN:
         places = digits - 1 - (exponent + bits - 1) * 30103 // 100000
     else:
-        # The exponent is turned into text to count its digits. One of more
-        # than 4,300 digits, as of e to the power e¹⁰⁰⁰⁰, raises there, and
-        # the number has no decimal: it could not be written.
+        # The exponent's digits are counted from its text: it has 8 at the
+        # most, as a number past what a decimal holds is refused above.
         a_bit = sympy.N(sympy.log(2) / sympy.log(10), DIGITS + len(str(abs(exponent))))
         places = digits - 1 - int(sympy.floor((exponent + bits - 1) * a_bit))
     ten = sympy.Float(10, part._prec * 30103 // 100000 + 1)
