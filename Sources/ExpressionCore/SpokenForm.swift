@@ -1,9 +1,10 @@
 /// What VoiceOver reads for an expression, a selection, or where the cursor
 /// is. A row that reads is spoken as its structure means it, so `2x²` is
-/// "2 x squared"; a row that does not, such as one half typed, is spoken
-/// node by node, each template by its phrase and each of its slots spoken
-/// the same way, with "empty" for an empty slot. Every phrase comes from
-/// one `SpokenLanguage` table.
+/// "2 x squared", with a minus where it was typed unless the row is too deep
+/// for that (`ExpressionTree.structureToSpeak`); a row that does not, such as
+/// one half typed, is spoken node by node, each template by its phrase and
+/// each of its slots spoken the same way, with "empty" for an empty slot.
+/// Every phrase comes from one `SpokenLanguage` table.
 extension ExpressionTree {
     /// The whole line, spoken.
     public func spokenForm(in language: SpokenLanguage = .english) -> String {
@@ -47,12 +48,12 @@ extension ExpressionTree {
     }
 }
 
-/// Speaking a slot: as its reading when it reads on its own, else node by
-/// node.
+/// Speaking a slot: as its `structureToSpeak` when it reads on its own, else
+/// node by node.
 extension Speaker {
     func speak(_ slot: Slot) -> Spoken {
         guard !slot.nodes.isEmpty else { return Spoken(text: language.text(.empty), isLeaf: true) }
-        if let tree = try? ExpressionTree(root: slot), let structure = try? tree.read() { return speak(structure) }
+        if let tree = try? ExpressionTree(root: slot), let structure = tree.structureToSpeak { return speak(structure) }
         var words: [String] = []
         var leaf = false
         var index = 0
