@@ -1530,13 +1530,22 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.pastTheMostStepsKeptEachActionStillUndoesOnlyItsOwnStep -->
   <!-- test: AppUITests.twoStepsMadeBeforeOneFollowAreEachRegistered -->
 - Graph shows and hides the graph. In regular
-  width it is beside the lines and the keypad when the space is wider than
-  tall, and above the lines otherwise. In compact width it takes the keypad's
+  width it is at the left of the lines and the keypad when the space is wider
+  than tall, and above the lines otherwise. At the left it ends where a fold
+  from top to bottom begins, and the lines and the keypad start where the fold
+  ends, or the two meet in the middle where there is none. With no graph the
+  gap in a wide keypad is on that fold, and the digits are where they are with
+  the graph.
+  In compact width it takes the keypad's
   place, and a tap, a drag or a long press that selects brings the
   keypad back.
   <!-- test: AppUITests.inCompactWidthTheGraphTakesTheKeypadsPlaceUntilALineIsTouched -->
   <!-- test: AppUITests.inRegularWidthTheGraphIsBesideOrAboveTheLinesAndTheKeypadStays -->
   <!-- test: AppUITests.eachPaneIsDrawnWhereItsLayoutPutsIt -->
+  <!-- test: AppUITests.openedOnItsSideTheGraphAndTheLinesMeetAtTheFold -->
+  <!-- test: AppUITests.onlyAFoldThatCrossesFromTopToBottomPartsTheSides -->
+  <!-- test: KeypadTests.openedOnItsSideNoKeyIsOnTheFold -->
+  <!-- test: KeypadTests.theDigitsAreInOnePlaceWithTheGraphAndWithout -->
   <!-- test: AppUITests.theScreenRendersWithTheGraphShownAndHidden -->
 - With a whole line selected that has a curve, the context row starts with
   Plot. A tap on it plots the line, one step to undo, and shows the graph.

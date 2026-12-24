@@ -99,7 +99,7 @@ struct KeypadViewTests {
             (867, .wide),
         ] {
             #expect(KeypadArrangement(width: width) == arrangement, "\(width)")
-            #expect(arrangement.columnWidth(in: width) >= 44, "\(width)")
+            #expect(arrangement.columns(in: width).after >= 44, "\(width)")
         }
     }
 

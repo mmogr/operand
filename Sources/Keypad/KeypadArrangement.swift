@@ -13,12 +13,8 @@ public enum KeypadArrangement: Hashable, Sendable, CaseIterable {
         self = width < 580 ? .tall : .wide
     }
 
-    /// The height at which a key of the wide arrangement is as tall as one of
-    /// the tall arrangement on a closed phone, 48 points, or `nil` for the tall
-    /// one, which takes the share of the height it is given.
-    public var height: Double? {
-        self == .wide ? 48 * Double(rows + 1) + KeypadView.spacing * Double(rows + 2) : nil
-    }
+    /// The height at which a key is as tall as on a closed phone, 48 points.
+    public var height: Double { 48 * Double(rows + 1) + KeypadView.spacing * Double(rows + 2) }
 
     /// The columns of every row, and the rows of keys.
     var columns: Int { self == .tall ? 6 : 9 }
@@ -29,10 +25,36 @@ public enum KeypadArrangement: Hashable, Sendable, CaseIterable {
     /// How much wider the gap is than the space between two keys.
     static let gap = 8.0
 
-    /// The width of one column of a keypad `width` points across.
-    func columnWidth(in width: Double) -> Double {
-        let between = KeypadView.spacing * Double(columns + 1) + (columnAfterGap == nil ? 0 : Self.gap)
-        return max(0, (width - between) / Double(columns))
+    /// How wide each column is, before the gap and after it, and the gap
+    /// itself, past the space there is between any two keys.
+    struct Columns: Hashable {
+        let before: Double
+        let after: Double
+        let gap: Double
+    }
+
+    /// The columns of a keypad `width` points across. Where the `fold` of a
+    /// phone crosses a wide one from top to bottom, the gap is on it, so no key
+    /// is.
+    func columns(in width: Double, fold: ClosedRange<Double>? = nil) -> Columns {
+        let spacing = KeypadView.spacing
+        /// The width of each of `count` columns with a space around each.
+        func each(of count: Int, in width: Double) -> Double {
+            max(0, (width - spacing * Double(count + 1)) / Double(count))
+        }
+        guard let first = columnAfterGap else {
+            let width = each(of: columns, in: width)
+            return Columns(before: width, after: width, gap: 0)
+        }
+        guard let fold else {
+            let width = each(of: columns, in: width - Self.gap)
+            return Columns(before: width, after: width, gap: Self.gap)
+        }
+        // The tab's keys fill the side they are on, from its edge.
+        let before = each(of: first, in: fold.lowerBound)
+        return Columns(
+            before: before, after: each(of: columns - first, in: width - fold.upperBound),
+            gap: fold.upperBound - (before + spacing) * Double(first))
     }
 
     /// A cell of a row: the key drawn there, or nothing, and the columns it

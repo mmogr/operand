@@ -3,10 +3,14 @@ import Testing
 
 @testable import Keypad
 
-/// The keypad drawn at the width an iPhone Duo opened upright gives it, in a
-/// window that is not shown, and pressed as VoiceOver presses.
+/// The keypad drawn at the widths an opened iPhone Duo gives it, in a window
+/// that is not shown, and pressed as VoiceOver presses.
 @MainActor
 struct WideKeypadTests {
+    /// The fold of an iPhone Duo opened on its side, across the 867 points
+    /// beside its strip.
+    nonisolated static let fold = 455.5...495.5
+
     @Test func theTabsKeysAreDrawnLeftOfTheDigitsAndBothTypeInOneLine() async throws {
         let keypad = try await Drawn(KeypadFace(), width: 669, height: 320)
         #expect(keypad.keys.count == 35 && keypad.keys.allSatisfy { $0.frame.width >= 44 && $0.frame.height >= 44 })
@@ -26,9 +30,10 @@ struct WideKeypadTests {
 
     /// The row over `=` is moved in from the keypad's edge, over the four keys
     /// at the end of the row above.
-    @Test func whatEqualsOffersIsOverTheLastFourKeysOfTheRowAbove() async throws {
-        let width = 669.0
-        let keypad = try await Drawn(KeypadFace(), width: width, height: 276)
+    @Test(arguments: [nil, Self.fold])
+    func whatEqualsOffersIsOverTheLastFourKeysOfTheRowAbove(_ fold: ClosedRange<Double>?) async throws {
+        let width = fold == nil ? 669.0 : 867
+        let keypad = try await Drawn(KeypadFace(), width: width, height: 276, fold: fold)
         func frame(_ name: String) throws -> CGRect { try #require(keypad.keys.first { $0.key.name == name }).frame }
         let equals = try #require(keypad.keys.first { $0.key.name == "equals" })
         let row = HeldRow(
@@ -37,6 +42,30 @@ struct WideKeypadTests {
         #expect(equals.key.place.wide.row > 0)
         let (first, last) = (try frame("6"), try frame("next slot"))
         #expect(abs(row.frame.minX - first.minX) <= 1 && abs(row.frame.maxX - last.maxX) <= 1)
+        #expect(row.frame.minX >= fold?.upperBound ?? 0)
+    }
+
+    @Test(arguments: KeypadViewTests.faces)
+    func openedOnItsSideNoKeyIsOnTheFold(_ face: KeypadFace) async throws {
+        let keypad = try await Drawn(face, width: 867, height: 276, fold: Self.fold)
+        for (key, frame) in keypad.keys.map({ ($0.key, $0.frame) }) {
+            #expect(frame.maxX <= Self.fold.lowerBound || frame.minX >= Self.fold.upperBound, "\(key.name)")
+            #expect(frame.width >= 44 && frame.height >= 44, "\(key.name)")
+        }
+    }
+
+    /// The keypad beside the graph begins where the fold ends.
+    @Test func theDigitsAreInOnePlaceWithTheGraphAndWithout() async throws {
+        let alone = try await Drawn(KeypadFace(), width: 867, height: 276, fold: Self.fold)
+        let beside = try await Drawn(KeypadFace(), width: 867 - Self.fold.upperBound, height: 384)
+        let fixed = alone.keys.filter { $0.key.place.part != .tab(.basic) }
+        #expect(fixed.count == 23)
+        for (key, frame) in fixed.map({ ($0.key, $0.frame) }) {
+            let other = try #require(beside.keys.first { $0.key == key }).frame
+            let moved = other.offsetBy(dx: Self.fold.upperBound, dy: 0)
+            #expect(abs(moved.minX - frame.minX) <= 1 && abs(moved.maxX - frame.maxX) <= 1, "\(key.name)")
+            #expect(abs(moved.minY - frame.minY) <= 1 && abs(moved.maxY - frame.maxY) <= 1, "\(key.name)")
+        }
     }
 }
 
@@ -57,9 +86,9 @@ private struct Drawn {
     let keys: [Place]
     private let window: NSWindow
 
-    init(_ face: KeypadFace, width: Double, height: Double) async throws {
+    init(_ face: KeypadFace, width: Double, height: Double, fold: ClosedRange<Double>? = nil) async throws {
         let sent = sent
-        let host = NSHostingView(rootView: KeypadView(face: face) { sent.actions.append($0) })
+        let host = NSHostingView(rootView: KeypadView(face: face, fold: fold) { sent.actions.append($0) })
         host.frame = CGRect(x: 0, y: 0, width: width, height: height)
         window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false

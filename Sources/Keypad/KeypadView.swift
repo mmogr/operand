@@ -12,26 +12,29 @@ import SwiftUI
 /// worksheet does, and a key's accessibility label is its name in the table
 /// whatever it shows. The key for a definition shows `function`, the name it would
 /// define, if it is given. A key that offers others while it is held is a
-/// `HoldingKey`.
+/// `HoldingKey`. No key is on `fold`, where a phone's fold crosses a wide keypad
+/// from top to bottom.
 public struct KeypadView: View {
     let face: KeypadFace
     let isEnabled: (KeyAction) -> Bool
     let context: AnyView?
     let drawing: KeyDrawing?
     let function: String?
+    let fold: ClosedRange<Double>?
     let emptyLine: (() -> Void)?
     let send: (KeyAction) -> Void
 
     public init(
         face: KeypadFace, isEnabled: @escaping (KeyAction) -> Bool = { _ in true }, context: AnyView? = nil,
-        drawing: KeyDrawing? = nil, function: String? = nil, emptyLine: (() -> Void)? = nil,
-        send: @escaping (KeyAction) -> Void
+        drawing: KeyDrawing? = nil, function: String? = nil, fold: ClosedRange<Double>? = nil,
+        emptyLine: (() -> Void)? = nil, send: @escaping (KeyAction) -> Void
     ) {
         self.face = face
         self.isEnabled = isEnabled
         self.context = context
         self.drawing = drawing
         self.function = function
+        self.fold = fold
         self.emptyLine = emptyLine
         self.send = send
     }
@@ -57,7 +60,7 @@ public struct KeypadView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 ForEach(Array(arrangement.rows(face).enumerated()), id: \.offset) { _, cells in
-                    row(cells, in: arrangement, column: arrangement.columnWidth(in: space.size.width))
+                    row(cells, in: arrangement, columns: arrangement.columns(in: space.size.width, fold: fold))
                 }
             }
             .padding(Self.spacing)
@@ -72,13 +75,15 @@ public struct KeypadView: View {
         send(key.action)
     }
 
-    /// The keys of a row whose columns are each `column` points wide.
+    /// The keys of a row of `columns`.
     private func row(
-        _ cells: [KeypadArrangement.Cell], in arrangement: KeypadArrangement, column: Double
+        _ cells: [KeypadArrangement.Cell], in arrangement: KeypadArrangement, columns: KeypadArrangement.Columns
     ) -> some View {
         HStack(spacing: Self.spacing) {
             ForEach(cells, id: \.self) { cell in
                 let covered = Double(cell.columns.count)
+                let first = arrangement.columnAfterGap ?? 0
+                let column = cell.columns.lowerBound < first ? columns.before : columns.after
                 Group {
                     if let key = cell.key {
                         button(key)
@@ -89,7 +94,7 @@ public struct KeypadView: View {
                     }
                 }
                 .frame(width: column * covered + Self.spacing * (covered - 1))
-                .padding(.leading, cell.columns.lowerBound == arrangement.columnAfterGap ? KeypadArrangement.gap : 0)
+                .padding(.leading, cell.columns.lowerBound == arrangement.columnAfterGap ? columns.gap : 0)
             }
         }
     }
