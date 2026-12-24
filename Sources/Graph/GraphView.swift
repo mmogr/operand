@@ -108,11 +108,11 @@ public struct GraphView: View {
             let plate = Path(roundedRect: label.frame.insetBy(dx: -2, dy: 0), cornerRadius: 3)
             context.fill(plate, with: .color(GraphColors.ground.opacity(0.75)))
         }
-        for curve in model.curves {
-            guard let points = model.drawn[curve.id]?.curve else { continue }
+        for layer in model.layers {
+            guard let points = model.drawn[layer.curve.id]?.curve else { continue }
             context.stroke(
-                projection.path(of: points), with: .color(curve.style.color),
-                style: curve.style.stroke)
+                projection.path(of: points), with: .color(layer.curve.style.color),
+                style: layer.stroke)
         }
         // Over the curves, each with an edge as dark as the ground, which keeps
         // it readable there and hides no more of a curve than its own shape.

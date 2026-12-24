@@ -48,12 +48,13 @@ extension Session {
     }
 
     /// Why the line, which is plotted, has no curve, as the worksheet or the
-    /// engine says, or `nil` when it has one, when its state says why, and
-    /// when the engine has not been asked, as before the graph is first shown.
+    /// engine says, or that its curve is the same as one drawn before it. It is
+    /// `nil` when neither is so, when its state says why, and when the engine
+    /// has not been asked, as before the graph is first shown.
     func plotSentence(of line: Worksheet::Line) -> String? {
         let sentence =
             history.present.plotSentence(of: line.id)
-            ?? (line.plot == nil ? nil : graph.sentence(of: line.id.value))
+            ?? (line.plot == nil ? nil : graph.sentence(of: line.id.value) ?? graph.likeness(of: line.id.value))
         return sentence == line.state.sentence ? nil : sentence
     }
 

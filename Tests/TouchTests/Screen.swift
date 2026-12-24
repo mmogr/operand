@@ -15,8 +15,9 @@ import XCTest
 
     /// Starts the app with a folder of its own for its worksheet, so it
     /// neither opens nor changes the one saved in the simulator. It opens on
-    /// `lines`, if there are any, those of each section in turn.
-    init(worksheet: URL, opening lines: [String]...) {
+    /// `lines`, if there are any, those of each section in turn, with its text at
+    /// the size the simulator has or at the largest there is.
+    init(worksheet: URL, opening lines: [String]..., textIsLargest: Bool = false) {
         if !lines.isEmpty {
             do {
                 try SavedLines(lines).save(in: worksheet)
@@ -25,9 +26,17 @@ import XCTest
             }
         }
         app = Self.operand
+        if textIsLargest {
+            app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        }
         app.launchEnvironment["OPERAND_WORKSHEET_FOLDER"] = worksheet.path(percentEncoded: false)
         app.launch()
         expect(key("execute"), "the app shows its keypad")
+    }
+
+    /// The text on screen that begins with `start`.
+    func text(beginning start: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
     }
 
     /// A key, a badge or another button.

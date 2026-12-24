@@ -1662,6 +1662,31 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.aCurveThatIsHeldHoldsUpNoKeyAndALineTypedMeanwhileIsAnswered -->
   <!-- test: AppUITests.aPlottedLineIsSavedAndTheNextLaunchDrawsItInItsColour -->
   <!-- test: AppUITests.theScreenRendersWithAPlottedLineAndOneThatIsNotDrawn -->
+- Curves with fewer gaps in their lines are drawn lower: solid, then dashed,
+  then dashed and dotted, then dotted. So where two run together the lower one's
+  colour shows through the other's gaps, whichever was plotted first. Where two
+  are shown to be the same and have the same dash, the upper one's dashes fall
+  between the other's, and a solid line has gaps over another.
+  <!-- test: GraphTests.aDashedCurveShowsOverASolidOneWhicheverIsFirstAndBeforeTheyAreShownToBeTheSame -->
+  <!-- test: GraphTests.bothShowWhereTheirDashIsTheSame -->
+  <!-- test: GraphTests.eachOfThreeWithTheSameDashIsSeen -->
+  <!-- test: GraphTests.aCurveUnlikeTheOthersHasTheLineOfItsStyle -->
+- A plotted line whose curve the engine shows to be the same as one drawn before
+  it says so under it, and names that one by its colour and dash: "The same as
+  the amber, solid curve from x = −9.9 to 9.9, wherever both have a value." The
+  ends are rounded inward, so it is true of what is off the screen
+  too and stays while the graph is moved. They are said again only once the graph
+  has rested. Where the two are shown to be the same on each side of a break, as
+  tan x and sin x/cos x, it says "along parts of x". Of more than one such curve
+  it names the first. Only the first 6 curves are compared, and two level lines
+  are not. `make test-ui-graph` scrolls the lines by touch to the end of the
+  sentence at the largest text size, in a simulator.
+  <!-- test: AppUITests.aLineWhoseCurveIsTheSameAsAnEarlierOnesSaysSoAndIsDrawn -->
+  <!-- test: GraphTests.theLaterOfTwoThatAreTheSameSaysSoAndNamesTheFirst -->
+  <!-- test: GraphTests.itStaysAsItIsWhileTheGraphMovesAndIsSaidAgainOnceItRests -->
+  <!-- test: GraphTests.itGoesAtOnceWithTheHeightOfEither -->
+  <!-- test: GraphTests.whereItIsInPartsItSaysPartsAndWhereItIsNotShownItSaysNothing -->
+  <!-- test: PlottingTests.neitherEndIsEverOutsideTheSpan -->
   <!-- test: WorksheetTests.aPlottedLineKeepsItsNumberAsItIsEditedAndSaysWhyItHasNoCurve -->
   <!-- test: WorksheetTests.aPlottedLineWaitsForTheValuesItUses -->
 - The divider key, on the tab More, starts a new section

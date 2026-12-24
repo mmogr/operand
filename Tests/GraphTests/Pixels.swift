@@ -55,6 +55,16 @@ struct Pixels {
         has(in: area) { $0.blue > 160 && $0.red < 100 }
     }
 
+    /// Whether the fifth style's colour is in `area`.
+    func hasViolet(in area: CGRect) -> Bool {
+        has(in: area) { $0.blue > 200 && (120..<170).contains($0.red) && (110..<160).contains($0.green) }
+    }
+
+    /// Whether the sixth style's colour is in `area`.
+    func hasPink(in area: CGRect) -> Bool {
+        has(in: area) { $0.red > 180 && (60..<110).contains($0.green) && (100..<160).contains($0.blue) }
+    }
+
     /// Whether an axis is within a point of `place`.
     func isGrey(near place: CGPoint) -> Bool {
         has(in: Self.about(place)) { $0.red > 90 && abs($0.red - $0.blue) < 12 }

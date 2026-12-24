@@ -39,6 +39,10 @@ final class GraphMarker {
         static func == (one: Self, other: Self) -> Bool { one.id == other.id && one.height == other.height }
     }
 
+    /// What is given of a curve, or of two: the points, and the spans along
+    /// which two are shown to be the same.
+    typealias Update = @MainActor ([Int], [GraphPoint], [Range<Double>]) -> Void
+
     /// What was last asked for.
     private struct Asked {
         let still: Still
@@ -80,9 +84,9 @@ final class GraphMarker {
     }
 
     /// The graph is as `still` says, or is moving or off the screen when that
-    /// is `nil`. `update` is given the points of a curve, or of two, by their
-    /// ids, as they are found, and never once the graph has changed.
-    func follow(_ still: Still?, update: @escaping @MainActor ([Int], [GraphPoint]) -> Void) {
+    /// is `nil`. `update` is given what is found of a curve, or of two, by their
+    /// ids, as it is, and never once the graph has changed.
+    func follow(_ still: Still?, update: @escaping Update) {
         if let asked, asked.still == still, !asked.isGivenUp { return }
         asked?.task.cancel()
         asked = nil
@@ -96,9 +100,7 @@ final class GraphMarker {
     }
 
     /// Asks for everything. It is `false` if there is more to ask for later.
-    private func ask(
-        _ still: Still, update: @escaping @MainActor ([Int], [GraphPoint]) -> Void
-    ) async -> Bool {
+    private func ask(_ still: Still, update: @escaping Update) async -> Bool {
         let heights = still.curves.map(\.height)
         unmarkable = unmarkable.filter { $0.allSatisfy(heights.contains) }
         let met = still.curves.prefix(Self.mostCurvesMet)
@@ -112,7 +114,7 @@ final class GraphMarker {
             do throws(EngineError) {
                 guard let found = try await mark(group, in: still.window) else { continue }
                 guard !Task.isCancelled else { return false }
-                update(curves.map(\.id), found.map(group.point))
+                update(curves.map(\.id), found.points.map(group.point), found.same)
                 groups.append(group)
             } catch {
                 if error == .failed(.cannotBeMarked) { unmarkable.insert(curves.map(\.height)) }
@@ -125,7 +127,9 @@ final class GraphMarker {
             guard !Task.isCancelled else { return false }
             let isSolved = try? await points.solve(for: group.owner) { found in
                 await MainActor.run {
-                    if !Task.isCancelled { update(group.curves.map(\.id), found.points.map(group.point)) }
+                    if !Task.isCancelled {
+                        update(group.curves.map(\.id), found.points.map(group.point), found.same)
+                    }
                 }
             }
             isWhole = isWhole && isSolved == true
@@ -136,17 +140,18 @@ final class GraphMarker {
     /// The points of a curve, or of two, as soon as they can be had; `nil`
     /// where there is nothing to ask: a level curve has no root and turns
     /// nowhere, two are apart or the same, and what cannot be marked alone
-    /// cannot be with another.
-    private func mark(_ group: Group, in window: PlotWindow) async throws(EngineError) -> [MarkedPoint]? {
+    /// cannot be with another. Two level curves are not said to be the same.
+    private func mark(_ group: Group, in window: PlotWindow) async throws(EngineError) -> Meeting? {
         let heights = group.curves.map(\.height)
         guard let name = group.name, !unmarkable.contains(heights), heights.allSatisfy({ !unmarkable.contains([$0]) })
         else { return nil }
         let subjects = heights.map { MarkedPoints.Subject($0.expression, over: $0.variable ?? name, in: window) }
         guard subjects.count == 2 else {
-            return try await points.mark(group.curves[0].samples, of: subjects[0], for: group.owner)
+            let own = try await points.mark(group.curves[0].samples, of: subjects[0], for: group.owner)
+            return Meeting(points: own, same: [])
         }
         let curves = group.curves.map { RequestOwner($0.id) }
-        return try await points.meet(subjects[0], subjects[1], of: curves, as: group.owner).points
+        return try await points.meet(subjects[0], subjects[1], of: curves, as: group.owner)
     }
 
     private func owner(of curves: [Sampled]) -> RequestOwner {
