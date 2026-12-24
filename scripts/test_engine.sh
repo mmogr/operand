@@ -24,7 +24,7 @@
 # known. An app made to freeze is ended at once. On a very slow machine 6 of 53
 # endings took 5 to 11 s, and in two of those the app itself took 4 and 9 s to
 # exit. No other failure is run again. A second try is a warning on GitHub's page
-# of the run too.
+# of the run too, and one that fails an error there.
 #
 # A simulator on GitHub's machine sometimes stops answering in the middle of a
 # test, and xcodebuild then waits for as long as the job may. So the tests of
@@ -311,6 +311,14 @@ unended() {
 warned() {
 	echo "::warning::test_engine: $again"
 }
+# failed_too: has it show beside that how the second try failed, as the page
+# otherwise says no more than that the job did.
+failed_too() {
+	how="and the log says how"
+	[ "$stalled" = 0 ] || how="as it stalled"
+	[ -z "$(unended)" ] || how="as the simulator could not end the app of $(unended)"
+	echo "::error::test_engine: the second try of the tests of touch failed too, $how"
+}
 again=
 stalled=0
 tests "$@"
@@ -339,6 +347,7 @@ elif [ "$status" != 0 ] && [ "$stalled" = 0 ] && [ "$leg" != engine ] && unstart
 	tests "$@"
 fi
 [ -z "$again" ] || echo "test_engine: $again" >&2
+[ -z "$again" ] || [ "$status" = 0 ] || failed_too
 if [ "$status" != 0 ]; then
 	# A run that stalled has said where, and what failed before it did.
 	if [ "$stalled" = 0 ]; then
