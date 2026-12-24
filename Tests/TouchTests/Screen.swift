@@ -17,10 +17,10 @@ import XCTest
     /// neither opens nor changes the one saved in the simulator. It opens on
     /// `lines`, if there are any, those of each section in turn, with its text at
     /// the size the simulator has or at the largest there is.
-    init(worksheet: URL, opening lines: [String]..., textIsLargest: Bool = false) {
+    init(worksheet: URL, opening lines: [String]..., plotted: Bool = false, textIsLargest: Bool = false) {
         if !lines.isEmpty {
             do {
-                try SavedLines(lines).save(in: worksheet)
+                try SavedLines(lines, plotted: plotted).save(in: worksheet)
             } catch {
                 XCTFail("The lines to open were not saved: \(error)")
             }
@@ -83,6 +83,9 @@ import XCTest
         guard let value else { return element("value != '' AND label == %@", name) }
         return element("label == '\(name)' AND value == %@", value)
     }
+
+    /// The curve of the line that reads `value`, in the legend.
+    func legend(_ value: String) -> XCUIElement { element("label BEGINSWITH 'Legend, ' AND value == %@", value) }
 
     /// The graph, whether or not it draws a curve.
     var graph: XCUIElement { graph("x from") }
