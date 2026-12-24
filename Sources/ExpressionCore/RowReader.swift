@@ -50,6 +50,12 @@ private struct ExpressionState {
     /// A `−` where an operand is due, which negates the operand after it.
     var negating = false
     var afterDivide = false
+    /// The term's first items without the minus typed before them, and how
+    /// many items there are with it; only where a term's minus stays before
+    /// what a `÷` divides, and until a `÷` takes the minus off.
+    var unsigned: (items: [Built], signedCount: Int)?
+    /// Whether a `÷` took the minus off, so the term is −1 times its items.
+    var isNegated = false
     var previous: RowToken?
     /// Where the term being read starts in the row.
     var termStart: Int?
@@ -64,11 +70,12 @@ private struct ExpressionState {
         if expecting, termStart == nil { termStart = token.range.lowerBound }
         switch token.kind {
         case .plus where !expecting, .minus where !expecting:
-            terms.append(try product(items, at: reader.place(token)))
+            terms.append(try term(at: reader.place(token)))
             reader.trees.record(
                 Selection(slot: reader.slot, range: (termStart ?? 0)..<token.range.lowerBound), terms[terms.count - 1])
             termStart = nil
             (items, join, subtracting, negating, afterDivide) = ([], .newTerm, token.isMinus, false, false)
+            (unsigned, isNegated) = (nil, false)
         case .minus where negating, .plus where afterSign: throw ReadingRefusal(.signAfterSign, reader.place(token))
         case .minus: negating = true
         case .times where !expecting: join = .times
@@ -98,13 +105,15 @@ private struct ExpressionState {
         var foldable = next == index + 1 && token.isNumber
         var folded = false
         for negation in [negating, subtracting] where negation {
+            let before = factorItems
             if foldable, let negated = factor.folded {
                 factorItems = [negated]
                 folded = true
             } else {
-                factorItems = [Built(.whole(WholeNumber(digits: "1", isNegative: true)!))] + factorItems
+                factorItems = [.minusOne] + factorItems
             }
             foldable = false
+            if join == .newTerm, reader.trees.signsBeforeDivision { unsigned = (before, factorItems.count) }
         }
         (negating, subtracting) = (false, false)
         if !folded {
@@ -115,6 +124,10 @@ private struct ExpressionState {
                 Selection(slot: reader.slot, range: token.range.lowerBound..<part[next - 1].range.upperBound), factor)
         }
         if join == .divide {
+            if let unsigned {
+                items.replaceSubrange(..<unsigned.signedCount, with: unsigned.items)
+                (self.unsigned, isNegated) = (nil, true)
+            }
             let denominator = try product(factorItems, at: place)
             items = [try Built.operation(.div, [try product(items, at: place), denominator], at: place)]
         } else {
@@ -170,11 +183,16 @@ private struct ExpressionState {
         if let previous, expecting { throw ReadingRefusal(.missingOperand, reader.place(previous)) }
         let range = (part.first?.range.lowerBound ?? 0)..<(part.last?.range.upperBound ?? 0)
         let whole = Selection(slot: reader.slot, range: range)
-        terms.append(try product(items, at: whole))
+        terms.append(try term(at: whole))
         reader.trees.record(
             Selection(slot: reader.slot, range: (termStart ?? range.lowerBound)..<range.upperBound),
             terms[terms.count - 1])
         return terms.count == 1 ? terms[0] : try Built.operation(.add, terms, at: whole)
+    }
+
+    /// The term read, once every item of it is taken.
+    private func term(at place: Selection) throws(ReadingRefusal) -> Built {
+        try product(isNegated ? [.minusOne] + items : items, at: place)
     }
 
     /// The items as one factor, or a product of two or more.

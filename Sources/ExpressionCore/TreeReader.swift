@@ -13,6 +13,20 @@ extension ExpressionTree {
         try TreeReader(tree: self, names: names).line().structure
     }
 
+    /// The structure to speak the tree by: what `read()` gives, except that a
+    /// minus typed before a term that a `÷` divides is −1 times the fraction
+    /// and not a part of its top. Both are drawn with the minus before what is
+    /// divided, so `−3x ÷ 2` is spoken as `−(3x/2)` is; a fraction with `−3x`
+    /// typed on its own top reads to the same as `−3x ÷ 2` and keeps the minus
+    /// there. `nil` whenever `read()` refuses the tree. At the depth bound,
+    /// where the −1 can be a level more than there is room for, it is what
+    /// `read()` gives, with the minus on the top.
+    var structureToSpeak: Structure? {
+        guard let read = try? read() else { return nil }
+        let drawn = try? TreeReader(tree: self, names: [:], signsBeforeDivision: true).line()
+        return drawn?.structure ?? read
+    }
+
     /// What each run read as a unit reads to, and the runs that are calls
     /// of functions defined above, or `nil` when the tree does not read.
     func readParts(
@@ -28,6 +42,9 @@ final class TreeReader {
     let tree: ExpressionTree
     /// What each name means where it stands, straight before brackets.
     let names: NamesInLine
+    /// Whether a term's minus stays before what a `÷` divides
+    /// (`ExpressionTree.structureToSpeak`).
+    let signsBeforeDivision: Bool
     /// Each run read as a call of a function defined above.
     var calls: [Selection] = []
     /// What each pair of brackets holds, an item for each between commas,
@@ -45,8 +62,9 @@ final class TreeReader {
     /// walk the tree again.
     private var slots: [SlotReference: Slot] = [:]
 
-    init(tree: ExpressionTree, names: [Name: NameMeaning]) {
+    init(tree: ExpressionTree, names: [Name: NameMeaning], signsBeforeDivision: Bool = false) {
         self.tree = tree
+        self.signsBeforeDivision = signsBeforeDivision
         self.names = NamesInLine(tree, above: names)
         // Each template, with its place, after the template that holds it.
         var pending: [(Slot, SlotReference)] = [(tree.root, .root)]

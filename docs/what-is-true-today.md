@@ -159,8 +159,18 @@ in the README, that names a test that does not exist or a check that
 - An expression is spoken for VoiceOver as its reading means it when the
   row reads, and node by node, with "empty" for an empty slot, when it
   does not; a part that could run on into what follows is closed with an
-  end word, and the cursor is spoken by its slot and what is before it.
+  end word, and the cursor is spoken by its slot and what is before it. A
+  minus typed before a term that `÷` divides is said before the fraction, as
+  it is for an answer drawn so: `x − 3x ÷ 2` is "x minus start fraction, 3 x,
+  over 2, end fraction". One typed on a fraction's own top is said there, and
+  so is one before divisions so deep that the line has no room for it before
+  the fraction.
   <!-- test: ExpressionCoreTests.eachRowIsSpokenAsTheTableSays -->
+  <!-- test: ExpressionCoreTests.aMinusBeforeADividedTermIsSpokenBeforeTheFraction -->
+  <!-- test: ExpressionCoreTests.aSignTypedOnAFractionsTopIsSpokenThere -->
+  <!-- test: ExpressionCoreTests.onlyASignBeforeADivisionIsSpokenOtherwiseThanItReads -->
+  <!-- test: ExpressionCoreTests.aRowTooDeepToReadIsSpokenNodeByNodeWhateverItsSign -->
+  <!-- test: ExpressionCoreTests.aSignedChainOfDivisionsAtTheDepthBoundIsSpokenFromItsReading -->
   <!-- test: ExpressionCoreTests.everyTreeWithinTheBoundsIsSpokenWithoutTrapping -->
 - An empty slot has suggestions for what it is likely to hold, from one
   table by the kind of its template and its role: an integral's or a

@@ -86,6 +86,122 @@ struct SpokenFormTests {
         }
     }
 
+    /// A row with a sign before a term that `÷` divides, how it is spoken, and
+    /// the row that has a fraction there, as an answer has.
+    private struct Divided {
+        let typed, spoken, fraction: String
+
+        init(_ typed: String, _ spoken: String, _ fraction: String) {
+            (self.typed, self.spoken, self.fraction) = (typed, spoken, fraction)
+        }
+    }
+
+    private static let divided = [
+        Divided("x-3x/2", "x minus start fraction, 3 x, over 2, end fraction", "x-@frac(3x;2)"),
+        Divided("x+-3x/2", "x minus start fraction, 3 x, over 2, end fraction", "x+-@frac(3x;2)"),
+        Divided("x-3/2", "x minus 3 over 2", "x-@frac(3;2)"), Divided("x-a/2", "x minus a over 2", "x-@frac(a;2)"),
+        Divided("x-0/2", "x minus 0 over 2", "x-@frac(0;2)"),
+        Divided("x-30°/2", "x minus 30 degrees over 2", "x-@frac(30°;2)"),
+        Divided("x-3!/2", "x minus start fraction, 3 factorial, over 2, end fraction", "x-@frac(3!;2)"),
+        Divided("x-1*3/2", "x minus start fraction, 1 times 3, over 2, end fraction", "x-@frac(1*3;2)"),
+        Divided("x-2*-3/2", "x minus start fraction, 2 times negative 3, over 2, end fraction", "x-@frac(2*-3;2)"),
+        Divided("x-3x/-2", "x minus start fraction, 3 x, over negative 2, end fraction", "x-@frac(3x;-2)"),
+        Divided("x-3x/2*y", "x minus start fraction, 3 x, over 2, end fraction y", "x-@frac(3x;2)y"),
+        Divided(
+            "x-3x/2/5", "x minus start fraction, start fraction, 3 x, over 2, end fraction, over 5, end fraction",
+            "x-@frac(@frac(3x;2);5)"
+        ),
+        // First in the line, and alone.
+        Divided("-3x/2", "negative start fraction, 3 x, over 2, end fraction", "-@frac(3x;2)"),
+        Divided("-x/2", "negative x over 2", "-@frac(x;2)"), Divided("-3/2", "negative 3 over 2", "-@frac(3;2)"),
+        Divided("-x/2+1", "negative x over 2 plus 1", "-@frac(x;2)+1"),
+        Divided("y=-x/2", "y equals negative x over 2", "y=-@frac(x;2)"),
+        // In a slot, in brackets and in a matrix's entries.
+        Divided(
+            "@sqrt(1-3x/2)", "the square root of 1 minus start fraction, 3 x, over 2, end fraction, end root",
+            "@sqrt(1-@frac(3x;2))"
+        ),
+        Divided("@br(1-x/2,3)", "open bracket 1 minus x over 2 comma 3 close bracket", "@br(1-@frac(x;2),3)"),
+        Divided(
+            "@mat1x2(1-x/2;-x/2)", "the 1 by 2 matrix, row 1: 1 minus x over 2 comma negative x over 2, end matrix",
+            "@mat1x2(1-@frac(x;2);-@frac(x;2))"
+        ),
+        // Of two signs, the first is the term's.
+        Divided(
+            "x--3x/2", "x minus start fraction, negative 3 x, over 2, end fraction", "x-@frac(-3x;2)"
+        ),
+        // Terms after one that is divided have signs of their own.
+        Divided("-x/2-y", "negative x over 2 minus y", "-@frac(x;2)-y"),
+        Divided("-x/2+y/3", "negative x over 2 plus y over 3", "-@frac(x;2)+@frac(y;3)"),
+    ]
+
+    @Test func aMinusBeforeADividedTermIsSpokenBeforeTheFraction() throws {
+        for row in Self.divided {
+            #expect(try TreeNotation.tree(row.typed).spokenForm() == row.spoken, "\(row.typed)")
+            #expect(try TreeNotation.tree(row.fraction).spokenForm() == row.spoken, "\(row.fraction)")
+        }
+    }
+
+    @Test func anAnswerOfTheSameDrawingIsSpokenAsTheTypedLine() throws {
+        // After a term, first in the line and alone, from the structure the
+        // engine is given and gives.
+        for row in ["x-3x/2", "x-3/2", "-3x/2+x", "-3x/2", "-x/2", "-3/2"] {
+            let typed = try TreeNotation.tree(row)
+            let answer = try ExpressionTree(writing: typed.read(), ids: IdentitySource())
+            #expect(answer.spokenForm() == typed.spokenForm(), "\(row)")
+        }
+    }
+
+    @Test func aSignTypedOnAFractionsTopIsSpokenThere() throws {
+        let top = "start fraction, negative 3 x, over 2, end fraction"
+        let rows = [
+            ("@frac(-3x;2)", top), ("x+@frac(-3x;2)", "x plus \(top)"), ("@br(-3x)/2", top),
+            ("x+@br(-3x)/2", "x plus \(top)"), ("2*-3/2", "start fraction, 2 times negative 3, over 2, end fraction"),
+            // A row that does not read is spoken as it is typed.
+            ("1/2x-3x/2", "1 divided by 2 x minus 3 x divided by 2"),
+        ]
+        for (row, spoken) in rows { #expect(try TreeNotation.tree(row).spokenForm() == spoken, "\(row)") }
+        // The two read to one structure, so only the row says where the sign is.
+        #expect(try TreeNotation.tree("x+@frac(-3x;2)").read() == TreeNotation.tree("x-3x/2").read())
+    }
+
+    @Test func onlyASignBeforeADivisionIsSpokenOtherwiseThanItReads() throws {
+        var others: [String] = []
+        for row in try ReadingTests.cases().map(\.row) {
+            let tree = try TreeNotation.tree(row)
+            if tree.structureToSpeak != (try? tree.read()) { others.append(row) }
+        }
+        #expect(others == ["-6/2", "-x/2"])
+    }
+
+    @Test func aRowTooDeepToReadIsSpokenNodeByNodeWhateverItsSign() throws {
+        // With a factor after the last ÷, the −1 joins the product that is
+        // there, so the row to speak is a level less than the row as it reads.
+        func row(_ divisions: Int) throws -> ExpressionTree {
+            try TreeNotation.tree("-x" + String(repeating: "/2", count: divisions) + "*y")
+        }
+        for divisions in 120...130 {
+            let tree = try row(divisions)
+            #expect((tree.structureToSpeak == nil) == ((try? tree.read()) == nil), "\(divisions)")
+        }
+        #expect(try row(125).spokenForm().hasPrefix("negative start fraction, "))
+        for divisions in [126, 127] {
+            let tree = try row(divisions)
+            #expect(throws: ReadingRefusal.self) { try tree.read() }
+            #expect(tree.spokenForm().hasPrefix("minus x divided by 2 divided by 2"), "\(divisions)")
+        }
+    }
+
+    @Test func aSignedChainOfDivisionsAtTheDepthBoundIsSpokenFromItsReading() throws {
+        // The longest that reads has no room for a level more, which −3 as −1
+        // times 3 would take.
+        var (longest, row) = ("", "-3/2")
+        while (try? TreeNotation.tree(row).read()) != nil { (longest, row) = (row, row + "/2") }
+        let tree = try TreeNotation.tree(longest)
+        #expect(tree.structureToSpeak == (try tree.read()))
+        #expect(!tree.spokenForm().hasPrefix("negative"))
+    }
+
     @Test func everyKindHasACase() throws {
         var kinds: Set<KindTag> = []
         for (row, _) in Self.cases {

@@ -10,6 +10,9 @@ struct Built {
         self.depth = depth
     }
 
+    /// What a minus is where it does not fold into a number.
+    static let minusOne = Built(.minusOne)
+
     /// An operation over `children`, or `tooDeep` at `place`.
     static func operation(_ head: Head, _ children: [Built], at place: Selection) throws(ReadingRefusal) -> Built {
         let depth = 1 + (children.map(\.depth).max() ?? 0)
