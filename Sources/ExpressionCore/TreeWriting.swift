@@ -2,8 +2,10 @@
 /// where a kind has one (a quotient as a fraction, a power as a power, a
 /// root as a root), brackets exactly where reading would otherwise give
 /// another structure, `×` where two operands side by side would be refused
-/// or read otherwise, and identities from the source. Reading what is
-/// written gives back the same structure.
+/// or read otherwise, a minus before a fraction and not on its top, and
+/// identities from the source. Reading what is written gives back the same
+/// structure, with the signs of its fractions before them
+/// (`Structure.withSignsBeforeFractions`).
 ///
 /// Each part of the structure is written once, from the innermost out, so
 /// writing never calls itself once for each level of nesting, and a
@@ -17,7 +19,7 @@ extension ExpressionTree {
         } catch {
             throw .tooLarge
         }
-        let writer = try TreeWriter(structure, ids: ids)
+        let writer = try TreeWriter(structure.withSignsBeforeFractions, ids: ids)
         do {
             self = try ExpressionTree(root: Slot(try writer.line()))
         } catch let refusal as WritingRefusal {

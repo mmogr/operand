@@ -4,7 +4,7 @@ import Testing
 @testable import ExpressionCore
 
 /// Writing a structure as a tree: what each form is written as, and each
-/// refusal.
+/// refusal. A fraction whose top has a sign is in `FractionSignTests`.
 struct WritingTests {
     static let forms: [(structure: String, row: String)] = [
         (#"["add","x",-1]"#, "x-1"), (#"["mul",-1,"x"]"#, "-x"), (#"["mul",-5,"x"]"#, "-5x"),
@@ -14,7 +14,7 @@ struct WritingTests {
         (#"["mul","x",2]"#, "x*2"),
         (#"["mul","x",-2]"#, "x*-2"), (#"["mul",-1,["mul",2,"x"]]"#, "-@br(2x)"),
         (#"["add","a",["add","b","c"]]"#, "a+@br(b+c)"),
-        (#"["div",1,2]"#, "@frac(1;2)"), (#"["div",-1,3]"#, "@frac(-1;3)"), (#"["pow",-2,2]"#, "@pow(-2;2)"),
+        (#"["div",1,2]"#, "@frac(1;2)"), (#"["pow",-2,2]"#, "@pow(-2;2)"),
         (#"["decimal",5,1]"#, "0.5"), (#"["decimal",5,0]"#, "5."), (#"["decimal",-150,2]"#, "-1.50"),
         (#"["factorial",-5]"#, "@br(-5)!"), (#"["factorial",["factorial",5]]"#, "@br(5!)!"),
         (#"["mul","x",["factorial",["add","y",1]]]"#, "x*@br(y+1)!"),

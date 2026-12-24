@@ -53,6 +53,23 @@ struct AnswerRepetitionTests {
         return tree.root.nodes.map(\.kind)
     }
 
+    @Test func aFractionRepeatsTheLineWhicheverSideOfItsTopTheSignWasTyped() async throws {
+        // (−2x)/3 and −(2x/3), each given back as −2x over 3 and as −1 times
+        // 2x over 3. An answer without the sign is not the line again.
+        let answers = [#"["div",["mul",-2,"x"],3]"#, #"["mul",-1,["div",["mul",2,"x"],3]]"#]
+        for (keys, read) in zip(["-2x/3", "-(2x/3)"], answers) {
+            let worksheet = try await Worksheet().keying(keys)
+            #expect(try worksheet.lines[0].expression.read() == (try Typed.structure(read)))
+            let line = worksheet.lines[0].id
+            let request = EngineRequest(operation: .simplify, expression: try Typed.structure(read), arguments: [])
+            for answer in answers + [#"["div",["mul",2,"x"],3]"#] {
+                let result = EngineResult(EngineResult.Form(try Typed.structure(answer)), check: .unchecked)
+                let answered = worksheet.answering(line, request, with: .result(result)).lines[0]
+                #expect(answered.answerRepeatsTheLine == answers.contains(answer), "\(keys), \(answer)")
+            }
+        }
+    }
+
     @Test func twoXPlusXGivenAsThreeXDoesNotRepeatTheLine() async throws {
         let line = try await Self.answered(#"["add",["mul",2,"x"],"x"]"#, with: #"["mul",3,"x"]"#)
         #expect(!line.answerRepeatsTheLine)

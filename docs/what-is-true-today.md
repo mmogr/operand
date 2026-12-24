@@ -136,9 +136,18 @@ in the README, that names a test that does not exist or a check that
   <!-- test: ExpressionCoreTests.everyCaseReadsAsTheFixtureSays -->
 - A structure, such as an engine's result, is written as a tree with
   templates where a kind has one and brackets where reading needs them, and
-  reads back as the same structure; one too large for a tree is refused,
-  never cut short.
+  reads back as the same structure after one rule; one too large for a tree is
+  refused, never cut short. The rule is that a fraction whose top is a negative
+  number, or a product that starts with one, has the minus before it: −2x over
+  3 is drawn and said as −(2x/3), and after a term as 1/3 − 2x/3. It holds for
+  a term of a sum, a side of an equation, an inequality or a definition, an
+  item between commas, a matrix's cell, and a fraction alone in the line or a
+  slot. A fraction is as it was when its top is a sum, when its bottom is a
+  negative number or a product that starts with one, when it is a factor, and
+  when a factorial's or a degree mark is after it.
   <!-- test: ExpressionCoreTests.everyGeneratedStructureReadsBackAsItWasWritten -->
+  <!-- test: ExpressionCoreTests.aFractionsSignIsDrawnAndSpokenBeforeIt -->
+  <!-- test: ExpressionCoreTests.movingAFractionsSignKeepsTheValue -->
   <!-- test: ExpressionCoreTests.aStructureTooLargeForATreeIsRefusedAndNeverCutShort -->
 - A selection widens one level at a time, through the number, the angle
   it is with its degree mark, and the term, side and item of its row, the
@@ -1045,9 +1054,11 @@ in the README, that names a test that does not exist or a check that
 - A line typed whose answer says only the line again, every form maths
   that reads as the line does, as `x² − 1` given back as it was, shows a
   quiet mark in place of the answer; for a definition, its value is
-  compared. An answer with any other form, as `1/3` with its decimal, or
+  compared, and a fraction's sign may be on its top in one and before it in
+  the other. An answer with any other form, as `1/3` with its decimal, or
   one that reads otherwise, as `3x` for `2x + x`, is drawn as it is.
   <!-- test: WorksheetTests.xSquaredLessOneGivenBackAsItWasRepeatsTheLine -->
+  <!-- test: WorksheetTests.aFractionRepeatsTheLineWhicheverSideOfItsTopTheSignWasTyped -->
   <!-- test: WorksheetTests.twoXPlusXGivenAsThreeXDoesNotRepeatTheLine -->
   <!-- test: WorksheetTests.aThirdWithItsDecimalAndALineWithNoAnswerDoNotRepeatTheLine -->
   <!-- test: AppUITests.xSquaredLessOneGivenBackAsItWasIsNotDrawnAgain -->

@@ -133,6 +133,23 @@ and `greaterOrEqual` to version 1 in the same way, with a case each in the tree
 fixture, and the heads `lt`, `gt`, `le` and `ge` to version 1 of the structure's
 form, with a case each in its fixture. No pin changed.
 
+Since acceptance, issue #342 has an answer's fraction drawn with its minus
+before it: −(2x/3) for `["div",["mul",-2,"x"],3]`, which reads back as −1
+times 2x/3, the same value and another structure. What is typed reads as
+before. So the second count is taken after one rule, and no other: a fraction
+whose top is a negative number, −1 times something, or a product that starts
+with a negative number is minus the fraction with that sign taken off its top.
+It holds where the fraction is a term of a sum, a side of an equation, an
+inequality or a definition, an item between commas, a matrix's cell, or alone
+in the line or in a slot. It does not where the fraction is a factor or has a
+factorial's or a degree mark after it, or where its bottom is a negative
+number or a product that starts with one. `Structure.withSignsBeforeFractions`
+is that rule. The writer writes what it gives, the test compares with it, and
+an answer is compared with its line after it. Of the 4,000 generated
+structures 3,965 are written, 168 of them need the rule, and none reads back
+otherwise. `FractionSignTests` holds that the rule keeps the value of 1,406
+generated fractions of numbers, and that applied again it changes nothing.
+
 ## Kill criterion
 
 Two readings, both taken from the tests issue #89 adds, and both must be
@@ -142,7 +159,8 @@ zero:
    the structure it must read to, that read to anything else;
 2. the count of generated expressions, out of the count
    `ReadingRoundTripTests` prints, that do not read back as they were
-   written.
+   written, after the one rule named above that a fraction's sign is before
+   it.
 
 A count that stays above zero because no rule can fix one row without
 making another ambiguous is the sign to revisit: the construct it names is
