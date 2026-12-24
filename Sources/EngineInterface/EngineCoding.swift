@@ -13,6 +13,7 @@ import Operations
 ///     {"version":3,"forms":[...],"checked":"symbolically","remark":"real-solutions-only"}
 ///     {"version":3,"failed":"no-solution"}
 ///     {"version":3,"sample":E,"variable":"x","values":[["a",1.5],...],"points":[0.5,...]}
+///     {"version":3,"sample":E,"variable":"x","values":[...],"points":[0.5,...],"upward":"y","rises":[1.5,...]}
 ///     {"version":3,"heights":[0.25,null,...]}
 ///     {"version":3,"points":E,"variable":"x","places":[[0.5,1.5],...]}
 ///     {"version":3,"points":E,"variable":"x","places":[[0.5,1.5],...],"solved":"roots"}
@@ -30,10 +31,10 @@ import Operations
 /// of the fixed table (`Sentence`) by its key and carries no text of its
 /// own. A key the table does not have is read as `could-not-do-this`, never
 /// as the key's text, and is so not written back as it came.
-/// The two with heights ask for those of a curve and give them
-/// (`HeightsRequest`), and the last five ask for the points marked on one, for
-/// the exact forms of those of a kind, or for where it meets another, and give
-/// them (`PointsRequest`): `C` is a coordinate, a result's
+/// The three with heights ask for those of a curve, or for an expression's
+/// value at places in the plane, and give them (`HeightsRequest`), and the last
+/// five ask for the points marked on one, for the exact forms of those of a
+/// kind, or for where it meets another, and give them (`PointsRequest`): `C` is a coordinate, a result's
 /// `{"forms":[...],"checked":"..."}`, a height may be `null`, and `same` names
 /// places by number and is there when `meets` was. The points,
 /// the values, the places and the heights alone are doubles, each written in
@@ -76,8 +77,8 @@ public enum EngineCodingError: Error, Hashable, Sendable {
     /// A request without one argument for each of its operation's
     /// parameters.
     case argumentsDoNotFit
-    /// A request for heights at more points than it may have, or with a
-    /// point or a value that is not finite.
+    /// A request for heights at more points than it may have, with a point or
+    /// a value that is not finite, or without one rise for each point.
     case pointsDoNotFit
     /// A request for the points marked on a curve in more places than it may
     /// have, or in one that is empty, not finite, or before the end of the

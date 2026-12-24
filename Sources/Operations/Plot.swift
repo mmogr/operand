@@ -59,6 +59,28 @@ public struct Plot: Sendable {
         return CurveHeight(expression: answer, variable: level)
     }
 
+    /// What is 0 along the curve of an equation in x and y that is no height,
+    /// as `x² + y² = 4`: its left side less its right. It is `nil` for a line
+    /// that has a height, or would with values for its names, which keeps that
+    /// curve. It is an error where the line has neither, and where a name that
+    /// is not x or y is free.
+    public static func difference(of structure: Structure) throws(PlotRefusal) -> Structure? {
+        do throws(PlotRefusal) {
+            _ = try height(of: structure)
+            return nil
+        } catch {
+            guard error == .notAHeight else { return nil }
+        }
+        let names = structure.freeNames
+        guard case .operation(.equation, let sides) = structure, axes.contains(where: names.contains),
+            sides.allSatisfy({ Operation.Target.expression.holds($0, freeNames: $0.freeNames) })
+        else { throw .notAHeight }
+        let others = names.filter { !axes.contains($0) }
+        guard others.isEmpty else { throw .withoutValues(others, over: axes[0]) }
+        let less = Structure.operation(.mul, [.whole(WholeNumber(digits: "1", isNegative: true)!), sides[1]])
+        return .operation(.add, [sides[0], less])
+    }
+
     private static func height(
         _ expression: Structure, _ names: [Name], over variable: Name
     ) throws(PlotRefusal) -> CurveHeight {

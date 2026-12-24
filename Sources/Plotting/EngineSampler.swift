@@ -20,4 +20,27 @@ extension EngineQueue {
             try await self.heights(HeightsRequest(expression, of: variable, values: values, at: points), in: window)
         }
     }
+
+    /// A sampler for one window of the curve `owner`, as above, that gives
+    /// the engine's value of `expression` at places in the plane: `variable`
+    /// is how far across, and `upward` how far up. A call for more places than
+    /// one request may ask for of so long an expression makes several.
+    public func sampler(
+        of expression: Structure, over variable: Name, and upward: Name, values: [Name: Double] = [:],
+        for owner: RequestOwner
+    ) -> PlaneSampler {
+        let window = window(for: owner)
+        let most = HeightsRequest.maximumPlaces(of: expression)
+        return { places throws(EngineError) in
+            var heights: [Double?] = []
+            for start in stride(from: 0, to: places.count, by: most) {
+                let some = places[start..<min(start + most, places.count)]
+                let rises = HeightsRequest.Rises(of: upward, some.map(\.height))
+                heights += try await self.heights(
+                    HeightsRequest(expression, of: variable, values: values, at: some.map(\.across), upward: rises),
+                    in: window)
+            }
+            return heights
+        }
+    }
 }

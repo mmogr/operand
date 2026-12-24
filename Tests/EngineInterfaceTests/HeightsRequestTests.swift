@@ -32,6 +32,28 @@ struct HeightsRequestTests {
         }
     }
 
+    @Test func aRequestForPlacesInThePlaneHasASecondNameAndARiseForEachPoint() throws {
+        let product = Structure.operation(.mul, [.name(Self.nameX), .name(Self.name("y"))])
+        let rises = HeightsRequest.Rises(of: Self.name("y"), [1.5, -2])
+        // A value for a name of either axis is left out.
+        let request = HeightsRequest(
+            product, of: Self.nameX, values: [Self.name("y"): 3, Self.nameX: 7, Self.name("a"): 1], at: [0.5, 1],
+            upward: rises)
+        #expect(
+            try request.encoded()
+                == Array(
+                    (#"{"version":3,"sample":["mul","x","y"],"variable":"x","values":[["a",1.0]],"#
+                        + #""points":[0.5,1.0],"upward":"y","rises":[1.5,-2.0]}"#).utf8))
+        for wrong in [
+            HeightsRequest.Rises(of: Self.nameX, [1, 2]), .init(of: Self.name("y"), [1]),
+            .init(of: Self.name("y"), [1, .nan]),
+        ] {
+            #expect(throws: EngineCodingError.pointsDoNotFit) {
+                try HeightsRequest(product, of: Self.nameX, at: [0.5, 1], upward: wrong).encoded()
+            }
+        }
+    }
+
     @Test func aReplyIsOneHeightOrNoneForEachPointOrASentence() throws {
         for (text, reply) in [
             (#"{"version":3,"heights":[0.25,null,-1e-05,1e+300]}"#, HeightsReply.heights([0.25, nil, -1e-5, 1e300])),

@@ -70,6 +70,31 @@ struct PlotTests {
         }
     }
 
+    @Test func anEquationInXAndYWithNoHeightHasTheDifferenceOfItsSides() throws {
+        for (left, right) in [
+            (#"["add",["pow","x",2],["pow","y",2]]"#, "4"), (#"["pow","x",2]"#, #""y""#), (#""x""#, "3"),
+            (#"["pow","y",2]"#, "4"), (#""y""#, #"["mul","x","y"]"#),
+        ] {
+            let found = try Plot.difference(of: try Spelt.structure(#"["eq",\#(left),\#(right)]"#))
+            #expect(found == (try Spelt.structure(#"["add",\#(left),["mul",-1,\#(right)]]"#)), "\(left)")
+        }
+        // Each of these has a curve by height, or would with a value for a.
+        for line in [
+            #"["eq","y",["pow","x",2]]"#, #""x""#, #"["define",["f","t"],["pow","t",2]]"#,
+            #"["eq","y",["mul","a","x"]]"#, #"["mul","a","x"]"#, "3",
+        ] {
+            #expect(try Plot.difference(of: try Spelt.structure(line)) == nil, "\(line)")
+        }
+        for line in [
+            #"["eq","t",3]"#, #"["eq",1,2]"#, #"["tuple","x","y"]"#, #"["eq","x",["matrix",["x",1],[0,1]]]"#,
+        ] {
+            #expect(throws: PlotRefusal.notAHeight, "\(line)") { try Plot.difference(of: try Spelt.structure(line)) }
+        }
+        #expect(throws: PlotRefusal.withoutValues([Name("r")!], over: Name("x")!)) {
+            try Plot.difference(of: try Spelt.structure(#"["eq",["mul","x","y"],"r"]"#))
+        }
+    }
+
     @Test func anAnswersCurveIsOverANameOfItsQuestion() throws {
         let (nameA, nameX) = (Name("a")!, Name("x")!)
         func over(_ answer: String, _ names: [Name]) throws -> Name? {

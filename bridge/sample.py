@@ -1,5 +1,6 @@
 """The heights of a curve: an expression's value, as a double, at each point
-asked for. It answers a request of its own (SampleRequest.swift), and never
+asked for. A point is a value of one name, or of two, for a place in the
+plane. It answers a request of its own (SampleRequest.swift), and never
 gives a result: nothing it works out is exact, or checked.
 
 The structure is made into Python functions once for each request, one for
@@ -29,8 +30,14 @@ from .coding import Name, Refused
 
 PREFIX = b'{"version":%d,"sample":' % coding.VERSION
 KEYS = ["version", "sample", "variable", "values", "points"]
+# What a request for places in the plane has as well: the second name, and its
+# value at each point.
+PLANE_KEYS = KEYS + ["upward", "rises"]
 MAXIMUM_POINTS = 2000
 MAXIMUM_WORK = 2_000_000
+# The same for places in the plane, which a curve is found in by many more
+# requests: 200 nodes at 2,000 places.
+MAXIMUM_PLANE_WORK = 400_000
 # The most bits of a whole number an exact exponent is worked out with, so
 # its quotient is a double's.
 _EXACT_BITS = 1000
@@ -226,19 +233,23 @@ def _exact_power(base, over, under):
     return power
 
 
-def function(structure, variable, values):
-    """The function of a double that `structure` is of `variable`, with
-    each other name the double `values` gives it. It gives a double, not
-    always a finite one, or raises one of NO_VALUE."""
-    return _made(structure, variable, values)[0]
+def function(structure, variable, values, upward=None):
+    """The function of a double that `structure` is of `variable`, or, with
+    `upward`, of a pair of doubles that it is of the two, with each other name
+    the double `values` gives it. It gives a double, not always a finite one,
+    or raises one of NO_VALUE."""
+    if upward is None:
+        return _made(structure, {variable: lambda x: x}, values)[0]
+    return _made(structure, {variable: lambda place: place[0], upward: lambda place: place[1]}, values)[0]
 
 
-def _made(structure, variable, values):
-    """The function of a structure, and whether it depends on the variable: a
-    part that does not is worked out once."""
+def _made(structure, variables, values):
+    """The function of a structure, and whether it depends on one of the
+    `variables`, each with the function that gives its value: a part that does
+    not is worked out once."""
     if isinstance(structure, Name):
-        if structure == variable:
-            return (lambda x: x), True
+        if structure in variables:
+            return variables[structure], True
         if structure not in values:
             raise Unsampled("a name with no value")
         return _constant(values[structure]), False
@@ -256,7 +267,7 @@ def _made(structure, variable, values):
         return _constant(CONSTANTS[children[0]]), False
     if head not in HEADS and head not in FUNCTIONS:
         raise Unsampled("a head the tables leave out")
-    parts = [_made(child, variable, values) for child in children]
+    parts = [_made(child, variables, values) for child in children]
     functions, varies = [part for part, _ in parts], any(varies for _, varies in parts)
     ratio = None
     if head in ("pow", "root") and len(children) == 2:
@@ -283,9 +294,10 @@ def _constant(value):
     return lambda x: value
 
 
-def heights(structure, variable, values, points):
-    """The value at each point, or None where there is none."""
-    height = function(structure, variable, values)
+def heights(structure, variable, values, points, upward=None):
+    """The value at each point, or None where there is none. With `upward`, a
+    second name, each point is a pair."""
+    height = function(structure, variable, values, upward)
     found = []
     for point in points:
         try:
@@ -311,32 +323,39 @@ def finite(value):
 
 
 def request(data):
-    """The expression, the variable, the other names' values and the points
-    `data` encodes."""
+    """The expression, the variable, the other names' values, the points and
+    the second name, or None, that `data` encodes. With one the points are
+    pairs."""
     if len(data) > coding.MAXIMUM_BYTES:
         raise Refused("too many bytes")
     try:
         found = json.loads(data.decode("utf-8"), parse_int=coding.whole, parse_constant=_refused)
     except (ValueError, RecursionError) as error:
         raise Refused(str(error)) from None
-    if not isinstance(found, dict) or list(found) != KEYS:
+    if not isinstance(found, dict) or list(found) not in (KEYS, PLANE_KEYS):
         raise Refused("not a request to sample")
     variable, pairs, points = found["variable"], found["values"], found["points"]
-    if not isinstance(variable, str) or not coding.is_name(variable) or not isinstance(pairs, list) \
-            or not isinstance(points, list):
+    upward, rises = found.get("upward"), found.get("rises")
+    names = [variable] if "upward" not in found else [variable, upward]
+    if not all(isinstance(name, str) and coding.is_name(name) for name in names) or len(set(names)) < len(names) \
+            or not isinstance(pairs, list) or not isinstance(points, list):
         raise Refused("not a request to sample")
     values = {}
     for pair in pairs:
         if not isinstance(pair, list) or len(pair) != 2 or not isinstance(pair[0], str) \
-                or not coding.is_name(pair[0]) or not finite(pair[1]) or pair[0] in values or pair[0] == variable:
+                or not coding.is_name(pair[0]) or not finite(pair[1]) or pair[0] in values or pair[0] in names:
             raise Refused("not a name and its value")
         values[pair[0]] = pair[1]
     if len(points) > MAXIMUM_POINTS or not all(map(finite, points)):
         raise Refused("not points to sample")
+    if len(names) > 1:
+        if not isinstance(rises, list) or len(rises) != len(points) or not all(map(finite, rises)):
+            raise Refused("not places to sample")
+        points = list(zip(points, rises))
     structure = coding.structure(found["sample"])
     if not data.startswith(PREFIX + coding.encoded_structure(structure).encode("utf-8") + b',"variable":"'):
         raise Refused("not the one spelling")
-    return structure, variable, values, points
+    return structure, variable, values, points, upward
 
 
 def _refused(text):
@@ -347,10 +366,10 @@ def reply(data):
     """The encoded reply to the encoded request `data`, one that starts with
     PREFIX. SymPy is not run, so its state is neither kept nor put back."""
     try:
-        structure, variable, values, points = request(data)
-        if _nodes(structure) * len(points) > MAXIMUM_WORK:
+        structure, variable, values, points, upward = request(data)
+        if _nodes(structure) * len(points) > (MAXIMUM_WORK if upward is None else MAXIMUM_PLANE_WORK):
             return coding.failure("too-large")
-        found = heights(structure, variable, values, points)
+        found = heights(structure, variable, values, points, upward)
     except Refused as refused:
         return coding.failure(refused.key)
     except Unsampled:

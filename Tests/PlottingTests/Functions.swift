@@ -8,6 +8,11 @@ func sine(_ value: Double) -> Double {
     return quarter < 2 ? value : -value
 }
 
+func tangent(_ value: Double) -> Double? {
+    let below = cosine(value)
+    return below == 0 ? nil : sine(value) / below
+}
+
 func cosine(_ value: Double) -> Double {
     sine(value + .pi / 2)
 }
