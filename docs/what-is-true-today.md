@@ -1987,12 +1987,25 @@ the engine's queue over a scripted engine.
   showed ∞, and `1/atanh 1`, where it showed 0. Substitute has no value
   where the expression typed with the replacement in place has none as it
   is built, so `1/tan x` at π/2 is not defined. ∞ that is typed is still a
-  number to work with: `1/∞` is 0 and `∞ + 1` is ∞. What an integral, a
-  sum, a product or a limit comes to is not held to this, nor what is then
-  made of it: `1/lim 1/x²` at 0 is 0, and so is `0·lim 1/x²`, where `0·∞`
-  typed is not defined.
+  number to work with: `1/∞` is 0 and `∞ + 1` is ∞. An integral, a sum,
+  a product or a limit inside an expression is worked out first, and
+  where it comes to a number that is done once and it is worked with as
+  that number typed is: a limit that is ∞ as ∞, so `1/lim 1/x²` at 0 is 0 and `0·lim 1/x²`
+  is not defined, where it showed 0; and one that is 0 as 0, so `lim e⁻ˣ`
+  at ∞ over itself is not defined, where it showed 1. One with no value
+  gives the whole its own sentence, so the sum of 1/n less itself does
+  not converge, where it showed 0. A limit that is the whole of what is
+  asked still shows ∞. One whose value has a name in it is left as it
+  was, and so is a complex infinity: 0 times the sum of i·n is 0. Where
+  one in the expression cannot be worked out, the others are left as they
+  were too, and the answer is what it was. Substitute works one out with
+  the replacement in place unless the replacement is a number past 20
+  either way, or past 6 where its name stands inside a sum, a product or
+  an integral: with 10 or 20 for x, `lim tˣ` towards ∞ less itself is not
+  defined, and with 7 for a, the sum of nᵃ/2ⁿ less itself is the 0 it was.
   <!-- test: SymPyEngineTests.whatHoldsAPartWithNoValueHasNone -->
   <!-- test: SymPyEngineTests.infinityThatIsTypedOrIsALimitsAnswerIsWorkedWith -->
+  <!-- test: SymPyEngineTests.whatALimitOrASumComesToIsHeldAsATypedPartIs -->
 - Roots that have no exact form the encoded form can write, or whose exact
   form is past 50 operations long, are given as decimals, the result marked
   approximate and each root checked at points: x³ − 3x + 1 = 0 shows
@@ -2256,4 +2269,16 @@ of `1. + 1.414213562i`. A pivot or a determinant with a name in it is read
 as the name is in general, so `[[a, 1], [1, a]]` reduces to the identity,
 though it does not at a = ±1. |M| of a matrix M is each entry's magnitude,
 not its determinant. The operations on a large matrix of names can take
-minutes, and stop at a cancel.
+minutes, and stop at a cancel. An integral, a sum, a product or a limit
+inside an expression whose value is a complex infinity, or has a name in
+it, is not worked with as that value typed is: 0 times the sum of i·n is
+0, though the sum alone shows ∞·i. Nor is one beside another that cannot
+be worked out. A limit from the right at a limit that is ∞ says the
+engine could not do it, as one at ∞ typed does. An integral, a sum, a
+product or a limit that SymPy cancelled as it built the expression is
+worked out all the same, and takes what it takes alone: 0 times the sum
+of n¹⁰/2ⁿ took no time and takes 12 s, as 1 plus that sum does, and a
+cancel ends it. Of two such with no value, the sentence is that of the
+one typed first. A number put for a name inside an integral that is not a
+whole number can take long though it is small: 11/2 for a in the integral
+of tᵃ·sin t from 0 to 1, less itself, is not done in 20 s.

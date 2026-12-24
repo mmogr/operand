@@ -128,6 +128,19 @@ class Checks:
         self.passed = []
         # What is said beside the result, one of coding.REMARKS.
         self.remark = None
+        # What each template worked out so far came to (templates.py), and
+        # the checks their working passed.
+        self.worked = {}
+        self.of_templates = []
+
+    def over_reals_again(self):
+        """New checks for the same request asked again over the real
+        numbers. They keep what each template came to and how it was
+        checked: both are the same there, and none is worked out twice."""
+        again = Checks(Points(SEED), over_reals=True)
+        again.worked, again.of_templates = self.worked, self.of_templates
+        again.passed = list(self.of_templates)
+        return again
 
     def zero(self, value):
         """Whether `value` is zero, simplified or at points, as it records."""

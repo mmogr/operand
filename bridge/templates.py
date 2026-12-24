@@ -23,15 +23,56 @@ could not do is never given as though it were an answer.
   limit is given as SymPy gives it: one it hands back undone says
   could-not-do-this, and a complex infinity or bounds say
   limit-does-not-exist.
+
+SymPy works with one that is held back as with any name: 0 times it is 0,
+and it less itself is 0, before it is worked out. So each integral, sum,
+product and limit inside an expression is worked out first (`placed`),
+before the expression is built for its operation. One that comes to a
+number, ∞ and −∞ among them, stands in the expression as that number
+typed, of which build.py makes what it makes of the number typed: 0 over
+a limit that is 0 is not defined. One with no value gives the whole its
+own sentence. One whose value has a name in it stays as it is, and so
+does a complex infinity.
+
+Each is worked out once for a request, what it failed with as much as
+what it came to (`Checks.worked`), and in the order SymPy works them out
+in. Solve is the one exception, for a template that was not put as a
+number, as one is whose value has a name in it. Solve holds its equation
+as it was typed as well as built, and the two hold that template
+differently (∫ 1·(2x) dx and ∫ 2x dx), so it is worked out for each. And a
+solve asked again over the real numbers is given the expression as it was
+placed, and what each template came to unless SymPy's state was put back
+between: then both are worked out again, four workings in all, as
+`solve |y| = 1 + ∫ 2x dx` has. The order is SymPy's so that a request
+that stops at one it cannot do stops where it did before this was done,
+having tried no other. Where one cannot be worked out, or is refused as it
+is built with a value in it, nothing is written in for any, and the
+request is answered as it was.
 """
 
 import sympy
 
-from . import sides
+from . import build, sides, state, write
 from .build import OneSided
+from .coding import Name, Refused
 from .sentences import Failed
 
 TEMPLATES = (sympy.Derivative, sympy.Integral, sympy.Sum, sympy.Product, sympy.Limit)
+# The heads that have a value, each with the fewest children it has when
+# it does, and the sentences that say one has none.
+VALUED = {"integral": 4, "sum": 4, "product": 4, "limit": 3, "limit-left": 3, "limit-right": 3}
+NO_VALUE = ("does-not-converge", "limit-does-not-exist", "not-defined", "not-finite")
+# The largest number, either way, with which the templates it is put into
+# are worked out with it in place (bridge/__init__.py): each is there to
+# bound the time that takes. Where the name it is put for stands inside a
+# sum, a product or an integral, MOST_SUMMED: the sum of nᵃ/2ⁿ with 3 for
+# a takes 0.3 s to work out, with 6 0.5 s, with 10 13 s and with 14 98 s,
+# and the integral of tᵃ·sin t from 0 to 1 with 6 takes 1.2 s and with 20
+# is not done in 20 s. Where it stands in limits alone, MOST_PUT: of 8
+# limits with a in a power or a product, each takes under 0.15 s with 20,
+# −20 or 39/2 for a.
+MOST_PUT = 20
+MOST_SUMMED = 6
 # What SymPy gives for a value that is infinite, undefined or only bounded.
 _NO_VALUE = (sympy.S.Infinity, sympy.S.NegativeInfinity, sympy.zoo, sympy.nan)
 
@@ -54,12 +95,27 @@ def _integral(template, checks):
 def _sum_or_product(template):
     found = template.doit()
     if found.has(sympy.Sum, sympy.Product):
-        if isinstance(template, sympy.Sum) and template.is_convergent() is sympy.S.false:
+        if isinstance(template, sympy.Sum) and _is_divergent(template):
             raise Failed("does-not-converge")
         raise Failed("could-not-do-this")
     if _no_value(found):
         raise Failed("does-not-converge")
     return found
+
+
+class Untold(NotImplementedError):
+    """SymPy cannot tell whether a sum converges. It says so as it is
+    asked, with nothing half done, so its state need not be put back for
+    it; the request it ends says what it said before."""
+
+
+def _is_divergent(series):
+    """Whether SymPy finds that a sum does not converge. Of one with a
+    name beside its variable, as the sum of xⁿ, it cannot tell."""
+    try:
+        return series.is_convergent() is sympy.S.false
+    except NotImplementedError as error:
+        raise Untold(*error.args) from None
 
 
 def _limit(template):
@@ -81,7 +137,36 @@ def _limit(template):
     return found
 
 
+class _Raised:
+    """What working a template out raised, kept to be raised again."""
+
+    def __init__(self, error):
+        self.error = error
+
+
+class _Left(Exception):
+    """A template inside an expression could not be worked out."""
+
+
 def _work(template, checks):
+    """What a template comes to, worked out once for each request: what it
+    failed with is kept as what it came to is, and raised again."""
+    if template not in checks.worked:
+        before = len(checks.passed)
+        try:
+            checks.worked[template] = _worked(template, checks)
+        except Exception as error:  # noqa: BLE001 - kept, and raised as it was
+            checks.worked[template] = _Raised(error)
+            raise
+        finally:
+            checks.of_templates.extend(checks.passed[before:])
+    found = checks.worked[template]
+    if isinstance(found, _Raised):
+        raise found.error
+    return found
+
+
+def _worked(template, checks):
     if isinstance(template, sympy.Integral):
         return _integral(template, checks)
     if isinstance(template, (sympy.Sum, sympy.Product)):
@@ -89,6 +174,152 @@ def _work(template, checks):
     if isinstance(template, sympy.Limit):
         return _limit(template)
     return template.doit()
+
+
+def placed(structure, checks):
+    """`structure` with each integral, sum, product and limit inside it
+    that comes to a number written as that number, typed, so that what is
+    made of it is what is made of the number typed (build.py): 0 times one
+    that is ∞ is not defined, and 1 over it is 0. Failed, with its own
+    sentence, where one inside it has no value, whatever would be made of
+    that: SymPy, given the sum of 1/n less itself, has 0 before either is
+    worked out. One that is the whole of what is asked is left as it is.
+
+    The expression is first settled as its operation will settle it, in
+    SymPy's own order: where that fails, the operation fails the same way
+    from what is kept, and nothing is tried that was not tried before
+    this was done. `structure` is given back as it is where a template
+    in it cannot be worked out, is refused as it is built with a value
+    written in, or has SymPy fail at it: the operation then answers as
+    it did. For the last, SymPy's state is put back first, as it may be
+    left half done, and what was built is then built a second time. What
+    SymPy fails at as the expression itself is built ends the request, as
+    it did."""
+    if not _holds(structure):
+        return structure
+    try:
+        settle(build.build(structure), checks)
+        without = []
+        written = _written_in(structure, checks, without)
+    except Failed as failed:
+        if failed.key in NO_VALUE:
+            raise
+        return structure
+    except (_Left, Untold):
+        return structure
+    except Exception as error:  # noqa: BLE001 - one SymPy fails at says so when its turn comes
+        if not any(isinstance(found, _Raised) and found.error is error for found in checks.worked.values()):
+            # Not of a template's working: the request ends with it here,
+            # as it would as its operation built the same.
+            raise
+        # SymPy raised partway through a template, and may have left its
+        # state half done.
+        state.restore()
+        return structure
+    if without:
+        raise without[0]
+    return written
+
+
+def is_small(replacement, name, structure):
+    """Whether what `replacement` is built into is not a number too far
+    from 0 to be put for `name` in the templates of `structure` and
+    worked out there: past MOST_SUMMED either way where the name stands
+    inside a sum, a product or an integral, and past MOST_PUT where it
+    stands in limits alone. ∞ is not such a number, nor is what has a
+    name in it, an integral, a sum, a product or a limit among them."""
+    value = build.build(replacement)
+    if not (isinstance(value, sympy.Expr) and value.is_number and value.is_finite):
+        return True
+    return abs(value) <= (MOST_SUMMED if _is_summed(name, structure) else MOST_PUT)
+
+
+def _is_summed(name, structure, inside=False):
+    """Whether `name` stands inside a sum, a product or an integral of a
+    structure."""
+    if isinstance(structure, Name):
+        return inside and structure == name
+    if isinstance(structure, int) or structure[0] in ("constant", "decimal"):
+        return False
+    inside = inside or structure[0] in ("sum", "product", "integral")
+    rows = structure[1:] if structure[0] == "matrix" else [structure[1:]]
+    return any(_is_summed(name, child, inside) for row in rows for child in row)
+
+
+def _holds(structure):
+    """Whether a structure has in it an integral, a sum, a product or a
+    limit that has a value."""
+    if isinstance(structure, (int, Name)) or structure[0] in ("constant", "decimal"):
+        return False
+    rows = structure[1:] if structure[0] == "matrix" else [structure[1:]]
+    return structure[0] in VALUED or any(_holds(child) for row in rows for child in row)
+
+
+def _written_in(structure, checks, without):
+    """`structure` with each template inside it written as what it comes
+    to. One with no value is left, and what says so is put in `without`:
+    it is the request's sentence only if every other can be worked out,
+    whichever was typed first. _Left where one cannot be.
+
+    The templates are found first, innermost first, and each is then
+    worked out in turn from here, not from as deep as it stands in the
+    structure: SymPy's own working of one goes deep enough."""
+    whole = [_copied(structure)]
+    for holder, place in _inside(whole, 0, True):
+        made = holder[place]
+        try:
+            holder[place] = _typed(settle(build.build(made), checks), made)
+        except Failed as failed:
+            if failed.key not in NO_VALUE:
+                raise _Left from None
+            without.append(failed)
+        except (Untold, Refused):
+            raise _Left from None
+    return whole[0]
+
+
+def _copied(structure):
+    """A structure whose lists are its own, to be written into."""
+    if isinstance(structure, (int, Name)) or structure[0] in ("constant", "decimal"):
+        return structure
+    if structure[0] == "matrix":
+        return [structure[0]] + [[_copied(entry) for entry in row] for row in structure[1:]]
+    return [structure[0]] + [_copied(child) for child in structure[1:]]
+
+
+def _inside(holder, place, whole=False):
+    """Where each template that has a value stands in the structure at
+    `place` of `holder`, innermost first, as the list that holds it and
+    its place there; but for the structure itself where it is the
+    `whole` of what is asked."""
+    structure = holder[place]
+    if isinstance(structure, (int, Name)) or structure[0] in ("constant", "decimal"):
+        return []
+    rows = structure[1:] if structure[0] == "matrix" else [structure]
+    found = [where for row in rows for index in range(1 if row is structure else 0, len(row))
+             for where in _inside(row, index)]
+    if not whole and structure[0] in VALUED and len(structure) > VALUED[structure[0]]:
+        found.append((holder, place))
+    return found
+
+
+def _typed(found, made):
+    """What a template that came to `found` is written as: ∞ or −∞ typed,
+    a finite number as it is written, where building what is written
+    gives that number again, and otherwise the template `made`, as one is
+    that has a name in its value, a decimal SymPy worked out, or a
+    complex infinity."""
+    if found is sympy.oo:
+        return ["constant", "infinity"]
+    if found is -sympy.oo:
+        return ["mul", -1, ["constant", "infinity"]]
+    if not isinstance(found, sympy.Expr) or found.free_symbols or found.has(sympy.Float) or not found.is_finite:
+        return made
+    try:
+        written = write.write(found)
+        return written if build.build(written) == found else made
+    except (Failed, Refused):
+        return made
 
 
 def settle(value, checks):

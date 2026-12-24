@@ -39,6 +39,29 @@ struct NoValueTests {
         }
     }
 
+    @Test func whatALimitOrASumComesToIsHeldAsATypedPartIs() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let infinity = #"["constant","infinity"]"#
+        let limit = #"["limit",["div",1,["pow","x",2]],"x",0]"#
+        let sum = #"["sum",["div",1,"n"],"n",1,\#(infinity)]"#
+        let small = #"["limit",["exp",["mul",-1,"x"]],"x",\#(infinity)]"#
+        for (expression, sentence) in [
+            // 0·lim 1/x² at 0, and the sum of 1/n less itself, each of which SymPy makes 0,
+            // and lim e⁻ˣ at ∞ over itself, which it makes 1.
+            (#"["mul",0,\#(limit)]"#, Sentence.notDefined),
+            (#"["add",\#(sum),["mul",-1,\#(sum)]]"#, .doesNotConverge),
+            (#"["div",\#(small),\#(small)]"#, .notDefined),
+        ] {
+            await #expect(throws: EngineError.failed(sentence), "\(expression)") {
+                try await queue.submit(try Self.simplify(expression), for: Self.owner).result
+            }
+        }
+        let alone = try await queue.submit(
+            EngineRequest(operation: .limit, expression: try Self.structure(limit), arguments: []), for: Self.owner
+        ).result
+        #expect(alone.forms.first == EngineResult.Form(try Self.structure(infinity), isApproximate: false))
+    }
+
     @Test func infinityThatIsTypedOrIsALimitsAnswerIsWorkedWith() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         let infinity = #"["constant","infinity"]"#
