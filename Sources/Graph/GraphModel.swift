@@ -43,6 +43,8 @@ public final class GraphModel {
     /// left to right: a curve's go as soon as its height changes. They are
     /// values of x and y, so what is drawn of them moves with the window.
     public private(set) var points: [GraphPoint] = []
+    /// Where they are, each place once.
+    private(set) var places: [MarkedPlace] = []
     /// Those of each curve, and of each two that meet, by their ids.
     @ObservationIgnored private var marks: [[Int]: [GraphPoint]] = [:]
     /// The point tapped, if any. It is found among `points` by its id, so it
@@ -93,25 +95,30 @@ public final class GraphModel {
         let tracer: TraceReader.Source = { question throws(EngineError) in
             try await question.answer(from: queue, on: clock)
         }
-        self.init(marker: GraphMarker(queue, clock: clock), tracer: tracer, clock: clock) { height, id in
-            await queue.sampler(
-                of: height.expression, over: height.variable ?? Self.usualName, for: RequestOwner(id))
-        }
+        self.init(
+            marker: GraphMarker(queue, clock: clock), tracer: tracer,
+            isBehindALine: { await queue.isWorkingALineOut }, clock: clock,
+            sampler: { height, id in
+                await queue.sampler(
+                    of: height.expression, over: height.variable ?? Self.usualName, for: RequestOwner(id))
+            })
     }
 
     init(
         marker: GraphMarker? = nil, tracer: @escaping TraceReader.Source = { _ in .notKnown },
-        clock: any Clock<Duration> = ContinuousClock(),
+        isBehindALine: @escaping @Sendable () async -> Bool = { false }, clock: any Clock<Duration> = ContinuousClock(),
         sampler: @escaping @Sendable (PlottedCurve.Height, Int) async -> PointSampler
     ) {
         self.sampler = sampler
         self.marker = marker
         window = Self.square
-        reader = TraceReader(tracer, clock: clock)
+        reader = TraceReader(tracer, isBehindALine: isBehindALine, clock: clock)
         reader.answered = { [weak self] question, height in
             guard self?.trace?.across == question.across else { return }
-            self?.trace?.height = height
+            self?.trace?.height = question.height.isApproximate ? height.approximate : height
+            self?.trace?.delay = nil
         }
+        reader.delayed = { [weak self] in self?.trace?.delay = $0 }
     }
 
     /// The name the horizontal axis has when no curve is over another.
@@ -146,8 +153,8 @@ public final class GraphModel {
             failures[old.id] = nil
         }
         for old in self.curves where !curves.contains(where: { $0.id == old.id && $0.height == old.height }) {
-            unmark(old.id)
             if trace?.curve.id == old.id { endTrace() }
+            unmark(old.id)
         }
         if curves != self.curves { self.curves = curves }
         sample()
@@ -269,13 +276,18 @@ public final class GraphModel {
         take { marks in marks = marks.filter { !$0.key.contains(id) } }
     }
 
-    private func take(_ change: (inout [[Int]: [GraphPoint]]) -> Void) {
+    func take(_ change: (inout [[Int]: [GraphPoint]]) -> Void) {
         change(&marks)
         let points = marks.values.joined().sorted { one, other in
             (one.place.across, one.place.height, one.curves.count, one.curves[0])
                 < (other.place.across, other.place.height, other.curves.count, other.curves[0])
         }
-        if points != self.points { self.points = points }
+        guard points != self.points else { return }
+        self.points = points
+        places = MarkedPlace.places(of: points)
+        // A trace on a point that is no longer marked has a height of its own
+        // to show.
+        if let trace, selection != nil, selected == nil { follow(trace) }
     }
 
     private func start(_ id: Int, for request: Request) {
@@ -309,9 +321,9 @@ public final class GraphModel {
         case .success(let curve): drawn[id] = Drawn(curve: curve, request: sampling.request)
         case .failure(.failed(let sentence)):
             drawn[id] = nil
+            if trace?.curve.id == id { endTrace() }
             unmark(id)
             failures[id] = sentence
-            if trace?.curve.id == id { endTrace() }
         case .failure(.cancelled), .failure(.superseded): break
         }
         sample()

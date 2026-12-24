@@ -50,6 +50,36 @@ struct ReadoutPlaceTests {
         }
     }
 
+    /// As beside the lowest point of a curve, with a root on each side above.
+    @Test func itIsWhereItHidesTheFewestOtherPoints() {
+        let (size, pane) = (CGSize(width: 100, height: 50), CGSize(width: 400, height: 300))
+        let point = CGPoint(x: 200, y: 150)
+        let above = [CGPoint(x: 170, y: 110), CGPoint(x: 230, y: 110)]
+        let under = ReadoutPlace.frame(of: size, finger: point, point: point, in: pane, others: above)
+        #expect(above.allSatisfy { ReadoutPlace.distance(from: under, to: $0) >= ReadoutPlace.point })
+        #expect(ReadoutPlace.distance(from: under, to: point) > 29.9)
+        // It never comes nearer the finger for them.
+        let around = stride(from: 0.0, through: 400, by: 20).flatMap { across in
+            stride(from: 0.0, through: 300, by: 20).map { CGPoint(x: across, y: $0) }
+        }
+        let crowded = ReadoutPlace.frame(of: size, finger: point, point: point, in: pane, others: around)
+        #expect(ReadoutPlace.distance(from: crowded, to: point) > 29.9)
+    }
+
+    /// So that a tap beside it can always close it.
+    @Test func oneThatWouldFillTheViewLeavesAnEdgeOfItClear() {
+        let pane = CGSize(width: 382, height: 384)
+        func height(of view: CGSize) -> CGFloat {
+            let size: (CGSize) -> CGSize = {
+                CGSize(width: min(view.width, $0.width), height: min(view.height, $0.height))
+            }
+            return size(ReadoutPlace.room(in: pane, for: size)).height
+        }
+        #expect(height(of: CGSize(width: 900, height: 900)) == 334)
+        #expect(height(of: CGSize(width: 300, height: 900)) == 372)
+        #expect(height(of: CGSize(width: 900, height: 200)) == 200)
+    }
+
     @Test func itIsAboveTheFingerWhereThereIsRoomAndBesideItAtTheTop() {
         let (size, pane) = (CGSize(width: 100, height: 50), CGSize(width: 400, height: 300))
         let above = ReadoutPlace.frame(of: size, finger: CGPoint(x: 200, y: 200), point: nil, in: pane)
@@ -58,5 +88,14 @@ struct ReadoutPlaceTests {
         #expect(beside == CGRect(x: 230, y: 6, width: 100, height: 50))
         let edge = ReadoutPlace.frame(of: size, finger: CGPoint(x: 395, y: 20), point: nil, in: pane)
         #expect(edge == CGRect(x: 265, y: 6, width: 100, height: 50))
+    }
+
+    /// No finger is there to be clear of, so it is not sent to a corner for
+    /// want of the room one takes.
+    @Test func itIsCloseToAPointNoFingerIsOn() {
+        let (size, pane) = (CGSize(width: 150, height: 115), CGSize(width: 382, height: 384))
+        let point = CGPoint(x: 235, y: 148)
+        let tapped = ReadoutPlace.frame(of: size, finger: nil, point: point, in: pane)
+        #expect(tapped == CGRect(x: 160, y: 15, width: 150, height: 115))
     }
 }

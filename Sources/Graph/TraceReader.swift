@@ -54,17 +54,27 @@ import Plotting
     static let patience = Duration.milliseconds(100)
 
     private let source: Source
+    /// Whether a line of the worksheet goes before what is asked.
+    private let isBehindALine: @Sendable () async -> Bool
     private let clock: any Clock<Duration>
     /// The question whose answer is wanted, until it comes.
     private var wanted: Question?
     private var asking: Asking?
     private var hurry: Task<Void, Never>?
+    /// Counts from when the height wanted was last there, until one comes.
+    private var wait: Task<Void, Never>?
     private var tickets = 0
     /// What is told each answer that is still wanted.
     var answered: (Question, TracedHeight) -> Void = { _, _ in }
+    /// What is told why none has come, once none has for `TraceDelay.limit`,
+    /// whatever number is wanted by then.
+    var delayed: (TraceDelay) -> Void = { _ in }
 
-    init(_ source: @escaping Source, clock: any Clock<Duration>) {
+    init(
+        _ source: @escaping Source, isBehindALine: @escaping @Sendable () async -> Bool, clock: any Clock<Duration>
+    ) {
         self.source = source
+        self.isBehindALine = isBehindALine
         self.clock = clock
     }
 
@@ -72,6 +82,7 @@ import Plotting
     func ask(_ question: Question) {
         guard question != wanted else { return }
         wanted = question
+        if wait == nil { startWaiting() }
         guard let asking else { return next() }
         guard asking.question != question, hurry == nil else { return }
         hurry = Task { [weak self, clock] in
@@ -83,12 +94,26 @@ import Plotting
     /// Wants no answer, and stops the question the engine has.
     func stop() {
         wanted = nil
+        endWaiting()
         stopAsking()
     }
 
     /// Waits until no answer is wanted.
     func settle() async {
         while let asking { await asking.task.value }
+    }
+
+    private func startWaiting() {
+        wait = Task { [weak self, clock, isBehindALine] in
+            guard (try? await clock.sleep(for: TraceDelay.limit)) != nil else { return }
+            let delay: TraceDelay = await isBehindALine() ? .line : .engine
+            if !Task.isCancelled { self?.delayed(delay) }
+        }
+    }
+
+    private func endWaiting() {
+        wait?.cancel()
+        wait = nil
     }
 
     private func next() {
@@ -114,6 +139,7 @@ import Plotting
         hurry = nil
         if asking.question == wanted {
             wanted = nil
+            endWaiting()
             answered(asking.question, height)
         }
         next()

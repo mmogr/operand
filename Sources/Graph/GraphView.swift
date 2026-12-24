@@ -7,12 +7,14 @@ import SwiftUI
 /// window again; nothing is animated, so there is no motion to reduce. The
 /// horizontal axis is x unless it is labelled with the names it is.
 ///
-/// A finger held on a curve traces it (`GraphModel+Tracing`).
+/// A finger held on a curve traces it (`GraphModel+Tracing`). The points
+/// marked have dots (`PointDot`), and a tap on one selects it, whose label is
+/// drawn over the graph by `SelectedPoint`.
 ///
 /// VoiceOver reads it as one element, whose value is the window and how
 /// many curves are drawn. Its zoom and scroll gestures do what a pinch and
 /// a drag do, and an action shows the starting window. After it is one for
-/// each curve drawn (`TracedCurves`).
+/// each curve drawn (`TracedCurves`), and one for each dot (`DotElements`).
 public struct GraphView: View {
     let model: GraphModel
 
@@ -37,6 +39,7 @@ public struct GraphView: View {
         .onDisappear { model.disappear() }
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { model.restore() }
+        .onTapGesture { model.tap(at: $0) }
         .graphGestures(model)
         .accessibilityElement()
         .accessibilityLabel(Text("Graph"))
@@ -47,9 +50,12 @@ public struct GraphView: View {
         }
         .accessibilityAction(named: Text("Show the starting window")) { model.restore() }
         .overlay {
-            if let trace = model.trace { TraceReadout(trace: trace, place: model.place(of: trace)) }
+            if let trace = model.trace, model.selected == nil {
+                TraceReadout(trace: trace, place: model.place(of: trace))
+            }
         }
         .overlay { TracedCurves(model: model) }
+        .overlay { DotElements(model: model) }
         .clipped()
     }
 
@@ -119,6 +125,12 @@ public struct GraphView: View {
             }
             text.shading = .color(GraphColors.label)
             context.draw(text, in: label.frame)
+        }
+        let selected = model.selectedPlace?.id
+        for dot in model.dots {
+            guard let place = model.position(of: dot.point), let curve = model.curves(at: dot).first else { continue }
+            PointDot(dot.kinds)
+                .draw(in: context, at: place, color: curve.style.color, isSelected: dot.id == selected)
         }
     }
 

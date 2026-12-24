@@ -34,14 +34,20 @@ public struct GraphPoint: Identifiable, Hashable, Sendable {
 
     /// What it is, in words: "Root", "Root and minimum", "Intersection".
     public var title: String {
-        let words = CurvePoint.Kind.allCases.filter(kinds.contains).map(\.word)
-        let whole = words.joined(separator: " and ")
-        return whole.prefix(1).uppercased() + whole.dropFirst()
+        CurvePoint.Kind.words(kinds)
     }
 }
 
 extension CurvePoint.Kind {
-    fileprivate var word: String {
+    /// "Root", "Root and minimum", "Root, minimum and intersection".
+    static func words(_ kinds: Set<Self>) -> String {
+        let words = allCases.filter(kinds.contains).map(\.word)
+        let last = words.suffix(2).joined(separator: " and ")
+        let whole = (words.dropLast(2) + [last]).joined(separator: ", ")
+        return whole.prefix(1).uppercased() + whole.dropFirst()
+    }
+
+    private var word: String {
         switch self {
         case .root: "root"
         case .minimum: "minimum"

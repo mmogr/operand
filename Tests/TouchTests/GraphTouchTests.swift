@@ -107,4 +107,19 @@ import XCTest
         XCTAssertEqual(screen.traced, "", "A touch of the graph did not end the trace")
         XCTAssertFalse(screen.graph("x from minus 10 to 10").exists, "A drag from the curve did not pan")
     }
+
+    func testATapOnADotShowsItsLabelAndATapElsewhereClosesIt() {
+        let screen = Screen(worksheet: worksheet, opening: ["1-x"])
+        screen.selectLine()
+        screen.press("badge Plot")
+        let dot = screen.dot("Root, x 1")
+        screen.expect(dot, "the curve's root is marked")
+        dot.place(across: 0.5).tap()
+        let label = screen.pointLabel("Root")
+        screen.expect(label, "a tap on the dot shows its label")
+        XCTAssertEqual(label.value as? String, "x 1, y 0")
+        XCTAssertFalse(label.frame.contains(CGPoint(x: dot.frame.midX, y: dot.frame.midY)), "The label is on its dot")
+        screen.graph("1 curve").coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.9)).tap()
+        XCTAssertTrue(label.waitForNonExistence(timeout: Screen.patience), "A tap elsewhere left the label")
+    }
 }

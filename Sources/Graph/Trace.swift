@@ -10,6 +10,8 @@ struct Trace: Equatable {
     var across: DecimalText
     /// The curve's height there, or `nil` until the engine has given it.
     var height: TracedHeight?
+    /// Why no height has been there for a while, if none has.
+    var delay: TraceDelay?
     /// The finger's place in the view, or where it was lifted, which what is
     /// said keeps clear of. For a trace moved without one, the point's own.
     var finger: CGPoint
@@ -18,6 +20,14 @@ struct Trace: Equatable {
     var reach: CGFloat = 0
     /// Whether a finger is on it.
     var isHeld: Bool
+}
+
+extension TracedHeight {
+    /// The height as one of a curve that is of an approximate answer: never
+    /// the whole of its value, however few digits it has.
+    var approximate: Self {
+        if case .value(let form, _) = self { .value(form, isApproximate: true) } else { self }
+    }
 }
 
 extension Curve {

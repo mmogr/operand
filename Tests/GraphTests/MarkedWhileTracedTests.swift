@@ -41,8 +41,9 @@ struct MarkedWhileTracedTests {
         if isTracedFirst {
             model.trace(from: finger)
             await engine.wait(for: .began(digits))
-            // The trace has a limit of its own on the clock.
-            await clock.waitUntilSleeping(2)
+            // The trace has two waits of its own on the clock: until it is
+            // stopped, and until it says what it waits for.
+            await clock.waitUntilSleeping(3)
             await clock.move(by: GraphMarker.rest)
             try await Self.waits(.points, in: queue)
         } else {

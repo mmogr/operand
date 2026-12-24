@@ -9,20 +9,23 @@ struct TraceWords {
     private let name: String
     private let across: DecimalText
     private let height: TracedHeight?
+    private let delay: TraceDelay?
 
     init(_ trace: Trace) {
         name = (trace.curve.height?.variable ?? GraphModel.usualName).text
         across = trace.across
         height = trace.height
+        delay = trace.delay
     }
 
     /// "x = 1.5".
     var place: String { "\(name) = \(across.text)" }
 
-    /// "y ≈ 2.236067977", or `nil` until the height comes.
+    /// "y ≈ 2.236067977". Until the height comes, why it has not once that is a
+    /// while, and `nil` before.
     var value: String? {
         switch height {
-        case nil: nil
+        case nil: delay?.text
         case .value(let height, let isApproximate): "y \(isApproximate ? "≈" : "=") \(DecimalText(height).text)"
         case .noValue: "No value here"
         case .notKnown: "Height not worked out"
@@ -33,7 +36,7 @@ struct TraceWords {
     var spoken: String {
         let place = "\(name) \(across.spoken)"
         switch height {
-        case nil: return place
+        case nil: return [place, delay?.spoken].compactMap(\.self).joined(separator: ", ")
         case .value(let height, let isApproximate):
             return "\(place), y \(isApproximate ? "approximately " : "")\(DecimalText(height).spoken)"
         case .noValue: return "\(place), no value here"
