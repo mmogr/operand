@@ -61,6 +61,20 @@ struct DecimalTests {
         }
     }
 
+    /// ln(2^100000) and sin(4000!) hold whole numbers of 30,103 and 12,674
+    /// digits, more than the interpreter turns into text.
+    @Test func aNumberThatHoldsAWholeNumberTooLongForTextHasItsDecimal() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        for (expression, found) in [
+            (#"["ln",["pow",2,100000]]"#, #"["decimal",693147180559945309417232121458,25]"#),
+            (#"["sin",["factorial",4000]]"#, #"["decimal",-912713978032350401089673620462,30]"#),
+        ] {
+            let result = try await queue.submit(try Self.approximate(expression), for: Self.owner).result
+            let form = EngineResult.Form(try Self.structure(found), isApproximate: true)
+            #expect(result.forms == [form], "\(expression)")
+        }
+    }
+
     @Test func aDecimalRootKeepsAnImaginaryPartThatIsSmall() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         // x² − 2x + 1 + 10⁻¹⁰⁰ has the roots 1 ± 10⁻⁵⁰i, and the roots of

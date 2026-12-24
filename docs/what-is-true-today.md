@@ -1873,9 +1873,13 @@ the engine's queue over a scripted engine.
   is 4.768462058, has none. A real number is given no imaginary part that
   rounding left. A root given as a decimal keeps an imaginary part that is
   small: the roots 1 ± 10⁻⁵⁰i of `x² − 2x + 1 + 10⁻¹⁰⁰`, beside roots
-  given as decimals, are not given as 1.
+  given as decimals, are not given as 1. A number that holds a whole
+  number of more than 4,300 digits, which the interpreter turns into no
+  text, has its decimal as any other has: `ln(2^100000)` is 69314.71806,
+  where it said the engine could not do it.
   <!-- test: SymPyEngineTests.aDecimalHasTheDigitsOfANumberWhoseTermsCancelAndAnExactZeroWhereItIsShownToBeZero -->
   <!-- test: SymPyEngineTests.aDecimalRootKeepsAnImaginaryPartThatIsSmall -->
+  <!-- test: SymPyEngineTests.aNumberThatHoldsAWholeNumberTooLongForTextHasItsDecimal -->
 - A line that has waited 300 ms on the app's clock shows a working mark
   and Cancel in place of its answer, and one answered sooner never does.
   While the engine loads, a line that needs it says "The engine is
