@@ -1660,6 +1660,15 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.anAnswerIsBesideItsLineOnlyWhereBothFit -->
   <!-- test: AppUITests.theTwoTakeOneRowOrTwo -->
   <!-- test: AppUITests.whatIsTooWideFadesAtEachEdgeItRunsPast -->
+- The line being edited is in a card, a little lighter than the ground, with
+  its caption, its curve's mark and its answer, which is amber. Every other
+  answer is white, and a sentence in place of an answer, a remark and the check
+  mark are grey. A thin rule is between one line and the next in a section, and
+  not at the card. A row is as tall, and its maths in the same place, in the
+  card as out of it.
+  <!-- test: AppUITests.aRuleIsBetweenLinesOfASectionAndNotAtTheCard -->
+  <!-- test: AppUITests.nothingInARowMovesAsItIsEdited -->
+  <!-- test: AppUITests.onlyTheEditedLinesAnswerIsAmber -->
 - The edited line is brought into view again as its answer comes and its row
   gets another height, unless the lines were scrolled by hand since. A row
   taller than the list is shown from its top.
