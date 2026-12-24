@@ -18,7 +18,13 @@
 # installing it there takes much of that. For the tests of touch both are done
 # before the first test (`ready`). When the app or the test runner still did not start, and
 # that is all that failed, the tests of touch run once more, and the output says
-# so (`unstarted`). No other failure is run again.
+# so (`unstarted`). So they do when all that failed is that the simulator could
+# not end the app, before a test's first step or in its tear-down, where every
+# check of the test has passed. Why it fails there on GitHub's machine is not
+# known. An app made to freeze is ended at once. On a very slow machine 6 of 53
+# endings took 5 to 11 s, and in two of those the app itself took 4 and 9 s to
+# exit. No other failure is run again. A second try is a warning on GitHub's page
+# of the run too.
 #
 # A simulator on GitHub's machine sometimes stops answering in the middle of a
 # test, and xcodebuild then waits for as long as the job may. So the tests of
@@ -111,12 +117,14 @@ for name in dict.fromkeys(one["testIdentifierString"] for one in found):
 ' "$results" >&2
 }
 # unstarted: passes when all that failed is that the app or the test runner was
-# not started. Each failure says so in one of the five ways XCTest is known to,
-# and either its last step is the launch or, where the runner itself did not
-# start, it has none. The words alone could come from a later launch in a test,
+# not started, or that the app was not ended. A failure to start says so in one
+# of the five ways XCTest is known to, and either its last step is the launch
+# or, where the runner itself did not start, it has none. The words alone could come from a later launch in a test,
 # and the steps alone are those of an app that crashes as it starts, which XCTest
 # says in other words. The last is a runner that XCTest itself ends, as it waits
 # too long before any test: one that crashes in any other place is not taken.
+# That the app was not ended is taken where no step of the test itself, between
+# its set-up and its tear-down, holds a failure (`unended`).
 unstarted() {
 	xcrun python3 -I -c '
 import json, re, subprocess, sys
@@ -138,9 +146,19 @@ def stopped(steps, said):
     if said in runner: return titles(steps) in ([], [said])
     return (bool(launch.fullmatch(said)) and titles(steps) == ["Start Test at", "Set Up", "Open"]
             and titles(steps[-1].get("childActivities", [])) == ["Launch"])
+def failed(step):
+    return step.get("isAssociatedWithFailure", False) or any(map(failed, step.get("childActivities", [])))
+def unended(steps, said):
+    names = titles(steps)
+    steps = [step for step in steps if step["title"] != "kXCTAttachmentScreenRecording"]
+    own = next((at for at, name in enumerate(names) if name not in ("Start Test at", "Set Up", "Open")), len(names))
+    last = len(names) - (names[-1:] == ["Tear Down"])
+    return (said.startswith("Failed to terminate ") and any(map(failed, steps))
+            and not any(map(failed, steps[own:last])))
 found = read("summary")["testFailures"]
 sys.exit(not found or not all(
-    stopped(run.get("activities", []), one["failureText"]) for one in found
+    stopped(run.get("activities", []), one["failureText"]) or unended(run.get("activities", []), one["failureText"])
+    for one in found
     for run in read("activities", "--test-id", one["testIdentifierString"])["testRuns"]))' "$results"
 }
 # durations: prints how long each test of touch took, in the order they ran, and its
@@ -284,20 +302,39 @@ kept() {
 		[ ! -e ".build/test-$leg.$kind" ] || mv ".build/test-$leg.$kind" ".build/test-$leg-$1.$kind"
 	done
 }
+# unended: names each test in whose run the simulator could not end the app.
+unended() {
+	sed -n 's/.*: error: -\[[^ ]* \([A-Za-z0-9_]*\)\] : Failed to terminate .*/\1/p' "$output" | sort -u | paste -sd ' ' -
+}
+# warned: has GitHub show, on the page of the run, why the tests run once more.
+warned() {
+	echo "::warning::test_engine: $again"
+}
 again=
 stalled=0
 tests "$@"
 if [ "$stalled" = 3 ]; then
 	again="the tests of touch ran twice: the first time they stalled, and no test had failed"
+	[ -z "$(unended)" ] || again="$again, but the simulator could not end the app of $(unended)"
+	warned
 	echo "test_engine: no test had failed, so the simulator is started afresh and the tests of touch run once more" >&2
 	kept stalled
 	afresh
 	tests "$@"
 elif [ "$status" != 0 ] && [ "$stalled" = 0 ] && [ "$leg" != engine ] && unstarted 2> /dev/null; then
 	failures || true
-	again="the tests of touch ran twice: the first time the app or the test runner was not started, before any step of a test"
-	echo "test_engine: the app or the test runner was not started, and nothing else failed, so the tests of touch run once more" >&2
-	kept not-started
+	if [ -n "$(unended)" ]; then
+		again="the tests of touch ran twice: the first time the simulator could not end the app of $(unended), and no check of a test had failed"
+		warned
+		echo "test_engine: nothing else failed, so the simulator is started afresh and the tests of touch run once more" >&2
+		kept not-ended
+		afresh
+	else
+		again="the tests of touch ran twice: the first time the app or the test runner was not started, before any step of a test"
+		warned
+		echo "test_engine: the app or the test runner was not started, and nothing else failed, so the tests of touch run once more" >&2
+		kept not-started
+	fi
 	tests "$@"
 fi
 [ -z "$again" ] || echo "test_engine: $again" >&2

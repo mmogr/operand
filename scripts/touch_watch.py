@@ -11,7 +11,9 @@ file <ended> is there, which scripts/test_engine.sh makes once xcodebuild has
 gone, or until that script, whose process id is <script>, is gone.
 
 It exits 0 when the run did not stall, 3 when it did, and 4 when it did after
-a test had failed, as that run is not one to try again.
+a test had failed, as that run is not one to try again. A test is not taken to
+have failed when all that did is that the simulator could not end the app, before
+the test's first step or in its tear-down.
 """
 
 import os
@@ -22,7 +24,11 @@ import time
 
 BEGAN = re.compile(r"Test Case '-\[\S+ (\w+)\]' started\.")
 ENDED = re.compile(r"Test Case '-\[\S+ (\w+)\]' (\w+) \(([\d.]+) seconds\)\.")
-FAILURE = re.compile(r".*: error: -\[\S+ \w+\] : ")
+FAILURE = re.compile(r".*: error: -\[\S+ \w+\] : (.*)")
+# A step of the test itself, not one inside another, which is further in.
+STEP = re.compile(r"    t = +[\d.]+s (\S.*)")
+SET_UP = re.compile(r"(Start Test at|Open) .*|Set Up")
+UNENDED = re.compile(r"Failed to terminate .*")
 # How many of the last lines are printed, and at most how many seconds
 # xcodebuild has to end once it is told to, before it is made to.
 LINES = 12
@@ -39,18 +45,31 @@ class Run:
         self.moved = time.monotonic()
         self.failed = False
         self.last = []
+        # Of the test that is running: whether it has taken a step of its own,
+        # that is not its set-up, and whether that is the last thing it did; and
+        # whether all that failed in it is that the app could not be ended.
+        self.stepped = self.stepping = self.unended = False
 
     def read(self, line):
         self.last = (self.last + [line])[-LINES:]
         if began := BEGAN.match(line):
             self.at("%s had begun and not ended" % began[1])
+            self.stepped = self.stepping = self.unended = False
             say("%s began" % began[1])
         elif ended := ENDED.match(line):
             self.at("%s had ended and no other had begun" % ended[1])
             say("%s %s after %.1f s" % (ended[1], ended[2], float(ended[3])))
-            self.failed = self.failed or ended[2] == "failed"
-        elif FAILURE.match(line):
-            self.failed = True
+            self.failed = self.failed or (ended[2] == "failed" and not self.unended)
+        elif step := STEP.match(line):
+            if step[1] == "Tear Down":
+                self.stepping = False
+            elif self.stepped or not SET_UP.fullmatch(step[1]):
+                self.stepped = self.stepping = True
+        elif failure := FAILURE.match(line):
+            if UNENDED.fullmatch(failure[1]) and not self.stepping:
+                self.unended = True
+            else:
+                self.failed = True
             say(line)
 
     def at(self, place):
