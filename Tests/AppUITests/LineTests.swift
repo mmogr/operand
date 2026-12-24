@@ -82,7 +82,10 @@ struct LineTests {
 
     @Test func theLinesSizeFollowsTheWidthBetweenItsBounds() {
         #expect(WorksheetView.lineSize(width: 200) == 22)
-        #expect(WorksheetView.lineSize(width: 420) == 30)
-        #expect(WorksheetView.lineSize(width: 1_000) == 44)
+        #expect(WorksheetView.lineSize(width: 350) == 25)
+        let closed = WorksheetView.lineSize(width: 382)
+        #expect(abs(closed - 27.29) < 0.01)
+        // iPhone Duo opened: beside the graph, upright and on its side.
+        for width in [433.5, 669, 867, 1_000] { #expect(WorksheetView.lineSize(width: width) == closed) }
     }
 }
