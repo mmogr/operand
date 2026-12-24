@@ -18,7 +18,8 @@ public struct Operation: Sendable, Identifiable {
     public let examples: [Example]
 
     /// What a selection's meaning must be. An expression is any meaning but
-    /// an equation, a definition, a list, a tuple or a matrix; a sum, a
+    /// an equation, an inequality, which no target takes, a definition, a
+    /// list, a tuple or a matrix; a sum, a
     /// product or a power of matrices is an expression, worked out by the
     /// ordinary operations.
     public enum Target: Hashable, Sendable {

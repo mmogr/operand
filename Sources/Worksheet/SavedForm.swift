@@ -5,7 +5,7 @@ import ExpressionCore
 /// white space and the keys in the order below. It is the one form a
 /// worksheet is stored in.
 ///
-///     {"version":5,"next":9,"sections":[S,...]}
+///     {"version":6,"next":9,"sections":[S,...]}
 ///     S: {"id":1,"title":"Forces","lines":[L,...]}
 ///     L: {"id":2,"tree":T}
 ///        {"id":3,"tree":T,"plot":0,"range":"-10:10","origin":O,"answer":A}
@@ -68,19 +68,22 @@ import ExpressionCore
 /// (`EngineResult.Remark`), as version 2 has. After it,
 /// a change to this form, or to the structure's form inside it, is a new
 /// version. The reader goes on reading every earlier one. A worksheet is
-/// written in version 5 when it holds what that adds, and otherwise in
-/// version 4. Version 5 adds `point`, version 4 `range` and version 3 `plot`,
-/// which no earlier version has. Version 2 says how an answer was checked, as
+/// written in version 6 or 5 when it holds what that adds, and otherwise in
+/// version 4. Version 6 adds the signs of an inequality in a line's tree,
+/// version 5 `point`, version 4 `range` and version 3 `plot`, which no
+/// earlier version has. Version 2 says how an answer was checked, as
 /// `EngineResult.Check`'s raw value writes it; version 1 said only whether,
 /// with `true` or `false`, and every check was then symbolic, so it is read
 /// as that. `fixtures/worksheet-version-1.json`, `-2.json`, `-3.json`,
-/// `-4.json` and `-5.json` are a worksheet of each version, which
+/// `-4.json`, `-5.json` and `-6.json` are a worksheet of each version, which
 /// `SavedFormTests` reads.
 public enum SavedForm {
     /// The latest version, which this reader reads up to.
-    public static let version = 5
-    /// The version a worksheet with no `point` to keep is written in, as
-    /// it holds nothing version 5 adds, so an app that reads no later one
+    public static let version = 6
+    /// The version a worksheet with a `point` and no inequality is written in.
+    static let versionWithNoInequality = 5
+    /// The version a worksheet with no `point` to keep and no inequality is
+    /// written in, as it holds nothing a later one adds, so an app that reads no later one
     /// opens it.
     static let versionWithNoPoint = 4
     /// The most bytes a saved worksheet may take.

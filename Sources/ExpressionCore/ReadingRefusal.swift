@@ -11,7 +11,7 @@ public struct ReadingRefusal: Error, Hashable, Sendable {
         case emptyRow
         /// A template's slot holds nothing.
         case emptySlot
-        /// An operator, `=` or `:=` has nothing on a side it needs, or a
+        /// An operator or a relation has nothing on a side it needs, or a
         /// plus stands where only a minus can, at the start of a row or after
         /// `×` or `÷`.
         case missingOperand
@@ -83,9 +83,10 @@ public struct ReadingRefusal: Error, Hashable, Sendable {
         /// nested bases: it draws as the mixed number `2½` (or `2½²`) and
         /// would read as `2 × ½`.
         case mixedNumber
-        /// An `=` or `:=` inside a template's slot.
+        /// A relation, as `=`, `:=` or `<`, inside a template's slot, or one
+        /// other than `=` in a tuple.
         case relationInsideASlot
-        /// More than one `=` or `:=` in the line.
+        /// More than one relation in the line, as `1 < x < 3`.
         case moreThanOneRelation
         /// What stands left of `:=` is not a name, or a name with its
         /// parameters.

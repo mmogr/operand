@@ -26,6 +26,26 @@ import XCTest
         }
     }
 
+    /// A press on `=` types it, and one held on it offers the signs of an
+    /// inequality: `≤` straight above it, and `<` two keys to the left of that.
+    func testAPressHeldOnEqualsOffersTheSignsOfAnInequality() {
+        let screen = Screen(worksheet: worksheet)
+        let key = screen.key("equals")
+        for (across, upward, said) in [
+            (0.0, 1.1, "is less than or equal to"), (-2.2, 1.1, "is less than"), (0, 0, "equals"),
+        ] {
+            screen.press("x")
+            let start = key.place(across: 0.5)
+            let end = start.withOffset(CGVector(dx: across * key.frame.width, dy: -upward * key.frame.height))
+            start.press(forDuration: 1, thenDragTo: end, withVelocity: 200, thenHoldForDuration: 0.2)
+            screen.press("1")
+            screen.expect(screen.line("x \(said) 1"), "a press held on = types what the finger lifts from")
+            screen.press("execute")
+        }
+        screen.press("2", "equals", "1")
+        screen.expect(screen.line("2 equals 1"), "a quick press types =")
+    }
+
     func testADragDownFromTheMathsScrollsTheLines() {
         let screen = Screen(worksheet: worksheet, opening: (1...9).map { "\($0)-x" } + ["0"])
         let line = screen.line("6 minus x")

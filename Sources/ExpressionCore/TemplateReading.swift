@@ -7,7 +7,7 @@ extension TreeReader {
         case .name(let name): return Built(.name(name))
         case .constant(let constant): return Built(.constant(constant))
         case .template(let node): return try read(node, at: place)
-        case .plus, .minus, .times, .divide, .equals, .defines, .factorial, .degree, .comma:
+        case .plus, .minus, .times, .divide, .equals, .defines, .comparison, .factorial, .degree, .comma:
             throw ReadingRefusal(.missingOperand, place)
         }
     }
@@ -63,7 +63,8 @@ extension TreeReader {
                 rows.append(entries)
             }
             return try Built.matrix(rows, at: place)
-        case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .factorial,
+        case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .comparison,
+            .factorial,
             .degree, .comma:
             throw ReadingRefusal(.missingOperand, place)
         }

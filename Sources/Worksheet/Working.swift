@@ -7,7 +7,7 @@ import ExpressionCore
 /// each line (`Scope`). A line asks one question, an `EngineRequest`, about
 /// its structure with those names replaced by their values: a line typed
 /// asks for that simplified, or, if it is a definition, what it defines the
-/// name as, unless that is an equation, a list, a tuple, a matrix, or one
+/// name as, unless that is an equation, an inequality, a list, a tuple, a matrix, or one
 /// name or constant, or it defines a function, which asks nothing and is
 /// shown as typed; a line an operation made asks that operation, with the arguments its badge gave,
 /// the names in what it puts in place of a name replaced too.
@@ -59,6 +59,7 @@ extension Line {
     /// question, or the number it is; otherwise it waits.
     func working(_ structure: Structure, arguments: [Structure]) -> LineState {
         if origin == nil, structure.isShownAsTyped { return .asTyped }
+        if structure.isInequality { return .refused(.takesNoInequality) }
         let request = EngineRequest(
             operation: origin?.operation ?? .simplify, expression: structure, arguments: arguments)
         if case .answered(_, let asked) = state, asked == request { return state }
@@ -72,14 +73,14 @@ extension Line {
 }
 
 extension Structure {
-    /// Whether a line typed as this has nothing to work out: an equation, a
-    /// list, a tuple or a matrix, which simplify does not apply to (as
+    /// Whether a line typed as this has nothing to work out: an equation, an
+    /// inequality, a list, a tuple or a matrix, which simplify does not apply to (as
     /// `Operation.Target` reads an expression), or one name or constant,
     /// which is its own value.
     var isShownAsTyped: Bool {
         switch self {
         case .name, .constant, .matrix, .operation(.equation, _), .operation(.list, _), .operation(.tuple, _): true
-        default: false
+        default: isInequality
         }
     }
 }

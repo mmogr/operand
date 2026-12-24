@@ -17,9 +17,13 @@ struct KeypadViewTests {
         KeypadArrangement.rows(face).flatMap { $0 }.compactMap(\.key)
     }
 
+    /// Or is offered by one that is.
     @Test func everyKeyIsDrawnInOneCell() {
         for face in Self.faces { #expect(Set(Self.keys(face)).count == Self.keys(face).count, "\(face)") }
-        #expect(Set(Self.faces.flatMap(Self.keys)) == Set(KeyTable.keys))
+        let drawn = Set(Self.faces.flatMap(Self.keys))
+        let held = drawn.flatMap(KeyTable.held)
+        #expect(drawn.isDisjoint(with: held) && drawn.union(held) == Set(KeyTable.keys))
+        #expect(drawn.count + held.count == KeyTable.keys.count)
     }
 
     @Test func eachRowCoversItsSixColumnsWithNoGapOrOverlap() {

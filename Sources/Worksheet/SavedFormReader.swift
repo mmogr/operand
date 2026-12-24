@@ -88,6 +88,7 @@ private struct SavedFormReader {
         } catch {
             throw .tree(error, offset: start)
         }
+        guard version >= 6 || !tree.holdsAComparison else { throw .unreadable(start) }
         position = end
         let plot = version >= 3 && take(#","plot":"#) ? self.plot() : nil
         let range = version >= 4 && take(#","range":"#) ? self.range() : nil

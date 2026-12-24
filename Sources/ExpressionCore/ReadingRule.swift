@@ -93,6 +93,9 @@ public enum ReadingRule: String, CaseIterable, Sendable {
     case tuple
     /// One `=` in the line's own row, with something on each side.
     case equation
+    /// One `<`, `>`, `≤` or `≥` in the line's own row, with something on each
+    /// side.
+    case inequality
     /// One `:=` in the line's own row: on its left a name, or a name and
     /// its parameters, in brackets after it or as a function template.
     case definition

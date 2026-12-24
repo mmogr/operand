@@ -1,11 +1,12 @@
 import SwiftUI
 
 /// The keypad's context row: Plot when the whole line can be plotted, the
-/// badges and the path of the selection, with Delete beside them, where they
-/// do not scroll it away, when the whole of the line is selected; or with
-/// nothing selected Select, the matrix edits for the cursor's place and the
-/// suggestions for its slot, which the editor gives only then. A tap on Plot sends `plot`, and a long
-/// press on it or on a badge sends its entry of Help to `showExample`.
+/// badges, or why there are none, and the path of the selection, with Delete
+/// beside them, where they do not scroll it away, when the whole of the line is
+/// selected; or with nothing selected Select, the matrix edits for the cursor's
+/// place and the suggestions for its slot, which the editor gives only then. A
+/// tap on Plot sends `plot`, and a long press on it or on a badge sends its
+/// entry of Help to `showExample`.
 struct ContextRow: View {
     let session: Session
     let plot: () -> Void
@@ -41,6 +42,10 @@ struct ContextRow: View {
                 showExample: { offer in
                     HelpEntry.all.first { $0.id == offer.operation.rawValue }.map(showExample)
                 }, run: { session.run($0) })
+            if let sentence = session.noOffers {
+                Text(sentence).font(.callout).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("no operation")
+            }
             PathChips(levels: session.editor.path, selected: session.editor.selection) { session.select($0) }
         }
     }

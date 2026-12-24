@@ -9,7 +9,7 @@ public enum LineState: Hashable, Sendable {
     /// arithmetic or the engine (`Recalculation`). It has no value
     /// meanwhile (`HeldAnswers` is what it may show).
     case waiting(EngineRequest)
-    /// The line typed is an equation, a list, a tuple, a matrix, or one name
+    /// The line typed is an equation, an inequality, a list, a tuple, a matrix, or one name
     /// or constant, or defines a function: it asks nothing, and is shown as
     /// it was typed.
     case asTyped
@@ -121,8 +121,10 @@ public enum LineError: Error, Hashable, Sendable {
     /// named second, whose definition has a derivative or an indefinite
     /// integral by it. Its own name changes nothing, and is not refused.
     case parameterIsVariable(Name, function: Name)
-    /// What is to go in place of a name reads, but is an equation, a
-    /// definition, a list, a tuple or a matrix.
+    /// The line an operation made says an inequality, which none takes.
+    case takesNoInequality
+    /// What is to go in place of a name reads, but is an equation, an
+    /// inequality, a definition, a list, a tuple or a matrix.
     case notAnExpression
     /// With the names replaced by their values the line would be larger
     /// than a structure may be.
@@ -155,6 +157,7 @@ public enum LineError: Error, Hashable, Sendable {
         case .parameterIsVariable(let parameter, let function):
             "The definition of \(function.text) has a derivative or an indefinite integral by \(parameter.text), "
                 + "so nothing else can go in place of \(parameter.text)."
+        case .takesNoInequality: "This operation takes no inequality."
         case .notAnExpression: "Only an expression can go in place of a name."
         case .tooLarge: "This is too large to work out once its names are given their values."
         }

@@ -5,9 +5,11 @@ import TestSupport
 @testable import Worksheet
 
 /// The worksheet `fixtures/worksheet-version-5.json` saves, and that file,
-/// and the same worksheet saved in each earlier version, without what that
-/// version does not have.
+/// and the same worksheet saved in version 6, with an inequality, and in each
+/// earlier version, without what that version does not have.
 enum SavedExample {
+    /// The same worksheet in version 6, with the inequality `y ≤ x + 1`.
+    static let versionSixPath = "fixtures/worksheet-version-6.json"
     /// The file's path from the root of the repository.
     static let path = "fixtures/worksheet-version-5.json"
     /// The same worksheet in version 4, which has no point of the graph.
@@ -23,6 +25,11 @@ enum SavedExample {
     /// The committed file's bytes.
     static func committed() throws -> [UInt8] {
         try CommittedFile.bytes(path)
+    }
+
+    /// The committed version 6 file's bytes.
+    static func versionSix() throws -> [UInt8] {
+        try CommittedFile.bytes(versionSixPath)
     }
 
     /// The committed version 1 file's bytes.
@@ -54,8 +61,9 @@ enum SavedExample {
     /// the identities have a gap. `y + 1`, which waits, is plotted if
     /// the worksheet is as `version` holds it, and `a`, which was a plain
     /// number before it was √2, has a slider's range, and the last line holds a
-    /// point of the graph, its height rounded.
-    static func worksheet(asIn version: Int = SavedForm.version) async throws -> Worksheet {
+    /// point of the graph, its height rounded. In version 6 an inequality
+    /// is typed below it.
+    static func worksheet(asIn version: Int = 5) async throws -> Worksheet {
         var worksheet = try await Worksheet().typing(
             #"["define","x",["div",1,2]]"#, #"["define","a",["sqrt",2]]"#, #"["add","a","x"]"#, "7",
             #"["ln",0]"#, "1", #"["add","y",1]"#)
@@ -97,6 +105,7 @@ enum SavedExample {
                     height: .init(try Typed.structure(#"["decimal",-7390851332151607,16]"#), isApproximate: true),
                     below: worksheet.lines[9].id))
         }
+        if version >= 6 { worksheet = try await worksheet.typing(#"["le","y",["add","x",1]]"#) }
         return await worksheet.settled
     }
 

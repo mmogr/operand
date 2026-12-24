@@ -12,7 +12,7 @@
 ///    `30°` are each one operand; marks with no operand before them give
 ///    none;
 /// 4. else nothing: at the start of the row, or after an operator, `=`,
-///    `:=` or a comma.
+///    `:=`, an inequality's sign or a comma.
 ///
 /// This is a rule about keys, and the one place an edit looks at what a run
 /// of a row is. What a row means is reading's to decide (issue #89), and
@@ -52,7 +52,8 @@ extension ExpressionTree {
         case .name, .constant, .fraction, .power, .root, .function, .absoluteValue, .brackets, .integral, .sum,
             .product, .limit, .derivative, .matrix:
             true
-        case .digit, .decimalPoint, .plus, .minus, .times, .divide, .equals, .defines, .factorial, .degree, .comma:
+        case .digit, .decimalPoint, .plus, .minus, .times, .divide, .equals, .defines, .comparison, .factorial, .degree,
+            .comma:
             false
         }
     }

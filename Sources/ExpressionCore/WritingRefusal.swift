@@ -6,7 +6,7 @@ public enum WritingRefusal: Error, Hashable, Sendable {
     case barsAroundAMatrix
     /// A list: in a row, items split by commas in brackets read as a tuple.
     case listNotHeld
-    /// An equation or a definition anywhere but the whole of the line.
+    /// An equation, an inequality or a definition anywhere but the whole of the line.
     case relationInsideASlot
     /// The variable of an integral, a sum, a product, a limit or a
     /// derivative is not a name.

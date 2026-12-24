@@ -47,6 +47,7 @@ extension NodeKind {
         case .divide: "divide"
         case .equals: "equals"
         case .defines: "defines"
+        case .comparison(let comparison): SpokenLanguage.english.text(comparison.phrase)
         case .factorial: "factorial mark"
         case .degree: "degree mark"
         case .comma: "comma"

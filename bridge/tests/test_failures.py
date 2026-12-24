@@ -138,6 +138,24 @@ class FailureTests(unittest.TestCase):
         terms = '["add","a","b","c","d","e"]'
         self.assertEqual(bridge.reply(request('["pow",%s,14]' % terms, "expand")), failed("too-large"))
 
+    def test_an_inequality_is_refused_by_every_operation_and_as_a_curve(self):
+        # The app asks none of these: its lines say so before the engine is.
+        given = {"solve": '"x"', "partial-fractions": '"x"', "differentiate": '"x"', "integrate": '"x"',
+                 "series": '"x",4', "substitute": '"x",2', "approximate": "10"}
+        for head in ("lt", "gt", "le", "ge"):
+            inequality = '["%s","x",1]' % head
+            for operation in coding.OPERATIONS:
+                with self.subTest(operation, head=head):
+                    self.assertEqual(bridge.reply(request(inequality, operation, given.get(operation, ""))),
+                                     failed("could-not-do-this"))
+                    self.assertEqual(
+                        bridge.reply(request('["add",%s,"x"]' % inequality, operation, given.get(operation, ""))),
+                        failed("could-not-do-this"))
+            points = '{"version":3,"points":%s,"variable":"x","places":[[-1.5,2.5]]}' % inequality
+            self.assertEqual(bridge.reply(points.encode("utf-8")), failed("cannot-be-marked"))
+            heights = '{"version":3,"sample":%s,"variable":"x","values":[],"points":[0.5]}' % inequality
+            self.assertEqual(bridge.reply(heights.encode("utf-8")), failed("cannot-be-sampled"))
+
     def test_the_wrong_count_of_arguments_is_refused(self):
         self.assertEqual(bridge.reply(request('"x"', "simplify", '"x"')), failed("arguments-do-not-fit"))
         self.assertEqual(bridge.reply(request('"x"', "differentiate")), failed("arguments-do-not-fit"))

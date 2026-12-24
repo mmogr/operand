@@ -75,6 +75,10 @@ and five tabs that choose its keys:
     for one letter. They take the place of the digits too, and of all but the
     last row, with backspace and the next-slot key where the digits have them.
 
+A press held on `=` offers `<`, `>`, `≤` and `≥` in a row over it, and what the
+finger lifts from is typed. `=` shows the four small in its corner, and has an
+action for each in VoiceOver. A quick press types `=`.
+
 The tabs, `Basic`, `Calc`, `Trig`, `More` and `abc`, are the system's tab bar.
 A tab stays until another is chosen, and choosing one leaves the line, its
 cursor and its selection as they are.
@@ -141,6 +145,8 @@ and the [log of the engine trial](adr/log-0003.md).
   parameter in its own definition, and a template's variable in its body, is
   a value there, and is refused before brackets where a function is spelt
   the same.
+- `<`, `>`, `≤` and `≥` make a line an inequality, one to a line. It is shown
+  as typed with no answer, and no operation takes one.
 - A change to a line recalculates the lines that depend on it. A line whose
   inputs failed says which input, and shows no stale value.
 - Undo and redo cover every change, and a slider drag is one step.

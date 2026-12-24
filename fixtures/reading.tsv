@@ -408,3 +408,18 @@ a parameter spelt as a function before a power of a sum	variableSpeltAsAFunction
 a function before a power of a sum	powerInsideACall	f@br(x):=f@pow(x+1;2)	refused powerInsideACall f@br(x):=f{@pow(x+1;2)}
 a name before a power of a name	impliedProduct	x@pow(y;2)	["mul","x",["pow","y",2]]
 a name before a power of a function	impliedProduct	x@pow(@sin(y);2)	["mul","x",["pow",["sin","y"],2]]
+less than	inequality	y<x+1	["lt","y",["add","x",1]]
+greater than	inequality	y>x+1	["gt","y",["add","x",1]]
+less than or equal to	inequality	y≤x+1	["le","y",["add","x",1]]
+greater than or equal to	inequality	y≥x+1	["ge","y",["add","x",1]]
+an inequality with signs	inequality	-x<-1	["lt",["mul",-1,"x"],-1]
+an inequality of a product and a fraction	inequality	2@br(x+1)≥@frac(1;2)	["ge",["mul",2,["add","x",1]],["div",1,2]]
+nothing after an inequality	missingOperand	x<	refused missingOperand x{<}
+nothing before an inequality	missingOperand	≥1	refused missingOperand {≥}1
+a chain	moreThanOneRelation	1<x<3	refused moreThanOneRelation 1<x{<}3
+an inequality and equals	moreThanOneRelation	y=x≤1	refused moreThanOneRelation y=x{≤}1
+a name defined as an inequality	moreThanOneRelation	a:=x>1	refused moreThanOneRelation a:=x{>}1
+an inequality in a slot	relationInsideASlot	@frac(x<1;2)	refused relationInsideASlot @frac(x{<}1;2)
+an inequality in brackets	relationInsideASlot	@br(x>1)	refused relationInsideASlot @br(x{>}1)
+an inequality in a tuple	relationInsideASlot	@br(x=1,y≤2)	refused relationInsideASlot @br(x=1,y{≤}2)
+an inequality in a function's argument	relationInsideASlot	@sin(x≥1)	refused relationInsideASlot @sin(x{≥}1)

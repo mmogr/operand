@@ -42,7 +42,7 @@ struct ReadingTests {
         for row in cases {
             #expect(try Self.outcome(of: TreeNotation.tree(row.row)) == row.expected, "\(row.name)")
         }
-        #expect(cases.count == 410)
+        #expect(cases.count == 425)
     }
 
     @Test func everyRuleAndEveryRefusalHasACase() throws {

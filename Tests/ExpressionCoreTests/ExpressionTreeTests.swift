@@ -46,6 +46,10 @@ struct ExpressionTreeTests {
         ("a matrix, with an empty cell", "@mat2x3(1;2;3;x;@frac(1;2);)"),
         ("a 1×1 matrix", "@mat1x1(x)"),
         ("a degree mark", "30°"),
+        ("less than", "y<x"),
+        ("greater than", "y>x"),
+        ("less than or equal to", "y≤x"),
+        ("greater than or equal to", "y≥x"),
     ]
 
     /// The fingerprint of each case's bytes. Until the app's first release,
@@ -90,6 +94,10 @@ struct ExpressionTreeTests {
         "a matrix, with an empty cell": 0x74F4_F0EB_CB3C_CBDA,
         "a 1×1 matrix": 0xD6E6_EB27_104F_F8EA,
         "a degree mark": 0x57A1_97AB_BEE6_2C02,
+        "less than": 0xB238_D0E9_7657_692F,
+        "greater than": 0x1F0D_4B20_3FDF_06C2,
+        "less than or equal to": 0x798B_433C_335E_EAFC,
+        "greater than or equal to": 0xC6A6_6D09_B845_E52B,
     ]
 
     @Test func everyCaseOfTheFixtureReadsAsItsTree() throws {

@@ -52,6 +52,12 @@ struct SessionReplacementTests {
         session.doubleTapReplacement(at: Cursor(slot: .root, offset: 0))
         #expect(session.editor.selection != nil && session.offers.isEmpty)
         #expect(session.lines == lines)
+        // Nothing is offered here whatever is selected, so nothing says why.
+        try Self.press(["x", "is less than", "2"], in: session)
+        session.tapReplacement(at: session.editor.cursor)
+        session.select(try #require(session.editor.path.last))
+        #expect(try session.editor.tree.read().isInequality && session.editor.path.count > 1)
+        #expect(session.noOffers == nil)
     }
 
     @Test func exeAddsTheLineInOneStepToUndoAndGivesTheKeypadBackTheLineActedOn() async throws {

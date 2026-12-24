@@ -39,7 +39,8 @@ CONSTANTS = ("pi", "e", "i", "infinity", "whole-number")
 HEADS = {
     "add": range(2, MAXIMUM_NODES + 1), "mul": range(2, MAXIMUM_NODES + 1),
     "list": range(2, MAXIMUM_NODES + 1), "tuple": range(2, MAXIMUM_NODES + 1),
-    "div": (2,), "pow": (2,), "root": (2,), "eq": (2,), "define": (2,), "derivative": (2,),
+    "div": (2,), "pow": (2,), "root": (2,), "eq": (2,), "lt": (2,), "gt": (2,), "le": (2,), "ge": (2,),
+    "define": (2,), "derivative": (2,),
     "sqrt": (1,), "abs": (1,), "factorial": (1,), "degrees": (1,),
     "integral": (2, 4), "sum": (4,), "product": (4,), "limit": (3,), "limit-left": (3,), "limit-right": (3,),
 }

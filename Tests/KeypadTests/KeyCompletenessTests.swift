@@ -9,8 +9,8 @@ import Testing
 /// named here before this compiles, and fails until a key types it.
 struct KeyCompletenessTests {
     enum AtomKind: CaseIterable {
-        case digit, decimalPoint, name, constant, plus, minus, times, divide, equals, defines, factorial, degree
-        case comma
+        case digit, decimalPoint, name, constant, plus, minus, times, divide, equals, defines, comparison, factorial
+        case degree, comma
 
         // The lint counts each case as a branch.
         // swiftlint:disable:next cyclomatic_complexity
@@ -27,6 +27,7 @@ struct KeyCompletenessTests {
                 case .divide: .divide
                 case .equals: .equals
                 case .defines: .defines
+                case .comparison: .comparison
                 case .factorial: .factorial
                 case .degree: .degree
                 case .comma: .comma
@@ -73,6 +74,7 @@ struct KeyCompletenessTests {
         #expect(Set(Self.atoms.map(AtomKind.init)) == Set(AtomKind.allCases))
         let digits = (0...9).compactMap { Digit($0) }
         #expect(digits.allSatisfy { Self.atoms.contains(.digit($0)) })
+        #expect(Comparison.allCases.allSatisfy { Self.atoms.contains(.comparison($0)) })
     }
 
     @Test func everyTemplateHasAKey() {

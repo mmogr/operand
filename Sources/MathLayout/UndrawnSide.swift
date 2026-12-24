@@ -10,8 +10,8 @@ import ExpressionCore
 ///   `(2x)²`, `(x²)³`, `(1/2)²` and `(5!)²` are bracketed, and `x²`, `12²`
 ///   and `sin(x)²` are not (`Slot.isOneOperand`).
 /// - An undrawn end, the body of a sum, a product, a limit or a derivative:
-///   brackets when the row holds `+`, `-`, `×`, `÷`, `=`, `:=` or a comma
-///   outside any template. So `Σ(k + 1)` is bracketed, and `Σ 2k` and
+///   brackets when the row holds `+`, `-`, `×`, `÷`, `=`, `:=`, `<`, `>`, `≤`,
+///   `≥` or a comma outside any template. So `Σ(k + 1)` is bracketed, and `Σ 2k` and
 ///   `Σ k²` are not: a body runs on through an implied product, as in
 ///   print.
 ///
@@ -36,7 +36,7 @@ extension Slot {
 extension NodeKind {
     fileprivate var isOperator: Bool {
         switch self {
-        case .plus, .minus, .times, .divide, .equals, .defines, .comma: true
+        case .plus, .minus, .times, .divide, .equals, .defines, .comparison, .comma: true
         case .digit, .decimalPoint, .name, .constant, .factorial, .degree, .fraction, .power, .root, .function,
             .absoluteValue, .brackets, .integral, .sum, .product, .limit, .derivative, .matrix:
             false

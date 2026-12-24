@@ -128,6 +128,11 @@ reading fixture then holds 348 rows, the 70 a person types for the trial
 among them; the six trial matrices read as `fixtures/trial.json` writes
 them, and both counts are still zero.
 
+Since acceptance, issue #310 added the kinds `less`, `greater`, `lessOrEqual`
+and `greaterOrEqual` to version 1 in the same way, with a case each in the tree
+fixture, and the heads `lt`, `gt`, `le` and `ge` to version 1 of the structure's
+form, with a case each in its fixture. No pin changed.
+
 ## Kill criterion
 
 Two readings, both taken from the tests issue #89 adds, and both must be

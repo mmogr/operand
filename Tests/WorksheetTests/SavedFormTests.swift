@@ -54,6 +54,46 @@ struct SavedFormTests {
         }
     }
 
+    @Test func theVersionSixFixtureReadsAsTheWorksheetWithAnInequalityItSaves() async throws {
+        let committed = try SavedExample.versionSix()
+        let worksheet = try await SavedExample.worksheet(asIn: 6)
+        let read = try Worksheet(saved: committed)
+        #expect(await Settling.natively(read) == worksheet)
+        #expect(try read.saved() == committed)
+        #expect(read.lines.last?.state == .asTyped)
+    }
+
+    /// An app that reads no version 6 says a newer version saved the
+    /// worksheet, and not that the file is damaged. So one that holds an
+    /// inequality's sign, in a line that reads or not, is written as that,
+    /// and one that no longer does as it was before; and a file that says it
+    /// is an earlier version and holds one is damaged.
+    @Test func onlyAWorksheetThatHoldsAnInequalityIsWrittenInVersionSix() async throws {
+        for (earlier, bytes) in [(5, try SavedExample.committed()), (4, try SavedExample.versionFour())] {
+            let worksheet = try Worksheet(saved: bytes)
+            let typed = try await worksheet.typing(#"["lt","y",1]"#)
+            let saved = SavedExample.text(try typed.saved())
+            #expect(saved.hasPrefix(#"{"version":6,"#))
+            let line = try #require(typed.lines.last)
+            // The sign counts wherever its line is.
+            let below = SavedExample.text(try await typed.typing("7").saved())
+            #expect(below.hasPrefix(#"{"version":6,"#))
+            #expect(
+                SavedExample.text(try typed.applying(.editLine(line.id, .empty)).saved())
+                    .hasPrefix(#"{"version":\#(earlier),"#))
+            let planted = #"{"version":\#(earlier),"# + saved.dropFirst(#"{"version":6,"#.count)
+            #expect(SavedExample.refusal(SavedExample.bytes(planted)) == "unreadable")
+        }
+        let sign = Node(id: NodeID(1), kind: .comparison(.greater))
+        for unread in [Node(id: NodeID(2), kind: .brackets(Slot([sign]))), sign] {
+            let tree = try ExpressionTree(root: Slot([unread]))
+            let worksheet = Worksheet()
+            let typed = try worksheet.applying(
+                .insertLine(tree, origin: nil, section: worksheet.sections[0].id, index: 0))
+            #expect(SavedExample.text(try typed.saved()).hasPrefix(#"{"version":6,"#))
+        }
+    }
+
     /// The committed file, or as it is written without what came after
     /// `version`.
     private static func committed(asIn version: Int) throws -> String {

@@ -1,7 +1,8 @@
 /// Every phrase a spoken form is made of, so another language is one more
 /// table. A phrase's text holds `{1}`, `{2}` and so on where its parts go.
 public enum Phrase: CaseIterable, Sendable {
-    case plus, minus, times, dividedBy, equals, defines, factorialMark, degreeMark, comma, decimalPoint
+    case plus, minus, times, dividedBy, equals, defines, less, greater, lessOrEqual, greaterOrEqual, factorialMark,
+        degreeMark, comma, decimalPoint
     case negative, approximately, list, matrix, matrixRow, empty
     case piConstant, euler, imaginaryUnit, infinity, wholeNumber
     case bracketed
@@ -15,7 +16,7 @@ public enum Phrase: CaseIterable, Sendable {
     case integral, definiteIntegral
     case shortSum, sum, shortProduct, product, shortLimit, limit, shortDerivative, derivative
     case shortLimitFromLeft, limitFromLeft, shortLimitFromRight, limitFromRight
-    case equation, definition
+    case equation, definition, lessThan, greaterThan, atMost, atLeast
     case numerator, denominator, base, exponent, index, radicand, argument, contents
     case lowerLimit, upperLimit, integrand, variable, target, body, cell
     case inSlot, ofSlot, after, atStart, place
@@ -47,7 +48,9 @@ public struct SpokenLanguage: Sendable {
     public static let english = SpokenLanguage(
         phrases: [
             .plus: "plus", .minus: "minus", .times: "times", .dividedBy: "divided by", .equals: "equals",
-            .defines: "is defined as", .factorialMark: "factorial", .degreeMark: "degrees",
+            .defines: "is defined as", .less: "is less than", .greater: "is greater than",
+            .lessOrEqual: "is less than or equal to", .greaterOrEqual: "is greater than or equal to",
+            .factorialMark: "factorial", .degreeMark: "degrees",
             .comma: "comma", .decimalPoint: "point",
             .negative: "negative {1}", .approximately: "approximately {1}", .list: "the list {1}",
             .matrix: "the {1} by {2} matrix, {3}, end matrix",
@@ -79,6 +82,8 @@ public struct SpokenLanguage: Sendable {
             .shortDerivative: "the derivative with respect to {1} of {2}",
             .derivative: "the derivative with respect to {1} of {2}, end derivative",
             .equation: "{1} equals {2}", .definition: "{1} is defined as {2}",
+            .lessThan: "{1} is less than {2}", .greaterThan: "{1} is greater than {2}",
+            .atMost: "{1} is less than or equal to {2}", .atLeast: "{1} is greater than or equal to {2}",
             .numerator: "numerator", .denominator: "denominator", .base: "base", .exponent: "exponent",
             .index: "index", .radicand: "radicand", .argument: "argument", .contents: "contents",
             .lowerLimit: "lower limit", .upperLimit: "upper limit", .integrand: "integrand", .variable: "variable",

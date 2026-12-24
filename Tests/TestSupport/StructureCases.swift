@@ -32,7 +32,7 @@ public enum StructureCases {
         switch head {
         case .add, .mul, .list, .tuple: return [[variable, whole("1")], [variable, whole("2"), name("y")]]
         case .div, .pow, .root: return [[variable, whole("3")]]
-        case .equation: return [[variable, whole("2")]]
+        case .equation, .less, .greater, .lessOrEqual, .greaterOrEqual: return [[variable, whole("2")]]
         case .define: return [[.function(Name("f")!, [variable]), .operation(.pow, [variable, whole("2")])]]
         case .sqrt, .abs, .factorial: return [[variable]]
         case .degrees: return [[whole("30")]]

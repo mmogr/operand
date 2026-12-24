@@ -80,10 +80,12 @@ struct StructureGenerator {
         (0..<Int.random(in: count, using: &random)).map { _ in expression(depth: depth - 1) }
     }
 
-    /// The line: an expression, an equation or a definition.
+    /// The line: an expression, an equation, an inequality or a definition.
     mutating func line(depth: Int = 4) -> Structure {
         switch Int.random(in: 0..<10, using: &random) {
-        case 0: return .operation(.equation, [expression(depth: depth), expression(depth: depth)])
+        case 0:
+            let head = pick([Head.equation, .less, .greater, .lessOrEqual, .greaterOrEqual])
+            return .operation(head, [expression(depth: depth), expression(depth: depth)])
         case 1:
             let head = pick([Structure.name(Name("a")!), .function(Name("f")!, [variable()])])
             return .operation(.define, [head, expression(depth: depth)])

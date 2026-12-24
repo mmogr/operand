@@ -117,6 +117,10 @@ struct StructureFixtureTests {
         "a family of solutions": 0xAE75_6AD4_81E0_18D5,
         "a limit from the left": 0x1DA2_6934_6DF9_5007,
         "a limit from the right": 0x32A1_FC1C_A443_0B42,
+        "less than": 0xBAA8_941E_368F_72BF,
+        "greater than": 0xAB58_D112_9720_019A,
+        "less than or equal to": 0xF720_E973_54E7_8776,
+        "greater than or equal to": 0xF3C0_6EE4_831F_45F3,
     ]
 
     @Test func noCaseOfTheFixtureChangesWithinItsVersion() throws {

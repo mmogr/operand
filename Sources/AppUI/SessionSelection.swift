@@ -1,4 +1,5 @@
 import ExpressionCore
+import Operations
 import Worksheet
 
 /// Selecting by touch on the session. Each gesture on a line other than the
@@ -22,6 +23,13 @@ extension Session {
     /// Select, in the context row: the node beside the caret is selected.
     public func selectBesideCaret() {
         editor.selectBesideCaret()
+    }
+
+    /// What the context row says of the selected level when nothing is
+    /// offered on it for a reason worth saying (`OperationTable.sentence(for:)`).
+    public var noOffers: String? {
+        guard replacing == nil, let selection = editor.selection else { return nil }
+        return editor.path.first { $0.selection == selection }.flatMap(OperationTable.sentence(for:))
     }
 
     /// Makes the line `id` the one the keypad edits, if it is not; `false`

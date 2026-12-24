@@ -40,6 +40,7 @@ public struct Replacement: Hashable, Sendable {
             throw .unreadable(error)
         }
         switch structure {
+        case _ where structure.isInequality: throw .notAnExpression
         case .matrix, .operation(.equation, _), .operation(.define, _), .operation(.list, _), .operation(.tuple, _):
             throw .notAnExpression
         default: return structure

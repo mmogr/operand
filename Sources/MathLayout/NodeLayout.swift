@@ -47,7 +47,8 @@ struct NodeLayout {
     /// as a branch.
     private func lay(_ assembly: inout Assembly) {  // swiftlint:disable:this cyclomatic_complexity
         switch kind {
-        case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .factorial,
+        case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .comparison,
+            .factorial,
             .degree, .comma:
             break
         case .fraction:
@@ -135,6 +136,7 @@ extension NodeKind {
         case .divide: ("÷", .upright)
         case .equals: ("=", .upright)
         case .defines: (":=", .upright)
+        case .comparison(let comparison): (comparison.sign, .upright)
         case .factorial: ("!", .upright)
         case .degree: ("°", .upright)
         case .comma: (",", .upright)

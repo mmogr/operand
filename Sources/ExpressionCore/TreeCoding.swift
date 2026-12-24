@@ -145,7 +145,9 @@ private enum NodeReader {
             let text = try container.decode(String.self, forKey: "constant")
             guard let constant = Constant(rawValue: text) else { throw TreeDecodingError.unknownConstant(text) }
             return (.constant(constant), "constant")
-        case .decimalPoint, .plus, .minus, .times, .divide, .equals, .defines, .factorial, .degree, .comma, .fraction,
+        case .decimalPoint, .plus, .minus, .times, .divide, .equals, .defines, .less, .greater, .lessOrEqual,
+            .greaterOrEqual, .factorial, .degree, .comma,
+            .fraction,
             .power,
             .root, .absoluteValue, .brackets, .integral, .sum, .product, .limit, .derivative, .matrix:
             return (.nothing, nil)

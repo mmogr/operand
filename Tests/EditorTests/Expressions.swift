@@ -23,7 +23,8 @@ final class Expressions {
     static func everything() throws -> ExpressionTree {
         let trees = Expressions()
         let atoms: [NodeKind] =
-            (0...9).map { .digit(Digit($0)!) } + Constant.allCases.map { .constant($0) } + [
+            (0...9).map { .digit(Digit($0)!) } + Constant.allCases.map { .constant($0) }
+            + Comparison.allCases.map { .comparison($0) } + [
                 .decimalPoint, .plus, .minus, .times, .divide, .equals, .defines, .factorial, .degree, .comma,
             ]
         let letters = Array(GlyphLetters.all)

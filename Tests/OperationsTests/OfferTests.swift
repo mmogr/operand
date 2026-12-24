@@ -57,6 +57,23 @@ struct OfferTests {
         #expect(try badges(#"["eq",["add",1,1],2]"#).isEmpty)
     }
 
+    /// Its own row, and nothing else: a side of one is an expression, and
+    /// is offered what any other is.
+    @Test func anInequalityIsOfferedNothingAndASentenceSaysSo() throws {
+        for head in ["lt", "gt", "le", "ge"] {
+            let inequality = #"["\#(head)","y",["add","x",1]]"#
+            #expect(try offers(inequality).isEmpty, "\(head)")
+            let line = try #require(try Spelt.line(inequality))
+            #expect(OperationTable.sentence(for: line) == "No operation takes an inequality.")
+            let side = try #require(Spelt.path(inequality).first)
+            #expect(OperationTable.offers(for: side).map(\.badge).contains("Differentiate by y"))
+            #expect(OperationTable.sentence(for: side) == nil)
+        }
+        for other in [#"["eq","x",3]"#, #"["tuple",1,2]"#, "12"] {
+            #expect(OperationTable.sentence(for: try #require(try Spelt.line(other))) == nil)
+        }
+    }
+
     @Test func aQuotientIsOfferedPartialFractionsOnceForEachFreeNameAndNothingElseIs() throws {
         #expect(
             try badges(#"["div",1,["add",["pow","x",2],["mul",-1,"a"]]]"#) == [
