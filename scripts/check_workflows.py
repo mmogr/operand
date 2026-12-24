@@ -4,9 +4,9 @@ Each rule exists for a failure:
 
 - Top-level permissions other than `contents: read` give every job a token
   that can write.
-- A `runs-on` that is not a named image, from CI_IMAGES in ci.yml and from
-  IMAGES in any other workflow, such as a `-latest` label, moves to another
-  image without a change here.
+- A `runs-on` that is not a named image, from CI_IMAGES for the legs in ci.yml
+  and from IMAGES for CI Success and any other workflow, such as a `-latest`
+  label, moves to another image without a change here.
 - A job with no `timeout-minutes` can hold a runner for six hours.
 - A `uses:` outside the repository that is not a 40-character commit SHA
   runs whatever its tag points at today.
@@ -30,9 +30,9 @@ step, key, job or name can be added to them by hand. The rules below hold
 the rendering itself, so an edit to the renderer that breaks one fails too.
 In ci.yml, which runs the legs of `make ci`:
 
-- `make toolchain` must be the first leg of `ci:`, and every job must check
-  out the commit and run the toolchain action first, so no job builds with
-  another Xcode or tool. The action must select the Xcode, run
+- `make toolchain` must be the first leg of `ci:`, every job must check out
+  the commit first, and every job but CI Success, which builds nothing, must
+  then run the toolchain action, so no job builds with another Xcode or tool. The action must select the Xcode, run
   `make bootstrap` and then `make toolchain`,
   and its `run:` blocks must pass shellcheck, which actionlint does not run
   on an action.
@@ -64,9 +64,9 @@ import render_workflow  # noqa: E402
 import workflow_trust  # noqa: E402
 import yaml_subset  # noqa: E402
 
-# ci.yml's jobs build, on the image ADR 0007 names. Every other workflow
-# builds nothing, and runs on ubuntu-24.04, whose runners do not queue behind
-# the builds.
+# ci.yml's legs build, on the image ADR 0007 names. CI Success and every other
+# workflow build nothing, and run on ubuntu-24.04, whose runners do not queue
+# behind the builds.
 CI_IMAGES = {"xcode-27"}
 IMAGES = {"ubuntu-24.04"}
 SHA_PIN = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$")
@@ -139,7 +139,7 @@ def check_workflow(path, workflow, is_ci):
             problem(path, "job %s is not a mapping" % job_id)
             continue
         runs_on = job.get("runs-on")
-        images = CI_IMAGES if is_ci else IMAGES
+        images = CI_IMAGES if is_ci and job_id != AGGREGATE else IMAGES
         if not (isinstance(runs_on, str) and runs_on in images):
             problem(path, "job %s runs-on %r, which is not one of the named images %s" % (job_id, runs_on, sorted(images)))
         name = job.get("name", job_id)
@@ -205,7 +205,7 @@ def check_ci(root, path, workflow):
         second = mapping(steps[1]).get("uses") if len(steps) > 1 else None
         if not (isinstance(first, str) and CHECKOUT.match(first)):
             problem(path, "job %s does not check out the commit as its first step" % job_id)
-        if second != TOOLCHAIN_ACTION:
+        if job_id != AGGREGATE and second != TOOLCHAIN_ACTION:
             problem(path, "job %s does not run %s as its second step" % (job_id, TOOLCHAIN_ACTION))
         check_keys(path, "job %s" % job_id, job, AGGREGATE_KEYS if job_id == AGGREGATE else JOB_KEYS)
         for number, step in enumerate(steps, 1):
@@ -214,10 +214,10 @@ def check_ci(root, path, workflow):
                 check_keys(path, where, step, {"uses", "with"})
                 if mapping(step).get("with") != CHECKOUT_WITH:
                     problem(path, "%s checks out with %s, not %s" % (where, mapping(step).get("with"), CHECKOUT_WITH))
-            elif number == 2:
-                check_keys(path, where, step, {"uses"})
             elif job_id == AGGREGATE:
                 check_keys(path, where, step, VERDICT_KEYS)
+            elif number == 2:
+                check_keys(path, where, step, {"uses"})
             else:
                 check_keys(path, where, step, RUN_STEP_KEYS)
         if job_id == AGGREGATE:

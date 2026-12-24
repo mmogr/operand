@@ -19,7 +19,7 @@ make ci          # everything CI requires
 `make test`, `make test-bridge`, `make test-engine`, `make test-ui`,
 `make test-ui-graph`, `make unused`, `make selftest`. Run it before you push.
 CI runs the same legs: a job for each leg after `make toolchain`, and
-`make toolchain` first in every job.
+`make toolchain` first in each.
 `make build-trial` runs `make engine-bootstrap` first, which downloads the
 engine trial's interpreter, SymPy and mpmath the first time, and then
 `make engine-bytecode`, which compiles them in an installed iOS simulator.
@@ -307,11 +307,13 @@ of the one below it, and the bottom one on `main`.
   and `make lint` fails when either differs from what
   `scripts/render_workflow.py` writes. A job, a step or a name changes there,
   not in the files. Each job checks out the commit, runs the toolchain
-  action, and runs its leg; CI Success runs the verdict.
+  action, and runs its leg; CI Success checks out the commit and runs the
+  verdict.
 - In every workflow: top-level permissions are exactly
   `permissions: contents: read`, and a job may widen its own. Every job runs
-  on a named image, never `-latest`: `xcode-27` in `ci.yml`, and
-  `ubuntu-24.04` in every other workflow, which builds nothing. Every job has
+  on a named image, never `-latest`: `xcode-27` for the legs in `ci.yml`, and
+  `ubuntu-24.04` for CI Success and every other workflow, which build nothing
+  and so do not wait for a runner that builds. Every job has
   a timeout. An action from outside the repository is
   pinned to a full commit SHA. No job or step continues on error. No job but
   `ci.yml`'s verdict job is named `CI Success`.

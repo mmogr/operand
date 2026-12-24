@@ -3,7 +3,8 @@
 # A job for each leg of `make ci` after `make toolchain`, so a failure names
 # its leg, each first selecting the pinned Xcode, installing the pinned
 # tools and running `make toolchain`; and CI Success, which fails unless
-# every other job succeeded or was skipped.
+# every other job succeeded or was skipped. It builds nothing, and runs
+# where no build is queued.
 name: CI
 
 on:
@@ -187,13 +188,12 @@ jobs:
       - test-ui-graph
       - unused
       - selftest
-    runs-on: xcode-27
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/toolchain
       - name: Every other job succeeded or was skipped
         env:
           NEEDS: ${{ toJSON(needs) }}

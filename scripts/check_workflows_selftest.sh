@@ -239,6 +239,13 @@ jobs:
 edit scripts/render_workflow.py '^IMAGE = "xcode-27"$' 'IMAGE = "ubuntu-24.04"'
 make -C "$fixture" -s workflow
 judge check-workflows "$rule.*ci\.yml: job format runs-on 'ubuntu-24\.04', which is not one of the named images \['xcode-27'\]" "ci.yml rendered for ubuntu-24.04"
+# CI Success rendered for the image the builds queue for, and with their
+# toolchain, which it has no use for.
+edit scripts/render_workflow.py '^VERDICT_IMAGE = "ubuntu-24\.04"$' 'VERDICT_IMAGE = "xcode-27"'
+make -C "$fixture" -s workflow
+judge check-workflows "$rule.*ci\.yml: job ci-success runs-on 'xcode-27', which is not one of the named images \['ubuntu-24\.04'\]" "CI Success rendered for xcode-27"
+edit $ci '^(      - name: Every other job succeeded or was skipped)$' '      - uses: ./.github/actions/toolchain\n\1'
+judge check-workflows "$rule.*step 2 of job ci-success carries \['uses'\]" "the toolchain action in CI Success"
 printf 'on: push\nname: \377\n' > "$fixture/$second"
 judge check-workflows "$rule\.github/workflows/planted\.yml: not UTF-8" "a workflow that is not UTF-8"
 
