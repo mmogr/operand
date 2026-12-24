@@ -8,7 +8,12 @@ import SwiftUI
 /// `redo`. The menu at the end holds what is wanted least: Clear worksheet,
 /// which sends `clear`, and Help, which sends `showHelp` and opens Help. Graph
 /// shows and hides the graph, is drawn and read as on while it shows, and
-/// takes a line dropped on it.
+/// takes a line dropped on it; it is left out while a title is typed and the
+/// bar is at the side (`isAtTheSide`), so that the rest has room above the
+/// system's keyboard. All four need a few points more than a closed phone has
+/// there, and the system puts what is over in a "…" of its own, which loses its
+/// menu as it opens: the keyboard then gives up its row of suggestions, and all
+/// four fit.
 struct WorksheetToolbar: ToolbarContent {
     let canUndo: Bool
     let canRedo: Bool
@@ -18,6 +23,7 @@ struct WorksheetToolbar: ToolbarContent {
     let clear: () -> Void
     let showHelp: () -> Void
     let showVariables: () -> Void
+    let leavesOutGraph: Bool
     @Binding var showsGraph: Bool
     /// Takes the lines dropped on Graph, and gives whether it plotted one.
     let dropOnGraph: ([LiftedLine]) -> Bool
@@ -32,15 +38,17 @@ struct WorksheetToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
-            Toggle(isOn: $showsGraph) {
-                // The system's toolbar takes a drop on an image, and none on
-                // the toggle, or on a label with a title.
-                Image(systemName: "chart.xyaxis.line")
-                    .foregroundStyle(showsGraph ? KeypadView.graphite : .white)
-                    .accessibilityLabel(Text("Graph"))
-                    .dropDestination(for: LiftedLine.self) { lines, _ -> Bool in dropOnGraph(lines) }
+            if !leavesOutGraph {
+                Toggle(isOn: $showsGraph) {
+                    // The system's toolbar takes a drop on an image, and none on
+                    // the toggle, or on a label with a title.
+                    Image(systemName: "chart.xyaxis.line")
+                        .foregroundStyle(showsGraph ? KeypadView.graphite : .white)
+                        .accessibilityLabel(Text("Graph"))
+                        .dropDestination(for: LiftedLine.self) { lines, _ -> Bool in dropOnGraph(lines) }
+                }
+                .tint(showsGraph ? KeypadView.amber : .white)
             }
-            .tint(showsGraph ? KeypadView.amber : .white)
             Button(Self.variables, systemImage: Self.variablesIcon, action: showVariables)
             Menu("Undo", systemImage: "arrow.uturn.backward") {
                 Button("Redo", systemImage: "arrow.uturn.forward", action: redo)
@@ -55,5 +63,11 @@ struct WorksheetToolbar: ToolbarContent {
                 Button(HelpScreen.title, systemImage: "questionmark.circle", action: showHelp)
             }
         }
+    }
+
+    /// Whether the system has the bar down one side of a space with these
+    /// `insets`, as on a phone folded shut: that side alone is inset.
+    static func isAtTheSide(_ insets: EdgeInsets) -> Bool {
+        (insets.leading > 0) != (insets.trailing > 0)
     }
 }

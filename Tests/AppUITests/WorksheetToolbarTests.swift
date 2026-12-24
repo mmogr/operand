@@ -1,4 +1,5 @@
 import Keypad
+import SwiftUI
 import Testing
 
 @testable import AppUI
@@ -15,5 +16,14 @@ struct WorksheetToolbarTests {
     @Test func theMenusLabelIsNoTabs() {
         #expect(WorksheetToolbar.menu == "Worksheet menu")
         #expect(!KeypadTab.allCases.map(\.name).contains(WorksheetToolbar.menu))
+    }
+
+    @Test func theBarIsAtTheSideWhereThatSideAloneIsInset() {
+        func isAtTheSide(_ leading: Double, _ trailing: Double) -> Bool {
+            WorksheetToolbar.isAtTheSide(EdgeInsets(top: 24, leading: leading, bottom: 34, trailing: trailing))
+        }
+        #expect(isAtTheSide(0, 84) && isAtTheSide(84, 0))
+        #expect(!isAtTheSide(0, 0), "The bar is above the lines")
+        #expect(!isAtTheSide(59, 59), "A phone on its side is inset at both")
     }
 }

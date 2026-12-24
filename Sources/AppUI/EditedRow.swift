@@ -39,14 +39,16 @@ import Worksheet
         if isTyped { titled = section } else if titled == section { titled = nil }
     }
 
+    /// Whether a title is being typed. None is once its divider is gone from
+    /// `worksheet`, as when it is undone or the worksheet is cleared.
+    func isTitleTyped(in worksheet: Worksheet) -> Bool {
+        titled.map(worksheet.hasDivider) == true
+    }
+
     /// Whether the row is shown when the list has another size. While a title
     /// is typed it is not, as the system's keyboard made the list shorter, and
     /// to scroll to the edited line would take away the field being typed in.
-    /// No title is typed once its divider is gone from `worksheet`, as when it
-    /// is undone or the worksheet is cleared.
-    func isShownAtAnotherSize(in worksheet: Worksheet) -> Bool {
-        titled.map(worksheet.hasDivider) != true
-    }
+    func isShownAtAnotherSize(in worksheet: Worksheet) -> Bool { !isTitleTyped(in: worksheet) }
 
     /// Whether the row is shown again now that its height is not `was`: if it
     /// is the same line's, as when its answer comes, the lines were not

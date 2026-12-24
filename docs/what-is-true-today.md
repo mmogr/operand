@@ -1676,6 +1676,10 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.aRowTallerThanTheListIsShownFromItsTop -->
 - The toolbar holds Graph, Variables, Undo and a menu with Clear worksheet and
   Help, and the system's tab bar the keypad's five tabs.
+  While a divider's title is typed Graph is left out of a toolbar at the side,
+  so the rest has room above the system's keyboard: all of it on a closed phone
+  upright, and on its side Variables and a menu the system makes of the others.
+  <!-- test: AppUITests.theBarIsAtTheSideWhereThatSideAloneIsInset -->
   Undo undoes the latest step, and its menu, on a long press,
   holds Redo; the keypad then edits the same line as it is there, or the
   last line if it is gone. The window's undo manager, which a shake, a

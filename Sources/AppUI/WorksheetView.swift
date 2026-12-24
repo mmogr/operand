@@ -18,7 +18,7 @@ import Worksheet
 /// division has a divider, its title edited in place, and a tap on the
 /// divider folds the section away or unfolds it. A line that waits shows
 /// that it is working once it has waited a while, or that the engine is
-/// loading, with Cancel. The toolbar holds
+/// loading, with Cancel. The toolbar (`WorksheetBar`) holds
 /// Graph, Variables, Undo and a menu with Clear worksheet and Help, where the
 /// system puts an app's toolbar, and the system's tab bar holds the keypad's
 /// tabs (`KeypadTabBar`). Graph shows and hides the graph where `ScreenLayout`
@@ -40,17 +40,12 @@ import Worksheet
 /// view only draws it.
 public struct WorksheetView: View {
     private let session: Session
-    /// Whether the Variables panel is open, and the line a tap on a name
-    /// there asked to be shown: what the view shows, not the worksheet.
-    @State private var showsVariables = false
+    /// The line that is to be shown, as after a tap on a name in the Variables
+    /// panel: what the view shows, not the worksheet.
     @State private var revealed: LineID?
     /// How tall the edited line's row is and the list, which keeps it in view.
     @State private var edited = EditedRow()
-    /// Whether Help is open, and the operation whose example a long press
-    /// on its badge asked for.
-    @State private var showsHelp = false
-    /// Whether it is asked if the worksheet is to be cleared.
-    @State private var asksToClear = false
+    /// The operation whose example a long press on its badge asked for.
     @State private var example: HelpEntry?
     /// Whether the graph is open; the session keeps what it shows while it is
     /// closed.
@@ -125,33 +120,12 @@ public struct WorksheetView: View {
             }
             .background(KeypadView.graphite)
             .foregroundStyle(.white)
-            .toolbar {
-                WorksheetToolbar(
-                    canUndo: session.canUndo, canRedo: session.canRedo, undo: systemUndo.undo, redo: systemUndo.redo,
-                    canClear: session.history.present.canClear, clear: { asksToClear = true },
-                    showHelp: { showsHelp = true }, showVariables: { showsVariables = true },
-                    showsGraph: $showsGraph, dropOnGraph: drop)
-            }
-            .alert("Clear the worksheet?", isPresented: $asksToClear) {
-                Button("Cancel", role: .cancel) {}
-                Button("Clear", role: .destructive) { session.clear() }
-            } message: {
-                Text(session.clearingQuestion)
-            }
-            .sheet(isPresented: $showsHelp) {
-                NavigationStack { HelpScreen() }
-            }
+            .modifier(
+                WorksheetBar(
+                    session: session, edited: edited, systemUndo: systemUndo, showsGraph: $showsGraph,
+                    dropOnGraph: drop, reveal: { revealed = $0 })
+            )
             .sheet(item: $example) { HelpEntrySheet(entry: $0) }
-            .sheet(isPresented: $showsVariables) {
-                NavigationStack {
-                    VariablesPanel(sections: session.history.present.variables) { line in
-                        showsVariables = false
-                        revealed = line
-                    }
-                    .navigationTitle("Variables")
-                }
-                .presentationDetents([.medium, .large])
-            }
         }
     }
 
