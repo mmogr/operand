@@ -65,6 +65,31 @@ struct PlottedLineTests {
         #expect(answered.lines[1].curve == (try Self.height(#"["mul",["sqrt",2],"x"]"#)))
     }
 
+    /// The engine answers no line typed so, and none that one uses would say
+    /// that it is.
+    @Test func aNameWithAnApproximateAnswerCannotBeUsedAndItsOwnCurveIsApproximate() async throws {
+        let request = try WorksheetModelTests.simplify(#"["sqrt",2]"#)
+        let name = try VariableTests.name("a")
+        for isApproximate in [true, false] {
+            let typed = try await Worksheet().typing(
+                #"["define","a",["sqrt",2]]"#, #"["define","b","a"]"#, #"["define",["f","x"],["mul","a","x"]]"#,
+                #"["mul","a","x"]"#, #"["f","x"]"#, #""x""#)
+            let form = EngineResult.Form(try Typed.structure(#"["decimal",141,2]"#), isApproximate: isApproximate)
+            let answered = await typed.answering(
+                typed.lines[0].id, request, with: .result(EngineResult(form, check: .numeric))
+            ).settled
+            #expect(answered.lines.map(\.isCurveApproximate) == [isApproximate, false, false, false, false, false])
+            guard isApproximate else {
+                #expect(answered.lines[3].curve == (try Self.height(#"["mul",["decimal",141,2],"x"]"#)))
+                continue
+            }
+            for line in answered.lines[1...3] { #expect(line.state == .refused(.holdsRounded(name))) }
+            #expect(answered.lines[3].curve == .none(nil))
+            #expect(answered.lines[4].state == .refused(.definitionRefused(try VariableTests.name("f"))))
+            #expect(answered.lines[0].state.forms.first?.isApproximate == true)
+        }
+    }
+
     @Test func aPlottedLineHasNoCurveWhileANameItUsesHasADefinitionThatDoesNotRead() async throws {
         let typed = try await Worksheet().keying("a:4", "a*x")
         let (definition, line) = (typed.lines[0].id, typed.lines[1].id)

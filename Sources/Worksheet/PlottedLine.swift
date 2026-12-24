@@ -44,6 +44,11 @@ extension Line {
         }
     }
 
+    /// Whether `curve` is near what the line says and not the whole of it, as
+    /// the answer it is of is approximate: nothing worked out from it is exact.
+    /// No line uses an approximate value (`LineError.holdsRounded`).
+    public var isCurveApproximate: Bool { state.isApproximate }
+
     private static func curve(_ height: () throws(PlotRefusal) -> CurveHeight) -> LineCurve {
         do throws(PlotRefusal) {
             return .height(try height())

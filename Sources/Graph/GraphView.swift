@@ -33,6 +33,8 @@ public struct GraphView: View {
         } action: {
             model.resize(to: $0)
         }
+        .onAppear { model.appear() }
+        .onDisappear { model.disappear() }
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { model.restore() }
         .graphGestures(model)

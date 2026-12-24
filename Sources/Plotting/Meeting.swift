@@ -15,10 +15,10 @@ public struct Meeting: Hashable, Sendable {
 }
 
 extension MarkedPoints {
-    /// Finds where the curves of `first` and `second` meet in the window of
-    /// `first`, whose owners are `curves`, and gives it to `update` as `mark`
-    /// gives points: at once, and again as points have their exact forms or
-    /// two curves not written alike are shown to be the same.
+    /// Where the curves of `first` and `second` meet in the window of
+    /// `first`, whose owners are `curves`, as `mark` gives the points of one:
+    /// `solve(for: pair)` finds the exact forms, and whether two curves not
+    /// written alike are the same.
     ///
     /// It samples the difference of the two to find where to look. It asks as
     /// `pair`, an owner that is no curve's and the same each time for the same
@@ -26,32 +26,29 @@ extension MarkedPoints {
     /// curve does not. So cancel the task when either changes. What the two
     /// cannot be marked on throws `.failed(.cannotBeMarked)`.
     public func meet(
-        _ first: Subject, _ second: Subject, of curves: [RequestOwner], as pair: RequestOwner,
-        update: @Sendable (Meeting) async -> Void
-    ) async throws(EngineError) {
+        _ first: Subject, _ second: Subject, of curves: [RequestOwner], as pair: RequestOwner
+    ) async throws(EngineError) -> Meeting {
         let other = second.expression.renaming(second.variable, to: first.variable)
         let question = Question(subject: first, meeting: other)
-        if let known = finished(question, for: pair) { return await update(Meeting(known)) }
+        if let known = known(question, for: pair) { return Meeting(known) }
         let less = Structure.operation(.mul, [.whole(WholeNumber(digits: "1", isNegative: true)!), other])
         let difference = Structure.operation(.add, [first.expression, less])
         let upward = first.window.upward
         let height = upward.upperBound - upward.lowerBound
         guard let whole = first.window.about(zeroBy: height / 2), let near = first.window.about(zeroBy: height / 32)
-        else { return await update(Meeting(points: [], same: [])) }
+        else { return Meeting(points: [], same: []) }
         let sampler = await queue.sampler(of: difference, over: first.variable, for: pair)
         let curve = try await Curve.sampled(in: whole, by: sampler)
         // As near as two curves are drawn as one, and no nearer than doubles
         // of such heights are worked out.
         let level = max(height * 1e-10, upward.reach * 1e-13)
         let places = curve.meetingPlaces(in: near, level: level)
-        try await look(for: Marked(owner: pair, question: question, curves: curves), in: places) {
-            await update(Meeting($0))
-        }
+        return Meeting(try await look(for: Marked(owner: pair, question: question, places: places, curves: curves)))
     }
 }
 
 extension Meeting {
-    fileprivate init(_ found: MarkedPoints.Marked) {
+    init(_ found: MarkedPoints.Marked) {
         self.init(points: found.points, same: found.same.sorted { $0.lowerBound < $1.lowerBound })
     }
 }

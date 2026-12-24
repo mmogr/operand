@@ -12,12 +12,8 @@ import Testing
 struct MeetingTests {
     private static let nameX = Name("x")!
     private static let curves = [RequestOwner(1), RequestOwner(2)]
+    private static let pair = RequestOwner(3)
     private static let two = Marks.whole("2")
-
-    private actor Updates {
-        private(set) var all: [Meeting] = []
-        func add(_ meeting: Meeting) { all.append(meeting) }
-    }
 
     private static func subject(
         _ expression: Structure, over name: Name = nameX, across: ClosedRange<Double> = -4...4
@@ -28,11 +24,12 @@ struct MeetingTests {
     private static func meetings(
         _ points: MarkedPoints, second: Name = nameX, across: ClosedRange<Double> = -4...4
     ) async throws -> [Meeting] {
-        let updates = Updates()
-        try await points.meet(
-            subject(.name(nameX), across: across), subject(.name(second), over: second, across: across), of: curves,
-            as: RequestOwner(3)
-        ) { await updates.add($0) }
+        let updates = Updates<Meeting>()
+        await updates.add(
+            try await points.meet(
+                subject(.name(nameX), across: across), subject(.name(second), over: second, across: across),
+                of: curves, as: pair))
+        _ = try await points.solve(for: pair) { await updates.add($0) }
         return await updates.all
     }
 

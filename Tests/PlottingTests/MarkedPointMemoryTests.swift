@@ -17,7 +17,8 @@ struct MarkedPointMemoryTests {
     ) async throws -> [[MarkedPoint]] {
         let updates = Updates<[MarkedPoint]>()
         let curve = try await ScriptedSampler.curve(across: across, function)
-        try await points.mark(curve, of: subject(across), for: owner) { await updates.add($0) }
+        await updates.add(try await points.mark(curve, of: subject(across), for: owner))
+        _ = try await points.solve(for: owner) { await updates.add($0.points) }
         return await updates.all
     }
 
@@ -31,6 +32,31 @@ struct MarkedPointMemoryTests {
         await engine.events.count {
             if case .beganPoints(let asked) = $0 { asked.solving == nil } else { false }
         }
+    }
+
+    /// In another window the points are the same ones, exact from the start,
+    /// and one the engine had no exact form for is not asked about again.
+    @Test func anotherWindowOfTheCurveKeepsWhatIsKnown() async throws {
+        let decimal = CurvePoint([.root], across: Marks.decimal("111"), height: Marks.whole("0"))
+        let engine = Marks.engine(Marks.parabola + [Marks.Truth(point: decimal)])
+        let points = MarkedPoints(EngineQueue(engine), clock: TestClock())
+        let function: @Sendable (Double) -> Double? = { ($0 * $0 - 2) * ($0 - 1.11) }
+        let first = try await Self.marks(points, -4...4, function)
+        #expect(first.count == 2)
+        #expect(await Marks.solvings(engine) == 1)
+        let moved = try await Self.marks(points, -3...5, function)
+        #expect(moved == [first[1]])
+        #expect(await Marks.solvings(engine) == 1)
+        // One that goes out of view and comes back is still known.
+        let narrow = try await Self.marks(points, 1.2...5, function)
+        #expect(narrow.last?.map(\.across) == [Marks.exactRoot().across])
+        #expect(try await Self.marks(points, -4...5, function) == [first[1]])
+        #expect(await Marks.solvings(engine) == 1)
+        // One that comes into view for the first time is asked about.
+        let others = MarkedPoints(EngineQueue(engine), clock: TestClock())
+        #expect(try await Self.marks(others, 1.2...5, function).count == 2)
+        #expect(try await Self.marks(others, -4...5, function).count == 2)
+        #expect(await Marks.solvings(engine) == 3)
     }
 
     /// A marking ended while the turning points are solved, by a sampling of
@@ -47,7 +73,8 @@ struct MarkedPointMemoryTests {
         let updates = Updates<[MarkedPoint]>()
         let curve = try await ScriptedSampler.curve(across: -4...4, function)
         let first = Task {
-            try await points.mark(curve, of: Self.subject(-4...4), for: RequestOwner(7)) { await updates.add($0) }
+            await updates.add(try await points.mark(curve, of: Self.subject(-4...4), for: RequestOwner(7)))
+            _ = try await points.solve(for: RequestOwner(7)) { await updates.add($0.points) }
         }
         try await Marks.waitForSolvings(2, engine)
         #expect(await updates.all[1].map(\.across) == [turn.across, Marks.exactRoot().across])
@@ -70,17 +97,14 @@ struct MarkedPointMemoryTests {
         #expect(await engine.events.compactMap(Marks.solved).count == solved.count)
     }
 
-    /// A marking whose last points are still being taken when another of the
-    /// curve ends changes nothing of what that one learned.
+    /// A call whose last points are still being taken when another marking of
+    /// the curve ends changes nothing of what that one learned.
     @Test func anOlderMarkingChangesNothingOfANewerOne() async throws {
         let engine = Marks.engine(Marks.parabola)
         let points = MarkedPoints(EngineQueue(engine), clock: TestClock())
         let curve = try await ScriptedSampler.curve(across: -4...4) { $0 * $0 - 2 }
-        let updates = Updates<[MarkedPoint]>()
-        try await points.mark(curve, of: Self.subject(-4...4), for: RequestOwner(7)) { found in
-            await updates.add(found)
-            if await updates.all.count == 2 { _ = try? await Self.marks(points, -3...5) }
-        }
+        _ = try await points.mark(curve, of: Self.subject(-4...4), for: RequestOwner(7))
+        _ = try await points.solve(for: RequestOwner(7)) { _ in _ = try? await Self.marks(points, -3...5) }
         let asked = await engine.events.count
         #expect(try await Self.marks(points, -3...5).count == 1)
         #expect(await engine.events.count == asked)
