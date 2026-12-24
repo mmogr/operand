@@ -1,6 +1,7 @@
 import Editor
 import EngineInterface
 import ExpressionCore
+import Keypad
 import SwiftUI
 import Worksheet
 
@@ -21,6 +22,8 @@ struct AnswerView: View {
     let sentence: String?
     var remark: EngineResult.Remark?
     var wholeNumber: Name?
+    /// Whether the form is in amber. What is said beside it is not.
+    var isAccent = false
     /// The answer's font size in points at the default text size.
     let pointSize: Double
     let turn: (() -> Void)?
@@ -49,7 +52,9 @@ struct AnswerView: View {
             if let remark, remark.leads {
                 Text(Self.text(remark, wholeNumber)).font(.callout).foregroundStyle(.secondary)
             }
-            SidewaysScroll { _ in marked(form, turn) }
+            SidewaysScroll { _ in
+                if isAccent { marked(form, turn).foregroundStyle(KeypadView.amber) } else { marked(form, turn) }
+            }
             if let remark, !remark.leads {
                 Text(Self.text(remark, wholeNumber)).font(.caption).foregroundStyle(.secondary)
                     .multilineTextAlignment(.trailing)

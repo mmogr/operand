@@ -2,7 +2,8 @@ import SwiftUI
 import Worksheet
 
 /// What is at a line's right: its answer, a quiet mark when the answer only
-/// says the line again, or, while it waits, what it shows then and Cancel.
+/// says the line again, or, while it waits, what it shows then and Cancel. The
+/// edited line's answer is in amber.
 ///
 /// Of a line `held` as it was it is the answer the line had, dimmed, as a
 /// slider has passed what it was worked out from: no touch turns it and
@@ -36,7 +37,8 @@ struct LineAnswer: View {
             let wholeNumber = session.history.present.wholeNumberName(for: line)
             AnswerView(
                 form: session.shown.form(of: line, wholeNumber: wholeNumber), sentence: line.state.sentence,
-                remark: line.state.remark, wholeNumber: wholeNumber, pointSize: pointSize
+                remark: line.state.remark, wholeNumber: wholeNumber, isAccent: line.id == session.editing,
+                pointSize: pointSize
             ) { session.turn(line) }
         }
     }

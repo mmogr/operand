@@ -9,7 +9,7 @@ import Worksheet
 /// expression on the left and its answer on the right, a line a badge made
 /// set in under the line it came from with the operation's name above what
 /// it holds, above the keypad. A tap on a line
-/// makes it the one the keypad edits, drawn with its caret and any
+/// makes it the one the keypad edits, drawn in a card with its caret and any
 /// selection; a double tap, a long press or a drag selects, as Select in
 /// the context row does. With a selection the context row shows the operations
 /// offered on it as badges, then its path as chips; with none, the matrix
@@ -169,13 +169,14 @@ public struct WorksheetView: View {
         VStack(spacing: 0) {
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: size / 2) {
-                        if let sentence = session.openingSentence {
-                            NoticeRow(sentence: sentence) { session.dismissOpeningSentence() }.padding(.horizontal)
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        Group {
+                            if let sentence = session.openingSentence {
+                                NoticeRow(sentence: sentence) { session.dismissOpeningSentence() }
+                            }
+                            if let sentence = session.savingSentence { NoticeRow(sentence: sentence, dismiss: nil) }
                         }
-                        if let sentence = session.savingSentence {
-                            NoticeRow(sentence: sentence, dismiss: nil).padding(.horizontal)
-                        }
+                        .padding(.horizontal).padding(.vertical, size / 4)
                         ForEach(session.history.present.sections, id: \.id) { section in
                             self.section(section, size: size, layout: layout)
                         }
@@ -222,13 +223,14 @@ public struct WorksheetView: View {
                 title: section.title, isFolded: isFolded, lineCount: section.lines.count,
                 retitle: { session.retitle(section.id, $0) }, toggle: { session.toggle(section.id) }
             )
-            .padding(.horizontal)
+            .padding(.horizontal).padding(.vertical, size / 4)
         }
         if !isFolded {
+            let ruled = LineGround.ruled(section.lines.map(\.id), editing: session.editing)
             ForEach(section.lines, id: \.id) { line in
                 // The margin is in the row that is scrolled to, as a list
                 // scrolls sideways to put such a row at its edge.
-                row(line, size: size, layout: layout).padding(.horizontal)
+                row(line, isRuled: ruled.contains(line.id), size: size, layout: layout)
                     .id(RowID(section: section.id, line: line.id))
             }
         }
@@ -244,7 +246,11 @@ public struct WorksheetView: View {
     /// it shows then and Cancel. While a slider moves, the line it is of has
     /// its number over what it was, which keeps its room, and the lines that
     /// use the name are as they were, with their answers dimmed (`HeldAnswers`).
-    private func row(_ line: Worksheet::Line, size: Double, layout: ScreenLayout) -> some View {
+    /// The edited one is in a card with its answer in amber, and a rule is above
+    /// the others where it `isRuled` (`LineGround`).
+    private func row(
+        _ line: Worksheet::Line, isRuled: Bool, size: Double, layout: ScreenLayout
+    ) -> some View {
         let isEdited = line.id == session.editing
         let held = session.held.shown(line)
         let isMoving = held?.isMoving == true
@@ -265,6 +271,7 @@ public struct WorksheetView: View {
             }
         }
         .padding(.leading, line.origin == nil && !line.isFromTheGraph ? 0 : size)
+        .modifier(LineGround(isEdited: isEdited, isRuled: isRuled, pointSize: size))
         .measured(as: isEdited ? line.id : nil, in: edited)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isEdited ? .isSelected : [])

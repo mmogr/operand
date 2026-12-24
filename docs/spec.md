@@ -288,7 +288,9 @@ What that gives in each pose:
 
 The pictures are a guide to arrangement and look, not a pixel specification.
 The look: graphite `#14161A` behind, amber `#FFB547` for the selection and
-the one accent, Inter for the interface and STIX Two for maths.
+the one accent, Inter for the interface and STIX Two for maths. The line
+being edited is in a card with its answer in the accent, and a thin rule is
+between the others.
 
 ## Intelligence
 
