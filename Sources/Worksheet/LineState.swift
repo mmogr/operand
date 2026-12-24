@@ -6,15 +6,15 @@ public enum LineState: Hashable, Sendable {
     /// The line holds nothing, so there is nothing to work out.
     case empty
     /// The line waits for `request` to be worked out, by the native
-    /// arithmetic or the engine (`Recalculation`). It shows no value
-    /// meanwhile.
+    /// arithmetic or the engine (`Recalculation`). It has no value
+    /// meanwhile (`HeldAnswers` is what it may show).
     case waiting(EngineRequest)
     /// The line typed is an equation, a list, a tuple, a matrix, or one name
     /// or constant, or defines a function: it asks nothing, and is shown as
     /// it was typed.
     case asTyped
     /// The line uses the name, whose definition above has no value yet. It
-    /// shows no value meanwhile.
+    /// has no value meanwhile.
     case waitingForInput(Name)
     /// The answer to `request`, which is the line as it is now.
     case answered(Answer, for: EngineRequest)

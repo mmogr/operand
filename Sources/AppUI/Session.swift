@@ -39,6 +39,8 @@ public final class Session {
     @ObservationIgnored var gestures = 0
     /// The drag of a slider under way (`SessionSliders.swift`).
     @ObservationIgnored var sliding: Sliding?
+    /// What the lines go on showing while a slider moves.
+    public internal(set) var held = HeldAnswers()
     /// The curves of the plotted lines, sampled through the queue the lines
     /// are worked out through (`SessionPlotting.swift`).
     @ObservationIgnored let graph: GraphModel
@@ -269,6 +271,7 @@ public final class Session {
     /// was if it is a place there, or the last line if it is not there.
     private func reopen(_ history: History) {
         leaveSlider()
+        held = HeldAnswers()
         self.history = history
         let id = history.present.line(editing) == nil ? lines.last?.id : editing
         if let id, let line = history.present.line(id) {
@@ -292,6 +295,7 @@ public final class Session {
         endSliding()
         guard let changed = try? history.applying(change, gesture: gesture) else { return }
         history = changed
+        held = HeldAnswers()
         editor.take(names: namesAbove)
         follow()
     }

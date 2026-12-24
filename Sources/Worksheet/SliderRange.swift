@@ -78,6 +78,10 @@ public struct SliderRange: Hashable, Sendable {
             }
     }
 
+    /// How many digits after the point the step has, which is as many as any
+    /// multiple of it needs.
+    var places: Int { PlainNumber(ticks: step).places }
+
     /// The step, in ticks. It is not so small that a multiple of it inside
     /// the range has more than 15 digits, so the nearest double is told from
     /// the next one's.

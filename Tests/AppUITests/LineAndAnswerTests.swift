@@ -30,6 +30,19 @@ struct LineAndAnswerTests {
         #expect(height(90, 100) == 30 && height(91, 100) == 55 && height(500, 100) == 55)
     }
 
+    /// However wide and tall what goes over the line is.
+    @Test func whatIsOverTheLineTakesNoRoom() {
+        func height(_ over: CGSize) -> Int? {
+            let view = LineAndAnswer(gap: 10, spacing: 5, wraps: false) {
+                Color.red.frame(width: 90, height: 20)
+                Color.blue.frame(width: 100, height: 30)
+                Color.green.frame(width: over.width, height: over.height).isOverLine()
+            }
+            return ImageRenderer(content: view.frame(width: 200)).cgImage?.height
+        }
+        #expect(height(CGSize(width: 10, height: 20)) == 30 && height(CGSize(width: 190, height: 60)) == 30)
+    }
+
     /// Beside something else, as in the Variables panel, where it would
     /// otherwise take the touches of the row.
     @Test func whatScrollsSidewaysIsNoWiderThanItNeedsToBe() {

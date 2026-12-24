@@ -194,8 +194,11 @@ and the [log of the engine trial](adr/log-0003.md).
   value outside moves the value to its nearer end.
 - While a slider moves the curves are sampled at its newest value and values
   passed are skipped; a curve of an answer the engine gives, as a
-  derivative's, follows once it rests. The other lines that use the name show no answer until
-  it rests or the drag ends.
+  derivative's, follows once it rests. The lines stay where they are: the
+  slider's own line has its number with as many decimal places as the
+  slider's step has, and no answer beside it, and each other line that uses
+  the name keeps the answer it had, dimmed. Each has its next one
+  after it rests or the drag ends.
 - Roots, turning points and intersections are marked. A marked point can be
   dragged back to the worksheet, where it becomes a line holding its exact
   coordinates when the engine can give them.

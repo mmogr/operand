@@ -5,6 +5,10 @@ import SwiftUI
 /// a row beneath, at the right if it is narrower than the row. Each is given
 /// no more than the row's width. The views are the same ones either way, so
 /// a touch goes on while an answer comes that moves it.
+///
+/// A view marked `isOverLine` takes no room: it starts where the line does,
+/// and may go on over what is at its right. So a number a slider moves has
+/// no say in how tall the row is.
 struct LineAndAnswer: Layout {
     /// The least space between the two side by side, and between the rows.
     let gap: Double
@@ -20,13 +24,18 @@ struct LineAndAnswer: Layout {
         line + gap + (wraps ? min(answer, width / 2) : answer) <= width
     }
 
+    /// Marks what goes over the line.
+    struct OverLine: LayoutValueKey {
+        static let defaultValue = false
+    }
+
     private struct Placed {
         let isBeside: Bool
         let line: CGSize
         let answer: CGSize
     }
 
-    private func placed(width: Double, _ subviews: Subviews) -> Placed {
+    private func placed(width: Double, _ subviews: [LayoutSubview]) -> Placed {
         let ideals = subviews.map { $0.sizeThatFits(.unspecified) }
         func size(_ index: Int, within room: Double) -> CGSize {
             guard index < subviews.count else { return .zero }
@@ -44,6 +53,7 @@ struct LineAndAnswer: Layout {
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let subviews = subviews.filter { !$0[OverLine.self] }
         let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }.reduce(gap, +)
         let width = proposal.width.map { $0.isFinite ? $0 : ideal } ?? ideal
         let placed = placed(width: width, subviews)
@@ -54,13 +64,26 @@ struct LineAndAnswer: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let over = subviews.filter { $0[OverLine.self] }
+        let subviews = subviews.filter { !$0[OverLine.self] }
         guard let line = subviews.first else { return }
         let placed = placed(width: bounds.width, subviews)
         let above = placed.isBeside ? bounds.midY - placed.line.height / 2 : bounds.minY
         line.place(at: CGPoint(x: bounds.minX, y: above), proposal: ProposedViewSize(placed.line))
+        for view in over {
+            let middle = CGPoint(x: bounds.minX, y: above + placed.line.height / 2)
+            view.place(at: middle, anchor: .leading, proposal: ProposedViewSize(width: bounds.width, height: nil))
+        }
         guard let answer = subviews.dropFirst().first else { return }
         let top = placed.isBeside ? bounds.midY - placed.answer.height / 2 : bounds.maxY - placed.answer.height
         answer.place(
             at: CGPoint(x: bounds.maxX - placed.answer.width, y: top), proposal: ProposedViewSize(placed.answer))
+    }
+}
+
+extension View {
+    /// Puts this over the line of a `LineAndAnswer`, with no room of its own.
+    func isOverLine() -> some View {
+        layoutValue(key: LineAndAnswer.OverLine.self, value: true)
     }
 }
