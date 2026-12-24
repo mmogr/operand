@@ -99,7 +99,7 @@ class ReplyTests(unittest.TestCase):
         # given exactly; they are complex decimals.
         reply = bridge.reply(request('["eq",["add",["pow","x",4],"x",1],0]', "solve", '"x"'))
         self.assertIn(b'["eq","x",["add",["decimal",-727136084491196839976675658675,30],'
-                      b'["mul",-1,["decimal",430014288329715776416519858396,30],["constant","i"]]]]', reply)
+                      b'["mul",["decimal",-430014288329715776416519858396,30],["constant","i"]]]]', reply)
         self.assertTrue(reply.endswith(b'"approximate":true}],"checked":"numerically"}'))
         for part in (b'"re"', b'"im"', b"failed"):
             self.assertNotIn(part, reply)

@@ -89,7 +89,7 @@ def _compound(value, depth):
         if under != 1:
             return ["div", _write(over, depth + 1), _write(under, depth + 1)]
         if isinstance(value, sympy.Mul):
-            return ["mul"] + each(value.as_ordered_factors())
+            return ["mul"] + each(_factors(value))
         base, exponent = value.args
         if exponent == sympy.S.Half:
             return ["sqrt", _write(base, depth + 1)]
@@ -110,6 +110,17 @@ def _compound(value, depth):
             and value.func.__name__ not in coding.HEADS:
         return [value.func.__name__] + each(value.args)
     return _held(value, depth)
+
+
+def _factors(product):
+    """The factors of a product, sorted by the key SymPy's as_ordered_factors
+    sorts by, but with a first negative number whole: −2x has −2 and x, where
+    SymPy's has −1, 2 and x. Each number a product holds is a factor of its
+    own, so one SymPy keeps undone with a −1 of its own keeps it. Minus
+    infinity is −1 and infinity, as `_write` gives it."""
+    first = product.args[0]
+    commuting, others = product.args_cnc(split_1=first is sympy.S.NegativeInfinity)
+    return sorted(commuting, key=lambda factor: factor.sort_key()) + others
 
 
 def _held(value, depth):

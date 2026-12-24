@@ -246,7 +246,7 @@ class DecimalsTests(unittest.TestCase):
             '["mul",["decimal",100000000000000000000000000000,79],%s]]' % I))
         self.assertEqual(approximate('["asin",2]'), approximately(
             '["add",["decimal",157079632679489661923132169164,29],'
-            '["mul",-1,["decimal",131695789692481670862504634731,29],%s]]' % I))
+            '["mul",["decimal",-131695789692481670862504634731,29],%s]]' % I))
         # e^(10 acosh(−9)) is real, as acosh(−9) is a logarithm and πi: the
         # imaginary part that rounding leaves of it is shown to be 0.
         tenth = sympy.exp(10 * sympy.acosh(-9))
@@ -457,13 +457,14 @@ class DecimalsTests(unittest.TestCase):
         # the real roots, as roots that are not real do.
         near = '["add",["pow","x",2],["mul",-2,"x"],1,["decimal",1,100]]'
         one, small = '["decimal",100000000000000000000000000000,29]', '["decimal",100000000000000000000000000000,79]'
+        less = small.replace(",1", ",-1")
         self.assertEqual(bridge.reply(request('["eq",["mul",%s,%s],0]' % (near, cubic), "solve", '"x"')), (
             '{"version":3,"forms":[{"expression":["list",'
             '["eq","x",["decimal",-187938524157181676810821855465,29]],'
             '["eq","x",["decimal",347296355333860697703433253539,30]],'
             '["eq","x",["decimal",153208888623795607040478530111,29]],'
-            '["eq","x",["add",%s,["mul",-1,%s,%s]]],["eq","x",["add",%s,["mul",%s,%s]]]],'
-            '"approximate":true}],"checked":"numerically"}' % (one, small, I, one, small, I)).encode("utf-8"))
+            '["eq","x",["add",%s,["mul",%s,%s]]],["eq","x",["add",%s,["mul",%s,%s]]]],'
+            '"approximate":true}],"checked":"numerically"}' % (one, less, I, one, small, I)).encode("utf-8"))
         # SymPy's own decimal of such a root, with what is small cut off, is 1.
         self.assertEqual(sympy.im(sympy.N(1 + sympy.I / 10**50, 30, chop=True)), 0)
         # Four real roots, each written with cube roots of complex numbers.
