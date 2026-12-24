@@ -86,12 +86,13 @@ struct DecimalTests {
             operation: .solve, expression: try Self.structure(equation), arguments: [try Self.structure(#""x""#)])
         let result = try await queue.submit(request, for: Self.owner).result
         let one = #"["decimal",100000000000000000000000000000,29]"#
-        let small = #"["decimal",100000000000000000000000000000,79],["constant","i"]"#
+        let small = "100000000000000000000000000000,79"
         let roots = try Self.structure(
             #"["list",["eq","x",["decimal",-187938524157181676810821855465,29]],"#
                 + #"["eq","x",["decimal",347296355333860697703433253539,30]],"#
                 + #"["eq","x",["decimal",153208888623795607040478530111,29]],"#
-                + #"["eq","x",["add",\#(one),["mul",-1,\#(small)]]],["eq","x",["add",\#(one),["mul",\#(small)]]]]"#)
+                + #"["eq","x",["add",\#(one),["mul",["decimal",-\#(small)],["constant","i"]]]],"#
+                + #"["eq","x",["add",\#(one),["mul",["decimal",\#(small)],["constant","i"]]]]]"#)
         #expect(result.forms == [EngineResult.Form(roots, isApproximate: true)])
     }
 }

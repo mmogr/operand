@@ -1,5 +1,6 @@
 import EngineInterface
 import ExpressionCore
+import TestSupport
 import Testing
 
 @testable import Worksheet
@@ -14,8 +15,12 @@ struct AnswerRepetitionTests {
         guard case .waiting(let request) = worksheet.lines[0].state else {
             throw AnswerRepetitionError.notWaiting
         }
-        let result = EngineResult(EngineResult.Form(try Typed.structure(answer)), check: .unchecked)
-        return worksheet.answering(worksheet.lines[0].id, request, with: .result(result)).lines[0]
+        return worksheet.answering(worksheet.lines[0].id, request, with: try result(answer)).lines[0]
+    }
+
+    /// The engine's answer whose one form is `answer`.
+    private static func result(_ answer: String) throws -> Answer {
+        .result(EngineResult(EngineResult.Form(try Typed.structure(answer)), check: .unchecked))
     }
 
     @Test func xSquaredLessOneGivenBackAsItWasRepeatsTheLine() async throws {
@@ -25,6 +30,27 @@ struct AnswerRepetitionTests {
         #expect(line.answerRepeatsTheLine)
         let defined = try await Self.answered(#"["define","y",\#(square)]"#, with: square)
         #expect(defined.answerRepeatsTheLine)
+    }
+
+    @Test func oneLessTwoXGivenBackAsItWasRepeatsTheLineAndNineLessEightXIsDrawnSo() async throws {
+        let typed = try CoefficientExample.typed()
+        let line = try await Self.answered(#"["add",1,["mul",-2,"x"]]"#, with: typed.answer)
+        #expect(line.state == .answered(try Self.result(typed.answer), for: typed.request))
+        #expect(try Self.drawn(line) == typed.drawn)
+        #expect(line.answerRepeatsTheLine)
+        // 9 − xa, with a := 8 above it.
+        let worked = try CoefficientExample.worked()
+        let worksheet = try await Worksheet().typing(#"["define","a",8]"#, #"["add",9,["mul",-1,"x","a"]]"#)
+        #expect(worksheet.lines[1].state == .waiting(worked.request))
+        let answered = worksheet.answering(worksheet.lines[1].id, worked.request, with: try Self.result(worked.answer))
+        #expect(try Self.drawn(answered.lines[1]) == worked.drawn)
+        #expect(!answered.lines[1].answerRepeatsTheLine)
+    }
+
+    /// The nodes the line's first form is drawn from.
+    private static func drawn(_ line: Line) throws -> [NodeKind] {
+        guard case .maths(let tree)? = line.state.forms.first?.content else { throw AnswerRepetitionError.notMaths }
+        return tree.root.nodes.map(\.kind)
     }
 
     @Test func twoXPlusXGivenAsThreeXDoesNotRepeatTheLine() async throws {
@@ -41,4 +67,5 @@ struct AnswerRepetitionTests {
 
 enum AnswerRepetitionError: Error {
     case notWaiting
+    case notMaths
 }
