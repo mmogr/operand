@@ -22,7 +22,10 @@ CI_PATH = os.path.join(".github", "workflows", "ci.yml")
 ACTION_PATH = os.path.join(".github", "actions", "toolchain", "action.yml")
 
 # Each leg's job: its id, its name, its timeout in minutes, and its steps
-# after the checkout and the toolchain action, as (name, command).
+# after the checkout and the toolchain action, as (name, command). Those of the
+# two touch jobs are what two tries of their tests need when the first stalls
+# (scripts/test_engine.sh), by the longest each part took in 72 runs that passed:
+# 40 and 34 minutes, rounded up.
 JOBS = {
     "fmt-check": ("format", "Format", 15, [("Check formatting", "make fmt-check")]),
     "lint": ("lint", "Lint", 20, [("Lint Swift, scripts and workflows", "make lint")]),
@@ -33,8 +36,8 @@ JOBS = {
     "test": ("test", "Test", 20, [("Run the tests", "make test")]),
     "test-bridge": ("test-bridge", "Test Bridge", 20, [("Run the bridge tests on the pinned interpreter", "make test-bridge")]),
     "test-engine": ("test-engine", "Test Engine", 30, [("Run the engine contract on SymPy, in the app", "make test-engine")]),
-    "test-ui": ("test-ui", "Test UI", 30, [("Run the tests of touch in the app but those of the graph", "make test-ui")]),
-    "test-ui-graph": ("test-ui-graph", "Test UI Graph", 30, [("Run the tests of touch of the graph in the app", "make test-ui-graph")]),
+    "test-ui": ("test-ui", "Test UI", 45, [("Run the tests of touch in the app but those of the graph", "make test-ui")]),
+    "test-ui-graph": ("test-ui-graph", "Test UI Graph", 35, [("Run the tests of touch of the graph in the app", "make test-ui-graph")]),
     "unused": ("unused", "Unused Code", 20, [("Look for code nothing uses", "make unused")]),
     "selftest": ("selftest", "Self-test", 30, [("Plant a violation for each check", "make selftest")]),
 }

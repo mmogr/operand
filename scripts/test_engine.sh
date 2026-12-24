@@ -20,6 +20,14 @@
 # that is all that failed, the tests of touch run once more, and the output says
 # so (`unstarted`). No other failure is run again.
 #
+# A simulator on GitHub's machine sometimes stops answering in the middle of a
+# test, and xcodebuild then waits for as long as the job may. So the tests of
+# touch are followed (scripts/touch_watch.py), which prints when each begins and
+# ends, and a run in which none has for `stall` seconds is stopped. If no test
+# had failed by then, the simulator is started afresh and they run once more. They
+# never run a third time, whatever stopped the first two. 300 s is 1.7 times
+# the longest any one test took in 72 runs that passed there, 177 s.
+#
 # Two runs in one simulator end each other's app, so a run holds a lock on
 # the simulator from before its build to its last reading, and a second run,
 # from this checkout or another, says what it waits for and waits. The lock is
@@ -29,6 +37,8 @@
 set -eu
 
 leg=${1:-}
+stall=${OPERAND_STALL_SECONDS:-300}
+watch=$(cd "$(dirname "$0")" && pwd)/touch_watch.py
 case "$leg" in
 engine) set -- -skip-testing:TouchTests ;;
 ui) set -- -only-testing:TouchTests -skip-testing:TouchTests/GraphTouchTests ;;
@@ -68,8 +78,11 @@ echo "process $$, from $PWD" > "$lock"
 results=.build/test-$leg.xcresult
 began=$(date '+%Y-%m-%d %H:%M:%S')
 readings=$(mktemp -d)
+output=.build/test-$leg.log
 runner=
+watcher=
 stop() {
+	[ -z "$watcher" ] || kill "$watcher" 2> /dev/null || true
 	[ -z "$runner" ] || { kill "$runner" 2> /dev/null; wait "$runner"; } || true
 	exit 143
 }
@@ -98,11 +111,11 @@ for name in dict.fromkeys(one["testIdentifierString"] for one in found):
 ' "$results" >&2
 }
 # unstarted: passes when all that failed is that the app or the test runner was
-# not started. Each failure says so in one of the four ways XCTest is known to,
+# not started. Each failure says so in one of the five ways XCTest is known to,
 # and either its last step is the launch or, where the runner itself did not
 # start, it has none. The words alone could come from a later launch in a test,
 # and the steps alone are those of an app that crashes as it starts, which XCTest
-# says in other words. The fourth is a runner that XCTest itself ends, as it waits
+# says in other words. The last is a runner that XCTest itself ends, as it waits
 # too long before any test: one that crashes in any other place is not taken.
 unstarted() {
 	xcrun python3 -I -c '
@@ -111,6 +124,7 @@ def read(*what):
     return json.loads(subprocess.run(["xcrun", "xcresulttool", "get", "test-results", *what, "--path", sys.argv[1]],
                                      check=True, capture_output=True).stdout)
 launch = re.compile(r"Failed to launch <.*> via Xcode: Timed out while launching application via Xcode\.?"
+                    r"|Application \x27[\w.]+\x27 does not have a process ID\.?"
                     r"|The test runner exited with code 75 before finishing running tests\..*", re.DOTALL)
 runner = ["The test runner failed to initialize for UI testing. "
           "(Underlying Error: Timed out waiting for AX loaded notification)",
@@ -188,6 +202,26 @@ run() {
 	wait "$runner" || status=$?
 	runner=
 }
+# followed <action> <option>...: the same for a run of the tests of touch, with all
+# xcodebuild says kept in `output`, and leaves whether it stalled in `stalled`:
+# 0 when it did not, 3 when it did, 4 when it did after a test had failed. The
+# watcher does not hold the lock, so it keeps no other run waiting.
+followed() {
+	rm -f "$readings/ended"
+	NSUnbufferedIO=YES xcodebuild "$@" -destination "platform=iOS Simulator,id=$device" > "$output" 2>&1 &
+	runner=$!
+	echo "process $runner, from $PWD" > "$lock"
+	xcrun python3 -I "$watch" "$output" "$runner" "$stall" "$readings/ended" $$ 9>&- &
+	watcher=$!
+	status=0
+	wait "$runner" || status=$?
+	runner=
+	: > "$readings/ended"
+	stalled=0
+	wait "$watcher" || stalled=$?
+	watcher=
+	case "$stalled" in 3 | 4) status=1 ;; esac
+}
 products=.build/xcode-test/Build/Products
 app=com.mattogrady.operand
 # ready: builds the tests of touch, starts the simulator, installs the app in
@@ -212,10 +246,24 @@ ready() {
 	echo "test_engine: the simulator had started after $(($(date +%s) - since)) s"
 	xcrun simctl install "$device" "$products/Debug-iphonesimulator/Operand.app"
 	echo "test_engine: the app was installed after $(($(date +%s) - since)) s"
-	# The tests find what is wrong with an app that does not open.
+	opened
+}
+# opened: opens the app once and closes it. The tests find what is wrong with
+# an app that does not open.
+opened() {
 	SIMCTL_CHILD_OPERAND_WORKSHEET_FOLDER="$readings/opened" xcrun simctl launch "$device" "$app" > /dev/null || true
 	xcrun simctl terminate "$device" "$app" || true
 	echo "test_engine: the app had been opened once after $(($(date +%s) - since)) s"
+}
+# afresh: shuts the simulator down, starts it again and opens the app, which is
+# still installed in it.
+afresh() {
+	since=$(date +%s)
+	xcrun simctl shutdown "$device" 2> /dev/null || true
+	xcrun simctl boot "$device" 2> /dev/null || true
+	xcrun simctl bootstatus "$device" -b > /dev/null
+	echo "test_engine: the simulator had started afresh after $(($(date +%s) - since)) s"
+	opened
 }
 # tests <option>...: runs the tests.
 tests() {
@@ -224,25 +272,41 @@ tests() {
 		run test -project App/Operand.xcodeproj -scheme Operand -derivedDataPath .build/xcode-test \
 			-resultBundlePath "$results" -collect-test-diagnostics never "$@"
 	else
-		run test-without-building -xctestrun "$products/touch.xctestrun" \
+		followed test-without-building -xctestrun "$products/touch.xctestrun" \
 			-resultBundlePath "$results" -collect-test-diagnostics never "$@"
 	fi
 }
 [ "$leg" = engine ] || ready "$@"
+# kept <why>: keeps what the first run left under a name of its own.
+kept() {
+	for kind in xcresult log; do
+		rm -rf ".build/test-$leg-$1.$kind"
+		[ ! -e ".build/test-$leg.$kind" ] || mv ".build/test-$leg.$kind" ".build/test-$leg-$1.$kind"
+	done
+}
 again=
+stalled=0
 tests "$@"
-if [ "$status" != 0 ] && [ "$leg" != engine ] && unstarted 2> /dev/null; then
+if [ "$stalled" = 3 ]; then
+	again="the tests of touch ran twice: the first time they stalled, and no test had failed"
+	echo "test_engine: no test had failed, so the simulator is started afresh and the tests of touch run once more" >&2
+	kept stalled
+	afresh
+	tests "$@"
+elif [ "$status" != 0 ] && [ "$stalled" = 0 ] && [ "$leg" != engine ] && unstarted 2> /dev/null; then
 	failures || true
 	again="the tests of touch ran twice: the first time the app or the test runner was not started, before any step of a test"
 	echo "test_engine: the app or the test runner was not started, and nothing else failed, so the tests of touch run once more" >&2
-	rm -rf ".build/test-$leg-not-started.xcresult"
-	mv "$results" ".build/test-$leg-not-started.xcresult"
+	kept not-started
 	tests "$@"
 fi
 [ -z "$again" ] || echo "test_engine: $again" >&2
 if [ "$status" != 0 ]; then
-	failures || echo "test_engine: no test's failure can be read from $results" >&2
-	[ "$leg" = engine ] || drags
+	# A run that stalled has said where, and what failed before it did.
+	if [ "$stalled" = 0 ]; then
+		failures || echo "test_engine: no test's failure can be read from $results" >&2
+		[ "$leg" = engine ] || drags
+	fi
 	exit "$status"
 fi
 [ "$leg" = engine ] || durations || echo "test_engine: no test's time can be read from $results" >&2
