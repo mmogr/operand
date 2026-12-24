@@ -149,6 +149,10 @@ final class CPythonInterpreter: PythonInterpreter {
         // So an interrupt raises KeyboardInterrupt.
         config.install_signal_handlers = 1
         config.use_system_logger = 0
+        // Sets are ordered by hash, and SymPy's answers turn on the order
+        // of some: the seed is the one the scripts' interpreter has.
+        config.use_hash_seed = 1
+        config.hash_seed = 0
         let started = withUnsafeMutablePointer(to: &config) { pointer in
             PyStatus_Exception(PyConfig_SetBytesString(pointer, &pointer.pointee.home, home)) == 0
                 && PyStatus_Exception(Py_InitializeFromConfig(pointer)) == 0

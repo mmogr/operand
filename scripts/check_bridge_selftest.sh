@@ -64,6 +64,22 @@ expect bridge/getattribute.py ':1: __getattribute__ can reach a parser' 'planted
 expect bridge/tests/getattribute_test.py ':1: imports pickle' 'import pickle'
 refuses check-bridge
 
+# A function's globals are read once, in the one line of bridge/orders.py:
+# that line in another file, a second time in that file, there inside a
+# function, and any other reading of them there.
+globals='__globals__ reaches a module.s names by a string, other than once as ORDERED gives it'
+expect bridge/globals.py ":2: $globals" 'import sympy
+sympy.core.assumptions.__globals__["shuffle"] = ordered'
+expect bridge/tests/globals_test.py ':1: imports pickle' 'import pickle'
+refuses check-bridge
+expect bridge/orders.py ":[0-9]+: $globals" 'sympy.core.assumptions.__globals__["shuffle"] = ordered'
+refuses check-bridge
+expect bridge/orders.py ":[0-9]+: $globals" 'planted = sympy.core.sympify.__globals__["x"]'
+refuses check-bridge
+edit bridge/orders.py '^sympy\.core\.assumptions\.__globals__\["shuffle"\] = ordered$' 'def planted():
+    sympy.core.assumptions.__globals__["shuffle"] = ordered'
+judge check-bridge "${c}bridge/orders.py:[0-9]+: $globals" "the one line inside a function"
+
 # Any name of a builtin that reaches by a string, given another name, and
 # the table of modules reached through an attribute.
 expect bridge/alias_getattr.py ':1: getattr can reach a parser' 'g = getattr'
