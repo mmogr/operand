@@ -19,6 +19,9 @@ struct KeypadTabBar<Content: View>: View {
 
     var body: some View {
         #if os(iOS)
+            if without("tabs") {
+                content
+            } else {
             TabView(selection: Binding(get: { chosen }, set: { choose($0) })) {
                 ForEach(KeypadTab.allCases, id: \.self) { tab in
                     Tab(value: tab) {
@@ -37,6 +40,7 @@ struct KeypadTabBar<Content: View>: View {
             // What the content draws outside its space would cover the bar, and
             // the room left for the bar takes no touch of its own.
             .overlay { content.clipped().contentShape(.rect).padding(.bottom, max(0, insetWithBar - inset)) }
+            }
         #else
             content
         #endif
@@ -63,4 +67,12 @@ struct KeypadTabBar<Content: View>: View {
                 .withRenderingMode(.alwaysTemplate)
         }
     #endif
+}
+
+/// Whether the probe of #366 leaves `part` out of the screen.
+func without(_ part: String) -> Bool { probed("no-" + part) }
+
+/// Whether the probe of #366 asks for `word`.
+func probed(_ word: String) -> Bool {
+    (ProcessInfo.processInfo.environment["OPERAND_PROBE"] ?? "").split(separator: " ").contains { $0 == word }
 }

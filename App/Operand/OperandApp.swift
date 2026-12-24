@@ -27,6 +27,7 @@ struct OperandApp: App {
     private static let signposter = OSSignposter(subsystem: "com.mattogrady.operand", category: "launch")
 
     init() {
+        TitleTrace.begin()
         firstFrame = Self.signposter.beginInterval("First frame", id: Self.signposter.makeSignpostID())
         engine = HostedEngine(SymPy.interpreter, clock: clock)
         store = WorksheetStore(folder: WorksheetStore.appFolder, clock: clock)
@@ -35,13 +36,22 @@ struct OperandApp: App {
 
     var body: some Scene {
         WindowGroup {
+            if AnimationProbe.mode.contains("bare") {
+                BareMenu().onAppear { AnimationProbe.start() }
+            } else {
             WorksheetView(session: session)
                 .onAppear {
+                    AnimationProbe.start()
                     guard !drawn else { return }
                     drawn = true
                     Self.signposter.endInterval("First frame", firstFrame)
                 }
-                .task { await engine.load() }
+                .task {
+                    if AnimationProbe.mode.contains("late") { try? await Task.sleep(for: .seconds(8)) }
+                    if AnimationProbe.mode.contains("never") { try? await Task.sleep(for: .seconds(400)) }
+                    await engine.load()
+                }
+            }
         }
     }
 }

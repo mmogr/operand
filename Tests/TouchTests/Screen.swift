@@ -4,6 +4,8 @@ import XCTest
 /// lines a test gives it. What is on screen is found by what VoiceOver reads.
 @MainActor struct Screen {
     let app: XCUIApplication
+    /// What a probe adds to the app's environment.
+    static var extra: [String: String] = [:]
 
     /// The app as it is installed. `XCUIApplication()` is what the test run names
     /// as the app under test, which `scripts/test_engine.sh` does not have be
@@ -30,6 +32,7 @@ import XCTest
             app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
         app.launchEnvironment["OPERAND_WORKSHEET_FOLDER"] = worksheet.path(percentEncoded: false)
+        for (name, value) in Self.extra { app.launchEnvironment[name] = value }
         app.launch()
         expect(key("execute"), "the app shows its keypad")
     }

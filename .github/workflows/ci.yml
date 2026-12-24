@@ -1,203 +1,67 @@
-# Written by `make workflow` from scripts/render_workflow.py; `make lint`
-# fails when this file differs from what that writes.
-# A job for each leg of `make ci` after `make toolchain`, so a failure names
-# its leg, each first selecting the pinned Xcode, installing the pinned
-# tools and running `make toolchain`; and CI Success, which fails unless
-# every other job succeeded or was skipped. It builds nothing, and runs
-# where no build is queued.
+# The probe of #366 alone. This branch is not to be merged.
 name: CI
 
 on:
-  push:
-    branches: [main]
-  # No branch filter, so a pull request based on another pull request's
-  # branch runs too.
   pull_request:
 
 concurrency:
-  # Main is one group, and nothing in it is cancelled once it has started.
-  # GitHub keeps one run of a group waiting behind the one that runs, the
-  # newest: a merge takes the place of a run on main that has not started,
-  # so merges close together do not fill the queue ahead of the pull
-  # requests behind them. On a pull request a newer push cancels the run it
-  # supersedes, which tests a commit that will not be merged. The
-  # workflow's name keeps another workflow's runs out of the group.
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  format:
-    name: Format
+  probe:
+    name: Probe
     runs-on: xcode-27
-    timeout-minutes: 15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        run: [MenuProbe]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/toolchain
-      - name: Check formatting
-        run: make fmt-check
-  lint:
-    name: Lint
-    runs-on: xcode-27
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/toolchain
-      - name: Lint Swift, scripts and workflows
-        run: make lint
-  enforce:
-    name: Enforce
-    runs-on: xcode-27
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/toolchain
-      - name: Check the rules the source is held to
-        run: make enforce
-  build:
-    name: Build
-    runs-on: xcode-27
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/toolchain
-      - name: Build the package with warnings as errors
-        run: make build
-  build-app:
-    name: Build App
-    runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/toolchain
-      - name: Build the app for the iOS Simulator
-        run: make build-app
-  build-trial:
-    name: Build Trial
-    runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/toolchain
-      - name: Build the engine trial for the iOS Simulator
-        run: make build-trial
-  test:
-    name: Test
-    runs-on: xcode-27
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/toolchain
-      - name: Run the tests
-        run: make test
-  test-bridge:
-    name: Test Bridge
-    runs-on: xcode-27
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/toolchain
-      - name: Run the bridge tests on the pinned interpreter
-        run: make test-bridge
-  test-engine:
-    name: Test Engine
-    runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/toolchain
-      - name: Run the engine contract on SymPy, in the app
-        run: make test-engine
-  test-ui:
-    name: Test UI
-    runs-on: xcode-27
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/toolchain
-      - name: Run the tests of touch in the app but those of the graph
-        run: make test-ui
-  test-ui-graph:
-    name: Test UI Graph
-    runs-on: xcode-27
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/toolchain
-      - name: Run the tests of touch of the graph in the app
-        run: make test-ui-graph
-  unused:
-    name: Unused Code
-    runs-on: xcode-27
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/toolchain
-      - name: Look for code nothing uses
-        run: make unused
-  selftest:
-    name: Self-test
-    runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/toolchain
-      - name: Plant a violation for each check
-        run: make selftest
-  # Without `if: always()` this job is skipped when a job it needs fails, and
-  # a skipped job counts as passing where it is a required check.
-  ci-success:
-    name: CI Success
-    if: always()
-    needs:
-      - format
-      - lint
-      - enforce
-      - build
-      - build-app
-      - build-trial
-      - test
-      - test-bridge
-      - test-engine
-      - test-ui
-      - test-ui-graph
-      - unused
-      - selftest
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Every other job succeeded or was skipped
-        env:
-          NEEDS: ${{ toJSON(needs) }}
-        run: scripts/ci_verdict.sh
+      - name: Open a menu, use it and end the app, in several states of the app
+        run: |
+          sed -i '' "s,TouchTests/MenuProbe,TouchTests/${{ matrix.run }}," scripts/test_engine.sh
+          mkdir -p .build
+          scripts/linger.sh > .build/linger.log 2>&1 &
+          if [ ${{ matrix.run }} = MenuProbe ]; then OPERAND_STALL_SECONDS=3300 make test-ui; exit; fi
+          device=$(xcrun simctl list devices available -j | xcrun python3 -I -c 'import json, sys; found = json.load(sys.stdin)["devices"]; print(next(one["udid"] for runtime in sorted(found, reverse=True) if ".iOS-" in runtime for one in found[runtime] if one["name"].startswith("iPhone")))')
+          # The first keyboard of a simulator is the one that comes slowly.
+          for turn in 1 2 3 4 5 6 7 8 9 10; do
+            xcrun simctl shutdown "$device" 2> /dev/null || true
+            xcrun simctl erase "$device"
+            OPERAND_STALL_SECONDS=3300 make test-ui || true
+            for log in .build/test-ui*.log; do mv "$log" ".build/turn-$turn-$(basename "$log")"; done
+          done
+      - name: All that xcodebuild said
+        if: always()
+        run: grep -hE "^PROBE|^ANIM|^STEP|^TITLE|^ *[0-9.]+ (begin|end|change|show|will|did|field|height|==)|error:|Test Case|^ {4}t =" .build/*test-ui*.log
+      - name: What held an app that was slow to go
+        if: always()
+        run: |
+          cat .build/linger.log
+          for f in .build/sample-*.txt; do
+            [ -e "$f" ] || continue
+            echo "== $f"
+            sed -n '/^Call graph/,/^Binary Images/p' "$f" | head -260 | cut -c1-200
+          done
+          for f in .build/linger-*.txt; do
+            [ -e "$f" ] || continue
+            echo "== $f"
+            awk '/^Process: / { on = /Operand/ && !/Runner/ } on' "$f" | head -400
+            grep -E "^(Process|Num samples|CPU Time|Footprint|State|Terminat)" "$f" | head -200
+          done
+      - name: What the simulator said of the app's ends
+        if: always()
+        run: |
+          device=$(xcrun simctl list devices available -j | xcrun python3 -I -c 'import json, sys; found = json.load(sys.stdin)["devices"]; print(next(one["udid"] for runtime in sorted(found, reverse=True) if ".iOS-" in runtime for one in found[runtime] if one["name"].startswith("iPhone")))')
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b > /dev/null
+          xcrun simctl spawn "$device" log show --last 50m --info --style compact --predicate '(process == "SpringBoard" AND subsystem == "com.apple.FrontBoard" AND category == "Process") OR (process == "runningboardd" AND eventMessage CONTAINS "mattogrady.operand" AND (eventMessage CONTAINS "termination" OR eventMessage CONTAINS "Removing process")) OR (process == "Operand" AND eventMessage CONTAINS[c] "exit")' | grep -i operand | cut -c1-300

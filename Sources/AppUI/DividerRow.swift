@@ -29,6 +29,8 @@ struct DividerRow: View {
                 // A row that goes is not told that its field lost the focus.
                 .onDisappear { typing(false) }
                 .accessibilityLabel(Text("Section title"))
+                .onAppear { TitleTrace.say("field appears") }
+                .onDisappear { TitleTrace.say("field disappears") }
             Rectangle().fill(Color.white.opacity(0.2)).frame(height: 1)
             if isFolded {
                 Text(Self.folded(lineCount)).font(.caption).foregroundStyle(.secondary)

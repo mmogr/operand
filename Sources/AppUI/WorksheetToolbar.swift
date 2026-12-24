@@ -32,6 +32,7 @@ struct WorksheetToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
+            if !without("graph") {
             Toggle(isOn: $showsGraph) {
                 // The system's toolbar takes a drop on an image, and none on
                 // the toggle, or on a label with a title.
@@ -41,18 +42,37 @@ struct WorksheetToolbar: ToolbarContent {
                     .dropDestination(for: LiftedLine.self) { lines, _ -> Bool in dropOnGraph(lines) }
             }
             .tint(showsGraph ? KeypadView.amber : .white)
+            }
             Button(Self.variables, systemImage: Self.variablesIcon, action: showVariables)
             Menu("Undo", systemImage: "arrow.uturn.backward") {
                 Button("Redo", systemImage: "arrow.uturn.forward", action: redo)
-                    .disabled(!canRedo)
+                    .disabled(!canRedo && !probed("free"))
             } primaryAction: {
                 undo()
             }
-            .disabled(!canUndo && !canRedo)
+            .disabled(!canUndo && !canRedo && !probed("free"))
             Menu(Self.menu, systemImage: "ellipsis") {
                 Button("Clear worksheet", systemImage: "trash", role: .destructive, action: clear)
                     .disabled(!canClear)
                 Button(HelpScreen.title, systemImage: "questionmark.circle", action: showHelp)
+            }
+        }
+    }
+}
+
+/// For the probe of #366: the toolbar's items, which nothing changes.
+struct FixedToolbar: ToolbarContent {
+    var body: some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
+            Toggle(isOn: .constant(false)) { Image(systemName: "chart.xyaxis.line").foregroundStyle(.white) }.tint(.white)
+            Button("Variables", systemImage: "list.bullet.rectangle") {}
+            Menu("Undo", systemImage: "arrow.uturn.backward") {
+                Button("Redo", systemImage: "arrow.uturn.forward") {}
+            } primaryAction: {
+            }
+            Menu("Worksheet menu", systemImage: "ellipsis") {
+                Button("Clear worksheet", systemImage: "trash", role: .destructive) {}
+                Button("Help", systemImage: "questionmark.circle") {}
             }
         }
     }

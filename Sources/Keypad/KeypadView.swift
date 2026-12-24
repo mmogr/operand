@@ -112,6 +112,13 @@ extension KeypadView {
         if key.action == .edit(.backspace), let emptyLine {
             HeldButton(holdName: KeyTable.emptyingTheLine, hold: emptyLine, press: { press(key) }, label: { label })
                 .buttonStyle(style)
+        } else if key.label == "7", ProcessInfo.processInfo.environment["OPERAND_PROBE"]?.contains("plain") == true {
+            // For the probe of #366: no button, so nothing is drawn pressed.
+            label.modifier(KeyGround(tone: KeyTone(key.action), isPressed: false))
+                .onTapGesture { press(key) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("7")
+                .accessibilityAddTraits(.isButton)
         } else if held.isEmpty {
             Button(action: { press(key) }, label: { label }).buttonStyle(style)
         } else {

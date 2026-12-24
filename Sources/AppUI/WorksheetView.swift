@@ -84,8 +84,9 @@ public struct WorksheetView: View {
                         height: space.size.height + space.safeAreaInsets.bottom, showsGraph: showsGraph)
                     let fold = Fold.across(space)
                     WorksheetPanes(layout: layout, size: space.size, fold: fold) {
-                        lines(size: size, layout: layout)
+                        if without("lines") { Color.clear } else { lines(size: size, layout: layout) }
                     } keypad: {
+                        if without("keypad") { Color.clear } else {
                         KeypadView(
                             face: session.editor.face, isEnabled: session.carriesOut, context: AnyView(context),
                             drawing: .worksheet, function: session.functionToDefine?.text,
@@ -98,6 +99,7 @@ public struct WorksheetView: View {
                                 SystemKeyboard.putAway()
                                 session.press($0)
                             })
+                        }
                     } graph: {
                         let sliders = session.sliders
                         GraphOverSliders(rows: sliders.count) {
@@ -126,11 +128,13 @@ public struct WorksheetView: View {
             .background(KeypadView.graphite)
             .foregroundStyle(.white)
             .toolbar {
+                if probed("fixed") { FixedToolbar() } else {
                 WorksheetToolbar(
                     canUndo: session.canUndo, canRedo: session.canRedo, undo: systemUndo.undo, redo: systemUndo.redo,
                     canClear: session.history.present.canClear, clear: { asksToClear = true },
                     showHelp: { showsHelp = true }, showVariables: { showsVariables = true },
                     showsGraph: $showsGraph, dropOnGraph: drop)
+                }
             }
             .alert("Clear the worksheet?", isPresented: $asksToClear) {
                 Button("Cancel", role: .cancel) {}

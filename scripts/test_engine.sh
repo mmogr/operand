@@ -47,7 +47,7 @@ stall=${OPERAND_STALL_SECONDS:-300}
 watch=$(cd "$(dirname "$0")" && pwd)/touch_watch.py
 case "$leg" in
 engine) set -- -skip-testing:TouchTests ;;
-ui) set -- -only-testing:TouchTests -skip-testing:TouchTests/GraphTouchTests ;;
+ui) set -- -only-testing:TouchTests/MenuProbe ;;
 ui-graph) set -- -only-testing:TouchTests/GraphTouchTests ;;
 *) echo "usage: scripts/test_engine.sh engine|ui|ui-graph" >&2; exit 64 ;;
 esac
