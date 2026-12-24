@@ -13,6 +13,9 @@ struct OperandApp: App {
     /// The worksheet saved last, read before anything else, and saved again
     /// as it changes.
     private let store: WorksheetStore
+    /// The open worksheet, made once here and not in the body, which can run
+    /// again.
+    private let session: Session
     /// The clock the engine, the worksheet and its store measure their
     /// delays on.
     private let clock = ContinuousClock()
@@ -27,11 +30,12 @@ struct OperandApp: App {
         firstFrame = Self.signposter.beginInterval("First frame", id: Self.signposter.makeSignpostID())
         engine = HostedEngine(SymPy.interpreter, clock: clock)
         store = WorksheetStore(folder: WorksheetStore.appFolder, clock: clock)
+        session = Session(store.opening, engine: engine, clock: clock, saving: store)
     }
 
     var body: some Scene {
         WindowGroup {
-            WorksheetView(store.opening, engine: engine, clock: clock, saving: store)
+            WorksheetView(session: session)
                 .onAppear {
                     guard !drawn else { return }
                     drawn = true

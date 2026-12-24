@@ -28,15 +28,16 @@ final class SystemUndo {
     private let session: Session
     private weak var manager: UndoManager?
     /// The steps made when the manager was last told of one.
-    private var told: Int
+    private var told = 0
     /// Whether the manager holds the action that closes what is filled in.
     private var holdsReplacement = false
     /// Whether the manager's undo is only moving actions to its redo.
     private var isLayingOut = false
 
+    /// Reads nothing of `session`: it is made while a view's body runs, which
+    /// would run again at each step.
     init(_ session: Session) {
         self.session = session
-        told = session.history.stepsMade
     }
 
     /// Keeps to `manager`, the window's, from now on.
