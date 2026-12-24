@@ -35,9 +35,9 @@ public struct TraceRequest: Hashable, Sendable {
 
     /// What asks for the digits, or `nil` where the engine might work out a
     /// number of more digits than a `Fraction` holds, as for 1.000001^10000000.
-    /// It could not be read, and the engine would be kept until the limit for
-    /// nothing. A cancel ends such a power, so one that is not counted
-    /// (`mostDigits`), as 1.001^(10!), is given up at the limit.
+    /// It could not be read. One that is not counted (`mostDigits`), as
+    /// 1.001^(10!), is asked for: the engine makes no number of that size,
+    /// and works the power out in decimals alone.
     var digits: EngineRequest? {
         let exact = expression.putting(number, for: variable)
         guard exact.mostDigits <= Double(Fraction.maximumDigits) else { return nil }

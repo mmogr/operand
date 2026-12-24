@@ -292,10 +292,20 @@ class DecimalsTests(unittest.TestCase):
         self.assertEqual(text(third), "0." + "3" * 30)
         self.assertEqual(text(decimals._rounded(sympy.Float(2, 100) / 3, 30)), "0." + "6" * 29 + "7")
 
-        # A number past 10 to the power 100,000 is not written out to be read.
-        far = sympy.Float(2, 60) ** -(10**35)
+        # A number past 10 to the power 100,000 is not written out to be
+        # read, and one that no decimal holds is not rounded at all.
+        far = sympy.Float(10, 60) ** -99980
         self.assertEqual(decimals._rounded(far, 5)._prec, sympy.Float(1, 5)._prec)
         self.assertLess(abs(decimals._rounded(far, 5) / far - 1), sympy.Rational(1, 10**4))
+        # A large number is rounded up to the digits a reply has bytes for,
+        # and a small one down to the places a decimal is read with.
+        large = sympy.Float(10, 60) ** 100040
+        self.assertLess(abs(decimals._rounded(large, 5) / large - 1), sympy.Rational(1, 10**4))
+        for beyond in (sympy.Float(2, 60) ** -(10**35), sympy.Float(2, 60) ** (10**35), sympy.Float(10, 60) ** 2000100,
+                       sympy.Float(10, 60) ** -100040):
+            with self.assertRaises(Failed) as refused:
+                decimals._rounded(beyond, 5)
+            self.assertEqual(refused.exception.key, "too-large")
         self.assertEqual(text(decimals._written(12346, 4, 5)), "1.2346")
         self.assertEqual(approximate('["exp",["mul",-1,["pow",10,35]]]'), coding.failure("too-large"))
 

@@ -55,7 +55,7 @@ def reply(data):
             # Each integral, sum, product and limit inside the expression is
             # worked out here, and one that is a number is put as that
             # number typed: once, whether or not solve is asked twice.
-            expression = templates.placed(expression, checks)
+            expression = templates.placed(expression, checks, operation == "approximate")
             try:
                 forms = _worked(operation, expression, arguments, checks)
             except reals.TryReals as nothing:
@@ -104,7 +104,8 @@ def _worked(operation, expression, arguments, checks):
     or an integral (templates.is_small): 100000 for a in the integral of tᵃ is worked
     out in no time from the answer with a in it, and takes a second with
     100000 in place."""
-    forms = operations.work(operation, build.build(expression), [build.build(argument) for argument in arguments],
+    held = operation == "approximate"
+    forms = operations.work(operation, build.build(expression, held), [build.build(argument) for argument in arguments],
                             checks, build.as_typed(expression) if operation == "solve" else None)
     if operation == "substitute":
         # Once the operation has taken its arguments for a name and an expression.

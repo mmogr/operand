@@ -17,3 +17,4 @@ when a file of this folder is not listed here by its own title.
 - [ADR 0008: An expression is held as it was typed; its structure is read from it](0008-an-expression-is-held-as-it-was-typed.md)
 - [ADR 0009: The sign SymPy gives a number from 2 digits is held to the number's decimals](0009-the-sign-sympy-gives-a-number-is-held-to-its-decimals.md)
 - [ADR 0010: SymPy asks its facts in one order, so a request has one reply](0010-sympy-asks-its-facts-in-one-order.md)
+- [ADR 0011: SymPy makes no power or factorial that takes long to make](0011-sympy-makes-no-power-or-factorial-that-takes-long-to-make.md)

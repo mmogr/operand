@@ -6,6 +6,8 @@ exception's message and its traceback never do.
 import sympy
 from sympy.matrices.exceptions import NonInvertibleMatrixError, NonSquareMatrixError, ShapeError
 
+from . import sizes
+
 # Every key the bridge can give. bridge/tests/test_fixture.py holds each to
 # a key of the table, through fixtures/expressions.json.
 KEYS = (
@@ -48,7 +50,7 @@ def key(error, operation):
         return "not-square"
     if isinstance(error, ShapeError):
         return "shapes-do-not-fit"
-    if isinstance(error, (RecursionError, MemoryError, OverflowError)):
+    if isinstance(error, (RecursionError, MemoryError, OverflowError, sizes.TooLarge)):
         return "too-large"
     if isinstance(error, (NotImplementedError, sympy.PolynomialError, sympy.PoleError)):
         return CANNOT.get(operation, "could-not-do-this")

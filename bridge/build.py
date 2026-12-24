@@ -31,7 +31,7 @@ power is above 0.
 
 import sympy
 
-from . import eliminate
+from . import decimals, eliminate, signs, sizes
 from .coding import Name, Refused
 from .sentences import Failed
 
@@ -40,6 +40,18 @@ from .sentences import Failed
 # so neither is ever taken for the other.
 WHOLE_NUMBER = sympy.Symbol("k", integer=True)
 CONSTANTS = {"pi": sympy.pi, "e": sympy.E, "i": sympy.I, "infinity": sympy.oo, "whole-number": WHOLE_NUMBER}
+def _logarithm(number, to=None):
+    """The logarithm, natural or to the base `to`, of a number that is
+    held: that of a power is its exponent times the logarithm of its
+    base, and that of a factorial is the logarithm of Γ, neither of which
+    makes the number. ln(2^82589933) is 82589933·ln 2."""
+    if isinstance(number, sizes.Held):
+        natural = number.args[1] * sympy.log(number.args[0])
+    else:
+        natural = sympy.loggamma(number.args[0] + 1, evaluate=False)
+    return natural if to is None else natural / sympy.log(to)
+
+
 # The functions the app names, and SymPy's for each. `ln` is the natural
 # logarithm and `log` the common one, as the keypad has them.
 FUNCTIONS = {
@@ -79,25 +91,86 @@ def _from(side):
     return limit
 
 
-def _real(base, exponent):
+def _real(base, exponent, held=False):
     """base to the power exponent, and for a negative real base and a
     rational exponent whose denominator is odd, the real power. A matrix's
     power is worked out, as a sum or a product of matrices is, a negative one
-    from the inverse eliminate.py gives."""
+    from the inverse eliminate.py gives. A power of numbers that would take
+    long to make (sizes.py) is refused before SymPy is given it, or where
+    `held`, as for Approximate, held as it is written."""
     if isinstance(base, sympy.MatrixBase):
         if isinstance(exponent, sympy.Integer) and exponent < 0 and base.is_square:
             return eliminate.inverse(base) ** -exponent
         return base ** exponent
     if isinstance(exponent, sympy.Rational) and exponent.q % 2 == 1 and exponent.q > 1 \
-            and base.is_extended_negative and base.is_number:
+            and base.is_number and _is_below_0(base):
         # The sign by whether p is odd: Python's -1 to a negative power is a
         # float.
-        return (-1 if exponent.p % 2 else 1) * sympy.Pow(-base, exponent)
-    return sympy.Pow(base, exponent)
+        return (-1 if exponent.p % 2 else 1) * _raised(-base, exponent, held)
+    return _raised(base, exponent, held)
+
+
+def _is_below_0(base):
+    """Whether a number is below 0. Of one with a held number in it that
+    is what its decimals show (signs.py), and where they show nothing it
+    is not guessed: SymPy's 2 digits of the difference of two held numbers
+    that agree to 115 digits are of no use, and the odd root of one that
+    is below 0 came out complex."""
+    if not sizes.holds(base):
+        return base.is_extended_negative
+    return _side(base) == -1
+
+
+def _side(number):
+    """Which side of 0 a number with a held number in it is on. There are
+    two cases. Of one that is real it is 1 or −1, as its decimals show its
+    sign (signs.py). One that is not real, or is written with i, has no
+    sign to show: it is 0 here, once its decimals tell it from 0, each
+    part by its own digits (decimals.is_told_from_0). Where they show
+    neither it is not guessed, and the request could not be done."""
+    shown = signs.sign(number)
+    if shown in (1, -1):
+        return shown
+    if (shown == 0 or number.has(*signs.OF_PARTS)) and decimals.is_told_from_0(number):
+        return 0
+    raise Failed("could-not-do-this")
+
+
+def _summed(*terms):
+    """The sum of `terms`. One with a held number in it is used only once
+    its decimals show which side of 0 it is on, or that it is not real
+    and not 0 (`_side`): where they do not, as of 4³⁰⁰⁰⁰⁰⁰ − 2⁶⁰⁰⁰⁰⁰⁰, which is 0, it could not be worked
+    out, before SymPy can cancel it, divide by it or take a root of it. So
+    no held sum is 0 unseen, and 0 over one is not 0 where it is not
+    defined. One beside an integral, a sum, a product or a limit that is
+    not yet worked out is asked once that is a number typed in its place
+    (templates.placed), as the expression is built again."""
+    made = sympy.Add(*terms)
+    if made.is_Add and sizes.holds(made) and made.is_number and not made.has(*decimals.UNDONE, sympy.Limit):
+        _side(made)
+    return made
+
+
+def _raised(base, exponent, held):
+    """base to the power exponent as SymPy makes it, but for one that
+    would take long to make: that of a number above 0 is held or refused
+    (sizes.power), that of one below 0 to a whole power is the power of
+    the number above 0 with its sign, and any other is refused. What is
+    held is raised only to a fraction that is small (sizes.is_small), and
+    nothing is raised to what is held."""
+    if sizes.holds(exponent) or sizes.holds(base) and not sizes.is_small(exponent):
+        raise sizes.TooLarge()
+    if not sizes.is_past(base, exponent, held):
+        return sympy.Pow(base, exponent)
+    if base > 0:
+        return sizes.power(base, exponent, held)
+    if not exponent.is_Integer:
+        raise sizes.TooLarge()
+    return (-1 if exponent % 2 else 1) * sizes.power(-base, exponent, held)
 
 
 HEADS = {
-    "add": lambda *terms: sympy.Add(*terms),
+    "add": _summed,
     "mul": lambda *factors: sympy.Mul(*factors),
     "div": lambda over, under: sympy.Mul(over, sympy.Pow(under, -1)),
     "pow": lambda base, exponent: _real(base, exponent),
@@ -120,6 +193,23 @@ HEADS = {
 }
 
 
+# The heads that can make a number that would take long to make, and what
+# makes each with that looked at first.
+LARGE = {
+    "pow": _real,
+    "root": lambda radicand, index, held: _real(radicand, sympy.Pow(index, -1), held),
+    "factorial": sizes.factorial,
+    "gamma": sizes.gamma,
+}
+
+# The heads that may hold a number that is held (sizes.py): what makes a
+# number of numbers by arithmetic alone.
+MAY_HOLD = ("add", "mul", "div", "pow", "root", "sqrt", "abs")
+
+# The functions that take a number that is held, alone, and make of it a
+# number that is not: the logarithms, each with its base.
+OF_A_HELD = {"ln": None, "log": 10}
+
 # The heads whose second child is the variable they are taken over.
 OVER_A_VARIABLE = ("integral", "sum", "product", "limit", "limit-left", "limit-right", "derivative")
 
@@ -131,8 +221,11 @@ def as_typed(structure):
         return build(structure)
 
 
-def build(structure):
-    """The SymPy object a structure read by coding.structure is."""
+def build(structure, held=False):
+    """The SymPy object a structure read by coding.structure is. A power or
+    a factorial of numbers that would take long to make is refused
+    (sizes.py), or where `held`, as for Approximate, is held as it is
+    written, a number that only arithmetic is done with."""
     if isinstance(structure, Name):
         return sympy.Symbol(str(structure))
     if isinstance(structure, int):
@@ -143,12 +236,18 @@ def build(structure):
     if head == "decimal":
         return sympy.Rational(children[0], 10 ** children[1])
     if head == "matrix":
-        return sympy.ImmutableMatrix([[build(entry) for entry in row] for row in children])
+        return sympy.ImmutableMatrix([[build(entry, held) for entry in row] for row in children])
     if head == "define":
         raise Refused("a definition is not something to work out")
     if head in ("lt", "gt", "le", "ge"):
         raise Refused("no operation takes an inequality")
-    built = [build(child) for child in children]
+    built = [build(child, held) for child in children]
+    if head in OF_A_HELD and isinstance(built[0], sizes.Kept):
+        return _logarithm(built[0], OF_A_HELD[head])
+    if head not in MAY_HOLD and any(sizes.holds(part) for part in built):
+        raise sizes.TooLarge()
+    if head in LARGE:
+        return _with_a_value(LARGE[head](*built, held), built)
     if head in HEADS:
         if head in OVER_A_VARIABLE and not isinstance(built[1], sympy.Symbol):
             raise Refused("a variable that is not a name")
