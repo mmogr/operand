@@ -26,8 +26,8 @@ named once, in `.xcode-version`.
 ## Decision
 
 **The app builds with Xcode 27.1 (build 27A9275), which ships Swift 6.4.
-The deployment target is iOS 27.1. CI runs on the runner image labelled
-`xcode-27` and builds every layout, with no gate on the Duo APIs.**
+The deployment target is iOS 27.1. Every leg of CI runs on the runner image
+labelled `xcode-27` and builds every layout, with no gate on the Duo APIs.**
 
 - `.xcode-version` holds `27.1`. CI selects
   `/Applications/Xcode_27.1.app` from that file. It does not rely on the
@@ -44,6 +44,11 @@ The deployment target is iOS 27.1. CI runs on the runner image labelled
 - The runner label is `xcode-27`. Not `xcode-27-xlarge`, which is a larger
   runner; not `macos-26` or `macos-latest`, whose newest Xcode is 26.6 with
   no iOS 27 SDK.
+- CI Success is not a leg: it builds nothing, and reads whether the other jobs
+  passed. It runs on `ubuntu-24.04`. On `xcode-27` it waited for a runner
+  behind the builds of other runs: in runs 51477534156, 51468562521,
+  51486728447, 51471360172 and 51487200597 it ended 1.2, 2.6, 4.1, 9.2 and 9.4
+  minutes after the last of the jobs it reads, about 15 seconds of that its own.
 - Xcode 27.1 is taken over 27.2 for two reasons. It is the first Xcode with
   the iOS 27.1 SDK the Duo layouts need. And one pin has to hold on both the
   development Mac and CI: on the development Mac, Xcode 27.1 is the only

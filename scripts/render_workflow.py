@@ -15,6 +15,8 @@ import tempfile
 
 CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1"
 IMAGE = "xcode-27"
+# CI Success builds nothing, so it is not on an image that queues behind builds.
+VERDICT_IMAGE = "ubuntu-24.04"
 AGGREGATE = ("ci-success", "CI Success", 10)
 CI_PATH = os.path.join(".github", "workflows", "ci.yml")
 ACTION_PATH = os.path.join(".github", "actions", "toolchain", "action.yml")
@@ -103,7 +105,8 @@ def render_ci(prerequisites):
         "# A job for each leg of `make ci` after `make toolchain`, so a failure names",
         "# its leg, each first selecting the pinned Xcode, installing the pinned",
         "# tools and running `make toolchain`; and CI Success, which fails unless",
-        "# every other job succeeded or was skipped.",
+        "# every other job succeeded or was skipped. It builds nothing, and runs",
+        "# where no build is queued.",
         "name: CI",
         "",
         "on:",
@@ -127,24 +130,23 @@ def render_ci(prerequisites):
         "jobs:",
     ]
 
-    def head(job_id, name, timeout):
+    def head(job_id, name, timeout, image=IMAGE):
         return [
             "  %s:" % job_id,
             "    name: %s" % name,
-            "    runs-on: %s" % IMAGE,
+            "    runs-on: %s" % image,
             "    timeout-minutes: %d" % timeout,
             "    steps:",
             "      - uses: %s" % CHECKOUT,
             "        with:",
             "          persist-credentials: false",
-            "      - uses: ./.github/actions/toolchain",
         ]
 
     ids = []
     for leg in [leg for leg in prerequisites if leg in JOBS]:
         job_id, name, timeout, steps = JOBS[leg]
         ids.append(job_id)
-        out += head(job_id, name, timeout)
+        out += head(job_id, name, timeout) + ["      - uses: ./.github/actions/toolchain"]
         for step_name, command in steps:
             out += ["      - name: %s" % step_name, "        run: %s" % command]
     job_id, name, timeout = AGGREGATE
@@ -152,7 +154,7 @@ def render_ci(prerequisites):
         "  # Without `if: always()` this job is skipped when a job it needs fails, and",
         "  # a skipped job counts as passing where it is a required check.",
     ]
-    lines = head(job_id, name, timeout)
+    lines = head(job_id, name, timeout, VERDICT_IMAGE)
     lines[1:2] = ["    name: %s" % name, "    if: always()", "    needs:"] + ["      - %s" % i for i in ids]
     out += lines
     out += [
