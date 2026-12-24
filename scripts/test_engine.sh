@@ -29,10 +29,11 @@
 # A simulator on GitHub's machine sometimes stops answering in the middle of a
 # test, and xcodebuild then waits for as long as the job may. So the tests of
 # touch are followed (scripts/touch_watch.py), which prints when each begins and
-# ends, and a run in which none has for `stall` seconds is stopped. If no test
-# had failed by then, the simulator is started afresh and they run once more. They
-# never run a third time, whatever stopped the first two. 300 s is 1.7 times
-# the longest any one test took in 72 runs that passed there, 177 s.
+# ends. A run in which none has done either, or taken a step, for `stall` seconds
+# is stopped. If no test had failed by then, the simulator is started afresh and
+# they run once more. They never run a third time, whatever stopped the first two.
+# 300 s is four times the longest any one step took in 99 runs that passed there,
+# 73 s.
 #
 # Two runs in one simulator end each other's app, so a run holds a lock on
 # the simulator from before its build to its last reading, and a second run,
