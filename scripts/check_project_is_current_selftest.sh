@@ -15,12 +15,11 @@ app=App/Operand.xcodeproj
 trial=Trial/EngineTrial.xcodeproj
 differs='project\.pbxproj:[0-9]+: differs from what make project writes'
 
-# A spec or a source folder changed without `make project`.
+# A spec, or the trial's source folder, changed without `make project`.
 edit App/project.yml '^(        PRODUCT_NAME:) Operand$' '\1 Planted'
 judge check-project "$c$app/$differs" "a setting changed in the app's spec"
 edit Trial/project.yml '^(        MARKETING_VERSION:) .*$' '\1 9.9.9'
 judge check-project "$c$trial/$differs" "a setting changed in the trial's spec"
-plant check-project "$c$app/$differs" App/Operand/Planted.swift 'let planted = 0'
 plant check-project "$c$trial/$differs" Trial/EngineTrial/Planted.swift 'let planted = 0'
 
 # A project changed by hand: in the file that lists its targets, in another,
@@ -45,6 +44,24 @@ rm -r "${fixture:?}/$app" "${fixture:?}/$trial"
 judge check-project "${c}make project wrote no project" "no project written, and none in the tree"
 edit Makefile '^export TOOLS_DIR := \.build/tools$' 'export TOOLS_DIR := planted-tools'
 judge check-project 'bin/xcodegen: (No such file|not found)' "no installed xcodegen"
+
+# The app's project names its folders and not their files: a file added to
+# each, one taken out and one renamed leave what `make project` writes as it
+# was.
+for folder in App/Operand SymPyEngine/Sources SymPyEngine/CPython Tests/SymPyEngineTests Tests/TouchTests; do
+	echo 'let planted = 0' > "$fixture/$folder/Planted.swift"
+done
+rm "$fixture/Tests/TouchTests/Fixture.swift"
+mv "$fixture/Tests/SymPyEngineTests/Fixture.swift" "$fixture/Tests/SymPyEngineTests/Renamed.swift"
+make -C "$fixture" -s project > "$scratch/log" 2>&1 || true
+if git -C "$fixture" diff --quiet -- $app && make -C "$fixture" -s check-project >> "$scratch/log" 2>&1; then
+	echo "make project writes the app's project as it was, with a file added to each of its folders"
+else
+	echo "$selftest: a file added to a folder of the app's project changed the project:" >&2
+	{ cat "$scratch/log"; git -C "$fixture" diff --stat -- $app; } >&2
+	failed=1
+fi
+reset_fixture
 
 # A tree in a folder whose path holds a space.
 mkdir "$scratch/a folder"

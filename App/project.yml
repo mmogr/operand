@@ -1,5 +1,12 @@
 # xcodegen spec for the one thin app target. Everything else lives in the
 # package at the repository root. Regenerate with `make project`.
+#
+# Each target is given its folders (syncedFolder), which Xcode reads as it
+# builds, and the project lists none of the files in them: a file added to one
+# changes no line of the project, and is built. Xcode copies into the bundle a
+# file it does not compile, so scripts/check_project_folders.sh refuses one.
+# One that must stay and be neither built nor copied is named under `excludes`
+# beside its folder's path; there is none.
 name: Operand
 options:
   deploymentTarget:
@@ -13,6 +20,7 @@ targets:
     platform: iOS
     sources:
       - path: Operand
+        type: syncedFolder
     dependencies:
       - package: Operand
         product: AppUI
@@ -79,7 +87,9 @@ targets:
     requiresObjCLinking: false
     sources:
       - path: ../SymPyEngine/Sources
+        type: syncedFolder
       - path: ../SymPyEngine/CPython
+        type: syncedFolder
     dependencies:
       - package: Operand
         product: EngineHost
@@ -106,6 +116,7 @@ targets:
     platform: iOS
     sources:
       - path: ../Tests/SymPyEngineTests
+        type: syncedFolder
     dependencies:
       - target: Operand
       # In the app the tests run in, which links it.
@@ -129,6 +140,7 @@ targets:
     platform: iOS
     sources:
       - path: ../Tests/TouchTests
+        type: syncedFolder
     dependencies:
       - target: Operand
     settings:

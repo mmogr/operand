@@ -61,9 +61,11 @@ process, and prints the counts that [docs/adr/log-0003.md](docs/adr/log-0003.md)
 records. Run it after a change to a version in `python.lock`.
 
 The app target is generated from `App/project.yml` by xcodegen
-(`make project`) and committed. So is the engine trial, from
-`Trial/project.yml`. `make enforce` fails when either committed project is
-not what `make project` writes.
+(`make project`) and committed. It names the folders of its targets and none
+of the files in them, so a file added to one changes nothing in it. The
+engine trial is generated too, from `Trial/project.yml`, and names its files.
+`make enforce` fails when either committed project is not what `make project`
+writes.
 
 ## Layout
 
@@ -143,6 +145,7 @@ seen.
 | No Swift file in `Sources/Keypad` but `KeyTable.swift` holds a string literal, so a key's label is written only in the table | `scripts/check_one_key_table.sh`, in `make enforce` |
 | A Swift file holds at most 250 lines of code and 400 lines in all, comments not counted as code | `scripts/check_file_size.sh`, in `make enforce` |
 | The two Xcode projects are what `make project` writes | `scripts/check_project_is_current.sh`, in `make enforce` |
+| A folder a project names holds no file Xcode would copy into a bundle and not compile, unless the spec excludes it | `scripts/check_project_folders.sh`, in `make enforce` |
 | `fixtures/expressions.json` is what `make fixtures` writes from the Swift definitions | `scripts/check_fixtures_are_current.sh`, in `make enforce` |
 | The bridge reads no string as an expression or as code: no sympify, parser, `S("…")`, symbols, lambdify, getattr or its kin named at all, `__dict__`, `__getattribute__` or `.sys`, and no import it does not list. `bridge/state.py`, which puts SymPy's state back, is held instead to an allowlist of the imports, names, attributes, calls, subscripts and strings it may use, and reads the table of modules only in the two functions the check pins | `scripts/check_bridge.sh`, in `make enforce` |
 | The bridge answers every request of `fixtures/expressions.json` with its reply, byte for byte, and a failure only by a sentence's key, on the pinned interpreter | `make test-bridge` |
