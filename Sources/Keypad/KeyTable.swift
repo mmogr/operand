@@ -20,12 +20,12 @@ import ExpressionCore
 public enum KeyTable {
     public static let keys: [Key] =
         basic + calculus + trigonometry + more + digits
-        + letters("abcdefghijklmnopqrstuvθwxyz", .letters)
-        + letters("ABCDEFGHIJKLMNOPQRSTUVΘWXYZ", .capitals, prefix: "capital ") + last + inequalities
+        + letters("abcdefghijklmnopqrstuvwxyz", theta: "θ", .letters)
+        + letters("ABCDEFGHIJKLMNOPQRSTUVWXYZ", theta: "Θ", .capitals, prefix: "capital ") + last + inequalities
 
     /// The keys a press held on `key` offers, from the left.
     static func held(on key: Key) -> [Key] {
-        keys.filter { $0.place.part == .held(key.action) }.sorted { $0.place.column < $1.place.column }
+        keys.filter { $0.place.part == .held(key.action) }.sorted { $0.place.tall.column < $1.place.tall.column }
     }
 
     /// What the power key is drawn on: `x`.
@@ -48,8 +48,20 @@ public enum KeyTable {
         Key(label: label, name: name, place: place, action: action, limits: limits)
     }
 
+    /// The place at `row` and `column` of the tall arrangement, and where that
+    /// is in the wide one: a tab's two rows of six are read on into four of
+    /// three, and the digits' rows are beside them. What a held key offers is
+    /// in one row over it in both.
     private static func cell(_ part: KeyPlace.Part, _ row: Int, _ column: Int, width: Int = 1) -> KeyPlace {
-        KeyPlace(part: part, row: row, column: column, width: width)
+        let index = row * 6 + column
+        let tall = KeyCell(row: row, column: column)
+        let wide =
+            switch part {
+            case .tab: KeyCell(row: index / 3, column: index % 3)
+            case .held: tall
+            default: KeyCell(row: row - 2, column: column + 3)
+            }
+        return KeyPlace(part: part, width: width, tall: tall, wide: wide)
     }
 
     private static func digit(_ value: Int, _ row: Int, _ column: Int) -> Key {
@@ -162,16 +174,31 @@ public enum KeyTable {
         ]
     }
 
-    /// The letters of `alphabet`, in order, in the places the keys beside them
-    /// leave; each letter is called `prefix` and the letter, and θ by its name.
-    private static func letters(_ alphabet: String, _ part: KeyPlace.Part, prefix: String = "") -> [Key] {
-        let beside = erasing(part) + [key("⇧", "shift", cell(part, 4, 0), .keypad(.shift))]
-        let free = (0..<30).map { cell(part, $0 / 6, $0 % 6) }.filter { place in !beside.contains { $0.place == place }
+    /// The letters of `alphabet`, in order, in the cells the keys beside them
+    /// leave: backspace and next-slot, and shift with `theta` to its right at
+    /// the start of the last row that has letters. Each letter is called
+    /// `prefix` and the letter.
+    private static func letters(
+        _ alphabet: String, theta: String, _ part: KeyPlace.Part, prefix: String = ""
+    ) -> [Key] {
+        func place(_ tall: KeyCell, _ wide: KeyCell) -> KeyPlace {
+            KeyPlace(part: part, width: 1, tall: tall, wide: wide)
+        }
+        func letter(_ letter: String, called name: String, _ place: KeyPlace) -> Key {
+            key(letter, prefix + name, place, edit(.insert(.name(Name(letter)!))))
+        }
+        let beside =
+            erasing(part) + [
+                key("⇧", "shift", place(KeyCell(row: 4, column: 0), KeyCell(row: 3, column: 0)), .keypad(.shift)),
+                letter(theta, called: "theta", place(KeyCell(row: 4, column: 1), KeyCell(row: 3, column: 1))),
+            ]
+        func free(_ columns: Int, _ arrangement: KeypadArrangement) -> [KeyCell] {
+            let taken = beside.map { $0.place.cell(in: arrangement) }
+            return (0..<30).map { KeyCell(row: $0 / columns, column: $0 % columns) }.filter { !taken.contains($0) }
         }
         return beside
-            + zip(alphabet, free).map { letter, place in
-                let name = "θΘ".contains(letter) ? "theta" : String(letter)
-                return key(String(letter), prefix + name, place, edit(.insert(.name(Name(String(letter))!))))
+            + zip(alphabet, zip(free(6, .tall), free(9, .wide))).map { name, cells in
+                letter(String(name), called: String(name), place(cells.0, cells.1))
             }
     }
 }

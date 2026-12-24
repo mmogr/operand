@@ -1,3 +1,5 @@
+import Keypad
+
 /// Where the lines, the keypad and the graph go: the one place that says so.
 /// It follows the width class and the shape of the space, never a pose
 /// (ADR 0005).
@@ -32,14 +34,18 @@ enum ScreenLayout: Hashable {
     /// is not edited.
     var keepsGraphForEditing: Bool { self != .linesOverGraph }
 
-    /// The part of the height the keypad takes, or the graph in its place;
-    /// the lines have the rest. With the graph above the lines it takes
-    /// less, so there is room for both, and so it starts below the fold of a
-    /// phone opened upright, whose tab bar is beneath it.
-    var keypadShare: Double { self == .graphOverLines ? 0.47 : 0.62 }
+    /// The height the keypad takes of a space `width` by `height` points, or the
+    /// graph in its place; the lines have the rest. With the graph above the lines a keypad
+    /// of six rows takes less, so there is room for both; one of four rows is
+    /// as tall as it needs to be.
+    func keypadHeight(width: Double, height: Double) -> Double {
+        let share = height * (self == .graphOverLines ? 0.47 : 0.62)
+        let across = self == .besideGraph ? width * (1 - Self.graphShareBeside) : width
+        return min(share, KeypadArrangement(width: across).height ?? share)
+    }
 
     /// The part of the height above the keypad the graph takes when it is
     /// above the lines, and of the width when it is beside them.
-    static let graphShareAbove = 0.6
+    static let graphShareAbove = 0.5
     static let graphShareBeside = 0.5
 }

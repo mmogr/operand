@@ -1336,7 +1336,7 @@ the engine's queue over a scripted engine.
 
 ## Keypad
 
-- The keys, the tab each shows under, their places in the six columns, and
+- The keys, the tab each shows under, their places in both arrangements, and
   their actions are one table, with no two keys in one cell. The matrix key inserts a 2×2
   of empty cells. The eˣ key inserts a power of the constant e with an empty
   exponent, or makes the selection its exponent.
@@ -1352,12 +1352,20 @@ the engine's queue over a scripted engine.
   <!-- test: KeypadTests.everyLatinLetterHasAKeyAndOfTheGreekOnlyTheta -->
   <!-- test: KeypadTests.everyFunctionTheEngineTakesHasAKey -->
 - The keypad has five tabs, Basic, Calc, Trig, More and abc, and opens on the
-  first. The lower four rows of keys, the digits and what is beside them, are
-  the same under every tab but abc, and the two above them change. The letters
-  take the place of the digits too, but keep the last row, and backspace and
+  first. The digits and what is beside them, four rows of six, are the same
+  under every tab but abc, and twelve more cells change. The letters take the place of the digits too, but keep the last row, and backspace and
   next-slot where the digits have them.
   <!-- test: KeypadTests.theLowerFourRowsAreTheSameUnderEveryTabButTheLetters -->
-  <!-- test: KeypadTests.eachTabHasAnotherTwoRowsAboveTheDigits -->
+  <!-- test: KeypadTests.eachTabHasItsOwnTwelveCellsInOneOrder -->
+  <!-- test: KeypadTests.theLettersRunAcrossTheKeypadInOrder -->
+- The twelve cells are two rows above the digits, or, on a keypad at least 580
+  points across, four rows of three beside them, read in the same order. The
+  keypad is then four rows high, with keys at least 44 points either way on
+  iPhone Duo opened upright, and all of it is below the fold there.
+  <!-- test: KeypadTests.theArrangementGoesByTheWidthAndLeavesEveryKeyWideEnough -->
+  <!-- test: KeypadTests.theTabsKeysAreDrawnLeftOfTheDigitsAndBothTypeInOneLine -->
+  <!-- test: AppUITests.openedUprightTheKeypadIsBelowTheFoldWithKeysTallEnough -->
+  <!-- test: AppUITests.theKeypadTakesItsShareWhereItHasSixRowsAndNoMoreThanItNeedsWhereItHasFour -->
 - A tab stays until another is chosen, whatever is typed, and a shift among
   the letters holds for one capital. Choosing a tab keeps the line, its cursor
   and its selection, so a function can be put around it.
@@ -1381,14 +1389,13 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.aLineTypedKeyByKeyReadsAsWhatItSays -->
 - The keypad view draws the context row and the keys of the tab it is given
   from the table alone: every key once, where the table places it, but for
-  those a held key offers, each row covering its six columns. Its keys
+  those a held key offers, each row covering its six or nine columns. Its keys
   grow with the space it is given; a press sends the key's action, and
   each key's accessibility label is its name in the table, which no key that
   does something else shares. The definite
   integral's key has its limits, so it is told from the integral's.
   <!-- test: KeypadTests.everyKeyIsDrawnInOneCell -->
-  <!-- test: KeypadTests.eachRowCoversItsSixColumnsWithNoGapOrOverlap -->
-  <!-- test: KeypadTests.eachKeyIsDrawnWhereTheTablePlacesIt -->
+  <!-- test: KeypadTests.eachRowCoversItsColumnsWithNoGapOrOverlap -->
   <!-- test: KeypadTests.aPressSendsTheKeysAction -->
   <!-- test: KeypadTests.keysThatShareALabelAreToldApartWhenDrawn -->
   <!-- test: KeypadTests.noTwoKeysThatTypeDifferentThingsShareAName -->

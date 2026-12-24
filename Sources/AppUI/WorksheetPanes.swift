@@ -1,16 +1,18 @@
 import SwiftUI
 
 /// The lines, the keypad and the graph, each where `layout` puts it in a
-/// space `height` points tall. In regular width with a graph the two sides
+/// space `size`. In regular width with a graph the two sides
 /// are the system's arrangement container, which keeps them clear of the
 /// fold of a phone half open; on the Mac, where the tests run, they are a
 /// stack.
 struct WorksheetPanes<Lines: View, Keypad: View, Graph: View>: View {
     let layout: ScreenLayout
-    let height: Double
+    let size: CGSize
     @ViewBuilder let lines: Lines
     @ViewBuilder let keypad: Keypad
     @ViewBuilder let graph: Graph
+
+    private var keypadHeight: Double { layout.keypadHeight(width: size.width, height: size.height) }
 
     var body: some View {
         switch layout {
@@ -20,19 +22,19 @@ struct WorksheetPanes<Lines: View, Keypad: View, Graph: View>: View {
                 Group {
                     if layout.showsKeypad { keypad } else { graph }
                 }
-                .frame(height: height * layout.keypadShare)
+                .frame(height: keypadHeight)
             }
         case .besideGraph:
             Split(axis: .horizontal, share: 1 - ScreenLayout.graphShareBeside) {
                 VStack(spacing: 0) {
                     lines
-                    keypad.frame(height: height * layout.keypadShare)
+                    keypad.frame(height: keypadHeight)
                 }
             } second: {
                 graph
             }
         case .graphOverLines:
-            Split(axis: .vertical, share: 1 - layout.keypadShare) {
+            Split(axis: .vertical, share: 1 - keypadHeight / max(1, size.height)) {
                 GeometryReader { space in
                     VStack(spacing: 0) {
                         graph.frame(height: space.size.height * ScreenLayout.graphShareAbove)
