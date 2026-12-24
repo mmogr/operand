@@ -39,7 +39,7 @@ struct TemplateKeyTests {
                     asked.trees.insert($0)
                     return AnyView(Color.clear)
                 })
-            let view = KeypadView(face: face, drawing: drawing, choose: { _ in }, send: { _ in })
+            let view = KeypadView(face: face, drawing: drawing, send: { _ in })
             #expect(ImageRenderer(content: view.frame(width: 390, height: 520)).cgImage != nil)
             #expect(asked.trees == Set(KeypadViewTests.keys(face).compactMap(\.template)), "\(face)")
         }

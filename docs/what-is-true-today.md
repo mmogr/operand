@@ -1301,7 +1301,7 @@ the engine's queue over a scripted engine.
   of 1/x at ∞ and at 0 from the right, and asin(½) read as they say. Two
   letters one after the other are two names, and read as their product.
   <!-- test: AppUITests.aLineTypedKeyByKeyReadsAsWhatItSays -->
-- The keypad view draws the context row, the tabs and the keys of the tab it is
+- The keypad view draws the context row and the keys of the tab it is
   given from the table alone: every key once, where the table places it, each
   row covering its six columns. Its keys
   grow with the space it is given; a press sends the key's action, and
@@ -1383,7 +1383,8 @@ the engine's queue over a scripted engine.
   taller than the list is shown from its top.
   <!-- test: AppUITests.aRowOfAnotherHeightIsShownAgainUnlessTheLinesWereScrolledByHand -->
   <!-- test: AppUITests.aRowTallerThanTheListIsShownFromItsTop -->
-- There is no tab bar. The toolbar holds Graph, Variables, Help and Undo.
+- The toolbar holds Graph, Variables, Help and Undo, and the system's tab bar
+  the keypad's five tabs.
   Undo undoes the latest step, and its menu, on a long press,
   holds Redo; the keypad then edits the same line as it is there, or the
   last line if it is gone. The window's undo manager, which a shake, a

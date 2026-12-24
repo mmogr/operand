@@ -30,6 +30,21 @@ import XCTest
         screen.expect(screen.graph("2 curves"), "a line dropped on the graph is plotted")
     }
 
+    func testATabChosenWhileTheGraphHasTheKeypadsPlaceBringsTheKeypadBack() {
+        let screen = Screen(worksheet: worksheet)
+        screen.press("x")
+        // The tab already chosen, and another.
+        for (tab, key) in [("Basic", "pi"), ("Trigonometry", "sine")] {
+            screen.graphButton.tap()
+            screen.expect(screen.graph, "the graph is shown")
+            XCTAssertFalse(screen.key("execute").exists, "The graph does not have the keypad's place")
+            screen.press(tab)
+            screen.expect(screen.key(key), "the keypad is back on \(tab)")
+            XCTAssertFalse(screen.graph.exists, "The graph is still shown")
+        }
+        screen.expect(screen.line("x"), "the line is as it was")
+    }
+
     func testADragOfASliderIsOneStepToUndo() {
         let screen = Screen(worksheet: worksheet)
         screen.press("Letters", "a", "x")

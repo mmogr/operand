@@ -24,7 +24,7 @@ struct LetterKeyTests {
                     return Text(text)
                 },
                 template: { _ in AnyView(Color.clear) }),
-            choose: { _ in }, send: { _ in })
+            send: { _ in })
         #expect(ImageRenderer(content: view.frame(width: 390, height: 520)).cgImage != nil)
         return asked.labels
     }

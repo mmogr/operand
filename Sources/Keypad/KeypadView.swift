@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// The keypad: the context row, the tabs, and six rows of keys in six columns,
+/// The keypad: the context row, and six rows of keys in six columns,
 /// drawn from `KeyTable` through `KeypadArrangement`, holding no key of its
 /// own. Every key grows with the space the view is given, and the arrangement
-/// is the same at every size. A press sends the key's action to `send`, and a
-/// tap on a tab sends it to `choose`; the tab shown is the caller's state
-/// (`KeypadFace`). The context row shows what the caller gives it, as the path
-/// of a selection or the suggestions for a slot. A key whose action
+/// is the same at every size. A press sends the key's action to `send`. The
+/// tab shown is the caller's (`KeypadFace`), who shows the tabs themselves too.
+/// The context row shows what the caller gives it, as the path of a selection
+/// or the suggestions for a slot. A key whose action
 /// `isEnabled` refuses, one the caller cannot carry out yet, is drawn
 /// dimmed and sends nothing. A key that types a letter, a constant or a
 /// template shows it as `drawing` draws it, which the caller gives as the
@@ -19,12 +19,11 @@ public struct KeypadView: View {
     let context: AnyView?
     let drawing: KeyDrawing?
     let function: String?
-    let choose: (KeypadTab) -> Void
     let send: (KeyAction) -> Void
 
     public init(
         face: KeypadFace, isEnabled: @escaping (KeyAction) -> Bool = { _ in true }, context: AnyView? = nil,
-        drawing: KeyDrawing? = nil, function: String? = nil, choose: @escaping (KeypadTab) -> Void,
+        drawing: KeyDrawing? = nil, function: String? = nil,
         send: @escaping (KeyAction) -> Void
     ) {
         self.face = face
@@ -32,7 +31,6 @@ public struct KeypadView: View {
         self.context = context
         self.drawing = drawing
         self.function = function
-        self.choose = choose
         self.send = send
     }
 
@@ -53,9 +51,6 @@ public struct KeypadView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .gridCellColumns(KeypadArrangement.columns)
-            }
-            GridRow {
-                TabRow(chosen: face.tab, choose: choose).gridCellColumns(KeypadArrangement.columns)
             }
             ForEach(Array(KeypadArrangement.rows(face).enumerated()), id: \.offset) { _, cells in row(cells) }
         }
@@ -157,5 +152,5 @@ private struct KeyStyle: ButtonStyle {
 }
 
 #Preview {
-    KeypadView(face: KeypadFace(), choose: { _ in }, send: { _ in })
+    KeypadView(face: KeypadFace(), send: { _ in })
 }

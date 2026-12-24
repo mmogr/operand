@@ -77,7 +77,7 @@ struct KeypadViewTests {
         }
         for face in Self.faces {
             let sent = Sent()
-            let view = KeypadView(face: face, choose: { _ in }, send: { sent.actions.append($0) })
+            let view = KeypadView(face: face, send: { sent.actions.append($0) })
             let keys = Self.keys(face)
             for key in keys { view.press(key) }
             #expect(sent.actions == keys.map(\.action))
@@ -90,8 +90,7 @@ struct KeypadViewTests {
         }
         let sent = Sent()
         let view = KeypadView(
-            face: KeypadFace(), isEnabled: { $0 != .keypad(.execute) }, choose: { _ in },
-            send: { sent.actions.append($0) })
+            face: KeypadFace(), isEnabled: { $0 != .keypad(.execute) }, send: { sent.actions.append($0) })
         for key in KeyTable.keys where key.place.part == .last { view.press(key) }
         #expect(!sent.actions.isEmpty && !sent.actions.contains(.keypad(.execute)))
     }
