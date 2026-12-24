@@ -4,13 +4,16 @@ import SwiftUI
 /// A section's divider: a rule with the section's title, edited in place,
 /// and, when the section is folded, how many lines it holds. A tap on the
 /// divider, away from its title, sends `toggle`, which folds the section or
-/// unfolds it; each edit to the title is sent to `retitle`.
+/// unfolds it; each edit to the title is sent to `retitle`, and `typing` is told
+/// as the title begins to be typed and as it no longer is.
 struct DividerRow: View {
     let title: String
     let isFolded: Bool
     let lineCount: Int
     let retitle: (String) -> Void
     let toggle: () -> Void
+    let typing: (Bool) -> Void
+    @FocusState private var isTyped: Bool
 
     var body: some View {
         HStack(spacing: 8) {
@@ -21,6 +24,10 @@ struct DividerRow: View {
                 .font(.headline)
                 .textFieldStyle(.plain)
                 .fixedSize()
+                .focused($isTyped)
+                .onChange(of: isTyped) { typing(isTyped) }
+                // A row that goes is not told that its field lost the focus.
+                .onDisappear { typing(false) }
                 .accessibilityLabel(Text("Section title"))
             Rectangle().fill(Color.white.opacity(0.2)).frame(height: 1)
             if isFolded {

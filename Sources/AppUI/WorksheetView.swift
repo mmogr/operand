@@ -220,7 +220,8 @@ public struct WorksheetView: View {
         if session.history.present.hasDivider(section.id) {
             DividerRow(
                 title: section.title, isFolded: isFolded, lineCount: section.lines.count,
-                retitle: { session.retitle(section.id, $0) }, toggle: { session.toggle(section.id) }
+                retitle: { session.retitle(section.id, $0) }, toggle: { session.toggle(section.id) },
+                typing: { edited.title(of: section.id, isTyped: $0) }
             )
             .padding(.horizontal)
         }

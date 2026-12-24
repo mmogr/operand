@@ -21,10 +21,38 @@ struct EditedRowTests {
     }
 
     @Test func aRowOfAnotherHeightIsShownAgainUnlessTheLinesWereScrolledByHand() {
-        let now = edited(50)
-        #expect(now.isShownAgain(after: edited(20).height) && now.isShownAgain(after: edited(80).height))
-        #expect(!now.isShownAgain(after: nil), "A line tapped to be edited is not moved")
+        let (now, worksheet) = (edited(50), Worksheet.started)
+        #expect(now.isShownAgain(after: edited(20).height, in: worksheet))
+        #expect(now.isShownAgain(after: edited(80).height, in: worksheet))
+        #expect(!now.isShownAgain(after: nil, in: worksheet), "A line tapped to be edited is not moved")
         now.isScrolledByHand = true
-        #expect(!now.isShownAgain(after: edited(20).height))
+        #expect(!now.isShownAgain(after: edited(20).height, in: worksheet))
+    }
+
+    @Test func theLinesStayWhereTheyAreWhileATitleIsTyped() throws {
+        let worksheet = try Worksheet.started.applying(.divideSection(before: line))
+        let (now, sections) = (edited(50), worksheet.sections.map(\.id))
+        #expect(now.isShownAtAnotherSize(in: worksheet))
+        now.title(of: sections[0], isTyped: true)
+        #expect(!now.isShownAtAnotherSize(in: worksheet), "The system's keyboard scrolled the title away")
+        #expect(!now.isShownAgain(after: edited(20).height, in: worksheet), "An answer scrolled the title away")
+        now.title(of: sections[1], isTyped: true)
+        now.title(of: sections[0], isTyped: false)
+        #expect(!now.isShownAtAnotherSize(in: worksheet), "The title typed before this one ended after it began")
+        now.title(of: sections[1], isTyped: false)
+        #expect(now.isShownAtAnotherSize(in: worksheet) && now.isShownAgain(after: edited(20).height, in: worksheet))
+    }
+
+    /// The row of a divider that is undone as its title is typed goes without
+    /// its field being told that it lost the focus.
+    @Test func aTitleWhoseDividerIsGoneIsNoLongerTyped() throws {
+        let worksheet = try Worksheet.started.applying(.divideSection(before: line))
+        for section in worksheet.sections.map(\.id) {
+            let now = edited(50)
+            now.title(of: section, isTyped: true)
+            #expect(!now.isShownAtAnotherSize(in: worksheet))
+            #expect(now.isShownAtAnotherSize(in: .started), "The edited line is not shown again after \(section)")
+            #expect(now.isShownAgain(after: edited(20).height, in: .started))
+        }
     }
 }
