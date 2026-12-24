@@ -56,33 +56,37 @@ The keypad is the same in every pose and on every device. It has three parts:
   The empty slots of an integral, a derivative, a sum, a product and a limit
   are offered a variable or the usual limits, ∞ among them, and a limit's
   target that holds something is offered the raised − and + of its sides;
-- a **template row** of six columns: three templates, then on every page
-  `sin…`, `abc` and the pages key, which turns to further templates, and
-  last to the functions used least: erf, erfi and Bessel's;
-- a **grid of six columns** and five rows, with four layers:
-  - the digits and the four operations, fraction, power, root, π, `x`, `y`,
-    `=`, `:=`, `ans` and the brackets;
-  - the letters a to z, from `abc`, with a shift to A to Z that holds for
-    one letter. The layer stays after a letter is typed;
-  - the functions the engine takes, with the constants e, i and ∞, `!` and
-    the comma, from `sin…`, and a wide key, `f(x) :=`, that starts the
-    definition of a function on an empty line. It takes the first of f, g
-    and h the section does not define, shows which, and is dimmed on a line
-    that holds anything and once all three are defined. After any of them is
-    typed the grid goes back to the digits.
+- five **tabs**, in a row: `Basic`, `Calc`, `Trig`, `More` and `abc`. The one
+  that shows is marked;
+- **six rows of keys** in six columns. The lower four are the same under every
+  tab but `abc`: the digits and the four operations, `x`, `y`, `=`, `:=`,
+  `ans`, the decimal point, backspace, the next-slot key and `EXE`. The two
+  above them change with the tab:
+  - `Basic`, where the keypad opens: fraction, power, square root, root, the
+    brackets, absolute value, e to a power, π, e, the degree mark and the
+    comma;
+  - `Calc`: the definite and the indefinite integral, derivative, limit, sum,
+    product, matrix, ∞, i, `!`, and a wide key, `f(x) :=`, that starts the
+    definition of a function on an empty line. It takes the first of f, g and
+    h the section does not define, shows which, and is dimmed on a line that
+    holds anything and once all three are defined;
+  - `Trig`: the trigonometric and hyperbolic functions and their inverses;
+  - `More`: the other functions the engine takes, and the section divider;
+  - `abc`: the letters a to z and θ, with a shift to A to Z and Θ that holds
+    for one letter. They take the place of the digits too, and of all but the
+    last row, with backspace and the next-slot key where the digits have them.
 
-  Each layer has backspace, the next-slot key and `EXE` in the same places.
-  On its own layer `sin…` or `abc` reads `123`, and goes back to the digits.
+A tab stays until another is chosen, and choosing one leaves the line, its
+cursor and its selection as they are.
 
 A letter is drawn in italic and a constant upright, on its key as in the
 worksheet, so the letter e and the constant e are told apart where they are
-typed. The first page of templates has a key for eˣ, whose e is the
-constant.
+typed. The key for eˣ types the constant.
 
 Every atom, template, constant and function that is meant to be typed has a
 key, and a test fails when one has none.
 
-The keys, their layers and their actions are one table in the source. The
+The keys, their tabs and their actions are one table in the source. The
 keypad view draws that table and holds no key of its own.
 
 ## Maths

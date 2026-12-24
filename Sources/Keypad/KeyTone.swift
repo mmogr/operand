@@ -25,7 +25,7 @@ enum KeyTone: Hashable, CaseIterable {
             // It moves the caret, but is the other of the pair with `(`.
             case .leaveBrackets: self = .typing
             case .answer, .insertDivider, .defineFunction: self = .typing
-            case .nextSlot, .nextPage, .digits, .letters, .functions, .shift: self = .turning
+            case .nextSlot, .shift: self = .turning
             }
         }
     }

@@ -13,9 +13,7 @@ struct KeyToneTests {
     @Test func eachKeyHasTheToneOfWhatItDoes() {
         #expect(Self.names(.digit) == Set((0...9).map(String.init) + ["point"]))
         #expect(
-            Self.names(.turning) == [
-                "backspace", "next slot", "more templates", "digits", "letters", "functions", "shift",
-            ])
+            Self.names(.turning) == ["backspace", "next slot", "shift"])
         #expect(Self.names(.execute) == ["execute"])
         #expect(
             Self.names(.typing).isSuperset(of: ["plus", "x", "pi", "sine", "fraction", "answer", "close brackets"]))

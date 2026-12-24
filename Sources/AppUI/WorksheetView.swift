@@ -82,7 +82,7 @@ public struct WorksheetView: View {
                 } keypad: {
                     KeypadView(
                         face: session.editor.face, isEnabled: session.carriesOut, context: AnyView(context),
-                        drawing: .worksheet, function: session.functionToDefine?.text
+                        drawing: .worksheet, function: session.functionToDefine?.text, choose: session.choose
                     ) {
                         SystemKeyboard.putAway()
                         session.press($0)

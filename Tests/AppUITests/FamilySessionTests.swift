@@ -11,7 +11,7 @@ import Testing
 /// says beneath what the letter is, on screen and to VoiceOver.
 @MainActor @Suite(.timeLimit(.minutes(1)))
 struct FamilySessionTests {
-    private static let keys = ["functions", "sine", "x", "next slot", "equals", "0"]
+    private static let keys = ["sine", "x", "next slot", "equals", "0"]
     private static let twoPiK = #"["mul",2,["constant","whole-number"],["constant","pi"]]"#
 
     private static func solved(_ form: String, remark: EngineResult.Remark) async throws -> Session {

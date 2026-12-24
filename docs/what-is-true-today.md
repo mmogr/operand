@@ -1237,55 +1237,52 @@ the engine's queue over a scripted engine.
 
 ## Keypad
 
-- The keys, their places in a layer of the six-column grid or in the
-  template row, and their actions are one table, with no two keys in one
-  cell, and the digits' layer the spec names. The matrix key inserts a 2×2
+- The keys, the tab each shows under, their places in the six columns, and
+  their actions are one table, with no two keys in one cell. The matrix key inserts a 2×2
   of empty cells. The eˣ key inserts a power of the constant e with an empty
   exponent, or makes the selection its exponent.
   <!-- test: KeypadTests.noTwoKeysShareACell -->
   <!-- test: KeypadTests.theMatrixKeyInsertsATwoByTwoOfEmptyCells -->
-  <!-- test: KeypadTests.theFirstLayerHoldsTheKeysTheSpecNames -->
   <!-- test: ExpressionCoreTests.eachRowOfTheTableGivesItsTreeAndCursor -->
 - Every kind of atom and of template has a key, as have the constants π, e,
-  i and ∞, each Latin letter in both cases, and each of the 22 functions the
+  i and ∞, each Latin letter and θ in both cases, and each of the 22 functions the
   engine's bridge names. A test fails when one of them has none.
   <!-- test: KeypadTests.everyAtomHasAKey -->
   <!-- test: KeypadTests.everyTemplateHasAKey -->
   <!-- test: KeypadTests.everyConstantTheEngineTakesHasAKey -->
-  <!-- test: KeypadTests.everyLatinLetterHasAKeyAndNoGreekOneDoes -->
+  <!-- test: KeypadTests.everyLatinLetterHasAKeyAndOfTheGreekOnlyTheta -->
   <!-- test: KeypadTests.everyFunctionTheEngineTakesHasAKey -->
-- `abc` turns the grid to the letters, where a shift holds for one capital
-  and the layer stays after a letter; `sin…` turns it to the functions,
-  which go back to the digits once anything is inserted; `123` goes back to
-  the digits. Every layer has backspace, next-slot and `EXE` where the
-  digits have them. Turning the grid or the page keeps the selection, so a
-  function can be put around it.
-  <!-- test: KeypadTests.theLettersStayAndTheDigitsKeyTurnsBack -->
+- The keypad has five tabs, Basic, Calc, Trig, More and abc, and opens on the
+  first. The lower four rows of keys, the digits and what is beside them, are
+  the same under every tab but abc, and the two above them change. The letters
+  take the place of the digits too, but keep the last row, and backspace and
+  next-slot where the digits have them.
+  <!-- test: KeypadTests.theLowerFourRowsAreTheSameUnderEveryTabButTheLetters -->
+  <!-- test: KeypadTests.eachTabHasAnotherTwoRowsAboveTheDigits -->
+- A tab stays until another is chosen, whatever is typed, and a shift among
+  the letters holds for one capital. Choosing a tab keeps the line, its cursor
+  and its selection, so a function can be put around it.
+  <!-- test: KeypadTests.theKeypadOpensOnBasicAndTheTabStaysWhateverIsPressed -->
   <!-- test: KeypadTests.shiftHoldsForOneLetter -->
-  <!-- test: KeypadTests.theFunctionsGoBackToTheDigitsOnceAnythingIsInserted -->
-  <!-- test: KeypadTests.thePagesKeyTurnsThePageAndLeavesTheLayer -->
-  <!-- test: KeypadTests.everyLayerKeepsBackspaceNextSlotAndExecuteWhereTheDigitsHaveThem -->
-  <!-- test: AppUITests.turningTheKeypadKeepsTheSelection -->
-- Among the functions, the key `f(x) :=` starts the definition of a function
+  <!-- test: AppUITests.choosingATabKeepsTheLineAndItsSelection -->
+- On the tab Calc, the key `f(x) :=` starts the definition of a function
   on an empty line, with the caret after it, as one step to undo. It takes
   the first of f, g and h that no other line of the section defines, above or
   below, and shows which. It is dimmed, and does nothing, on a line that
   holds anything, while an expression is typed in place of a name, and when
-  all three are taken. The last page of templates holds erf, erfi and
-  Bessel's function.
+  all three are taken.
   <!-- test: AppUITests.aFunctionIsDefinedByItsKeyAndCalledOnTheNextLine -->
   <!-- test: AppUITests.itTakesTheFirstOfFGAndHTheSectionDoesNotDefineAndThenNone -->
   <!-- test: AppUITests.aNameDefinedBelowOrAsAValueIsTaken -->
   <!-- test: KeypadTests.theKeyForADefinitionShowsTheFunctionItWouldDefine -->
   <!-- test: AppUITests.itDoesNothingOnALineThatHoldsAnythingOrInPlaceOfAName -->
-  <!-- test: KeypadTests.theDividerKeyIsOnTheFourthPageAndThreeFunctionsOnTheLast -->
 - Typed key by key, `a := 5`, eˣ, 5!, the sum of 1/k² from 1 to ∞, the limit
   of 1/x at ∞ and at 0 from the right, and asin(½) read as they say. Two
   letters one after the other are two names, and read as their product.
   <!-- test: AppUITests.aLineTypedKeyByKeyReadsAsWhatItSays -->
-- The keypad view draws the context row, the template row and the layer of
-  the grid it is given from the table alone: every key once, where the table
-  places it, each row covering its six columns. Its keys
+- The keypad view draws the context row, the tabs and the keys of the tab it is
+  given from the table alone: every key once, where the table places it, each
+  row covering its six columns. Its keys
   grow with the space it is given; a press sends the key's action, and
   each key's accessibility label is its name in the table, which no key that
   does something else shares. The definite
@@ -1302,7 +1299,7 @@ the engine's queue over a scripted engine.
   the constants. No other key is drawn so: the times key keeps an upright
   `×`.
   <!-- test: KeypadTests.onlyTheKeysThatTypeANameAConstantOrAFunctionAreLettersAndTimesIsNotOne -->
-  <!-- test: KeypadTests.eachLayersLettersAreDrawnByTheCallerItalicForANameAndUprightForAConstant -->
+  <!-- test: KeypadTests.eachTabsLettersAreDrawnByTheCallerItalicForANameAndUprightForAConstant -->
   <!-- test: EditorTests.aLettersFormIsTheWorksheetsItalicGlyphAndTimesStaysUpright -->
 - A key that types a template shows it as the maths layout sets it on an empty
   line, with a box of one size for every slot: `x` with a raised box, or a sum
@@ -1311,7 +1308,7 @@ the engine's queue over a scripted engine.
   name, upright as the worksheet draws it, and the brackets' keys are `(` and
   `)`.
   <!-- test: KeypadTests.everyTemplatesKeyHasItsTemplateButAFunctionsAndTheBrackets -->
-  <!-- test: KeypadTests.eachPagesTemplatesAreDrawnByTheCaller -->
+  <!-- test: KeypadTests.eachTabsTemplatesAreDrawnByTheCaller -->
   <!-- test: AppUITests.everyTemplatesKeyIsDrawnByTheMathsLayoutAtOneSizeAndFitsIt -->
   <!-- test: AppUITests.aTemplateIsToldFromTheOthersWithoutItsBodyAtEverySize -->
 - A key is as light as what it does: the digits and the point the lightest,
@@ -1322,11 +1319,8 @@ the engine's queue over a scripted engine.
   <!-- test: KeypadTests.eachKeyHasTheToneOfWhatItDoes -->
   <!-- test: KeypadTests.whatIsWrittenOnAKeyCanBeRead -->
   <!-- test: KeypadTests.eachToneIsLighterThanTheNextAndAllThanTheGround -->
-- The degree key is on the template row's third page, and marks the number
-  before the cursor.
+- The degree key marks the number before the cursor.
   <!-- test: KeypadTests.theDegreeKeyMarksTheNumberBeforeTheCursor -->
-- The section divider's key is on the template row's fourth page.
-  <!-- test: KeypadTests.theDividerKeyIsOnTheFourthPageAndThreeFunctionsOnTheLast -->
 - No file of the Keypad module but the table writes a key's text.
   <!-- gate: scripts/check_one_key_table.sh -->
 - A key whose action the caller cannot carry out yet is drawn dimmed and
@@ -1347,7 +1341,7 @@ the engine's queue over a scripted engine.
   width, from 22 to 44 points.
   <!-- test: AppUITests.oneThenPlusThenAFractionOfTwoOverThreeIsTyped -->
   <!-- test: AppUITests.theCloseBracketsKeyLeavesTheBrackets -->
-  <!-- test: AppUITests.backspaceAtTheStartDoesNothingAndThePagesKeyTurnsThePage -->
+  <!-- test: AppUITests.backspaceAtTheStartDoesNothing -->
   <!-- test: AppUITests.answerIsNotCarriedOutYet -->
   <!-- test: AppUITests.aTapAtACaretPutsTheCursorAtItsPlace -->
   <!-- test: AppUITests.theLinesSizeFollowsTheWidthBetweenItsBounds -->
@@ -1528,14 +1522,14 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.theScreenRendersWithAPlottedLineAndOneThatIsNotDrawn -->
   <!-- test: WorksheetTests.aPlottedLineKeepsItsNumberAsItIsEditedAndSaysWhyItHasNoCurve -->
   <!-- test: WorksheetTests.aPlottedLineWaitsForTheValuesItUses -->
-- The divider key, on the template row's fourth page, starts a new section
+- The divider key, on the tab More, starts a new section
   at the line the keypad edits, and each line it moves there is drawn as it
   is typed. A divider's title is edited in place, a run
   of edits to it one step to undo, and a title the worksheet does not allow
   is refused; a tap on the divider folds its section away, showing how many
   lines it holds, or unfolds it, and a key for a line in a folded section
   unfolds it.
-  <!-- test: AppUITests.theDividerKeyOnTheLastPageStartsASectionWhereTheNamesStartAfresh -->
+  <!-- test: AppUITests.theDividerKeyStartsASectionWhereTheNamesStartAfresh -->
   <!-- test: AppUITests.aLineADividerMovesIsDrawnAsItIsTyped -->
   <!-- test: AppUITests.aLineBelowTheOneDividedAtIsDrawnAsItIsTyped -->
   <!-- test: AppUITests.aLineIsDrawnAsItIsTypedAfterADividerIsUndoneAndRedone -->

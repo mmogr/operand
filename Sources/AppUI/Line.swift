@@ -57,6 +57,12 @@ public struct Line {
         action != .keypad(.answer)
     }
 
+    /// Shows `tab` on the keypad, and leaves the line, its cursor and its
+    /// selection as they are.
+    public mutating func choose(_ tab: KeypadTab) {
+        face.choose(tab)
+    }
+
     /// The line after a key with `action` is pressed. The key acts over the
     /// selection when there is one, and leaves nothing selected.
     public mutating func press(_ action: KeyAction) {

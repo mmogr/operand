@@ -144,6 +144,11 @@ public final class Session {
         folding.reveal(editing, in: history.present)
     }
 
+    /// Shows `tab` on the keypad.
+    public func choose(_ tab: KeypadTab) {
+        editor.choose(tab)
+    }
+
     /// A tap on the line `id`, nearest `place`: on the edited line it moves
     /// the caret or selects, and on another it makes that the line the
     /// keypad edits, with the caret there.

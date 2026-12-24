@@ -13,18 +13,18 @@ struct LetterKeyTests {
         var labels: [String: KeyLetter] = [:]
     }
 
-    /// The labels asked for when the keypad shows `layer`.
-    private func asked(_ layer: GridLayer) -> [String: KeyLetter] {
+    /// The labels asked for when the keypad shows `face`.
+    private func asked(_ face: KeypadFace) -> [String: KeyLetter] {
         let asked = Asked()
         let view = KeypadView(
-            face: KeypadFace(layer: layer),
+            face: face,
             drawing: KeyDrawing(
                 letter: { text, letter in
                     asked.labels[text] = letter
                     return Text(text)
                 },
                 template: { _ in AnyView(Color.clear) }),
-            send: { _ in })
+            choose: { _ in }, send: { _ in })
         #expect(ImageRenderer(content: view.frame(width: 390, height: 520)).cgImage != nil)
         return asked.labels
     }
@@ -47,21 +47,24 @@ struct LetterKeyTests {
         #expect(times.letter == nil)
     }
 
-    @Test func eachLayersLettersAreDrawnByTheCallerItalicForANameAndUprightForAConstant() {
-        #expect(asked(.digits) == ["x": .name, "y": .name, "π": .constant])
-        #expect(asked(.letters) == Self.names("abcdefghijklmnopqrstuvwxyz"))
-        #expect(asked(.capitals) == Self.names("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
-        let functions = asked(.functions)
+    @Test func eachTabsLettersAreDrawnByTheCallerItalicForANameAndUprightForAConstant() throws {
+        let digits = Self.names("xy")
+        #expect(asked(KeypadFace()) == digits.merging(["π": .constant, "e": .constant]) { $1 })
         #expect(
-            functions.filter { $0.value != .function }
-                == ["f": .name, "x": .name, "e": .constant, "i": .constant, "∞": .constant])
-        #expect(functions["sin"] == .function && functions["gamma"] == .function)
+            asked(KeypadFace(tab: .calculus))
+                == digits.merging(["f": .name, "i": .constant, "∞": .constant]) { $1 })
+        #expect(asked(KeypadFace(tab: .letters)) == Self.names("abcdefghijklmnopqrstuvwxyzθ"))
+        #expect(asked(try #require(KeypadViewTests.faces.last)) == Self.names("ABCDEFGHIJKLMNOPQRSTUVWXYZΘ"))
+        for (tab, function) in [(KeypadTab.trigonometry, "sin"), (.more, "gamma")] {
+            let labels = asked(KeypadFace(tab: tab))
+            #expect(labels.filter { $0.value != .function } == digits && labels[function] == .function)
+        }
     }
 
     @Test func aSignIsSetHeavierAndADigitIsNot() {
         let signs = Set(KeyTable.keys.filter(\.isSign).map(\.label))
         #expect(signs.isSuperset(of: ["÷", "×", "−", "+", "=", ":=", "(", ")", "!", ",", "°"]))
-        #expect(signs.isDisjoint(with: ["0", "7", ".", "x", "π", "sin", "ans", "⌫", "→", "EXE", "⊞"]))
+        #expect(signs.isDisjoint(with: ["0", "7", ".", "x", "π", "sin", "ans", "⌫", "→", "EXE", "⇧"]))
     }
 
     /// The letters e and i, and their capitals, are called by other names
