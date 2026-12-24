@@ -11,6 +11,14 @@ import XCTest
         screen.expect(screen.graph("1 curve"), "Plot opens the graph with the line's curve")
     }
 
+    func testPlotPlotsAnEquationInXAndY() {
+        let screen = Screen(worksheet: worksheet)
+        screen.press("x", "times", "y", "equals", "4")
+        screen.selectLine()
+        screen.press("badge Plot")
+        screen.expect(screen.graph("1 curve"), "the engine's values give the equation's curve")
+    }
+
     func testALineDraggedToTheGraphOrItsButtonIsPlotted() {
         let screen = Screen(worksheet: worksheet)
         screen.press("1", "minus", "x")

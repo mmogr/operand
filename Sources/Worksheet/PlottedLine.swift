@@ -7,6 +7,8 @@ import Operations
 /// kept, so it follows the line and the values it uses.
 public enum LineCurve: Hashable, Sendable {
     case height(CurveHeight)
+    /// An equation or an inequality in x and y.
+    case plane(CurvePlane)
     /// A value the curve needs, or the answer it is of, is being worked out.
     case waiting
     /// The line has no curve, for this reason, or for the one its state
@@ -16,7 +18,8 @@ public enum LineCurve: Hashable, Sendable {
 
 extension Line {
     /// What Plot draws of the line, plotted or not. A line typed has the
-    /// curve of what it says, with its names given their values. One that
+    /// curve of what it says, with its names given their values: its height, or
+    /// where an equation or an inequality in x and y holds. One that
     /// holds a derivative, an integral, a sum, a product or a limit, and one
     /// an operation made, has the curve of its answer, in the form the
     /// engine gave first, if that is an expression. An indefinite integral's
@@ -27,7 +30,7 @@ extension Line {
             return .none(nil)
         }
         guard origin != nil || reading.holdsAWorkedTemplate else {
-            return Self.curve { () throws(PlotRefusal) in try Plot.height(of: reading) }
+            return Self.curve(typed: reading)
         }
         switch state {
         case .answered(.result(let result), let request):
@@ -38,8 +41,11 @@ extension Line {
             }
         case .waiting: return .waiting
         case .asTyped:
-            let typed = Self.curve { () throws(PlotRefusal) in try Plot.height(of: reading) }
-            return if case .none = typed { typed } else { .none(.notWorkedOut) }
+            return switch Self.curve(typed: reading) {
+            case .height, .waiting: .none(.notWorkedOut)
+            case .plane: .none(.holdsAPartNotWorkedOut)
+            case .none(let refusal): .none(refusal)
+            }
         default: return .none(nil)
         }
     }
@@ -48,6 +54,16 @@ extension Line {
     /// the answer it is of is approximate: nothing worked out from it is exact.
     /// No line uses an approximate value (`LineError.holdsRounded`).
     public var isCurveApproximate: Bool { state.isApproximate }
+
+    /// The curve of what a line typed says.
+    private static func curve(typed reading: Structure) -> LineCurve {
+        do throws(PlotRefusal) {
+            if let plane = try Plot.plane(of: reading) { return .plane(plane) }
+        } catch {
+            return .none(error)
+        }
+        return curve { () throws(PlotRefusal) in try Plot.height(of: reading) }
+    }
 
     private static func curve(_ height: () throws(PlotRefusal) -> CurveHeight) -> LineCurve {
         do throws(PlotRefusal) {

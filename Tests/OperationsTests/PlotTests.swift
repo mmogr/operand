@@ -75,23 +75,41 @@ struct PlotTests {
             (#"["add",["pow","x",2],["pow","y",2]]"#, "4"), (#"["pow","x",2]"#, #""y""#), (#""x""#, "3"),
             (#"["pow","y",2]"#, "4"), (#""y""#, #"["mul","x","y"]"#),
         ] {
-            let found = try Plot.difference(of: try Spelt.structure(#"["eq",\#(left),\#(right)]"#))
-            #expect(found == (try Spelt.structure(#"["add",\#(left),["mul",-1,\#(right)]]"#)), "\(left)")
+            let found = try Plot.plane(of: try Spelt.structure(#"["eq",\#(left),\#(right)]"#))
+            #expect(found?.expression == (try Spelt.structure(#"["add",\#(left),["mul",-1,\#(right)]]"#)), "\(left)")
+            #expect(found?.comparison == nil)
         }
         // Each of these has a curve by height, or would with a value for a.
         for line in [
             #"["eq","y",["pow","x",2]]"#, #""x""#, #"["define",["f","t"],["pow","t",2]]"#,
             #"["eq","y",["mul","a","x"]]"#, #"["mul","a","x"]"#, "3",
         ] {
-            #expect(try Plot.difference(of: try Spelt.structure(line)) == nil, "\(line)")
+            #expect(try Plot.plane(of: try Spelt.structure(line)) == nil, "\(line)")
         }
         for line in [
-            #"["eq","t",3]"#, #"["eq",1,2]"#, #"["tuple","x","y"]"#, #"["eq","x",["matrix",["x",1],[0,1]]]"#,
+            #"["eq","t",3]"#, #"["eq",1,2]"#, #"["lt",1,2]"#, #"["ge","t",3]"#, #"["tuple","x","y"]"#,
+            #"["eq","x",["matrix",["x",1],[0,1]]]"#,
         ] {
-            #expect(throws: PlotRefusal.notAHeight, "\(line)") { try Plot.difference(of: try Spelt.structure(line)) }
+            #expect(throws: PlotRefusal.notAHeight, "\(line)") { try Plot.plane(of: try Spelt.structure(line)) }
         }
-        #expect(throws: PlotRefusal.withoutValues([Name("r")!], over: Name("x")!)) {
-            try Plot.difference(of: try Spelt.structure(#"["eq",["mul","x","y"],"r"]"#))
+        for head in ["eq", "lt", "ge"] {
+            #expect(throws: PlotRefusal.withoutValues([Name("r")!], over: Name("x")!)) {
+                try Plot.plane(of: try Spelt.structure(#"["\#(head)",["mul","x","y"],"r"]"#))
+            }
+        }
+    }
+
+    /// It is below 0 where the inequality holds, whichever way it is written.
+    @Test func anInequalityHasTheDifferenceThatIsBelowZeroWhereItHolds() throws {
+        let line = #"["add","x",1]"#
+        for (head, comparison, isLeftFirst) in [
+            ("lt", Comparison.less, true), ("le", .lessOrEqual, true), ("gt", .greater, false),
+            ("ge", .greaterOrEqual, false),
+        ] {
+            let found = try Plot.plane(of: try Spelt.structure(#"["\#(head)","y",\#(line)]"#))
+            let sides = isLeftFirst ? #""y",["mul",-1,\#(line)]"# : #"\#(line),["mul",-1,"y"]"#
+            #expect(found?.expression == (try Spelt.structure(#"["add",\#(sides)]"#)), "\(head)")
+            #expect(found?.comparison == comparison)
         }
     }
 

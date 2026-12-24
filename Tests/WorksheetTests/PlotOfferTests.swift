@@ -51,6 +51,26 @@ struct PlotOfferTests {
         }
     }
 
+    /// An equation or an inequality in x and y needs every other name.
+    @Test func anEquationInXAndYHasEachOtherNameDefined() async throws {
+        for keys in ["x^2>+y^2>=r", "y<ax+b"] {
+            let typed = try await Self.typing([keys])
+            #expect(typed.isOfferedPlot(typed.lines[0].id), "\(keys)")
+            let (worksheet, says) = try await Self.plotted(0, of: [keys])
+            #expect(says == (keys.contains("r") ? ["r := 1"] : ["a := 1", "b := 1"]) + ["line"], "\(keys)")
+            guard case .plane(let plane) = worksheet.lines.last?.curve else {
+                Issue.record("\(keys) has no curve")
+                continue
+            }
+            #expect(Set(Measure(plane.expression).free) == Set(Plot.axes), "\(keys)")
+            #expect(plane.comparison == (keys.contains("<") ? .less : nil))
+            // Another line's name is not taken for a curve's to be lost.
+            let circle = try #require(worksheet.lines.last?.id)
+            let taken = try worksheet.applying(.unplotLine(circle))
+            #expect(taken.isOfferedPlot(circle))
+        }
+    }
+
     @Test func theCurveOfAFunctionsDefinitionIsOverItsParameterWhateverElseItHolds() async throws {
         let (worksheet, says) = try await Self.plotted(0, of: ["f(t):at+b"])
         #expect(says == ["a := 1", "b := 1", "line"])

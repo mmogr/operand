@@ -45,7 +45,7 @@ struct PlottedLineTests {
         // The line says itself that it does not read.
         #expect(worksheet.lines[1].plot == 1 && worksheet.lines[1].curve == .none(nil))
         #expect(worksheet.plotSentence(of: ids[1]) == nil && worksheet.lines[1].state.sentence != nil)
-        worksheet = try worksheet.applying(.editLine(ids[1], try Typed.tree(#"["eq","x",3]"#)))
+        worksheet = try worksheet.applying(.editLine(ids[1], try Typed.tree(#"["eq","t",3]"#)))
         #expect(worksheet.plotSentence(of: ids[1]) == PlotRefusal.notAHeight.sentence)
         #expect(worksheet.plotSentence(of: ids[0]) == nil)
         // The number of one taken away, or deleted, goes to the next.
@@ -182,7 +182,7 @@ struct PlottedLineTests {
         let typed = try await Worksheet().typing(
             derivative, #"["eq","y",\#(square)]"#, #"["eq",\#(square),2]"#)
         #expect(typed.lines[1].curve == .none(.notWorkedOut) && !typed.offered[1])
-        #expect(typed.lines[2].curve == .none(.notAHeight))
+        #expect(typed.lines[2].curve == .none(.holdsAPartNotWorkedOut) && !typed.offered[2])
         let request = try WorksheetModelTests.simplify(derivative)
         let needsValue = LineCurve.none(
             .withoutValues([try VariableTests.name("a")], over: try VariableTests.name("x")))

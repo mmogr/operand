@@ -11,8 +11,11 @@ import SwiftUI
 /// marked have dots (`PointDot`), and a tap on one selects it, whose label is
 /// drawn over the graph by `SelectedPoint`.
 ///
+/// An equation in x and y has its curve, and an inequality its region, shaded
+/// under the grid. Neither is traced or has points marked on it.
+///
 /// VoiceOver reads it as one element, whose value is the window and how
-/// many curves are drawn. Its zoom and scroll gestures do what a pinch and
+/// many curves and regions are drawn. Its zoom and scroll gestures do what a pinch and
 /// a drag do, and an action shows the starting window. After it is one for
 /// each curve drawn (`TracedCurves`), and one for each dot (`DotElements`).
 public struct GraphView: View {
@@ -60,10 +63,14 @@ public struct GraphView: View {
     }
 
     /// What VoiceOver reads: "x from minus 10 to 10, y from minus 5 to 5. 2
-    /// curves."
+    /// curves, 1 region."
     static func spoken(_ model: GraphModel) -> String {
-        let count = model.drawn.count
-        let curves = count == 0 ? "No curves" : count == 1 ? "1 curve" : "\(count) curves"
+        let regions = model.planes.drawn.values.count { $0.plane.comparison != nil }
+        let count = model.drawn.count + model.planes.drawn.count - regions
+        let counts = [(count, "curve"), (regions, "region")].filter { $0.0 > 0 }.map {
+            "\($0) \($1)\($0 == 1 ? "" : "s")"
+        }
+        let curves = counts.isEmpty ? "No curves" : counts.joined(separator: ", ")
         let names = model.namesAcross.map(\.text)
         let across = names.isEmpty ? GraphModel.usualName.text : names.joined(separator: " and ")
         return "\(model.window.spoken(across: across)). \(curves)."
@@ -86,6 +93,16 @@ public struct GraphView: View {
         }
     }
 
+    /// The regions, the lowest there is, so that the grid and the numbers are
+    /// read through them.
+    private func shade(in context: GraphicsContext, through projection: Projection) {
+        for curve in model.curves {
+            guard let region = model.planes.drawn[curve.id]?.curve.region, !region.isEmpty else { continue }
+            context.fill(
+                projection.path(filling: region), with: .color(curve.style.color.opacity(CurveStyle.shade)))
+        }
+    }
+
     private func draw(in context: GraphicsContext, size: CGSize) {
         guard size.width > 0, size.height > 0 else { return }
         let projection = Projection(window: model.window, size: size)
@@ -98,6 +115,7 @@ public struct GraphView: View {
             return text.measure(in: CGSize(width: 1_000, height: 1_000))
         }
         let frame = CGRect(origin: .zero, size: size)
+        shade(in: context, through: projection)
         context.stroke(Self.rules(labels.columns, labels.rows, in: frame), with: .color(GraphColors.grid))
         let axes = Self.rules(
             [labels.verticalAxis].compactMap(\.self), [labels.horizontalAxis].compactMap(\.self), in: frame)
@@ -109,9 +127,10 @@ public struct GraphView: View {
             context.fill(plate, with: .color(GraphColors.ground.opacity(0.75)))
         }
         for layer in model.layers {
-            guard let points = model.drawn[layer.curve.id]?.curve else { continue }
+            let id = layer.curve.id
+            guard let runs = model.planes.drawn[id]?.curve.runs ?? model.drawn[id]?.curve.runs else { continue }
             context.stroke(
-                projection.path(of: points), with: .color(layer.curve.style.color),
+                projection.path(of: runs), with: .color(layer.curve.style.color),
                 style: layer.stroke)
         }
         // Over the curves, each with an edge as dark as the ground, which keeps

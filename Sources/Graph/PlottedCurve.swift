@@ -1,15 +1,20 @@
 import ExpressionCore
+import SwiftUI
 
 /// A curve the graph is asked to draw: which it is, how it is told from the
-/// others, and what it is the height of.
+/// others, and what it is of: a height at each place across, or an equation or
+/// an inequality in x and y.
 public struct PlottedCurve: Identifiable, Hashable, Sendable {
     /// Which curve it is, however what it draws changes.
     public let id: Int
     public let style: CurveStyle
     /// The line it is of, as typed, whatever values its names have.
     public let line: ExpressionTree
-    /// What it draws, or `nil` while a value it uses is worked out.
+    /// The height it draws, or `nil` where it has none: it is of a plane, or a
+    /// value it uses is being worked out.
     public let height: Height?
+    /// The equation or the inequality it draws, if it is of one.
+    public let plane: Plane?
 
     /// The height of a curve at each place across.
     public struct Height: Hashable, Sendable {
@@ -28,10 +33,29 @@ public struct PlottedCurve: Identifiable, Hashable, Sendable {
         }
     }
 
-    public init(id: Int, style: CurveStyle, line: ExpressionTree, height: Height?) {
+    /// What is drawn of an equation or an inequality in x and y.
+    public struct Plane: Hashable, Sendable {
+        /// It is 0 along the curve, and below 0 where an inequality holds.
+        public let expression: Structure
+        /// The relation of an inequality, whose region is shaded, or `nil` for an
+        /// equation.
+        public let comparison: Comparison?
+
+        public init(_ expression: Structure, comparison: Comparison?) {
+            self.expression = expression
+            self.comparison = comparison
+        }
+    }
+
+    public init(id: Int, style: CurveStyle, line: ExpressionTree, height: Height?, plane: Plane? = nil) {
         self.id = id
         self.style = style
         self.line = line
         self.height = height
+        self.plane = plane
     }
+
+    /// The line it is drawn with: its style's, but for the edge of a region,
+    /// whose dash says whether the edge is in it.
+    var stroke: StrokeStyle { plane?.comparison.map(CurveStyle.edge) ?? style.stroke }
 }

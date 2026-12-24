@@ -18,7 +18,7 @@ struct ProjectionTests {
         let window = try Self.window(-10 * scale...10 * scale, -5...5)
         let curve = try await Curve.sampled(in: window) { points in points.map { $0 == 0 ? nil : scale / $0 * 1e40 } }
         for shown in [window, window.zoomed(across: 1e12, upward: 1e12, about: Curve.Point(across: scale, height: 0))] {
-            let path = Projection(window: shown, size: Self.size).path(of: curve)
+            let path = Projection(window: shown, size: Self.size).path(of: curve.runs)
             guard !path.isEmpty else { continue }
             let box = path.boundingRect
             #expect(CGRect(x: -21, y: -11, width: 442, height: 222).contains(box), "\(box)")
@@ -28,7 +28,7 @@ struct ProjectionTests {
     @Test func aSteepLineCrossesTheViewWhereItWouldUncut() async throws {
         let window = try Self.window(-10...10, -5...5)
         let curve = try await Curve.sampled(in: window) { points in points.map { ($0 - 3) * 1e200 } }
-        let box = Projection(window: window, size: Self.size).path(of: curve).boundingRect
+        let box = Projection(window: window, size: Self.size).path(of: curve.runs).boundingRect
         #expect(abs(box.midX - 260) < 1 && box.width < 2 && box.height > 199)
     }
 

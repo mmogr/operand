@@ -48,9 +48,13 @@ struct SelectingSessionTests {
     }
 
     /// `x < 2`, key by key, from the last pages of the template row.
-    @Test func anInequalitySelectedWholeSaysThatNoOperationTakesOne() throws {
+    @Test func anInequalitySelectedWholeIsOfferedPlotAloneOrSaysThatNoOperationTakesOne() throws {
         let session = try SessionTests.typed(["x", "is less than", "2"])
         #expect(session.noOffers == nil)
+        try SessionTests.selectAll(session)
+        #expect(session.offers.isEmpty && session.offersPlot && session.noOffers == nil)
+        session.plot()
+        session.selectBesideCaret()
         try SessionTests.selectAll(session)
         #expect(session.offers.isEmpty && !session.offersPlot)
         #expect(session.noOffers == "No operation takes an inequality.")

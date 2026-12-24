@@ -1,4 +1,5 @@
 import Editor
+import ExpressionCore
 import Graph
 import Worksheet
 
@@ -58,10 +59,15 @@ extension Session {
         return sentence == line.state.sentence ? nil : sentence
     }
 
+    /// The relation of a plotted line that shades a region, if it does.
+    func comparison(of line: Worksheet::Line) -> Comparison? {
+        if case .plane(let plane) = line.curve { plane.comparison } else { nil }
+    }
+
     /// Whether the plotted line has a curve, as far as is known.
     func isDrawn(_ line: Worksheet::Line) -> Bool {
         if case .none = line.curve { return false }
-        return graph.sentence(of: line.id.value) == nil
+        return !graph.isMissing(line.id.value)
     }
 
     /// Gives the graph the curve of each plotted line. A line with none is
@@ -70,16 +76,19 @@ extension Session {
         graph.show(
             lines.compactMap { line in
                 guard let plot = line.plot else { return nil }
-                let height: PlottedCurve.Height?
+                var height: PlottedCurve.Height?
+                var plane: PlottedCurve.Plane?
                 switch line.curve {
                 case .height(let drawn):
                     height = .init(
                         drawn.expression, over: drawn.variable, isApproximate: line.isCurveApproximate)
-                case .waiting: height = nil
+                case .plane(let drawn): plane = .init(drawn.expression, comparison: drawn.comparison)
+                case .waiting: break
                 case .none: return nil
                 }
                 return PlottedCurve(
-                    id: line.id.value, style: CurveStyle(slot: plot), line: line.expression, height: height)
+                    id: line.id.value, style: CurveStyle(slot: plot), line: line.expression, height: height,
+                    plane: plane)
             })
     }
 }

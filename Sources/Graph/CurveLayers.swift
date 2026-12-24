@@ -16,11 +16,11 @@ extension GraphModel {
     /// other's, and a solid line is given gaps.
     var layers: [CurveLayer] {
         let sorted = curves.enumerated().sorted { one, other in
-            (one.element.style.gaps, one.offset) < (other.element.style.gaps, other.offset)
+            (one.element.stroke.gaps, one.offset) < (other.element.stroke.gaps, other.offset)
         }.map(\.element)
         return sorted.enumerated().map { place, curve in
             let covered = sorted[..<place].count { $0.style.dash == curve.style.dash && isLike($0, curve) }
-            return CurveLayer(curve: curve, stroke: curve.style.stroke(over: covered))
+            return CurveLayer(curve: curve, stroke: covered == 0 ? curve.stroke : curve.style.stroke(over: covered))
         }
     }
 
@@ -29,18 +29,19 @@ extension GraphModel {
     }
 }
 
-extension CurveStyle {
+extension StrokeStyle {
     /// How much of the line is left out, from none to nearly all.
     fileprivate var gaps: CGFloat {
         guard !dash.isEmpty else { return 0 }
         let left = stride(from: 1, to: dash.count, by: 2).reduce(0) { $0 + dash[$1] }
         return left / dash.reduce(0, +)
     }
+}
 
+extension CurveStyle {
     /// The line over `count` others that are the same curve with the same dash.
     fileprivate func stroke(over count: Int) -> StrokeStyle {
         var stroke = stroke
-        guard count > 0 else { return stroke }
         if dash.isEmpty {
             stroke.dash = [9, 9 * CGFloat(count * count)]
         } else {

@@ -1,29 +1,48 @@
+import ExpressionCore
 import SwiftUI
 
 /// A short length of a curve's line, in its colour and dash, by which its
-/// line in the worksheet is known. That of a curve that is not drawn is
+/// line in the worksheet is known. That of an inequality is a small square of
+/// its region, with the region's edge. That of a curve that is not drawn is
 /// faint, with a cross on it.
 public struct CurveMark: View {
     let style: CurveStyle
     let isDrawn: Bool
+    let comparison: Comparison?
 
-    public init(_ style: CurveStyle, isDrawn: Bool) {
+    public init(_ style: CurveStyle, isDrawn: Bool, comparison: Comparison? = nil) {
         self.style = style
         self.isDrawn = isDrawn
+        self.comparison = comparison
     }
 
     public var body: some View {
         Canvas { context, size in
-            var line = Path()
-            line.move(to: CGPoint(x: 0, y: size.height / 2))
-            line.addLine(to: CGPoint(x: size.width, y: size.height / 2))
-            context.stroke(line, with: .color(style.color.opacity(isDrawn ? 1 : 0.5)), style: style.stroke)
+            let color = style.color.opacity(isDrawn ? 1 : 0.5)
+            guard let comparison else {
+                var line = Path()
+                line.move(to: CGPoint(x: 0, y: size.height / 2))
+                line.addLine(to: CGPoint(x: size.width, y: size.height / 2))
+                return context.stroke(line, with: .color(color), style: style.stroke)
+            }
+            let square = Path(CGRect(x: (size.width - 16) / 2, y: (size.height - 16) / 2, width: 16, height: 16))
+            context.fill(square, with: .color(color.opacity(0.4)))
+            // Dashes of a length that puts one on each corner and two between.
+            var edge = StrokeStyle(lineWidth: 2)
+            if !CurveStyle.edge(comparison).dash.isEmpty { (edge.dash, edge.dashPhase) = ([4, 4], 2) }
+            context.stroke(square, with: .color(color), style: edge)
         }
-        .frame(width: 28, height: 14)
+        .frame(width: 28, height: comparison == nil ? 14 : 20)
         .overlay {
             if !isDrawn { Image(systemName: "xmark").font(.caption.bold()).foregroundStyle(.white) }
         }
         .accessibilityElement()
-        .accessibilityLabel(Text(isDrawn ? "Curve, \(style.spoken)" : "Curve not drawn, \(style.spoken)"))
+        .accessibilityLabel(Text(spoken))
+    }
+
+    var spoken: String {
+        guard let comparison else { return "Curve\(isDrawn ? "" : " not drawn"), \(style.spoken)" }
+        let edge = CurveStyle.edge(comparison).dash.isEmpty ? "solid" : "dashed"
+        return "Region\(isDrawn ? "" : " not drawn"), \(style.spokenColor), with a \(edge) edge"
     }
 }

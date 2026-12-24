@@ -31,8 +31,10 @@ public final class GraphModel {
     public private(set) var window: PlotWindow
     /// The curves, in the order they are drawn.
     public private(set) var curves: [PlottedCurve] = []
-    /// The latest points there are of each curve.
+    /// The latest points there are of each curve that has a height.
     private(set) var drawn: [Int: Drawn] = [:]
+    /// The equations and inequalities in x and y among the curves.
+    let planes: PlaneModel
     /// Why each curve that could not be sampled was not.
     private var failures: [Int: Sentence] = [:]
     /// The point followed along a curve, if one is.
@@ -102,6 +104,10 @@ public final class GraphModel {
         self.init(
             marker: GraphMarker(queue, clock: clock), tracer: tracer,
             isBehindALine: { await queue.isWorkingALineOut }, clock: clock,
+            plane: { plane, id in
+                await queue.sampler(
+                    of: plane.expression, over: Self.usualName, and: Self.upwardName, for: RequestOwner(id))
+            },
             sampler: { height, id in
                 await queue.sampler(
                     of: height.expression, over: height.variable ?? Self.usualName, for: RequestOwner(id))
@@ -111,10 +117,13 @@ public final class GraphModel {
     init(
         marker: GraphMarker? = nil, tracer: @escaping TraceReader.Source = { _ in .notKnown },
         isBehindALine: @escaping @Sendable () async -> Bool = { false }, clock: any Clock<Duration> = ContinuousClock(),
+        plane: @escaping @Sendable (PlottedCurve.Plane, Int) async -> PlaneSampler = { _, _ in { $0.map { _ in nil } }
+        },
         sampler: @escaping @Sendable (PlottedCurve.Height, Int) async -> PointSampler
     ) {
         self.sampler = sampler
         self.marker = marker
+        planes = PlaneModel(sampler: plane)
         window = Self.square
         reader = TraceReader(tracer, isBehindALine: isBehindALine, clock: clock)
         reader.answered = { [weak self] question, height in
@@ -122,39 +131,41 @@ public final class GraphModel {
             self?.trace?.height = question.height.isApproximate ? height.approximate : height
             self?.trace?.delay = nil
         }
+        planes.ended = { [weak self] in self?.sample() }
         reader.delayed = { [weak self] in self?.trace?.delay = $0 }
     }
 
     /// The name the horizontal axis has when no curve is over another.
-    nonisolated static let usualName: Name = {
-        guard let name = Name("x") else { preconditionFailure("x is a name") }
+    nonisolated static let usualName = name("x")
+    /// The name the vertical axis has.
+    nonisolated static let upwardName = name("y")
+
+    nonisolated private static func name(_ text: String) -> Name {
+        guard let name = Name(text) else { preconditionFailure("\(text) is a name") }
         return name
-    }()
+    }
 
     /// The names the curves drawn are over, each once, in the curves' order:
     /// what the horizontal axis is.
     var namesAcross: [Name] {
-        curves.compactMap { drawn[$0.id]?.variable }.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
-    }
-
-    /// Ten each way from the origin, which a view's shape then makes taller
-    /// or shorter.
-    private static let square: PlotWindow = {
-        guard let window = PlotWindow(across: -10...10, upward: -10...10) else {
-            preconditionFailure("The window ten each way is one")
+        curves.compactMap { planes.drawn[$0.id] == nil ? drawn[$0.id]?.variable : Self.usualName }.reduce(into: []) {
+            if !$0.contains($1) { $0.append($1) }
         }
-        return window
-    }()
+    }
 
     /// Shows `curves` and no others, each with an id of its own. One that was
     /// there keeps its points, until it is sampled again, if its line is the
     /// same.
     public func show(_ curves: [PlottedCurve]) {
         for old in self.curves where !curves.contains(where: { $0.id == old.id && $0.line == old.line }) {
-            underway.removeValue(forKey: old.id)?.task.cancel()
-            drawn[old.id] = nil
-            settled[old.id] = nil
-            failures[old.id] = nil
+            forget(old.id)
+            planes.remove(old.id)
+        }
+        // A line that stands can come to have a height, or no longer to, as a
+        // function it uses changes.
+        for curve in curves {
+            if curve.plane != nil { forget(curve.id) }
+            if curve.height != nil { planes.remove(curve.id) }
         }
         for old in self.curves where !curves.contains(where: { $0.id == old.id && $0.height == old.height }) {
             if trace?.curve.id == old.id { endTrace() }
@@ -164,9 +175,20 @@ public final class GraphModel {
         sample()
     }
 
-    /// Why the curve `id` is not drawn, once the engine has said it cannot
-    /// sample it, or `nil`.
-    public func sentence(of id: Int) -> String? { failures[id]?.text }
+    /// Takes away the samples there are of the height of the curve `id`.
+    private func forget(_ id: Int) {
+        underway.removeValue(forKey: id)?.task.cancel()
+        settled[id] = nil
+        if drawn[id] != nil { drawn[id] = nil }
+        if failures[id] != nil { failures[id] = nil }
+    }
+
+    /// Why the curve `id` is not drawn, or not for this window, once that is
+    /// known, or `nil`.
+    public func sentence(of id: Int) -> String? { failures[id]?.text ?? planes.sentence(of: id) }
+
+    /// Whether nothing of the curve `id` can be drawn, as far as is known.
+    public func isMissing(_ id: Int) -> Bool { failures[id] != nil || planes.isMissing(id) }
 
     /// A view shows the graph: its points are asked for while one does.
     func appear() {
@@ -220,13 +242,7 @@ public final class GraphModel {
 
     /// Waits until every curve is drawn for the window.
     func settle() async {
-        while let sampling = underway.values.first { await sampling.task.value }
-    }
-
-    private static func fitted(_ window: PlotWindow, from old: CGSize, to size: CGSize) -> PlotWindow {
-        let middle = Projection(window: window, size: size).place(at: CGPoint(x: size.width / 2, y: size.height / 2))
-        return window.zoomed(
-            across: 1, upward: old.height / old.width * (size.width / size.height), about: middle)
+        while let task = underway.values.first?.task ?? planes.task { await task.value }
     }
 
     private func show(_ window: PlotWindow) {
@@ -247,6 +263,7 @@ public final class GraphModel {
     private func sample() {
         guard size != nil else { return }
         for curve in curves {
+            if let plane = curve.plane { planes.look(at: plane, curve.id, in: window) }
             if let running = underway[curve.id] {
                 if running.request.window.isWorthDrawing(in: window) { continue }
                 running.task.cancel()
@@ -262,7 +279,7 @@ public final class GraphModel {
     /// Tells the marker how the graph is.
     private func follow() {
         guard let marker else { return }
-        guard views > 0, underway.isEmpty else { return marker.follow(nil) { _, _, _ in } }
+        guard views > 0, underway.isEmpty, planes.isIdle else { return marker.follow(nil) { _, _, _ in } }
         let sampled = curves.compactMap { curve -> GraphMarker.Sampled? in
             guard let height = curve.height, let drawn = drawn[curve.id],
                 drawn.request == Request(window: window, height: height)
@@ -339,15 +356,5 @@ public final class GraphModel {
         case .failure(.cancelled), .failure(.superseded): break
         }
         sample()
-    }
-}
-
-extension PlotWindow {
-    /// Whether a curve sampled for this window is worth drawing in `other`:
-    /// it covers half or more of the width, at a scale not eight times off.
-    fileprivate func isWorthDrawing(in other: Self) -> Bool {
-        let shared = min(across.upperBound, other.across.upperBound) - max(across.lowerBound, other.across.lowerBound)
-        let width = other.across.upperBound - other.across.lowerBound
-        return shared >= width / 2 && across.upperBound - across.lowerBound <= width * 8
     }
 }
