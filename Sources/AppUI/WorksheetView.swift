@@ -139,13 +139,7 @@ public struct WorksheetView: View {
             .sheet(isPresented: $showsHelp) {
                 NavigationStack { HelpScreen() }
             }
-            .sheet(item: $example) { entry in
-                ScrollView { HelpEntryView(entry: entry, pointSize: 24).padding() }
-                    .padding(.top)
-                    .foregroundStyle(.white)
-                    .presentationDetents([.medium, .large])
-                    .presentationBackground(KeypadView.graphite)
-            }
+            .sheet(item: $example) { HelpEntrySheet(entry: $0) }
             .sheet(isPresented: $showsVariables) {
                 NavigationStack {
                     VariablesPanel(sections: session.history.present.variables) { line in
@@ -253,7 +247,7 @@ public struct WorksheetView: View {
         let held = session.held.shown(line)
         let isMoving = held?.isMoving == true
         return VStack(alignment: .leading, spacing: 2) {
-            caption(of: line)
+            LineCaption(line: line)
             LineAndAnswer(gap: size, spacing: size / 4, wraps: session.shown.form(of: held?.line ?? line) == nil) {
                 HStack(alignment: .center) {
                     if let plot = line.plot { PlotMark(session: session, line: line, plot: plot) }
@@ -272,16 +266,6 @@ public struct WorksheetView: View {
         .measured(as: isEdited ? line.id : nil, in: edited)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isEdited ? .isSelected : [])
-    }
-
-    /// What made the line, above it: the operation, or the graph.
-    @ViewBuilder
-    private func caption(of line: Worksheet::Line) -> some View {
-        if let name = line.origin.flatMap(OperationCaption.name) {
-            OperationCaption(name: name, replacement: line.origin?.replacement)
-        } else if line.isFromTheGraph {
-            OperationCaption(name: "From the graph", replacement: nil)
-        }
     }
 
     /// The line's expression, which scrolls sideways where it is wider than
