@@ -270,15 +270,19 @@ What that gives in each pose:
   and across the bottom when it is open in portrait. The worksheet is one view
   under every tab.
 - The Graph button shows and hides the graph. In regular width the graph is
-  beside the worksheet when the space is wider than tall, and above the lines
-  otherwise, and the keypad stays. In compact width it takes the keypad's
+  at the left of the worksheet when the space is wider than tall, and above
+  the lines otherwise, and the keypad stays. At the left it ends where the
+  fold begins, and the lines and the keypad start where the fold ends, next
+  to the tab bar, arranged as on the closed phone. In compact width it takes the keypad's
   place under the lines, so the lines can be seen while the graph shows. A
   tap on a line to edit it, a drag or a long press that selects in it, or a
   tap on one of the keypad's tabs, the chosen one too,
   brings the keypad back, so the keypad is never out of reach of the line
   being edited, and a hold that lifts the line to plot it does not; the button then shows the graph again with its window as it
   was.
-- Nothing interactive sits on the fold. Scrolling content runs across it.
+- Nothing interactive sits on the fold. Scrolling content runs across it. With
+  no graph on a phone opened in landscape, the gap in the keypad is on the
+  fold, so the digits are in one place whether the graph shows or not.
 - The same layout serves an ordinary iPhone (compact width) and an iPad
   (regular width).
 

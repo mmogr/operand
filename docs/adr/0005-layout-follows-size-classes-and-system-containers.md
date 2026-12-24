@@ -20,10 +20,13 @@ its two regions with the system's arrangement container. It never asks
 which pose the phone is in.**
 
 - Compact width: the worksheet above the keypad.
-- Regular width: the worksheet, with the graph beside or above it when one
-  is open, and the keypad. The two regions are an `ArrangementView` in its
-  split style, so on a half-folded phone the system puts one each side of
-  the fold.
+- Regular width: the worksheet, with the graph at its left or above it when
+  one is open, and the keypad. Above it, the two regions are an
+  `ArrangementView` in its split style, so on a half-folded phone the system
+  puts one each side of the fold. At its left, the graph ends where the
+  division region the system reports begins, and the worksheet and the keypad
+  start where it ends, flat or half folded: the system's container meets in
+  the middle on a flat phone, which is not at the fold beside the strip.
 - The toolbar is an ordinary toolbar. The system moves it to the right edge
   when the phone is closed or open in landscape.
 - A control near the fold reads the active division regions and moves off

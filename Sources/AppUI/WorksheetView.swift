@@ -82,12 +82,14 @@ public struct WorksheetView: View {
                     let layout = ScreenLayout(
                         isRegular: widthClass == .regular, width: space.size.width,
                         height: space.size.height + space.safeAreaInsets.bottom, showsGraph: showsGraph)
-                    WorksheetPanes(layout: layout, size: space.size) {
+                    let fold = Fold.across(space)
+                    WorksheetPanes(layout: layout, size: space.size, fold: fold) {
                         lines(size: size, layout: layout)
                     } keypad: {
                         KeypadView(
                             face: session.editor.face, isEnabled: session.carriesOut, context: AnyView(context),
                             drawing: .worksheet, function: session.functionToDefine?.text,
+                            fold: layout == .linesOverKeypad ? fold : nil,
                             emptyLine: {
                                 SystemKeyboard.putAway()
                                 session.emptyLine()

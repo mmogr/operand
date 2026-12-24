@@ -9,8 +9,8 @@ enum ScreenLayout: Hashable {
     /// In compact width, the lines above the graph, which takes the keypad's
     /// place.
     case linesOverGraph
-    /// In regular width and wider than tall, the lines and the keypad beside
-    /// the graph.
+    /// In regular width and wider than tall, the graph, and at its trailing
+    /// side the lines above the keypad.
     case besideGraph
     /// In regular width otherwise, the graph above the lines, above the
     /// keypad.
@@ -37,15 +37,28 @@ enum ScreenLayout: Hashable {
     /// The height the keypad takes of a space `width` by `height` points, or the
     /// graph in its place; the lines have the rest. With the graph above the lines a keypad
     /// of six rows takes less, so there is room for both; one of four rows is
-    /// as tall as it needs to be.
-    func keypadHeight(width: Double, height: Double) -> Double {
+    /// as tall as it needs to be, and so is one beside the graph at a `fold`,
+    /// so its digits are where they are with no graph.
+    func keypadHeight(width: Double, height: Double, fold: ClosedRange<Double>? = nil) -> Double {
+        let arrangement = KeypadArrangement(width: width - keypadStart(width: width, fold: fold))
+        if self == .besideGraph, fold != nil { return min(height * 0.65, arrangement.height) }
         let share = height * (self == .graphOverLines ? 0.47 : 0.62)
-        let across = self == .besideGraph ? width * (1 - Self.graphShareBeside) : width
-        return min(share, KeypadArrangement(width: across).height ?? share)
+        return arrangement == .wide ? min(share, arrangement.height) : share
+    }
+
+    /// Where the lines and the keypad start across a space `width` points wide,
+    /// which a phone's `fold` may cross from top to bottom: after the graph, when
+    /// it is beside them, and clear of the fold.
+    func keypadStart(width: Double, fold: ClosedRange<Double>?) -> Double {
+        self == .besideGraph ? fold?.upperBound ?? width / 2 : 0
+    }
+
+    /// Where the graph ends when it is beside the lines.
+    static func graphEnd(width: Double, fold: ClosedRange<Double>?) -> Double {
+        fold?.lowerBound ?? width / 2
     }
 
     /// The part of the height above the keypad the graph takes when it is
-    /// above the lines, and of the width when it is beside them.
+    /// above the lines.
     static let graphShareAbove = 0.5
-    static let graphShareBeside = 0.5
 }

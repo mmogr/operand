@@ -1,3 +1,4 @@
+import Keypad
 import SwiftUI
 import TestSupport
 import Testing
@@ -58,15 +59,37 @@ struct ScreenLayoutTests {
         }
     }
 
+    /// iPhone Duo opened on its side, in the space beside its strip.
+    @Test func openedOnItsSideTheGraphAndTheLinesMeetAtTheFold() {
+        let (width, height, fold) = (867.0, 611.0, 455.5...495.5)
+        let layout = ScreenLayout(isRegular: true, width: width, height: height, showsGraph: true)
+        #expect(ScreenLayout.graphEnd(width: width, fold: fold) == fold.lowerBound)
+        #expect(layout.keypadStart(width: width, fold: fold) == fold.upperBound)
+        // Six rows as on the closed phone, with keys as tall as with no graph.
+        #expect(KeypadArrangement(width: width - fold.upperBound) == .tall)
+        #expect(layout.keypadHeight(width: width, height: height, fold: fold) == 384)
+        #expect(ScreenLayout.linesOverKeypad.keypadHeight(width: width, height: height, fold: fold) == 276)
+    }
+
+    @Test func onlyAFoldThatCrossesFromTopToBottomPartsTheSides() {
+        let size = CGSize(width: 867, height: 611)
+        let upright = CGRect(x: 455.5, y: 0, width: 40, height: 611)
+        let level = CGRect(x: 0, y: 455.5, width: 669, height: 40)
+        #expect(Fold.across(size, frames: [upright]) == 455.5...495.5)
+        #expect(Fold.across(CGSize(width: 669, height: 786), frames: [level]) == nil)
+        #expect(Fold.across(size, frames: []) == nil)
+        #expect(Fold.across(CGSize(width: 382, height: 620), frames: [upright]) == nil, "outside the space")
+    }
+
     /// Each pane is where its layout says, read back by its colour.
     @MainActor @Test func eachPaneIsDrawnWhereItsLayoutPutsIt() throws {
         for (layout, places) in [
             (ScreenLayout.linesOverKeypad, [(10.0, 10.0, "lines"), (10, 90, "keypad")]),
             (.linesOverGraph, [(10, 10, "lines"), (10, 90, "graph")]),
-            (.besideGraph, [(10, 10, "lines"), (10, 90, "keypad"), (90, 10, "graph"), (90, 90, "graph")]),
+            (.besideGraph, [(10, 10, "graph"), (10, 90, "graph"), (90, 10, "lines"), (90, 90, "keypad")]),
             (.graphOverLines, [(10, 10, "graph"), (10, 40, "lines"), (10, 90, "keypad")]),
         ] {
-            let panes = WorksheetPanes(layout: layout, size: CGSize(width: 100, height: 100)) {
+            let panes = WorksheetPanes(layout: layout, size: CGSize(width: 100, height: 100), fold: nil) {
                 Color.red
             } keypad: {
                 Color.green
