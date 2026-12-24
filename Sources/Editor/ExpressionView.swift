@@ -36,17 +36,8 @@ public struct ExpressionView: View {
     let onDrag: ((Cursor, Cursor) -> Void)?
     let lifted: LiftedLine?
     let scrollsSideways: Bool
-    /// While a long press or a drag selects, what a long press lifted when it
-    /// began. So the selection changing under the finger, to the whole line
-    /// or from it, does not end the touch or turn it into a lift.
-    @State private var touch: Touch?
-
-    /// The last tap, while a second could follow it.
-    @State private var tap: LastTap?
-
-    private struct Touch {
-        let lifted: LiftedLine?
-    }
+    /// The touches on it that what can be lifted waits for.
+    @State private var touches = Touches()
 
     /// The line's font size in points at the default text size.
     let pointSize: Double
@@ -86,7 +77,7 @@ public struct ExpressionView: View {
             let selected = selection.flatMap {
                 Self.selectionFrame($0, in: tree, layout: layout, fontSize: fontSize)
             }
-            let lifted = if let touch { touch.lifted } else if let tap { tap.lifted } else { lifted }
+            let lifted = touches.lifted(given: lifted)
             let marked = mark.flatMap { Self.underline($0, in: tree, layout: layout, fontSize: fontSize) }
             Canvas { context, _ in
                 if let marked {
@@ -110,13 +101,13 @@ public struct ExpressionView: View {
             .selectingGestures(
                 canHold: lifted == nil && (onDoubleTap != nil || onDrag != nil),
                 canDrag: onDrag != nil && !scrollsSideways,
-                isSelecting: { touch = $0 ? touch ?? Touch(lifted: lifted) : nil },
+                isSelecting: { touches.isSelecting($0, given: self.lifted) },
                 select: { touched(from: $0, to: $1, layout: layout) }
             )
             .modifier(Lifting(line: lifted))
-            .task(id: tap) {
-                guard tap != nil, (try? await Task.sleep(for: LastTap.patience)) != nil else { return }
-                tap = nil
+            .task(id: touches.tap) {
+                guard touches.tap != nil, (try? await Task.sleep(for: LastTap.patience)) != nil else { return }
+                touches.tap = nil
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Expression"))
@@ -140,10 +131,9 @@ public struct ExpressionView: View {
 
     /// A tap at `point`, in points, number `count` of its run.
     private func tapped(at point: CGPoint, count: Int, layout: MathLayout.Layout) {
-        let (place, now) = (Self.place(at: point, in: layout, fontSize: fontSize), ContinuousClock.now)
-        let second = tap?.isFollowed(at: now, count: count) == true ? onDoubleTap : nil
-        tap = LastTap(time: now, isSecond: second != nil, lifted: tap.map(\.lifted) ?? lifted)
-        if let second { second(place) } else { onTap?(place) }
+        let place = Self.place(at: point, in: layout, fontSize: fontSize)
+        let isSecond = touches.tapped(at: .now, count: count, given: lifted, selects: onDoubleTap != nil)
+        if isSecond { onDoubleTap?(place) } else { onTap?(place) }
     }
 
     /// A press held, or a drag, from `start` to `end`, in points: the node

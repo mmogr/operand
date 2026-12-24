@@ -1576,6 +1576,7 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.aDoubleTapSelectsTheSameAfterTheTapThatBeginsIt -->
   <!-- test: EditorTests.activatingAnExpressionTapsItsMiddle -->
   <!-- test: EditorTests.aTapIsTheSecondOfTwoOnlySoonAfterAFirstInItsPlace -->
+  <!-- test: EditorTests.whatCanBeLiftedWaitsForTheTouchesOnTheLineFromTheMomentTheyAreTold -->
 - A double tap or a long press on a part of a line selects the node there,
   as does a tap where the cursor is, or Select in the context row, which
   is offered with the caret in a line and selects the node beside it. A
