@@ -25,10 +25,10 @@ extension Session {
         editor.selectBesideCaret()
     }
 
-    /// What the context row says of the selected level when nothing is
-    /// offered on it for a reason worth saying (`OperationTable.sentence(for:)`).
+    /// What the context row says of the selected level when nothing, Plot
+    /// among it, is offered on it for a reason worth saying (`OperationTable.sentence(for:)`).
     public var noOffers: String? {
-        guard replacing == nil, let selection = editor.selection else { return nil }
+        guard replacing == nil, !offersPlot, let selection = editor.selection else { return nil }
         return editor.path.first { $0.selection == selection }.flatMap(OperationTable.sentence(for:))
     }
 

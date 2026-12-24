@@ -31,11 +31,11 @@ struct Projection {
         (distance.width / size.width * width, distance.height / size.height * height)
     }
 
-    /// A curve as a path, each run cut to what lies in the view or a little
+    /// A curve's runs as a path, each cut to what lies in the view or a little
     /// outside it, so every point of the path is near the view.
-    func path(of curve: Curve) -> Path {
+    func path(of runs: [[Curve.Point]]) -> Path {
         var path = Path()
-        for run in curve.runs {
+        for run in runs {
             let points = run.map { (across: across($0.across), down: down($0.height)) }
             var isJoined = false
             for (start, end) in zip(points, points.dropFirst()) {

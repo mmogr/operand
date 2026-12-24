@@ -65,6 +65,14 @@ struct Pixels {
         has(in: area) { $0.red > 180 && (60..<110).contains($0.green) && (100..<160).contains($0.blue) }
     }
 
+    /// Whether `place` has the second style's colour as a region does, thinly
+    /// over the ground.
+    func isShaded(at place: CGPoint) -> Bool {
+        has(in: CGRect(x: place.x, y: place.y, width: 0.5, height: 0.5)) {
+            $0.blue > $0.red + 20 && $0.blue < 110
+        }
+    }
+
     /// Whether an axis is within a point of `place`.
     func isGrey(near place: CGPoint) -> Bool {
         has(in: Self.about(place)) { $0.red > 90 && abs($0.red - $0.blue) < 12 }

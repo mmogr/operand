@@ -189,6 +189,23 @@ struct PlottingSessionTests {
         #expect(session.plotSentence(of: session.lines[0]) == nil)
     }
 
+    /// The scripted engine's value in the plane is the square of x, whatever
+    /// the line says.
+    @Test func anInequalityShadesARegionWhoseMarkIsASquareAndLeavesWithIt() async throws {
+        let session = try Self.typed(["x", "is less than", "y"])
+        try Self.plot(session)
+        await session.graph.settle()
+        let line = session.lines[0]
+        #expect(session.comparison(of: line) == .less && session.isDrawn(line) && session.plotSentence(of: line) == nil)
+        #expect(session.graph.curves.map(\.plane?.comparison) == [.less] && Self.heights(session) == [nil])
+        #expect(session.graph.drawn.isEmpty && session.graph.planes.drawn.count == 1)
+        session.unplot(line.id)
+        #expect(session.graph.curves.isEmpty)
+        let equation = try Self.typed(["x", "equals", "3"])
+        try Self.plot(equation)
+        #expect(equation.comparison(of: equation.lines[0]) == nil && equation.graph.curves.first?.plane != nil)
+    }
+
     @Test func aSentenceTheLineSaysItselfIsNotSaidAgainOfItsCurve() async throws {
         let session = try SessionTests.typed(Self.square + ["next slot", "minus", "3"], over: AbsentEngine())
         session.graph.resize(to: CGSize(width: 300, height: 300))

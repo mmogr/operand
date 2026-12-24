@@ -59,28 +59,6 @@ public struct Plot: Sendable {
         return CurveHeight(expression: answer, variable: level)
     }
 
-    /// What is 0 along the curve of an equation in x and y that is no height,
-    /// as `x² + y² = 4`: its left side less its right. It is `nil` for a line
-    /// that has a height, or would with values for its names, which keeps that
-    /// curve. It is an error where the line has neither, and where a name that
-    /// is not x or y is free.
-    public static func difference(of structure: Structure) throws(PlotRefusal) -> Structure? {
-        do throws(PlotRefusal) {
-            _ = try height(of: structure)
-            return nil
-        } catch {
-            guard error == .notAHeight else { return nil }
-        }
-        let names = structure.freeNames
-        guard case .operation(.equation, let sides) = structure, axes.contains(where: names.contains),
-            sides.allSatisfy({ Operation.Target.expression.holds($0, freeNames: $0.freeNames) })
-        else { throw .notAHeight }
-        let others = names.filter { !axes.contains($0) }
-        guard others.isEmpty else { throw .withoutValues(others, over: axes[0]) }
-        let less = Structure.operation(.mul, [.whole(WholeNumber(digits: "1", isNegative: true)!), sides[1]])
-        return .operation(.add, [sides[0], less])
-    }
-
     private static func height(
         _ expression: Structure, _ names: [Name], over variable: Name
     ) throws(PlotRefusal) -> CurveHeight {
@@ -131,8 +109,8 @@ public struct CurveHeight: Hashable, Sendable {
 
 /// Why a line has no curve.
 public enum PlotRefusal: Error, Hashable, Sendable {
-    /// It is not an expression, an equation of y that has it alone on the
-    /// left, or a definition of a function of one name.
+    /// It is not an expression, a definition of a function of one name, or an
+    /// equation or an inequality with x or y in it.
     case notAHeight
     /// It is an expression with no free name, so it is one number.
     case noFreeName
@@ -160,13 +138,16 @@ public enum PlotRefusal: Error, Hashable, Sendable {
     /// (`Structure.holdsAWorkedTemplate`), and the line asks nothing, so it
     /// has no answer to draw.
     case notWorkedOut
+    /// It is an equation or an inequality in x and y, and holds such a template.
+    case holdsAPartNotWorkedOut
     /// Its answer is an antiderivative the engine did not check.
     case unchecked
 
     /// What the line says when its curve is not drawn.
     public var sentence: String {
         switch self {
-        case .notAHeight: "Only an expression, a function of one name, or y = an expression without y, can be plotted."
+        case .notAHeight:
+            "Only an expression, a function of one name, or an equation or inequality in x and y, can be plotted."
         case .noFreeName: "This comes to one number, so it is not plotted."
         case .withoutValues(let names, _):
             names.map(\.text).joined(separator: ", ")
@@ -184,6 +165,7 @@ public enum PlotRefusal: Error, Hashable, Sendable {
             "\(name.text) has no value here, and cannot have one, as this differentiates or integrates by it."
         case .noRoom(let name): "\(name.text) has no value here, and this worksheet has no room for another line."
         case .notWorkedOut: "The right side is not worked out here. Type it on a line of its own to plot it."
+        case .holdsAPartNotWorkedOut: "Part of this is not worked out here, so it is not plotted."
         case .unchecked: "This answer was not checked, so it is not plotted."
         }
     }

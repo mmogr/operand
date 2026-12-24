@@ -1,3 +1,4 @@
+import ExpressionCore
 import SwiftUI
 
 /// How a curve is told from the others: a colour, and a dash for a reader
@@ -18,9 +19,23 @@ public struct CurveStyle: Hashable, Sendable {
 
     var stroke: StrokeStyle { StrokeStyle(lineWidth: 2.5, lineCap: .butt, lineJoin: .round, dash: dash) }
 
+    /// The line at the edge of an inequality's region: dashed where the edge is
+    /// not in it, as for < and >, and solid where it is.
+    static func edge(_ comparison: Comparison) -> StrokeStyle {
+        let isStrict = comparison == .less || comparison == .greater
+        return StrokeStyle(lineWidth: 2.5, lineCap: .butt, lineJoin: .round, dash: isStrict ? dashes[1] : [])
+    }
+
+    /// How much of its colour a region is shaded with, so that the grid and
+    /// other curves are read through it.
+    static let shade = 0.2
+
+    /// The colour in words.
+    var spokenColor: String { Self.names[slot % Self.names.count] }
+
     /// The colour and the dash in words: "amber, solid".
     public var spoken: String {
-        "\(Self.names[slot % Self.names.count]), \(["solid", "dashed", "dotted", "dashed and dotted"][slot % 4])"
+        "\(spokenColor), \(["solid", "dashed", "dotted", "dashed and dotted"][slot % 4])"
     }
 
     private static let names = ["amber", "blue", "orange", "green", "violet", "pink"]

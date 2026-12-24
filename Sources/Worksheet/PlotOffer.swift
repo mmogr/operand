@@ -43,7 +43,7 @@ extension Worksheet {
         case .waiting: return .refused(nil)
         case .none(.withoutValues(let names, _)): return offer(on: line, defining: names, section, index)
         case .none(let refusal): return .refused(refusal)
-        case .height:
+        case .height, .plane:
             guard line.plot == nil else { return .refused(nil) }
             var plotted = self
             plotted.sections[section].lines[index].plot = freePlot
@@ -133,22 +133,26 @@ private struct Supposed {
     /// What is lost by a line that was `line` and would be `now`: its curve,
     /// if it is plotted, or what it comes to.
     private func loss(from line: Line, to now: Line) -> PlotRefusal? {
-        if line.plot != nil {
-            switch line.curve {
-            case .none: break
-            // What it will be over is not known, only what it may be.
-            case .waiting:
-                if let name = names.first(where: reached(by: line).contains) { return .neededByAnother(name) }
-            case .height(let height):
-                if case .height(let left) = now.curve, left.variable == height.variable { break }
-                if let across = height.variable, names.contains(across) { return .neededByAnother(across) }
-                let error: LineError? = if case .refused(let error) = now.state { error } else { nil }
-                return .neededByAnother(name(behind: error, in: line))
-            }
-        }
+        if line.plot != nil, let name = nameTakingCurve(of: line, now: now) { return .neededByAnother(name) }
         guard case .refused(let error) = now.state else { return nil }
         if case .refused = line.state { return nil }
         return .answersAnother(name(behind: error, in: line))
+    }
+
+    /// The name that takes its curve from a plotted line that was `line` and
+    /// would be `now`, if one does.
+    private func nameTakingCurve(of line: Line, now: Line) -> Name? {
+        switch (line.curve, now.curve) {
+        case (.none, _), (.plane, .plane): return nil
+        // What it will be over is not known, only what it may be.
+        case (.waiting, _): return names.first(where: reached(by: line).contains)
+        case (.height(let height), .height(let left)) where left.variable == height.variable: return nil
+        case (.height(let height), _):
+            if let across = height.variable, names.contains(across) { return across }
+        case (.plane, _): break
+        }
+        let error: LineError? = if case .refused(let error) = now.state { error } else { nil }
+        return name(behind: error, in: line)
     }
 
     /// The name of `names` that `error` is about, looked for through the

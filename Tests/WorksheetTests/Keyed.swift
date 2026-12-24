@@ -8,7 +8,7 @@ import Testing
 /// structure is written with (`Typed`).
 enum Keyed {
     /// The tree after a key for each character: a digit, a letter, `+`, `-`,
-    /// `*`, `/`, `!`, `,`, `=`, `:` for `:=`, `(`, `)`, `^` for a power, `√`,
+    /// `*`, `/`, `!`, `,`, `=`, `<`, `:` for `:=`, `(`, `)`, `^` for a power, `√`,
     /// `Σ`, `∂` for a derivative, `∫` for an integral, `#` for a definite one, `→` for a limit, `$`
     /// for a sine, and `>` for the next slot.
     static func tree(_ keys: String) throws -> ExpressionTree {
@@ -28,7 +28,8 @@ enum Keyed {
 
     private static let edits: [Character: Edit] = [
         "+": .insert(.plus), "-": .insert(.minus), "*": .insert(.times), "/": .insert(.divide),
-        "!": .insert(.factorial), ",": .insert(.comma), "=": .insert(.equals), ":": .insert(.defines),
+        "!": .insert(.factorial), ",": .insert(.comma), "=": .insert(.equals), "<": .insert(.comparison(.less)),
+        ":": .insert(.defines),
         "(": .insertTemplate(.brackets), "^": .insertTemplateOverOperand(.power), "√": .insertTemplate(.squareRoot),
         "Σ": .insertTemplate(.sum), "∂": .insertTemplate(.derivative), "∫": .insertTemplate(.integral),
         "→": .insertTemplate(.limit), "#": .insertTemplate(.definiteIntegral),

@@ -725,14 +725,14 @@ in the README, that names a test that does not exist or a check that
   something on each side of it. A line with two relations, as `1 < x < 3`, and
   a sign inside a template, brackets or a pair, are refused with a sentence.
   Names in one are shown as they are typed. No operation takes one: the whole
-  of one selected is offered no badge, and the context row says "No operation
-  takes an inequality."; a line an operation made that is edited to say one
+  of one selected is offered Plot alone, where it has x or y, and else the
+  context row says "No operation takes an inequality."; a line an operation made that is edited to say one
   says "This operation takes no inequality." and asks the engine nothing; and
-  the bridge refuses one it is sent. It is not plotted yet.
+  the bridge refuses one it is sent.
   <!-- test: WorksheetTests.anInequalityIsShownAsTypedAndAsksNothing -->
   <!-- test: WorksheetTests.everyOperationRefusesAnInequalityAndAsksNothing -->
   <!-- test: OperationsTests.anInequalityIsOfferedNothingAndASentenceSaysSo -->
-  <!-- test: AppUITests.anInequalitySelectedWholeSaysThatNoOperationTakesOne -->
+  <!-- test: AppUITests.anInequalitySelectedWholeIsOfferedPlotAloneOrSaysThatNoOperationTakesOne -->
   <!-- test: OperationsTests.whatIsNotAHeightOverOneNameSaysWhy -->
 - A line that does not read says what is wrong, in its refusal's sentence
   from one table with a sentence for every refusal the reading gives, as
@@ -1122,13 +1122,17 @@ A plotted line's curve is sampled through the engine.
   <!-- test: PlottingTests.aPanMovesBothSpans -->
   <!-- test: PlottingTests.aZoomKeepsItsPointWhereItIs -->
 
-Where an expression in x and y is 0, and where it is below 0, can be sampled in
-a window. Nothing in the app asks for it yet: an equation such as x² + y² = 4 is
-still refused by "Plot".
+Where an expression in x and y is 0, and where it is below 0, is sampled in a
+window. An equation or an inequality in x and y is drawn from that.
 
 - An equation in x and y with no height gives the difference of its sides, if x
   or y is in it and no other name is. A line with a height keeps that.
   <!-- test: OperationsTests.anEquationInXAndYWithNoHeightHasTheDifferenceOfItsSides -->
+- An inequality gives the difference that is below 0 where it holds. Plot gives
+  each name but x and y that such a line needs a value of 1, as it does for a
+  curve.
+  <!-- test: OperationsTests.anInequalityHasTheDifferenceThatIsBelowZeroWhereItHolds -->
+  <!-- test: WorksheetTests.anEquationInXAndYHasEachOtherNameDefined -->
 - The engine gives an expression's value at up to 2,000 places in the plane a
   request, as it gives heights, for an expression of up to 200 nodes, and at
   fewer for a longer one: 400 for one of 1,000. No pass has a drawing of a
@@ -1307,6 +1311,31 @@ the engine's queue over a scripted engine.
   <!-- test: GraphTests.aWindowAHundredTimesAsWide -->
   <!-- test: GraphTests.aPoleIsCutToTheView -->
   <!-- test: GraphTests.twelveStylesDiffer -->
+- An equation in x and y is drawn as its curve, and an inequality as the region
+  where it holds, shaded under the grid in the line's colour, with its edge
+  dashed for < and > and solid for ≤ and ≥ whatever the line's own dash. Its
+  line's mark is a small square of the region with the same edge. Neither can be
+  traced, and no point is marked on it.
+  <!-- test: GraphTests.aRegionIsShadedOnItsSideAndItsEdgeIsDashedIfItIsNotInIt -->
+  <!-- test: GraphTests.anEquationIsItsCurveWithNothingShadedAndItsStylesDash -->
+  <!-- test: GraphTests.aRegionFarWiderThanTheViewFillsItAndNoPointOfItsPathIsFarFromTheView -->
+  <!-- test: GraphTests.anInequalitysMarkIsASquareOfItsRegionWithItsEdge -->
+  <!-- test: AppUITests.anInequalityShadesARegionWhoseMarkIsASquareAndLeavesWithIt -->
+- Such a drawing moves with the window and stays until a coarse pass over the
+  newest has ended, and a fine one follows if the window has not changed since.
+  A window passed while a coarse pass runs is not looked at, and a fine pass is
+  stopped by any change. A value that changes keeps the last drawing until its
+  own is ready, and a line that is edited does not.
+  <!-- test: GraphTests.aCoarsePassIsDrawnAndThenAFineOne -->
+  <!-- test: GraphTests.theDrawingStaysWhileTheWindowMovesAndNoWindowPassedIsLookedAt -->
+  <!-- test: GraphTests.aFinePassIsStoppedByAChangeOfTheWindow -->
+  <!-- test: GraphTests.aNewValueKeepsTheDrawingUntilItsOwnIsReadyAndANewLineDoesNot -->
+  <!-- test: GraphTests.aLineThatComesToHaveAHeightHasNoRegionLeft -->
+- Where a fine pass has too much to look at the last drawing stays, and the line
+  says "This is too detailed to draw in this window." until one is drawn. One
+  the engine cannot work out says why.
+  <!-- test: GraphTests.oneTooDetailedKeepsTheLastDrawingAndSaysSoUntilOneIsDrawn -->
+  <!-- test: GraphTests.oneTheEngineCannotWorkOutSaysWhyAndIsNotAskedForAgainInThatWindow -->
 - The horizontal axis is x, and has no label of its own, unless a curve drawn
   is over another name; then every name the curves drawn are over is written
   at an end of it, as "x, t", and VoiceOver reads them.
