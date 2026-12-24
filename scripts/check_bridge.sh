@@ -16,7 +16,12 @@
 #   name (`T = S`), passed on (`type(S)`), imported as another name, or
 #   called by `__call__`, which is refused wherever it is read;
 # - `__dict__` or `__getattribute__` read anywhere, which reach a module's
-#   names, or any object's, by a string;
+#   names, or any object's, by a string; and `__globals__`, which reaches
+#   those of a function's module the same way, but for the one line
+#   ORDERED gives, once, in ORDERS (bridge/orders.py): SymPy looks its
+#   shuffle up by name in a module that its package puts a function over,
+#   so the function's globals are the only way to it that is not the
+#   table of modules;
 # - an import of sympy.parsing, or of a module the bridge's own code does
 #   not list in IMPORTS, so a parser cannot come in under another name. One
 #   file, SAMPLER (bridge/sample.py), may import math as well, for the
@@ -82,6 +87,10 @@ import tree  # noqa: E402
 PARSERS = ["sympify", "parse_expr", "eval_expr", "stringify_expr", "parse_latex", "parse_mathematica",
            "parse_maxima", "symbols", "var", "lambdify"]
 UNREAD = ["__call__", "__dict__", "__getattribute__"]
+# The one file that may read a function's globals, and the one statement
+# it may read them in, once.
+ORDERS = "bridge/orders.py"
+ORDERED = 'sympy.core.assumptions.__globals__["shuffle"] = ordered\n'
 RESTORE = "bridge/state.py"
 # All the restore file may import: a module by name, or names from it.
 RESTORE_IMPORTS = {("functools", None), ("sys", None), ("types", None), ("weakref", None),
@@ -279,6 +288,14 @@ for path in paths:
         parent = parents.get(node)
         return isinstance(parent, ast.Attribute) and parent.value is node and parent.attr not in UNREAD
 
+    ordered = [node for node in ast.walk(parsed) if isinstance(node, ast.Attribute) and node.attr == "__globals__"]
+    for place, node in enumerate([] if test else ordered):
+        statement = node
+        while statement in parents and not isinstance(statement, ast.stmt):
+            statement = parents[statement]
+        if path != ORDERS or place or ast.dump(statement) != ast.dump(ast.parse(ORDERED).body[0]) \
+                or parents.get(statement) is not parsed:
+            problem(path, node, "__globals__ reaches a module's names by a string, other than once as ORDERED gives it")
     for node in ast.walk(parsed):
         if test and not isinstance(node, (ast.Import, ast.ImportFrom)):
             continue

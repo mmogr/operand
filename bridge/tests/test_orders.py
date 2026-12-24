@@ -1,0 +1,188 @@
+"""A request has one reply, whatever process answers it (bridge/orders.py):
+SymPy asks its facts in one order, draws its points from a generator seeded
+as each request starts, and numbers the names it makes from one number."""
+
+import os
+import unittest
+
+import sympy
+import sympy.core.cache
+import sympy.core.random
+import sympy.ntheory.primetest
+
+import bridge
+from bridge import orders
+from bridge.tests import fixture, patch
+from bridge.tests.test_coding import request
+
+# The names of the module `sympy.core.assumptions`, where SymPy looks its
+# shuffle up each time it asks a fact.
+FACTS = sympy.core.assumptions.__globals__
+# Facts of a whole number that SymPy has no direct answer to.
+OF_A_WHOLE_NUMBER = ("negative", "positive", "zero", "nonnegative", "nonpositive", "nonzero", "even", "odd", "real",
+                     "finite", "rational", "irrational", "imaginary", "algebraic", "transcendental", "complex",
+                     "integer", "noninteger", "extended_negative", "extended_positive")
+SAMPLE = b'{"version":3,"sample":["sin",["pow","x",2]],"variable":"x","values":[],"points":[-1.5,0.0,0.25,2.0]}'
+POINTS = b'{"version":3,"points":["add",["pow","x",3],["mul",-3,"x"],1],"variable":"x","places":[[-2.0,-1.0],[0.0,1.0]]}'
+# Requests whose reply turned on the order SymPy drew: √(x²) of a number
+# that is not real came back as it was, as the number and as minus the
+# number, from one process to the next (#331).
+TURNED = (request('["sqrt",["pow",["atanh",["add",1,["decimal",1,20]]],2]]'),
+          request('["sqrt",["pow",["acosh",["add",1,["mul",-1,["pow",10,-10]]]],2]]'),
+          request('["sqrt",["pow","x",2]]', "substitute", '"x",["atanh",["add",1,["decimal",1,10]]]'),
+          request('["div",["atanh",["add",1,["decimal",1,20]]],["abs",["atanh",["add",1,["decimal",1,20]]]]]'))
+# Numbers that are real, or not, by a little or by a lot: v over |v| and
+# the root of v² turned on the order for some of them.
+NUMBERS = ('["atanh",["add",1,["decimal",1,20]]]', '["acos",["add",1,["decimal",1,40]]]',
+           '["acosh",["add",1,["mul",-1,["pow",10,-10]]]]', '["asin",["add",1,["decimal",1,20]]]', '["atanh",2]',
+           '["ln",-3]', '["acosh",["div",3,10]]', '["acos",["div",9999999999,10000000000]]')
+# Solves beside one that ended in 0.16 s in some processes and not in 30 s
+# in others (#331), each of which ends.
+SUM = '["sum",["mul","a",["pow","k",2]],"k",1,3]'
+SOLVES = ('["eq",["pow","y",2],["sin",%s]]' % SUM, '["eq",["pow","y",2],["cos",["add",%s,"a"]]]' % SUM,
+          '["eq",["pow","y",2],["add",["sin","a"],1]]', '["eq",["pow","y",3],["sin",["mul",15,"a"]]]')
+
+
+def asked():
+    """The requests a reply is held to be one for: every worked example
+    and other form of the fixtures, a curve's heights and its marked
+    points, and those whose reply turned on the order SymPy drew or stand
+    beside one that did. scripts/one_reply.py asks them in fresh
+    processes."""
+    sections = fixture.sections()
+    found = [values["request"] for _, values in sections["requests"] + sections["forms"]] + [SAMPLE, POINTS, *TURNED]
+    for number in NUMBERS:
+        found += [request('["div",%s,["abs",%s]]' % (number, number)), request('["sqrt",["pow",%s,2]]' % number),
+                  request('["mul","x",%s]' % number, "integrate", '"x"')]
+    return found + [request(equation, "solve", '"y"') for equation in SOLVES]
+
+
+def fresh(data, seed):
+    """The reply to `data` with SymPy's generators seeded with `seed` and
+    its caches emptied before it, as another process would have them."""
+    sympy.core.cache.clear_cache()
+    sympy.core.random.seed(seed)
+    return bridge.reply(data)
+
+
+class OrdersTests(unittest.TestCase):
+    def test_sympy_asks_its_facts_in_the_one_order(self):
+        self.assertIs(FACTS["shuffle"], orders.ordered)
+        facts = ["prime", "zero", "extended_positive", "composite", "real", "extended_negative", "algebraic"]
+        orders.ordered(facts)
+        self.assertEqual(facts, ["algebraic", "real", "zero", "composite", "extended_negative", "extended_positive", "prime"])
+        again = ["real", "composite", "extended_negative", "algebraic", "prime", "extended_positive", "zero"]
+        orders.ordered(again)
+        self.assertEqual(again, facts)
+        # SymPy calls it: a stand-in it did not reach would order nothing.
+        asked = []
+
+        def recorded(names):
+            orders.ordered(names)
+            asked.append(list(names))
+
+        sympy.core.cache.clear_cache()
+        with patch.entry(FACTS, "shuffle", recorded):
+            self.assertIs((sympy.sqrt(2) + sympy.Symbol("orders_x")).is_positive, None)
+        self.assertTrue(asked)
+        for names in asked:
+            self.assertEqual(names, sorted(names, key=orders._place))
+
+    def test_no_fact_of_a_large_whole_number_costs_a_test_for_primes(self):
+        # In the order SymPy drew, about half of all processes asked first
+        # whether the number is prime: 1.5 s for this one, 68 s for one of
+        # 10,000 digits (#316).
+        def refused(number):
+            raise AssertionError("a test for primes of %d digits" % len(str(number)))
+
+        sympy.core.cache.clear_cache()
+        with patch.attribute(sympy.ntheory.primetest, "isprime", refused):
+            for number in (sympy.Integer(10**3000 + 7), sympy.Integer(-(10**3000 + 7))):
+                for fact in OF_A_WHOLE_NUMBER:
+                    with self.subTest(fact=fact, below=number < 0):
+                        self.assertIsNotNone(getattr(number, "is_" + fact))
+
+    def test_a_sign_told_from_2_digits_is_asked_after_the_facts_that_cost_less(self):
+        # Simplify of log(2^3000000): by name alone SymPy asked first
+        # whether numbers with that logarithm in them are below 0, which it
+        # tells from 2 digits of each, 67 times at 0.2 s each.
+        before = sum(os.times()[:2])
+        reply = bridge.reply(request('["log",["pow",2,3000000]]'))
+        self.assertEqual(reply, b'{"version":3,"forms":[{"expression":["div",["mul",3000000,["ln",2]],["ln",10]],'
+                         b'"approximate":false}],"checked":"no"}')
+        self.assertLess(sum(os.times()[:2]) - before, 3)
+
+    def test_every_request_starts_the_generator_again_whatever_kind_it_is(self):
+        started = []
+        form = fixture.sections()["forms"][0][1]["request"]
+        with patch.attribute(orders, "fix", lambda: started.append(1)):
+            for data in (request('["add","x","x"]'), form, SAMPLE, POINTS, b"not a request"):
+                bridge.reply(data)
+        self.assertEqual(len(started), 5)
+        # And it is the generator SymPy draws its points from that starts again.
+        sympy.core.random.seed(3)
+        bridge.reply(request('["add","x","x"]'))
+        after = sympy.core.random.rng.random()
+        sympy.core.random.seed(orders.SEED)
+        self.assertEqual(after, sympy.core.random.rng.random())
+
+    def test_a_solve_for_a_name_in_no_exponent_factors_nothing(self):
+        # y² = sin(k·a − c), solved for y: the bridge factored the equation
+        # with e^(k·i·a) in it to see whether y stood in an exponent, which
+        # took hundredths of a second or did not end by the points SymPy
+        # drew, and so by the seed. Nothing is factored now, at any seed.
+        solves = [request('["eq",["pow","y",2],["sin",["add",["mul",%d,"a"],%d]]]' % (rate, -shift), "solve", '"y"')
+                  for rate, shift in ((6, 1), (15, 4), (7, 2), (9, 5), (11, 3), (13, 6), (16, 1), (17, 4), (18, 2), (19, 5),
+                                      (20, 3), (14, 6))]
+        own = sympy.factor
+        for seed in (0, 4):
+            with patch.attribute(orders, "SEED", seed), patch.attribute(sympy, "factor", lambda *_, **__: self.fail("factored")):
+                before = sum(os.times()[:2])
+                for data in solves:
+                    self.assertIn(b'"forms":[{"expression":["list",["eq","y",["mul",-1,["sqrt",["sin",', bridge.reply(data))
+                self.assertLess(sum(os.times()[:2]) - before, len(solves))
+        # One with the name in an exponent is still factored, to take out what is never 0.
+        asked = []
+        with patch.attribute(sympy, "factor", lambda value, *more, **options: asked.append(value) or own(value, *more, **options)):
+            bridge.reply(request('["eq",["mul","x",["exp","x"]],0]', "solve", '"x"'))
+        self.assertTrue(asked)
+
+    def test_a_request_has_one_reply_however_sympy_was_seeded_before_it(self):
+        for data in asked():
+            with self.subTest(data):
+                self.assertEqual(len({fresh(data, seed) for seed in range(1, 7)}), 1)
+        # In the order SymPy draws, they differ: this test would see a
+        # stand-in that SymPy did not reach.
+        with patch.entry(FACTS, "shuffle", sympy.core.random._assumptions_shuffle), \
+                patch.attribute(orders, "fix", lambda: None):
+            drawn = {fresh(TURNED[0], seed) for seed in range(1, 7)}
+        sympy.core.cache.clear_cache()
+        self.assertGreater(len(drawn), 1)
+
+    def test_a_request_has_one_reply_whatever_was_asked_before_it(self):
+        cases = asked()
+        sympy.core.cache.clear_cache()
+        forward = [bridge.reply(data) for data in cases]
+        # SymPy's caches now hold what the last of them left.
+        backward = [bridge.reply(data) for data in reversed(cases)]
+        self.assertEqual(forward, backward[::-1])
+        self.assertEqual(forward, [fresh(data, 1) for data in cases])
+
+    def test_the_generator_sympy_draws_points_from_starts_the_same_for_each_request(self):
+        drawn = []
+        for seed in (1, 2):
+            sympy.core.random.seed(seed)
+            orders.fix()
+            drawn.append(sympy.core.random.rng.random())
+        self.assertEqual(drawn[0], drawn[1])
+
+    def test_a_name_sympy_makes_is_numbered_from_the_one_number(self):
+        self.assertEqual(sympy.Dummy._base_dummy_index, orders.FIRST)
+        self.assertGreater(sympy.Dummy("made").dummy_index, orders.FIRST)
+
+    def test_strings_are_hashed_with_the_seed_0(self):
+        self.assertEqual(hash("prime"), orders.HASHED)
+
+
+if __name__ == "__main__":
+    unittest.main()

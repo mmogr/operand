@@ -484,6 +484,17 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineHostTests.aCallThatFailsOrIsInterruptedWithNoCancelIsRestoredAndSaidAsTheGeneralSentence -->
   <!-- test: EngineHostTests.anEngineWhoseStateCannotBeRestoredSaysSoForEveryRequestAfter -->
   <!-- test: EngineHostTests.aRequestWaitingWhenTheStateCannotBeRestoredIsNotSent -->
+- A request has one reply, whichever launch of the app answers it. SymPy
+  asks the facts that settle a question in one order, by name with the
+  four that cost most last, where it drew a new order in each process,
+  and the points it tries are drawn from a generator started the same for
+  each request. `√(x²)` with `atanh(1.0000000001)` for x is that number,
+  where one launch gave it, another left the root as it was and a third
+  gave minus the number. Whether a whole number of 10,000 digits is below
+  0 costs no test for primes, where it took 68 s in the launches that
+  asked that first, and simplify of `log(2^3000000)` takes 0.1 s, where
+  it took 14 s in a third of them.
+  <!-- test: SymPyEngineTests.aReplyThatTurnedOnTheOrderSymPyDrewIsTheSameInEveryProcess -->
 - The engine's Python, `bridge/`, builds a request's tree into SymPy's
   objects node by node, and reads no string as an expression or as code. One
   file of it, which samples curves, may import Python's `math`, and no other.
@@ -2493,4 +2504,9 @@ of n¹⁰/2ⁿ took no time and takes 12 s, as 1 plus that sum does, and a
 cancel ends it. Of two such with no value, the sentence is that of the
 one typed first. A number put for a name inside an integral that is not a
 whole number can take long though it is small: 11/2 for a in the integral
-of tᵃ·sin t from 0 to 1, less itself, is not done in 20 s.
+of tᵃ·sin t from 0 to 1, less itself, is not done in 20 s. With SymPy's
+facts asked in one order a request takes the same time in every launch,
+the long way where that is the one the order comes to: simplify of the
+integral of `e^(−asin(1 + 10⁻¹⁵⁰)·x)` from 0 to ∞ takes 8 s to say the
+engine could not do it, where it said 0 in 0.1 s, which was wrong, and
+the eigenvalues of `[[acos(1 + 10⁻¹⁵⁰), 1], [1, 0]]` take 2.1 s.

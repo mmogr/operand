@@ -12,6 +12,9 @@ and one for the points marked on it is `points.py`'s, with `solved.py` for
 their exact forms and `meets.py` for where it meets another.
 """
 
+# First, before any file of the bridge asks SymPy a fact as it loads, as
+# sides.py does of its numbers: the order of the facts is fixed from here.
+from . import orders  # noqa: I001 - the one import whose place matters
 from . import (
     build, check, coding, meets, operations, points, reals, sample, searches, sentences, signs, solved, state,
     templates, write)
@@ -21,6 +24,7 @@ def reply(data):
     """The encoded reply to the encoded request `data`. It raises nothing but
     what is not an Exception, such as the KeyboardInterrupt a cancel is."""
     operation, data = None, bytes(data)
+    orders.fix()
     searches.allow()
     if data.startswith(sample.PREFIX):
         return sample.reply(data)

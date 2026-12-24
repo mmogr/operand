@@ -119,7 +119,19 @@ def may_be_short(equation, variable):
     1/sin x = 0 none."""
     if not isinstance(equation, sympy.Equality):
         return False
-    difference = sympy.factor((equation.lhs - equation.rhs).rewrite(sympy.exp))
+    difference = equation.lhs - equation.rhs
+    if not any(function.has(variable) for function in difference.atoms(sympy.Function)) \
+            and all(power.exp.is_Rational for power in difference.atoms(sympy.Pow) if power.has(variable)):
+        # The variable is in no function, and every power it is in is to a
+        # whole number or a fraction. Written as a power of e such a power
+        # is e^(2·ln y), which SymPy makes y² again when it factors, so the
+        # answer below was False, and nothing is factored to find that
+        # out: y² = sin(15a − 4), solved for y, was factored with e^(15ia)
+        # in it, which took 0.02 s or did not end by the points SymPy drew
+        # for it. A power to a name is not such: xᵃ = 2 stays e^(a·ln x),
+        # and its roots have no end.
+        return False
+    difference = sympy.factor(difference.rewrite(sympy.exp))
     return any(power.exp.has(variable) for factor in sympy.Mul.make_args(difference)
                if not _never_zero(factor, variable) for power in factor.atoms(sympy.Pow, sympy.exp))
 

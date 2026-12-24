@@ -7,7 +7,7 @@ import unittest
 import bridge
 import sympy
 
-from bridge import coding, scan
+from bridge import coding, reals, scan
 from bridge.tests import patch
 from bridge.tests.test_coding import request
 
@@ -54,6 +54,27 @@ class RealsTests(unittest.TestCase):
             ('["eq",["pow",["constant","e"],"x"],["pow",["constant","e"],["pow","x",2]]]', real("0", "1")),
             ('["eq",["pow",["div",3,2],"x"],"a"]', coding.failure("cannot-solve")),
         ])
+
+    def test_a_power_to_a_name_may_have_roots_without_end_and_one_to_a_fraction_has_not(self):
+        # Written as powers of e, xᵃ stays e^(a·ln x), with x in an exponent,
+        # and x² and √x come back as they were. The second kind is answered
+        # with nothing factored, and the answer is what factoring gave.
+        x, a = sympy.symbols("x a")
+        short = [x**a - 2, x**(a / 2) - 2, (x + 1)**a - a * sympy.cos(a), x + x**(a + 1), sympy.sqrt(x) * x**a - 3,
+                 x**sympy.I - 2]
+        whole = [x**2 - sympy.sin(a), sympy.sqrt(x) + x - 2, x**sympy.Rational(-2, 3) - a, (x - 1) * (x * a)**sympy.Rational(3, 2),
+                 sympy.cbrt(x + a) * x**5 - sympy.exp(a)]
+        for difference in short:
+            self.assertTrue(reals.may_be_short(sympy.Eq(difference, 0, evaluate=False), x), difference)
+        with patch.attribute(sympy, "factor", lambda *_, **__: self.fail("factored")):
+            for difference in whole:
+                self.assertFalse(reals.may_be_short(sympy.Eq(difference, 0, evaluate=False), x), difference)
+        # A power to a number that is not a fraction is factored as it was.
+        asked = []
+        own = sympy.factor
+        with patch.attribute(sympy, "factor", lambda value, *more, **options: asked.append(value) or own(value, *more, **options)):
+            self.assertFalse(reals.may_be_short(sympy.Eq(x**sympy.sqrt(2), 2), x))
+        self.assertTrue(asked)
 
     def test_a_list_over_the_complex_numbers_that_is_whole_has_no_remark(self):
         power = '["pow",["constant","e"],"x"]'
