@@ -103,6 +103,8 @@ public struct WorksheetView: View {
                                         PointLabel(place: place, curves: curves) { revealed = session.add(place.point) }
                                     }
                                 }
+                                .modifier(GraphFrame())
+                            GraphLegend(session: session)
                             if !sliders.isEmpty { SliderList(session: session, sliders: sliders) }
                         }
                     }

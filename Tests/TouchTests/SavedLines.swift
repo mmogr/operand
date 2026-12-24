@@ -4,24 +4,29 @@ import XCTest
 /// Mac and seconds on a slow one, so the lines a test is not about are opened
 /// and not typed.
 struct SavedLines {
-    /// In the first version of the saved form, which every later one opens.
+    /// In the third version of the saved form, the first with curves, which every
+    /// later one opens.
     let text: String
 
     /// The lines of each section, in order, each written with digits, `-`, `*`
     /// for ×, `:` for := and names of one letter. The last of them all is the
-    /// edited line.
-    init(_ sections: [[String]]) {
-        var last = 0
+    /// edited line. With `plotted` each has its curve.
+    init(_ sections: [[String]], plotted: Bool = false) {
+        var (last, curves) = (0, 0)
         func identity() -> Int {
             last += 1
             return last
         }
         let saved = sections.map { lines in
             let section = identity()
-            let saved = lines.map { #"{"id":\#(identity()),"tree":{"version":1,"root":[\#(Self.root(of: $0))]}}"# }
+            let saved = lines.map { line in
+                defer { curves += 1 }
+                let plot = plotted ? #","plot":\#(curves)"# : ""
+                return #"{"id":\#(identity()),"tree":{"version":1,"root":[\#(Self.root(of: line))]}\#(plot)}"#
+            }
             return #"{"id":\#(section),"title":"","lines":[\#(saved.joined(separator: ","))]}"#
         }
-        text = #"{"version":1,"next":\#(last + 1),"sections":[\#(saved.joined(separator: ","))]}"#
+        text = #"{"version":3,"next":\#(last + 1),"sections":[\#(saved.joined(separator: ","))]}"#
     }
 
     private static func root(of line: String) -> String {

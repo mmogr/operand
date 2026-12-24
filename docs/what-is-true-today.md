@@ -1773,15 +1773,26 @@ the engine's queue over a scripted engine.
   <!-- test: WorksheetTests.aNameDefinedInAnotherSectionHasNoValueHereAndIsDefinedHere -->
   <!-- test: WorksheetTests.aNameThatIsAlsoATemplatesVariableIsDefinedForWhereItIsFree -->
   <!-- test: WorksheetTests.tenNamesAreDefinedAtOnceAndNoneWhenThereIsNoRoom -->
-- Beneath the graph is a slider for each name the plotted lines use whose
-  definition is one plain number, a whole number or a decimal with at most
-  nine digits before the point and nine after. It shows the name, its value
-  and the two ends of its range, each edited in place. Ends that are no range
-  stay as they are typed, with a sentence that says why, and the slider keeps
-  the range it had. The sliders take two fifths of the graph's height
-  before they scroll, and then half of a row shows, for which they may take
-  up to three fifths. VoiceOver reads each as one element and
-  adjusts it five steps at a time, 1 in the range it starts with.
+- The graph is in a thin frame with rounded corners, and beneath it a legend
+  has each curve once, in the order of their lines: the mark the curve's line
+  has, then the line as it is typed, after the name of the badge that made it
+  if one did. It is one row, which scrolls sideways where the curves do not
+  fit. There is none with no curve, nor where it would leave the graph less
+  than two fifths of its space or 140 points. VoiceOver reads each curve in it
+  as one element.
+  <!-- test: AppUITests.eachCurveIsOnceInItWithTheMarkItsLineHas -->
+  <!-- test: AppUITests.aLineABadgeMadeSaysWhichBadge -->
+  <!-- test: AppUITests.aCurveTakenAwayLeavesItAndWithNoneItTakesNoRoom -->
+  <!-- test: AppUITests.theLegendTakesWhatItNeedsUnlessTheGraphWouldHaveTooLittle -->
+- Beneath the graph, and its legend if it has one, is a slider for each name
+  the plotted lines use whose definition is one plain number, a whole number or
+  a decimal with at most nine digits before the point and nine after. It shows
+  the name, its value and the two ends of its range, each edited in place. Ends
+  that are no range stay as they are typed, with a sentence that says why, and
+  the slider keeps the range it had. The sliders take two fifths of the graph's
+  height before they scroll, and then half of a row shows, for which they may
+  take up to three fifths. VoiceOver reads each as one element and adjusts it
+  five steps at a time, 1 in the range it starts with.
   <!-- test: AppUITests.endsThatAreARangeAreTakenOnceAndShownWithAMinusSign -->
   <!-- test: AppUITests.endsThatAreNoRangeStayWithTheReasonUntilEitherIsPutRight -->
   <!-- test: AppUITests.theSlidersTakeWhatTheyNeedUpToTheirShareAndTheGraphHasTheRest -->

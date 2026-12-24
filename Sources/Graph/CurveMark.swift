@@ -40,7 +40,8 @@ public struct CurveMark: View {
         .accessibilityLabel(Text(spoken))
     }
 
-    var spoken: String {
+    /// What VoiceOver reads of it.
+    public var spoken: String {
         guard let comparison else { return "Curve\(isDrawn ? "" : " not drawn"), \(style.spoken)" }
         let edge = CurveStyle.edge(comparison).dash.isEmpty ? "solid" : "dashed"
         return "Region\(isDrawn ? "" : " not drawn"), \(style.spokenColor), with a \(edge) edge"

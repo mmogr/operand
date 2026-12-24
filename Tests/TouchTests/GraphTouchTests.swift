@@ -11,6 +11,28 @@ import XCTest
         screen.expect(screen.graph("1 curve"), "Plot opens the graph with the line's curve")
     }
 
+    /// Seven curves are more than fit beneath the graph of a closed phone.
+    func testADragAlongTheLegendBringsItsLastCurveIntoView() {
+        let screen = Screen(
+            worksheet: worksheet, opening: ["x", "2-x", "3-x", "4-x", "5-x", "6-x", "7-x"], plotted: true)
+        screen.graphButton.tap()
+        let graph = screen.graph("7 curves")
+        screen.expect(graph, "the graph draws the seven curves")
+        let (first, last) = (screen.legend("x"), screen.legend("7 minus x"))
+        screen.expect(last, "the legend has the last curve")
+        XCTAssertTrue(graph.frame.minX...graph.frame.maxX ~= first.frame.midX, "The first curve is not in view")
+        XCTAssertGreaterThan(last.frame.midX, graph.frame.maxX, "The last curve is in view with no drag")
+        for _ in 0..<4 where last.frame.midX > graph.frame.maxX {
+            let row = graph.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+                .withOffset(CGVector(dx: 0, dy: last.frame.midY - graph.frame.minY))
+            row.withOffset(CGVector(dx: graph.frame.width * 0.9, dy: 0))
+                .drag(to: row.withOffset(CGVector(dx: graph.frame.width * 0.1, dy: 0)), speed: 400)
+        }
+        XCTAssertTrue(graph.frame.minX...graph.frame.maxX ~= last.frame.midX, "A drag did not scroll the legend")
+        XCTAssertLessThan(first.frame.midX, graph.frame.minX, "The first curve is still in view")
+        screen.expect(screen.graph("x from minus 10 to 10"), "the drag does not pan the graph")
+    }
+
     func testPlotPlotsAnEquationInXAndY() {
         let screen = Screen(worksheet: worksheet)
         screen.press("x", "times", "y", "equals", "4")

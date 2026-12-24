@@ -237,6 +237,10 @@ and the [log of the engine trial](adr/log-0003.md).
 - Its line has the curve's mark, and an inequality's a small filled square of its
   colour, with the edge dashed for < and > and solid for ≤ and ≥, as the region's
   is. The legend shows it as typed, over no name.
+- The legend is beneath the graph's frame and covers none of it: each curve's
+  mark and its line, after the name of the badge that made it if one did, in one
+  row. There is none where the graph would keep less than two fifths of its
+  space, or less than 140 points of height, a number that is a choice.
 - Pan, pinch to zoom, and trace along a curve by touch.
 - Curves are sampled through the engine, by functions its Python makes from
   the tree once for each request and calls for each point. See
