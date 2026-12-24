@@ -100,7 +100,7 @@ struct EngineSamplerTests {
     @Test func aCallOfSeveralRequestsEndsWhereOneOfThemDoes() async throws {
         let (nameY, places) = (Name("y")!, (0..<2_000).map { Curve.Point(across: Double($0), height: 1) })
         let sum = Structure.operation(.add, Array(repeating: .name(Self.nameX), count: 400))
-        let requests = [0..<997, 997..<1_994].map { range in
+        let requests = [0..<997, 997..<1_994, 1_994..<2_000].map { range in
             HeightsRequest(
                 sum, of: Self.nameX, at: places[range].map(\.across),
                 upward: .init(of: nameY, places[range].map(\.height)))
@@ -120,7 +120,9 @@ struct EngineSamplerTests {
                     try await newer([Curve.Point(across: .infinity, height: 0)])
                 }
             }
-            await engine.release(requests[0])
+            // All of them, so that where the next is asked for the test fails
+            // and does not wait for ever.
+            for request in requests { await engine.release(request) }
             await #expect(throws: end) { try await call.value }
             #expect(await !engine.events.contains(.beganHeights(requests[1])), "\(end)")
         }

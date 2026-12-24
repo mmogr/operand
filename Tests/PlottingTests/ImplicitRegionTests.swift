@@ -4,7 +4,7 @@ import Testing
 @testable import Plotting
 
 /// Where an inequality in x and y holds, and what a curve or a region costs.
-@Suite(.timeLimit(.minutes(5)))
+@Suite(.serialized, .timeLimit(.minutes(5)))
 struct ImplicitRegionTests {
     private static let functions: [(name: String, function: ScriptedPlane.Function)] = [
         ("y < x + 1", { $1 - $0 - 1 }), ("x² + y² < 4", { $0 * $0 + $1 * $1 - 4 }),

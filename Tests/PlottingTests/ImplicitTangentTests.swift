@@ -4,7 +4,7 @@ import Testing
 
 /// The curve of an equation with a tangent in it: many branches, each between
 /// two poles.
-@Suite(.timeLimit(.minutes(5)))
+@Suite(.serialized, .timeLimit(.minutes(5)))
 struct ImplicitTangentTests {
     @Test func noSegmentCrossesAnAsymptoteOfATangent() async throws {
         let asymptotes = (-5...5).map { (Double($0) + 0.5) * Double.pi }
