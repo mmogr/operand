@@ -225,6 +225,36 @@ import XCTest
         XCTAssertTrue(keyboard.waitForNonExistence(timeout: Screen.patience), "A key left the keyboard up")
     }
 
+    /// Above the system's keyboard a closed phone has room for three of the
+    /// bar's items upright, and on its side for two, the second of which is the
+    /// system's own menu of the rest.
+    func testTheBarsMenuOpensWhileATitleIsTyped() {
+        let screen = Screen(worksheet: worksheet, opening: ["1"], ["2"])
+        let keyboard = screen.app.keyboards.firstMatch
+        screen.expect(screen.graphButton, "Graph is in the bar")
+        screen.app.textFields["Section title"].firstMatch.place(across: 0.1).tap()
+        screen.expect(keyboard, "a tap on a title brings up the system's keyboard")
+        XCTAssertTrue(screen.graphButton.waitForNonExistence(timeout: Screen.patience), "Graph is in the bar still")
+        let (undo, menu) = (screen.key("Undo"), screen.key("Worksheet menu"))
+        let isUpright = screen.app.frame.width < screen.app.frame.height
+        for turn in 1...3 {
+            if isUpright {
+                screen.expect(undo, "Undo is in the bar, turn \(turn)")
+                menu.tap()
+                screen.expect(screen.key("Help"), "the bar's menu has Help, turn \(turn)")
+            } else {
+                screen.key("BottomOverflowBarButtonItem").tap()
+                screen.expect(undo, "the system's menu has Undo, turn \(turn)")
+                screen.expect(menu, "and the bar's, turn \(turn)")
+            }
+            XCTAssertTrue(keyboard.exists, "The menu ended the title")
+            // A touch beside a menu puts it away and does no more.
+            screen.app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.05)).tap()
+        }
+        screen.line("2").tap()
+        screen.expect(screen.graphButton, "Graph is in the bar once the title is typed")
+    }
+
     func testATapOnANameInVariablesShowsTheLineThatDefinesIt() {
         let screen = Screen(worksheet: worksheet, opening: ["x:4"] + (1...10).map(String.init))
         let lines = screen.app.scrollViews.firstMatch
