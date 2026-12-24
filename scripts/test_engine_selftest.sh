@@ -142,7 +142,8 @@ verdict "$status" "it gives how long each test of touch took, and its longest st
 # are taken class by class, from the Swift of the folder, and one in a class
 # that others are made from is refused, as each of those would run it. So is
 # `XCUIApplication()`, which opens the test runner and not the app
-# (`Screen.operand`).
+# (`Screen.operand`). And so is a tear-down that a failure stops, after which
+# XCTest does not go on.
 once() {
 	plutil -convert json -o "$scratch/project.json" "$1/project.pbxproj"
 	xcrun python3 -I -c '
@@ -154,10 +155,13 @@ listed = {one.find("BuildableReference").get("BlueprintName")
           for one in xml.parse(scheme).iter("TestableReference") if one.get("skipped") == "NO"}
 final, tested, wrong = set(), set(), []
 for path in glob.glob(folder + "/*.swift"):
-    owner = None
+    owner, before = None, False
     for number, line in enumerate(open(path), 1):
         if re.search(r"XCUIApplication\s*(\.init\s*)?\(\s*\)", line.split("//")[0]):
             wrong.append("%s:%d opens the test runner, and Screen.operand the app" % (path.split("/")[-1], number))
+        if before and "continueAfterFailure = true" not in line:
+            wrong.append("%s:%d stops at a failure in a tear-down, and XCTest with it" % (path.split("/")[-1], number))
+        before = bool(re.search(r"\bfunc tearDown\w*\(.*\{\s*$", line))
         if found := re.search(r"^[^/]*?(final )?\b(?:class|extension) (\w+)", line):
             owner = found[2]
             if found[1]: final.add(owner)
@@ -200,6 +204,12 @@ once "$root/App/Operand.xcodeproj" "$scratch/touch" || status=0
 grep -Fqx 'Planted.swift:1 opens the test runner, and Screen.operand the app' "$scratch/once.out" || status=1
 [ "$(grep -c . "$scratch/once.out")" = 1 ] || status=1
 verdict "$status" "a test of touch that opens the test runner in place of the app is refused"
+printf 'extension Planted {\n    override func tearDown() async throws {\n        app.terminate()\n    }\n}\n' > "$scratch/touch/Planted.swift"
+status=1
+once "$root/App/Operand.xcodeproj" "$scratch/touch" || status=0
+grep -Fqx 'Planted.swift:3 stops at a failure in a tear-down, and XCTest with it' "$scratch/once.out" || status=1
+[ "$(grep -c . "$scratch/once.out")" = 1 ] || status=1
+verdict "$status" "a tear-down that a failure stops is refused"
 sed 's/ -skip-testing:[^ ]*//' "$scratch/second.asked" > "$scratch/both.asked"
 mv "$scratch/both.asked" "$scratch/second.asked"
 status=1
@@ -301,7 +311,26 @@ again "$touch" 1 fails "$unborn" "$launch, {\"title\": \"Tap\"}" "and nor is one
 again "$touch" 1 fails "$timeout
 It did not happen" "$launch" "nor is a run in which another test failed"
 again "$engine" 1 fails "$timeout" "$launch" "nor are the engine's tests"
+# A failure as xcresulttool gives it, in the step it is part of.
+unended='Failed to terminate com.mattogrady.operand:7: Failed to terminate com.mattogrady.operand:0'
+held="\"childActivities\": [{\"title\": \"Terminate com.mattogrady.operand:7\", \"childActivities\": [{\"title\": \"$unended\", \"isAssociatedWithFailure\": true}]}]"
+echo "/Planted.swift:7: error: -[TouchTests.Planted testOne] : $unended" > "$scratch/says"
+again "$touch" 2 passes "$unended" "$launch, {\"title\": \"Tap\"}, {\"title\": \"Tear Down\", $held}" \
+	"tests of touch run once more when an app could not be ended in a tear-down"
+status=0
+grep -Fqx '::warning::test_engine: the tests of touch ran twice: the first time the simulator could not end the app of testOne, and no check of a test had failed' \
+	"$scratch/first.out" || status=1
+verdict "$status" "it warns on the page of the run, and names the test"
+again "$touch" 2 passes "$unended" "{\"title\": \"Start Test at 1\"}, {\"title\": \"Set Up\"}, {\"title\": \"Open app\", $held}, {\"title\": \"Tear Down\"}" \
+	"so they do when it could not be before a test's first step"
+again "$touch" 1 fails "$unended" "$launch, {\"title\": \"Tap\", $held}, {\"title\": \"Tear Down\"}" "an app that could not be ended in a step of a test is not run again"
+again "$touch" 1 fails "$unended" "$launch, {\"title\": \"Open app\"}, {\"title\": \"Tap\"}, {\"title\": \"Open app\", $held}, {\"title\": \"Tear Down\"}" \
+	"nor is one a test opens again after a step"
+again "$touch" 1 fails "$unended
+It did not happen" "$launch, {\"title\": \"Tear Down\", $held}" "nor is one in a run in which a check failed"
 rm "$scratch/fail-once"
+again "$touch" 2 fails "$unended" "$launch, {\"title\": \"Tear Down\", $held}" "an app that could not be ended twice fails the leg"
+rm "$scratch/says"
 again "$touch" 2 fails "$timeout" "$launch" "an app that is not started twice fails, and is not run a third time"
 rm "$scratch/failures" "$scratch/steps" "$scratch/fail"
 
@@ -349,6 +378,18 @@ stalls 1 fails 'testOne had begun and not ended' "nor is one that stalls in a te
 status=0
 grep -Fqx 'test_engine: /Planted.swift:7: error: -[TouchTests.Planted testOne] : It did not happen' "$scratch/first.out" || status=1
 verdict "$status" "it says what had failed when the run stalled"
+unended="/Planted.swift:7: error: -[TouchTests.Planted testOne] : $unended"
+printf '%s\n' "$began" "$steps" '    t =     9.00s Tear Down' '    t =     9.01s     Terminate com.mattogrady.operand:7' \
+	"$unended" "Test Case '-[TouchTests.Planted testOne]' failed (9.250 seconds)." > "$scratch/says"
+stalls 2 passes 'testOne had ended and no other had begun' "tests that stall are run once more when all that failed is that an app could not be ended in a tear-down"
+status=0
+grep -Fq '::warning::test_engine: the tests of touch ran twice: the first time they stalled, and no test had failed, but the simulator could not end the app of testOne' \
+	"$scratch/first.out" || status=1
+verdict "$status" "and it warns of that too"
+printf '%s\n' "$began" '    t =     0.00s Start Test at 1' '    t =     0.02s Set Up' '    t =     0.03s Open com.mattogrady.operand' "$unended" > "$scratch/says"
+stalls 2 passes 'testOne had begun and not ended' "so are those in which it could not be before a test's first step"
+printf '%s\n' "$began" "$steps" "$unended" '    t =     9.00s Tear Down' > "$scratch/says"
+stalls 1 fails 'testOne had begun and not ended' "but not those in which it could not be in a step of a test"
 rm "$scratch/stall-once"
 touch "$scratch/deaf"
 printf '%s\n' "$began" "Test Case '-[TouchTests.Planted testOne]' passed (3.250 seconds)." > "$scratch/says"

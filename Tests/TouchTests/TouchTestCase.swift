@@ -10,8 +10,11 @@ import XCTest
 
     override func setUp() async throws { continueAfterFailure = false }
 
-    /// A test that failed keeps what was on screen in the result bundle.
+    /// A test that failed keeps what was on screen in the result bundle. A
+    /// failure in here does not stop it: XCTest never goes on to the next test
+    /// after one that does, so the run would stall.
     override func tearDown() async throws {
+        continueAfterFailure = true
         if let testRun, testRun.totalFailureCount > 0 {
             let screen = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             screen.name = "failed \(name)"

@@ -37,12 +37,15 @@ with the step that did not happen, and what was on screen is in
 For the tests of touch the app is installed in the simulator before the first
 test, and each test opens it by its identifier. When all that failed is that the
 app or the test runner did not start, before any step of a test, they run once
-more, and the output says so. A test that took a step and failed, or whose app
-crashed, is not run again.
+more, and the output says so. So they do when all that failed is that the
+simulator could not end the app, before a test's first step or in its tear-down.
+Any other test that took a step and failed, or whose app crashed, is not run
+again.
 When each of these tests begins and ends is printed as it does. A run in which
 none has for five minutes has stalled: it is stopped, and where it stood is
 printed. If no test had failed, the simulator is started afresh and they run once
-more. They never run a third time. All that xcodebuild said is in
+more. They never run a third time, and a second try is a warning on GitHub's
+page of the run. All that xcodebuild said is in
 `.build/test-ui.log` or `.build/test-ui-graph.log`.
 A second run of any of them on the same Mac, from any checkout, waits for the
 first, as they share the simulator.
