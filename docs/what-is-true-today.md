@@ -1359,7 +1359,8 @@ the engine's queue over a scripted engine.
   is worked out down the lines that use it: with `x := 2`, `y := x + 1` and
   `y × 2`, editing the first to `x := 5` makes the third 12. `ans` is dimmed
   until there is a result to recall. The lines' size is a fourteenth of the
-  width, from 22 to 44 points.
+  width, from 22 points to the 27 a closed iPhone Duo gives, so opening the
+  phone does not make the maths larger. It grows with the reader's text size.
   <!-- test: AppUITests.oneThenPlusThenAFractionOfTwoOverThreeIsTyped -->
   <!-- test: AppUITests.theCloseBracketsKeyLeavesTheBrackets -->
   <!-- test: AppUITests.backspaceAtTheStartDoesNothing -->
