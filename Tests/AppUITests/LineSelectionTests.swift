@@ -78,6 +78,28 @@ extension LineSelectionTests {
         #expect(line.path.first { $0.selection == line.selection }?.name == "integral")
     }
 
+    /// The first of two taps is told before the second, so what it does, moving
+    /// the caret or widening a selection, leaves nothing behind.
+    @Test func aDoubleTapSelectsTheSameAfterTheTapThatBeginsIt() throws {
+        let (typed, afterX) = try Self.integral()
+        var selected = typed
+        selected.doubleTap(afterX)
+        var widened = selected
+        widened.tap(afterX)
+        var plotted = selected
+        plotted.endSelection()
+        for line in [typed, selected, widened, plotted] {
+            for place in line.tree.places {
+                var (whole, second) = (line, line)
+                whole.doubleTap(place)
+                second.tap(place)
+                second.doubleTap(place)
+                #expect(second.cursor == whole.cursor && second.path == whole.path, "\(place)")
+                #expect(second.selection == whole.selection && second.selection != nil, "\(place)")
+            }
+        }
+    }
+
     @Test func aDragSelectsTheRunBetweenItsEndsAndOneThatSpansNothingClears() throws {
         var line = try LineTests.typed(["x", "plus", "1", "minus", "2"])
         line.drag(from: Cursor(slot: .root, offset: 0), to: Cursor(slot: .root, offset: 3))

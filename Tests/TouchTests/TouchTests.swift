@@ -144,6 +144,33 @@ import XCTest
         screen.expect(screen.line("5"), "Redo makes the change again")
     }
 
+    /// A tap is not held back until no second one can follow it. The places are
+    /// found before the taps, as finding a key takes about as long as that.
+    func testATapActsAtOnceAndASecondSelects() {
+        let screen = Screen(worksheet: worksheet)
+        screen.press("2", "plus", "x")
+        let corner = screen.app.coordinate(withNormalizedOffset: .zero)
+        func place(_ element: XCUIElement, across fraction: Double) -> XCUICoordinate {
+            let frame = element.frame
+            return corner.withOffset(CGVector(dx: frame.minX + frame.width * fraction, dy: frame.midY))
+        }
+        let (line, seven) = (screen.line("2 plus x"), place(screen.key("7"), across: 0.5))
+        let (start, end) = (place(line, across: 0.01), place(line, across: 0.95))
+        end.tap()
+        XCTAssertTrue(screen.selected("path name").exists, "A tap at the caret had not selected as the finger lifted")
+        start.tap()
+        seven.tap()
+        let typed = screen.line("72 plus x")
+        screen.expect(typed, "a key pressed at once after a tap goes in where the tap was")
+        let name = place(typed, across: 0.95)
+        name.doubleTap()
+        screen.expect(screen.selected("path name"), "a double tap selects the name there")
+        // The first of these two widens the selection to the line, which can be
+        // lifted, and the second is still told.
+        name.doubleTap()
+        screen.expect(screen.selected("path name"), "a double tap in the selection selects the name there")
+    }
+
     func testTheSystemKeyboardGoesWhenALineOrAKeyIsTouched() {
         let screen = Screen(worksheet: worksheet)
         screen.press("1", "execute")

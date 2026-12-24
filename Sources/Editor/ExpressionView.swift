@@ -7,8 +7,9 @@ import SwiftUI
 /// frame when there is one, the run `mark` names, a part that does not
 /// read, underlined with a dashed amber rule when there is one, and ≈ before
 /// each node of `rounded`, which starts a rounded number, at `pointSize` scaled by the reader's text
-/// size (Dynamic Type). A tap sends the place nearest it to `onTap`, and a
-/// double tap, or a long press, to `onDoubleTap`; a drag across it that begins
+/// size (Dynamic Type). A tap sends the place nearest it to `onTap` at once,
+/// the first of a double tap too, and the second of one, or a long press, to
+/// `onDoubleTap`; a drag across it that begins
 /// mostly sideways, or one after a long press, sends the places nearest where
 /// it began and where it is to `onDrag` as it goes, and any other scrolls what
 /// the expression is in. While `scrollsSideways`, as where it is wider than the
@@ -22,7 +23,8 @@ import SwiftUI
 /// VoiceOver reads it as one element: its value is the expression's spoken
 /// form, and where the cursor is follows as custom content of high
 /// importance, which VoiceOver speaks straight after the value and lists in
-/// its More Content rotor.
+/// its More Content rotor. Activating it sends the place nearest its middle to
+/// `onTap`, as a tap there does.
 public struct ExpressionView: View {
     let tree: ExpressionTree
     let cursor: Cursor?
@@ -39,9 +41,13 @@ public struct ExpressionView: View {
     /// or from it, does not end the touch or turn it into a lift.
     @State private var touch: Touch?
 
+    /// The last tap, while a second could follow it.
+    @State private var tap: LastTap?
+
     private struct Touch {
         let lifted: LiftedLine?
     }
+
     /// The line's font size in points at the default text size.
     let pointSize: Double
     /// How far the reader's text size scales the line: 1 at the default.
@@ -80,7 +86,7 @@ public struct ExpressionView: View {
             let selected = selection.flatMap {
                 Self.selectionFrame($0, in: tree, layout: layout, fontSize: fontSize)
             }
-            let lifted = if let touch { touch.lifted } else { lifted }
+            let lifted = if let touch { touch.lifted } else if let tap { tap.lifted } else { lifted }
             let marked = mark.flatMap { Self.underline($0, in: tree, layout: layout, fontSize: fontSize) }
             Canvas { context, _ in
                 if let marked {
@@ -100,12 +106,7 @@ public struct ExpressionView: View {
             .frame(width: drawing.size.width, height: drawing.size.height)
             .alignmentGuide(.firstTextBaseline) { _ in CGFloat(drawing.baseline) }
             .contentShape(Rectangle())
-            .onTapGesture(count: 2) { location in
-                onDoubleTap?(Self.place(at: location, in: layout, fontSize: fontSize))
-            }
-            .onTapGesture { location in
-                onTap?(Self.place(at: location, in: layout, fontSize: fontSize))
-            }
+            .tapGesture { tapped(at: $0, count: $1, layout: layout) }
             .selectingGestures(
                 canHold: lifted == nil && (onDoubleTap != nil || onDrag != nil),
                 canDrag: onDrag != nil && !scrollsSideways,
@@ -113,6 +114,10 @@ public struct ExpressionView: View {
                 select: { touched(from: $0, to: $1, layout: layout) }
             )
             .modifier(Lifting(line: lifted))
+            .task(id: tap) {
+                guard tap != nil, (try? await Task.sleep(for: LastTap.patience)) != nil else { return }
+                tap = nil
+            }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Expression"))
             .accessibilityValue(Text(Self.spoken(tree, rounded: rounded, cursor: cursor).form))
@@ -120,11 +125,25 @@ public struct ExpressionView: View {
                 AccessibilityCustomContentKey(Text("Cursor"), id: "cursor"),
                 Self.spoken(tree, rounded: rounded, cursor: cursor).place.map { Text($0) }, importance: .high
             )
+            .modifier(
+                Activating(
+                    action: onTap.map { tell in
+                        { tell(Self.middle(of: drawing, in: layout, fontSize: fontSize)) }
+                    })
+            )
             .preference(key: CaretPlace.self, value: caret.map { Double($0.midX) })
         } else {
             Text("The maths font could not be loaded, so the expression cannot be drawn.")
                 .foregroundStyle(.secondary)
         }
+    }
+
+    /// A tap at `point`, in points, number `count` of its run.
+    private func tapped(at point: CGPoint, count: Int, layout: MathLayout.Layout) {
+        let (place, now) = (Self.place(at: point, in: layout, fontSize: fontSize), ContinuousClock.now)
+        let second = tap?.isFollowed(at: now, count: count) == true ? onDoubleTap : nil
+        tap = LastTap(time: now, isSecond: second != nil, lifted: tap.map(\.lifted) ?? lifted)
+        if let second { second(place) } else { onTap?(place) }
     }
 
     /// A press held, or a drag, from `start` to `end`, in points: the node
@@ -178,6 +197,11 @@ public struct ExpressionView: View {
     /// The place nearest a point in the view, given in points.
     nonisolated static func place(at point: CGPoint, in layout: MathLayout.Layout, fontSize: Double) -> Cursor {
         layout.cursor(nearest: Point(across: point.x / fontSize, down: point.y / fontSize))
+    }
+
+    /// The place nearest the middle of what is drawn, where VoiceOver taps.
+    nonisolated static func middle(of drawing: Drawing, in layout: MathLayout.Layout, fontSize: Double) -> Cursor {
+        place(at: CGPoint(x: drawing.size.width / 2, y: drawing.size.height / 2), in: layout, fontSize: fontSize)
     }
 
     /// The rectangle a caret is drawn as, in points: a twelfth of an em
