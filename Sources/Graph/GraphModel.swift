@@ -47,6 +47,10 @@ public final class GraphModel {
     private(set) var places: [MarkedPlace] = []
     /// Those of each curve, and of each two that meet, by their ids.
     @ObservationIgnored private var marks: [[Int]: [GraphPoint]] = [:]
+    /// Where each two curves are shown to be the same, by their ids: what
+    /// `likeness(of:)` says. It is true wherever the window is, so it goes only
+    /// with the height of either.
+    private(set) var alike: [[Int]: [Range<Double>]] = [:]
     /// The point tapped, if any. It is found among `points` by its id, so it
     /// takes its exact form as they do, and is none once it is not among them.
     var selection: GraphPoint.ID?
@@ -258,21 +262,29 @@ public final class GraphModel {
     /// Tells the marker how the graph is.
     private func follow() {
         guard let marker else { return }
-        guard views > 0, underway.isEmpty else { return marker.follow(nil) { _, _ in } }
+        guard views > 0, underway.isEmpty else { return marker.follow(nil) { _, _, _ in } }
         let sampled = curves.compactMap { curve -> GraphMarker.Sampled? in
             guard let height = curve.height, let drawn = drawn[curve.id],
                 drawn.request == Request(window: window, height: height)
             else { return nil }
             return GraphMarker.Sampled(id: curve.id, height: height, samples: drawn.curve)
         }
-        marker.follow(GraphMarker.Still(window: window, curves: sampled)) { [weak self] curves, points in
+        marker.follow(GraphMarker.Still(window: window, curves: sampled)) { [weak self] curves, points, same in
             self?.take { $0[curves] = points }
+            self?.liken(curves, along: same)
         }
     }
 
+    /// Takes in that two curves are the same along `spans`, if there are any:
+    /// what was shown before is still true where nothing new is.
+    func liken(_ curves: [Int], along spans: [Range<Double>]) {
+        if !spans.isEmpty, alike[curves] != spans { alike[curves] = spans }
+    }
+
     /// Takes away the points of the curve `id`, and those where it meets
-    /// another.
+    /// another, and where it is the same as one.
     private func unmark(_ id: Int) {
+        if alike.keys.contains(where: { $0.contains(id) }) { alike = alike.filter { !$0.key.contains(id) } }
         take { marks in marks = marks.filter { !$0.key.contains(id) } }
     }
 

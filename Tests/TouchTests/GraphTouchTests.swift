@@ -122,4 +122,34 @@ import XCTest
         screen.graph("1 curve").coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.9)).tap()
         XCTAssertTrue(label.waitForNonExistence(timeout: Screen.patience), "A tap elsewhere left the label")
     }
+
+    /// At the largest size the sentence is taller than what the graph or the
+    /// keypad leaves of the lines.
+    func testTheEndOfASentenceTallerThanTheLinesIsReachedByScrolling() {
+        let screen = Screen(worksheet: worksheet, opening: ["1-x", "1*1-x"], textIsLargest: true)
+        // The app opens on the last line.
+        screen.expectAnswers(2)
+        screen.selectLine()
+        screen.press("badge Plot")
+        screen.expect(screen.graph("1 curve"), "the last line is plotted")
+        screen.graphButton.tap()
+        screen.line("1 minus x").tap()
+        screen.selectLine()
+        screen.press("badge Plot")
+        screen.expect(screen.graph("2 curves"), "the first line is plotted")
+        let sentence = screen.text(beginning: "The same as the")
+        screen.expect(sentence, "the later line says its curve is the same")
+        for (name, floor) in [("graph", screen.graph("2 curves")), ("keypad", screen.key("Select"))] {
+            if name == "keypad" { screen.graphButton.tap() }
+            let bottom = floor.frame.minY
+            func place(_ height: Double) -> XCUICoordinate {
+                screen.app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 100, dy: bottom - height))
+            }
+            for _ in 0..<3 { place(200).drag(to: place(-150), speed: 1000) }
+            XCTAssertGreaterThan(sentence.frame.maxY, bottom, "All of the sentence is on screen above the \(name)")
+            for _ in 0..<3 { place(40).drag(to: place(240), speed: 1000) }
+            XCTAssertLessThanOrEqual(sentence.frame.maxY, bottom, "Its end is not reached above the \(name)")
+            XCTAssertGreaterThan(sentence.frame.maxY, bottom - 200, "Its end is past the top above the \(name)")
+        }
+    }
 }

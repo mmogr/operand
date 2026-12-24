@@ -12,6 +12,11 @@ public struct Meeting: Hashable, Sendable {
     /// whole of the window, or near it, for one curve written in two ways.
     /// Each ends at a sample, so may stop short by a little.
     public let same: [Range<Double>]
+
+    public init(points: [MarkedPoint], same: [Range<Double>]) {
+        self.points = points
+        self.same = same
+    }
 }
 
 extension MarkedPoints {
