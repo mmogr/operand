@@ -1678,9 +1678,11 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.nothingInARowMovesAsItIsEdited -->
   <!-- test: AppUITests.onlyTheEditedLinesAnswerIsAmber -->
 - The edited line is brought into view again as its answer comes and its row
-  gets another height, unless the lines were scrolled by hand since. A row
-  taller than the list is shown from its top.
+  gets another height, unless the lines were scrolled by hand since. Lines that
+  go on after the finger lifts are scrolled by hand, also where the app was told
+  of nothing before that. A row taller than the list is shown from its top.
   <!-- test: AppUITests.aRowOfAnotherHeightIsShownAgainUnlessTheLinesWereScrolledByHand -->
+  <!-- test: AppUITests.theLinesAreScrolledByHandAsAFingerMovesThemAndAsTheyGoOnAfterItAndNotByTheApp -->
   <!-- test: AppUITests.aRowTallerThanTheListIsShownFromItsTop -->
 - While a divider's title is typed on the system's keyboard the keypad and the
   row above it are not drawn, and the lines have their room; few lines stay where

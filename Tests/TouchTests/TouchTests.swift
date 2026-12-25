@@ -48,6 +48,9 @@ import XCTest
 
     func testADragDownFromTheMathsScrollsTheLines() {
         let screen = Screen(worksheet: worksheet, opening: (1...9).map { "\($0)-x" } + ["0"])
+        // Rows that wait are taller and put the line 24 points from the top of the
+        // screen, and the lines are not told of a drag down from there.
+        screen.expectAnswers(10)
         let line = screen.line("6 minus x")
         /// Drags down from the middle of the line, and back beside it.
         func drag(_ step: String, speed: Double) {
