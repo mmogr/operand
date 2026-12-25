@@ -4,9 +4,11 @@
 # does not say which, or the steps it took, or what the app had on screen, or
 # what the simulator logged of a drag, does not say how long a test of touch
 # took, does not open the app before the first test of touch, tests an app it
-# could not install, does not run the tests of touch once more when the app was
-# not started, or when they stall, or runs any other failure again, or does not
-# say on the page of the run how a second try failed, does not say when each
+# could not install, does not go on with the tests of touch when the app was
+# not started, or not ended, or when they stall, runs one again that passed,
+# goes on after any other failure or too often, or does not say on the page of
+# the run which test was cut short and how the last run failed, does not show
+# what there is to see of an app that was not ended, does not say when each
 # test of touch begins and ends or where they stalled, stops one that is slow
 # and still takes steps, or builds in the folder that `make build-app` builds
 # in; and for a test of touch that opens the test runner in place of the app,
@@ -65,6 +67,13 @@ fi
 echo "\$*" > "$scratch/\$name.asked"
 mkdir -p "\$PWD/\$(echo "\$*" | sed 's/.*-resultBundlePath \([^ ]*\).*/\1/')"
 echo "\$name starts" >> "$log"
+# What one run of several says and how it ends, where the test gives it.
+run="$scratch/run-\$(grep -c "\$name starts" "$log")"
+if [ -e "\$run" ]; then
+	grep -v '^ends ' "\$run"
+	if grep -Fqx 'ends stalled' "\$run"; then touch "$scratch/stall"; fi
+	if grep -Fqx 'ends failed' "\$run"; then exit 1; fi
+fi
 [ ! -e "$scratch/says" ] || cat "$scratch/says"
 if [ -e "$scratch/slow" ]; then
 	for at in 0 1 2 3 4 5 6 7 8 9; do sleep 0.4; echo "    t =     \$at.00s     Wait for the app to idle"; done
@@ -278,18 +287,20 @@ status=0
 grep -Fqx "11:05:49.000 planted drag $device" "$scratch/first.out" || status=1
 verdict "$status" "it gives what the simulator logged of the drags"
 
-# erred <times> <passes or fails>: whether the page of the run has an error of
-# its own just when a second try failed.
-erred() {
+# told <times> <passes or fails>: whether the page of the run has a warning for
+# each time the tests went on, and an error of its own just when they did and
+# the last run failed.
+told() {
 	errors=0
-	[ "$1 $2" != '2 fails' ] || errors=1
-	[ "$(grep -c '^::error::test_engine: the second try of the tests of touch failed too, ' "$scratch/first.out")" = "$errors" ]
+	[ "$1" = 1 ] || [ "$2" = passes ] || errors=1
+	[ "$(grep -c "^::error::test_engine: run $1 of the tests of touch failed too, " "$scratch/first.out")" = "$errors" ] &&
+		[ "$(grep -c '^::warning::' "$scratch/first.out")" = $(($1 - 1)) ]
 }
-# says_how <how> <what>: holds that the error says so.
+# says_how <run> <how> <what>: holds that the error says so.
 says_how() {
 	status=0
-	grep -Fqx "::error::test_engine: the second try of the tests of touch failed too, $1" "$scratch/first.out" || status=1
-	verdict "$status" "$2"
+	grep -Fqx "::error::test_engine: run $1 of the tests of touch failed too, $2" "$scratch/first.out" || status=1
+	verdict "$status" "$3"
 }
 # again <leg> <times> <passes or fails> <failures> <steps> <what>: runs the leg
 # with tests that fail so, and holds that they run that many times and how the leg
@@ -308,9 +319,7 @@ print(json.dumps({"testFailures": [{"testName": "planted()", "failureText": said
 	wait "$started" || ended=fails
 	status=0
 	[ "$ended" = "$3" ] && [ "$(grep -c 'first starts' "$log")" = "$2" ] || status=1
-	said=1
-	! grep -Fq 'the tests of touch ran twice' "$scratch/first.out" || said=2
-	[ "$said" = "$2" ] && erred "$2" "$3" || status=1
+	told "$2" "$3" || status=1
 	verdict "$status" "$6"
 }
 timeout='Failed to launch <XCUIApplicationImpl: 0x1 app at /Operand.app> via Xcode: Timed out while launching application via Xcode.'
@@ -322,7 +331,7 @@ stall="$crash-[XCTWaiter(StallHandling) handleStalledWait:])"
 launch='{"title": "Start Test at 1", "startTime": 1, "childActivities": [{"title": "kXCTAttachmentScreenRecording"}]}, {"title": "Set Up"},
 	{"title": "Open app", "childActivities": [{"title": "Launch app", "childActivities": [{"title": "Setting up automation session"}]}]}'
 touch "$scratch/fail-once"
-again "$touch" 2 passes "$timeout" "$launch" "tests of touch whose app was not started in time run once more, and it says so"
+again "$touch" 2 passes "$timeout" "$launch" "tests of touch whose app was not started in time go on in another run, and it says so"
 again "$graph" 2 passes "$exited" "$launch" "so do those whose runner ended at the launch"
 again "$touch" 2 passes "$unborn" "$launch" "so do those whose app had no process at the launch"
 again "$touch" 2 passes "$runner" "{\"title\": \"$runner\"}" "so do those whose runner did not start"
@@ -341,9 +350,9 @@ unended='Failed to terminate com.mattogrady.operand:7: Failed to terminate com.m
 held="\"childActivities\": [{\"title\": \"Terminate com.mattogrady.operand:7\", \"childActivities\": [{\"title\": \"$unended\", \"isAssociatedWithFailure\": true}]}]"
 echo "/Planted.swift:7: error: -[TouchTests.Planted testOne] : $unended" > "$scratch/says"
 again "$touch" 2 passes "$unended" "$launch, {\"title\": \"Tap\"}, {\"title\": \"Tear Down\", $held}" \
-	"tests of touch run once more when an app could not be ended in a tear-down"
+	"tests of touch go on when an app could not be ended in a tear-down"
 status=0
-grep -Fqx '::warning::test_engine: the tests of touch ran twice: the first time the simulator could not end the app of testOne, and no check of a test had failed' \
+grep -Fqx '::warning::test_engine: run 1 of the tests of touch was cut short: the simulator could not end the app of testOne, and no check of a test had failed. Run 2 goes on from there' \
 	"$scratch/first.out" || status=1
 verdict "$status" "it warns on the page of the run, and names the test"
 again "$touch" 2 passes "$unended" "{\"title\": \"Start Test at 1\"}, {\"title\": \"Set Up\"}, {\"title\": \"Open app\", $held}, {\"title\": \"Tear Down\"}" \
@@ -354,11 +363,11 @@ again "$touch" 1 fails "$unended" "$launch, {\"title\": \"Open app\"}, {\"title\
 again "$touch" 1 fails "$unended
 It did not happen" "$launch, {\"title\": \"Tear Down\", $held}" "nor is one in a run in which a check failed"
 rm "$scratch/fail-once"
-again "$touch" 2 fails "$unended" "$launch, {\"title\": \"Tear Down\", $held}" "an app that could not be ended twice fails the leg"
-says_how "as the simulator could not end the app of testOne" "and the page of the run says so of the second try"
+again "$touch" 4 fails "$unended" "$launch, {\"title\": \"Tear Down\", $held}" "tests that went on three times fail the leg at the next such failure"
+says_how 4 "as the simulator could not end the app of testOne" "and the page of the run says so of the last run"
 rm "$scratch/says"
 again "$touch" 2 fails "$timeout" "$launch" "an app that is not started twice fails, and is not run a third time"
-says_how "and the log says how" "and the page says where to look"
+says_how 2 "and the log says how" "and the page says where to look"
 rm "$scratch/failures" "$scratch/steps" "$scratch/fail"
 
 # stalls <times> <passes or fails> <place> <what>: runs the tests of touch
@@ -378,7 +387,7 @@ stalls() {
 	[ "$ended" = "$2" ] && [ "$(grep -c 'first starts' "$log")" = "$1" ] || status=1
 	grep -Fq "test_engine: the tests stalled: no test has begun, taken a step or ended for 2 s, and $3." "$scratch/first.out" || status=1
 	! kill -0 "$(cat "$scratch/stalled")" 2> /dev/null || status=1
-	erred "$1" "$2" || status=1
+	told "$1" "$2" || status=1
 	verdict "$status" "$4"
 	rm -f "$scratch/stall"
 }
@@ -387,15 +396,15 @@ steps='    t =     0.02s Set Up
     t =     1.50s Tap the planted key'
 touch "$scratch/stall-once"
 printf '%s\n' "$began" "$steps" > "$scratch/says"
-stalls 2 passes 'testOne had begun and not ended' "tests of touch that stall are stopped and run once more, and it says where they stalled"
+stalls 2 passes 'testOne had begun and not ended' "tests of touch that stall are stopped and go on, and it says where they stalled"
 status=0
 grep -Fqx '    t =     1.50s Tap the planted key' "$scratch/first.out" || status=1
-grep -Fqx 'test_engine: the tests of touch ran twice: the first time they stalled, and no test had failed' "$scratch/first.out" || status=1
-[ -s "$scratch/first/.build/test-ui-stalled.log" ] || status=1
-verdict "$status" "it gives the last steps of a run that stalled, says that they ran twice, and keeps what the first left"
+grep -Fqx '::warning::test_engine: run 1 of the tests of touch was cut short: it stalled, and no test had failed. Run 2 goes on from there' "$scratch/first.out" || status=1
+[ -s "$scratch/first/.build/test-ui-run-1.log" ] || status=1
+verdict "$status" "it gives the last steps of a run that stalled, says on the page that they went on, and keeps what the first left"
 status=0
 [ "$(tr '\n' ' ' < "$scratch/simctl")" = 'build-for-testing boot bootstatus install launch terminate test-without-building shutdown boot bootstatus launch terminate test-without-building shutdown ' ] || status=1
-verdict "$status" "the simulator is shut down and started afresh before the second try"
+verdict "$status" "the simulator is shut down and started afresh before the second run"
 : > "$scratch/says"
 stalls 2 passes 'no test had begun' "so do those that stall before the first test"
 printf '%s\n' "$began" "Test Case '-[TouchTests.Planted testOne]' failed (3.250 seconds)." \
@@ -409,9 +418,9 @@ verdict "$status" "it says what had failed when the run stalled"
 unended="/Planted.swift:7: error: -[TouchTests.Planted testOne] : $unended"
 printf '%s\n' "$began" "$steps" '    t =     9.00s Tear Down' '    t =     9.01s     Terminate com.mattogrady.operand:7' \
 	"$unended" "Test Case '-[TouchTests.Planted testOne]' failed (9.250 seconds)." > "$scratch/says"
-stalls 2 passes 'testOne had ended and no other had begun' "tests that stall are run once more when all that failed is that an app could not be ended in a tear-down"
+stalls 2 passes 'testOne had ended and no other had begun' "tests that stall go on when all that failed is that an app could not be ended in a tear-down"
 status=0
-grep -Fq '::warning::test_engine: the tests of touch ran twice: the first time they stalled, and no test had failed, but the simulator could not end the app of testOne' \
+grep -Fqx '::warning::test_engine: run 1 of the tests of touch was cut short: it stalled, and no test had failed, but the simulator could not end the app of testOne. Run 2 goes on from there' \
 	"$scratch/first.out" || status=1
 verdict "$status" "and it warns of that too"
 printf '%s\n' "$began" '    t =     0.00s Start Test at 1' '    t =     0.02s Set Up' '    t =     0.03s Open com.mattogrady.operand' "$unended" > "$scratch/says"
@@ -434,12 +443,67 @@ rm "$scratch/slow"
 touch "$scratch/deaf"
 printf '%s\n' "$began" "Test Case '-[TouchTests.Planted testOne]' passed (3.250 seconds)." > "$scratch/says"
 stalls 2 fails 'testOne had ended and no other had begun' "tests that stall twice fail, though xcodebuild does not end when told to, and are not run a third time"
-says_how "as it stalled" "and the page says that the second try stalled"
+says_how 2 "as it stalled" "and the page says that the second run stalled"
 status=0
 [ "$(grep -Fxc 'test_engine: testOne began' "$scratch/first.out")" = 2 ] &&
 	[ "$(grep -Fxc 'test_engine: testOne passed after 3.2 s' "$scratch/first.out")" = 2 ] || status=1
 verdict "$status" "it says when each test of touch begins and ends"
-rm "$scratch/says"
+rm "$scratch/says" "$scratch/deaf"
+
+# ran <test>, ended <test>, broke <test>: what a test says that passed, one
+# whose app could not be ended in its tear-down, and one that failed a check.
+ran() { printf '%s\n' "Test Case '-[TouchTests.Planted $1]' started." "$steps" "Test Case '-[TouchTests.Planted $1]' passed (3.250 seconds)."; }
+unended() {
+	printf '%s\n' "Test Case '-[TouchTests.Planted $1]' started." "$steps" '    t =     9.00s Tear Down' \
+		"/Planted.swift:7: error: -[TouchTests.Planted $1] : Failed to terminate com.mattogrady.operand:7: Failed to terminate com.mattogrady.operand:0" \
+		'    t =    70.00s     Tear Down' 'ends stalled'
+}
+broke() {
+	printf '%s\n' "Test Case '-[TouchTests.Planted $1]' started." "$steps" "/Planted.swift:7: error: -[TouchTests.Planted $1] : It did not happen" \
+		"Test Case '-[TouchTests.Planted $1]' failed (3.250 seconds)." 'ends failed'
+}
+# goes_on <times> <passes or fails> <what>: runs the tests of touch with an
+# xcodebuild that says in each run what `run-1` and on hold, and holds that it
+# runs so many times and how the leg ends.
+goes_on() {
+	: > "$log"
+	: > "$scratch/builds"
+	export OPERAND_HUNG_SECONDS=1
+	start first "$touch"
+	unset OPERAND_HUNG_SECONDS
+	ended=passes
+	wait "$started" || ended=fails
+	status=0
+	[ "$ended" = "$2" ] && [ "$(grep -c 'first starts' "$log")" = "$1" ] && told "$1" "$2" || status=1
+	verdict "$status" "$3"
+}
+# skipped <run> <test>...: whether that run was told to skip just these.
+skipped() {
+	asked=$(grep -v '^build-for-testing' "$scratch/builds" | sed -n "$1p" | tr ' ' '\n' | sed -n 's|^-skip-testing:TouchTests/Planted/||p' | paste -sd ' ' -)
+	shift
+	[ "$asked" = "$*" ]
+}
+touch "$scratch/stall-once"
+{ ran testOne; unended testTwo; } > "$scratch/run-1"
+unended testTwo > "$scratch/run-2"
+{ ran testTwo; unended testThree; } > "$scratch/run-3"
+ran testThree > "$scratch/run-4"
+goes_on 4 passes "tests whose app could not be ended go on three times, without the wait for a run that stalls elsewhere"
+status=0
+skipped 1 && skipped 2 testOne && skipped 3 testOne && skipped 4 testOne testTwo || status=1
+verdict "$status" "a test that passed is not run again, and the one whose app was not ended is"
+status=0
+[ "$(sed -n 's/^::warning::.*the app of \([A-Za-z]*\)\. .*/\1/p' "$scratch/first.out" | paste -sd ' ' -)" = 'testTwo testTwo testThree' ] || status=1
+verdict "$status" "the page of the run names the test each time"
+status=0
+grep -Fqx 'test_engine: the app that could not be ended is process 7. It is listed so, if it is there still:' "$scratch/first.out" &&
+	grep -Fqx "  0000-00-00 11:05:49.000 planted drag $device" "$scratch/first.out" || status=1
+verdict "$status" "it shows what there is to see of an app that was not ended"
+{ ran testOne; broke testTwo; } > "$scratch/run-2"
+goes_on 2 fails "a test that fails in a run that went on fails the leg, and is not run again"
+{ ran testOne; broke testTwo; unended testThree; } > "$scratch/run-1"
+goes_on 1 fails "a run in which a test failed does not go on when an app could not be ended after it"
+rm "$scratch/stall-once" "$scratch"/run-*
 
 touch "$scratch/no-room"
 : > "$log"

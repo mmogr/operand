@@ -35,17 +35,21 @@ Each prints how long its tests took. A test of touch that fails is printed
 with the step that did not happen, and what was on screen is in
 `.build/test-ui.xcresult` or `.build/test-ui-graph.xcresult`.
 For the tests of touch the app is installed in the simulator before the first
-test, and each test opens it by its identifier. When all that failed is that the
-app or the test runner did not start, before any step of a test, they run once
-more, and the output says so. So they do when all that failed is that the
-simulator could not end the app, before a test's first step or in its tear-down.
-Any other test that took a step and failed, or whose app crashed, is not run
-again.
+test, and each test opens it by its identifier.
 When each of these tests begins and ends is printed as it does. A run in which
 none has done either, or taken a step, for five minutes has stalled: it is
-stopped, and where it stood is printed. If no test had failed, the simulator is
-started afresh and they run once more. They never run a third time, and a second
-try is a warning on GitHub's page of the run. All that xcodebuild said is in
+stopped, and where it stood is printed.
+A run can be cut short with no check of any test failed: it stalled, the app or
+the test runner did not start, before any step of a test, or the simulator could
+not end the app, before a test's first step or in its tear-down. The tests then
+go on in another run, which does not run again those that passed and runs the
+one that was cut short from its start. An app that could not be ended allows
+that three times, and the other two once, three times in all. Each is a warning
+on GitHub's page of the run that names the test. A test that took a step and
+failed, or whose app crashed, is not run again, and no run goes on after one.
+When the app could not be ended in a tear-down, what there is to see of its
+process and what the simulator logged of its end are printed, and the run is
+stopped after one minute, as XCTest says nothing more. All that xcodebuild said is in
 `.build/test-ui.log` or `.build/test-ui-graph.log`.
 A second run of any of them on the same Mac, from any checkout, waits for the
 first, as they share the simulator.
