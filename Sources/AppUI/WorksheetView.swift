@@ -172,8 +172,8 @@ public struct WorksheetView: View {
                         }
                     }
                     .padding(.vertical)
+                    .modifier(KeepsPlaces(session: session, edited: edited))
                 }
-                .defaultScrollAnchor(.bottom)
                 .onChange(of: revealed) { _, line in
                     guard let line else { return }
                     if let row = RowID(of: line, in: session.history.present) {
@@ -224,7 +224,7 @@ public struct WorksheetView: View {
                 // The margin is in the row that is scrolled to, as a list
                 // scrolls sideways to put such a row at its edge.
                 row(line, isRuled: ruled.contains(line.id), size: size, layout: layout)
-                    .id(RowID(section: section.id, line: line.id))
+                    .modifier(Placed(row: RowID(section: section.id, line: line.id)))
             }
         }
     }

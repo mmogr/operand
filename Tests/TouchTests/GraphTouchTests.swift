@@ -95,6 +95,41 @@ import XCTest
         XCTAssertTrue(slider.waitForNonExistence(timeout: Screen.patience), "The next undo did not take Plot back")
     }
 
+    /// The slider gives each line a fraction for its answer, so every row gets
+    /// taller, those above the lines on screen too.
+    func testTheFirstLineOnScreenStaysAsTheAnswersOfTheLinesChange() throws {
+        let opening = ["a:1", "b:/a"] + (1...14).map { "\($0)-b" } + ["a*x"]
+        let screen = Screen(worksheet: worksheet, opening: opening)
+        screen.expect(screen.answer("13"), "the lines are answered")
+        screen.selectLine()
+        screen.press("badge Plot")
+        let slider = screen.slider("a")
+        screen.expect(slider, "Plot gives a its slider")
+        /// The top of the row of `number` minus b and its height, as the lines are
+        /// halfway down rows that are all as tall.
+        func row(_ number: Int) -> (top: Double, height: Double)? {
+            let (line, next) = (screen.line("\(number) minus b"), screen.line("\(number + 1) minus b"))
+            guard line.exists, next.exists else { return nil }
+            let height = next.frame.midY - line.frame.midY
+            return (line.frame.midY - height / 2, height)
+        }
+        let start = screen.line("11 minus b").place(across: 0.5)
+        start.drag(to: start.withOffset(CGVector(dx: 0, dy: 100)), speed: 200)
+        let list = screen.app.scrollViews.firstMatch.frame
+        let first = try XCTUnwrap(
+            (1...13).first { row($0).map { $0.top >= list.minY } == true }, "No line is on screen")
+        XCTAssertLessThan(first, 10, "The drag did not scroll the lines")
+        let before = try XCTUnwrap(row(first))
+        slider.place(across: 0.55).drag(to: slider.place(across: 0.85), speed: 200)
+        let isTaller = NSPredicate { _, _ in
+            MainActor.assumeIsolated { row(first).map { $0.height > before.height + 20 } == true }
+        }
+        let came = XCTWaiter.wait(
+            for: [XCTNSPredicateExpectation(predicate: isTaller, object: nil)], timeout: Screen.patience)
+        XCTAssertEqual(came, .completed, "Line \(first) is not on screen with a taller answer")
+        XCTAssertEqual(try XCTUnwrap(row(first)).top, before.top, accuracy: 1, "Line \(first) moved")
+    }
+
     /// Drags `line`, the only one, to a key, where a drop does nothing, and
     /// leaves it as it was, selected.
     ///

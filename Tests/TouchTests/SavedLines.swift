@@ -9,8 +9,8 @@ struct SavedLines {
     let text: String
 
     /// The lines of each section, in order, each written with digits, `-`, `*`
-    /// for ×, `:` for := and names of one letter. The last of them all is the
-    /// edited line. With `plotted` each has its curve.
+    /// for ×, `:` for :=, names of one letter and `/` for one over the rest. The
+    /// last of them all is the edited line. With `plotted` each has its curve.
     init(_ sections: [[String]], plotted: Bool = false) {
         var (last, curves) = (0, 0)
         func identity() -> Int {
@@ -29,18 +29,24 @@ struct SavedLines {
         text = #"{"version":3,"next":\#(last + 1),"sections":[\#(saved.joined(separator: ","))]}"#
     }
 
-    private static func root(of line: String) -> String {
-        line.enumerated().map { place, character in
-            let kind =
-                switch character {
-                case "0"..."9": #""digit","digit":\#(character)"#
-                case "-": #""minus""#
-                case "*": #""times""#
-                case ":": #""defines""#
-                default: #""name","name":"\#(character)""#
-                }
-            return #"{"id":\#(place + 1),"kind":\#(kind)}"#
-        }.joined(separator: ",")
+    private static func root(of line: some StringProtocol, from first: Int = 1) -> String {
+        guard let character = line.first else { return "" }
+        let rest = line.dropFirst()
+        if character == "/" {
+            let one = #"{"id":\#(first + 1),"kind":"digit","digit":1}"#
+            let under = root(of: rest, from: first + 2)
+            return #"{"id":\#(first),"kind":"fraction","numerator":[\#(one)],"denominator":[\#(under)]}"#
+        }
+        let kind =
+            switch character {
+            case "0"..."9": #""digit","digit":\#(character)"#
+            case "-": #""minus""#
+            case "*": #""times""#
+            case ":": #""defines""#
+            default: #""name","name":"\#(character)""#
+            }
+        let node = #"{"id":\#(first),"kind":\#(kind)}"#
+        return rest.isEmpty ? node : node + "," + root(of: rest, from: first + 1)
     }
 
     /// Saves them in `folder`, as the app does.
