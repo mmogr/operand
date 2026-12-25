@@ -45,6 +45,9 @@ xcresulttool)
 	esac
 	case "\$2 \$4" in
 	"export "*)
+		# As the real one does, it gives no second result into a folder.
+		[ ! -e "\$7/manifest.json" ] || { echo "Error: Failed to generate manifest.json: file already exists." >&2; exit 1; }
+		echo '[]' > "\$7/manifest.json"
 		[ "\$9" != 'App UI hierarchy*' ] || printf '%s\n' "  Other, 0x1a2, {{0.0, 0.0}, {9.0, 9.0}} <AX element pid: 1>" \
 			"    Button, 0x1a3, {{1.0, 2.0}, {3.0, 4.0}}, label: 'Planted' <AX element pid: 1>" > "\$7/planted.txt" ;;
 	"get summary") echo '{"testFailures": [{"testName": "planted()", "failureText": "It did not happen", "testIdentifierString": "Planted/planted()"}]}' ;;
@@ -65,14 +68,15 @@ if [ "\$1" = build-for-testing ]; then
 	exit
 fi
 echo "\$*" > "$scratch/\$name.asked"
-mkdir -p "\$PWD/\$(echo "\$*" | sed 's/.*-resultBundlePath \([^ ]*\).*/\1/')"
+results="\$PWD/\$(echo "\$*" | sed 's/.*-resultBundlePath \([^ ]*\).*/\1/')"
+mkdir -p "\$results"
 echo "\$name starts" >> "$log"
 # What one run of several says and how it ends, where the test gives it.
 run="$scratch/run-\$(grep -c "\$name starts" "$log")"
 if [ -e "\$run" ]; then
 	grep -v '^ends ' "\$run"
 	if grep -Fqx 'ends stalled' "\$run"; then touch "$scratch/stall"; fi
-	if grep -Fqx 'ends failed' "\$run"; then exit 1; fi
+	if grep -Fqx 'ends failed' "\$run"; then touch "\$results/Info.plist"; exit 1; fi
 fi
 [ ! -e "$scratch/says" ] || cat "$scratch/says"
 if [ -e "$scratch/slow" ]; then
@@ -88,6 +92,8 @@ fi
 tries=0
 while [ ! -e "$scratch/go" ] && [ "\$tries" -lt 600 ]; do sleep 0.1; tries=\$((tries + 1)); done
 echo "\$name ends" >> "$log"
+# A run that was not stopped leaves results that can be read.
+touch "\$results/Info.plist"
 [ ! -e "$scratch/fail" ] || { [ -e "$scratch/fail-once" ] && rm "$scratch/fail"; exit 1; }
 STUB
 chmod +x "$scratch/bin/xcrun" "$scratch/bin/xcodebuild"

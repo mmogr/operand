@@ -381,7 +381,10 @@ for one in ".build/test-$leg-run-"*.xcresult "$results"; do
 	# A run that was stopped leaves results that cannot be read.
 	[ "$one" = "$results" ] || [ -e "$one/Info.plist" ] || { echo "test_engine: $one was stopped, and how long its tests took is above"; continue; }
 	[ "$leg" = engine ] || durations "$one" || echo "test_engine: no test's time can be read from $one" >&2
-	xcrun xcresulttool export attachments --path "$one" --output-path "$readings" --filter 'reading*' > /dev/null || [ "$one" != "$results" ]
+	# It gives no second result into a folder.
+	into="$readings/$(basename "$one" .xcresult)"
+	mkdir "$into"
+	xcrun xcresulttool export attachments --path "$one" --output-path "$into" --filter 'reading*' > /dev/null || [ "$one" != "$results" ]
 done
 [ -n "$(find "$readings" -name '*.txt')" ] || exit 0
 echo "Read through the engine in an iPhone simulator on this Mac:"
