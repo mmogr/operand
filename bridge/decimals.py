@@ -672,6 +672,28 @@ def _rounded(part, digits):
             return _written(-whole if part < 0 else whole, places, digits)
 
 
+def of_all_between(low, high, digits):
+    """The decimal of `digits` significant digits, as a float, that every number
+    from the fraction `low` to the fraction `high` is rounded to, a half away
+    from 0; or None where there is no one such."""
+    if low.p * high.p <= 0:
+        return None
+    # The place of its first digit, to within one, from its size in bits.
+    size = (int(abs(low.p)).bit_length() - int(low.q).bit_length()) * 30103 // 100000
+    places = digits - 1 - size
+    while True:
+        moved = [abs(end) * sympy.Integer(10) ** places + sympy.Rational(1, 2) for end in (low, high)]
+        whole, other = (sympy.floor(end) for end in moved)
+        if whole != other:
+            return None
+        if whole >= 10**digits:
+            places -= 1
+        elif whole < 10 ** (digits - 1):
+            places += 1
+        else:
+            return _written(-whole if low < 0 else whole, places, digits)
+
+
 def _written(whole, places, digits):
     """The float of `digits` digits nearest `whole` over 10 to the power
     `places`. It is read from its digits, as a decimal is, but for a power

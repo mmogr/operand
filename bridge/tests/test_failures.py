@@ -5,7 +5,7 @@ which arrives as KeyboardInterrupt, is never caught."""
 import unittest
 
 import bridge
-from bridge import check, coding, operations
+from bridge import check, coding, operations, surds
 from bridge.tests import patch
 from bridge.tests.test_coding import request
 
@@ -125,7 +125,7 @@ class FailureTests(unittest.TestCase):
 
     def test_an_integral_handed_back_undone_or_a_failed_check_is_not_given(self):
         self.assertEqual(bridge.reply(request('["pow","x","x"]', "integrate", '"x"')), failed("no-antiderivative"))
-        with patch.attribute(check.Checks, "zero", lambda *_: False):
+        with patch.attribute(check.Checks, "zero", lambda *_: False), patch.attribute(surds, "is_root", lambda *_: False):
             self.assertEqual(bridge.reply(request('["pow","x",2]', "integrate", '"x"')), failed("check-failed"))
             self.assertEqual(bridge.reply(request('["eq","x",2]', "solve", '"x"')), failed("check-failed"))
 

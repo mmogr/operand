@@ -7,7 +7,8 @@ are worth; limit, sum and product are that and no more, as are
 differentiate on a derivative and integrate on an indefinite integral, each
 by its own variable.
 
-- solve finds every root of an equation over the complex numbers. One root
+- solve finds every root of an equation over the complex numbers; those of a
+  polynomial with rational coefficients as roots.py says. One root
   is given as `variable = root`, several as a list of those, in the order,
   checked and in the form roots.py gives them. An equation with no root,
   such as |x| = −1, says no-solution, and one every number solves, such as
@@ -90,7 +91,7 @@ by its own variable.
 
 import sympy
 
-from . import coding, decimals, families, gaps, matrices, reals, roots, samples
+from . import coding, decimals, families, gaps, isolate, matrices, reals, roots, samples
 from .check import simplified_to_zero
 from .sentences import Failed
 from .templates import TEMPLATES, settle
@@ -123,6 +124,11 @@ def _solve(checks, equation, variable, typed):
     # And with odd roots real.
     with sympy.evaluate(False):
         difference = _real_roots(sympy.Add(typed.lhs, sympy.Mul(-1, typed.rhs)))
+    if not checks.over_reals and isinstance(equation, sympy.Equality) \
+            and isolate.polynomial(difference, variable) is not None:
+        # It has a value at every number, and a root at one or more.
+        found = roots.written(_real_roots(equation), variable)
+        return [sympy.Eq(variable, root) for root in roots.given(checks, difference, variable, found)]
     if checks.over_reals:
         checks.remark = REAL_ONLY
         found, none = reals.roots(_real_roots(equation), typed, variable), "no-real-solution"

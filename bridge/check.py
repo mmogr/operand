@@ -2,7 +2,9 @@
 into its equation, and an antiderivative differentiated and compared with
 the integrand. A result that fails says check-failed and is not given.
 
-A difference that should be zero is first simplified. If SymPy cannot make
+A number written with roots is shown to be a root of a polynomial with rational
+coefficients by exact arithmetic where that shows it (surds.py). Any other
+difference that should be zero is first simplified. If SymPy cannot make
 it 0, it fails when it holds no name, as a number SymPy cannot show to be
 zero is not taken for zero however small, and when SymPy finds it is not
 zero. Only when SymPy cannot tell is it worked out at points in its names,
@@ -14,16 +16,18 @@ finite value is passed over, for at most TRIES draws; a difference that
 never has one fails. So the same request is checked at the same points
 every time. A root given as a decimal (`decimal_root`) is never exactly a
 root, and is substituted back alone: it passes where what is left is within
-TOLERANCE, or is no more than its own last digit accounts for.
+TOLERANCE, or is no more than its own last digit accounts for. One of a
+polynomial with rational coefficients is held to no tolerance: a root of the
+polynomial is shown, in fractions, to be within half of one in its last digit.
 
 The result records how it was checked (`Checks.how`): `no` when nothing was,
-`numerically` when any check passed only at points, and otherwise
-`symbolically`.
+`numerically` when any check passed only at points or was of a root given as a
+decimal, and otherwise `symbolically`.
 """
 
 import sympy
 
-from . import decimals
+from . import decimals, isolate, surds
 from .sentences import Failed
 
 # The seed each request's points are drawn from.
@@ -178,11 +182,19 @@ class Checks:
 
     def root(self, difference, variable, root):
         """`root`, once substituted into `difference`, the two sides of its
-        equation taken one from the other, it gives zero. A number put into a
-        polynomial is multiplied out first: SymPy can take minutes to
-        simplify the powers of a cubic's complex root as they stand, and
-        hundredths of a second once they are. A root found over the real
-        numbers, which is a number, is tried as powers of e too."""
+        equation taken one from the other, it gives zero. A number is first
+        put into a polynomial with rational coefficients by exact arithmetic
+        (surds.py), which shows a root written with roots to be one in
+        thousandths of a second. What that does not show, SymPy is to
+        simplify to 0. A number put into a polynomial is multiplied out
+        first: SymPy can take minutes to simplify the powers of a cubic's
+        complex root as they stand, and hundredths of a second once they are.
+        A root found over the real numbers, which is a number, is tried as
+        powers of e too."""
+        polynomial = isolate.polynomial(difference, variable) if root.is_number else None
+        if polynomial is not None and surds.is_root(polynomial, root):
+            self.passed.append("symbolically")
+            return root
         value = difference.subs(variable, root)
         if root.is_number and difference.is_polynomial(variable):
             multiplied = sympy.expand(value)
@@ -192,6 +204,25 @@ class Checks:
         if not self.zero(value):
             raise Failed("check-failed")
         return root
+
+    def decimal_of_a_root(self, whole, shown, decimal):
+        """`decimal`, once it is shown to be the decimal of a root of `whole`, a
+        Poly over the rationals. `shown` is a factor and the parts of a number
+        near the root, as isolate.py gives them, and neither is taken on its
+        word: the factor is to divide `whole` with nothing left, and to have a
+        root within half of one in the last digit of each part of the decimal,
+        which is shown in fractions (isolate.is_root_to_last_place). So no
+        decimal that is not a root's, rounded, is given.
+
+        The value of `whole` at the decimal does not say that. It is as large
+        as its slope there times what the decimal is off by, which for a steep
+        polynomial is past TOLERANCE: (x − 100)(x − 200)…(x − 500) − 1 is 10⁻¹⁸
+        at the 30 right digits of its largest root."""
+        factor, near = shown
+        if not whole.rem(factor).is_zero or not isolate.is_root_to_last_place(factor, near, decimal):
+            raise Failed("check-failed")
+        self.passed.append("numerically")
+        return decimal
 
     def decimal_root(self, difference, variable, decimal):
         """`decimal`, a root's decimal, once substituted into `difference` it
