@@ -29,6 +29,15 @@ struct EditedRowTests {
         #expect(!now.isShownAgain(after: edited(20).height, in: worksheet))
     }
 
+    /// A finger that went down, moved and lifted while the main thread was held up
+    /// is told of only by the list going on after it.
+    @available(macOS 15, *)
+    @Test func theLinesAreScrolledByHandAsAFingerMovesThemAndAsTheyGoOnAfterItAndNotByTheApp() {
+        #expect(EditedRow.isByHand(.interacting) && EditedRow.isByHand(.decelerating))
+        #expect(!EditedRow.isByHand(.animating), "A scroll the app made")
+        #expect(!EditedRow.isByHand(.tracking) && !EditedRow.isByHand(.idle))
+    }
+
     /// The list with the keypad beneath it, without it, and on a screen of
     /// another width.
     private let overKeypad = CGSize(width: 382, height: 235)

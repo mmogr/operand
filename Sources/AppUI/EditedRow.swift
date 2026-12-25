@@ -53,6 +53,12 @@ import Worksheet
         }
     }
 
+    /// Whether a list in `phase` is scrolled by hand, and not by the app. A finger
+    /// that went down, moved and lifted in one frame, as while the main thread was
+    /// held up, is told of only as the list going on by itself after it.
+    @available(macOS 15, *)
+    static func isByHand(_ phase: ScrollPhase) -> Bool { phase == .interacting || phase == .decelerating }
+
     /// The lines are scrolled by hand.
     func scrolledByHand() { isScrolledByHand = true }
 
@@ -137,7 +143,7 @@ struct ShowsEditedRow: ViewModifier {
             }
             #if os(iOS)
                 .onScrollPhaseChange { _, phase in
-                    if phase == .interacting { edited.scrolledByHand() }
+                    if EditedRow.isByHand(phase) { edited.scrolledByHand() }
                 }
             #endif
     }
