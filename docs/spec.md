@@ -26,7 +26,9 @@ that makes it true lands.
    for, and an approximate result is marked ≈.
 5. **Never wait.** The interface opens at once and never blocks on the
    engine. A calculation that takes time shows that it is working and can be
-   cancelled.
+   cancelled: a small ring that turns where the answer comes, with a stop square in
+   it. A line is no taller while it waits. VoiceOver says what it waits for, and an
+   engine that takes long to load is told of in words, once, over the lines.
 6. **Trust over reach.** A missing answer is acceptable. A wrong one is not.
    A result the engine cannot check is not shown as an answer.
 
@@ -406,7 +408,7 @@ against the first measurement on a phone.
 | A key press draws | Within one frame |
 | Whole-number and fraction arithmetic | Within one frame, with no engine |
 | A slider drag redraws the curve | Every frame |
-| A calculation still running | Shows that it is working after 300 ms, with Cancel |
+| A calculation still running | Shows a mark that cancels it after 300 ms, and moves no line |
 | Cancel | The engine is free for the next request within 200 ms |
 
 The marks for the engine itself are in the [log of the engine trial](adr/log-0003.md).

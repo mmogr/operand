@@ -63,6 +63,10 @@ public final class Session {
     public internal(set) var overdue = Overdue()
     /// The engine's state, as it last said.
     public internal(set) var engineState = EngineState.loading
+    /// Whether the engine has taken `LineProgress.longLoad` to load, and the
+    /// sleep that measures it.
+    var loadIsLong = false
+    @ObservationIgnored var loadDelay: Task<Void, Never>?
     /// What each waiting line's delay is measured for, and the sleep that
     /// measures it.
     @ObservationIgnored var delays: [LineID: (request: EngineRequest, sleep: Task<Void, Never>)] = [:]
@@ -79,7 +83,7 @@ public final class Session {
 
     /// The worksheet `opening` holds, drawn as it was read, with its stored
     /// answers; nothing is worked out until `start()`. It is worked out over
-    /// `engine`, with the delay before a line shows that it is working
+    /// `engine`, with the delay before a line shows that it waits
     /// measured on `clock`, and each change, and each answer, is given to
     /// `saving`. The keypad edits its last line, with the caret at its end;
     /// a worksheet with no line is given an empty one, as no step.
@@ -109,6 +113,7 @@ public final class Session {
     /// anything.
     public func start() {
         follow()
+        if engineState == .loading { measureLoad() }
     }
 
     /// The lines of the worksheet, in order, through every section.

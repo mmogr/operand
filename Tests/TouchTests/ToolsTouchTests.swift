@@ -26,7 +26,14 @@ import XCTest
         let screen = Screen(worksheet: worksheet, opening: ["11", "12-x", "x*3-9"])
         screen.expectAnswers(3)
         let (first, second, line) = (screen.line("11"), screen.line("12 minus x"), screen.line("x times 3 minus 9"))
-        func places() -> [CGRect] { [first, second, line, screen.answer(beginning: "3 x")].map(\.frame) }
+        // In thousandths of a point: the system can tell of one place as 198 points and
+        // as 197.99999999999997 once the list is laid out again.
+        func places() -> [[Double]] {
+            [first, second, line, screen.answer(beginning: "3 x")].map(\.frame)
+                .map { frame in
+                    [frame.minX, frame.minY, frame.width, frame.height].map { (Double($0) * 1000).rounded() }
+                }
+        }
         let before = places()
         let button = screen.key(Screen.tools)
         // A sum of thirds of a point can be a little less than 44.

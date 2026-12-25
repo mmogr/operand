@@ -136,10 +136,9 @@ import XCTest
         app.keyboards.buttons.matching(NSPredicate(format: "label ==[c] 'return'")).firstMatch.tap()
     }
 
-    /// Waits until the edited line has its answer. A line that waits for one has
-    /// a taller row, the tallest while the engine loads. So the button at its end
-    /// and the tools beside it move as the answer comes, and a touch aimed at them
-    /// before that can miss.
+    /// Waits until the edited line has its answer. One taller than its line, as a
+    /// fraction is, moves the button at the line's end and the tools beside it, and a
+    /// touch aimed at them before that can miss.
     func expectEditedLineAnswered(file: StaticString = #filePath, line: UInt = #line) {
         let row = app.otherElements.matching(NSPredicate(format: "selected == true"))
             .containing(NSPredicate(format: "label == 'Result' OR label BEGINSWITH 'Worked out'"))

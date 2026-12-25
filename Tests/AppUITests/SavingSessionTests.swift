@@ -58,10 +58,13 @@ struct SavingSessionTests {
         #expect(first.lines[0].state == .stopped(request))
 
         let later = ScriptedEngine(state: .loading, script: [request: .result(try Self.result())])
-        let second = Session(try await store.opening(), engine: later, saving: MemoryStore())
+        let clock = TestClock()
+        let second = Session(try await store.opening(), engine: later, clock: clock, saving: MemoryStore())
         #expect(second.lines[0].state == .waiting(request))
-        #expect(second.progress(of: second.lines[0]) == .loading)
         second.start()
+        await clock.waitUntilBegun(2)
+        await clock.move(by: LineProgress.delay)
+        await WorkingSessionTests.until { second.progress(of: second.lines[0]) == .loading }
         await later.load(.ready)
         await second.settle()
         #expect(second.lines[0].state == .answered(.result(try Self.result()), for: request))

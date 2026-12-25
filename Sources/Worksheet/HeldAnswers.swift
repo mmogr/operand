@@ -74,13 +74,3 @@ public struct HeldAnswers: Hashable, Sendable {
         return before
     }
 }
-
-extension LineState {
-    /// Whether it waits to be worked out, or for a name that does.
-    fileprivate var isWaiting: Bool {
-        switch self {
-        case .waiting, .waitingForInput: true
-        default: false
-        }
-    }
-}

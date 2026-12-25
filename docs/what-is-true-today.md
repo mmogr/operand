@@ -899,10 +899,11 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aStepIsCountedWhenItIsMadeAndNotWhenAChangeJoinsOneOrIsUndone -->
 - A line that waits shows nothing, or the answer it had before a slider
   moved, dimmed, until it has waited 300 ms for one request, `LineProgress.delay`, measured on a clock its holder is given;
-  then it shows that it is working. Once it is answered, or asks something
-  else, it shows nothing until it has waited the delay again. While the
-  engine loads, a line that needs it says "The engine is loading."; one
-  the native arithmetic works out does not.
+  then it shows that it waits, whether the engine still loads or works it out.
+  Once it is answered, or asks something
+  else, it shows nothing until it has waited the delay again. Of a line that
+  needs the engine while that loads, VoiceOver says "The engine is loading.", and
+  of any other "Being worked out."
   <!-- test: WorksheetTests.theDelayIsThreeHundredMilliseconds -->
   <!-- test: WorksheetTests.aLineShowsItIsWorkingOnlyOnceTheDelayHasPassedForWhatItWaitsFor -->
   <!-- test: WorksheetTests.aLineAnsweredOrChangedIsLetGoAndShowsNothing -->
@@ -2516,12 +2517,28 @@ the engine's queue over a scripted engine.
   difference, at a point in its names, do not show that it is not 0; of a
   difference written past 400 operations they are not asked.
   <!-- test: SymPyEngineTests.noAnswerIsZeroBecauseSymPyTakesANumberForZero -->
-- A line that has waited 300 ms on the app's clock shows a working mark
-  and Cancel in place of its answer, and one answered sooner never does.
-  While the engine loads, a line that needs it says "The engine is
-  loading." with Cancel, and whole numbers and fractions are worked out.
+- A line that has waited 300 ms on the app's clock shows a ring that turns with
+  a small square in it where its answer comes, and one answered sooner never
+  does. The mark has no words, and is the same while the engine loads and while
+  the line is worked out. A line that waits has the room of the check mark from
+  the first frame on, so none moves as the mark comes, as the engine has loaded, or
+  as the check mark is the answer; an answer taller than its line still moves the
+  lines. A line asked again after a slider keeps the room of the answer it had. A
+  tap on the mark cancels: it takes a touch 44 points across, beside the
+  button at the end of the edited line. VoiceOver says what the line waits for,
+  and has Cancel as an action of the mark. The ring is still where motion
+  is to be reduced, which was seen in a simulator and has no test.
+  While the engine loads, whole numbers and fractions are worked out. Once it has
+  loaded for 5 s, "The engine is loading." is over the top of the lines, for as long
+  as a line waits for it, moves none and takes no touch.
   Cancel leaves the line as it was typed, with no answer, the engine asked
   once and no answer landing after; Undo still gives back the step before.
+  Touches of the mark are made by `make test-ui`, at the largest text size too.
+  <!-- test: AppUITests.noLineMovesFromTheFirstFrameUntilEachIsAnsweredWithTheMarkThatItIsTheSame -->
+  <!-- test: AppUITests.aLineAskedAgainIsAsTallWhileItShowsThatItWaits -->
+  <!-- test: AppUITests.theMarkOfALineCancelsIt -->
+  <!-- test: AppUITests.aLoadOfFiveSecondsIsSaidInWordsUntilItEndsOrNoLineWaitsForIt -->
+  <!-- test: AppUITests.aLoadThatEndsSoonerIsNotMeasuredFurther -->
   <!-- test: AppUITests.aSlowLineShowsItIsWorkingAfterTheDelayAndCancelLeavesItAsTyped -->
   <!-- test: AppUITests.aLineAnsweredWithinTheDelayNeverShowsItIsWorking -->
   <!-- test: AppUITests.whileTheEngineLoadsALineThatNeedsItSaysSoAndArithmeticIsWorkedOut -->
@@ -2536,7 +2553,7 @@ the engine's queue over a scripted engine.
   change and every answer is given to be saved, in order, and what was
   saved opens as the same lines with the same answers. A line cancelled
   is not saved as cancelled, so the next launch asks it again; until the
-  engine has loaded, it says the engine is loading.
+  engine has loaded, VoiceOver says of it that the engine is loading.
   <!-- test: AppUITests.aRelaunchDrawsTheSameLinesWithTheirStoredAnswersBeforeTheEngineIsAsked -->
   <!-- test: AppUITests.aRelaunchWhileTheEngineLoadsSaysSoOfAWaitingLineAndAsksAStoppedLineAgain -->
   <!-- test: AppUITests.aWorksheetWithNoLineIsOpenedWithAnEmptyOne -->
