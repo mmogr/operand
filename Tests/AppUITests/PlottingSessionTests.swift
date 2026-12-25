@@ -44,7 +44,7 @@ struct PlottingSessionTests {
     @Test func plotIsOfferedOnTheWholeLineAndDrawsItsCurveInOneStep() async throws {
         let session = try Self.typed(Self.square)
         #expect(!session.offersPlot)
-        session.selectBesideCaret()
+        session.openTools()
         session.select(try #require(session.editor.path.first))
         #expect(session.editor.path.count > 1 && !session.offersPlot)
         try SessionTests.selectAll(session)

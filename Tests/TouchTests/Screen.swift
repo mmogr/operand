@@ -14,6 +14,8 @@ import XCTest
     static let patience = 20.0
     /// The menu at the end of the toolbar, as the system calls it.
     static let menu = "More"
+    /// The button at the end of the edited line.
+    static let tools = "Tools for this line"
 
     /// Starts the app with a folder of its own for its worksheet, so it
     /// neither opens nor changes the one saved in the simulator. It opens on
@@ -41,10 +43,10 @@ import XCTest
         app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
     }
 
-    /// A key, a badge or another button.
+    /// A key, a tool of the edited line or another button.
     func key(_ name: String) -> XCUIElement { app.buttons[name].firstMatch }
 
-    /// The chip or the tab `name`, while it is the selected one.
+    /// The level of a selection or the tab `name`, while it is the selected one.
     func selected(_ name: String) -> XCUIElement {
         app.buttons.matching(
             NSPredicate(format: "(identifier == %@ OR label == %@) AND selected == true", name, name)
@@ -134,10 +136,22 @@ import XCTest
         app.keyboards.buttons.matching(NSPredicate(format: "label ==[c] 'return'")).firstMatch.tap()
     }
 
-    /// Selects the whole of the edited line from its context row.
-    func selectLine() {
-        press("Select")
-        if key("line").exists { press("line") }
+    /// Waits until the edited line has its answer. A line that waits for one has
+    /// a taller row, the tallest while the engine loads. So the button at its end
+    /// and the tools beside it move as the answer comes, and a touch aimed at them
+    /// before that can miss.
+    func expectEditedLineAnswered(file: StaticString = #filePath, line: UInt = #line) {
+        let row = app.otherElements.matching(NSPredicate(format: "selected == true"))
+            .containing(NSPredicate(format: "label == 'Result' OR label BEGINSWITH 'Worked out'"))
+        expect(row.firstMatch, "the edited line is answered", file: file, line: line)
+    }
+
+    /// Selects the whole of the edited line with the button at its end, once the
+    /// line is answered. One that is not `answered`, as an equation, waits for
+    /// nothing.
+    func selectLine(answered: Bool = true) {
+        if answered { expectEditedLineAnswered() }
+        press(Self.tools)
         expect(key("badge Plot"), "Plot is offered on the line selected")
     }
 

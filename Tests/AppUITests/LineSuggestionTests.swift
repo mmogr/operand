@@ -4,7 +4,7 @@ import Testing
 @testable import ExpressionCore
 @testable import MathLayout
 
-/// With nothing selected, the context row offers the suggestions for the
+/// With nothing selected, the line offers the suggestions for the
 /// empty slot the cursor is in, and one tap types a suggestion there.
 struct LineSuggestionTests {
     @Test func oneTapOnASuggestionFillsAnIntegralsVariableSlot() throws {
@@ -78,7 +78,7 @@ struct LineSuggestionTests {
         #expect(session.lineEditor.tree == before)
     }
 
-    /// A chip's text is what it types as the line draws it, which layout keeps
+    /// A suggestion's text is what it types as the line draws it, which layout keeps
     /// apart from the suggestions.
     @Test func eachSuggestionsTextIsWhatTheLineDraws() throws {
         for keys in [

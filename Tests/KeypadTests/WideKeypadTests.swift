@@ -12,7 +12,7 @@ struct WideKeypadTests {
     nonisolated static let fold = 455.5...495.5
 
     @Test func theTabsKeysAreDrawnLeftOfTheDigitsAndBothTypeInOneLine() async throws {
-        let keypad = try await Drawn(KeypadFace(), width: 669, height: 320)
+        let keypad = try await Drawn(KeypadFace(), width: 669, height: 222)
         #expect(keypad.keys.count == 35 && keypad.keys.allSatisfy { $0.frame.width >= 44 && $0.frame.height >= 44 })
         let changing = keypad.keys.filter { $0.key.place.part == .tab(.basic) }
         let fixed = keypad.keys.filter { $0.key.place.part != .tab(.basic) }
@@ -33,12 +33,12 @@ struct WideKeypadTests {
     @Test(arguments: [nil, Self.fold])
     func whatEqualsOffersIsOverTheLastFourKeysOfTheRowAbove(_ fold: ClosedRange<Double>?) async throws {
         let width = fold == nil ? 669.0 : 867
-        let keypad = try await Drawn(KeypadFace(), width: width, height: 276, fold: fold)
+        let keypad = try await Drawn(KeypadFace(), width: width, height: 222, fold: fold)
         func frame(_ name: String) throws -> CGRect { try #require(keypad.keys.first { $0.key.name == name }).frame }
         let equals = try #require(keypad.keys.first { $0.key.name == "equals" })
         let row = HeldRow(
             KeyTable.held(on: equals.key).count, over: equals.frame,
-            within: CGRect(x: 0, y: 0, width: width, height: 276))
+            within: CGRect(x: 0, y: 0, width: width, height: 222))
         #expect(equals.key.place.wide.row > 0)
         let (first, last) = (try frame("6"), try frame("next slot"))
         #expect(abs(row.frame.minX - first.minX) <= 1 && abs(row.frame.maxX - last.maxX) <= 1)
@@ -47,17 +47,28 @@ struct WideKeypadTests {
 
     @Test(arguments: KeypadViewTests.faces)
     func openedOnItsSideNoKeyIsOnTheFold(_ face: KeypadFace) async throws {
-        let keypad = try await Drawn(face, width: 867, height: 276, fold: Self.fold)
+        let keypad = try await Drawn(face, width: 867, height: 222, fold: Self.fold)
         for (key, frame) in keypad.keys.map({ ($0.key, $0.frame) }) {
             #expect(frame.maxX <= Self.fold.lowerBound || frame.minX >= Self.fold.upperBound, "\(key.name)")
             #expect(frame.width >= 44 && frame.height >= 44, "\(key.name)")
         }
     }
 
+    /// The keypad is no taller than its rows of keys and the space around each, so
+    /// at its height every key is 48 points tall, and none of it is anything else.
+    @Test(arguments: [382.0, 669])
+    func theKeypadsHeightIsThatOfItsKeys(_ width: Double) async throws {
+        let height = KeypadArrangement(width: width).height
+        let frames = try await Drawn(KeypadFace(), width: width, height: height).keys.map(\.frame)
+        #expect(frames.allSatisfy { abs($0.height - 48) <= 0.5 })
+        let (foot, top) = (try #require(frames.map(\.minY).min()), try #require(frames.map(\.maxY).max()))
+        #expect(abs(foot - KeypadView.spacing) <= 0.5 && abs(top - (height - KeypadView.spacing)) <= 0.5)
+    }
+
     /// The keypad beside the graph begins where the fold ends.
     @Test func theDigitsAreInOnePlaceWithTheGraphAndWithout() async throws {
-        let alone = try await Drawn(KeypadFace(), width: 867, height: 276, fold: Self.fold)
-        let beside = try await Drawn(KeypadFace(), width: 867 - Self.fold.upperBound, height: 384)
+        let alone = try await Drawn(KeypadFace(), width: 867, height: 222, fold: Self.fold)
+        let beside = try await Drawn(KeypadFace(), width: 867 - Self.fold.upperBound, height: 330)
         let fixed = alone.keys.filter { $0.key.place.part != .tab(.basic) }
         #expect(fixed.count == 23)
         for (key, frame) in fixed.map({ ($0.key, $0.frame) }) {

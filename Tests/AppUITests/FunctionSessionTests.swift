@@ -45,7 +45,7 @@ struct FunctionSessionTests {
                 "f", "brackets", "y", "plus", "1", "close brackets", "plus", "2",
             ])
         session.tap(session.editing, at: Cursor(slot: .root, offset: 0))
-        session.selectBesideCaret()
+        session.doubleTap(session.editing, at: Cursor(slot: .root, offset: 0))
         #expect(session.editor.path.map(\.name) == ["name", "f", "line"])
         #expect(session.offers.isEmpty)
         session.select(session.editor.path[1])
@@ -57,7 +57,7 @@ struct FunctionSessionTests {
         let session = try SessionTests.typed(
             Self.square + ["f", "brackets", "y", "close brackets"])
         session.tap(session.editing, at: Cursor(slot: .root, offset: 0))
-        session.selectBesideCaret()
+        session.openTools()
         session.select(try #require(session.editor.path.last))
         #expect(!session.offers.isEmpty)
         session.apply(.removeLine(session.lines[0].id))

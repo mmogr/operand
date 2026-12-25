@@ -1,23 +1,20 @@
 import SwiftUI
 
-/// The keypad: the context row, and the rows of keys beneath it, drawn from
-/// `KeyTable` in the `KeypadArrangement` for the width the view is given,
-/// holding no key of its own. Every key grows with the space. A press sends the key's action to `send`. The
-/// tab shown is the caller's (`KeypadFace`), who shows the tabs themselves too.
-/// The context row shows what the caller gives it, as the path of a selection
-/// or the suggestions for a slot. A key whose action
-/// `isEnabled` refuses, one the caller cannot carry out yet, is drawn
+/// The keypad: rows of keys, drawn from `KeyTable` in the `KeypadArrangement`
+/// for the width the view is given, holding no key of its own. Every key grows
+/// with the space. A press sends the key's action to `send`. The tab shown is
+/// the caller's (`KeypadFace`), who shows the tabs themselves too. A key whose
+/// action `isEnabled` refuses, one the caller cannot carry out yet, is drawn
 /// dimmed and sends nothing. A key that types a letter, a constant or a
 /// template shows it as `drawing` draws it, which the caller gives as the
 /// worksheet does, and a key's accessibility label is its name in the table
-/// whatever it shows. The key for a definition shows `function`, the name it would
-/// define, if it is given. A key that offers others while it is held is a
-/// `HoldingKey`. No key is on `fold`, where a phone's fold crosses a wide keypad
-/// from top to bottom.
+/// whatever it shows. The key for a definition shows `function`, the name it
+/// would define, if it is given. A key that offers others while it is held is a
+/// `HoldingKey`. No key is on `fold`, where a phone's fold crosses a wide
+/// keypad from top to bottom.
 public struct KeypadView: View {
     let face: KeypadFace
     let isEnabled: (KeyAction) -> Bool
-    let context: AnyView?
     let drawing: KeyDrawing?
     let function: String?
     let fold: ClosedRange<Double>?
@@ -25,13 +22,12 @@ public struct KeypadView: View {
     let send: (KeyAction) -> Void
 
     public init(
-        face: KeypadFace, isEnabled: @escaping (KeyAction) -> Bool = { _ in true }, context: AnyView? = nil,
+        face: KeypadFace, isEnabled: @escaping (KeyAction) -> Bool = { _ in true },
         drawing: KeyDrawing? = nil, function: String? = nil, fold: ClosedRange<Double>? = nil,
         emptyLine: (() -> Void)? = nil, send: @escaping (KeyAction) -> Void
     ) {
         self.face = face
         self.isEnabled = isEnabled
-        self.context = context
         self.drawing = drawing
         self.function = function
         self.fold = fold
@@ -42,7 +38,7 @@ public struct KeypadView: View {
     /// The spec's graphite, behind the keypad and the app.
     public static let graphite = Color(red: 0x14 / 255, green: 0x16 / 255, blue: 0x1A / 255)
     /// The spec's amber, the one accent: on the key that works a line out,
-    /// and the selected level of a path.
+    /// and the tools for a line.
     public static let amber = Color(red: 0xFF / 255, green: 0xB5 / 255, blue: 0x47 / 255)
     static let spacing = 6.0
 
@@ -53,12 +49,6 @@ public struct KeypadView: View {
         GeometryReader { space in
             let arrangement = KeypadArrangement(width: space.size.width)
             VStack(spacing: Self.spacing) {
-                // The context row: what the caller gives, as a selection's path
-                // or a slot's suggestions, or nothing.
-                Group {
-                    if let context { context } else { Color.clear }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 ForEach(Array(arrangement.rows(face).enumerated()), id: \.offset) { _, cells in
                     row(cells, in: arrangement, columns: arrangement.columns(in: space.size.width, fold: fold))
                 }

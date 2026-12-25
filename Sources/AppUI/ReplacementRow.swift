@@ -4,14 +4,17 @@ import Keypad
 import SwiftUI
 import Worksheet
 
-/// The row above the keypad that asks what goes in place of a name: the
-/// badge's name, then `x =` and the slot the keypad fills, drawn with its
-/// caret and any selection as a line is, and Cancel. What cannot go there
-/// says why beneath, with the part that does not read marked.
+/// The row above the keypad that asks what goes in place of a name: the badge's
+/// name, then `x =` and the slot the keypad fills, drawn with its caret and any
+/// selection as a line is, the button for its tools, and Cancel, a cross in the
+/// largest text sizes. What cannot go there says why beneath, with the part
+/// that does not read marked.
 struct ReplacementRow: View {
     let session: Session
     let replacement: Replacement
     let pointSize: Double
+    @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let refusal = session.replacementRefusal
@@ -19,9 +22,18 @@ struct ReplacementRow: View {
             OperationCaption(name: replacement.offer.badge, replacement: nil)
             HStack {
                 slot(marking: refusal)
-                Button("Cancel") { session.cancelReplacement() }
-                    .buttonStyle(.bordered)
-                    .tint(KeypadView.amber)
+                LineToolsButton(
+                    isOffered: session.editor.offersTools,
+                    width: LineToolsButton.width(pointSize: pointSize * textScale),
+                    action: session.openTools)
+                Button {
+                    session.cancelReplacement()
+                } label: {
+                    if textSize.isAccessibilitySize { Image(systemName: "xmark") } else { Text("Cancel") }
+                }
+                .accessibilityLabel(Text("Cancel"))
+                .buttonStyle(.bordered)
+                .tint(KeypadView.amber)
             }
             if let refusal { Text(refusal.sentence).font(.callout).foregroundStyle(.secondary) }
         }

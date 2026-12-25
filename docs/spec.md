@@ -35,10 +35,26 @@ that makes it true lands.
 - An expression is a tree. A template (fraction, power, root, integral, sum,
   product, limit, derivative, absolute value, brackets, matrix) is a node
   with slots, and an empty slot is drawn as a box.
-- A tap puts the cursor in a slot. A double tap, a long press, or a second
-  tap in the same place selects the node around it, a drag selects a run,
-  and each further tap widens the selection by one level. The path from the selection to the root is shown as breadcrumb
-  chips, and a tap on a chip selects that level.
+- A tap puts the cursor in a slot. A double tap, a long press, or a second tap
+  in the same place selects the node around it, a drag selects a run, and each
+  further tap widens the selection by one level. The button at the end of the
+  line selects all of it. The path from the selection to the root is shown
+  beside the line, and a tap on a level selects that level.
+- **The tools for a line** come in a bubble beside it: with a selection, what
+  can be done with it, or why nothing can, its path, and "Delete" for a whole
+  line; and with the cursor in an empty slot, what the slot is likely to hold.
+  The empty slots of an integral, a derivative, a sum, a product and a limit
+  are offered a variable or the usual limits, ∞ among them, and a limit's
+  target that holds something is offered the raised − and + of its sides.
+  The edits of a matrix do not come by themselves, as they would cover a line
+  all the while it is filled in: with the cursor in a matrix the button shows
+  them, and the whole line after them.
+- The bubble is above the line being edited where there is room, and beneath it
+  where there is not. It covers neither that line, nor a key, nor the
+  fold, moves with the line as the lines scroll, and moves no line as it comes
+  or goes. The keys act over the selection while it is there, and a tap
+  elsewhere puts it away with the selection. Tools that do not fit scroll sideways. VoiceOver reads it
+  straight after the line.
 - A template inserted over a selection wraps it: with `x + 1` selected, the
   fraction key makes it the numerator.
 - The next-slot key moves through a template's slots in reading order, and
@@ -50,33 +66,28 @@ that makes it true lands.
 ## Keypad
 
 The keypad has the same keys in every pose and on every device, in one of two
-arrangements that go by the width it is given, never by the pose. It has two
-parts, and five tabs that choose its keys:
+arrangements that go by the width it is given, never by the pose. It is rows of
+keys and nothing else, so the lines have the rest of the room, and five tabs
+choose its keys. Four rows of six are the same under every tab but `abc`: the
+digits and the four operations, `x`, `y`, `=`, `:=`, `ans`, the decimal
+point, backspace, the next-slot key and `EXE`. Twelve cells change with the
+tab. They are two rows of six above the others, or, where the keypad is at
+least 580 points across, four rows of three to the left of them, with a gap
+between, so the keypad is four rows high and leaves the lines more room:
 
-- a **context row**, which shows what fits the cursor or the selection: slot
-  suggestions, breadcrumb chips, operation badges, or a result's other forms.
-  The empty slots of an integral, a derivative, a sum, a product and a limit
-  are offered a variable or the usual limits, ∞ among them, and a limit's
-  target that holds something is offered the raised − and + of its sides;
-- the **keys**. Four rows of six are the same under every tab but `abc`: the
-  digits and the four operations, `x`, `y`, `=`, `:=`, `ans`, the decimal
-  point, backspace, the next-slot key and `EXE`. Twelve cells change with the
-  tab. They are two rows of six above the others, or, where the keypad is at
-  least 580 points across, four rows of three to the left of them, with a gap
-  between, so the keypad is four rows high and leaves the lines more room:
-  - `Basic`, where the keypad opens: fraction, power, square root, root, the
-    brackets, absolute value, e to a power, π, e, the degree mark and the
-    comma;
-  - `Calc`: the definite and the indefinite integral, derivative, limit, sum,
-    product, matrix, ∞, i, `!`, and a wide key, `f(x) :=`, that starts the
-    definition of a function on an empty line. It takes the first of f, g and
-    h the section does not define, shows which, and is dimmed on a line that
-    holds anything and once all three are defined;
-  - `Trig`: the trigonometric and hyperbolic functions and their inverses;
-  - `More`: the other functions the engine takes, and the section divider;
-  - `abc`: the letters a to z in order across the keypad and θ beside shift,
-    which turns them to A to Z and Θ for one letter. They take the place of the digits too, and of all but the
-    last row, with backspace and the next-slot key where the digits have them.
+- `Basic`, where the keypad opens: fraction, power, square root, root, the
+  brackets, absolute value, e to a power, π, e, the degree mark and the
+  comma;
+- `Calc`: the definite and the indefinite integral, derivative, limit, sum,
+  product, matrix, ∞, i, `!`, and a wide key, `f(x) :=`, that starts the
+  definition of a function on an empty line. It takes the first of f, g and
+  h the section does not define, shows which, and is dimmed on a line that
+  holds anything and once all three are defined;
+- `Trig`: the trigonometric and hyperbolic functions and their inverses;
+- `More`: the other functions the engine takes, and the section divider;
+- `abc`: the letters a to z in order across the keypad and θ beside shift,
+  which turns them to A to Z and Θ for one letter. They take the place of the digits too, and of all but the
+  last row, with backspace and the next-slot key where the digits have them.
 
 A press held on `=` offers `<`, `>`, `≤` and `≥` in a row over it, and what the
 finger lifts from is typed. `=` shows the four small in its corner, and has an
@@ -98,7 +109,7 @@ keypad view draws that table and holds no key of its own.
 
 ## Maths
 
-- **Select, then act.** With a node selected, the context row shows the
+- **Select, then act.** With a node selected, the bubble beside the line shows the
   operations that apply to it as badges: "Solve for x" on an equation,
   "Determinant" and "Eigenvalues" on a square matrix, "Plot" on a whole line
   in one variable. A tap on a badge adds a new line holding the result; it
@@ -155,16 +166,16 @@ and the [log of the engine trial](adr/log-0003.md).
 - A change to a line recalculates the lines that depend on it. A line whose
   inputs failed says which input, and shows no stale value.
 - Undo and redo cover every change, and a slider drag is one step.
-- A press held on backspace empties the line being edited, once, and leaves
-  it. Backspace on an empty line removes it. "Delete", in the context row
-  while a whole line is selected, removes the line, with its curve and its
-  slider. The only line under a divider takes the divider with it, and the
-  last line left is kept, empty. "Clear worksheet" leaves one empty line, and
-  asks first, saying how many lines go, as undo does not outlast the app
-  being closed. Each is one step to undo.
+- A press held on backspace empties the line being edited, once, and leaves it.
+  Backspace on an empty line removes it. "Delete", beside the line while the
+  whole of it is selected, removes the line, with its curve and its slider. The
+  only line under a divider takes the divider with it, and the last line left is
+  kept, empty. "Clear worksheet" leaves one empty line, and asks first, saying
+  how many lines go, as undo does not outlast the app being closed. Each is one
+  step to undo.
 - The Variables panel lists each section's names and values.
-- A matrix is built by touch: a grid of slots with keys that add and remove
-  a row or a column.
+- A matrix is built by touch: a grid of slots, and tools beside the line that
+  add and remove a row or a column.
 
 ## Graph
 

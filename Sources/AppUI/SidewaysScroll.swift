@@ -10,7 +10,11 @@ import SwiftUI
 /// the row or what is in it has another width, it scrolls as little as shows
 /// the caret, and not at all where the caret shows. A line scrolled along by
 /// hand stays there until then.
+///
+/// What the content draws outside its frame, as the outline of a selection, is
+/// whole for up to `outset` points on every side, and takes no room of its own.
 struct SidewaysScroll<Content: View>: View {
+    var outset = 0.0
     @ViewBuilder let content: (Bool) -> Content
     @State private var hidden = Hidden(leading: false, trailing: false)
     #if os(iOS)
@@ -42,11 +46,11 @@ struct SidewaysScroll<Content: View>: View {
     var body: some View {
         // A scroll view alone takes all the width it is offered, and what is
         // beside or under it there would get no touch.
-        NoWiderThanItsContent { scroll }
+        NoWiderThanItsContent { scroll }.padding(-outset)
     }
 
     private var scroll: some View {
-        ScrollView(.horizontal, showsIndicators: false) { content(hidden.isAny) }
+        ScrollView(.horizontal, showsIndicators: false) { content(hidden.isAny).padding(outset) }
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             #if os(iOS)
                 .scrollPosition($position)
@@ -63,7 +67,7 @@ struct SidewaysScroll<Content: View>: View {
                     if was?.width != now.width || was?.shown != now.shown { showCaret() }
                 }
                 .onPreferenceChange(CaretPlace.self) { caret in
-                    seen.caret = caret
+                    seen.caret = caret.map { $0 + outset }
                     showCaret()
                 }
             #endif

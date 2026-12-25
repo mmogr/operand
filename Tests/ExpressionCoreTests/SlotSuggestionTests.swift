@@ -2,7 +2,7 @@ import Testing
 
 @testable import ExpressionCore
 
-/// What the context row offers for the empty slot the cursor is in, from
+/// What is offered beside the line for the empty slot the cursor is in, from
 /// the table of offers by kind and role, and that a suggestion typed there
 /// fills the slot.
 struct SlotSuggestionTests {

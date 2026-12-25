@@ -21,8 +21,8 @@ extension Session {
         folding.reveal(editing, in: history.present)
     }
 
-    /// Whether the context row shows Delete: the whole of the line is
-    /// selected.
+    /// Whether the bubble beside the line shows Delete: the whole of the line
+    /// is selected.
     public var offersDelete: Bool {
         guard replacing == nil, let selection = editor.selection else { return false }
         return selection == editor.path.last?.selection

@@ -1,7 +1,7 @@
-/// Adding and removing a row or a column of the matrix the cursor is in,
-/// as the context row offers them, so a matrix is built by touch
-/// (docs/spec.md, Worksheet). The matrix is the innermost one whose cell
-/// holds the cursor, however deep in the cell the cursor is.
+/// Adding and removing a row or a column of the matrix the cursor is in, as the
+/// tools beside the line offer them, so a matrix is built by touch
+/// (docs/spec.md, Worksheet). The matrix is the innermost one whose cell holds
+/// the cursor, however deep in the cell the cursor is.
 ///
 /// A row is added below the cursor's row and a column to the right of its
 /// column, each of empty cells, and the cursor goes to the start of the new
@@ -15,7 +15,7 @@ public enum MatrixEdit: Hashable, Sendable, CaseIterable {
     case removeRow
     case removeColumn
 
-    /// What the context row calls it.
+    /// What the tools beside the line call it.
     public var name: String {
         switch self {
         case .addRow: "Add row"

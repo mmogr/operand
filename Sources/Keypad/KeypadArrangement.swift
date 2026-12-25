@@ -14,7 +14,13 @@ public enum KeypadArrangement: Hashable, Sendable, CaseIterable {
     }
 
     /// The height at which a key is as tall as on a closed phone, 48 points.
-    public var height: Double { 48 * Double(rows + 1) + KeypadView.spacing * Double(rows + 2) }
+    public var height: Double { 48 * Double(rows) + KeypadView.spacing * Double(rows + 1) }
+
+    /// The height of the rows where they and one more as tall fill `share`, with
+    /// a space around each.
+    public func height(sharing share: Double) -> Double {
+        (share - KeypadView.spacing) * Double(rows) / Double(rows + 1) + KeypadView.spacing
+    }
 
     /// The columns of every row, and the rows of keys.
     var columns: Int { self == .tall ? 6 : 9 }

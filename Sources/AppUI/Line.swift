@@ -17,16 +17,21 @@ import Keypad
 public struct Line {
     public internal(set) var tree = ExpressionTree.empty
     public internal(set) var cursor = Cursor(slot: .root, offset: 0) {
-        didSet { nextTapPlacesCaret = false }
+        didSet { (nextTapPlacesCaret, showsMatrixEdits) = (false, false) }
     }
     /// Whether a tap where the caret is leaves it there and selects nothing,
     /// as no tap put it there; until the caret is next placed.
     var nextTapPlacesCaret = false
+    /// Whether the edits of the matrix the cursor is in are shown, as the button
+    /// at the line's end asks (`LineMatrix.swift`), until the cursor moves.
+    public internal(set) var showsMatrixEdits = false
     public private(set) var face = KeypadFace()
     /// The selected run, or `nil`.
-    public internal(set) var selection: Selection?
+    public internal(set) var selection: Selection? {
+        didSet { showsMatrixEdits = false }
+    }
     /// The levels from the node first selected out to the line's own row,
-    /// which the context row shows as chips; empty with no selection.
+    /// which the bubble beside the line shows; empty with no selection.
     public internal(set) var path: [SelectionLevel] = []
     /// What the definitions above the line give each name, as the worksheet
     /// has it (`Worksheet.Line.names`), which says how a call is selected.

@@ -21,7 +21,7 @@ struct LineAndAnswerTests {
     /// The height drawn: one row, or two and the space between.
     @Test func theTwoTakeOneRowOrTwo() {
         func height(_ line: Double, _ answer: Double) -> Int? {
-            let view = LineAndAnswer(gap: 10, spacing: 5, wraps: false) {
+            let view = LineAndAnswer(gap: 10, spacing: 5, wraps: false, end: 0, isEdited: false) {
                 Color.red.frame(width: line, height: 20)
                 Color.blue.frame(width: answer, height: 30)
             }
@@ -30,10 +30,32 @@ struct LineAndAnswerTests {
         #expect(height(90, 100) == 30 && height(91, 100) == 55 && height(500, 100) == 55)
     }
 
+    /// The edited line's button has 40 points at the end. A line of 60 and an
+    /// answer of 90 fit beside each other with the 10 between and those, whether
+    /// or not the line is edited, and one of 61 does not.
+    @Test func aRowIsAsTallWhetherOrNotItsLineIsEdited() throws {
+        func drawn(_ line: Double, isEdited: Bool) throws -> CGImage {
+            let view = LineAndAnswer(gap: 10, spacing: 5, wraps: false, end: 40, isEdited: isEdited) {
+                Color.red.frame(width: line, height: 20)
+                Color.blue.frame(width: 90, height: 30)
+            }
+            return try #require(ImageRenderer(content: view.frame(width: 200)).cgImage)
+        }
+        for isEdited in [false, true] {
+            #expect(try drawn(60, isEdited: isEdited).height == 30 && drawn(61, isEdited: isEdited).height == 55)
+        }
+        // The answer goes to the row's edge, or leaves the button its room.
+        for (isEdited, end) in [(false, 199), (true, 159)] {
+            let image = try drawn(60, isEdited: isEdited)
+            #expect(try ScreenLayoutTests.pane(in: image, across: end, down: 15) == "graph")
+            #expect(try ScreenLayoutTests.pane(in: image, across: end - 90, down: 15) != "graph")
+        }
+    }
+
     /// However wide and tall what goes over the line is.
     @Test func whatIsOverTheLineTakesNoRoom() {
         func height(_ over: CGSize) -> Int? {
-            let view = LineAndAnswer(gap: 10, spacing: 5, wraps: false) {
+            let view = LineAndAnswer(gap: 10, spacing: 5, wraps: false, end: 0, isEdited: false) {
                 Color.red.frame(width: 90, height: 20)
                 Color.blue.frame(width: 100, height: 30)
                 Color.green.frame(width: over.width, height: over.height).isOverLine()

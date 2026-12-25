@@ -79,7 +79,11 @@ public struct ExpressionView: View {
             }
             let lifted = touches.lifted(given: lifted)
             let marked = mark.flatMap { Self.underline($0, in: tree, layout: layout, fontSize: fontSize) }
+            let outset = Self.outset(fontSize: fontSize)
+            // A canvas draws nothing outside its frame, so it has a larger one than
+            // the room it takes.
             Canvas { context, _ in
+                context.translateBy(x: outset, y: outset)
                 if let marked {
                     context.stroke(
                         marked, with: .color(Self.amber),
@@ -88,13 +92,14 @@ public struct ExpressionView: View {
                 if let selected {
                     let frame = Path(roundedRect: selected, cornerRadius: fontSize / 8)
                     context.fill(frame, with: .color(Self.amber.opacity(0.22)))
-                    context.stroke(frame, with: .color(Self.amber), lineWidth: max(1, fontSize / 24))
+                    context.stroke(frame, with: .color(Self.amber), lineWidth: Self.outline(fontSize))
                 }
                 context.fill(drawing.ink, with: .foreground)
                 context.stroke(drawing.outlines, with: .style(.secondary), lineWidth: drawing.outlineWidth)
                 if let caret { context.fill(Path(caret), with: .color(Self.amber)) }
             }
-            .frame(width: drawing.size.width, height: drawing.size.height)
+            .frame(width: drawing.size.width + 2 * outset, height: drawing.size.height + 2 * outset)
+            .padding(-outset)
             .alignmentGuide(.firstTextBaseline) { _ in CGFloat(drawing.baseline) }
             .contentShape(Rectangle())
             .tapGesture { tapped(at: $0, count: $1, layout: layout) }
@@ -128,6 +133,12 @@ public struct ExpressionView: View {
                 .foregroundStyle(.secondary)
         }
     }
+
+    /// How far outside the view a selection's outline is drawn, in points: its
+    /// frame is a little outside the nodes, and half of its stroke outside that.
+    nonisolated public static func outset(fontSize: Double) -> Double { fontSize / 12 + outline(fontSize) / 2 }
+
+    nonisolated private static func outline(_ fontSize: Double) -> Double { max(1, fontSize / 24) }
 
     /// A tap at `point`, in points, number `count` of its run.
     private func tapped(at point: CGPoint, count: Int, layout: MathLayout.Layout) {

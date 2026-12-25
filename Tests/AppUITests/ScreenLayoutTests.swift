@@ -55,16 +55,16 @@ struct ScreenLayoutTests {
             isRegular: true, width: space.width, height: space.height, showsGraph: showsGraph)
         let height = layout.keypadHeight(width: space.width, height: space.height)
         #expect(space.maxY - height > fold.upperBound)
-        // The context row and four rows, with a space around each.
-        #expect((height - 6 * 6) / 5 >= 44)
+        // Four rows, with a space around each.
+        #expect((height - 5 * 6) / 4 >= 44)
         // The graph ends above the fold, with its sliders at its foot.
         #expect(space.minY + (space.height - height) * ScreenLayout.graphShareAbove < fold.lowerBound)
     }
 
     @Test func theKeypadTakesItsShareWhereItHasSixRowsAndNoMoreThanItNeedsWhereItHasFour() {
         for (layout, width, height, keypad) in [
-            (ScreenLayout.linesOverKeypad, 382.0, 620.0, 384.4), (.besideGraph, 867, 611, 378.82),
-            (.linesOverKeypad, 867, 611, 276), (.graphOverLines, 500, 800, 376), (.linesOverKeypad, 700, 300, 186),
+            (ScreenLayout.linesOverKeypad, 382.0, 620.0, 330.34), (.besideGraph, 867, 611, 325.56),
+            (.linesOverKeypad, 867, 611, 222), (.graphOverLines, 500, 800, 323.14), (.linesOverKeypad, 700, 300, 150),
         ] {
             #expect(abs(layout.keypadHeight(width: width, height: height) - keypad) < 0.01, "\(width)")
         }
@@ -78,8 +78,8 @@ struct ScreenLayoutTests {
         #expect(layout.keypadStart(width: width, fold: fold) == fold.upperBound)
         // Six rows as on the closed phone, with keys as tall as with no graph.
         #expect(KeypadArrangement(width: width - fold.upperBound) == .tall)
-        #expect(layout.keypadHeight(width: width, height: height, fold: fold) == 384)
-        #expect(ScreenLayout.linesOverKeypad.keypadHeight(width: width, height: height, fold: fold) == 276)
+        #expect(layout.keypadHeight(width: width, height: height, fold: fold) == 330)
+        #expect(ScreenLayout.linesOverKeypad.keypadHeight(width: width, height: height, fold: fold) == 222)
     }
 
     @Test func onlyAFoldThatCrossesFromTopToBottomPartsTheSides() {

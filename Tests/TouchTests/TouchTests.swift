@@ -64,8 +64,8 @@ import XCTest
         drag("a line that is not edited", speed: 400)
         line.tap()
         drag("the edited line", speed: 400)
-        screen.press("Select")
-        screen.expect(screen.key("line"), "part of the line is selected")
+        line.tap()
+        screen.expect(screen.key("line"), "a tap where the caret is selects part of the line")
         for speed in [100.0, 400, 1000] { drag("a line partly selected at \(speed) points a second", speed: speed) }
         screen.press("line")
         screen.expect(screen.key("badge Plot"), "the whole of the line is selected")
@@ -234,7 +234,9 @@ import XCTest
         screen.expect(keyboard, "a tap on a title brings up the system's keyboard")
         screen.app.typeText("Two")
         XCTAssertEqual(title.frame.midY, untouched, accuracy: 1, "Lines moved as the keypad went")
-        screen.line("3").tap()
+        // At its start and not at the caret, where a tap selects: the tools for a
+        // selection are over the title.
+        screen.line("3").place(across: 0.02).tap()
         XCTAssertTrue(keyboard.waitForNonExistence(timeout: Screen.patience), "A tap on a line left the keyboard up")
         XCTAssertEqual(title.frame.midY, untouched, accuracy: 1, "Lines moved as a line was touched")
         title.place(across: 0.02).withOffset(CGVector(dx: 30, dy: 0)).tap()

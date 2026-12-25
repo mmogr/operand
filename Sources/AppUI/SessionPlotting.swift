@@ -8,9 +8,9 @@ import Worksheet
 /// graph is given them after every change and every answer, so each follows
 /// its line.
 extension Session {
-    /// Whether the context row shows Plot: the whole of a line is selected,
-    /// and it has a curve not drawn yet, or one that needs names given
-    /// values (`Worksheet.isOfferedPlot(_:)`).
+    /// Whether the bubble beside the line shows Plot: the whole of a line is
+    /// selected, and it has a curve not drawn yet, or one that needs names
+    /// given values (`Worksheet.isOfferedPlot(_:)`).
     public var offersPlot: Bool {
         guard replacing == nil, let selection = editor.selection, selection == editor.path.last?.selection else {
             return false

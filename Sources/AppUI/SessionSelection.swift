@@ -20,13 +20,19 @@ extension Session {
         editor.drag(from: start, to: end)
     }
 
-    /// Select, in the context row: the node beside the caret is selected.
-    public func selectBesideCaret() {
-        editor.selectBesideCaret()
+    /// The button at the end of what the keypad edits (`Line.openTools()`).
+    public func openTools() {
+        editor.openTools()
     }
 
-    /// What the context row says of the selected level when nothing, Plot
-    /// among it, is offered on it for a reason worth saying (`OperationTable.sentence(for:)`).
+    /// Selects the whole of what the keypad edits.
+    public func selectLine() {
+        editor.selectLine()
+    }
+
+    /// What the bubble beside the line says of the selected level when nothing,
+    /// Plot among it, is offered on it for a reason worth saying
+    /// (`OperationTable.sentence(for:)`).
     public var noOffers: String? {
         guard replacing == nil, !offersPlot, let selection = editor.selection else { return nil }
         return editor.path.first { $0.selection == selection }.flatMap(OperationTable.sentence(for:))

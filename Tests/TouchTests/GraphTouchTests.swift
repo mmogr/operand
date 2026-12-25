@@ -36,7 +36,7 @@ import XCTest
     func testPlotPlotsAnEquationInXAndY() {
         let screen = Screen(worksheet: worksheet)
         screen.press("x", "times", "y", "equals", "4")
-        screen.selectLine()
+        screen.selectLine(answered: false)
         screen.press("badge Plot")
         screen.expect(screen.graph("1 curve"), "the engine's values give the equation's curve")
     }
@@ -205,7 +205,7 @@ import XCTest
         screen.expect(screen.graph("2 curves"), "the first line is plotted")
         let sentence = screen.text(beginning: "The same as the")
         screen.expect(sentence, "the later line says its curve is the same")
-        for (name, floor) in [("graph", screen.graph("2 curves")), ("keypad", screen.key("Select"))] {
+        for (name, floor) in [("graph", screen.graph("2 curves")), ("keypad", screen.key("fraction"))] {
             if name == "keypad" { screen.graphButton.tap() }
             let bottom = floor.frame.minY
             func place(_ height: Double) -> XCUICoordinate {

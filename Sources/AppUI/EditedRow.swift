@@ -158,8 +158,9 @@ struct ShowsEditedRow: ViewModifier {
 /// Keeps the lines at the foot of the list, and leaves the room the keypad gave
 /// them empty beneath them, as `EditedRow` says, so none moves as a title begins
 /// to be typed or no longer is. With the graph above the lines the room has no
-/// effect: the system's container makes the rows again as its keyboard rises,
-/// and they are 9 points lower until it goes.
+/// effect: the system's container makes the rows again as its keyboard rises.
+/// Where that keyboard is taller than the keypad, as on a phone opened upright,
+/// lines at the foot of the list are higher until it goes.
 struct KeepsItsLines: ViewModifier {
     let edited: EditedRow
     let worksheet: Worksheet
