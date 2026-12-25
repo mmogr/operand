@@ -50,6 +50,14 @@ public struct EngineResult: Hashable, Sendable {
         /// divide by 0, and is none: `x = a/3` of `a/x = 3` where a is 0. An
         /// engine says it too where it cannot tell whether there are any.
         case notWhereItDividesByZero = "not-where-it-divides-by-zero"
+        /// At some values of those names a square root in the equation would
+        /// have to be a number that is no square root, as a negative one is
+        /// not, and a solution in the form is none: `x = a²` of `√x = a`
+        /// where a is −2. An engine says it too where it cannot tell.
+        case notWhereARootIsNegative = "not-where-a-root-is-negative"
+        /// As both of those: `L = gT²/4π²` of `T = 2π√(L/g)` where g is 0,
+        /// and where T is −1.
+        case notWhereItDividesByZeroOrARootIsNegative = "not-where-it-divides-by-zero-or-a-root-is-negative"
 
         /// Whether the remark comes before the form, as the start of a
         /// sentence the form ends, rather than after it as its own.
@@ -69,6 +77,9 @@ public struct EngineResult: Hashable, Sendable {
             case .anyWholeNumberButZero: "Here \(letter) is any whole number except 0."
             case .anyWholeNumberButZeroRealOnly: "Here \(letter) is any whole number except 0. \(realOnly)"
             case .notWhereItDividesByZero: "A value that makes the equation divide by 0 is not a solution."
+            case .notWhereARootIsNegative: "A value that needs a square root to be negative is not a solution."
+            case .notWhereItDividesByZeroOrARootIsNegative:
+                "A value that makes the equation divide by 0, or needs a square root to be negative, is not a solution."
             }
         }
     }

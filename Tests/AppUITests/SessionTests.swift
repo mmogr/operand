@@ -149,13 +149,23 @@ struct SessionTests {
         #expect(heights.count == 2 && heights[0] < heights[1])
     }
 
-    @Test func whatIsSaidOfTheOtherNamesIsBeneathTheSolutionsAndReadAfterThem() throws {
+    @Test(arguments: [
+        (EngineResult.Remark.notWhereItDividesByZero, "makes the equation divide by 0"),
+        (.notWhereARootIsNegative, "needs a square root to be negative"),
+        (
+            .notWhereItDividesByZeroOrARootIsNegative,
+            "makes the equation divide by 0, or needs a square root to be negative,"
+        ),
+    ])
+    func whatIsSaidOfTheOtherNamesIsBeneathTheSolutionsAndReadAfterThem(
+        remark: EngineResult.Remark, value: String
+    ) throws {
         let root = EngineResult.Form(try Self.structure(#"["eq","x",["mul",3,"a"]]"#))
-        let result = EngineResult(root, check: .symbolic, remark: .notWhereItDividesByZero)
+        let result = EngineResult(root, check: .symbolic, remark: remark)
         let form = try #require(result.answerForms().first)
         #expect(
             AnswerView.spoken(form, remark: result.remark)
-                == "x equals 3 a. A value that makes the equation divide by 0 is not a solution.")
+                == "x equals 3 a. A value that \(value) is not a solution.")
         let heights = [nil, result.remark].compactMap { remark in
             ImageRenderer(content: AnswerView(form: form, sentence: nil, remark: remark, pointSize: 20) {})
                 .cgImage?.height

@@ -3,8 +3,9 @@ import ExpressionCore
 import Testing
 
 /// Solve of an equation that divides by something with a name in it other than
-/// the one it is solved for, as a formula does, through the real engine: its
-/// roots, and what is said where one is none at some values of the names.
+/// the one it is solved for, or has the one it is solved for under a square
+/// root, as a formula does, through the real engine: its roots, and what is
+/// said where one is none at some values of the names.
 @Suite(.serialized, .timeLimit(.minutes(2)))
 struct SolveWithOtherNamesTests {
     private static let owner = RequestOwner(1)
@@ -61,10 +62,72 @@ struct SolveWithOtherNamesTests {
         #expect(both.remark == nil)
     }
 
-    @Test func aRootOfTheVariableEqualToANameIsRefused() async throws {
+    @Test func aFormulaIsSolvedForANameUnderASquareRoot() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
-        await #expect(throws: EngineError.failed(.checkFailed)) {
-            try await queue.submit(try Self.solve(#"["eq",["sqrt","x"],"a"]"#, for: "x"), for: Self.owner).result
+        let swing = #"["eq","T",["mul",2,["constant","pi"],["sqrt",["div","L","g"]]]]"#
+        let four = #"["mul",4,["pow",["constant","pi"],2]"#
+        for (equation, name, root, remark) in [
+            (#"["eq",["sqrt","x"],"a"]"#, "x", #"["pow","a",2]"#, EngineResult.Remark.notWhereARootIsNegative),
+            (
+                #"["eq","v",["sqrt",["mul",2,"g","h"]]]"#, "h", #"["div",["pow","v",2],["mul",2,"g"]]"#,
+                .notWhereARootIsNegative
+            ),
+            (
+                #"["eq","f",["div",1,["mul",2,["constant","pi"],["sqrt",["mul","L","C"]]]]]"#, "C",
+                #"["div",1,\#(four),"L",["pow","f",2]]]"#, .notWhereARootIsNegative
+            ),
+            (
+                swing, "L", #"["div",["mul",["pow","T",2],"g"],\#(four)]]"#,
+                .notWhereItDividesByZeroOrARootIsNegative
+            ),
+            (
+                swing, "g", #"["div",\#(four),"L"],["pow","T",2]]"#,
+                .notWhereItDividesByZeroOrARootIsNegative
+            ),
+            // Given before, with nothing said of a where it is i.
+            (
+                #"["eq",["sqrt","x"],["pow","a",2]]"#, "x", #"["pow","a",4]"#, .notWhereARootIsNegative
+            ),
+        ] {
+            let result = try await queue.submit(try Self.solve(equation, for: name), for: Self.owner).result
+            let form = EngineResult.Form(try Self.structure(#"["eq","\#(name)",\#(root)]"#))
+            #expect(result == EngineResult(form, check: .symbolic, remark: remark), "\(equation) for \(name)")
+        }
+        // c = √(a² + b²) has two roots.
+        let both = try await queue.submit(
+            try Self.solve(#"["eq","c",["sqrt",["add",["pow","a",2],["pow","b",2]]]]"#, for: "a"), for: Self.owner
+        ).result
+        guard case .operation(.list, let roots) = both.forms.first?.expression else {
+            Issue.record("the roots are not a list")
+            return
+        }
+        #expect(roots.count == 2)
+        #expect(both.remark == .notWhereARootIsNegative)
+    }
+
+    @Test func aSquareRootThatIsToBeANumberIsSettledOnceForAll() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let result = try await queue.submit(
+            try Self.solve(#"["eq",["sqrt",["mul","a","x"]],3]"#, for: "x"), for: Self.owner
+        ).result
+        let form = EngineResult.Form(try Self.structure(#"["eq","x",["div",9,"a"]]"#))
+        #expect(result == EngineResult(form, check: .symbolic))
+        await #expect(throws: EngineError.failed(.noSolution)) {
+            try await queue.submit(
+                try Self.solve(#"["eq",["sqrt",["mul","a","x"]],-3]"#, for: "x"), for: Self.owner
+            ).result
+        }
+    }
+
+    @Test func aNameUnderTwoRootsOrInsideAndOutsideOneIsRefused() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        for equation in [
+            #"["eq",["add",["sqrt","x"],["sqrt",["add","x","a"]]],"b"]"#,
+            #"["eq",["sqrt","x"],["add","x",["mul",-1,"a"]]]"#,
+        ] {
+            await #expect(throws: EngineError.failed(.cannotSolve), "\(equation)") {
+                try await queue.submit(try Self.solve(equation, for: "x"), for: Self.owner).result
+            }
         }
     }
 }
