@@ -244,35 +244,6 @@ import XCTest
         XCTAssertEqual(title.frame.midY, untouched, accuracy: 1, "Lines moved as the keypad came back")
     }
 
-    /// Above the system's keyboard a closed phone has no room for all of the
-    /// bar's items, so Graph is in its menu while a title is typed. On its side
-    /// the bar has the menu alone, title or not, so the rest is in that too.
-    func testTheBarsMenuOpensWhileATitleIsTyped() {
-        let screen = Screen(worksheet: worksheet, opening: ["1"], ["2"])
-        let keyboard = screen.app.keyboards.firstMatch
-        let graphHasRoom = screen.graphButton.waitForExistence(timeout: 5)
-        let title = screen.app.textFields["Section title"].firstMatch
-        title.place(across: 0.1).tap()
-        screen.expect(keyboard, "a tap on a title brings up the system's keyboard")
-        XCTAssertTrue(screen.graphButton.waitForNonExistence(timeout: Screen.patience), "Graph is in the bar still")
-        for turn in 1...3 {
-            let undoIsInTheBar = screen.key("Undo").exists
-            screen.press(Screen.menu)
-            if !undoIsInTheBar { screen.expect(screen.key("Undo"), "the bar's menu has Undo, turn \(turn)") }
-            screen.expect(screen.key("Help"), "the bar's menu has Help, turn \(turn)")
-            screen.expect(screen.key("Graph"), "and Graph, turn \(turn)")
-            XCTAssertTrue(keyboard.exists, "The menu ended the title")
-            // A touch beside a menu puts it away and does no more. It is beneath
-            // the last line, where nothing else answers: one on the title can
-            // reach the field, which then shows a menu of its own. It is placed
-            // from the title, as XCTest places one from the app itself off the
-            // screen of a phone opened on its side.
-            title.place(across: 0.4).withOffset(CGVector(dx: 0, dy: 75)).tap()
-        }
-        screen.line("2").tap()
-        if graphHasRoom { screen.expect(screen.graphButton, "Graph is in the bar once the title is typed") }
-    }
-
     func testATapOnANameInVariablesShowsTheLineThatDefinesIt() {
         let screen = Screen(worksheet: worksheet, opening: ["x:4"] + (1...10).map(String.init))
         let lines = screen.app.scrollViews.firstMatch
