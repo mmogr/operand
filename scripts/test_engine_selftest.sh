@@ -1,14 +1,14 @@
 #!/bin/sh
 # For a scripts/test_engine.sh that lets two runs into one simulator at once,
 # keeps a run waiting for one that is gone, passes a run whose tests failed,
-# does not say which, or the steps it took, or what the simulator logged of a
-# drag, does not say how long a test of touch took, does not open the app
-# before the first test of touch, tests an app it could not install, does not
-# run the tests of touch once more when the app was not started, or when they
-# stall, or runs any other failure again, or does not say on the page of the run
-# how a second try failed, does not say when each test of touch
-# begins and ends or where they stalled, stops one that is slow and still takes
-# steps, or builds in the folder that `make build-app` builds
+# does not say which, or the steps it took, or what the app had on screen, or
+# what the simulator logged of a drag, does not say how long a test of touch
+# took, does not open the app before the first test of touch, tests an app it
+# could not install, does not run the tests of touch once more when the app was
+# not started, or when they stall, or runs any other failure again, or does not
+# say on the page of the run how a second try failed, does not say when each
+# test of touch begins and ends or where they stalled, stops one that is slow
+# and still takes steps, or builds in the folder that `make build-app` builds
 # in; and for a test of touch that opens the test runner in place of the app,
 # and one of the app that none of `make test-engine`, `make test-ui` and `make
 # test-ui-graph` runs, or more than one. The script runs as it is, in folders
@@ -42,6 +42,9 @@ xcresulttool)
 	"get activities") [ ! -e "$scratch/steps" ] || { cat "$scratch/steps"; exit; } ;;
 	esac
 	case "\$2 \$4" in
+	"export "*)
+		[ "\$9" != 'App UI hierarchy*' ] || printf '%s\n' "  Other, 0x1a2, {{0.0, 0.0}, {9.0, 9.0}} <AX element pid: 1>" \
+			"    Button, 0x1a3, {{1.0, 2.0}, {3.0, 4.0}}, label: 'Planted' <AX element pid: 1>" > "\$7/planted.txt" ;;
 	"get summary") echo '{"testFailures": [{"testName": "planted()", "failureText": "It did not happen", "testIdentifierString": "Planted/planted()"}]}' ;;
 	"get tests") echo '{"testNodes": [{"children": [{"nodeType": "Test Case", "name": "planted()", "nodeIdentifier": "Planted/planted()", "durationInSeconds": 9.5}]}]}' ;;
 	"get activities") echo '{"testRuns": [{"activities": [{"title": "Set Up", "startTime": 5}, {"title": "Tap", "startTime": 7.5, "childActivities": [{"title": "Find", "startTime": 7.75}]}]}]}' ;;
@@ -267,6 +270,10 @@ verdict "$status" "it names each test that failed, with what it said"
 status=0
 grep -Fqx '     2.75 s   Find' "$scratch/first.out" || status=1
 verdict "$status" "it gives the steps of a test that failed, with when each came"
+status=0
+grep -Fqx "    Button, {{1.0, 2.0}, {3.0, 4.0}}, label: 'Planted'" "$scratch/first.out" || status=1
+! grep -Fq 'Other, ' "$scratch/first.out" || status=1
+verdict "$status" "it gives what the app had on screen that has a name"
 status=0
 grep -Fqx "11:05:49.000 planted drag $device" "$scratch/first.out" || status=1
 verdict "$status" "it gives what the simulator logged of the drags"
