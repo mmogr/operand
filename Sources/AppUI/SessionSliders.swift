@@ -74,7 +74,14 @@ extension Session {
     func leaveSlider() {
         sliding?.resting?.cancel()
         sliding = nil
-        held.rest()
+        rest()
+    }
+
+    /// Has the slider's line show its answer again, which can make its row another
+    /// height, as where the slider rests at 6.9 after 7.
+    private func rest() {
+        guard held.moving != nil else { return }
+        takingIn { held.rest() }
     }
 
     /// Has the lines go on showing what they show, before the slider of the
@@ -117,7 +124,7 @@ extension Session {
             }
             guard let self, self.sliding?.gesture == gesture else { return }
             self.sliding?.isMoving = false
-            self.held.rest()
+            self.rest()
             self.follow()
         }
     }

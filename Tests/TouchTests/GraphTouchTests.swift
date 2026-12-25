@@ -95,8 +95,9 @@ import XCTest
         XCTAssertTrue(slider.waitForNonExistence(timeout: Screen.patience), "The next undo did not take Plot back")
     }
 
-    /// The slider gives each line a fraction for its answer, so every row gets
-    /// taller, those above the lines on screen too.
+    /// The slider rests at about 6.5, which gives each line a fraction for its
+    /// answer, and its own line too, so every row gets taller, those above the lines
+    /// on screen too.
     func testTheFirstLineOnScreenStaysAsTheAnswersOfTheLinesChange() throws {
         let opening = ["a:1", "b:/a"] + (1...14).map { "\($0)-b" } + ["a*x"]
         let screen = Screen(worksheet: worksheet, opening: opening)
@@ -105,29 +106,29 @@ import XCTest
         screen.press("badge Plot")
         let slider = screen.slider("a")
         screen.expect(slider, "Plot gives a its slider")
-        /// The top of the row of `number` minus b and its height, as the lines are
-        /// halfway down rows that are all as tall.
-        func row(_ number: Int) -> (top: Double, height: Double)? {
-            let (line, next) = (screen.line("\(number) minus b"), screen.line("\(number + 1) minus b"))
-            guard line.exists, next.exists else { return nil }
-            let height = next.frame.midY - line.frame.midY
-            return (line.frame.midY - height / 2, height)
-        }
-        let start = screen.line("11 minus b").place(across: 0.5)
-        start.drag(to: start.withOffset(CGVector(dx: 0, dy: 100)), speed: 200)
-        let list = screen.app.scrollViews.firstMatch.frame
-        let first = try XCTUnwrap(
-            (1...13).first { row($0).map { $0.top >= list.minY } == true }, "No line is on screen")
+        func row(_ number: Int) -> CGRect? { screen.row(of: "\(number) minus b") }
+        // The system scrolls a list from where the finger is when the app is first
+        // told that it moved, so what it moved before that is lost: up to 55 of 100
+        // points were at 200 a second, in an app held up for 0.2 s at a time. Such an
+        // app can also take a finger put down on the maths to be held there, which
+        // selects, so the drag starts between the maths and the answer.
+        let line = try XCTUnwrap(row(11))
+        let corner = screen.app.coordinate(withNormalizedOffset: .zero)
+        let start = corner.withOffset(CGVector(dx: line.midX, dy: line.midY))
+        start.drag(to: start.withOffset(CGVector(dx: 0, dy: 200)), speed: 100)
+        // Both are drawn on whole pixels, a third of a point tall.
+        let top = screen.app.scrollViews.firstMatch.frame.minY - 0.1
+        let first = try XCTUnwrap((1...13).first { row($0).map { $0.minY >= top } == true }, "No line is on screen")
         XCTAssertLessThan(first, 10, "The drag did not scroll the lines")
         let before = try XCTUnwrap(row(first))
-        slider.place(across: 0.55).drag(to: slider.place(across: 0.85), speed: 200)
+        slider.place(across: 0.55).drag(to: slider.place(across: 0.825), speed: 200)
         let isTaller = NSPredicate { _, _ in
             MainActor.assumeIsolated { row(first).map { $0.height > before.height + 20 } == true }
         }
         let came = XCTWaiter.wait(
             for: [XCTNSPredicateExpectation(predicate: isTaller, object: nil)], timeout: Screen.patience)
         XCTAssertEqual(came, .completed, "Line \(first) is not on screen with a taller answer")
-        XCTAssertEqual(try XCTUnwrap(row(first)).top, before.top, accuracy: 1, "Line \(first) moved")
+        XCTAssertEqual(try XCTUnwrap(row(first)).minY, before.minY, accuracy: 1, "Line \(first) moved")
     }
 
     /// Drags `line`, the only one, to a key, where a drop does nothing, and

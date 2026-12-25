@@ -15,6 +15,8 @@ import SwiftUI
     static let space = "lines"
     /// The top of each row that is drawn, in points from the top of what the list scrolls.
     private(set) var tops: [RowID: Double] = [:]
+    /// The row that was kept in its place last.
+    private var kept: Kept?
     #if os(iOS)
         fileprivate weak var list: UIScrollView?
     #endif
@@ -22,9 +24,36 @@ import SwiftUI
     /// The row's top is at `top`, or the row is no longer drawn.
     func place(_ row: RowID, at top: Double?) { tops[row] = top }
 
+    /// A row that stays, in points beneath the list's top: where it is to be, and
+    /// where it was left, which is as near as whole pixels let it be.
+    struct Kept: Equatable {
+        let row: RowID
+        let place: Double
+        var left: Double
+    }
+
     /// The first row that begins at `offset` or beneath it.
     func topRow(from offset: Double) -> RowID? {
         tops.filter { $0.value >= offset }.min { $0.value < $1.value }?.key
+    }
+
+    /// The row that is to stay in a list `offset` points down, where a pixel is
+    /// `pixel` points: the first that is drawn whole. For the next answers it is
+    /// the same one, at the same place, for as long as it is where it was left. A
+    /// row at the list's top edge can be left a little above it by one answer and a
+    /// little beneath it by the next, so to look for the first at each of them would
+    /// find now it and now the one after it, and what is on screen would move by all
+    /// that the row grows.
+    func rowToStay(from offset: Double, pixel: Double) -> Kept? {
+        if let kept, let top = tops[kept.row], abs(top - offset - kept.left) < pixel / 2 { return kept }
+        guard let row = topRow(from: offset - pixel / 2), let top = tops[row] else { return nil }
+        return Kept(row: row, place: top - offset, left: top - offset)
+    }
+
+    /// The list was left `offset` points down for `row` to be at its place.
+    func leave(_ row: Kept, at offset: Double) {
+        kept = row
+        if let top = tops[row.row] { kept?.left = top - offset }
     }
 
     /// How far down the list is to be once it is laid out again: from `offset`, so
@@ -52,28 +81,29 @@ import SwiftUI
             // read once it has done both.
             layOut()
             let was = list.contentOffset.y
-            guard isMoving || was < list.ends.upperBound - 1, let row = topRow(from: was), let top = tops[row] else {
-                return change()
-            }
+            guard isMoving || was < list.ends.upperBound - 1,
+                let row = rowToStay(from: was, pixel: 1 / list.traitCollection.displayScale)
+            else { return change() }
             change()
-            layOut(keeping: row, at: top - was)
+            layOut(keeping: row)
+            leave(row, at: list.contentOffset.y)
         #else
             change()
         #endif
     }
 
     #if os(iOS)
-        /// Lays out what is waiting to be drawn, with `row` at `place`, if it is to
+        /// Lays out what is waiting to be drawn, with `row` at its place, if one is to
         /// stay. The system can leave a list that has got shorter past its end, if
         /// only by a third of a point, and then moves it by less than the finger moves,
         /// or ends its glide. One that was past an end before is left to go back.
-        private func layOut(keeping row: RowID? = nil, at place: Double? = nil) {
+        private func layOut(keeping row: Kept? = nil) {
             guard let list else { return }
             let (was, ends) = (list.contentOffset.y, list.ends)
             list.window?.layoutIfNeeded()
             guard was > ends.lowerBound - 1, was < ends.upperBound + 1 else { return }
             let now = list.contentOffset.y
-            let offset = Self.offset(now, keeping: place, of: row.flatMap { tops[$0] }, in: list.ends)
+            let offset = Self.offset(now, keeping: row?.place, of: row.flatMap { tops[$0.row] }, in: list.ends)
             if abs(offset - now) > 0.5 || !list.ends.contains(now) { list.contentOffset.y = offset }
         }
     #endif

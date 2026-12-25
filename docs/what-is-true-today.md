@@ -1680,14 +1680,23 @@ the engine's queue over a scripted engine.
 - The edited line is brought into view again as its answer comes and its row
   gets another height, unless the lines were scrolled by hand since. Lines that
   go on after the finger lifts are scrolled by hand, also where the app was told
-  of nothing before that. The first row on screen of lines scrolled by hand stays
-  where it is as answers come, as far as the list goes, and lines left at the end
-  of the list stay at its end. Where the app was too busy for as long as a whole
-  drag took, and answers come at once after it, the list can still go to its end,
-  most of all one of few lines. A row taller than the list is shown from its top.
+  of nothing before that. The first whole row on screen of lines scrolled by hand
+  stays where it is, to within a point and as far as the list goes, as each answer
+  comes, as a line shows that it is still being worked out, and as a finger rests
+  on a slider or lifts from it. Lines left at the end of the list stay at its end.
+  A drag moves the lines from where the finger is once the app is told of it, as
+  in any list of the system's, so what the finger moved before that is lost where
+  the app was busy. Where it was too busy for as long as a whole drag took, and
+  answers come at once after it, the list can still go to its end, most of all one
+  of few lines. A row taller than the list is shown from its top.
   <!-- test: AppUITests.aRowOfAnotherHeightIsShownAgainUnlessTheLinesWereScrolledByHand -->
   <!-- test: AppUITests.theLinesAreScrolledByHandAsAFingerMovesThemAndAsTheyGoOnAfterItAndNotByTheApp -->
   <!-- test: AppUITests.theFirstRowThatBeginsOnScreenIsTheOneThatStays -->
+  <!-- test: AppUITests.theSameRowStaysAtTheSamePlaceForEveryAnswer -->
+  <!-- test: AppUITests.anotherRowStaysOnceTheOneThatDidIsMovedOrGone -->
+  <!-- test: AppUITests.aRowUnderHalfAPixelAboveTheTopIsDrawnWhole -->
+  <!-- test: AppUITests.whatALineShowsUntilItsAnswerComesIsTakenInAsTheAnswerIs -->
+  <!-- test: AppUITests.theSlidersLineShowsItsAnswerAgainAsAnAnswerIsTakenIn -->
   <!-- test: AppUITests.theRowsOnScreenStayAsTheRowsAboveGetShorterOrTaller -->
   <!-- test: AppUITests.theListGoesNoFurtherThanItsEnds -->
   <!-- test: AppUITests.aRowTallerThanTheListIsShownFromItsTop -->

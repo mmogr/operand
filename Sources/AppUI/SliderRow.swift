@@ -89,7 +89,10 @@ struct SliderRow: View {
                 end = nil
                 session.startSliding(slider.id)
             } else {
-                session.endSliding()
+                // Once SwiftUI is done with the touch: until then it does not say
+                // where a row is that the end of the slide made another height, and
+                // the lines could not be kept in their places (`LinesInPlace`).
+                Task { if !isHeld { session.endSliding() } }
             }
         }
         .tint(KeypadView.amber)

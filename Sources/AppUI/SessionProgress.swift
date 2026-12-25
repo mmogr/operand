@@ -50,7 +50,7 @@ extension Session {
     /// The delay has passed for the line `id`, measured from when it began
     /// to wait for `request`.
     private func passed(_ id: LineID, _ request: EngineRequest) {
-        overdue.passed(id, request, in: history.present)
+        takingIn { overdue.passed(id, request, in: history.present) }
     }
 
     /// Follows the engine's state, for as long as the session is kept.
@@ -58,7 +58,7 @@ extension Session {
         Task { [weak self] in
             for await state in await engine.states() {
                 guard let self else { return }
-                self.engineState = state
+                self.takingIn { self.engineState = state }
             }
         }
     }
