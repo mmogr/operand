@@ -8,73 +8,125 @@ no exact form the encoded form can write, as when SymPy writes the real
 roots of x³ − 3x + 1 = 0 with the real and imaginary parts of cube roots of
 complex numbers, or its exact form is more than MAXIMUM_EXACT operations
 long, as each of x⁴ + x + 1 = 0's is, each root is given instead as its
-decimal of DIGITS significant digits, every digit of it shown to be right
-(decimals.py), checked at points, and the result is approximate; but for a
-root whose real and imaginary parts are shown to be rational, which stays
-exact, as 1 does for x⁵ + x = 2, and is checked as any exact root is. A
-root that long shows nothing its decimal does not, and substituting it back
-can take minutes: for x⁴ + x + 1 = 0 it ran past three.
+decimal of DIGITS significant digits, every digit of it shown to be right and
+checked (check.py), and the result is approximate; but for a root whose real
+and imaginary parts are shown to be rational, which stays exact, as 1 does
+for x⁵ + x = 2, and is checked as any exact root is. A root that long shows
+nothing its decimal does not.
+
+The decimals of the roots of a polynomial with rational coefficients are
+worked out from the polynomial (isolate.py) and not from what SymPy writes.
+Those of any other equation are the decimals of what SymPy writes
+(decimals.py).
 """
 
 import sympy
+# solveset without its last step, which leaves out each number at which the
+# equation has no value: a polynomial has one at every number.
+from sympy.solvers.solveset import _solveset
 
-from . import decimals, write
+from . import decimals, isolate, write
 from .sentences import Failed
 
 DIGITS = 30
 # The most operations, as SymPy counts them, in a root given exactly.
 MAXIMUM_EXACT = 50
-# How near a root as SymPy writes it is to the root isolated that it is,
-# against that root's size, and the digits the two are worked out to.
-NEAR = sympy.Rational(1, 10**20)
-NEAR_DIGITS = 50
 
 
-def given(checks, difference, variable, found):
+def written(equation, variable):
+    """The roots of an equation whose sides differ by a polynomial in `variable`
+    over the rationals, or of such a polynomial, as solveset writes them. None
+    where it does not write each with roots of numbers, or does not list as many
+    as the polynomial has that differ; where one of them is past MAXIMUM_EXACT
+    before solveset parts it into a real and an imaginary part, as it is then no
+    shorter after, and parting the roots of x⁴ + 3x³ − 4x² − 4x − 4 did not end
+    in 30 s; and where one is known to be before it is written (_is_past_exact).
+
+    solveset itself then asks whether the equation has a value at each root,
+    which did not end in 30 s for x⁴ + x = 5."""
+    of_complex = sympy.Dummy(complex=True)
+    equation = equation.xreplace({variable: of_complex})
+    difference = equation.lhs - equation.rhs if isinstance(equation, sympy.Equality) else equation
+    polynomial = isolate.polynomial(difference, of_complex)
+    if polynomial is None:
+        return None
+    # One term with the variable in it, as in (x + 1)⁷ = 2, is a power that
+    # solveset undoes, where `roots` is given what it is multiplied out.
+    factors = [factor for factor, _ in polynomial.factor_list()[1]]
+    if any(factor.degree() > 2 for factor in factors) \
+            and difference.as_independent(of_complex, as_Add=True)[1].is_Add:
+        if any(map(_is_past_exact, factors)):
+            return None
+        all_of_them = sympy.roots(polynomial, cubics=True, quartics=True, quintics=True)
+        if polynomial.degree() > sum(all_of_them.values()) \
+                or any(sympy.count_ops(root) > MAXIMUM_EXACT for root in all_of_them):
+            return None
+    found = _solveset(equation, of_complex, sympy.S.Complexes)
+    if not isinstance(found, sympy.FiniteSet) or found.has(sympy.CRootOf) \
+            or len(found) != sum(factor.degree() for factor in factors):
+        return None
+    return list(found)
+
+
+def _is_past_exact(factor):
+    """Whether a polynomial that does not factor is q(h(x)), as x⁶ − 4x² + 1 is,
+    with a root y of q so long that the roots of h(x) = y are past MAXIMUM_EXACT,
+    or that SymPy does not write. SymPy writes x with the real and the imaginary
+    part of y, each at least twice: those of a square root of y are in its size
+    and its angle both. So a y of more than half of MAXIMUM_EXACT is long enough.
+    To write x all the same, SymPy asks for signs of what y is made of, which
+    took minutes for 2x⁶ + 9x⁴ − 1."""
+    outer, *others = factor.decompose()
+    if not others:
+        return False
+    for part in others[:-1]:
+        outer = outer.compose(part)
+    if _is_past_exact(outer):
+        return True
+    found = sympy.roots(outer, cubics=True, quartics=True, quintics=True)
+    return outer.degree() > sum(found.values()) \
+        or any(sympy.count_ops(root) > MAXIMUM_EXACT // 2 for root in found)
+
+
+def given(checks, difference, variable, found, repeated=False):
     """The roots `found` of `difference` in `variable`, each as often as it
     is listed, in order and checked, all exact, or each a decimal but for
-    those whose parts are shown to be rational."""
-    found = ordered(found)
-    if all(map(exact, found)):
-        return [checks.root(difference, variable, root) for root in found]
-    if any(root.free_symbols or not root.is_number for root in found):
+    those whose parts are shown to be rational. The decimals of a polynomial
+    over the rationals are those of all its roots, each as many times as it is
+    one where they are `repeated`; `found` may be None for such a one alone.
+    They are given too where an exact root of one is not shown to be a root, as
+    those SymPy writes of x⁸ + 2x⁶ − 2x⁴ + 2x² + 1 are not."""
+    polynomial = isolate.polynomial(difference, variable)
+    if found is not None and all(map(exact, found)):
+        try:
+            return [checks.root(difference, variable, root) for root in ordered(found)]
+        except Failed:
+            if polynomial is None:
+                raise
+    if polynomial is not None:
+        worked = [(decimal, root, shown) for root, decimal, times, shown in isolate.roots(polynomial, DIGITS)
+                  for _ in range(times if repeated else 1)]
+    elif any(root.free_symbols or not root.is_number for root in found):
         raise Failed("could-not-do-this")
-    worked = []
-    for root, isolated in zip(found, _isolated(difference, variable, found)):
-        rational = next((parts for parts in map(decimals.rational_parts, (isolated, root))
-                         if parts is not None and _writable(parts)), None)
-        worked.append((decimals.decimal(isolated if rational is None else rational, DIGITS), rational))
+    else:
+        worked = [(decimals.decimal(root, DIGITS), decimals.rational_parts(root), None) for root in ordered(found)]
     # In order by their decimals, the exact ones among them: one whose
     # imaginary part is small is not real, and what orders exact roots would
     # take it to be.
-    return [checks.decimal_root(difference, variable, decimal) if rational is None
-            else checks.root(difference, variable, rational)
-            for decimal, rational in sorted(worked, key=lambda one: _decimal_order(one[0]))]
+    listed = []
+    for decimal, root, shown in sorted(worked, key=lambda one: _decimal_order(one[0])):
+        if root is not None and _writable(root):
+            listed.append(checks.root(difference, variable, root))
+        elif shown is None:
+            listed.append(checks.decimal_root(difference, variable, decimal))
+        else:
+            listed.append(checks.decimal_of_a_root(polynomial, shown, decimal))
+    return listed
 
 
 def _decimal_order(decimal):
     real, imaginary = decimal.as_real_imag()
     return (imaginary != 0, real, imaginary)
-
-
-def _isolated(difference, variable, found):
-    """`found`, each as the root of the polynomial that SymPy has isolated
-    (CRootOf), where `difference` is a polynomial in `variable` over the
-    rationals and `found` are all its roots; otherwise as they are. Such a
-    root is known to be real or not, where a real one written with cube
-    roots of complex numbers is not, and what rounding leaves of its
-    imaginary part cannot be told from 0."""
-    try:
-        polynomial = sympy.Poly(difference, variable, domain="QQ")
-    except (sympy.PolynomialError, sympy.CoercionFailed, sympy.GeneratorsError):
-        return found
-    isolated = polynomial.sqf_part().all_roots(radicals=False)
-    near = {root: decimals.worked(root, NEAR_DIGITS) for root in set(found) | set(isolated)}
-    matched = {root: min(isolated, key=lambda other: abs(near[root] - near[other])) for root in set(found)}
-    if len(set(matched.values())) != len(isolated) or len(matched) != len(isolated) or any(
-            abs(near[root] - near[other]) > NEAR * (1 + abs(near[other])) for root, other in matched.items()):
-        return found
-    return [matched[root] for root in found]
 
 
 def ordered(found):

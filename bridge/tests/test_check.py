@@ -9,7 +9,7 @@ import unittest
 import sympy
 
 import bridge
-from bridge import check, coding, operations, sentences
+from bridge import check, coding, decimals, isolate, operations, roots, sentences, surds
 from bridge.tests import patch
 from bridge.tests.test_coding import request
 
@@ -78,9 +78,14 @@ class ReplyTests(unittest.TestCase):
             with patch.attribute(sympy, "integrate", lambda *_: sympy.sin(X) ** 2):
                 self.assertEqual(bridge.reply(request('["sin",["mul",2,"x"]]', "integrate", '"x"')),
                                  checked('["pow",["sin","x"],2]', "numerically"))
-            # A difference with no name in it is never checked at points.
+            # A root is shown by exact arithmetic without it, and with that made
+            # to fail too is not given: a difference with no name in it is never
+            # checked at points.
             self.assertEqual(bridge.reply(request('["eq",["mul",2,"x"],4]', "solve", '"x"')),
-                             coding.failure("check-failed"))
+                             checked('["eq","x",2]', "symbolically"))
+            with patch.attribute(surds, "is_root", lambda *_: False):
+                self.assertEqual(bridge.reply(request('["eq",["mul",2,"x"],4]', "solve", '"x"')),
+                                 coding.failure("check-failed"))
 
     def test_roots_with_no_exact_form_to_write_are_decimals_each_checked_at_points(self):
         # x³ − 3x + 1 = 0 has three real roots, which SymPy writes with the
@@ -103,6 +108,32 @@ class ReplyTests(unittest.TestCase):
         self.assertTrue(reply.endswith(b'"approximate":true}],"checked":"numerically"}'))
         for part in (b'"re"', b'"im"', b"failed"):
             self.assertNotIn(part, reply)
+
+    def test_a_decimal_of_a_polynomials_root_is_given_only_where_it_is_shown_to_be_one(self):
+        steep = sympy.Poly(sympy.prod(X - 100 * place for place in range(1, 6)) - 1, X, domain="QQ")
+        checks = check.Checks(check.Points(check.SEED))
+        for _, decimal, _, shown in isolate.roots(steep, 30):
+            self.assertEqual(checks.decimal_of_a_root(steep, shown, decimal), decimal)
+            for way in (-1, 1):
+                with self.assertRaises(sentences.Failed):
+                    checks.decimal_of_a_root(steep, shown, decimal + way * decimals.last_place(decimal))
+        self.assertEqual(checks.passed, ["numerically"] * 5)
+        # A root of a polynomial that is no factor of the equation's.
+        other = sympy.Poly(X**3 - 3 * X + 1, X, domain="QQ")
+        _, decimal, _, shown = isolate.roots(other, 30)[0]
+        with self.assertRaises(sentences.Failed):
+            checks.decimal_of_a_root(steep, shown, decimal)
+
+    def test_a_wrong_decimal_of_a_steep_polynomial_in_isolates_place_is_not_given(self):
+        def off(whole, digits):
+            return [(root, decimal + decimals.last_place(decimal), times, shown)
+                    for root, decimal, times, shown in right(whole, digits)]
+        right = isolate.roots
+        equation = '["eq",["add",["pow","x",5],["mul",-1500,["pow","x",4]],["mul",850000,["pow","x",3]],' \
+            '["mul",-225000000,["pow","x",2]],["mul",27400000000,"x"]],1200000000001]'
+        self.assertIn(b'"forms"', bridge.reply(request(equation, "solve", '"x"')))
+        with patch.attribute(isolate, "roots", off):
+            self.assertEqual(bridge.reply(request(equation, "solve", '"x"')), coding.failure("check-failed"))
 
     def test_a_decimal_root_that_is_not_one_is_not_given(self):
         checks = check.Checks(check.Points(check.SEED))
@@ -154,11 +185,20 @@ class ReplyTests(unittest.TestCase):
     def test_a_result_off_by_a_little_is_not_given(self):
         # Each differs from a right answer by less than the tolerance, by a
         # number SymPy knows is not zero.
-        with patch.attribute(sympy, "solveset", lambda *_: sympy.FiniteSet(1 + sympy.Rational(1, 10**11))):
-            self.assertEqual(bridge.reply(request('["eq",["add",["pow","x",2],["mul",-2,"x"],1],0]', "solve", '"x"')),
+        for equation, near in (('["eq",["add",["pow","x",2],["mul",-2,"x"],1],0]', 1 + sympy.Rational(1, 10**11)),
+                               ('["eq","x",0]', sympy.Rational(1, 10**21))):
+            difference = X**2 - 2 * X + 1 if near > 1 else X
+            with self.assertRaises(sentences.Failed):
+                check.Checks(check.Points(check.SEED)).root(difference, X, near)
+            # The equation's own root is given, from the polynomial.
+            right = bridge.reply(request(equation, "solve", '"x"'))
+            with patch.attribute(roots, "_solveset", lambda *_, near=near: sympy.FiniteSet(near)):
+                self.assertEqual(bridge.reply(request(equation, "solve", '"x"')), right)
+        # One with no such polynomial has no other answer.
+        near = sympy.pi + sympy.Rational(1, 10**21)
+        with patch.attribute(sympy, "solveset", lambda *_: sympy.FiniteSet(near)):
+            self.assertEqual(bridge.reply(request('["eq","x",["constant","pi"]]', "solve", '"x"')),
                              coding.failure("check-failed"))
-        with patch.attribute(sympy, "solveset", lambda *_: sympy.FiniteSet(sympy.Rational(1, 10**21))):
-            self.assertEqual(bridge.reply(request('["eq","x",0]', "solve", '"x"')), coding.failure("check-failed"))
         with patch.attribute(sympy, "integrate", lambda *_: X ** 2 / 2 + X / 10**21):
             self.assertEqual(bridge.reply(request('"x"', "integrate", '"x"')), coding.failure("check-failed"))
         # A difference that keeps a name, and is small at every point.
@@ -171,7 +211,7 @@ class ReplyTests(unittest.TestCase):
 
     def test_a_wrong_root_or_antiderivative_in_sympys_place_is_not_given(self):
         def wrong_roots(*_):
-            return sympy.FiniteSet(3)
+            return sympy.FiniteSet(-2, 3)
 
         def wrong_antiderivative(*_):
             return X ** 3
@@ -179,9 +219,16 @@ class ReplyTests(unittest.TestCase):
             with self.subTest(symbolic=symbolic):
                 with patch.attribute(check, "simplified_to_zero",
                                      check.simplified_to_zero if symbolic else (lambda _: False)):
+                    # Of a polynomial the right ones are given in their place.
+                    square = request('["eq",["pow","x",2],4]', "solve", '"x"')
+                    right = bridge.reply(square)
+                    self.assertIn(b'["list",["eq","x",-2],["eq","x",2]]', right)
+                    with patch.attribute(roots, "_solveset", wrong_roots):
+                        self.assertEqual(bridge.reply(square), right)
                     with patch.attribute(sympy, "solveset", wrong_roots):
-                        self.assertEqual(bridge.reply(request('["eq",["pow","x",2],4]', "solve", '"x"')),
-                                         coding.failure("check-failed"))
+                        self.assertEqual(
+                            bridge.reply(request('["eq",["pow","x",2],["constant","pi"]]', "solve", '"x"')),
+                            coding.failure("check-failed"))
                     with patch.attribute(sympy, "integrate", wrong_antiderivative):
                         self.assertEqual(bridge.reply(request('["pow","x",2]', "integrate", '"x"')),
                                          coding.failure("check-failed"))

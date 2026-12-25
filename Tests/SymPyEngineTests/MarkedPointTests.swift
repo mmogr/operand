@@ -12,7 +12,8 @@ struct MarkedPointTests {
     private static let places = [-3.1 ..< -0.4, -0.4..<0.6, 0.6..<3.3]
     /// Its slope takes the engine far longer to solve than any test waits.
     private static let slow =
-        #"["div",["add",["pow","x",7],["mul",-4,["pow","x",3]],1],["add",["pow","x",5],["mul",3,"x"],2]]"#
+        #"["add",["sqrt",["add",["pow","x",4],"x",9]],["sqrt",["add",["pow","x",2],"x",3]],"#
+        + #"["sqrt",["add","x",4]],["mul",-1,"x"]]"#
 
     private static func request(_ expression: String, _ solving: PointsRequest.Solving?) throws -> PointsRequest {
         PointsRequest(try HeightsTests.structure(expression), of: HeightsTests.nameX, in: places, solving: solving)

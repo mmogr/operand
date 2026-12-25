@@ -22,7 +22,7 @@ inverse no-inverse.
 
 import sympy
 
-from . import eliminate, roots
+from . import eliminate, isolate, roots
 from .sentences import Failed
 
 
@@ -41,13 +41,21 @@ def _square(value):
 def _roots(value, polynomial):
     """The eigenvalues, each as often as its multiplicity, in the form
     solveset gives a root, which SymPy can simplify once substituted back;
-    or, when it does not give every one, in the form eigenvals does."""
+    or, when it does not give every one, in the form eigenvals does. None for
+    a polynomial over the rationals whose roots are not all written
+    (roots.written)."""
     parts = [(polynomial, 1)] if polynomial.domain.is_EX else polynomial.sqf_list()[1]
+    over_rationals = isolate.polynomial(polynomial.as_expr(), polynomial.gen) is not None
     found = []
     for part, count in parts:
-        some = sympy.solveset(part.as_expr(), part.gen, sympy.S.Complexes)
-        if not isinstance(some, sympy.FiniteSet) or len(some) != part.degree():
-            return [eigenvalue for eigenvalue, times in value.eigenvals().items() for _ in range(times)]
+        if over_rationals:
+            some = roots.written(part.as_expr(), part.gen)
+            if some is None:
+                return None
+        else:
+            some = sympy.solveset(part.as_expr(), part.gen, sympy.S.Complexes)
+            if not isinstance(some, sympy.FiniteSet) or len(some) != part.degree():
+                return [eigenvalue for eigenvalue, times in value.eigenvals().items() for _ in range(times)]
         found += [root for root in some for _ in range(count)]
     return found
 
@@ -55,7 +63,7 @@ def _roots(value, polynomial):
 def _eigenvalues(checks, value):
     polynomial = _square(value).charpoly()
     found = _roots(value, polynomial)
-    given = roots.given(checks, polynomial.as_expr(), polynomial.gen, found)
+    given = roots.given(checks, polynomial.as_expr(), polynomial.gen, found, repeated=True)
     return given if len(given) > 1 else given[0]
 
 

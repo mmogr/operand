@@ -2321,13 +2321,27 @@ the engine's queue over a scripted engine.
   <!-- test: SymPyEngineTests.aRequestThatIsSlowForItsSizeIsStoppedByACancelAndTheEngineTakesTheNext -->
 - Roots that have no exact form the encoded form can write, or whose exact
   form is past 50 operations long, are given as decimals, the result marked
-  approximate and each decimal checked at points: x³ − 3x + 1 = 0 shows
+  approximate and each decimal checked: x³ − 3x + 1 = 0 shows
   `x ≈ −1.879385242, x ≈ 0.3472963553, x ≈ 1.532088886`. Every other root
   beside them is a decimal too, but for one whose real and imaginary parts
   are shown to be rational, which is exact and checked as an exact root is:
   x⁵ + x = 2 has `x = 1` among its decimals, and (x² + 1)(x³ − 3x + 1) = 0
   has `x = −i` and `x = i`. A worksheet saved when such a root was given as
   a decimal shows it as `x ≈ 1` until it is solved again.
+  Solve of a polynomial with rational coefficients, of a degree to 200, gives
+  all its roots or none: one written with roots is put into the polynomial by
+  exact arithmetic, and a decimal is given only where the polynomial is shown
+  to have a root within half of one in its last digit, however steep it is
+  there. So x¹¹ = 2 gives eleven exact roots, `x = ¹¹√2` first; xⁿ = 2 and
+  xⁿ = −2 give n roots for n to 15; x⁴ + x = 2 gives `x = 1` and the three
+  roots of x³ + x² + x + 2; and x⁶ − 4x² + 1 = 0 its six, as decimals. It says
+  the engine could not do it when two roots are nearly one, as those of
+  x⁴ − x³ − 8x² + 12x + 10⁻⁴² = 0 near 2 are. One of a high degree takes long:
+  x¹⁰⁰ + x = 3 took 18 s on a Mac and x¹⁵⁰ = 2 took 55 s, and one past degree
+  200 is solved as any other equation is and may not end in minutes.
+  <!-- test: SymPyEngineTests.aPowerOfXEqualToANumberGivesEveryRoot -->
+  <!-- test: SymPyEngineTests.otherPolynomialsGiveEveryRoot -->
+  <!-- test: SymPyEngineTests.theRootsOfAPolynomialAreGivenAfterASolveOfOneIsCancelled -->
   <!-- test: SymPyEngineTests.aRootWithRationalPartsIsExactBesideRootsGivenAsDecimals -->
   <!-- test: WorksheetTests.aRationalRootSavedAsADecimalIsShownRounded -->
   <!-- test: SymPyEngineTests.rootsWithNoExactFormToWriteComeAsDecimalsCheckedNumerically -->
@@ -2631,7 +2645,11 @@ term that has no value, as Σ 1/n² from 0 to 3, says it does not converge,
 and the product of ½ to infinity gives 0. Some requests take minutes, and
 hold the engine until they are cancelled: among them, solving for x an
 equation with a root of x added to or multiplied by a quotient or an absolute
-value, as ∛x + x/(2x + 4) = 4. An odd root of a name is its real
+value, as ∛x + x/(2x + 4) = 4, and one with x in a denominator that leaves
+a polynomial past the fourth degree, as 1/(x⁵ + x) = 1. x⁷ = √2, x⁷ = π and
+(x⁷ − 2)/x = 0 say "The answer could not be confirmed, so it is not shown.", as
+only a polynomial with rational coefficients has its roots put into it by exact
+arithmetic. An odd root of a name is its real
 root only in solve and in a limit at a target on the real line or at an
 infinity: elsewhere SymPy's principal root stands, so −8 put in
 place of x in ∛x gives 2∛(−1), not −2, as the real root of a name has no
