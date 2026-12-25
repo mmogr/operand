@@ -211,8 +211,8 @@ class ReplyTests(unittest.TestCase):
         self.assertEqual(asked(over(less("x", "a"), power(less("x", "a"), 2))).get("failed"), "no-solution")
 
     def test_the_real_solutions_only_is_said_where_both_could_be(self):
-        # (x + 1)⁷ = √2·a/a, whose real root alone is given.
-        reply = asked(power(add("x", 1), 7), over(times(["sqrt", 2], "a"), "a"))
+        # (x + 1)¹⁵ = √2·a/a, whose real root alone is given.
+        reply = asked(power(add("x", 1), 15), over(times(["sqrt", 2], "a"), "a"))
         self.assertEqual(reply["remark"], "real-solutions-only")
 
     def test_the_other_form_of_such_roots_has_their_decimals(self):

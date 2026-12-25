@@ -2393,7 +2393,13 @@ the engine's queue over a scripted engine.
   exact arithmetic, and a decimal is given only where the polynomial is shown
   to have a root within half of one in its last digit, however steep it is
   there. So x¹¹ = 2 gives eleven exact roots, `x = ¹¹√2` first; xⁿ = 2 and
-  xⁿ = −2 give n roots for n to 15; x⁴ + x = 2 gives `x = 1` and the three
+  xⁿ = −2 give n roots for n to 15, exact but for n = 15, where they are too long. An
+  exact real root of xⁿ = −c, for n odd, is written as −ⁿ√c, so x⁷ = −2 gives
+  `x = −⁷√2` first and x⁵ = −3 `x = −⁵√3`. (x + b)ⁿ = c, as typed or multiplied out,
+  has the roots of xⁿ = c, each less b, and has them exactly where those are no more
+  than 50 operations long: (x + 1)⁷ = 2 gives `x = −1 + ⁷√2` first, and (2x − 3)⁷ = 2
+  seven too. Longer ones are decimals where c is rational, and where it is not the real
+  ones alone are given. x⁴ + x = 2 gives `x = 1` and the three
   roots of x³ + x² + x + 2; and x⁶ − 4x² + 1 = 0 its six, as decimals. It says
   the engine could not do it when two roots are nearly one, as those of
   x⁴ − x³ − 8x² + 12x + 10⁻⁴² = 0 near 2 are. One of a high degree takes long:
@@ -2406,7 +2412,12 @@ the engine's queue over a scripted engine.
   decimals, and (x⁵ + x − 2)/(x − 1) = 0 four, without 1.
   A root of any other equation that is written with roots is shown to be one by
   the same arithmetic, with a number such as π or ln 2 as it stands: x⁷ = √2
-  gives seven exact roots, `x = ¹⁴√2` first, and x⁷ = π seven, `x = ⁷√π` first.
+  gives seven exact roots, `x = ¹⁴√2` first, x⁷ = π seven, `x = ⁷√π` first, and
+  (x + 1)⁷ = √2 seven, `x = −1 + ¹⁴√2` first. A logarithm is taken as those of its
+  primes, so x⁷ = ln 4 and x⁹ = −ln 8 have theirs, and a function undone by the one
+  that undoes it: (ln x)⁷ = −2 gives seven, `x = e^(−⁷√2)` first, and so do powers of
+  asinh x, asin x and atan x. A root that is a number and is not shown to be one, nor
+  to be none, is given as its decimal.
   None is given at which something the equation divides by is 0, though that is
   written another way, and one number written two ways is listed once; so too of
   the roots beside a family, where sin(x)·(x − ln 4)/(x − 2·ln 2) = 0 gives `x = kπ`
@@ -2416,6 +2427,9 @@ the engine's queue over a scripted engine.
   <!-- test: SymPyEngineTests.aPowerOfXEqualToANumberGivesEveryRoot -->
   <!-- test: SymPyEngineTests.otherPolynomialsGiveEveryRoot -->
   <!-- test: SymPyEngineTests.aPowerOfXEqualToANumberThatIsNotRationalGivesEveryRootExactly -->
+  <!-- test: SymPyEngineTests.theRealRootOfANegativeNumberIsWrittenWithTheRootAlone -->
+  <!-- test: SymPyEngineTests.aPowerOfALinearExpressionEqualToANumberGivesEveryRootExactly -->
+  <!-- test: SymPyEngineTests.aPowerThatIsOrHasALogarithmGivesEveryRootExactly -->
   <!-- test: SymPyEngineTests.anEquationWithXInADenominatorGivesEveryRootAndNoneItDividesByZeroAt -->
   <!-- test: SymPyEngineTests.theRootsOfAPolynomialAreGivenAfterASolveOfOneIsCancelled -->
   <!-- test: SymPyEngineTests.aRootWithRationalPartsIsExactBesideRootsGivenAsDecimals -->
@@ -2721,7 +2735,7 @@ is not in what it comes to, is not seen: x = Σ a/a from 1 to 3 gives 3 and says
 nothing of a. An answer has one thing said beside it, so where only the real solutions are listed,
 or the numbers an equation leaves out, that is what is said, and not that the
 equation divides by another name or needs a square root to be negative:
-(x + 1)⁷ = √2·a/a says only the first, and (x/x)·(a/a) = 1 every number except
+(x + 1)¹⁵ = √2·a/a says only the first, and (x/x)·(a/a) = 1 every number except
 x = 0. An equation
 true wherever it has a value whose exceptions depend on another name's being
 0, as a·x/(a·x) = 1, or have no exact form, as
@@ -2801,8 +2815,8 @@ equation with a root of x added to or multiplied by a quotient or an absolute
 value, as ∛x + x/(2x + 4) = 4. A polynomial past the fourth degree whose
 coefficients are not all rational has its roots only where SymPy writes them, as
 those of x⁷ = √2: x⁵ + √2·x + 1 = 0 says the engine cannot solve it, and
-(x + 1)⁷ = √2 gives its real root alone, and says so; x⁷ = ln 4 and x⁹ = ln 8
-say that the answer could not be confirmed. A divisor that is 0 written another
+(x + 1)¹⁵ = √2, whose roots are too long, and 1/(x + 1)⁷ = √2 give the real root
+alone, and say so. A divisor that is 0 written another
 way, with another name in it, is not seen to be 0: (x − a)/(a·(ln 4 − 2·ln 2)) = 0
 gives `x = a`, and says only that a value that makes it divide by 0 is no solution.
 An odd root of a name is its real root only in solve and in a

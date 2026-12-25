@@ -84,6 +84,53 @@ struct SolveOfPolynomialsTests {
         }
     }
 
+    @Test func aPowerThatIsOrHasALogarithmGivesEveryRootExactly() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let ofLogarithm = #"["pow",["ln","x"],7]"#
+        let real = try Self.structure(#"["eq","x",["exp",["mul",-1,["root",2,7]]]]"#)
+        #expect(try await Self.first(of: 7, ofLogarithm, -2, in: queue) == real)
+        // ln 4 is written as 2 ln 2 in its root.
+        for (number, root) in [
+            (#"["ln",4]"#, #"["mul",["root",2,7],["root",["ln",2],7]]"#),
+            (#"["mul",-1,["ln",4]]"#, #"["mul",-1,["root",2,7],["root",["ln",2],7]]"#),
+        ] {
+            let expected = try Self.structure(#"["eq","x",\#(root)]"#)
+            #expect(try await Self.first(of: 7, Self.power(7), number, in: queue) == expected)
+        }
+    }
+
+    /// The first root of `left` = `right`, once there are `count` and all are exact.
+    private static func first(
+        of count: Int, _ left: String, _ right: any CustomStringConvertible, in queue: EngineQueue
+    ) async throws -> Structure? {
+        let result = try await queue.submit(try solve(left, right), for: owner).result
+        #expect(result.forms.first?.isApproximate == false, "\(left) = \(right)")
+        #expect(try roots(result).count == count, "\(left) = \(right)")
+        return try roots(result).first
+    }
+
+    @Test func theRealRootOfANegativeNumberIsWrittenWithTheRootAlone() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        for (exponent, size) in [(3, 2), (5, 2), (5, 3), (7, 2), (9, 5), (11, 3), (13, 2)] {
+            let real = try Self.structure(#"["eq","x",["mul",-1,["root",\#(size),\#(exponent)]]]"#)
+            #expect(try await Self.first(of: exponent, Self.power(exponent), -size, in: queue) == real)
+        }
+    }
+
+    @Test func aPowerOfALinearExpressionEqualToANumberGivesEveryRootExactly() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let next = #"["pow",["add","x",1],7]"#
+        for (right, root) in [("2", #"["root",2,7]"#), (#"["sqrt",2]"#, #"["root",2,14]"#)] {
+            let real = try Self.structure(#"["eq","x",["add",-1,\#(root)]]"#)
+            #expect(try await Self.first(of: 7, next, right, in: queue) == real)
+        }
+        // Multiplied out, 1 is on the other side.
+        let terms = [7, 21, 35, 35, 21, 7].enumerated().map { #"["mul",\#($1),["pow","x",\#(6 - $0)]]"# }
+        let real = try Self.structure(#"["eq","x",["add",-1,["root",2,7]]]"#)
+        let all = #"["add",\#(Self.power(7)),\#(terms.joined(separator: ","))]"#
+        #expect(try await Self.first(of: 7, all, 1, in: queue) == real)
+    }
+
     @Test func anEquationWithXInADenominatorGivesEveryRootAndNoneItDividesByZeroAt() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         let one = try Self.structure(#"["eq","x",1]"#)

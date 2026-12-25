@@ -158,10 +158,16 @@ def is_small_and_zero(value):
     within TOLERANCE and that surds.py does not show to be 0."""
     if value.is_Rational:
         return value == 0
-    found = sympy.N(value, DIGITS)
-    if found.is_number and found.is_finite and abs(found) > TOLERANCE:
+    if is_past_tolerance(value):
         return False
     return surds.is_zero(value) or is_zero(value)
+
+
+def is_past_tolerance(value):
+    """Whether `value`, worked out to DIGITS significant digits, is a number whose
+    magnitude is more than TOLERANCE."""
+    found = sympy.N(value, DIGITS)
+    return bool(found.is_number and found.is_finite and abs(found) > TOLERANCE)
 
 
 def divides_by_zero(difference, variable, root):
@@ -232,13 +238,16 @@ class Checks:
         multiplied out first: SymPy can take minutes to simplify the powers of
         a cubic's complex root as they stand, and hundredths of a second once
         they are. A root found over the real numbers, which is a number, is
-        tried as powers of e too."""
+        tried as powers of e too. What is past TOLERANCE is
+        not simplified."""
         polynomial = isolate.polynomial(difference, variable) if root.is_number else None
         value = difference.subs(variable, root)
         if surds.is_root(polynomial, root) if polynomial is not None \
                 else _is_exactly_0(value) if root.is_number else surds.is_zero(value):
             self.passed.append("symbolically")
             return root
+        if root.is_number and is_past_tolerance(value):
+            raise Failed("check-failed")
         if root.is_number and difference.is_polynomial(variable):
             multiplied = sympy.expand(value)
             value = multiplied if simplified_to_zero(multiplied) else value

@@ -29,6 +29,13 @@ one root:
   name in it is 0 at every value of the name at which it has a value: ⁵√(a/b) is
   w with w⁵ = a·b⁴/b⁵.
 
+Before that, a logarithm is written with those of the primes in it, as ln 4 is 2 ln 2:
+SymPy splits it in one place and not in another, so that x⁷ = ln 4 has roots with ln 2.
+And where one function undoes another its number is put in their place: ln(eʷ) is w where
+the imaginary part of w is shown to be between −π and π, and so for the others in UNDOES.
+So each root of (ln x)⁷ = −2, which is e to a root of y⁷ = −2, is shown to be one, also
+where SymPy has written it as R·cos b + i·R·sin b.
+
 The sine and the cosine of a·atan t, with a rational and t real, are written with
 the power a of the number of size 1 whose angle is atan t (`_with_angle`): as
 that is between −π/2 and π/2, the principal power is e^(i·a·atan t).
@@ -67,6 +74,16 @@ MOST_TURNS = 1_000
 # those are taken out is taken for one more, which no equation above needs to be
 # prime.
 MOST_PRIME = 2**15
+# Each function that undoes another, that other, whether it does so by the imaginary
+# part of the number or by the real one, and what that is to be between.
+UNDOES = {
+    sympy.log: (sympy.exp, True, -sympy.pi, sympy.pi),
+    sympy.asinh: (sympy.sinh, True, -sympy.pi / 2, sympy.pi / 2),
+    sympy.atanh: (sympy.tanh, True, -sympy.pi / 2, sympy.pi / 2),
+    sympy.asin: (sympy.sin, False, -sympy.pi / 2, sympy.pi / 2),
+    sympy.atan: (sympy.tan, False, -sympy.pi / 2, sympy.pi / 2),
+    sympy.acos: (sympy.cos, False, sympy.S.Zero, sympy.pi),
+}
 
 
 class _Unknown(Exception):
@@ -93,10 +110,89 @@ def is_zero(number):
     """Whether `number` is shown to be exactly 0, with nothing in it divided by
     0, or, where it has names in it, to be 0 wherever it has a value. It may be 0,
     and not be shown to be."""
-    try:
-        return not _Letters(number).quotient(number)[0]
-    except _Unknown:
-        return False
+    for written in dict.fromkeys((number, _undone(number))):
+        try:
+            if not _Letters(written).quotient(written)[0]:
+                return True
+        except _Unknown:
+            pass
+    return False
+
+
+def _undone(number):
+    """`number` with the logarithm of each fraction above 0 written with those of its
+    primes, and with w in place of each f(g(w)) where f undoes g at w (UNDOES), as
+    ln(eʷ) is w where the imaginary part of w is between −π and π."""
+    if number.is_Atom:
+        return number
+    parts = tuple(map(_undone, number.args))
+    number = number if parts == number.args else number.func(*parts)
+    if not isinstance(number, tuple(UNDOES)) or number.free_symbols:
+        return number
+    part = number.args[0]
+    if isinstance(number, sympy.log) and part.is_Rational and part > 0:
+        return sympy.Add(*(times * sympy.log(prime) for prime, times in _primes(part).items()))
+    if isinstance(number, sympy.log) and part.is_Mul and all(factor.is_positive for factor in part.args):
+        return sympy.Add(*(_undone(sympy.log(factor)) for factor in part.args))
+    undone, of_imaginary, low, high = UNDOES[type(number)]
+    found = _parts_under(part) if undone is sympy.exp else _parts_of(part, undone, of_imaginary)
+    if found is None:
+        return number
+    side = found[of_imaginary]
+    if decimals.sign(side - low)[0] != 1 or decimals.sign(high - side)[0] != 1:
+        return number
+    return _undone(found[0]) + sympy.I * _undone(found[1])
+
+
+def _parts_under(number):
+    """a and b, real, where `number` is shown to be e^(a + bi): a positive number to a
+    power, or R·cos b + i·R·sin b with R above 0. None for any other."""
+    base, exponent = number.as_base_exp()
+    if exponent != 1:
+        return _parts(exponent * sympy.log(base)) if base.is_positive else None
+    if number.is_Add:
+        for angle in _angles_in(number, sympy.cos):
+            size = number.coeff(sympy.cos(angle))
+            for side in (angle, -angle):
+                turned = size * sympy.cos(side) + sympy.I * size * sympy.sin(side)
+                if size.is_positive and turned == number:
+                    return sympy.expand_log(sympy.log(size)), side
+    return None
+
+
+def _parts_of(number, undone, of_imaginary):
+    """a and b, real, where `number` is shown to be g(a + bi) for `undone` as g, one of
+    those of UNDOES but e: as it stands, or as SymPy parts it into a real and an
+    imaginary part. None for any other."""
+    if isinstance(number, undone):
+        return _parts(number.args[0])
+    turns, sizes = _angles_in(number, sympy.sin, sympy.cos), _angles_in(number, sympy.sinh, sympy.cosh)
+    # SymPy writes tan(a + bi) with 2a and 2b.
+    signs = [(times * one, times * other) for times in (1, HALF) for one in (1, -1) for other in (1, -1)]
+    for angle, size, (one, other) in ((angle, size, both) for angle in turns for size in sizes for both in signs):
+        parts = (one * size, other * angle) if of_imaginary else (other * angle, one * size)
+        if angle.is_real and size.is_real and undone(parts[0] + sympy.I * parts[1]).expand(complex=True) == number:
+            return parts
+    return None
+
+
+def _angles_in(number, *functions):
+    """What any of `functions` in `number` is of, in SymPy's order."""
+    return sorted({part.args[0] for part in number.atoms(*functions)}, key=sympy.default_sort_key)
+
+
+def _parts(number):
+    """The real and the imaginary part of a sum of numbers each real or i times one that
+    is, and None for any other."""
+    real, imaginary = [], []
+    for term in sympy.Add.make_args(sympy.expand_mul(number)):
+        if term.is_real:
+            real.append(term)
+        elif (term / sympy.I).is_real:
+            imaginary.append(term / sympy.I)
+        else:
+            return None
+    return sympy.Add(*real), sympy.Add(*imaginary)
 
 
 class _Letters:
