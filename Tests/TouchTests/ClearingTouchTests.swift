@@ -24,15 +24,15 @@ import XCTest
         XCTAssertTrue(screen.line("9 minus x").waitForNonExistence(timeout: Screen.patience), "Delete left the line")
         screen.press("Undo")
         screen.expect(screen.line("9 minus x"), "Undo gives the line back")
-        screen.press("Worksheet menu", "Clear worksheet")
+        screen.press(Screen.menu, "Clear worksheet")
         screen.expect(screen.text("This removes 3 lines."), "it is asked first, with how many lines go")
         screen.press("Cancel")
         screen.expect(screen.line("7"), "Cancel leaves the lines")
-        screen.press("Worksheet menu", "Clear worksheet", "Clear")
+        screen.press(Screen.menu, "Clear worksheet", "Clear")
         XCTAssertTrue(screen.line("7").waitForNonExistence(timeout: Screen.patience), "Clear left the lines")
         screen.press("Undo")
         for line in ["7", "8 minus x", "9 minus x"] { screen.expect(screen.line(line), "Undo gives back \(line)") }
-        screen.press("Worksheet menu", "Help")
+        screen.press(Screen.menu, "Help")
         screen.expect(screen.text("Help"), "Help is in the menu")
     }
 }

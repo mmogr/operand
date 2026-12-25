@@ -270,7 +270,10 @@ What that gives in each pose:
 - The toolbar holds Graph, Variables, Undo and a menu with Clear worksheet and
   Help, and the system puts it where it puts every app's toolbar: along the
   right edge when the phone is closed or open in landscape, and across the top
-  or bottom when it is open in portrait.
+  or bottom when it is open in portrait. It never covers the tabs. When the
+  system shows something beside the camera, and so there is less room above
+  them, Variables goes into the menu, then Graph, and Undo last, and each comes
+  back once there is room. On its side a closed phone has room for the menu alone.
 - The tab bar holds the keypad's tabs, and the system places it too: under the
   toolbar along the right edge when the phone is closed or open in landscape,
   and across the bottom when it is open in portrait. The worksheet is one view

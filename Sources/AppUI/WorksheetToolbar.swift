@@ -4,16 +4,14 @@ import SwiftUI
 
 /// The worksheet's toolbar: Graph, Variables, Undo and a menu. Variables,
 /// drawn as a list, sends `showVariables`, which opens the Variables panel.
-/// Undo sends `undo`, and its menu, on a long press, holds Redo, which sends
-/// `redo`. The menu at the end holds what is wanted least: Clear worksheet,
-/// which sends `clear`, and Help, which sends `showHelp` and opens Help. Graph
-/// shows and hides the graph, is drawn and read as on while it shows, and
-/// takes a line dropped on it; it is left out while a title is typed and the
-/// bar is at the side (`isAtTheSide`), so that the rest has room above the
-/// system's keyboard. All four need a few points more than a closed phone has
-/// there, and the system puts what is over in a "…" of its own, which loses its
-/// menu as it opens: the keyboard then gives up its row of suggestions, and all
-/// four fit.
+/// Undo sends `undo`, and its menu, on a long press, holds Undo again and Redo,
+/// which sends `redo`. The menu at the end is the system's own. It holds what is
+/// wanted least, Clear worksheet, which sends `clear`, and Help, which sends
+/// `showHelp` and opens Help, and before them what the system finds no room for
+/// in the bar: Variables first, then Graph, and Undo last. Graph shows and hides
+/// the graph, is drawn and read as on while it shows, and takes a line dropped
+/// on it. While a title is typed and the bar is at the side (`isAtTheSide`) it is
+/// in the menu, as the system does not make room for its own keyboard.
 struct WorksheetToolbar: ToolbarContent {
     let canUndo: Bool
     let canRedo: Bool
@@ -27,42 +25,79 @@ struct WorksheetToolbar: ToolbarContent {
     @Binding var showsGraph: Bool
     /// Takes the lines dropped on Graph, and gives whether it plotted one.
     let dropOnGraph: ([LiftedLine]) -> Bool
+    /// Whether the bar has Graph in it, as Graph itself says once it is there.
+    /// The menu is always in the bar, so what it holds changes no room there.
+    @State private var hasGraph = false
 
-    /// The menu's label, which no key or tab of the keypad has.
-    static let menu = "Worksheet menu"
+    /// The menu's label, which is the system's: no key or tab of the keypad has it.
+    static let menu = "More"
     /// The Variables button's label, which VoiceOver reads.
     static let variables = "Variables"
     /// The Variables button's icon: a list beside its marks, as the panel
     /// lists names and their values, rather than a sign of the keypad's.
     static let variablesIcon = "list.bullet.rectangle"
+    private static let graph = "Graph"
+    private static let graphIcon = "chart.xyaxis.line"
 
     var body: some ToolbarContent {
-        ToolbarItemGroup(placement: .primaryAction) {
+        #if os(iOS)
             if !leavesOutGraph {
-                Toggle(isOn: $showsGraph) {
-                    // The system's toolbar takes a drop on an image, and none on
-                    // the toggle, or on a label with a title.
-                    Image(systemName: "chart.xyaxis.line")
-                        .foregroundStyle(showsGraph ? KeypadView.graphite : .white)
-                        .accessibilityLabel(Text("Graph"))
-                        .dropDestination(for: LiftedLine.self) { lines, _ -> Bool in dropOnGraph(lines) }
-                }
-                .tint(showsGraph ? KeypadView.amber : .white)
+                ToolbarItem(placement: .primaryAction) { graph }
             }
-            Button(Self.variables, systemImage: Self.variablesIcon, action: showVariables)
-            Menu("Undo", systemImage: "arrow.uturn.backward") {
-                Button("Redo", systemImage: "arrow.uturn.forward", action: redo)
-                    .disabled(!canRedo)
-            } primaryAction: {
-                undo()
+            ToolbarItem(placement: .primaryAction) { variables }.visibilityPriority(.low)
+            ToolbarItem(placement: .primaryAction) { undoing }.visibilityPriority(.high)
+            ToolbarOverflowMenu {
+                // The system leaves out of its menu a button whose label is an image
+                // alone, as Graph's is.
+                if !hasGraph { Toggle(Self.graph, systemImage: Self.graphIcon, isOn: $showsGraph) }
+                rest
             }
-            .disabled(!canUndo && !canRedo)
-            Menu(Self.menu, systemImage: "ellipsis") {
-                Button("Clear worksheet", systemImage: "trash", role: .destructive, action: clear)
-                    .disabled(!canClear)
-                Button(HelpScreen.title, systemImage: "questionmark.circle", action: showHelp)
+        #else
+            ToolbarItemGroup(placement: .primaryAction) {
+                graph
+                variables
+                undoing
+                Menu(Self.menu, systemImage: "ellipsis") { rest }
             }
+        #endif
+    }
+
+    private var graph: some View {
+        Toggle(isOn: $showsGraph) {
+            // The system's toolbar takes a drop on an image, and none on
+            // the toggle, or on a label with a title.
+            Image(systemName: Self.graphIcon)
+                .foregroundStyle(showsGraph ? KeypadView.graphite : .white)
+                .accessibilityLabel(Text(Self.graph))
+                .dropDestination(for: LiftedLine.self) { lines, _ -> Bool in dropOnGraph(lines) }
+                .inBar { hasGraph = $0 }
         }
+        .tint(showsGraph ? KeypadView.amber : .white)
+    }
+
+    private var variables: some View {
+        Button(Self.variables, systemImage: Self.variablesIcon, action: showVariables)
+    }
+
+    /// In the toolbar's menu this is a menu and no longer undoes at a tap, so
+    /// Undo is in it too.
+    private var undoing: some View {
+        Menu("Undo", systemImage: "arrow.uturn.backward") {
+            Button("Undo", systemImage: "arrow.uturn.backward", action: undo)
+                .disabled(!canUndo)
+            Button("Redo", systemImage: "arrow.uturn.forward", action: redo)
+                .disabled(!canRedo)
+        } primaryAction: {
+            undo()
+        }
+        .disabled(!canUndo && !canRedo)
+    }
+
+    /// What the menu always holds.
+    @ViewBuilder private var rest: some View {
+        Button("Clear worksheet", systemImage: "trash", role: .destructive, action: clear)
+            .disabled(!canClear)
+        Button(HelpScreen.title, systemImage: "questionmark.circle", action: showHelp)
     }
 
     /// Whether the system has the bar down one side of a space with these
