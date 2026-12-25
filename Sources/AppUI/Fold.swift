@@ -6,10 +6,15 @@ enum Fold {
     /// The part of `space`, from its leading edge, that a fold crosses from top
     /// to bottom, or `nil` with none, or one that crosses from side to side.
     static func across(_ space: GeometryProxy) -> ClosedRange<Double>? {
+        across(space.size, frames: frames(in: space))
+    }
+
+    /// The bands of the folds in `space`, whichever way they cross it.
+    static func frames(in space: GeometryProxy) -> [CGRect] {
         #if os(iOS)
-            across(space.size, frames: space.reservedRegions(kind: .division, options: .includeInactive).map(\.frame))
+            space.reservedRegions(kind: .division, options: .includeInactive).map(\.frame)
         #else
-            nil
+            []
         #endif
     }
 

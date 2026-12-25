@@ -1,11 +1,10 @@
 import ExpressionCore
 
-/// What the context row offers with nothing selected: the suggestions for
-/// the slot the cursor is in, as `ExpressionTree.suggestions(at:)`
+/// What comes by itself beside the line with nothing selected: the suggestions
+/// for the slot the cursor is in, as `ExpressionTree.suggestions(at:)`
 /// gives them, and a tap on one types it there as its key would.
 extension Line {
-    /// The suggestions for the cursor's slot; none while a selection's path
-    /// fills the context row.
+    /// The suggestions for the cursor's slot; none with something selected.
     public var suggestions: [SlotSuggestion] {
         selection == nil ? tree.suggestions(at: cursor) : []
     }

@@ -1,11 +1,20 @@
 import ExpressionCore
 
 /// Building a matrix by touch: with nothing selected and the cursor in a
-/// matrix, the context row offers the matrix edits that can be made there
-/// (`ExpressionTree.matrixEdits(at:)`), and a tap makes one.
+/// matrix, the button at the line's end shows the matrix edits that can be made
+/// there (`ExpressionTree.matrixEdits(at:)`), and a tap makes one. They do not
+/// come by themselves, as they would cover a line all the while a matrix is
+/// filled in. They go as the cursor moves, but for an edit, which leaves them
+/// for the next.
 extension Line {
-    /// The matrix edits for the cursor's place; none while a selection's
-    /// path fills the context row, or outside a matrix.
+    /// The button at the line's end: shows the edits of the matrix the cursor is
+    /// in, or puts them away again, and with it in none selects the line.
+    public mutating func openTools() {
+        if matrixEdits.isEmpty { selectLine() } else { showsMatrixEdits.toggle() }
+    }
+
+    /// The matrix edits for the cursor's place; none with something selected, or
+    /// outside a matrix.
     public var matrixEdits: [MatrixEdit] {
         selection == nil ? tree.matrixEdits(at: cursor) : []
     }
@@ -15,5 +24,6 @@ extension Line {
         guard matrixEdits.contains(edit), let edited = try? tree.applying(edit, at: cursor) else { return }
         tree = edited.tree
         cursor = edited.cursor
+        showsMatrixEdits = true
     }
 }

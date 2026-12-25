@@ -43,16 +43,20 @@ enum ScreenLayout: Hashable {
     /// is not edited.
     var keepsGraphForEditing: Bool { self != .linesOverGraph }
 
-    /// The height the keypad takes of a space `width` by `height` points, or the
-    /// graph in its place; the lines have the rest. With the graph above the lines a keypad
-    /// of six rows takes less, so there is room for both; one of four rows is
-    /// as tall as it needs to be, and so is one beside the graph at a `fold`,
-    /// so its digits are where they are with no graph.
+    /// The height the keypad takes of a space `width` by `height` points, or
+    /// the graph in its place; the lines have the rest. Its rows of keys and
+    /// the room for one more share a part of the height, and that room is the
+    /// lines' too. With the graph above the lines a keypad of six rows takes
+    /// less, so there is room for both; one of four rows is as tall as it needs
+    /// to be, and so is one beside the graph at a `fold`, so its digits are
+    /// where they are with no graph.
     func keypadHeight(width: Double, height: Double, fold: ClosedRange<Double>? = nil) -> Double {
         let arrangement = KeypadArrangement(width: width - keypadStart(width: width, fold: fold))
-        if self == .besideGraph, fold != nil { return min(height * 0.65, arrangement.height) }
-        let share = height * (self == .graphOverLines ? 0.47 : 0.62)
-        return arrangement == .wide ? min(share, arrangement.height) : share
+        if self == .besideGraph, fold != nil {
+            return min(arrangement.height(sharing: height * 0.65), arrangement.height)
+        }
+        let keys = arrangement.height(sharing: height * (self == .graphOverLines ? 0.47 : 0.62))
+        return arrangement == .wide ? min(keys, arrangement.height) : keys
     }
 
     /// Where the lines and the keypad start across a space `width` points wide,
@@ -69,5 +73,5 @@ enum ScreenLayout: Hashable {
 
     /// The part of the height above the keypad the graph takes when it is
     /// above the lines.
-    static let graphShareAbove = 0.5
+    static let graphShareAbove = 0.45
 }

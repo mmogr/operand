@@ -116,9 +116,9 @@ public final class Session {
         history.present.sections.flatMap(\.lines)
     }
 
-    /// The badges the context row shows: those the edited line offers on
-    /// the selected level (`Line.offers(for:)`), none with nothing selected or while a
-    /// replacement is filled in.
+    /// The operations the bubble beside the line shows: those it offers on the
+    /// selected level (`Line.offers(for:)`), none with nothing selected or
+    /// while a replacement is filled in.
     public var offers: [Offer] {
         guard replacing == nil, let selection = editor.selection, let line = history.present.line(editing),
             let level = editor.path.first(where: { $0.selection == selection })

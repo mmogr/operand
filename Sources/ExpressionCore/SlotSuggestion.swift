@@ -1,6 +1,6 @@
-/// What a slot is likely to hold, offered in the keypad's context row while
-/// the cursor is in that slot: the edits a tap makes there, one after the
-/// other, the text its chip shows, and what it is called aloud.
+/// What a slot is likely to hold, offered beside the line while the cursor is
+/// in that slot: the edits a tap makes there, one after the other, the text it
+/// is shown as, and what it is called aloud.
 ///
 /// The text is what the edits type as the line draws it: a digit, a name, or
 /// the sign of a constant. Layout keeps its own copy of that text, as it
@@ -33,7 +33,7 @@ public struct SlotSuggestion: Hashable, Sendable {
     static let fromTheRight = SlotSuggestion([.nameSide(.right)], text: "□⁺", name: "from the right")
 }
 
-/// What the context row offers for one empty slot of one kind of template.
+/// What is offered beside the line for one empty slot of one kind of template.
 enum SlotOffer: Equatable {
     /// These, in this order, less the name the template's own variable is.
     case values([SlotSuggestion])

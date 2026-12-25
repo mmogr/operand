@@ -9,6 +9,11 @@ import SwiftUI
 /// A view marked `isOverLine` takes no room: it starts where the line does,
 /// and may go on over what is at its right. So a number a slider moves has
 /// no say in how tall the row is.
+///
+/// The edited line has a button after both, in the `end` points at the right.
+/// Whether the two fit side by side goes by what those leave of the row in every
+/// line, so none gets another height as it begins to be edited or no longer is.
+/// Only then does the answer make room for the button.
 struct LineAndAnswer: Layout {
     /// The least space between the two side by side, and between the rows.
     let gap: Double
@@ -17,6 +22,10 @@ struct LineAndAnswer: Layout {
     /// Whether what is at the right is a sentence, which wraps, and so is
     /// beside the line if that leaves it half the row.
     let wraps: Bool
+
+    /// The room for the button at the end of the edited line.
+    let end: Double
+    let isEdited: Bool
 
     /// Whether an expression `line` points wide and what is at its right,
     /// `answer` wide, are side by side in a row `width` wide.
@@ -42,8 +51,9 @@ struct LineAndAnswer: Layout {
             return ideals[index].width <= room
                 ? ideals[index] : subviews[index].sizeThatFits(ProposedViewSize(width: room, height: nil))
         }
-        let line = size(0, within: width)
+        let line = size(0, within: isEdited ? width - end : width)
         let answer = ideals.count > 1 ? ideals[1].width : 0
+        let width = width - end
         let isBeside =
             answer == 0
             || Self.isBeside(line: ideals[0].width, answer: answer, gap: gap, width: width, wraps: wraps)
@@ -77,7 +87,8 @@ struct LineAndAnswer: Layout {
         guard let answer = subviews.dropFirst().first else { return }
         let top = placed.isBeside ? bounds.midY - placed.answer.height / 2 : bounds.maxY - placed.answer.height
         answer.place(
-            at: CGPoint(x: bounds.maxX - placed.answer.width, y: top), proposal: ProposedViewSize(placed.answer))
+            at: CGPoint(x: bounds.maxX - (isEdited ? end : 0) - placed.answer.width, y: top),
+            proposal: ProposedViewSize(placed.answer))
     }
 }
 

@@ -1,7 +1,7 @@
 import ExpressionCore
 
 /// Every key of the keypad, its place and its action: the one table the
-/// keypad view and the context row draw from.
+/// keypad view draws from.
 ///
 /// The digits, the four operations, `x`, `y`, `=`, `:=`, backspace, next-slot,
 /// the decimal point, `ans` and `EXE` stay where they are under every tab but
@@ -14,9 +14,9 @@ import ExpressionCore
 /// its template (`Edit.insertTemplateOverOperand`), so `x` then power gives `x`
 /// to a power; every other template key inserts its template empty, or wraps
 /// the selection; the matrix key's template is a 2×2 of empty cells, which the
-/// context row then grows or shrinks. The degree key marks the number before
-/// the cursor as degrees, and `f(x) :=` starts a function's definition. The
-/// signs of an inequality are offered by a press held on `=`.
+/// tools beside the line then grow or shrink. The degree key marks the number
+/// before the cursor as degrees, and `f(x) :=` starts a function's definition.
+/// The signs of an inequality are offered by a press held on `=`.
 public enum KeyTable {
     public static let keys: [Key] =
         basic + calculus + trigonometry + more + digits

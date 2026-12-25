@@ -726,8 +726,8 @@ in the README, that names a test that does not exist or a check that
   a sign inside a template, brackets or a pair, are refused with a sentence.
   Names in one are shown as they are typed. No operation takes one: the whole
   of one selected is offered Plot alone, where it has x or y, and else the
-  context row says "No operation takes an inequality."; a line an operation made that is edited to say one
-  says "This operation takes no inequality." and asks the engine nothing; and
+  bubble beside the line says "No operation takes an inequality."; a line an
+  operation made that is edited to say one says "This operation takes no inequality." and asks the engine nothing; and
   the bridge refuses one it is sent.
   <!-- test: WorksheetTests.anInequalityIsShownAsTypedAndAsksNothing -->
   <!-- test: WorksheetTests.everyOperationRefusesAnInequalityAndAsksNothing -->
@@ -1538,6 +1538,10 @@ the engine's queue over a scripted engine.
   <!-- test: KeypadTests.theTabsKeysAreDrawnLeftOfTheDigitsAndBothTypeInOneLine -->
   <!-- test: AppUITests.openedUprightTheKeypadIsBelowTheFoldWithKeysTallEnough -->
   <!-- test: AppUITests.theKeypadTakesItsShareWhereItHasSixRowsAndNoMoreThanItNeedsWhereItHasFour -->
+- The keypad is as tall as its rows of keys and the space around each, and the
+  lines have the rest of the height. The graph, where it has the keypad's
+  place, has the same.
+  <!-- test: KeypadTests.theKeypadsHeightIsThatOfItsKeys -->
 - A tab stays until another is chosen, whatever is typed, and a shift among
   the letters holds for one capital. Choosing a tab keeps the line, its cursor
   and its selection, so a function can be put around it.
@@ -1559,13 +1563,12 @@ the engine's queue over a scripted engine.
   of 1/x at ∞ and at 0 from the right, and asin(½) read as they say. Two
   letters one after the other are two names, and read as their product.
   <!-- test: AppUITests.aLineTypedKeyByKeyReadsAsWhatItSays -->
-- The keypad view draws the context row and the keys of the tab it is given
-  from the table alone: every key once, where the table places it, but for
-  those a held key offers, each row covering its six or nine columns. Its keys
-  grow with the space it is given; a press sends the key's action, and
-  each key's accessibility label is its name in the table, which no key that
-  does something else shares. The definite
-  integral's key has its limits, so it is told from the integral's.
+- The keypad view draws the keys of the tab it is given from the table alone:
+  every key once, where the table places it, but for those a held key offers,
+  each row covering its six or nine columns. Its keys grow with the space it is
+  given; a press sends the key's action, and each key's accessibility label is
+  its name in the table, which no key that does something else shares. The
+  definite integral's key has its limits, so it is told from the integral's.
   <!-- test: KeypadTests.everyKeyIsDrawnInOneCell -->
   <!-- test: KeypadTests.eachRowCoversItsColumnsWithNoGapOrOverlap -->
   <!-- test: KeypadTests.aPressSendsTheKeysAction -->
@@ -1639,16 +1642,15 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.aLineOpenedForEditingHasItsCaretWhereItWasTappedOrAtItsEnd -->
   <!-- test: AppUITests.executeMovesToTheLineAfterAndOnTheLastStartsOneButNotFromAnEmptyLine -->
 - Lines are taken away in four ways, each one step to undo. A press held on
-  backspace for half a second empties what the keypad edits, once, however
-  long it is held, and presses one after another never do. Backspace on an
-  empty line, or a hold on it, removes the line, and the keypad goes to the
-  end of the line before it, or from the first line to the start of the next.
-  Delete, in the context row while the whole of a line is selected, removes
-  it. Clear worksheet, in the toolbar's menu, asks first, saying how many
-  lines go; the cleared worksheet is saved as any change is, and undo, while
-  the app is open, gives back the lines and saves them. VoiceOver has an
-  action on each line that deletes it, and one on backspace that empties the
-  line.
+  backspace for half a second empties what the keypad edits, once, however long
+  it is held, and presses one after another never do. Backspace on an empty
+  line, or a hold on it, removes the line, and the keypad goes to the end of the
+  line before it, or from the first line to the start of the next. Delete,
+  beside the line while the whole of it is selected, removes it. Clear
+  worksheet, in the toolbar's menu, asks first, saying how many lines go; the
+  cleared worksheet is saved as any change is, and undo, while the app is open,
+  gives back the lines and saves them. VoiceOver has an action on each line that
+  deletes it, and one on backspace that empties the line.
   <!-- test: AppUITests.aHoldOnBackspaceEmptiesTheLineInOneStepAndLeavesIt -->
   <!-- test: AppUITests.aHoldOnAnEmptyLineRemovesItAsATapDoes -->
   <!-- test: AppUITests.backspaceOnAnEmptyLineRemovesItAndTheCaretIsAtTheEndOfTheLineBefore -->
@@ -1701,12 +1703,13 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.theListGoesNoFurtherThanItsEnds -->
   <!-- test: AppUITests.aRowTallerThanTheListIsShownFromItsTop -->
 - While a divider's title is typed on the system's keyboard the keypad and the
-  row above it are not drawn, and the lines have their room; few lines stay where
-  they are and leave it empty beneath them. The two come back as that keyboard
-  goes, on its return key or a tap on a line, and the lines stay where they are
-  until a key, a slider or a tap on a line shows the edited one. Two things do
-  move: a title less than 20 points from the top of the list goes down to 20,
-  and opened upright with the graph above them the lines are 9 points lower
+  tools for a line are not drawn, and the lines have the keypad's room; few
+  lines stay where they are and leave it empty beneath them. The two come back
+  as that keyboard goes, on its return key or a tap on a line, and the lines
+  stay where they are until a key, a slider or a tap on a line shows the edited
+  one. Two things do move: a title less than 20 points from the top of the list
+  goes down to 20, and opened upright, where the system's keyboard is taller
+  than the keypad, lines at the foot of the list are higher by the difference
   while a title is typed.
   <!-- test: AppUITests.eachPaneIsDrawnWhereItsLayoutPutsIt -->
   <!-- test: AppUITests.theLinesStayWhereTheyAreWhileATitleIsTypedAndAsTheKeypadComesBack -->
@@ -1762,21 +1765,20 @@ the engine's queue over a scripted engine.
   <!-- test: KeypadTests.openedOnItsSideNoKeyIsOnTheFold -->
   <!-- test: KeypadTests.theDigitsAreInOnePlaceWithTheGraphAndWithout -->
   <!-- test: AppUITests.theScreenRendersWithTheGraphShownAndHidden -->
-- With a whole line selected that has a curve, the context row starts with
-  Plot. A tap on it plots the line, one step to undo, and shows the graph.
-  It ends the selection with the caret at the line's end, and the next tap on
-  the line only places the caret, so the next key adds to the line. A
-  line has a curve when it says an expression with a free name, or `y = …`
-  with no y, with the names defined above it given their
-  values and each other name it needs given one by Plot. A line a badge made has its result's, when that is an expression.
-  So has a line that holds a derivative, an integral, a sum, a product or a
-  limit, once it has an answer: `d/dx x²` is drawn as 2x, and `∫ x dx` as the
-  antiderivative shown, which is drawn only if the engine checked it, and
-  `d/dx 3x` as the level line 3. `d/dx (3x + c)` is that line too, over x
-  whatever c is.
-  A call of a function defined above has the curve of what it says, and a
-  definition of a function of one name has its curve over that name. A
-  function of two is not offered Plot.
+- With a whole line selected that has a curve, the bubble beside it starts with
+  Plot. A tap on it plots the line, one step to undo, and shows the graph. It
+  ends the selection with the caret at the line's end, and the next tap on the
+  line only places the caret, so the next key adds to the line. A line has a
+  curve when it says an expression with a free name, or `y = …` with no y, with
+  the names defined above it given their values and each other name it needs
+  given one by Plot. A line a badge made has its result's, when that is an
+  expression. So has a line that holds a derivative, an integral, a sum, a
+  product or a limit, once it has an answer: `d/dx x²` is drawn as 2x, and
+  `∫ x dx` as the antiderivative shown, which is drawn only if the engine checked it,
+  and `d/dx 3x` as the level line 3. `d/dx (3x + c)` is that line too, over x
+  whatever c is. A call of a function defined above has the curve of what it
+  says, and a definition of a function of one name has its curve over that name.
+  A function of two is not offered Plot.
   <!-- test: AppUITests.plotIsOfferedOnTheWholeLineAndDrawsItsCurveInOneStep -->
   <!-- test: AppUITests.aKeyAfterPlotAddsToTheLineAndUndoAfterPlotLeavesTheLine -->
   <!-- test: OperationsTests.anExpressionInOneFreeNameAndAnEquationOfYHaveACurve -->
@@ -2004,44 +2006,73 @@ the engine's queue over a scripted engine.
   <!-- test: EditorTests.activatingAnExpressionTapsItsMiddle -->
   <!-- test: EditorTests.aTapIsTheSecondOfTwoOnlySoonAfterAFirstInItsPlace -->
   <!-- test: EditorTests.whatCanBeLiftedWaitsForTheTouchesOnTheLineFromTheMomentTheyAreTold -->
-- A double tap or a long press on a part of a line selects the node there,
-  as does a tap where the cursor is, or Select in the context row, which
-  is offered with the caret in a line and selects the node beside it. A
-  drag across a line that begins mostly sideways, or one in any direction
-  after a long press, selects the run from where it began to where it is,
-  reaching round a template it starts or ends inside. A drag that begins up
-  or down is left to scroll the lines, whatever is selected, and one
-  sideways on a line wider than its row scrolls that line, which also
-  follows a selection dragged to its edge. Each further tap
-  inside the selection widens it by one level, and the context row shows
-  the levels from that node to the line as chips, a tap on one selecting
-  it; on ∫₀¹ (x+1)/2 dx, four taps on x go from x to the numerator, the
-  fraction and the integral. Any other tap clears the selection and moves
-  the cursor, and a key acts over the selection.
+- A double tap or a long press on a part of a line selects the node there, as
+  does a tap where the cursor is, and the button at the end of the line selects
+  all of it. A drag across a line that begins mostly sideways, or one in any
+  direction after a long press, selects the run from where it began to where it
+  is, reaching round a template it starts or ends inside. A drag that begins up
+  or down is left to scroll the lines, whatever is selected, and one sideways on
+  a line wider than its row scrolls that line, which also follows a selection
+  dragged to its edge. Each further tap inside the selection widens it by one
+  level, and the bubble beside the line shows the levels from that node to the
+  line, a tap on one selecting it; on ∫₀¹ (x+1)/2 dx, four taps on x go from x
+  to the numerator, the fraction and the integral. Any other tap clears the
+  selection and moves the cursor, and a key acts over the selection. A selection
+  has an amber outline a little outside the maths on every side, which takes no
+  room, so the maths stays where it is.
+  <!-- test: AppUITests.aSelectionsOutlineIsWholeAndTheMathsStaysWhereItWas -->
   <!-- test: AppUITests.fourTapsOnXReachTheIntegralAndTheChipsReadTheLevels -->
   <!-- test: AppUITests.aChipSelectsItsLevelAndATapElsewhereClears -->
   <!-- test: AppUITests.aKeyActsOverTheSelectionAndClearsIt -->
   <!-- test: AppUITests.aDoubleTapSelectsTheNodeThereAndEachTapInsideWidensIt -->
   <!-- test: AppUITests.aDragSelectsTheRunBetweenItsEndsAndOneThatSpansNothingClears -->
   <!-- test: EditorTests.aDragMostlySidewaysSelectsAndAnyOtherIsLeftToScroll -->
-  <!-- test: AppUITests.selectIsOfferedWithACaretInALineAndSelectsTheNodeBesideIt -->
+  <!-- test: AppUITests.aLineThatHoldsSomethingHasTheButtonAndATapOnItSelectsTheWholeLine -->
   <!-- test: AppUITests.aTapOutsideTheSelectionClearsItAndPutsTheCaretThere -->
   <!-- test: AppUITests.aDragAcrossXSquaredLessOneSelectsItWholeAndFactorGivesItsFactors -->
-  <!-- test: AppUITests.aDoubleTapOnAnotherLineEditsItAndSelectsAndSelectSelectsBesideTheCaret -->
+  <!-- test: AppUITests.aDoubleTapOnAnotherLineEditsItAndSelectsAndTheButtonSelectsTheWholeLine -->
   <!-- test: ExpressionCoreTests.aDragInOneRowSelectsTheRunBetweenItsEndsWhicheverWayItGoes -->
   <!-- test: ExpressionCoreTests.aDragThatSpansNothingSelectsNothing -->
   <!-- test: ExpressionCoreTests.aDragFromInsideATemplateReachesRoundIt -->
   <!-- test: ExpressionCoreTests.aPlaceIsHeldFromTheStartToTheEndOfASelectionAndInsideItsTemplates -->
-- With a selection, the context row shows a badge for each operation the
-  table offers on it, then its path; a tap on a badge adds a line beneath
-  holding the engine's result, set in under the line acted on, which is
-  left as it was. On `x² − 1`, Factor gives `(x − 1)(x + 1)` on the next
-  line. Each line shows its answer on its right, in the form a tap on it
-  turns to, with ≈ before a form that is approximate, and VoiceOver reads
-  it as "approximately" and the form; of solutions, before the value of each
-  that is rounded. A list, as solve's roots are, is
-  drawn item by item with a comma between: Solve for x on `x² = 4` shows
-  `x = −2, x = 2`.
+- The line the keypad edits has a button at its end, an amber chevron, while it
+  holds something and nothing in it is selected, but not while the graph has the
+  keypad's place. Its room is kept as it goes and comes, and whether an answer is
+  beside its line or beneath it goes by the room the button leaves in every line,
+  so no row gets another height as its line begins to be edited. It takes a touch
+  44 points across, and VoiceOver calls it Tools for this line.
+  <!-- test: AppUITests.aRowIsAsTallWhetherOrNotItsLineIsEdited -->
+- The tools for a line are in a bubble beside it, of the system's glass, as light
+  as the toolbar's and with nothing beneath to be seen through it, and one row
+  high. It is 4 points above the line where there is room for it in the
+  lines' own space, and otherwise beneath. It is over the rows there and takes
+  no room, so no line moves as it comes or goes, and it moves with its line and
+  is not on screen without it. It is never on the fold of a phone that opens.
+  Where a line leaves room on neither side, as one as tall as the list, the
+  bubble is over an end of it. The tools that do not fit scroll sideways and
+  fade at the edge; Delete does not scroll, and is a bin with no word, which
+  VoiceOver calls Delete. While what goes in place of a name is filled in, the button and
+  the bubble are for that. Touches of the button and the bubble are made by
+  `make test-ui`, at the largest text size too.
+  The bubble comes after the line and its answer in the order the elements are
+  given to VoiceOver, which has not been heard on a phone. VoiceOver takes the
+  rows by how high up each begins, with its bubble, so a line with the bubble
+  above it comes before the row or two the bubble covers. No test covers that
+  order.
+  <!-- test: AppUITests.theBubbleIsAboveItsLineWhereThereIsRoomAndOtherwiseBeneath -->
+  <!-- test: AppUITests.theBubbleIsNeverOnTheFold -->
+  <!-- test: AppUITests.theRowIsAsTallWithTheBubbleAsWithout -->
+  <!-- test: AppUITests.aLineSelectedHasPlotTheOperationsThePathAndDeleteInThatOrder -->
+  <!-- test: AppUITests.anInequalitySelectedWholeHasItsSentenceDrawn -->
+- With a selection, the bubble shows a badge for each operation the table
+  offers on it, then its path;
+  a tap on a badge adds a line beneath holding the engine's result, set in under
+  the line acted on, which is left as it was. On `x² − 1`, Factor gives
+  `(x − 1)(x + 1)` on the next line. Each line shows its answer on its right, in the
+  form a tap on it turns to, with ≈ before a form that is approximate, and
+  VoiceOver reads it as "approximately" and the form; of solutions, before the
+  value of each that is rounded. A list, as solve's roots are, is drawn item by
+  item with a comma between: Solve for x on `x² = 4` shows `x = −2, x = 2`.
   <!-- test: AppUITests.selectingXSquaredLessOneAndTappingFactorShowsItsFactorsOnTheNextLine -->
   <!-- test: AppUITests.solvingXSquaredEqualsFourShowsBothRootsAsAList -->
   <!-- test: AppUITests.aRoundedSolutionIsReadWithItsOwnMarkAndNoneIsBeforeThemAll -->
@@ -2583,17 +2614,20 @@ the engine's queue over a scripted engine.
   row reduced: "The engine could not do this." No pivot is used until it is
   shown not to be zero.
   <!-- test: SymPyEngineTests.aSingularMatrixWhoseZeroIsHiddenHasNoInverseAndNoReduction -->
-- With nothing selected and the cursor in a matrix, the context row offers
-  Add row, Add column, Remove row and Remove column, those that can be
-  made, and a tap makes one: from the matrix key, Add row and Add column
-  give a 3×3, filled cell by cell with next-slot. Each edit is a change to
-  the worksheet's line.
+- With nothing selected and the cursor in a matrix, the button at the line's end
+  shows Add row, Add column, Remove row and Remove column, those that can be
+  made, and last Select line. They stay for the next edit, and go as the cursor
+  moves or at a second tap on the button. A tap makes one: from the matrix key,
+  Add row and Add column give a 3×3, filled cell by cell with next-slot. Each
+  edit is a change to the worksheet's line.
   <!-- test: AppUITests.aThreeByThreeIsBuiltByTouchAndFilledCellByCell -->
+  <!-- test: AppUITests.theMatrixEditsAreShownOnceTheButtonAsksAndUntilTheCursorMoves -->
   <!-- test: AppUITests.aSelectionHidesTheMatrixEditsAndOneNotOfferedIsNotMade -->
   <!-- test: AppUITests.aMatrixEditIsAChangeToTheWorksheetsLine -->
-- With nothing selected and the cursor in an empty slot, the context row
-  shows that slot's suggestions as chips, and a tap on one types it there:
-  on ∫ y² d□, one tap on `y` fills the variable slot.
+- With nothing selected and the cursor in an empty slot, the bubble beside
+  the line shows that slot's suggestions by itself, and a tap on one types it
+  there: on ∫ y² d□, one tap on `y` fills the variable slot.
+  <!-- test: AppUITests.aSlotsSuggestionsComeByThemselvesAndAMatrixsEditsWhenAskedForWithTheWholeLineLast -->
   <!-- test: AppUITests.oneTapOnASuggestionFillsAnIntegralsVariableSlot -->
   <!-- test: AppUITests.aLimitOfIntegrationIsOfferedZeroOneAndInfinityAndTakesOne -->
   <!-- test: AppUITests.aSumToInfinityAndALimitFromTheRightAreFilledByTaps -->

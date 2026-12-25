@@ -109,12 +109,17 @@ extension LineSelectionTests {
         #expect(line.selection == nil && line.path.isEmpty)
     }
 
-    @Test func selectIsOfferedWithACaretInALineAndSelectsTheNodeBesideIt() throws {
-        #expect(!Line().offersSelect)
+    /// The levels go out from the node beside the caret, so the selection can be
+    /// narrowed to it.
+    @Test func aLineThatHoldsSomethingHasTheButtonAndATapOnItSelectsTheWholeLine() throws {
+        #expect(!Line().offersTools)
         var line = try LineTests.typed(["x", "plus", "1"])
-        #expect(line.offersSelect)
-        line.selectBesideCaret()
-        #expect(line.selection == Selection(slot: .root, range: 2..<3) && !line.offersSelect)
+        #expect(line.offersTools)
+        line.openTools()
+        #expect(line.selection == Selection(slot: .root, range: 0..<3) && !line.offersTools)
+        #expect(line.path.map(\.name) == ["number", "line"])
+        line.select(try #require(line.path.first))
+        #expect(line.selection == Selection(slot: .root, range: 2..<3))
     }
 
     @Test func aTapOutsideTheSelectionClearsItAndPutsTheCaretThere() throws {

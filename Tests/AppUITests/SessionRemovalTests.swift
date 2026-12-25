@@ -70,9 +70,9 @@ struct SessionRemovalTests {
         let session = try Self.threeLines()
         session.tap(session.lines[1].id, at: Cursor(slot: .root, offset: 1))
         #expect(!session.offersDelete)
-        session.selectBesideCaret()
+        session.doubleTap(session.editing, at: Cursor(slot: .root, offset: 1))
         #expect(session.editor.path.count > 1 && !session.offersDelete)
-        session.select(try #require(session.editor.path.last))
+        session.selectLine()
         #expect(session.offersDelete)
         let (before, editing) = (session.history.present.sections, session.editing)
         session.delete(editing)
@@ -105,7 +105,7 @@ struct SessionRemovalTests {
     @Test func inPlaceOfANameAHoldEmptiesWhatIsTypedAndNoLineGoes() throws {
         let session = try Self.threeLines()
         session.tap(session.lines[1].id, at: Cursor(slot: .root, offset: 1))
-        session.selectBesideCaret()
+        session.openTools()
         session.select(try #require(session.editor.path.last))
         session.run(try #require(session.offers.first { $0.badge == "Substitute for x" }))
         let before = session.history

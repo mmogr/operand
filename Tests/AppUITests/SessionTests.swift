@@ -8,7 +8,7 @@ import Testing
 @testable import AppUI
 @testable import Worksheet
 
-/// With a selection the context row offers the operations that apply to
+/// With a selection the line offers the operations that apply to
 /// it, a tap on one adds a line beneath holding the engine's result, and a
 /// tap on a result turns it to its next form; against the scripted engine.
 @MainActor @Suite(.timeLimit(.minutes(1)))

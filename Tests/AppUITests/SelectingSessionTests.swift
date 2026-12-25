@@ -33,16 +33,16 @@ struct SelectingSessionTests {
         #expect(try tree.read() == factors)
     }
 
-    @Test func aDoubleTapOnAnotherLineEditsItAndSelectsAndSelectSelectsBesideTheCaret() throws {
+    @Test func aDoubleTapOnAnotherLineEditsItAndSelectsAndTheButtonSelectsTheWholeLine() throws {
         let session = try SessionTests.typed(["1", "execute", "x", "plus", "2"])
         let first = session.lines[0]
         session.doubleTap(first.id, at: Cursor(slot: .root, offset: 1))
         #expect(session.editing == first.id && session.editor.selection == Selection(slot: .root, range: 0..<1))
         session.tap(first.id, at: Cursor(slot: .root, offset: 0))
         session.tap(session.lines[1].id, at: Cursor(slot: .root, offset: 3))
-        #expect(session.editor.offersSelect)
-        session.selectBesideCaret()
-        #expect(session.editor.selection == Selection(slot: .root, range: 2..<3))
+        #expect(session.editor.offersTools)
+        session.openTools()
+        #expect(session.editor.selection == Selection(slot: .root, range: 0..<3))
         session.doubleTap(LineID(99), at: Cursor(slot: .root, offset: 0))
         #expect(session.editing == session.lines[1].id)
     }
@@ -54,7 +54,7 @@ struct SelectingSessionTests {
         try SessionTests.selectAll(session)
         #expect(session.offers.isEmpty && session.offersPlot && session.noOffers == nil)
         session.plot()
-        session.selectBesideCaret()
+        session.openTools()
         try SessionTests.selectAll(session)
         #expect(session.offers.isEmpty && !session.offersPlot)
         #expect(session.noOffers == "No operation takes an inequality.")
