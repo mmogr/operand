@@ -5,7 +5,8 @@
 # drag, does not say how long a test of touch took, does not open the app
 # before the first test of touch, tests an app it could not install, does not
 # run the tests of touch once more when the app was not started, or when they
-# stall, or runs any other failure again, does not say when each test of touch
+# stall, or runs any other failure again, or does not say on the page of the run
+# how a second try failed, does not say when each test of touch
 # begins and ends or where they stalled, stops one that is slow and still takes
 # steps, or builds in the folder that `make build-app` builds
 # in; and for a test of touch that opens the test runner in place of the app,
@@ -270,6 +271,19 @@ status=0
 grep -Fqx "11:05:49.000 planted drag $device" "$scratch/first.out" || status=1
 verdict "$status" "it gives what the simulator logged of the drags"
 
+# erred <times> <passes or fails>: whether the page of the run has an error of
+# its own just when a second try failed.
+erred() {
+	errors=0
+	[ "$1 $2" != '2 fails' ] || errors=1
+	[ "$(grep -c '^::error::test_engine: the second try of the tests of touch failed too, ' "$scratch/first.out")" = "$errors" ]
+}
+# says_how <how> <what>: holds that the error says so.
+says_how() {
+	status=0
+	grep -Fqx "::error::test_engine: the second try of the tests of touch failed too, $1" "$scratch/first.out" || status=1
+	verdict "$status" "$2"
+}
 # again <leg> <times> <passes or fails> <failures> <steps> <what>: runs the leg
 # with tests that fail so, and holds that they run that many times and how the leg
 # then ends. `failures` is what each failed test said, one to a line, and
@@ -289,7 +303,7 @@ print(json.dumps({"testFailures": [{"testName": "planted()", "failureText": said
 	[ "$ended" = "$3" ] && [ "$(grep -c 'first starts' "$log")" = "$2" ] || status=1
 	said=1
 	! grep -Fq 'the tests of touch ran twice' "$scratch/first.out" || said=2
-	[ "$said" = "$2" ] || status=1
+	[ "$said" = "$2" ] && erred "$2" "$3" || status=1
 	verdict "$status" "$6"
 }
 timeout='Failed to launch <XCUIApplicationImpl: 0x1 app at /Operand.app> via Xcode: Timed out while launching application via Xcode.'
@@ -334,8 +348,10 @@ again "$touch" 1 fails "$unended
 It did not happen" "$launch, {\"title\": \"Tear Down\", $held}" "nor is one in a run in which a check failed"
 rm "$scratch/fail-once"
 again "$touch" 2 fails "$unended" "$launch, {\"title\": \"Tear Down\", $held}" "an app that could not be ended twice fails the leg"
+says_how "as the simulator could not end the app of testOne" "and the page of the run says so of the second try"
 rm "$scratch/says"
 again "$touch" 2 fails "$timeout" "$launch" "an app that is not started twice fails, and is not run a third time"
+says_how "and the log says how" "and the page says where to look"
 rm "$scratch/failures" "$scratch/steps" "$scratch/fail"
 
 # stalls <times> <passes or fails> <place> <what>: runs the tests of touch
@@ -355,6 +371,7 @@ stalls() {
 	[ "$ended" = "$2" ] && [ "$(grep -c 'first starts' "$log")" = "$1" ] || status=1
 	grep -Fq "test_engine: the tests stalled: no test has begun, taken a step or ended for 2 s, and $3." "$scratch/first.out" || status=1
 	! kill -0 "$(cat "$scratch/stalled")" 2> /dev/null || status=1
+	erred "$1" "$2" || status=1
 	verdict "$status" "$4"
 	rm -f "$scratch/stall"
 }
@@ -410,6 +427,7 @@ rm "$scratch/slow"
 touch "$scratch/deaf"
 printf '%s\n' "$began" "Test Case '-[TouchTests.Planted testOne]' passed (3.250 seconds)." > "$scratch/says"
 stalls 2 fails 'testOne had ended and no other had begun' "tests that stall twice fail, though xcodebuild does not end when told to, and are not run a third time"
+says_how "as it stalled" "and the page says that the second try stalled"
 status=0
 [ "$(grep -Fxc 'test_engine: testOne began' "$scratch/first.out")" = 2 ] &&
 	[ "$(grep -Fxc 'test_engine: testOne passed after 3.2 s' "$scratch/first.out")" = 2 ] || status=1
