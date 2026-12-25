@@ -55,6 +55,11 @@ class NumeratorTests(unittest.TestCase):
                 (over(less(power(2), X), less(1, over(1, less(X, -2)))), x * (x + 1)),
                 # To the power 0, which a quotient with no value is not 1 to.
                 (less(X, ["pow", over(1, X), 0], -1), 1), (less(X, ["pow", over(1, less(X, 1)), 0], -1), x),
+                # What is divided by in an exponent, at 0, and at 0 and −1.
+                (less(["pow", less(X, 1), over(X, X)], over(-2, less(X, 2))), x + 3),
+                (less(over(["pow", less(X, 1), over(X, X)], less(X, 2)), over(-1, 2)), 1),
+                (less(["pow", X, over(X, X)], over(-1, less(X, 1)), 1), x + 2),
+                (less(["pow", X, ["pow", 2, over(X, X)]], over(["mul", -1, X], less(X, 1))), x**2 + x - 1),
                 # The same denominator in two of its terms.
                 (less(over(X, less(X, 1)), over(1, less(X, 1))), 1),
                 (less(over(1, X), over(1, less(X, 1)), -1), x**2 - x - 1)):

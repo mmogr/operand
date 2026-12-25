@@ -2371,8 +2371,8 @@ the engine's queue over a scripted engine.
   written another way, and one number written two ways is listed once; so too of
   the roots beside a family, where sin(x)·(x − ln 4)/(x − 2·ln 2) = 0 gives `x = kπ`
   alone. An equation that divides by a number that is 0 written another way, as
-  1/x + 0/(ln 4 − 2·ln 2) = 1 does, says the engine cannot solve it. None of
-  this is asked of a root or a divisor with another name in it.
+  1/x + 0/(ln 4 − 2·ln 2) = 1 does, says the engine cannot solve it. A divisor
+  with another name in it is not told from 0 so, but as the next claim says.
   <!-- test: SymPyEngineTests.aPowerOfXEqualToANumberGivesEveryRoot -->
   <!-- test: SymPyEngineTests.otherPolynomialsGiveEveryRoot -->
   <!-- test: SymPyEngineTests.aPowerOfXEqualToANumberThatIsNotRationalGivesEveryRootExactly -->
@@ -2382,6 +2382,31 @@ the engine's queue over a scripted engine.
   <!-- test: WorksheetTests.aRationalRootSavedAsADecimalIsShownRounded -->
   <!-- test: SymPyEngineTests.rootsWithNoExactFormToWriteComeAsDecimalsCheckedNumerically -->
   <!-- test: WorksheetTests.rootsGivenAsDecimalsAreAnApproximateListEachRoundedToTheDigitsShown -->
+- An equation with x in a denominator and other names in it, whose two sides are
+  quotients of polynomials in them all, has the roots SymPy can write of the
+  polynomial it leaves, and a formula is solved for a name beneath a line:
+  `a/x = 3` gives `x = a/3`, `R = V/I` solved for I gives `I = V/R`,
+  `1/f = 1/u + 1/v` gives each of f, u and v, `1/x + x = a` two roots, and
+  P = A/(1 + r)⁵ five for r. It may hold numbers such as π. Those roots are the
+  equation's as the names are in general. Where at some values of the names one
+  of them makes the equation divide by 0, the answer says "A value that makes the
+  equation divide by 0 is not a solution." beneath the roots, and VoiceOver reads
+  it after them: a/3 is no root of `a/x = 3` where a is 0. It says nothing where
+  the polynomials show that a root as it is written has no value wherever the
+  equation divides by 0 there, as `1/x = a`, whose root is 1/a, `1/x + x = a` and
+  S = a(1 − r³)/(1 − r) solved for a. The same is said of equations with x in no
+  denominator that divide by another name, as `x/a = 3`, `R = V/I` solved for V
+  and x^(a/a) = 2, with the roots they had. It is said too where the engine
+  cannot tell whether there are such values, as for `(x − √b)/a = 0`. It is saved
+  with the answer, and stays as a tap turns the roots to their decimals; an
+  answer saved without it opens without it, until the line is worked out again.
+  A root of the first or second degree is given to a length of 150 operations, so
+  the lens maker's formula is solved for n.
+  <!-- test: SymPyEngineTests.aFormulaIsSolvedForANameBeneathALine -->
+  <!-- test: SymPyEngineTests.nothingIsSaidWhereEachRootWithAValueIsOne -->
+  <!-- test: AppUITests.whatIsSaidOfTheOtherNamesIsBeneathTheSolutionsAndReadAfterThem -->
+  <!-- test: AppUITests.aTapOnSolutionsShowsTheirDecimalsAndTheNextTheExactOnesAgain -->
+  <!-- test: WorksheetTests.whatIsSaidOfTheOtherNamesIsSavedAndAnAnswerSavedWithoutItOpensAsItWas -->
 - A decimal the engine gives has no digit in it that is not right. Each
   number that a number is made of is worked out twice, to different
   digits, and again to more until the two workings agree on the digits
@@ -2605,7 +2630,24 @@ the engine cannot tell is real at every real x, as |x| = a, |√x| = 2 and
 (−2)ˣ = 4 have, or a root of x in it, as x^(2/3) = 4 and ∛x = |x| have, which
 SymPy's real solver can list short, and when it has a real root that a scan
 of real points finds and the solver does not
-list. a·x = b gives only b/a, with no word that a must not be 0. An equation
+list. a·x = b gives only b/a, with no word that a must not be 0, where b/a has no
+value; and an equation that at some values of another name every number solves, or
+all but some, gives its roots at the others with no word of it, as a·x = a does,
+or says there is no solution, as a/x = 0 does, though at a = 0 every number but 0
+is one. √x = a and √(x + a) = b say that the answer could not be confirmed: a² is
+a root of the first only where a is 0, has a real part above 0, or is i times a
+number above 0. An equation with x in a denominator and other names in it says it
+cannot be solved where the polynomial it leaves has a factor of the third degree
+or more whose roots SymPy does not write in 50 operations, as a/x + x⁴ = 1 has, or
+one of the first or second whose roots or coefficients are past 150, as
+(a + b + c)⁶/x = (a + d)⁶ has, where a coefficient is not a polynomial in the
+names, as in 1/x = √a, or where it is longer than 200 terms or past the degree 30.
+What a sum, a product, an integral, a derivative or a limit divides by, where that
+is not in what it comes to, is not seen: x = Σ a/a from 1 to 3 gives 3 and says
+nothing of a. An answer has one thing said beside it, so where only the real solutions are listed,
+or the numbers an equation leaves out, that is what is said, and not that the
+equation divides by another name: (x + 1)⁷ = √2·a/a says only the first, and
+(x/x)·(a/a) = 1 every number except x = 0. An equation
 true wherever it has a value whose exceptions depend on another name's being
 0, as a·x/(a·x) = 1, or have no exact form, as
 1/(x³ − 3x + 1) = 1/(x³ − 3x + 1), says it cannot be solved; x/a = x/a says
@@ -2687,7 +2729,8 @@ those of x⁷ = √2: x⁵ + √2·x + 1 = 0 says the engine cannot solve it, an
 (x + 1)⁷ = √2 gives its real root alone, and says so; x⁷ = ln 4 and x⁹ = ln 8
 say that the answer could not be confirmed. A divisor that is 0 written another
 way, with another name in it, is not seen to be 0: (x − a)/(a·(ln 4 − 2·ln 2)) = 0
-gives `x = a`. An odd root of a name is its real root only in solve and in a
+gives `x = a`, and says only that a value that makes it divide by 0 is no solution.
+An odd root of a name is its real root only in solve and in a
 limit at a target on the real line or at an infinity: elsewhere SymPy's
 principal root stands, so −8 put in
 place of x in ∛x gives 2∛(−1), not −2, as the real root of a name has no

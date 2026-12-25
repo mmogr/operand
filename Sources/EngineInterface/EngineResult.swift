@@ -45,6 +45,11 @@ public struct EngineResult: Hashable, Sendable {
         case anyWholeNumberButZero = "any-whole-number-except-zero"
         /// As `anyWholeNumberButZero`, of the real solutions alone.
         case anyWholeNumberButZeroRealOnly = "any-whole-number-except-zero-real-solutions-only"
+        /// At some values of the names in the equation other than the one it
+        /// was solved for, a solution in the form makes the equation as typed
+        /// divide by 0, and is none: `x = a/3` of `a/x = 3` where a is 0. An
+        /// engine says it too where it cannot tell whether there are any.
+        case notWhereItDividesByZero = "not-where-it-divides-by-zero"
 
         /// Whether the remark comes before the form, as the start of a
         /// sentence the form ends, rather than after it as its own.
@@ -63,6 +68,7 @@ public struct EngineResult: Hashable, Sendable {
             case .anyWholeNumberRealOnly: "Here \(letter) is any whole number. \(realOnly)"
             case .anyWholeNumberButZero: "Here \(letter) is any whole number except 0."
             case .anyWholeNumberButZeroRealOnly: "Here \(letter) is any whole number except 0. \(realOnly)"
+            case .notWhereItDividesByZero: "A value that makes the equation divide by 0 is not a solution."
             }
         }
     }

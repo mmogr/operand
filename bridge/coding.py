@@ -21,7 +21,8 @@ VERSION = 3
 CHECKS = ("no", "symbolically", "numerically")
 # What a reply may say beside a result, EngineResult.Remark's raw values.
 REMARKS = ("real-solutions-only", "every-number-except", "any-whole-number", "any-whole-number-real-solutions-only",
-           "any-whole-number-except-zero", "any-whole-number-except-zero-real-solutions-only")
+           "any-whole-number-except-zero", "any-whole-number-except-zero-real-solutions-only",
+           "not-where-it-divides-by-zero")
 MAXIMUM_BYTES = 2_000_000
 MAXIMUM_DEPTH = 128
 MAXIMUM_NODES = 20_000

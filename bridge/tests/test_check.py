@@ -169,13 +169,14 @@ class ReplyTests(unittest.TestCase):
                     checks.decimal_root(1 / (X - pole), X, one)
 
     def test_the_points_a_check_draws_are_the_generators_it_is_given(self):
-        # With simplifying made to fail, the root 1/(a − 1) of
+        # With simplifying and exact arithmetic made to fail, the root 1/(a − 1) of
         # (a² − 1)x = a + 1 is checked at points: the seeded ones pass, and a
         # generator that only draws 1, where the difference has no value,
         # never does.
         a = sympy.Symbol("a")
         difference, root = (a ** 2 - 1) * X - (a + 1), 1 / (a - 1)
-        with patch.attribute(check, "simplified_to_zero", lambda _: False):
+        with patch.attribute(check, "simplified_to_zero", lambda _: False), \
+                patch.attribute(surds, "is_zero", lambda _: False):
             seeded = check.Checks(check.Points(check.SEED))
             self.assertEqual(seeded.root(difference, X, root), root)
             self.assertEqual(seeded.how(), "numerically")
