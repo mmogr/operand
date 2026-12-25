@@ -5,7 +5,7 @@ the integrand. A result that fails says check-failed and is not given.
 A number written with roots is shown to be a root by exact arithmetic where
 that shows it (surds.py): of a polynomial with rational coefficients, or of any
 other equation in which what it comes to is written with roots, with numbers
-such as π among them. Any other difference that should be zero is first
+such as π, or names, among them. Any other difference that should be zero is first
 simplified. If SymPy cannot make it 0, it fails when it holds no name, as a
 number SymPy cannot show to be zero is not taken for zero however small, and
 when SymPy finds it is not zero. Only when SymPy cannot tell is it worked out
@@ -223,10 +223,11 @@ class Checks:
 
     def root(self, difference, variable, root):
         """`root`, once substituted into `difference`, the two sides of its
-        equation taken one from the other, it gives zero. A number is first
+        equation taken one from the other, it gives zero. It is first
         put into it by exact arithmetic (surds.py), which shows a root written with
         roots to be one of a polynomial with rational coefficients in
-        thousandths of a second, and each of x⁷ = π in tenths. What that does
+        thousandths of a second, each of x⁷ = π in tenths, and each of x¹¹ = a,
+        which took SymPy over 40 s, in hundredths. What that does
         not show, SymPy is to simplify to 0. A number put into a polynomial is
         multiplied out first: SymPy can take minutes to simplify the powers of
         a cubic's complex root as they stand, and hundredths of a second once
@@ -234,7 +235,8 @@ class Checks:
         tried as powers of e too."""
         polynomial = isolate.polynomial(difference, variable) if root.is_number else None
         value = difference.subs(variable, root)
-        if surds.is_root(polynomial, root) if polynomial is not None else root.is_number and _is_exactly_0(value):
+        if surds.is_root(polynomial, root) if polynomial is not None \
+                else _is_exactly_0(value) if root.is_number else surds.is_zero(value):
             self.passed.append("symbolically")
             return root
         if root.is_number and difference.is_polynomial(variable):

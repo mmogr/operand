@@ -61,6 +61,22 @@ struct OtherFormsTests {
         #expect(try Worksheet(saved: SavedExample.bytes(planted)).lines[0].state == .waiting(request))
     }
 
+    @Test func whatIsSaidOfTheOtherNamesIsSavedAndAnAnswerSavedWithoutItOpensAsItWas() async throws {
+        let typed = try await Worksheet().typing(#"["sqrt",8]"#)
+        let request = try Self.simplify(#"["sqrt",8]"#)
+        let form = EngineResult.Form(try Typed.structure(#"["eq","x",["mul",3,"a"]]"#))
+        // The second is what was given and saved before there was anything to say.
+        for remark in [EngineResult.Remark.notWhereItDividesByZero, nil] {
+            let answered = typed.answering(
+                typed.lines[0].id, request, with: .result(EngineResult(form, check: .symbolic, remark: remark)))
+            let saved = try answered.saved()
+            #expect(SavedExample.text(saved).contains("not-where-it-divides-by-zero") == (remark != nil))
+            let opened = try Worksheet(saved: saved)
+            #expect(opened.lines[0].state == answered.lines[0].state)
+            #expect(opened.lines[0].state.remark == remark)
+        }
+    }
+
     @Test func theFormsAreTakenInAfterTheFirstAndMakeNoStepToUndo() async throws {
         let worksheet = try await Self.rootOfEight()
         let history = History(worksheet)

@@ -31,6 +31,10 @@ from .sentences import Failed
 DIGITS = 30
 # The most operations, as SymPy counts them, in a root given exactly.
 MAXIMUM_EXACT = 50
+# The same for a root of a factor of the first or second degree with other names in
+# it, which has no decimal to give in its place. Those of the lens maker's formula
+# solved for n have 53, and those of a/(x − b) + c/(x − d) + f/(x − g) = 0 have 124.
+MAXIMUM_OF_NAMES = 150
 
 
 def of_polynomial(equation, variable):
@@ -75,6 +79,70 @@ def written(equation, variable):
             or len(found) != sum(factor.degree() for factor in factors):
         return None
     return list(found)
+
+
+def of_factors(checks, factors, variable):
+    """The roots of the polynomials `factors`, no two with one in common, which may
+    have other names in them (parameters.py), in order and checked, each with the
+    factor it is of. Where they have none and are over the rationals they are those of
+    the product of them, and the factor is None. Otherwise each is checked in its own
+    polynomial, as `_as_a_power` has it, and the whole is None where SymPy does not
+    write each exactly, as many as the degrees say."""
+    whole = sympy.Mul(*factors)
+    if isolate.polynomial(whole, variable) is not None:
+        return dict.fromkeys(given(checks, whole, variable, written(whole, variable)))
+    of_root = {}
+    for factor in factors:
+        power, less = _as_a_power(factor, variable)
+        if _is_long(power, variable):
+            return None
+        found = sympy.solveset(power, variable, sympy.S.Complexes)
+        degree = sympy.degree(factor, variable)
+        if not isinstance(found, sympy.FiniteSet) or len(found) != degree \
+                or not all(exact(root - less, _most(degree)) for root in found):
+            return None
+        of_root.update({root - less: (factor, power, root) for root in found})
+    kept = {}
+    for root in ordered(of_root):
+        factor, power, moved = of_root[root]
+        # c·(x + b)¹⁰ − a, multiplied out, took 2 s to work out at each root.
+        checks.root(power, variable, moved)
+        kept[root] = factor
+    return kept
+
+
+def _as_a_power(factor, variable):
+    """A polynomial whose roots are those of `factor`, each with the second of what
+    is given added to it: where that makes it one power of the variable and a number,
+    as c·(x + b)³ − a is multiplied out, that is c·x³ − a and b. Otherwise it is the
+    same polynomial and 0."""
+    whole = sympy.Poly(factor, variable).to_field()
+    degree = whole.degree()
+    if degree > 2:
+        less = whole.nth(degree - 1) / (degree * whole.LC())
+        moved = whole.compose(sympy.Poly(variable - less, variable).set_domain(whole.domain))
+        if len(moved.terms()) == 2 and moved.nth(0) != 0:
+            return sympy.numer(sympy.together(moved.as_expr())), sympy.cancel(less)
+    return factor, sympy.S.Zero
+
+
+def _most(degree):
+    """The most operations in a root given of a factor of that degree."""
+    return MAXIMUM_OF_NAMES if degree <= 2 else MAXIMUM_EXACT
+
+
+def _is_long(factor, variable):
+    """Whether the coefficients of a polynomial are so long that its roots are not
+    looked for. A root of the first or second degree has each of them in it. So has
+    one of a cubic or a quartic, most of them twice or more, though those of
+    x⁴ + x² + c have c once, and SymPy took over a minute to write some. A power of
+    the variable equal to something has no such formula."""
+    powers = sympy.Poly(factor, variable).terms()
+    degree = powers[0][0][0]
+    long = sum(sympy.count_ops(coefficient) for _, coefficient in powers)
+    if degree <= 2:
+        return long > MAXIMUM_OF_NAMES
+    return len(powers) > 2 and long > MAXIMUM_EXACT // 2
 
 
 def _is_past_exact(factor):
@@ -163,9 +231,9 @@ def ordered(found):
     return sorted(found, key=_order)
 
 
-def exact(root):
+def exact(root, most=MAXIMUM_EXACT):
     """Whether `root` is given exactly, and not as a decimal."""
-    return sympy.count_ops(root) <= MAXIMUM_EXACT and _writable(root)
+    return sympy.count_ops(root) <= most and _writable(root)
 
 
 def _writable(root):

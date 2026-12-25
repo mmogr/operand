@@ -29,7 +29,14 @@ def numerator(difference, variable):
     `difference` divides by nothing with `variable` in it, is no quotient of
     polynomials over the rationals of a degree to MOST_DEGREE, has no value at any
     number, or is 0 wherever it has one."""
-    found = _read(difference, variable)
+    def whole(part):
+        if part.has(variable):
+            return polynomial(part, variable)
+        with sympy.evaluate(True):
+            number = part.doit()
+        return _constant(number, variable) if number.is_Rational else None
+
+    found = read(difference, whole)
     if found is None:
         return None
     over, _, gaps = found
@@ -46,32 +53,34 @@ def _constant(number, variable):
     return sympy.Poly(number, variable, domain="QQ")
 
 
-def _read(part, variable):
-    """U and D of a part of the difference, and what is divided by in it."""
-    if not part.has(variable):
-        with sympy.evaluate(True):
-            number = part.doit()
-        return (_constant(number, variable), _constant(1, variable), ()) if number.is_Rational else None
-    whole = polynomial(part, variable)
-    if whole is not None:
-        return whole, _constant(1, variable), ()
+def read(part, whole, most_terms=None):
+    """U and D of a part of the difference, and what is divided by in it. `whole`
+    gives the polynomial a part is, or None for one to be read by its own parts;
+    one that is neither makes the whole None, as do a degree past MOST_DEGREE and,
+    where there is a `most_terms`, more terms than that."""
+    found = whole(part)
+    if found is not None:
+        return found, found.one, ()
     if part.is_Add or part.is_Mul:
-        found = None
         for item in part.args:
-            other = _read(item, variable)
+            other = read(item, whole, most_terms)
             if other is None:
                 return None
             found = other if found is None else _joined(found, other, part.is_Add)
-            if _is_too_long(found):
+            if _is_too_long(found, most_terms):
                 return None
         return found
-    if part.is_Pow and not part.exp.has(variable):
+    if part.is_Pow:
         with sympy.evaluate(True):
             exponent = part.exp.doit()
         if not exponent.is_Integer or abs(exponent) > MOST_DEGREE:
             return None
-        found = _read(part.base, variable)
-        return None if found is None else _to_a_power(found, int(exponent))
+        found, raised = (read(item, whole, most_terms) for item in part.args)
+        if found is None or raised is None:
+            return None
+        # Where the exponent divides by 0, as x/x does at 0, the power has no value.
+        over, under, gaps = found
+        return _to_a_power((over, under, gaps + raised[2]), int(exponent), most_terms)
     return None
 
 
@@ -87,7 +96,7 @@ def _joined(one, other, is_sum):
     return over * shared.quo(under) + above * shared.quo(below), shared, gaps
 
 
-def _to_a_power(found, exponent):
+def _to_a_power(found, exponent, most_terms):
     over, under, gaps = found
     if exponent < 0:
         if over.is_zero:
@@ -96,8 +105,18 @@ def _to_a_power(found, exponent):
         over, under, gaps = under, over, gaps + (over,)
     if max(over.degree(), under.degree()) * abs(exponent) > MOST_DEGREE:
         return None
-    return over ** abs(exponent), under ** abs(exponent), gaps
+    if most_terms is None:
+        return over ** abs(exponent), under ** abs(exponent), gaps
+    # One factor at a time: a power of a sum of names can have more terms than
+    # there is time to write.
+    raised = over.one, under.one, gaps
+    for _ in range(abs(exponent)):
+        raised = raised[0] * over, raised[1] * under, gaps
+        if _is_too_long(raised, most_terms):
+            return None
+    return raised
 
 
-def _is_too_long(found):
-    return max(found[0].degree(), found[1].degree()) > MOST_DEGREE
+def _is_too_long(found, most_terms):
+    return any(part.degree() > MOST_DEGREE or most_terms is not None and len(part.terms()) > most_terms
+               for part in found[:2])

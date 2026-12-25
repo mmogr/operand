@@ -149,6 +149,20 @@ struct SessionTests {
         #expect(heights.count == 2 && heights[0] < heights[1])
     }
 
+    @Test func whatIsSaidOfTheOtherNamesIsBeneathTheSolutionsAndReadAfterThem() throws {
+        let root = EngineResult.Form(try Self.structure(#"["eq","x",["mul",3,"a"]]"#))
+        let result = EngineResult(root, check: .symbolic, remark: .notWhereItDividesByZero)
+        let form = try #require(result.answerForms().first)
+        #expect(
+            AnswerView.spoken(form, remark: result.remark)
+                == "x equals 3 a. A value that makes the equation divide by 0 is not a solution.")
+        let heights = [nil, result.remark].compactMap { remark in
+            ImageRenderer(content: AnswerView(form: form, sentence: nil, remark: remark, pointSize: 20) {})
+                .cgImage?.height
+        }
+        #expect(heights.count == 2 && heights[0] < heights[1])
+    }
+
     @Test func theNumbersAnEquationLeavesOutAreNamedInOneSentenceOnScreenAndToVoiceOver() async throws {
         let keys = ["fraction", "x", "next slot", "x", "next slot", "equals", "1"]
         let meaning = try LineTests.typed(keys).tree.read()

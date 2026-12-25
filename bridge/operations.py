@@ -8,8 +8,9 @@ differentiate on a derivative and integrate on an indefinite integral, each
 by its own variable.
 
 - solve finds every root of an equation over the complex numbers; those of a
-  polynomial with rational coefficients as roots.py says, and those of a
-  quotient of two as the roots of one (quotients.py). One root is given as
+  polynomial with rational coefficients as roots.py says, those of a quotient
+  of two as the roots of one (quotients.py), and those of one with other names in
+  its coefficients as the roots of its factors (parameters.py). One root is given as
   `variable = root`, several as a list of those, in the order, checked and
   in the form roots.py gives them. An equation with no root, such as |x| =
   −1, says no-solution, and one every number solves, such as x = x, says
@@ -31,6 +32,13 @@ by its own variable.
   tan x = tan x, it says cannot-solve (gaps.py). A power to a rational
   exponent whose denominator is odd, as ∛x, is its real power, so ∛x = −2
   has the root −8.
+- A root with another name in it is one as the name is in general. Where the
+  equation as typed divides by something with a name in it, and at some values of
+  the names a root with a value makes that 0, as a/3 does for a/x = 3 where a is
+  0, the result says that such a value is no solution
+  (NOT_WHERE_IT_DIVIDES_BY_ZERO), and it says so too where parameters.py does not
+  show that there are none. At other values the root as it is written may have no
+  value, as 3/a has none where a is 0, and of that nothing is said.
 - When SymPy gives no finite list of roots over the complex numbers, or one
   that may be short (`reals.may_be_short`), as for (3/2)ˣ = 9/4, solve is
   tried over the real numbers (reals.py): |x| = 2, which SymPy does not
@@ -95,7 +103,7 @@ by its own variable.
 
 import sympy
 
-from . import coding, decimals, families, gaps, isolate, matrices, quotients, reals, roots, samples
+from . import coding, decimals, families, gaps, isolate, matrices, parameters, quotients, reals, roots, samples
 from .check import divides_by_zero, simplified_to_zero
 from .sentences import Failed
 from .templates import TEMPLATES, settle
@@ -105,6 +113,8 @@ DIGITS = 30
 REAL_ONLY = "real-solutions-only"
 # What it says of the numbers an equation true at every other one leaves out.
 EVERY_EXCEPT = "every-number-except"
+# What it says where a root is none at some values of the other names.
+NOT_WHERE_IT_DIVIDES_BY_ZERO = "not-where-it-divides-by-zero"
 # The highest order of a series that is given.
 MAXIMUM_ORDER = 100
 
@@ -134,11 +144,21 @@ def _solve(checks, equation, variable, typed):
     # here, before the part it is in is worked out, which would drop it.
     if divides_by_zero(sympy.Tuple(difference, *under), variable, variable):
         raise Failed("cannot-solve")
+    reading = None if checks.over_reals else parameters.read(difference, variable)
+    if reading is not None and reading.factors == []:
+        raise Failed("no-solution")
+
+    def answer(found):
+        # The roots, or a dictionary of them each with its factor.
+        if reading is not None and reading.may_be_none(found):
+            checks.remark = NOT_WHERE_IT_DIVIDES_BY_ZERO
+        return [sympy.Eq(variable, root) for root in found]
+
     if not checks.over_reals and isinstance(equation, sympy.Equality) \
             and isolate.polynomial(difference, variable) is not None:
         # It has a value at every number, and a root at one or more.
         found = roots.written(_real_roots(equation), variable)
-        return [sympy.Eq(variable, root) for root in roots.given(checks, difference, variable, found)]
+        return answer(roots.given(checks, difference, variable, found))
     if not checks.over_reals:
         polynomial = quotients.numerator(difference, variable)
         if polynomial is not None:
@@ -146,8 +166,13 @@ def _solve(checks, equation, variable, typed):
                 # Shown by dividing polynomials, and not on SymPy's word.
                 raise Failed("no-solution")
             over = polynomial.as_expr()
-            return [sympy.Eq(variable, root)
-                    for root in roots.given(checks, over, variable, roots.written(over, variable))]
+            return answer(roots.given(checks, over, variable, roots.written(over, variable)))
+        if reading is not None and reading.factors is not None and not difference.is_polynomial(variable):
+            found = roots.of_factors(checks, reading.factors, variable)
+            if found is None:
+                # solveset would look for the roots of the same polynomials.
+                raise Failed("cannot-solve")
+            return answer(found)
     if checks.over_reals:
         checks.remark = REAL_ONLY
         found, none = reals.roots(_real_roots(equation), typed, variable), "no-real-solution"
@@ -165,7 +190,7 @@ def _solve(checks, equation, variable, typed):
          and not (root.is_number and divides_by_zero(difference, variable, root))])
     if not kept:
         raise Failed(none if samples.never_equal(typed, variable) else "cannot-solve")
-    return [sympy.Eq(variable, root) for root in roots.given(checks, difference, variable, kept)]
+    return answer(roots.given(checks, difference, variable, kept))
 
 
 def _worked(template, checks):

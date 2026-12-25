@@ -1,5 +1,6 @@
 """Whether a number written with roots is 0, or is a root of a polynomial with
-rational coefficients, shown by exact arithmetic in a time that is short.
+rational coefficients, or what is written with roots and names is 0, shown by exact
+arithmetic in a time that is short.
 
 SymPy shows it by simplifying the polynomial at the number, which tries many
 ways to write it: for ⁷√2·(cos 2π/7 + i sin 2π/7) and x⁷ − 2 it took 5 s and
@@ -23,7 +24,10 @@ one root:
 - for a number that is none of these, as π, ln 2 and sin 1 are, a letter of its
   own that no equation is about. A power of e, or of a number above 0, to a real
   exponent is a root of another such, and to a sum is a product: e^((1 + √2)/7) is
-  ⁷√e·⁷√(e^√2).
+  ⁷√e·⁷√(e^√2);
+- for a name, a letter no equation is about too, so what is shown to be 0 with a
+  name in it is 0 at every value of the name at which it has a value: ⁵√(a/b) is
+  w with w⁵ = a·b⁴/b⁵.
 
 The sine and the cosine of a·atan t, with a rational and t real, are written with
 the power a of the number of size 1 whose angle is atan t (`_with_angle`): as
@@ -41,7 +45,8 @@ If nothing remains, the value is a sum of multiples of what is 0, so it is
 exactly 0, and the number is a root. No digit is rounded and nothing is compared
 with a tolerance, so this shows as much as a simplification to 0 does. A quotient
 is held as two polynomials, the lower of which is a product of numbers divided
-by: each is shown not to be 0 by its decimals (`decimals.is_told_from_0`). So is
+by: each is shown not to be 0 by its decimals (`decimals.is_told_from_0`), but for
+one with a name in it, which is only not to come to 0 by the equations. So is
 each number with a letter of its own, which shows it to have a value.
 
 What remains when something does shows nothing: √6 − √(2 + √3)·(3 − √3) is 0 by
@@ -86,7 +91,8 @@ def is_root(polynomial, number):
 
 def is_zero(number):
     """Whether `number` is shown to be exactly 0, with nothing in it divided by
-    0. It may be 0, and not be shown to be."""
+    0, or, where it has names in it, to be 0 wherever it has a value. It may be 0,
+    and not be shown to be."""
     try:
         return not _Letters(number).quotient(number)[0]
     except _Unknown:
@@ -140,7 +146,7 @@ class _Letters:
             for times, base in angles:
                 self._look_under(base, times.q)
         elif number not in self.alone:
-            if not number.is_number or number.has(sympy.Float) or not decimals.is_told_from_0(number):
+            if not number.is_Symbol and (number.has(sympy.Float) or not _is_told_from_0(number)):
                 raise _Unknown()
             self.alone[number] = None
 
@@ -244,7 +250,9 @@ class _Letters:
         """The quotient `base`, not 0 where `exponent` is below 0, to a
         rational power, the principal one."""
         one = self.ring.one
-        if exponent < 0 and (base == 0 or not base.is_Rational and not decimals.is_told_from_0(base)):
+        # Under a root only what is left of the number has letters (`_look_under`).
+        part = base if exponent.q == 1 else _split(base)[1]
+        if exponent < 0 and not (self.quotient(part)[0] if base.free_symbols else _is_told_from_0(base)):
             raise _Unknown()
         count = abs(int(exponent.p))
         if exponent.q == 1:
@@ -264,6 +272,21 @@ class _Letters:
         return self._product((found, one), (over, under) if exponent > 0 else (under, over))
 
 
+def _is_told_from_0(number):
+    """Whether a number is shown not to be 0. One with a name in it is not."""
+    if number.is_Rational:
+        return number != 0
+    return number.is_number and decimals.is_told_from_0(number)
+
+
+def _sign(number):
+    """1 for a number above 0 and −1 for one below it, as its decimals show."""
+    sign = decimals.sign(number)[0] if number.is_number else None
+    if sign not in (1, -1):
+        raise _Unknown()
+    return sign
+
+
 def _split(base):
     """A number under a root as a fraction and what is left, whose principal
     roots have the product of the two's: the fraction is above 0 unless it is
@@ -279,9 +302,7 @@ def _split(base):
 def _without_size(number):
     """The number an absolute value is, which is what is in it or −1 times that,
     by the sign its decimals show that to have."""
-    sign, _ = decimals.sign(number.args[0])
-    if sign not in (1, -1):
-        raise _Unknown()
+    sign = _sign(number.args[0])
     return sign * number.args[0]
 
 
@@ -330,9 +351,7 @@ def _with_angle(tangent):
     out: SymPy takes that square root where it writes the root of D + iU, and as
     √(1 + U²/D²) it would be a letter of its own."""
     over, under = tangent.as_numer_denom()
-    sign, _ = decimals.sign(under)
-    if sign not in (1, -1):
-        raise _Unknown()
+    sign = _sign(under)
     return sign * (under + sympy.I * over) / sympy.sqrt(sympy.expand(under**2 + over**2))
 
 

@@ -94,6 +94,22 @@ class SurdTests(unittest.TestCase):
             with self.subTest(number):
                 self.assertFalse(surds.is_root(polynomial(expression), number))
 
+    def test_a_name_is_a_letter_too_and_what_is_0_with_it_is_0_at_every_value_of_it(self):
+        a, b = sympy.symbols("a b")
+        eleventh, third = turned(root(a / b, 11), 4 * PI / 11), root(1 + root(a, 2), 3)
+        for value in (b * eleventh**11 - a, (1 - 1 / third) * third - third + 1, root(a, 4)**2 - root(a, 2)):
+            with self.subTest(value):
+                self.assertTrue(surds.is_zero(value))
+        # Cardano's, whose ∛(54a + √(2916a² + 2916)) is under a line and has numbers
+        # of its own under each root.
+        for value in sympy.solveset(X**3 + 3 * X + 2 * a, X, sympy.S.Complexes):
+            with self.subTest(value):
+                self.assertTrue(surds.is_zero(value**3 + 3 * value + 2 * a))
+        # √(a²) is −a at −1, and ln a and |a| are not written with roots.
+        for value in (root(a**2, 2) - a, root(a * b, 2) - root(a, 2) * root(b, 2), sympy.log(a) - sympy.log(a, 10),
+                      sympy.Abs(a) - a, a, 1 / a):
+            with self.subTest(value):
+                self.assertFalse(surds.is_zero(value))
 
     def test_a_number_no_equation_is_about_has_a_letter_of_its_own(self):
         e, two = sympy.E, root(2, 2)
