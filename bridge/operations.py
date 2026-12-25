@@ -39,6 +39,17 @@ by its own variable.
   (NOT_WHERE_IT_DIVIDES_BY_ZERO), and it says so too where parameters.py does not
   show that there are none. At other values the root as it is written may have no
   value, as 3/a has none where a is 0, and of that nothing is said.
+- An equation with its variable under one square root and nowhere else, and another
+  name in it, as √x = a or T = 2π√(L/g), is solved as radicals.py says. A root of it
+  is none where the square root would have to be what no square root is, as a is
+  where it is −2, and the result says that such a value is no solution
+  (NOT_WHERE_A_ROOT_IS_NEGATIVE), or that neither it nor one that divides by 0 is
+  (NOT_WHERE_EITHER). It says so too of the roots of any other equation with its
+  variable under a root of an even index and another name in it, as √x = eᵃ, unless
+  each is shown to be one wherever the equation has a value there, as a is of
+  √x = √a.
+- One remark is given. That the real roots alone are listed, and which numbers an
+  equation leaves out, come before those of the other names.
 - When SymPy gives no finite list of roots over the complex numbers, or one
   that may be short (`reals.may_be_short`), as for (3/2)ˣ = 9/4, solve is
   tried over the real numbers (reals.py): |x| = 2, which SymPy does not
@@ -103,7 +114,8 @@ by its own variable.
 
 import sympy
 
-from . import coding, decimals, families, gaps, isolate, matrices, parameters, quotients, reals, roots, samples
+from . import (
+    coding, decimals, families, gaps, isolate, matrices, parameters, quotients, radicals, reals, roots, samples)
 from .check import divides_by_zero, simplified_to_zero
 from .sentences import Failed
 from .templates import TEMPLATES, settle
@@ -115,6 +127,10 @@ REAL_ONLY = "real-solutions-only"
 EVERY_EXCEPT = "every-number-except"
 # What it says where a root is none at some values of the other names.
 NOT_WHERE_IT_DIVIDES_BY_ZERO = "not-where-it-divides-by-zero"
+# Where it is none as a square root is to be what no square root is, and where one is
+# none for either reason.
+NOT_WHERE_A_ROOT_IS_NEGATIVE = "not-where-a-root-is-negative"
+NOT_WHERE_EITHER = "not-where-it-divides-by-zero-or-a-root-is-negative"
 # The highest order of a series that is given.
 MAXIMUM_ORDER = 100
 
@@ -148,12 +164,23 @@ def _solve(checks, equation, variable, typed):
     if reading is not None and reading.factors == []:
         raise Failed("no-solution")
 
-    def answer(found):
+    def answer(found, read=reading, needs_a_sign=None):
         # The roots, or a dictionary of them each with its factor.
-        if reading is not None and reading.may_be_none(found):
-            checks.remark = NOT_WHERE_IT_DIVIDES_BY_ZERO
+        divides = read is not None and read.may_be_none(found)
+        if not checks.over_reals and needs_a_sign is None:
+            needs_a_sign = not radicals.is_shown_at_all(difference, variable, found)
+        if divides or needs_a_sign:
+            checks.remark = NOT_WHERE_EITHER if divides and needs_a_sign else \
+                NOT_WHERE_IT_DIVIDES_BY_ZERO if divides else NOT_WHERE_A_ROOT_IS_NEGATIVE
         return [sympy.Eq(variable, root) for root in found]
 
+    under = None if checks.over_reals else radicals.read(difference, variable)
+    if under is not None and under.is_never() is not None:
+        if under.is_never():
+            raise Failed("no-solution")
+        found = under.solutions(checks)
+        if found is not None:
+            return answer(found, under.inner, under.needs_a_sign)
     if not checks.over_reals and isinstance(equation, sympy.Equality) \
             and isolate.polynomial(difference, variable) is not None:
         # It has a value at every number, and a root at one or more.

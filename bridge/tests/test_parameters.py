@@ -195,11 +195,10 @@ class ReplyTests(unittest.TestCase):
                 # By 0, though it is not written as 0.
                 (over(less("x", "a"), times("x", HIDDEN)), 0),
                 (over(less("x", "a"), add("x", times(-1, "a"), HIDDEN)), 0),
-                # A square root of the variable or of another name.
-                (over("a", ["sqrt", "x"]), 3), (over(1, "x"), ["sqrt", "a"])):
+                # A square root of another name.
+                (over(1, "x"), ["sqrt", "a"])):
             with self.subTest(left):
                 self.assertEqual(asked(left, right).get("failed"), "cannot-solve")
-        self.assertEqual(asked(["sqrt", "x"], "a").get("failed"), "check-failed")
 
     def test_a_list_shorter_than_the_degree_is_refused(self):
         equation = times(less("x", "a"), less(power("x", 2), "b"))

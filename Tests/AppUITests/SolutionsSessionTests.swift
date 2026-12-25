@@ -17,6 +17,11 @@ struct SolutionsSessionTests {
     @Test(arguments: [
         (EngineResult.Remark.realSolutionsOnly, "Only the real solutions are listed. There may be complex ones."),
         (.notWhereItDividesByZero, "A value that makes the equation divide by 0 is not a solution."),
+        (.notWhereARootIsNegative, "A value that needs a square root to be negative is not a solution."),
+        (
+            .notWhereItDividesByZeroOrARootIsNegative,
+            "A value that makes the equation divide by 0, or needs a square root to be negative, is not a solution."
+        ),
     ])
     func aTapOnSolutionsShowsTheirDecimalsAndTheNextTheExactOnesAgain(
         remark: EngineResult.Remark, said: String

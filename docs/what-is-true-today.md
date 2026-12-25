@@ -2416,6 +2416,33 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.whatIsSaidOfTheOtherNamesIsBeneathTheSolutionsAndReadAfterThem -->
   <!-- test: AppUITests.aTapOnSolutionsShowsTheirDecimalsAndTheNextTheExactOnesAgain -->
   <!-- test: WorksheetTests.whatIsSaidOfTheOtherNamesIsSavedAndAnAnswerSavedWithoutItOpensAsItWas -->
+- A formula is solved for a name under a square root: `√x = a` gives `x = a²`,
+  T = 2π√(L/g) gives L = gT²/4π² and g = 4π²L/T², v = √(2gh) gives h = v²/2g,
+  c = √(a² + b²) two roots for a, f = 1/(2π√(LC)) gives C, r = √(A/π) gives A and
+  v = √(GM/r) gives r. The equation has one square root with the name in it, written
+  once or more, and the name nowhere else; it says what that root is, as a quotient
+  of polynomials in the other names, and what is under the root is one too. a² is a
+  solution where √(a²) is a, which it is where a is 0, has a real part above 0, or is
+  i times a number above 0, and at no other a. So the answer says "A value that needs
+  a square root to be negative is not a solution." beneath the roots, and where one of
+  them can make the equation divide by 0 too, as L = 0 does in the second formula,
+  "A value that makes the equation divide by 0, or needs a square root to be negative,
+  is not a solution." VoiceOver reads each after the roots, and each is saved, opened
+  and kept at a tap as the one above is. Where the root is to be a number, it is
+  settled once for all: `√(ax) = 3` gives `x = 9/a` and says nothing, and `√(ax) = −3`
+  has no solution. So is one shown to be a number though it is written with a name.
+  Where neither is shown, as of √x·(a·sin 2 + 1) = −2a·sin 1·cos 1 − 1, the answer
+  says it cannot be solved.
+  The same is said of the roots other equations with x under a square, fourth or other
+  even root had already, as `√x = eᵃ` and ⁴√x = a², which is √(√x) = a², unless
+  putting each back is shown to leave 0 wherever it has a value, as a is for
+  `√x = √a`.
+  <!-- test: SymPyEngineTests.aFormulaIsSolvedForANameUnderASquareRoot -->
+  <!-- test: SymPyEngineTests.aSquareRootThatIsToBeANumberIsSettledOnceForAll -->
+  <!-- test: SymPyEngineTests.aNameUnderTwoRootsOrInsideAndOutsideOneIsRefused -->
+  <!-- test: AppUITests.whatIsSaidOfTheOtherNamesIsBeneathTheSolutionsAndReadAfterThem -->
+  <!-- test: AppUITests.aTapOnSolutionsShowsTheirDecimalsAndTheNextTheExactOnesAgain -->
+  <!-- test: WorksheetTests.whatIsSaidOfTheOtherNamesIsSavedAndAnAnswerSavedWithoutItOpensAsItWas -->
 - A decimal the engine gives has no digit in it that is not right. Each
   number that a number is made of is worked out twice, to different
   digits, and again to more until the two workings agree on the digits
@@ -2643,9 +2670,13 @@ list. a·x = b gives only b/a, with no word that a must not be 0, where b/a has 
 value; and an equation that at some values of another name every number solves, or
 all but some, gives its roots at the others with no word of it, as a·x = a does,
 or says there is no solution, as a/x = 0 does, though at a = 0 every number but 0
-is one. √x = a and √(x + a) = b say that the answer could not be confirmed: a² is
-a root of the first only where a is 0, has a real part above 0, or is i times a
-number above 0. An equation with x in a denominator and other names in it says it
+is one. What is said of a square root speaks only of one that is negative. x = a² is
+no solution of √x = a at some a that are not real either, as −1 + i and −i, and the
+words do not say so. Nothing is said where an exponent is a half and is not written as a
+fraction: x^(ln 4/(4·ln 2)) = a² gives a⁴ alone. √x + √(x + a) = b, with x under two different roots, √x = x − a,
+with x outside its root too, x^(3/2) = a, with a power of the root, √x + √a = b, with a
+root of another name, and ∛x = a say that they cannot be solved; ⁴√x = a and
+√(√x) = a say that the answer could not be confirmed. An equation with x in a denominator and other names in it says it
 cannot be solved where the polynomial it leaves has a factor of the third degree
 or more whose roots SymPy does not write in 50 operations, as a/x + x⁴ = 1 has, or
 one of the first or second whose roots or coefficients are past 150, as
@@ -2655,8 +2686,9 @@ What a sum, a product, an integral, a derivative or a limit divides by, where th
 is not in what it comes to, is not seen: x = Σ a/a from 1 to 3 gives 3 and says
 nothing of a. An answer has one thing said beside it, so where only the real solutions are listed,
 or the numbers an equation leaves out, that is what is said, and not that the
-equation divides by another name: (x + 1)⁷ = √2·a/a says only the first, and
-(x/x)·(a/a) = 1 every number except x = 0. An equation
+equation divides by another name or needs a square root to be negative:
+(x + 1)⁷ = √2·a/a says only the first, and (x/x)·(a/a) = 1 every number except
+x = 0. An equation
 true wherever it has a value whose exceptions depend on another name's being
 0, as a·x/(a·x) = 1, or have no exact form, as
 1/(x³ − 3x + 1) = 1/(x³ − 3x + 1), says it cannot be solved; x/a = x/a says
