@@ -26,6 +26,15 @@ enum ScreenLayout: Hashable {
             }
     }
 
+    /// The height that a layout is chosen by. The system's keyboard makes the
+    /// space `shown` shorter and must not turn the layout, which would take away
+    /// the field being typed in. Its `inset` is as much taller, but not at once,
+    /// so while a title is typed the height is at least `full`, that of the space
+    /// with no such keyboard.
+    static func height(shown: Double, inset: Double, full: Double?) -> Double {
+        max(shown + inset, full ?? 0)
+    }
+
     var showsKeypad: Bool { self != .linesOverGraph }
 
     /// Whether the graph still shows once a line is touched to be edited. In

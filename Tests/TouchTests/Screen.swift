@@ -118,6 +118,11 @@ import XCTest
         app.descendants(matching: .any).matching(NSPredicate(format: format, value)).firstMatch
     }
 
+    /// Taps the system keyboard's return key.
+    func endTyping() {
+        app.keyboards.buttons.matching(NSPredicate(format: "label ==[c] 'return'")).firstMatch.tap()
+    }
+
     /// Selects the whole of the edited line from its context row.
     func selectLine() {
         press("Select")
