@@ -16,24 +16,32 @@
 # XCTest limits how long an app may take to launch. A simulator that has just
 # started is slow, and the app holds some 3,700 files, most of them Python, so
 # installing it there takes much of that. For the tests of touch both are done
-# before the first test (`ready`). When the app or the test runner still did not start, and
-# that is all that failed, the tests of touch run once more, and the output says
-# so (`unstarted`). So they do when all that failed is that the simulator could
-# not end the app, before a test's first step or in its tear-down, where every
-# check of the test has passed. Why it fails there on GitHub's machine is not
-# known. An app made to freeze is ended at once. On a very slow machine 6 of 53
-# endings took 5 to 11 s, and in two of those the app itself took 4 and 9 s to
-# exit. No other failure is run again. A second try is a warning on GitHub's page
-# of the run too, and one that fails an error there.
+# before the first test (`ready`).
 #
-# A simulator on GitHub's machine sometimes stops answering in the middle of a
-# test, and xcodebuild then waits for as long as the job may. So the tests of
-# touch are followed (scripts/touch_watch.py), which prints when each begins and
-# ends. A run in which none has done either, or taken a step, for `stall` seconds
-# is stopped. If no test had failed by then, the simulator is started afresh and
-# they run once more. They never run a third time, whatever stopped the first two.
-# 300 s is four times the longest any one step took in 99 runs that passed there,
-# 73 s.
+# Three things have stopped a run of the tests of touch on GitHub's machine that
+# are no failure of a test. After each the tests go on in another run: those that
+# passed are not run again, and the test that was cut short is, from its start,
+# so every test passes one whole run of its own. That is done only while no check
+# of any test has failed. A test that fails is never run again.
+#
+# - The simulator could not end the app, before a test's first step or in its
+#   tear-down, where every check of the test has passed (`unstarted`,
+#   `unended`). Why is not known. An app made to freeze is ended at once. On a
+#   very slow machine 6 of 53 endings took 5 to 11 s, and in two of those the app
+#   itself took 4 and 9 s to exit. scripts/touch_watch.py prints what there is
+#   to see of the app. The tests go on after this.
+# - The app or the test runner did not start, and nothing else failed
+#   (`unstarted`). They go on after this once.
+# - The simulator stopped answering in the middle of a test, and xcodebuild
+#   then waits for as long as the job may. So the tests are followed
+#   (scripts/touch_watch.py), which prints when each begins and ends. A run in
+#   which none has done either, or taken a step, for `stall` seconds is stopped.
+#   They go on after this once. 300 s is four times the longest any one step
+#   took in 99 runs that passed there, 73 s.
+#
+# They go on `most` times in all. The simulator is started afresh first, but
+# where the app did not start. Each time is a warning on GitHub's page of the run, which names the test, and a run
+# that fails after one is an error there.
 #
 # Two runs in one simulator end each other's app, so a run holds a lock on
 # the simulator from before its build to its last reading, and a second run,
@@ -45,6 +53,7 @@ set -eu
 
 leg=${1:-}
 stall=${OPERAND_STALL_SECONDS:-300}
+most=3
 watch=$(cd "$(dirname "$0")" && pwd)/touch_watch.py
 case "$leg" in
 engine) set -- -skip-testing:TouchTests ;;
@@ -172,11 +181,10 @@ sys.exit(not found or not all(
     for one in found
     for run in read("activities", "--test-id", one["testIdentifierString"])["testRuns"]))' "$results"
 }
-# durations: prints how long each test of touch took, in the order they ran, and its
-# three longest steps, each counted until the next step starts, with the step of
-# the test it is part of.
+# durations <results>: prints how long each test of touch took in that run, in the
+# order they ran, and its three longest steps, each counted until the next step
+# starts, with the step of the test it is part of.
 durations() {
-	echo "test_engine: how long each test of touch took, and its longest steps:"
 	xcrun python3 -I -c '
 import json, subprocess, sys
 def read(*what):
@@ -198,7 +206,7 @@ for test in flat(read("tests")["testNodes"], "children"):
         steps = list(steps_of(run))
         long = [(after - start, title) for (start, title), (after, _) in zip(steps, steps[1:])]
         for seconds, title in sorted(long, reverse=True)[:3]: print("%11.1f s %s" % (seconds, title))
-' "$results"
+' "$1"
 }
 # drags: prints what the simulator logged of each drag since the run began,
 # with the time of day: when the process iOS runs a drag in was started and was
@@ -240,7 +248,7 @@ followed() {
 	NSUnbufferedIO=YES xcodebuild "$@" -destination "platform=iOS Simulator,id=$device" > "$output" 2>&1 &
 	runner=$!
 	echo "process $runner, from $PWD" > "$lock"
-	xcrun python3 -I "$watch" "$output" "$runner" "$stall" "$readings/ended" $$ 9>&- &
+	xcrun python3 -I "$watch" "$output" "$runner" "$stall" "$readings/ended" $$ "$device" 9>&- &
 	watcher=$!
 	status=0
 	wait "$runner" || status=$?
@@ -306,58 +314,58 @@ tests() {
 	fi
 }
 [ "$leg" = engine ] || ready "$@"
-# kept <why>: keeps what the first run left under a name of its own.
+# kept: keeps what a run left under a name of its own.
 kept() {
 	for kind in xcresult log; do
-		rm -rf ".build/test-$leg-$1.$kind"
-		[ ! -e ".build/test-$leg.$kind" ] || mv ".build/test-$leg.$kind" ".build/test-$leg-$1.$kind"
+		[ ! -e ".build/test-$leg.$kind" ] || mv ".build/test-$leg.$kind" ".build/test-$leg-run-$runs.$kind"
 	done
 }
 # unended: names each test in whose run the simulator could not end the app.
 unended() {
 	sed -n 's/.*: error: -\[[^ ]* \([A-Za-z0-9_]*\)\] : Failed to terminate .*/\1/p' "$output" | sort -u | paste -sd ' ' -
 }
-# warned: has GitHub show, on the page of the run, why the tests run once more.
-warned() {
-	echo "::warning::test_engine: $again"
+# passed: names each test that passed in the run, as xcodebuild is told to skip it.
+passed() {
+	sed -n "s/^Test Case '-\[\([A-Za-z0-9_]*\)\.\([A-Za-z0-9_]*\) \([A-Za-z0-9_]*\)\]' passed .*/\1\/\2\/\3/p" "$output"
 }
-# failed_too: has it show beside that how the second try failed, as the page
+# failed_too: has GitHub's page of the run show how the last run failed, as it
 # otherwise says no more than that the job did.
 failed_too() {
 	how="and the log says how"
 	[ "$stalled" = 0 ] || how="as it stalled"
 	[ -z "$(unended)" ] || how="as the simulator could not end the app of $(unended)"
-	echo "::error::test_engine: the second try of the tests of touch failed too, $how"
+	echo "::error::test_engine: run $runs of the tests of touch failed too, $how"
 }
-again=
+rm -rf ".build/test-$leg-run-"*
+runs=1
+others=0
 stalled=0
 tests "$@"
-if [ "$stalled" = 3 ]; then
-	again="the tests of touch ran twice: the first time they stalled, and no test had failed"
-	[ -z "$(unended)" ] || again="$again, but the simulator could not end the app of $(unended)"
-	warned
-	echo "test_engine: no test had failed, so the simulator is started afresh and the tests of touch run once more" >&2
-	kept stalled
-	afresh
-	tests "$@"
-elif [ "$status" != 0 ] && [ "$stalled" = 0 ] && [ "$leg" != engine ] && unstarted 2> /dev/null; then
-	failures || true
-	if [ -n "$(unended)" ]; then
-		again="the tests of touch ran twice: the first time the simulator could not end the app of $(unended), and no check of a test had failed"
-		warned
-		echo "test_engine: nothing else failed, so the simulator is started afresh and the tests of touch run once more" >&2
-		kept not-ended
-		afresh
+while [ "$leg" != engine ] && [ "$status" != 0 ]; do
+	left=$(unended)
+	if [ "$stalled" = 3 ]; then
+		why="it stalled, and no test had failed"
+		[ -z "$left" ] || why="$why, but the simulator could not end the app of $left"
+	elif [ "$stalled" = 0 ] && unstarted 2> /dev/null; then
+		why="the app or the test runner was not started, before any step of a test"
+		[ -z "$left" ] || why="the simulator could not end the app of $left, and no check of a test had failed"
 	else
-		again="the tests of touch ran twice: the first time the app or the test runner was not started, before any step of a test"
-		warned
-		echo "test_engine: the app or the test runner was not started, and nothing else failed, so the tests of touch run once more" >&2
-		kept not-started
+		break
 	fi
+	[ -n "$left" ] || others=$((others + 1))
+	[ "$runs" -le "$most" ] && [ "$others" -le 1 ] || break
+	[ "$stalled" = 3 ] || failures || true
+	for one in $(passed); do set -- "$@" "-skip-testing:$one"; done
+	kept
+	echo "::warning::test_engine: run $runs of the tests of touch was cut short: $why. Run $((runs + 1)) goes on from there"
+	runs=$((runs + 1))
+	if [ "$stalled" = 3 ] || [ -n "$left" ]; then afresh; fi
 	tests "$@"
+done
+if [ "$runs" != 1 ]; then
+	echo "test_engine: the tests of touch took $runs runs, and none that passed in one was run in the next" >&2
+	[ "$status" = 0 ] || failed_too
 fi
-[ -z "$again" ] || echo "test_engine: $again" >&2
-[ -z "$again" ] || [ "$status" = 0 ] || failed_too
 if [ "$status" != 0 ]; then
 	# A run that stalled has said where, and what failed before it did.
 	if [ "$stalled" = 0 ]; then
@@ -366,8 +374,14 @@ if [ "$status" != 0 ]; then
 	fi
 	exit "$status"
 fi
-[ "$leg" = engine ] || durations || echo "test_engine: no test's time can be read from $results" >&2
-xcrun xcresulttool export attachments --path "$results" --output-path "$readings" --filter 'reading*' > /dev/null
+[ "$leg" = engine ] || echo "test_engine: how long each test of touch took, and its longest steps:"
+for one in ".build/test-$leg-run-"*.xcresult "$results"; do
+	[ -e "$one" ] || continue
+	# A run that was stopped leaves results that cannot be read.
+	[ "$one" = "$results" ] || [ -e "$one/Info.plist" ] || { echo "test_engine: $one was stopped, and how long its tests took is above"; continue; }
+	[ "$leg" = engine ] || durations "$one" || echo "test_engine: no test's time can be read from $one" >&2
+	xcrun xcresulttool export attachments --path "$one" --output-path "$readings" --filter 'reading*' > /dev/null || [ "$one" != "$results" ]
+done
 [ -n "$(find "$readings" -name '*.txt')" ] || exit 0
 echo "Read through the engine in an iPhone simulator on this Mac:"
 find "$readings" -name '*.txt' -exec cat {} + | sort
