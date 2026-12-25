@@ -94,8 +94,10 @@ stop() {
 	exit 143
 }
 # failures: prints each test that failed and what it said, which -quiet leaves
-# out, then its steps, each with the seconds since its first. A test of touch
-# keeps what was on screen in the result bundle too.
+# out, then its steps, each with the seconds since its first, and what the app
+# had on screen that has a name, but for the keys of the system's keyboard, as
+# XCTest kept it when a test of touch failed. Such a test keeps a picture of the
+# screen in the result bundle too.
 failures() {
 	xcrun python3 -I -c '
 import json, subprocess, sys
@@ -115,7 +117,15 @@ for name in dict.fromkeys(one["testIdentifierString"] for one in found):
         steps = run.get("activities", [])
         print("test_engine: the steps of %s:" % name)
         show(steps, next((step["startTime"] for step in steps if "startTime" in step), 0), 0)
-' "$results" >&2
+' "$results" >&2 || return
+	screens=$(mktemp -d)
+	xcrun xcresulttool export attachments --path "$results" --output-path "$screens" --filter 'App UI hierarchy*' > /dev/null 2>&1 || true
+	for screen in "$screens"/*.txt; do
+		[ -e "$screen" ] || continue
+		echo "test_engine: what the app had on screen as a test failed:" >&2
+		sed -n -E '/^ *Key, /d; /(identifier|label|value): /{s/ <(AX|App) element .*//; s/0x[0-9a-f]+, //; p;}' "$screen" >&2
+	done
+	rm -rf "$screens"
 }
 # unstarted: passes when all that failed is that the app or the test runner was
 # not started, or that the app was not ended. A failure to start says so in one

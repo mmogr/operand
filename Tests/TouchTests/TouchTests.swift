@@ -247,7 +247,8 @@ import XCTest
         let screen = Screen(worksheet: worksheet, opening: ["1"], ["2"])
         let keyboard = screen.app.keyboards.firstMatch
         screen.expect(screen.graphButton, "Graph is in the bar")
-        screen.app.textFields["Section title"].firstMatch.place(across: 0.1).tap()
+        let title = screen.app.textFields["Section title"].firstMatch
+        title.place(across: 0.1).tap()
         screen.expect(keyboard, "a tap on a title brings up the system's keyboard")
         XCTAssertTrue(screen.graphButton.waitForNonExistence(timeout: Screen.patience), "Graph is in the bar still")
         let (undo, menu) = (screen.key("Undo"), screen.key("Worksheet menu"))
@@ -263,8 +264,10 @@ import XCTest
                 screen.expect(menu, "and the bar's, turn \(turn)")
             }
             XCTAssertTrue(keyboard.exists, "The menu ended the title")
-            // A touch beside a menu puts it away and does no more.
-            screen.app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.05)).tap()
+            // A touch beside a menu puts it away and does no more. It is placed
+            // from the title, as XCTest places one from the app itself off the
+            // screen of a phone opened on its side.
+            title.place(across: 0.1).tap()
         }
         screen.line("2").tap()
         screen.expect(screen.graphButton, "Graph is in the bar once the title is typed")
