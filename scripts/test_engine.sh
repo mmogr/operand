@@ -138,7 +138,7 @@ for name in dict.fromkeys(one["testIdentifierString"] for one in found):
 }
 # unstarted: passes when all that failed is that the app or the test runner was
 # not started, or that the app was not ended. A failure to start says so in one
-# of the five ways XCTest is known to, and either its last step is the launch
+# of the six ways XCTest is known to, and either its last step is the launch
 # or, where the runner itself did not start, it has none. The words alone could come from a later launch in a test,
 # and the steps alone are those of an app that crashes as it starts, which XCTest
 # says in other words. The last is a runner that XCTest itself ends, as it waits
@@ -152,6 +152,7 @@ def read(*what):
     return json.loads(subprocess.run(["xcrun", "xcresulttool", "get", "test-results", *what, "--path", sys.argv[1]],
                                      check=True, capture_output=True).stdout)
 launch = re.compile(r"Failed to launch <.*> via Xcode: Timed out while launching application via Xcode\.?"
+                    r"|Failed to launch [\w.]+: Timed out attempting to launch app\.?"
                     r"|Application \x27[\w.]+\x27 does not have a process ID\.?"
                     r"|The test runner exited with code 75 before finishing running tests\..*", re.DOTALL)
 runner = ["The test runner failed to initialize for UI testing. "
