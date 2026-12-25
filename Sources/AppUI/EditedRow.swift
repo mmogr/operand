@@ -155,18 +155,21 @@ struct ShowsEditedRow: ViewModifier {
     }
 }
 
-/// Leaves the room the keypad gave the lines empty beneath them, as `EditedRow`
-/// says, so none moves as a title begins to be typed or no longer is. With the
-/// graph above the lines it has no effect: the system's container makes the rows
-/// again as its keyboard rises, and they are 9 points lower until it goes.
+/// Keeps the lines at the foot of the list, and leaves the room the keypad gave
+/// them empty beneath them, as `EditedRow` says, so none moves as a title begins
+/// to be typed or no longer is. With the graph above the lines the room has no
+/// effect: the system's container makes the rows again as its keyboard rises,
+/// and they are 9 points lower until it goes.
 struct KeepsItsLines: ViewModifier {
     let edited: EditedRow
     let worksheet: Worksheet
 
     func body(content: Content) -> some View {
         GeometryReader { list in
-            content.contentMargins(
-                .bottom, edited.roomToLeave(in: list.size.height, in: worksheet), for: .scrollContent)
+            content
+                .defaultScrollAnchor(.bottom)
+                .contentMargins(
+                    .bottom, edited.roomToLeave(in: list.size.height, in: worksheet), for: .scrollContent)
         }
     }
 }

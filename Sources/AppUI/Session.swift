@@ -55,6 +55,8 @@ public final class Session {
     /// in or asking ends with no reply.
     @ObservationIgnored private var formsAsked: [LineID: FormsRequest] = [:]
     @ObservationIgnored private var tickets = 0
+    /// What an answer is taken in by, so the view can keep the lines in place.
+    @ObservationIgnored var takingIn: (_ change: () -> Void) -> Void = { $0() }
     /// The lines that have waited `LineProgress.delay` for what they wait for.
     public internal(set) var overdue = Overdue()
     /// The engine's state, as it last said.
@@ -328,7 +330,7 @@ public final class Session {
 
     /// Takes in the answer to `asked`, if there is one, and follows again.
     private func take(_ asked: Asked, _ answer: Answer?) {
-        if let answer { history = history.answering(asked.line, asked.request, with: answer) }
+        if let answer { takingIn { history = history.answering(asked.line, asked.request, with: answer) } }
         follow()
     }
 
