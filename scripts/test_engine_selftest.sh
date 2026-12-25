@@ -332,6 +332,8 @@ launch='{"title": "Start Test at 1", "startTime": 1, "childActivities": [{"title
 	{"title": "Open app", "childActivities": [{"title": "Launch app", "childActivities": [{"title": "Setting up automation session"}]}]}'
 touch "$scratch/fail-once"
 again "$touch" 2 passes "$timeout" "$launch" "tests of touch whose app was not started in time go on in another run, and it says so"
+again "$touch" 2 passes "Failed to launch com.mattogrady.operand: Timed out attempting to launch app." "$launch" \
+	"so do those XCTest says it of in other words"
 again "$graph" 2 passes "$exited" "$launch" "so do those whose runner ended at the launch"
 again "$touch" 2 passes "$unborn" "$launch" "so do those whose app had no process at the launch"
 again "$touch" 2 passes "$runner" "{\"title\": \"$runner\"}" "so do those whose runner did not start"
@@ -341,6 +343,7 @@ again "$touch" 1 fails "${crash}Screen.init())" "{\"title\": \"${crash}Screen.in
 again "$touch" 1 fails "$stall" "$launch" "nor is one that XCTest ended in a test"
 again "$touch" 1 fails "app crashed" "$launch" "an app that crashes as it starts is not run again"
 again "$touch" 1 fails "$timeout" "$launch, {\"title\": \"Tap\"}" "nor is a test that had taken a step"
+again "$touch" 1 fails "Failed to launch com.mattogrady.operand: The app crashed." "$launch" "nor is an app that did not open for another reason"
 again "$touch" 1 fails "$unborn" "$launch, {\"title\": \"Tap\"}" "and nor is one whose app had none after a step"
 again "$touch" 1 fails "$timeout
 It did not happen" "$launch" "nor is a run in which another test failed"
