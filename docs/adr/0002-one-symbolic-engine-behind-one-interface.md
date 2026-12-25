@@ -106,6 +106,22 @@ supersedes it, whichever line asks. The encoded form goes to version 3, which wr
 `{"version":3,"forms":E}`; `fixtures/expressions.json` holds a case of it
 in a section of its own. The decision is unchanged.
 
+## Amendment, 2026-12-25: solutions have a second form
+
+Issue #277. A request for the other forms of solutions, `x = value` or a
+list of them, gives one other form: the same list, with the decimal of each
+value that is a number with a real or an imaginary part not shown to be
+rational, and any other value as it is: one that is rational, as 2, or whose
+two parts are, as i, one that holds a letter, and one whose digits are not
+shown. A form is still marked approximate as a whole, and which of its
+solutions are rounded is read from the form: in one marked approximate, an
+engine writes a solution with a decimal in it only where it is rounded. So
+that this holds of roots given as decimals at first too, a root whose parts
+are shown to be rational is given exactly beside them, as 1 is for
+x⁵ + x = 2. Before this it was given as a decimal, and a worksheet saved
+then shows it as `x ≈ 1` until it is solved again. Neither the encoded form nor the saved form
+changes, so neither has a new version. The decision is unchanged.
+
 ## Evidence and its scope
 
 No measurement. The argument above is the whole of it.

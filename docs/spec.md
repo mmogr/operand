@@ -114,6 +114,8 @@ keypad view draws that table and holds no key of its own.
   and row reduction.
 - **Results.** A tap on a result turns it through its forms (exact, decimal,
   and others where they exist, such as a mixed number or a factored form).
+  Solutions turn together: each that has a decimal to show is marked ≈, and
+  each that stays as it is, as 2, i or √a does, keeps its =.
   There is no global exact or decimal switch.
 - **Angles** are radians. The degree key marks a number as degrees.
 - **Whole numbers and fractions** are worked natively and at once, without

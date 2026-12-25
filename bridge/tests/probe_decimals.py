@@ -20,7 +20,8 @@ Of each reply it counts:
 - an approximate zero: a decimal that is 0 of a number that is 0, which
   says nothing that tells it from the last;
 - a refusal: could-not-do-this, and whether the value was there to give;
-- a wrong root: a decimal root that Newton's method, at ROOT_DIGITS digits
+- a wrong root: an exact one, whole or of rational parts, that the
+  polynomial is not exactly 0 at; a decimal that it is; a decimal root that Newton's method, at ROOT_DIGITS digits
   on the polynomial, moves by more than half a unit in its last digit; a
   count of real roots that is not the count of changes of sign of the
   polynomial on a grid of STEP; or a count of roots that is not its degree.
@@ -373,6 +374,23 @@ def roots(count, seed=20261223):
     return counts, wrong
 
 
+def _exact(item):
+    """The number a structure of whole numbers and i alone is; None for any
+    other."""
+    if isinstance(item, int):
+        return sympy.Integer(item)
+    if item == I:
+        return sympy.I
+    if not isinstance(item, list) or item[0] not in ("add", "mul", "div"):
+        return None
+    parts = [_exact(part) for part in item[1:]]
+    if None in parts:
+        return None
+    if item[0] == "div":
+        return parts[0] / parts[1]
+    return sympy.Add(*parts) if item[0] == "add" else sympy.Mul(*parts)
+
+
 def _roots_judged(coefficients, found):
     if isinstance(found, str):
         return "refused: %s" % found
@@ -384,10 +402,18 @@ def _roots_judged(coefficients, found):
     real = 0
     for item in listed:
         parts = decimal(item)
+        whole = _exact(item)
+        if whole is not None:
+            if sympy.expand(at(coefficients, whole)) != 0:
+                return "a wrong exact root: %s" % json.dumps(item)[:80]
+            real += whole.is_real
+            continue
         if parts is None or parts[0] is None and parts[1] is None:
             return "a root that is no decimal: %s" % json.dumps(item)[:80]
         real += parts[1] is None
         shown = [sympy.Rational(0) if part is None else part[0] / sympy.Integer(10) ** part[1] for part in parts]
+        if sympy.expand(at(coefficients, shown[0] + shown[1] * sympy.I)) == 0:
+            return "an exact root given as a decimal: %s" % json.dumps(item)[:80]
         point = sympy.N(shown[0] + shown[1] * sympy.I, ROOT_DIGITS)
         for _ in range(8):
             point = sympy.N(point - at(coefficients, point) / at(slope, point), ROOT_DIGITS)

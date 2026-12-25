@@ -70,7 +70,8 @@
 {"name":"a product","request":{"version":3,"forms":["mul",["add","x",1],["add","x",2]]},"reply":{"version":3,"forms":[{"expression":["mul",["add","x",1],["add","x",2]],"approximate":false},{"expression":["add",["pow","x",2],["mul",3,"x"],2],"approximate":false}],"checked":"no"}},
 {"name":"a sum of a product","request":{"version":3,"forms":["add",["mul","x",["add","x",1]],"x"]},"reply":{"version":3,"forms":[{"expression":["add",["mul","x",["add","x",1]],"x"],"approximate":false},{"expression":["mul","x",["add","x",2]],"approximate":false},{"expression":["add",["pow","x",2],["mul",2,"x"]],"approximate":false}],"checked":"no"}},
 {"name":"a whole number","request":{"version":3,"forms":7},"reply":{"version":3,"forms":[{"expression":7,"approximate":false}],"checked":"no"}},
-{"name":"an equation","request":{"version":3,"forms":["eq","x",2]},"reply":{"version":3,"forms":[{"expression":["eq","x",2],"approximate":false}],"checked":"no"}}
+{"name":"an equation","request":{"version":3,"forms":["eq","x",2]},"reply":{"version":3,"forms":[{"expression":["eq","x",2],"approximate":false}],"checked":"no"}},
+{"name":"solutions of which one is not rational","request":{"version":3,"forms":["list",["eq","x",2],["eq","x",["sqrt",2]]]},"reply":{"version":3,"forms":[{"expression":["list",["eq","x",2],["eq","x",["sqrt",2]]],"approximate":false},{"expression":["list",["eq","x",2],["eq","x",["decimal",141421356237309504880168872421,29]]],"approximate":true}],"checked":"no"}}
 ],"failures":[
 {"name":"could-not-do-this","reply":{"version":3,"failed":"could-not-do-this"}},
 {"name":"too-large","reply":{"version":3,"failed":"too-large"}},

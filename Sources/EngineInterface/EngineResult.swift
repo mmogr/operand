@@ -87,7 +87,9 @@ public struct EngineResult: Hashable, Sendable {
     public struct Form: Hashable, Sendable {
         public let expression: Structure
         /// Whether the form is a decimal approximation, marked ≈ where it
-        /// is shown, rather than exact.
+        /// is shown, rather than exact. Of solutions, it says that one or
+        /// more is rounded: those that hold a decimal, as in such a form an
+        /// engine writes an exact one with none.
         public let isApproximate: Bool
 
         public init(_ expression: Structure, isApproximate: Bool = false) {

@@ -32,7 +32,8 @@
 ///   least one of the places asked for, if there are any (`FoundPoints`).
 ///   Their coordinates are results.
 /// - `forms` gives a result whose first form is the request's expression as
-///   the engine writes it, then its other forms (`FormsRequest`).
+///   the engine writes it, or, of solutions, as it was sent, then its other
+///   forms (`FormsRequest`).
 public protocol Engine: Sendable {
     var state: EngineState { get async }
 

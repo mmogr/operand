@@ -77,16 +77,16 @@ struct DecimalTests {
 
     @Test func aDecimalRootKeepsAnImaginaryPartThatIsSmall() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
-        // x² − 2x + 1 + 10⁻¹⁰⁰ has the roots 1 ± 10⁻⁵⁰i, and the roots of
+        // x² − 2x + 1 + 2·10⁻¹⁰⁰ has the roots 1 ± √2·10⁻⁵⁰i, and the roots of
         // x³ − 3x + 1 are given as decimals, so those are too.
         let equation =
-            #"["eq",["mul",["add",["pow","x",2],["mul",-2,"x"],1,["decimal",1,100]],"#
+            #"["eq",["mul",["add",["pow","x",2],["mul",-2,"x"],1,["decimal",2,100]],"#
             + #"["add",["pow","x",3],["mul",-3,"x"],1]],0]"#
         let request = EngineRequest(
             operation: .solve, expression: try Self.structure(equation), arguments: [try Self.structure(#""x""#)])
         let result = try await queue.submit(request, for: Self.owner).result
         let one = #"["decimal",100000000000000000000000000000,29]"#
-        let small = "100000000000000000000000000000,79"
+        let small = "141421356237309504880168872421,79"
         let roots = try Self.structure(
             #"["list",["eq","x",["decimal",-187938524157181676810821855465,29]],"#
                 + #"["eq","x",["decimal",347296355333860697703433253539,30]],"#
