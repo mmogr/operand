@@ -1059,7 +1059,12 @@ in the README, that names a test that does not exist or a check that
   where there is one: 1/3 is `1/3` then `≈ 0.3333333333`, and 1/4 is `1/4`
   then `0.25`. The engine's forms come in its order, as maths; one it marks
   approximate that is a number is rounded to ten significant digits and is
-  approximate, as `≈ 3.141592654` for π. A form that cannot be written is
+  approximate, as `≈ 3.141592654` for π. Solutions it marks approximate are
+  marked each for itself: one that holds a decimal is rounded, with ≈ in
+  place of its =, and any other is as it was, so `x = 2, x ≈ 1.414213562`,
+  and one that rounds to 2 is `x ≈ 2` beside it. A number with a rounded
+  part too large or too small to write in place, as `√2·10⁴⁰·i`, has a power
+  of ten in it, and no digit past the ten shown. A form that cannot be written is
   left out, and a result with none says so. A negative decimal is drawn with
   a minus sign. A negative coefficient is drawn whole, as `1 − 2x`, and
   `9 − 8x` for `9 − xa` with `a := 8`.
@@ -1070,6 +1075,9 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aFractionAboveOneEndsWithItsMixedNumber -->
   <!-- test: WorksheetTests.anApproximateNumberFromTheEngineIsRoundedAndMarked -->
   <!-- test: WorksheetTests.theEnginesFormsAreMathsInTheOrderItGaveThem -->
+  <!-- test: WorksheetTests.onlyASolutionThatHoldsADecimalIsMarkedRounded -->
+  <!-- test: WorksheetTests.aSolutionThatRoundsToAWholeNumberIsStillMarkedRounded -->
+  <!-- test: WorksheetTests.aHugeATinyAndAComplexSolutionAreShownToTheDigitsADecimalHas -->
   <!-- test: WorksheetTests.aFormThatCannotBeWrittenIsLeftOutAndWithNoneTheLineSaysSo -->
   <!-- test: WorksheetTests.aLineWithNoValueHasNoForms -->
 - A line typed whose answer says only the line again, every form maths
@@ -1989,11 +1997,13 @@ the engine's queue over a scripted engine.
   left as it was. On `x² − 1`, Factor gives `(x − 1)(x + 1)` on the next
   line. Each line shows its answer on its right, in the form a tap on it
   turns to, with ≈ before a form that is approximate, and VoiceOver reads
-  it as "approximately" and the form. A list, as solve's roots are, is
+  it as "approximately" and the form; of solutions, before the value of each
+  that is rounded. A list, as solve's roots are, is
   drawn item by item with a comma between: Solve for x on `x² = 4` shows
   `x = −2, x = 2`.
   <!-- test: AppUITests.selectingXSquaredLessOneAndTappingFactorShowsItsFactorsOnTheNextLine -->
   <!-- test: AppUITests.solvingXSquaredEqualsFourShowsBothRootsAsAList -->
+  <!-- test: AppUITests.aRoundedSolutionIsReadWithItsOwnMarkAndNoneIsBeforeThemAll -->
   <!-- test: WorksheetTests.aListOfRootsIsAListFormOfItsItemsInOrder -->
   <!-- test: AppUITests.nothingSelectedOffersNoBadgeAndABadgeTapsOnlyWithASelection -->
   <!-- test: AppUITests.aTapOnAThirdTurnsItToItsApproximateDecimalAndBack -->
@@ -2299,8 +2309,15 @@ the engine's queue over a scripted engine.
   <!-- test: SymPyEngineTests.aRequestThatIsSlowForItsSizeIsStoppedByACancelAndTheEngineTakesTheNext -->
 - Roots that have no exact form the encoded form can write, or whose exact
   form is past 50 operations long, are given as decimals, the result marked
-  approximate and each root checked at points: x³ − 3x + 1 = 0 shows
-  `≈ x = −1.879385242, x = 0.3472963553, x = 1.532088886`.
+  approximate and each decimal checked at points: x³ − 3x + 1 = 0 shows
+  `x ≈ −1.879385242, x ≈ 0.3472963553, x ≈ 1.532088886`. Every other root
+  beside them is a decimal too, but for one whose real and imaginary parts
+  are shown to be rational, which is exact and checked as an exact root is:
+  x⁵ + x = 2 has `x = 1` among its decimals, and (x² + 1)(x³ − 3x + 1) = 0
+  has `x = −i` and `x = i`. A worksheet saved when such a root was given as
+  a decimal shows it as `x ≈ 1` until it is solved again.
+  <!-- test: SymPyEngineTests.aRootWithRationalPartsIsExactBesideRootsGivenAsDecimals -->
+  <!-- test: WorksheetTests.aRationalRootSavedAsADecimalIsShownRounded -->
   <!-- test: SymPyEngineTests.rootsWithNoExactFormToWriteComeAsDecimalsCheckedNumerically -->
   <!-- test: WorksheetTests.rootsGivenAsDecimalsAreAnApproximateListEachRoundedToTheDigitsShown -->
 - A decimal the engine gives has no digit in it that is not right. Each
@@ -2319,7 +2336,7 @@ the engine's queue over a scripted engine.
   of 1 + 1/2ⁿ, of which SymPy gives 4.768461987 to any digits and which
   is 4.768462058, has none. A real number is given no imaginary part that
   rounding left. A root given as a decimal keeps an imaginary part that is
-  small: the roots 1 ± 10⁻⁵⁰i of `x² − 2x + 1 + 10⁻¹⁰⁰`, beside roots
+  small: the roots 1 ± √2·10⁻⁵⁰i of `x² − 2x + 1 + 2·10⁻¹⁰⁰`, beside roots
   given as decimals, are not given as 1. A number that holds a whole
   number of more than 4,300 digits, which the interpreter turns into no
   text, has its decimal as any other has: `ln(2^100000)` is 69314.71806,
@@ -2371,14 +2388,36 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.aWorksheetWithNoLineIsOpenedWithAnEmptyOne -->
   <!-- test: AppUITests.whatIsSaidOfTheFileIsShownUntilDismissedAndOfSavingWhileItFails -->
   <!-- test: AppUITests.saveNowReachesTheStoreAfterTheChangesBeforeIt -->
+- A tap on solutions of which one or more is a number with a real or an
+  imaginary part that is not rational shows the decimal of each of those,
+  and the next tap the exact ones again:
+  `x² = 2` gives `x = −√2, x = √2`, then `x ≈ −1.414213562, x ≈ 1.414213562`,
+  and `x³ − 2x = 0` has `x = 0` between them in both. One solution alone
+  turns as a list does. The decimals are worked out as any is, with no digit
+  that is not right. A solution that is rational, that holds a letter, whose
+  real and imaginary parts are both rational, as i or the (1 + i)(2 + i)/5
+  of (2 − i)x = 1 + i, or whose digits are not
+  shown stays as it is, and a tap on solutions that all do, or that hold a
+  family, changes nothing. Nor does one on the numbers an equation leaves
+  out, as in "Every number except x = √2.", which are not asked about.
+  Solutions saved before they had decimals open as they were, and a tap on
+  them asks.
+  <!-- test: AppUITests.aTapOnSolutionsShowsTheirDecimalsAndTheNextTheExactOnesAgain -->
+  <!-- test: SymPyEngineTests.eachSolutionThatIsNotRationalHasItsDecimalAndTheOthersStayAsTheyAre -->
+  <!-- test: SymPyEngineTests.solutionsThatAreRationalOrHoldALetterHaveNoOtherForm -->
+  <!-- test: SymPyEngineTests.solutionsHaveTheirDecimalsAfterASolveIsCancelled -->
+  <!-- test: WorksheetTests.whatIsLeftOutOfEveryNumberAndACancelledSolveAskForNoDecimals -->
+  <!-- test: WorksheetTests.solutionsSavedBeforeTheyHadDecimalsOpenAsTheyWere -->
+  <!-- test: WorksheetTests.solutionsWithTheirDecimalsAreSavedInTheVersionTheyWere -->
 - The app makes the session that holds the open worksheet once, as it
   starts, and no change in the worksheet draws the window around it again.
   <!-- test: AppUITests.whatChangesInTheWorksheetDoesNotDrawWhatIsAroundItAgain -->
   <!-- test: AppUITests.theScreenRendersWithASentenceAboutItsFile -->
 - A result from the engine comes in its first form alone, exact unless it
   was asked to approximate. A tap on it asks the engine, once, for its other
-  forms, from that form alone: its decimal where it is a number that is not
-  rational, then its factored and its expanded forms where each differs;
+  forms, from that form alone: its decimal where it is a number whose real
+  and imaginary parts are not both shown to be rational, as those of i and
+  1 + i are, then its factored and its expanded forms where each differs;
   they are taken in, with no step to undo, only while the line still holds
   that result, and the tap lands on the second. They are given to be saved,
   so the next launch has them. A second tap while they are on their way asks
@@ -2391,6 +2430,7 @@ the engine's queue over a scripted engine.
   on it asks. Through the real engine, `x² − 1` gives
   `(x − 1)(x + 1)` and `2√2` its decimal, and a slow request for forms
   stops at a cancel.
+  <!-- test: SymPyEngineTests.aNumberWithRationalPartsHasNoFormThatIsMarkedApproximate -->
   <!-- test: WorksheetTests.onlyAnExactResultTheEngineGaveAloneAsksForItsOtherForms -->
   <!-- test: WorksheetTests.theFormsAreTakenInAfterTheFirstAndMakeNoStepToUndo -->
   <!-- test: WorksheetTests.formsForAnotherQuestionOrAnotherFirstFormAreSetAside -->
@@ -2510,7 +2550,9 @@ true wherever it has a value whose exceptions depend on another name's being
 every number, with no word that a must not be 0. One false only of some, as
 √(x²) = x, says it cannot be solved rather than which numbers solve it. When
 one root has no exact form to give, every root is
-given as a decimal, as for (x − ½)(x⁵ − x + 1) = 0. A number has no decimal,
+given as a decimal but those whose real and imaginary parts are rational, as
+½ is for (x − ½)(x⁵ − x + 1) = 0, so ±√2 are decimals for
+(x² − 2)(x³ − 3x + 1) = 0. A number has no decimal,
 and the engine says it could not do it, when its digits are not shown in
 workings of up to 3,200 digits, as those of e^(−4005) written as
 cosh 4005 − sinh 4005 are not; when it holds a function that is slow to

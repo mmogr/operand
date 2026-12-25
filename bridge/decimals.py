@@ -126,6 +126,9 @@ LARGEST = 400
 MOST_TERMS = 2000
 TWOFOLD = (sympy.sin, sympy.cos, sympy.sec, sympy.csc, sympy.sinh, sympy.cosh, sympy.sech, sympy.csch)
 FOURFOLD = (sympy.tan, sympy.cot, sympy.tanh, sympy.coth)
+# The most bits, about, in a power of a complex number whose parts are
+# rational, worked out for those of the power.
+MOST_BITS = 100_000
 # The most digits of a working that a number's sign is told from.
 SIGN_MOST = 300
 # The largest power of 10 a decimal is read from its digits with.
@@ -159,6 +162,65 @@ def decimal(value, digits):
     real, imaginary = (sympy.S.Zero if found is None else _rounded(part, min(found, digits))
                        for part, found in zip(last, told))
     return real + imaginary * sympy.I
+
+
+def rational_parts(value):
+    """The number `value` as a + bi, where a and b are shown to be rational:
+    a decimal of it would round nothing. None for any other, and for one
+    whose parts are not shown to be. It is never read from digits: 2 to 30
+    digits need not be 2. The parts are worked out by arithmetic alone, of
+    `value` as it stands and then expanded, within the bounds an exact 0 is
+    looked for in: so (1 + i)(2 + i)/5 is 1/5 + 3i/5, and
+    (√2 + i)(√2 − i) is 3."""
+    if value.is_Rational:
+        return value
+    parts = _rational_pair(value)
+    if parts is None and not value.has(*UNDONE) and _size_written(value) <= LARGEST and _spread(value) <= MOST_TERMS:
+        parts = _rational_pair(_expanded(value))
+    return None if parts is None else parts[0] + parts[1] * sympy.I
+
+
+def _rational_pair(value):
+    """The real and the imaginary part of a number made of rational numbers
+    and i by sums, products and whole powers alone; None for any other."""
+    if value.is_Rational:
+        return value, sympy.S.Zero
+    if value is sympy.I:
+        return sympy.S.Zero, sympy.S.One
+    if value.is_Pow and value.exp.is_Integer:
+        base = _rational_pair(value.base)
+        return None if base is None else _to_a_power(base, int(value.exp))
+    if not (value.is_Add or value.is_Mul):
+        return None
+    made = (sympy.S.Zero, sympy.S.Zero) if value.is_Add else (sympy.S.One, sympy.S.Zero)
+    for part in value.args:
+        pair = _rational_pair(part)
+        if pair is None:
+            return None
+        made = (made[0] + pair[0], made[1] + pair[1]) if value.is_Add else _times(made, pair)
+    return made
+
+
+def _times(one, other):
+    return one[0] * other[0] - one[1] * other[1], one[0] * other[1] + one[1] * other[0]
+
+
+def _to_a_power(base, power):
+    """The pair `base` to a whole power, or None where that is past
+    MOST_BITS or is 0 to one below 0."""
+    if sum(part.p.bit_length() + part.q.bit_length() for part in base) * abs(power) > MOST_BITS:
+        return None
+    if power < 0:
+        size = base[0] ** 2 + base[1] ** 2
+        if size == 0:
+            return None
+        base = base[0] / size, -base[1] / size
+    made = sympy.S.One, sympy.S.Zero
+    for bit in bin(abs(power))[2:]:
+        made = _times(made, made)
+        if bit == "1":
+            made = _times(made, base)
+    return made
 
 
 def _float(fraction, digits):

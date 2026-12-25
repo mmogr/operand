@@ -74,15 +74,18 @@ by its own variable.
 - A result that fails its check says check-failed and is not given.
 - A result has one form. Its other forms come on a request of their own
   (`forms`), from that form alone: the decimal of DIGITS significant digits
-  of one that is a number but not a rational, such as 2√2, held to
+  of one that is a number and not shown to have a rational real part and a
+  rational imaginary one, as i has, such as 2√2, held to
   decimals.py as approximate's is, so an exact 0 where the number is shown
   to be 0 and no decimal where its digits are not shown, then its
   factored and its expanded forms, each where it differs from those before;
   an expanded form past the encoded form's bounds is not worked out.
   A rational number has no decimal from the engine: the app works it out
-  from the exact value. A result that is not an expression, such as an
-  equation, a list of roots or a matrix, and one already approximate, has no
-  other form.
+  from the exact value of a real one. Solutions, one or a list, have one
+  other form, each with its decimal where it has one, unless none has
+  (solutions.py). Any other result
+  that is not an expression, such as a matrix or a list of eigenvalues, a
+  family of solutions, and a result already approximate, have no other form.
 """
 
 import sympy
@@ -327,8 +330,8 @@ def work(operation, expression, arguments, checks, typed):
         OPERATIONS[operation](checks, settled, *arguments, *([typed] if operation == "solve" else []))
     if operation == "approximate":
         return [(found, not found.is_Rational)]
-    # A result with a decimal in it, as roots given as decimals are, is
-    # approximate, and has no other form.
+    # A result with a decimal in it, as roots of which one is given as a
+    # decimal are, is approximate, and has no other form.
     approximate = any(isinstance(item, sympy.Basic) and item.has(sympy.Float)
                       for item in (found if isinstance(found, list) else [found]))
     return [(found, approximate)]
@@ -340,19 +343,27 @@ def forms(value):
     found = [(value, False)]
     if not isinstance(value, sympy.Expr) or isinstance(value, sympy.MatrixBase) or value.has(sympy.Float):
         return found
-    if value.is_number and not value.is_Rational and value.is_finite:
-        try:
-            decimal = decimals.decimal(value, DIGITS)
-        except Failed:
-            # A number with no decimal that is shown has no decimal form.
-            decimal = None
-        if decimal is not None:
-            found.append((decimal, decimal != 0))
+    decimal = decimal_of(value)
+    if decimal is not None:
+        found.append((decimal, decimal != 0))
     expanded = [] if _expands_past_bounds(value) else [sympy.expand(value)]
     for form in [sympy.factor(value)] + expanded:
         if all(form != other for other, approximate in found if not approximate):
             found.append((form, False))
     return found
+
+
+def decimal_of(value):
+    """The decimal of an expression that is a number, or an exact 0 where it
+    is shown to be 0; None for any other, for a number whose digits are not
+    shown, and for one whose real and imaginary parts are shown to be
+    rational, as i is: a decimal of it would round nothing."""
+    if not value.is_number or not value.is_finite or decimals.rational_parts(value) is not None:
+        return None
+    try:
+        return decimals.decimal(value, DIGITS)
+    except Failed:
+        return None
 
 
 def _expands_past_bounds(value):

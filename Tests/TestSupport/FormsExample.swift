@@ -5,7 +5,7 @@ import ExpressionCore
 /// to give, which `fixtures/expressions.json` holds for the Swift tests and
 /// the engine's own: a number that is not rational, with its decimal; a
 /// polynomial with its factored form; a product with its expanded form; one
-/// that has both; and ones that have none.
+/// that has both; ones that have none; and solutions, with their decimals.
 public struct FormsExample: Sendable {
     public let name: String
     public let request: FormsRequest
@@ -27,6 +27,10 @@ public struct FormsExample: Sendable {
                     #"["mul","x",["add","x",2]]"#, #"["add",["pow","x",2],["mul",2,"x"]]"#),
                 try example("a whole number", "7"),
                 try example("an equation", #"["eq","x",2]"#),
+                try example(
+                    "solutions of which one is not rational", #"["list",["eq","x",2],["eq","x",["sqrt",2]]]"#,
+                    approximately:
+                        #"["list",["eq","x",2],["eq","x",["decimal",141421356237309504880168872421,29]]]"#),
             ]
         }
     }

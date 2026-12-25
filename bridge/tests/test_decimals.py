@@ -463,10 +463,10 @@ class DecimalsTests(unittest.TestCase):
 
     def test_a_decimal_root_keeps_an_imaginary_part_that_is_small_and_loses_one_that_is_0(self):
         cubic = '["add",["pow","x",3],["mul",-3,"x"],1]'
-        # x² − 2x + 1 + 10⁻¹⁰⁰ has the roots 1 ± 10⁻⁵⁰i, which come after
+        # x² − 2x + 1 + 2·10⁻¹⁰⁰ has the roots 1 ± √2·10⁻⁵⁰i, which come after
         # the real roots, as roots that are not real do.
-        near = '["add",["pow","x",2],["mul",-2,"x"],1,["decimal",1,100]]'
-        one, small = '["decimal",100000000000000000000000000000,29]', '["decimal",100000000000000000000000000000,79]'
+        near = '["add",["pow","x",2],["mul",-2,"x"],1,["decimal",2,100]]'
+        one, small = '["decimal",100000000000000000000000000000,29]', '["decimal",141421356237309504880168872421,79]'
         less = small.replace(",1", ",-1")
         self.assertEqual(bridge.reply(request('["eq",["mul",%s,%s],0]' % (near, cubic), "solve", '"x"')), (
             '{"version":3,"forms":[{"expression":["list",'

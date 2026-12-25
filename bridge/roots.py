@@ -7,9 +7,11 @@ equation with a parameter, after those in SymPy's own order. When a root has
 no exact form the encoded form can write, as when SymPy writes the real
 roots of x³ − 3x + 1 = 0 with the real and imaginary parts of cube roots of
 complex numbers, or its exact form is more than MAXIMUM_EXACT operations
-long, as each of x⁴ + x + 1 = 0's is, every root is given instead as its
+long, as each of x⁴ + x + 1 = 0's is, each root is given instead as its
 decimal of DIGITS significant digits, every digit of it shown to be right
-(decimals.py), each checked at points, and the result is approximate. A
+(decimals.py), checked at points, and the result is approximate; but for a
+root whose real and imaginary parts are shown to be rational, which stays
+exact, as 1 does for x⁵ + x = 2, and is checked as any exact root is. A
 root that long shows nothing its decimal does not, and substituting it back
 can take minutes: for x⁴ + x + 1 = 0 it ran past three.
 """
@@ -30,16 +32,24 @@ NEAR_DIGITS = 50
 
 def given(checks, difference, variable, found):
     """The roots `found` of `difference` in `variable`, each as often as it
-    is listed, in order and checked, exact or every one a decimal."""
+    is listed, in order and checked, all exact, or each a decimal but for
+    those whose parts are shown to be rational."""
     found = ordered(found)
     if all(map(exact, found)):
         return [checks.root(difference, variable, root) for root in found]
     if any(root.free_symbols or not root.is_number for root in found):
         raise Failed("could-not-do-this")
-    # In order by their decimals: one whose imaginary part is small is not
-    # real, and what orders exact roots would take it to be.
-    worked = [decimals.decimal(root, DIGITS) for root in _isolated(difference, variable, found)]
-    return [checks.decimal_root(difference, variable, decimal) for decimal in sorted(worked, key=_decimal_order)]
+    worked = []
+    for root, isolated in zip(found, _isolated(difference, variable, found)):
+        rational = next((parts for parts in map(decimals.rational_parts, (isolated, root))
+                         if parts is not None and _writable(parts)), None)
+        worked.append((decimals.decimal(isolated if rational is None else rational, DIGITS), rational))
+    # In order by their decimals, the exact ones among them: one whose
+    # imaginary part is small is not real, and what orders exact roots would
+    # take it to be.
+    return [checks.decimal_root(difference, variable, decimal) if rational is None
+            else checks.root(difference, variable, rational)
+            for decimal, rational in sorted(worked, key=lambda one: _decimal_order(one[0]))]
 
 
 def _decimal_order(decimal):

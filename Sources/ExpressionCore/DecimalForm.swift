@@ -79,8 +79,11 @@ public struct DecimalForm: Hashable, Sendable {
         (isNegative ? "-" : "") + unsigned
     }
 
+    /// Whether it is written in place, and not with a power of ten.
+    public var isInPlace: Bool { -4 <= exponent && exponent < Self.significantDigits }
+
     private var unsigned: String {
-        guard -4 <= exponent, exponent < Self.significantDigits else {
+        guard isInPlace else {
             let rest = digits.dropFirst()
             return digits.prefix(1) + (rest.isEmpty ? "" : "." + rest) + "×10^" + String(exponent)
         }

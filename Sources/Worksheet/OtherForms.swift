@@ -9,10 +9,12 @@ extension LineState {
     /// other line, as one with forms already, an approximate one, a
     /// number the native arithmetic worked out, whose forms are its own, or
     /// a family of solutions, which has no other form: a decimal of
-    /// `x = kπ` would be of no one member.
+    /// `x = kπ` would be of no one member. Nor does one whose remark leads,
+    /// as "Every number except x = √2.", ask: what is left out is that
+    /// number alone, and not one near it.
     public var formsToAsk: FormsRequest? {
         guard case .answered(.result(let result), _) = self, result.forms.count == 1, !result.forms[0].isApproximate,
-            !result.forms[0].expression.holdsWholeNumber
+            !result.forms[0].expression.holdsWholeNumber, result.remark?.leads != true
         else { return nil }
         return FormsRequest(result.forms[0].expression)
     }

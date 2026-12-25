@@ -7,8 +7,9 @@ import Worksheet
 
 /// A line's answer, in the form it is shown in: maths drawn as the editor
 /// draws a line, a list of maths with a comma after each item but the last,
-/// or a number as text, with ≈ before a form that is
-/// approximate. A form too wide for its space scrolls sideways.
+/// or a number as text, with ≈ before a form that is approximate, or in
+/// place of = in each solution that is rounded. A form too wide for its space
+/// scrolls sideways.
 /// Below it is what the line says beside it, its remark, if it
 /// has one; a remark that leads is above it instead, and the form ends its
 /// sentence, as "Every number except x = −1 and x = 1." does. A remark on a
@@ -65,25 +66,54 @@ struct AnswerView: View {
         .accessibilityValue(Text(Self.spoken(form, remark: remark, wholeNumber: wholeNumber)))
     }
 
-    /// The form, with its mark.
+    /// The form, with its marks. Solutions stand on one baseline, as each
+    /// rounded one is drawn in parts.
     private func marked(_ form: AnswerForm, _ turn: @escaping () -> Void) -> some View {
-        HStack(alignment: .center, spacing: pointSize / 4) {
-            if let mark = Self.mark(form) { Text(mark).font(.system(size: pointSize * textScale)) }
+        HStack(alignment: Self.marksEach(form) ? .firstTextBaseline : .center, spacing: pointSize / 4) {
+            if Self.mark(form) != nil { approximately }
             switch form.content {
-            case .maths(let tree): ExpressionView(tree, pointSize: pointSize, onTap: { _ in turn() })
-            case .list(let trees):
-                ForEach(trees.indices, id: \.self) { index in
-                    ExpressionView(trees[index], pointSize: pointSize, onTap: { _ in turn() })
-                    if let mark = Self.separator(after: index, of: trees.count, remark: remark) {
-                        Text(mark).font(.system(size: pointSize * textScale, design: .serif))
-                    }
-                }
-            case .text(let text):
-                Text(Self.typeset(text)).font(.system(size: pointSize * textScale, design: .serif))
-                    .onTapGesture(perform: turn)
+            case .maths(let tree): maths(tree, turn)
+            case .list(let trees): list(trees.count) { maths(trees[$0], turn) }
+            case .solutions(let solutions): list(solutions.count) { solution(solutions[$0], turn) }
+            case .text(let text): number(text, turn)
             }
             if remark?.leads == true { Text(".").font(.system(size: pointSize * textScale, design: .serif)) }
         }
+    }
+
+    /// `count` items, with what goes between them.
+    private func list(_ count: Int, @ViewBuilder item: @escaping (Int) -> some View) -> some View {
+        ForEach(0..<count, id: \.self) { index in
+            item(index)
+            if let mark = Self.separator(after: index, of: count, remark: remark) {
+                Text(mark).font(.system(size: pointSize * textScale, design: .serif))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func solution(_ solution: AnswerForm.Solution, _ turn: @escaping () -> Void) -> some View {
+        switch solution {
+        case .exact(let tree): maths(tree, turn)
+        case .rounded(let name, let value):
+            maths(name, turn)
+            approximately
+            maths(value, turn)
+        }
+    }
+
+    /// ≈, as it is drawn before what is approximate.
+    private var approximately: some View {
+        Text(Self.approximate).font(.system(size: pointSize * textScale))
+    }
+
+    private func maths(_ tree: ExpressionTree, _ turn: @escaping () -> Void) -> some View {
+        ExpressionView(tree, pointSize: pointSize, onTap: { _ in turn() })
+    }
+
+    private func number(_ text: String, _ turn: @escaping () -> Void) -> some View {
+        Text(Self.typeset(text)).font(.system(size: pointSize * textScale, design: .serif))
+            .onTapGesture(perform: turn)
     }
 
     /// A number as it is drawn, with a minus sign as maths has, in place of the
@@ -92,9 +122,19 @@ struct AnswerView: View {
         number.replacing("-", with: "\u{2212}")
     }
 
-    /// The mark drawn before the form: ≈ when it is approximate.
+    nonisolated private static let approximate = "≈"
+
+    /// Whether the form is solutions of which one is rounded, each with its
+    /// own mark.
+    nonisolated private static func marksEach(_ form: AnswerForm) -> Bool {
+        if case .solutions = form.content { true } else { false }
+    }
+
+    /// The mark drawn before the form: ≈ when it is approximate, but for
+    /// solutions, each of which has its own.
     nonisolated static func mark(_ form: AnswerForm) -> String? {
-        form.isApproximate ? "≈" : nil
+        if marksEach(form) { return nil }
+        return form.isApproximate ? approximate : nil
     }
 
     /// What is drawn after the item at `index` of a list of `count`: a comma,
@@ -112,23 +152,37 @@ struct AnswerView: View {
     }
 
     /// What VoiceOver reads: the form, after "approximately" when it is
-    /// approximate, then its remark, or the remark first when it leads.
+    /// approximate, which each solution that is rounded says for itself, then
+    /// its remark, or the remark first when it leads.
     nonisolated static func spoken(
         _ form: AnswerForm, remark: EngineResult.Remark? = nil, wholeNumber: Name? = nil
     ) -> String {
         let read =
             switch form.content {
             case .maths(let tree): tree.spokenForm()
-            case .list(let trees):
-                trees.indices.map { index in
-                    let mark = separator(after: index, of: trees.count, remark: remark)
-                    return trees[index].spokenForm() + (mark.map { $0 == "," ? ", " : " \($0) " } ?? "")
-                }.joined()
+            case .list(let trees): joined(trees.map { $0.spokenForm() }, remark: remark)
+            case .solutions(let solutions): joined(solutions.map(spoken), remark: remark)
             case .text(let text): text
             }
-        let value = form.isApproximate ? "approximately " + read : read
+        let value = mark(form) == nil ? read : "approximately " + read
         guard let remark else { return value }
         let said = text(remark, wholeNumber)
         return remark.leads ? "\(said) \(value)." : "\(value). \(said)"
+    }
+
+    /// "x equals 2", or "x approximately 1 point 4 1 4".
+    nonisolated private static func spoken(_ solution: AnswerForm.Solution) -> String {
+        switch solution {
+        case .exact(let tree): tree.spokenForm()
+        case .rounded(let name, let value): "\(name.spokenForm()) approximately \(value.spokenForm())"
+        }
+    }
+
+    /// The items of a list as they are read, with what goes between them.
+    nonisolated private static func joined(_ items: [String], remark: EngineResult.Remark?) -> String {
+        items.indices.map { index in
+            let mark = separator(after: index, of: items.count, remark: remark)
+            return items[index] + (mark.map { $0 == "," ? ", " : " \($0) " } ?? "")
+        }.joined()
     }
 }

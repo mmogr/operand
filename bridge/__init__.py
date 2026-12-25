@@ -4,7 +4,8 @@ is read as data and built into SymPy's objects node by node; no string is
 ever read as an expression or as code, which scripts/check_bridge.sh holds.
 A failure leaves as the key of a sentence, never as an exception's text or
 a traceback. A request for the other forms of a family of solutions is
-answered with the family alone, as it was sent. After a request that raised,
+answered with the family alone, as it was sent, and one for other solutions
+by `solutions.py`. After a request that raised,
 SymPy's state is put back (`state.py`); after one that ran to its end, the
 record of it is kept current.
 A request for the heights of a curve is `sample.py`'s, and runs none of SymPy,
@@ -16,8 +17,8 @@ their exact forms and `meets.py` for where it meets another.
 # sides.py does of its numbers: the order of the facts is fixed from here.
 from . import orders  # noqa: I001 - the one import whose place matters
 from . import (
-    build, check, coding, meets, operations, points, reals, sample, searches, sentences, signs, solved, state,
-    templates, write)
+    build, check, coding, meets, operations, points, reals, sample, searches, sentences, signs, solutions,
+    solved, state, templates, write)
 
 
 def reply(data):
@@ -42,6 +43,8 @@ def reply(data):
             # its own, which building it again would lose.
             build.build(expression)
             written = [(expression, False)]
+        elif operation is None and (found := solutions.of(expression)) is not None:
+            written = solutions.forms(found)
         elif operation is None:
             # The other forms of a result's first form: one that cannot be
             # written is left out.

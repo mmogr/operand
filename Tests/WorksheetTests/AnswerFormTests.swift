@@ -80,12 +80,11 @@ struct AnswerFormTests {
                 + #"["eq","x",["decimal",153208888623795607040478530111,29]]]"#)
         let state = try Self.answered(
             .result(EngineResult(EngineResult.Form(roots, isApproximate: true), check: .numeric)))
-        let rounded = [
-            try Typed.tree(#"["eq","x",["decimal",-1879385242,9]]"#),
-            try Typed.tree(#"["eq","x",["decimal",3472963553,10]]"#),
-            try Typed.tree(#"["eq","x",["decimal",1532088886,9]]"#),
-        ]
-        #expect(state.forms == [AnswerForm(content: .list(rounded), isApproximate: true)])
+        let name = try Typed.tree(#""x""#)
+        let rounded = try [
+            #"["decimal",-1879385242,9]"#, #"["decimal",3472963553,10]"#, #"["decimal",1532088886,9]"#,
+        ].map { AnswerForm.Solution.rounded(name, try Typed.tree($0)) }
+        #expect(state.forms == [AnswerForm(content: .solutions(rounded), isApproximate: true)])
     }
 
     @Test func aFormThatCannotBeWrittenIsLeftOutAndWithNoneTheLineSaysSo() throws {

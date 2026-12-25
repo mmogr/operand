@@ -7,12 +7,18 @@ import ExpressionCore
 /// result whose first form is `expression`, exact, as the engine writes it
 /// once it has read it, then each other form in
 /// the order a tap turns through them: its decimal, where it is a number
-/// that is not rational, then its factored form and its expanded form,
-/// each where it differs from those before. The reply says it was not
-/// checked: the forms are of a value already checked, or not.
+/// whose real and imaginary parts are not shown to be rational, then its
+/// factored form and its expanded form, each where it differs from those before. Solutions, an equation
+/// `x = value` or a list of them, have one other form, in the same order:
+/// each value that is a number has its decimal, but for one whose real and
+/// imaginary parts are shown to be rational, as those of 2 and i are, and
+/// one whose digits are not shown, which stay as they are, as does a value
+/// that holds a letter. Where all stay there is no other form. Their first
+/// form is `expression` as it was sent. The
+/// reply says it was not checked: the forms are of a value already checked, or not.
 ///
-/// The first form is nearly always `expression` itself, but reading it can
-/// rewrite it, as it does the derivative of acos(x/2), −2/(2√(4 − x²)),
+/// Of any other, the first form is nearly always `expression` itself, but
+/// reading it can rewrite it, as it does the derivative of acos(x/2), −2/(2√(4 − x²)),
 /// which comes back with the 2s cancelled. Such a reply is set aside
 /// (`Worksheet.takingForms`): the answer stays as it was, with no other
 /// form.
