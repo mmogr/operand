@@ -84,6 +84,27 @@ struct SessionSlidersTests {
         #expect(session.history.depth == depth + 1)
     }
 
+    /// The answer, 6/5, can make the row taller than the number the slider shows.
+    @Test func theSlidersLineShowsItsAnswerAgainAsAnAnswerIsTakenIn() async throws {
+        let clock = TestClock()
+        let (session, slider) = try await Self.plotted(clock: clock)
+        var rests = 0
+        session.takingIn = { change in
+            let wasMoving = session.held.moving != nil
+            change()
+            if wasMoving, session.held.moving == nil { rests += 1 }
+        }
+        session.startSliding(slider)
+        try Self.slide(session, to: "3")
+        await clock.waitUntilSleeping(1)
+        await clock.move(by: Session.rest)
+        while session.held.moving != nil { await Task.yield() }
+        #expect(rests == 1, "The slider rested")
+        try Self.slide(session, to: "1.2")
+        session.endSliding()
+        #expect(rests == 2 && session.held.moving == nil, "The finger lifted")
+    }
+
     /// The finger that drags may still be down.
     @Test func anUndoOrAnotherChangeInTheMiddleOfADragEndsIt() async throws {
         let engine = PlottingSessionTests.engine()

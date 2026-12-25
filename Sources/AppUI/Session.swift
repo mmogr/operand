@@ -55,7 +55,9 @@ public final class Session {
     /// in or asking ends with no reply.
     @ObservationIgnored private var formsAsked: [LineID: FormsRequest] = [:]
     @ObservationIgnored private var tickets = 0
-    /// What an answer is taken in by, so the view can keep the lines in place.
+    /// What an answer is taken in by, and what a line shows until it comes or once
+    /// its slider rests, as each can make a row another height: so the view can keep
+    /// the lines in place.
     @ObservationIgnored var takingIn: (_ change: () -> Void) -> Void = { $0() }
     /// The lines that have waited `LineProgress.delay` for what they wait for.
     public internal(set) var overdue = Overdue()

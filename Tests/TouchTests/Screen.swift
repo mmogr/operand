@@ -67,6 +67,15 @@ import XCTest
     /// The expression that has `part` in what it reads.
     func line(holding part: String) -> XCUIElement { element("label == 'Expression' AND value CONTAINS %@", part) }
 
+    /// Where the row of the line that reads `value` is drawn, once the line has a
+    /// result: the innermost element that holds both.
+    func row(of value: String) -> CGRect? {
+        let holders = app.otherElements
+            .containing(NSPredicate(format: "label == 'Expression' AND value == %@", value))
+            .containing(NSPredicate(format: "label == 'Result'"))
+        return holders.allElementsBoundByIndex.last?.frame
+    }
+
     /// The one answer on screen.
     var answer: XCUIElement { element("label == %@", "Result") }
 

@@ -59,6 +59,31 @@ struct WorkingSessionTests {
         await clock.waitUntilSleeping(0)
     }
 
+    /// Each can make its row another height, so the lines scrolled by hand are kept
+    /// in their places at each.
+    @Test func whatALineShowsUntilItsAnswerComesIsTakenInAsTheAnswerIs() async throws {
+        let request = try Self.request()
+        let engine = ScriptedEngine(state: .loading, script: [request: .held(.result(try Self.result()))])
+        let clock = TestClock()
+        let session = Session(engine: engine, clock: clock)
+        for name in Self.keys { session.press(try LineTests.key(name)) }
+        #expect(session.progress(of: session.lines[0]) == .loading)
+        var shown: [LineProgress?] = []
+        session.takingIn = { change in
+            change()
+            shown.append(session.progress(of: session.lines[0]))
+        }
+        await engine.load(.ready)
+        await Self.until { session.engineState == .ready }
+        await engine.wait(for: .began(request))
+        await clock.waitUntilSleeping(1)
+        await clock.move(by: LineProgress.delay)
+        await Self.until { session.progress(of: session.lines[0]) == .working }
+        await engine.release(request)
+        await session.settle()
+        #expect(shown == [nil, .working, nil])
+    }
+
     @Test func aLineAnsweredWithinTheDelayNeverShowsItIsWorking() async throws {
         let request = try Self.request()
         let engine = ScriptedEngine(script: [request: .held(.result(try Self.result()))])
