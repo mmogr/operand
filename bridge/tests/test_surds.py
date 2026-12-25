@@ -95,5 +95,33 @@ class SurdTests(unittest.TestCase):
                 self.assertFalse(surds.is_root(polynomial(expression), number))
 
 
+    def test_a_number_no_equation_is_about_has_a_letter_of_its_own(self):
+        e, two = sympy.E, root(2, 2)
+        seventh = turned(1, 2 * PI / 7)
+        shown = [(PI, root(PI, 7)), (-PI, -root(PI, 7)), (1 / PI, root(PI, 7)**-1), (e, sympy.exp(sympy.Rational(1, 7))),
+                 (sympy.log(2), root(sympy.log(2), 7)), (sympy.sin(1), root(sympy.sin(1), 7)),
+                 (sympy.exp(1 + two), sympy.exp((1 + two) / 7)), (2**two, 2**(two / 7)), (PI * two, root(PI * two, 7)),
+                 (PI - 4, -root(4 - PI, 7)), (sympy.cos(PI / 7), root(sympy.cos(PI / 7), 7))]
+        for number, one in shown:
+            for turn in range(3):
+                with self.subTest(number=number, turn=turn):
+                    self.assertTrue(surds.is_zero((one * seventh**turn)**7 - number))
+                    # Of the number beside it, and of a power beside it.
+                    self.assertFalse(surds.is_zero((one * seventh**turn)**7 - number - sympy.Rational(1, 10**60)))
+                    self.assertFalse(surds.is_zero((one * seventh**turn)**6 - number))
+
+    def test_a_number_is_not_shown_to_be_0_that_is_not_or_that_divides_by_0(self):
+        i, two = I, root(2, 2)
+        hidden = root(5 + 2 * root(6, 2), 2) - two - root(3, 2)
+        for number in (PI - sympy.Rational(355, 113), sympy.E - PI, root(PI, 2) - root(PI, 3), sympy.exp(I) - 1,
+                       # e^(2πi/7), written so, is not the seventh root of 1.
+                       sympy.exp(2 * PI * i / 7) - 1, sympy.Pow(2, 1 + i, evaluate=False) - 2,
+                       PI * sympy.Pow(hidden, -1, evaluate=False) * hidden, sympy.Symbol("a") * two, sympy.nan, sympy.zoo,
+                       sympy.Float(1) - 1 + sympy.Float("1e-40"), sympy.log(hidden, evaluate=False)):
+            with self.subTest(number):
+                self.assertFalse(surds.is_zero(number))
+        self.assertTrue(surds.is_zero(sympy.S.Zero))
+
+
 if __name__ == "__main__":
     unittest.main()

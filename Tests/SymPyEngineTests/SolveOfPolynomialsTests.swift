@@ -2,7 +2,8 @@ import EngineInterface
 import ExpressionCore
 import Testing
 
-/// Solve of a polynomial with rational coefficients, through the real
+/// Solve of a polynomial with rational coefficients, of a quotient of two, and
+/// of a power of x equal to a number that is not rational, through the real
 /// engine: every root, each checked by exact arithmetic or shown to be within
 /// the digits given for it.
 @Suite(.serialized, .timeLimit(.minutes(2)))
@@ -13,7 +14,7 @@ struct SolveOfPolynomialsTests {
         try Structure(encoded: Array(#"{"version":1,"expression":\#(expression)}"#.utf8))
     }
 
-    private static func solve(_ left: String, _ right: Int) throws -> EngineRequest {
+    private static func solve(_ left: String, _ right: any CustomStringConvertible) throws -> EngineRequest {
         EngineRequest(
             operation: .solve, expression: try structure(#"["eq",\#(left),\#(right)]"#),
             arguments: [try structure(#""x""#)])
@@ -65,6 +66,56 @@ struct SolveOfPolynomialsTests {
             #expect(result.forms.first?.isApproximate == true)
             #expect(try Self.roots(result).count == count, "\(left)")
         }
+    }
+
+    @Test func aPowerOfXEqualToANumberThatIsNotRationalGivesEveryRootExactly() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let theNumberPi = #"["constant","pi"]"#
+        for (exponent, number, real) in [
+            (7, #"["sqrt",2]"#, #"["root",2,14]"#), (7, theNumberPi, #"["root",\#(theNumberPi),7]"#),
+            (11, #"["sqrt",2]"#, #"["root",2,22]"#),
+        ] {
+            let result = try await queue.submit(
+                try Self.solve(Self.power(exponent), number), for: Self.owner
+            ).result
+            #expect(result.forms.first?.isApproximate == false)
+            #expect(try Self.roots(result).count == exponent, "x^\(exponent) = \(number)")
+            #expect(try Self.roots(result).first == (try Self.structure(#"["eq","x",\#(real)]"#)))
+        }
+    }
+
+    @Test func anEquationWithXInADenominatorGivesEveryRootAndNoneItDividesByZeroAt() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let one = try Self.structure(#"["eq","x",1]"#)
+        // (x⁷ − 2)/x = 0, 1/(x⁵ + x) = 1, 1/x + x³ = 3 and (x⁵ + x − 2)/(x − 1) = 0,
+        // whose polynomial has the root 1.
+        for (left, right, count) in [
+            (#"["div",["add",\#(Self.power(7)),-2],"x"]"#, 0, 7),
+            (#"["div",1,["add",\#(Self.power(5)),"x"]]"#, 1, 5),
+            (#"["add",["div",1,"x"],\#(Self.power(3))]"#, 3, 4),
+            (#"["div",["add",\#(Self.power(5)),"x",-2],["add","x",-1]]"#, 0, 4),
+        ] {
+            let roots = try Self.roots(try await queue.submit(try Self.solve(left, right), for: Self.owner).result)
+            #expect(roots.count == count, "\(left) = \(right)")
+            #expect(!roots.contains(one), "\(left) = \(right)")
+        }
+        // (x² − 2)²/(x⁴ − 4) divides by 0 at each root of what it divides.
+        let nowhere = try Self.solve(
+            #"["div",["pow",["add",\#(Self.power(2)),-2],2],["add",\#(Self.power(4)),-4]]"#, 0)
+        await #expect(throws: EngineError.failed(.noSolution)) {
+            try await queue.submit(nowhere, for: Self.owner).result
+        }
+        // 1/x + 0/(ln 4 − 2 ln 2) = 1 divides by 0 at every x, and
+        // sin(x)·(x − ln 4)/(x − 2 ln 2) = 0 at ln 4.
+        let twice = #"["mul",-2,["ln",2]]"#
+        let everywhere = try Self.solve(#"["add",["div",1,"x"],["div",0,["add",["ln",4],\#(twice)]]]"#, 1)
+        await #expect(throws: EngineError.failed(.cannotSolve)) {
+            try await queue.submit(everywhere, for: Self.owner).result
+        }
+        let family = try Self.solve(
+            #"["div",["mul",["sin","x"],["add","x",["mul",-1,["ln",4]]]],["add","x",\#(twice)]]"#, 0)
+        let members = try await queue.submit(family, for: Self.owner).result.forms.first?.expression
+        #expect(members == (try Self.structure(#"["eq","x",["mul",["constant","whole-number"],["constant","pi"]]]"#)))
     }
 
     /// Those of x¹⁰⁰ + x = 3 take longer to find than the last depth.

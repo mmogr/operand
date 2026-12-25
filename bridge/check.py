@@ -2,17 +2,18 @@
 into its equation, and an antiderivative differentiated and compared with
 the integrand. A result that fails says check-failed and is not given.
 
-A number written with roots is shown to be a root of a polynomial with rational
-coefficients by exact arithmetic where that shows it (surds.py). Any other
-difference that should be zero is first simplified. If SymPy cannot make
-it 0, it fails when it holds no name, as a number SymPy cannot show to be
-zero is not taken for zero however small, and when SymPy finds it is not
-zero. Only when SymPy cannot tell is it worked out at points in its names,
-drawn from the seeded generator the check is given (`Points`), to DIGITS
-significant digits: it fails at a point where SymPy can tell its value is
-not zero, or where that value's magnitude is more than TOLERANCE, and
-passes once neither holds at AGREEING points. A point where it has no
-finite value is passed over, for at most TRIES draws; a difference that
+A number written with roots is shown to be a root by exact arithmetic where
+that shows it (surds.py): of a polynomial with rational coefficients, or of any
+other equation in which what it comes to is written with roots, with numbers
+such as π among them. Any other difference that should be zero is first
+simplified. If SymPy cannot make it 0, it fails when it holds no name, as a
+number SymPy cannot show to be zero is not taken for zero however small, and
+when SymPy finds it is not zero. Only when SymPy cannot tell is it worked out
+at points in its names, drawn from the seeded generator the check is given
+(`Points`), to DIGITS significant digits: it fails at a point where SymPy can
+tell its value is not zero, or where that value's magnitude is more than
+TOLERANCE, and passes once neither holds at AGREEING points. A point where it
+has no finite value is passed over, for at most TRIES draws; a difference that
 never has one fails. So the same request is checked at the same points
 every time. A root given as a decimal (`decimal_root`) is never exactly a
 root, and is substituted back alone: it passes where what is left is within
@@ -144,6 +145,46 @@ def is_zero(value):
     return False if names and not finite else None
 
 
+def _is_exactly_0(value):
+    """Whether surds.py shows `value`, a number, to be 0 once SymPy has worked out
+    what is written in it, and its decimals do not show that SymPy's working made
+    0 of what is not, as `simplified_to_zero` asks."""
+    return surds.is_zero(value.doit()) and not decimals.is_shown_not_zero(value)
+
+
+def is_small_and_zero(value):
+    """What `is_zero` says of `value`, a number. SymPy is asked, for which it may
+    search for the polynomial it is a root of, only of one whose magnitude is
+    within TOLERANCE and that surds.py does not show to be 0."""
+    if value.is_Rational:
+        return value == 0
+    found = sympy.N(value, DIGITS)
+    if found.is_number and found.is_finite and abs(found) > TOLERANCE:
+        return False
+    return surds.is_zero(value) or is_zero(value)
+
+
+def divides_by_zero(difference, variable, root):
+    """Whether `difference`, as it was typed, divides by 0 where `variable` is
+    `root`, a number: whether anything in it that is raised to a power below 0 is 0
+    there. check-failed where nothing is shown to be, and something is not told
+    from 0. SymPy drops a quotient's lower part where the upper one is 0, so what
+    the whole comes to does not say it: (x − √2)/(∛(2 + √5) − (1 + √5)/2) = 0 divides
+    by 0 at every x."""
+    known = True
+    for power in difference.atoms(sympy.Pow):
+        with sympy.evaluate(True):
+            under, exponent = power.base.subs(variable, root).doit(), power.exp.doit()
+        if exponent.is_negative and under.is_number:
+            found = is_small_and_zero(under)
+            if found:
+                return True
+            known = known and found is not None
+    if not known:
+        raise Failed("check-failed")
+    return False
+
+
 class Checks:
     """The checks one request's result passes, and the points a check that
     falls back on numbers draws from."""
@@ -183,19 +224,19 @@ class Checks:
     def root(self, difference, variable, root):
         """`root`, once substituted into `difference`, the two sides of its
         equation taken one from the other, it gives zero. A number is first
-        put into a polynomial with rational coefficients by exact arithmetic
-        (surds.py), which shows a root written with roots to be one in
-        thousandths of a second. What that does not show, SymPy is to
-        simplify to 0. A number put into a polynomial is multiplied out
-        first: SymPy can take minutes to simplify the powers of a cubic's
-        complex root as they stand, and hundredths of a second once they are.
-        A root found over the real numbers, which is a number, is tried as
-        powers of e too."""
+        put into it by exact arithmetic (surds.py), which shows a root written with
+        roots to be one of a polynomial with rational coefficients in
+        thousandths of a second, and each of x⁷ = π in tenths. What that does
+        not show, SymPy is to simplify to 0. A number put into a polynomial is
+        multiplied out first: SymPy can take minutes to simplify the powers of
+        a cubic's complex root as they stand, and hundredths of a second once
+        they are. A root found over the real numbers, which is a number, is
+        tried as powers of e too."""
         polynomial = isolate.polynomial(difference, variable) if root.is_number else None
-        if polynomial is not None and surds.is_root(polynomial, root):
+        value = difference.subs(variable, root)
+        if surds.is_root(polynomial, root) if polynomial is not None else root.is_number and _is_exactly_0(value):
             self.passed.append("symbolically")
             return root
-        value = difference.subs(variable, root)
         if root.is_number and difference.is_polynomial(variable):
             multiplied = sympy.expand(value)
             value = multiplied if simplified_to_zero(multiplied) else value

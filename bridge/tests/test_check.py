@@ -196,7 +196,7 @@ class ReplyTests(unittest.TestCase):
                 self.assertEqual(bridge.reply(request(equation, "solve", '"x"')), right)
         # One with no such polynomial has no other answer.
         near = sympy.pi + sympy.Rational(1, 10**21)
-        with patch.attribute(sympy, "solveset", lambda *_: sympy.FiniteSet(near)):
+        with patch.attribute(roots, "_solveset", lambda *_: sympy.FiniteSet(near)):
             self.assertEqual(bridge.reply(request('["eq","x",["constant","pi"]]', "solve", '"x"')),
                              coding.failure("check-failed"))
         with patch.attribute(sympy, "integrate", lambda *_: X ** 2 / 2 + X / 10**21):
@@ -225,10 +225,10 @@ class ReplyTests(unittest.TestCase):
                     self.assertIn(b'["list",["eq","x",-2],["eq","x",2]]', right)
                     with patch.attribute(roots, "_solveset", wrong_roots):
                         self.assertEqual(bridge.reply(square), right)
-                    with patch.attribute(sympy, "solveset", wrong_roots):
-                        self.assertEqual(
-                            bridge.reply(request('["eq",["pow","x",2],["constant","pi"]]', "solve", '"x"')),
-                            coding.failure("check-failed"))
+                    for owner, name, number in ((roots, "_solveset", '["constant","pi"]'), (sympy, "solveset", '"a"')):
+                        with patch.attribute(owner, name, wrong_roots):
+                            self.assertEqual(bridge.reply(request('["eq",["pow","x",2],%s]' % number, "solve", '"x"')),
+                                             coding.failure("check-failed"))
                     with patch.attribute(sympy, "integrate", wrong_antiderivative):
                         self.assertEqual(bridge.reply(request('["pow","x",2]', "integrate", '"x"')),
                                          coding.failure("check-failed"))

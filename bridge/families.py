@@ -35,6 +35,9 @@ SymPy's real solver gives the families, and none is given on its word:
   before, at the whole numbers of a window, must then be one of a joined
   family, and each of a joined family one of a family before (`_agree`).
   They are given least offset first, each offset from 0 up to its step.
+- A single root is given once, however many ways SymPy writes it, and not
+  where something the equation divides by is 0, as ln 4 is not of
+  sin(x)·(x − ln 4)/(x − 2 ln 2) = 0.
 - The real line is scanned for a root that is no member (scan.py). An
   equation repeats when the variable in it is only under those functions
   and the rates it is multiplied by there are in the ratio of whole numbers,
@@ -57,7 +60,7 @@ from sympy.polys.polyerrors import NotAlgebraic
 
 from . import members, roots, scan, write, zeros
 from .build import WHOLE_NUMBER
-from .check import simplified_to_zero
+from .check import divides_by_zero, simplified_to_zero
 from .sentences import Failed
 
 # What a result says of the k in it, and of the complex solutions it may
@@ -332,8 +335,10 @@ def given(checks, found, typed, difference, variable):
             raise Failed("cannot-solve")
         value = difference.subs(variable, offset + step * WHOLE_NUMBER)
         checks.passed.append("symbolically" if not holes and simplified_to_zero(value) else "numerically")
-    single = [root for root in single if not value_less(difference, variable, root)
-              and not any(_holds(family, root) for family in families)]
+    single = roots.each_once(
+        [root for root in single if not value_less(difference, variable, root)
+         and not any(_holds(family, root) for family in families)
+         and not divides_by_zero(difference, variable, root)])
     if not all(map(roots.exact, single)) or _missed(typed, variable, single, families):
         raise Failed("cannot-solve")
     checks.remark = remark

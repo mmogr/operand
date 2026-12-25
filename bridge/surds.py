@@ -1,5 +1,5 @@
-"""Whether a number written with roots is a root of a polynomial with rational
-coefficients, shown by exact arithmetic in a time that is short.
+"""Whether a number written with roots is 0, or is a root of a polynomial with
+rational coefficients, shown by exact arithmetic in a time that is short.
 
 SymPy shows it by simplifying the polynomial at the number, which tries many
 ways to write it: for ⁷√2·(cos 2π/7 + i sin 2π/7) and x⁷ − 2 it took 5 s and
@@ -19,11 +19,17 @@ one root:
   i√p if it is 3 more. The root of a fraction is the quotient of those of its
   primes, and that of a negative number is that of its size times the root of −1;
 - for any other number B under a root, w for the principal root ᵏ√B times D,
-  where B is U/D for two polynomials in the letters before it. wᵏ = U·Dᵏ⁻¹.
+  where B is U/D for two polynomials in the letters before it. wᵏ = U·Dᵏ⁻¹;
+- for a number that is none of these, as π, ln 2 and sin 1 are, a letter of its
+  own that no equation is about. A power of e, or of a number above 0, to a real
+  exponent is a root of another such, and to a sum is a product: e^((1 + √2)/7) is
+  ⁷√e·⁷√(e^√2).
 
 The sine and the cosine of a·atan t, with a rational and t real, are written with
 the power a of the number of size 1 whose angle is atan t (`_with_angle`): as
 that is between −π/2 and π/2, the principal power is e^(i·a·atan t).
+
+So ⁷√π is w with w⁷ = π, and is shown to be a root of x⁷ = π whatever π is.
 
 One letter has one k, the least common multiple of the indices of the roots of
 its number: the principal root ᵃ√B is the power k/a of the principal root ᵏ√B.
@@ -35,11 +41,12 @@ If nothing remains, the value is a sum of multiples of what is 0, so it is
 exactly 0, and the number is a root. No digit is rounded and nothing is compared
 with a tolerance, so this shows as much as a simplification to 0 does. A quotient
 is held as two polynomials, the lower of which is a product of numbers divided
-by: each is shown not to be 0 by its decimals (`decimals.is_told_from_0`).
+by: each is shown not to be 0 by its decimals (`decimals.is_told_from_0`). So is
+each number with a letter of its own, which shows it to have a value.
 
 What remains when something does shows nothing: √6 − √(2 + √3)·(3 − √3) is 0 by
-no equation above. Then, and for a number written any other way, `is_root` is
-False, which is not to say that the number is no root.
+no equation above. Then, and for a number written any other way, `is_root` and
+`is_zero` are False, which is not to say that the number is no root, or not 0.
 """
 
 import sympy
@@ -77,22 +84,32 @@ def is_root(polynomial, number):
         return False
 
 
+def is_zero(number):
+    """Whether `number` is shown to be exactly 0, with nothing in it divided by
+    0. It may be 0, and not be shown to be."""
+    try:
+        return not _Letters(number).quotient(number)[0]
+    except _Unknown:
+        return False
+
+
 class _Letters:
     """The letters one number is written in, and what each number in it is."""
 
     def __init__(self, number):
-        # N; the k of each prime; and that of each other number under a root,
-        # one after those in it.
-        self.turns, self.primes, self.others = 1, {}, {}
+        # N; the k of each prime; that of each other number under a root, one
+        # after those in it; and the numbers with a letter of their own.
+        self.turns, self.primes, self.others, self.alone = 1, {}, {}, {}
         self._look(number)
         if self.turns > MOST_TURNS:
             raise _Unknown()
         # The last number is the first in the order of the letters, so that
         # each equation's highest term is a power of its own letter alone.
-        names = [sympy.Dummy() for _ in range(1 + len(self.primes) + len(self.others))]
+        names = [sympy.Dummy() for _ in range(1 + len(self.alone) + len(self.primes) + len(self.others))]
         self.ring, *made = sympy.ring(names, sympy.QQ, sympy.lex)
         made.reverse()
         self.turn = made.pop(0)
+        self.of_alone = {number: made.pop(0) for number in self.alone}
         self.of_prime = dict(zip(self.primes, made))
         self.of_other = dict(zip(self.others, made[len(self.primes):]))
         self.found = {}
@@ -115,14 +132,17 @@ class _Letters:
                 self._look(part)
         elif isinstance(number, sympy.Abs):
             self._look(_without_size(number))
-        elif number.is_Pow and number.exp.is_Rational:
-            self._look_under(number.base, number.exp.q)
-        elif isinstance(number, (sympy.sin, sympy.cos)):
-            self.turns = sympy.ilcm(self.turns, 4)
-            for times, base in _angles(number.args[0]):
+        elif (powers := _powers(number)) is not None:
+            for base, times in powers:
                 self._look_under(base, times.q)
-        else:
-            raise _Unknown()
+        elif (angles := _angles(number)) is not None:
+            self.turns = sympy.ilcm(self.turns, 4)
+            for times, base in angles:
+                self._look_under(base, times.q)
+        elif number not in self.alone:
+            if not number.is_number or number.has(sympy.Float) or not decimals.is_told_from_0(number):
+                raise _Unknown()
+            self.alone[number] = None
 
     def _look_under(self, base, index):
         if index == 1:
@@ -192,12 +212,17 @@ class _Letters:
             return over, under
         if isinstance(number, sympy.Abs):
             return self.quotient(_without_size(number))
-        if number.is_Pow:
-            return self._to_a_power(number.base, number.exp)
+        if number in self.alone:
+            return self.of_alone[number], one
+        if (powers := _powers(number)) is not None:
+            found = one, one
+            for power in powers:
+                found = self._product(found, self._to_a_power(*power))
+            return found
         # The sine or the cosine of an angle, from e to the power of i times
         # the angle and of −i times it.
         ahead, behind = (one, one), (one, one)
-        for times, base in _angles(number.args[0]):
+        for times, base in _angles(number):
             ahead = self._product(ahead, self._to_a_power(base, times))
             behind = self._product(behind, self._to_a_power(base, -times))
         half = self.rational(HALF)
@@ -260,18 +285,43 @@ def _without_size(number):
     return sign * number.args[0]
 
 
-def _angles(angle):
-    """The rational number a and the number B of each term of an angle, where e
-    to the power of i times the term is B to the power a: −1 for a multiple of
-    π, and for one of atan t as the docstring above says."""
-    for term in sympy.Add.make_args(angle):
+def _powers(number):
+    """The numbers, each with the rational power of it, whose product is `number`:
+    itself and its exponent where it is a root or a whole power. For a power of e or
+    of a number above 0 to any other exponent there is one for each term of that.
+    One to a real exponent is above 0, so a fraction of that exponent is that power
+    of it. None for any other number, and where there is one alone, to the power 1."""
+    if number.is_Pow and number.exp.is_Rational:
+        return [(number.base, number.exp)]
+    if not isinstance(number, (sympy.Pow, sympy.exp)):
+        return None
+    base, exponent = number.as_base_exp()
+    if not base.is_positive:
+        return None
+    found = []
+    for term in sympy.Add.make_args(sympy.expand_mul(exponent)):
+        times, rest = term.as_coeff_Mul()
+        found.append((sympy.Pow(base, rest), times) if rest.is_real else (sympy.Pow(base, term), sympy.S.One))
+    return None if len(found) == 1 and found[0][1] == 1 else found
+
+
+def _angles(number):
+    """Of the sine or the cosine of an angle, the rational number a and the number
+    B of each term of the angle, where e to the power of i times the term is B to
+    the power a: −1 for a multiple of π, and for one of atan t as the docstring
+    above says. None for any other number."""
+    if not isinstance(number, (sympy.sin, sympy.cos)):
+        return None
+    found = []
+    for term in sympy.Add.make_args(number.args[0]):
         times, rest = term.as_coeff_Mul()
         if times.is_Rational and rest is sympy.pi:
-            yield times, sympy.S.NegativeOne
+            found.append((times, sympy.S.NegativeOne))
         elif times.is_Rational and isinstance(rest, sympy.atan) and rest.args[0].is_real:
-            yield times, _with_angle(rest.args[0])
+            found.append((times, _with_angle(rest.args[0])))
         else:
-            raise _Unknown()
+            return None
+    return found
 
 
 def _with_angle(tangent):

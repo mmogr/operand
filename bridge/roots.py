@@ -25,12 +25,21 @@ import sympy
 # equation has no value: a polynomial has one at every number.
 from sympy.solvers.solveset import _solveset
 
-from . import decimals, isolate, write
+from . import check, decimals, isolate, write
 from .sentences import Failed
 
 DIGITS = 30
 # The most operations, as SymPy counts them, in a root given exactly.
 MAXIMUM_EXACT = 50
+
+
+def of_polynomial(equation, variable):
+    """The set solveset gives of the roots of an equation whose sides are
+    polynomials in `variable` with numbers for coefficients. solveset itself then
+    asks whether the equation has a value at each, which it has, and which did not
+    end in 40 s for x³⁰ = √2."""
+    of_complex = sympy.Dummy(complex=True)
+    return _solveset(equation.xreplace({variable: of_complex}), of_complex, sympy.S.Complexes)
 
 
 def written(equation, variable):
@@ -122,6 +131,26 @@ def given(checks, difference, variable, found, repeated=False):
         else:
             listed.append(checks.decimal_of_a_root(polynomial, shown, decimal))
     return listed
+
+
+def each_once(found):
+    """`found` less each number that is another of them written another way, as
+    SymPy lists both ∛(2 + √5) and (1 + √5)/2 where an equation is a product and
+    each is a root of one factor. check-failed where two are not told apart and not
+    shown to be the same."""
+    kept, numbers = [], []
+    for root in ordered(found):
+        if root.is_number:
+            at = sympy.N(root, check.DIGITS)
+            near = [other for other, value in numbers if abs(value - at) <= check.TOLERANCE * (1 + abs(at))]
+            same = [check.is_small_and_zero(root - other) for other in near]
+            if True in same:
+                continue
+            if None in same:
+                raise Failed("check-failed")
+            numbers.append((root, at))
+        kept.append(root)
+    return kept
 
 
 def _decimal_order(decimal):

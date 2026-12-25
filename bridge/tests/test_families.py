@@ -213,6 +213,19 @@ class FamiliesTests(unittest.TestCase):
             with self.subTest(equation=equation), patch.attribute(sympy, "solveset", wrong):
                 self.assertEqual(solve(equation), coding.failure("cannot-solve"))
 
+    def test_a_single_root_is_given_once_and_not_where_the_equation_divides_by_0(self):
+        less_ln_4, less_twice_ln_2 = plus('"x"', times("-1", of("ln", "4"))), plus('"x"', times("-2", of("ln", "2")))
+        nested = plus('"x"', times("-1", of("sqrt", plus("5", times("2", of("sqrt", "6"))))))
+        parted = plus('"x"', times("-1", of("sqrt", "2")), times("-1", of("sqrt", "3")))
+        self.held((
+            (eq(over(times(of("sin"), less_ln_4), less_twice_ln_2)), given(K_PI)),
+            (eq(over(times(of("sin"), less_ln_4), plus('"x"', "-2"))), given('["ln",4]', K_PI)),
+            (eq(times(of("sin"), less_ln_4, less_twice_ln_2)), given(times("2", of("ln", "2")), K_PI)),
+            (eq(times(of("sin"), nested, parted)), given(plus(of("sqrt", "2"), of("sqrt", "3")), K_PI)),
+            # A member there is left out too: π, where that is divided by less π.
+            (eq(over(of("sin"), plus(less_ln_4, times("2", of("ln", "2")), times("-1", PI)))),
+             given(plus(PI, K_PI), remark="any-whole-number-except-zero", checked="numerically"))))
+
     def test_classes_of_members_with_no_value_are_left_out_of_what_sympy_gives(self):
         found = sympy.solveset
 
