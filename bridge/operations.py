@@ -8,25 +8,29 @@ differentiate on a derivative and integrate on an indefinite integral, each
 by its own variable.
 
 - solve finds every root of an equation over the complex numbers; those of a
-  polynomial with rational coefficients as roots.py says. One root
-  is given as `variable = root`, several as a list of those, in the order,
-  checked and in the form roots.py gives them. An equation with no root,
-  such as |x| = −1, says no-solution, and one every number solves, such as
-  x = x, says every-number; any other set says cannot-solve, unless it is
-  families of real solutions, as below. Neither is said on SymPy's word
-  alone: the sides as typed
-  must differ, or be equal, at each of samples.py's numbers, and for
-  every-number their difference be shown to be zero as well, so √(x²) = x,
-  false of −1, says cannot-solve. Each root is substituted back, into the
-  equation as typed, with nothing cancelled, before it is given, and a root
-  at which that equation has no value, as 0 for x²/x = 0, is no root. An
-  equation that is true wherever it has a value, held to the same, says
-  every-number only if it has one at every number; otherwise its result
-  lists the numbers at which it has none, as x = 0 for x/x = 1, and says
-  every other is a solution (EVERY_EXCEPT), or, when they cannot all be
-  found, as for tan x = tan x, it says cannot-solve (gaps.py). A
-  power to a rational exponent whose denominator is odd, as ∛x, is its real
-  power, so ∛x = −2 has the root −8.
+  polynomial with rational coefficients as roots.py says, and those of a
+  quotient of two as the roots of one (quotients.py). One root is given as
+  `variable = root`, several as a list of those, in the order, checked and
+  in the form roots.py gives them. An equation with no root, such as |x| =
+  −1, says no-solution, and one every number solves, such as x = x, says
+  every-number; any other set says cannot-solve, unless it is families of
+  real solutions, as below. Neither is said on SymPy's word alone: the sides
+  as typed must differ, but for such a quotient, or be equal, at each of
+  samples.py's numbers, and for every-number their difference be shown to be
+  zero as well, so √(x²) = x, false of −1, says cannot-solve. Each root is
+  substituted back before it is given: into the equation as typed, with
+  nothing cancelled, or, where that is a polynomial with rational
+  coefficients or a quotient of two, into the polynomial whose roots are
+  its own. A root at which the equation as typed has no value or divides
+  by 0, as 0 for x²/x = 0, is no root, and an equation that divides by a
+  number that is 0, whatever x is, says cannot-solve. An equation that is
+  true wherever it has a value, held to the same, says every-number only
+  if it has one at every number; otherwise its result lists the numbers at
+  which it has none, as x = 0 for x/x = 1, and says every other is a
+  solution (EVERY_EXCEPT), or, when they cannot all be found, as for
+  tan x = tan x, it says cannot-solve (gaps.py). A power to a rational
+  exponent whose denominator is odd, as ∛x, is its real power, so ∛x = −2
+  has the root −8.
 - When SymPy gives no finite list of roots over the complex numbers, or one
   that may be short (`reals.may_be_short`), as for (3/2)ˣ = 9/4, solve is
   tried over the real numbers (reals.py): |x| = 2, which SymPy does not
@@ -91,8 +95,8 @@ by its own variable.
 
 import sympy
 
-from . import coding, decimals, families, gaps, isolate, matrices, reals, roots, samples
-from .check import simplified_to_zero
+from . import coding, decimals, families, gaps, isolate, matrices, quotients, reals, roots, samples
+from .check import divides_by_zero, simplified_to_zero
 from .sentences import Failed
 from .templates import TEMPLATES, settle
 
@@ -124,11 +128,26 @@ def _solve(checks, equation, variable, typed):
     # And with odd roots real.
     with sympy.evaluate(False):
         difference = _real_roots(sympy.Add(typed.lhs, sympy.Mul(-1, typed.rhs)))
+        # What is under an odd root was worked out as that was made real.
+        under = [_real_roots(power.base) for power in typed.atoms(sympy.Pow)]
+    # A number that is divided by, as in 1/x + 0/(ln 4 − 2 ln 2) = 1, is told from 0
+    # here, before the part it is in is worked out, which would drop it.
+    if divides_by_zero(sympy.Tuple(difference, *under), variable, variable):
+        raise Failed("cannot-solve")
     if not checks.over_reals and isinstance(equation, sympy.Equality) \
             and isolate.polynomial(difference, variable) is not None:
         # It has a value at every number, and a root at one or more.
         found = roots.written(_real_roots(equation), variable)
         return [sympy.Eq(variable, root) for root in roots.given(checks, difference, variable, found)]
+    if not checks.over_reals:
+        polynomial = quotients.numerator(difference, variable)
+        if polynomial is not None:
+            if polynomial.degree() == 0:
+                # Shown by dividing polynomials, and not on SymPy's word.
+                raise Failed("no-solution")
+            over = polynomial.as_expr()
+            return [sympy.Eq(variable, root)
+                    for root in roots.given(checks, over, variable, roots.written(over, variable))]
     if checks.over_reals:
         checks.remark = REAL_ONLY
         found, none = reals.roots(_real_roots(equation), typed, variable), "no-real-solution"
@@ -141,7 +160,9 @@ def _solve(checks, equation, variable, typed):
         if checks.over_reals:
             return families.given(checks, found, typed, difference, variable)
         raise reals.TryReals(raised=False)
-    kept = [root for root in found if _defined(difference.subs(variable, root))]
+    kept = roots.each_once(
+        [root for root in found if _defined(difference.subs(variable, root))
+         and not (root.is_number and divides_by_zero(difference, variable, root))])
     if not kept:
         raise Failed(none if samples.never_equal(typed, variable) else "cannot-solve")
     return [sympy.Eq(variable, root) for root in roots.given(checks, difference, variable, kept)]
@@ -158,8 +179,11 @@ def _complex_set(equation, variable):
     # SymPy decides some equations as they are built, as |x| = -1.
     if equation is sympy.S.true or equation is sympy.S.false:
         return sympy.S.Complexes if equation is sympy.S.true else sympy.S.EmptySet
+    equation = _real_roots(equation)
     try:
-        return sympy.solveset(_real_roots(equation), variable, sympy.S.Complexes)
+        if equation.free_symbols == {variable} and all(side.is_polynomial(variable) for side in equation.args):
+            return roots.of_polynomial(equation, variable)
+        return sympy.solveset(equation, variable, sympy.S.Complexes)
     except reals.NO_WAY as error:
         raise reals.TryReals(raised=True) from error
 

@@ -200,15 +200,15 @@ struct OperationExampleTests {
         #expect(next == EngineResult(EngineResult.Form(try Self.structure("7")), check: .unchecked))
     }
 
-    /// Each takes SymPy longer than 20 seconds on a Mac, the first in the
-    /// check of a root found over the real numbers and the others as it
-    /// looks for roots over the complex ones: a cancel stops each, once it
+    /// Each takes SymPy longer than 20 seconds on a Mac, the first as it is
+    /// asked for the sign at a root over the real numbers and the others as
+    /// it looks for roots over the complex ones: a cancel stops each, once it
     /// is under way, and the engine takes the next request, in less than 5
     /// seconds of the processor's time.
     @Test func aSolveThatTakesLongIsStoppedByACancelAndTheEngineTakesTheNext() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         for equation in [
-            #"["eq",["add",["pow","x",2],"x",2],["div","x",["abs",["add","x",-1]]]]"#,
+            #"["eq",["add",["pow","x",2],"x",["sqrt",2]],["div","x",["abs",["add","x",-1]]]]"#,
             #"["eq",["add",["root","x",3],["div","x",["add",["mul",2,"x"],4]]],4]"#,
             #"["eq",["div",["add",["mul",-2,"x"],3],["add","x",-1]],["sqrt",["add",["pow","x",2],["mul",-2,"x"],-2]]]"#,
         ] {

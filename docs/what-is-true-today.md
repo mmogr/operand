@@ -2348,8 +2348,24 @@ the engine's queue over a scripted engine.
   x⁴ − x³ − 8x² + 12x + 10⁻⁴² = 0 near 2 are. One of a high degree takes long:
   x¹⁰⁰ + x = 3 took 18 s on a Mac and x¹⁵⁰ = 2 took 55 s, and one past degree
   200 is solved as any other equation is and may not end in minutes.
+  A quotient of two such polynomials, or a sum of them, has the roots of the
+  polynomial it leaves, but for each number at which the equation as typed
+  divides by 0, which is told by dividing polynomials and not from a decimal:
+  (x⁷ − 2)/x = 0 gives seven exact roots, 1/(x⁵ + x) = 1 five, 1/x + x³ = 3 four
+  decimals, and (x⁵ + x − 2)/(x − 1) = 0 four, without 1.
+  A root of any other equation that is written with roots is shown to be one by
+  the same arithmetic, with a number such as π or ln 2 as it stands: x⁷ = √2
+  gives seven exact roots, `x = ¹⁴√2` first, and x⁷ = π seven, `x = ⁷√π` first.
+  None is given at which something the equation divides by is 0, though that is
+  written another way, and one number written two ways is listed once; so too of
+  the roots beside a family, where sin(x)·(x − ln 4)/(x − 2·ln 2) = 0 gives `x = kπ`
+  alone. An equation that divides by a number that is 0 written another way, as
+  1/x + 0/(ln 4 − 2·ln 2) = 1 does, says the engine cannot solve it. None of
+  this is asked of a root or a divisor with another name in it.
   <!-- test: SymPyEngineTests.aPowerOfXEqualToANumberGivesEveryRoot -->
   <!-- test: SymPyEngineTests.otherPolynomialsGiveEveryRoot -->
+  <!-- test: SymPyEngineTests.aPowerOfXEqualToANumberThatIsNotRationalGivesEveryRootExactly -->
+  <!-- test: SymPyEngineTests.anEquationWithXInADenominatorGivesEveryRootAndNoneItDividesByZeroAt -->
   <!-- test: SymPyEngineTests.theRootsOfAPolynomialAreGivenAfterASolveOfOneIsCancelled -->
   <!-- test: SymPyEngineTests.aRootWithRationalPartsIsExactBesideRootsGivenAsDecimals -->
   <!-- test: WorksheetTests.aRationalRootSavedAsADecimalIsShownRounded -->
@@ -2654,13 +2670,15 @@ term that has no value, as Σ 1/n² from 0 to 3, says it does not converge,
 and the product of ½ to infinity gives 0. Some requests take minutes, and
 hold the engine until they are cancelled: among them, solving for x an
 equation with a root of x added to or multiplied by a quotient or an absolute
-value, as ∛x + x/(2x + 4) = 4, and one with x in a denominator that leaves
-a polynomial past the fourth degree, as 1/(x⁵ + x) = 1. x⁷ = √2, x⁷ = π and
-(x⁷ − 2)/x = 0 say "The answer could not be confirmed, so it is not shown.", as
-only a polynomial with rational coefficients has its roots put into it by exact
-arithmetic. An odd root of a name is its real
-root only in solve and in a limit at a target on the real line or at an
-infinity: elsewhere SymPy's principal root stands, so −8 put in
+value, as ∛x + x/(2x + 4) = 4. A polynomial past the fourth degree whose
+coefficients are not all rational has its roots only where SymPy writes them, as
+those of x⁷ = √2: x⁵ + √2·x + 1 = 0 says the engine cannot solve it, and
+(x + 1)⁷ = √2 gives its real root alone, and says so; x⁷ = ln 4 and x⁹ = ln 8
+say that the answer could not be confirmed. A divisor that is 0 written another
+way, with another name in it, is not seen to be 0: (x − a)/(a·(ln 4 − 2·ln 2)) = 0
+gives `x = a`. An odd root of a name is its real root only in solve and in a
+limit at a target on the real line or at an infinity: elsewhere SymPy's
+principal root stands, so −8 put in
 place of x in ∛x gives 2∛(−1), not −2, as the real root of a name has no
 form the encoded form can write. Factoring a result for its other forms has no
 guard on its size, as expanding has, and shows no working mark. A whole
