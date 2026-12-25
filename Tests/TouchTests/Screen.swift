@@ -12,6 +12,8 @@ import XCTest
     /// How long a change is waited for, in seconds. Only a test that is to
     /// fail waits as long.
     static let patience = 20.0
+    /// The menu at the end of the toolbar, as the system calls it.
+    static let menu = "More"
 
     /// Starts the app with a folder of its own for its worksheet, so it
     /// neither opens nor changes the one saved in the simulator. It opens on

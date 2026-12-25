@@ -221,7 +221,7 @@ extension KeypadTab {
         case .basic: "Basic"
         case .calculus: "Calculus"
         case .trigonometry: "Trigonometry"
-        case .more: "More"
+        case .more: "More functions"
         case .letters: "Letters"
         }
     }

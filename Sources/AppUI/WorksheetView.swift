@@ -69,81 +69,83 @@ public struct WorksheetView: View {
     }
 
     public var body: some View {
-        NavigationStack {
-            KeypadTabBar(chosen: session.editor.face.tab, choose: choose) {
-                GeometryReader { space in
-                    let size = Self.lineSize(width: space.size.width)
-                    let isTitleTyped = edited.isTitleTyped(in: session.history.present)
-                    let height = ScreenLayout.height(
-                        shown: space.size.height, inset: space.safeAreaInsets.bottom,
-                        full: isTitleTyped ? fullHeight : nil)
-                    let layout = ScreenLayout(
-                        isRegular: widthClass == .regular, width: space.size.width, height: height,
-                        showsGraph: showsGraph)
-                    let fold = Fold.across(space)
-                    WorksheetPanes(
-                        layout: layout, size: space.size, fold: fold,
-                        hidesKeypad: isTitleTyped && space.size.height < fullHeight
-                    ) {
-                        lines(size: size, layout: layout)
-                    } keypad: {
-                        KeypadView(
-                            face: session.editor.face, isEnabled: session.carriesOut, context: AnyView(context),
-                            drawing: .worksheet, function: session.functionToDefine?.text,
-                            fold: layout == .linesOverKeypad ? fold : nil,
-                            emptyLine: {
-                                SystemKeyboard.putAway()
-                                session.emptyLine()
-                            },
-                            send: {
-                                SystemKeyboard.putAway()
-                                session.press($0)
-                            })
-                    } graph: {
-                        let sliders = session.sliders
-                        GraphOverSliders(rows: sliders.count) {
-                            GraphView(session.graph)
-                                .dropDestination(for: LiftedLine.self) { lines, _ -> Bool in drop(lines) }
-                                .overlay {
-                                    SelectedPoint(session.graph) { place, curves in
-                                        PointLabel(place: place, curves: curves) { revealed = session.add(place.point) }
-                                    }
+        WorksheetBar(
+            session: session, edited: edited, systemUndo: systemUndo, showsGraph: $showsGraph,
+            dropOnGraph: drop, reveal: reveal, choose: choose
+        ) {
+            GeometryReader { space in
+                let size = Self.lineSize(width: space.size.width)
+                let isTitleTyped = edited.isTitleTyped(in: session.history.present)
+                // Read whether or not a title is typed: a state's change runs this
+                // again, with its new value, only once it has been read.
+                let untyped = fullHeight
+                let height = ScreenLayout.height(
+                    shown: space.size.height, inset: space.safeAreaInsets.bottom,
+                    full: isTitleTyped ? untyped : nil)
+                let layout = ScreenLayout(
+                    isRegular: widthClass == .regular, width: space.size.width, height: height,
+                    showsGraph: showsGraph)
+                let fold = Fold.across(space)
+                WorksheetPanes(
+                    layout: layout, size: space.size, fold: fold,
+                    hidesKeypad: isTitleTyped && space.size.height < untyped
+                ) {
+                    lines(size: size, layout: layout)
+                } keypad: {
+                    KeypadView(
+                        face: session.editor.face, isEnabled: session.carriesOut, context: AnyView(context),
+                        drawing: .worksheet, function: session.functionToDefine?.text,
+                        fold: layout == .linesOverKeypad ? fold : nil,
+                        emptyLine: {
+                            SystemKeyboard.putAway()
+                            session.emptyLine()
+                        },
+                        send: {
+                            SystemKeyboard.putAway()
+                            session.press($0)
+                        })
+                } graph: {
+                    let sliders = session.sliders
+                    GraphOverSliders(rows: sliders.count) {
+                        GraphView(session.graph)
+                            .dropDestination(for: LiftedLine.self) { lines, _ -> Bool in drop(lines) }
+                            .overlay {
+                                SelectedPoint(session.graph) { place, curves in
+                                    PointLabel(place: place, curves: curves) { revealed = session.add(place.point) }
                                 }
-                                .modifier(GraphFrame())
-                            GraphLegend(session: session)
-                            if !sliders.isEmpty { SliderList(session: session, sliders: sliders) }
-                        }
-                    }
-                    .background {
-                        Color.clear.onGeometryChange(for: Double.self) {
-                            $0.size.height
-                        } action: {
-                            fullHeight = $0
-                        }
-                        .ignoresSafeArea(.keyboard)
+                            }
+                            .modifier(GraphFrame())
+                        GraphLegend(session: session)
+                        if !sliders.isEmpty { SliderList(session: session, sliders: sliders) }
                     }
                 }
+                .background {
+                    Color.clear.onGeometryChange(for: Double.self) {
+                        $0.size.height
+                    } action: {
+                        fullHeight = $0
+                    }
+                    .ignoresSafeArea(.keyboard)
+                }
             }
-            .task { session.start() }
-            .onAppear { systemUndo.use(undoManager) }
-            .onChange(of: undoManager.map(ObjectIdentifier.init)) { systemUndo.use(undoManager) }
-            .onChange(of: session.history.stepsMade) { systemUndo.follow() }
-            .onChange(of: session.replacing == nil) { systemUndo.follow() }
-            .onChange(of: phase) { _, phase in
-                guard phase != .active else { return }
-                session.endSliding()
-                session.saveNow()
-            }
-            .background(KeypadView.graphite)
-            .foregroundStyle(.white)
-            .modifier(
-                WorksheetBar(
-                    session: session, edited: edited, systemUndo: systemUndo, showsGraph: $showsGraph,
-                    dropOnGraph: drop, reveal: { revealed = $0 })
-            )
-            .sheet(item: $example) { HelpEntrySheet(entry: $0) }
         }
+        .task { session.start() }
+        .onAppear { systemUndo.use(undoManager) }
+        .onChange(of: undoManager.map(ObjectIdentifier.init)) { systemUndo.use(undoManager) }
+        .onChange(of: session.history.stepsMade) { systemUndo.follow() }
+        .onChange(of: session.replacing == nil) { systemUndo.follow() }
+        .onChange(of: phase) { _, phase in
+            guard phase != .active else { return }
+            session.endSliding()
+            session.saveNow()
+        }
+        .background(KeypadView.graphite)
+        .foregroundStyle(.white)
+        .sheet(item: $example) { HelpEntrySheet(entry: $0) }
     }
+
+    /// Scrolls the lines to `line`.
+    private func reveal(_ line: LineID) { revealed = line }
 
     /// Shows `tab` on the keypad, which comes back when the graph has its
     /// place, as it has in compact width.

@@ -7,7 +7,7 @@ import XCTest
         screen.press("2", "minus", "x")
         screen.expect(screen.line("2 minus x"), "the first line reads 2 minus x")
         screen.press("execute")
-        screen.press("More")
+        screen.press("More functions")
         screen.expect(screen.key("section divider"), "the tab More has the section divider")
         screen.press("section divider", "x", "plus", "1")
         screen.expect(screen.line("x plus 1"), "the line after the divider reads x plus 1")
@@ -17,7 +17,8 @@ import XCTest
         let screen = Screen(worksheet: worksheet)
         for (tab, key, line) in [
             ("Letters", "theta", "θ"), ("Trigonometry", "sine", "sine"),
-            ("More", "natural log", "natural log"), ("Calculus", "infinity", "infinity"), ("Basic", "pi", "pi"),
+            ("More functions", "natural log", "natural log"), ("Calculus", "infinity", "infinity"),
+            ("Basic", "pi", "pi"),
         ] {
             screen.press(tab)
             screen.expect(screen.selected(tab), "\(tab) is the tab chosen")
@@ -243,37 +244,33 @@ import XCTest
         XCTAssertEqual(title.frame.midY, untouched, accuracy: 1, "Lines moved as the keypad came back")
     }
 
-    /// Above the system's keyboard a closed phone has room for three of the
-    /// bar's items upright, and on its side for two, the second of which is the
-    /// system's own menu of the rest.
+    /// Above the system's keyboard a closed phone has no room for all of the
+    /// bar's items, so Graph is in its menu while a title is typed. On its side
+    /// the bar has the menu alone, title or not, so the rest is in that too.
     func testTheBarsMenuOpensWhileATitleIsTyped() {
         let screen = Screen(worksheet: worksheet, opening: ["1"], ["2"])
         let keyboard = screen.app.keyboards.firstMatch
-        screen.expect(screen.graphButton, "Graph is in the bar")
+        let graphHasRoom = screen.graphButton.waitForExistence(timeout: 5)
         let title = screen.app.textFields["Section title"].firstMatch
         title.place(across: 0.1).tap()
         screen.expect(keyboard, "a tap on a title brings up the system's keyboard")
         XCTAssertTrue(screen.graphButton.waitForNonExistence(timeout: Screen.patience), "Graph is in the bar still")
-        let (undo, menu) = (screen.key("Undo"), screen.key("Worksheet menu"))
-        let isUpright = screen.app.frame.width < screen.app.frame.height
         for turn in 1...3 {
-            if isUpright {
-                screen.expect(undo, "Undo is in the bar, turn \(turn)")
-                menu.tap()
-                screen.expect(screen.key("Help"), "the bar's menu has Help, turn \(turn)")
-            } else {
-                screen.key("BottomOverflowBarButtonItem").tap()
-                screen.expect(undo, "the system's menu has Undo, turn \(turn)")
-                screen.expect(menu, "and the bar's, turn \(turn)")
-            }
+            let undoIsInTheBar = screen.key("Undo").exists
+            screen.press(Screen.menu)
+            if !undoIsInTheBar { screen.expect(screen.key("Undo"), "the bar's menu has Undo, turn \(turn)") }
+            screen.expect(screen.key("Help"), "the bar's menu has Help, turn \(turn)")
+            screen.expect(screen.key("Graph"), "and Graph, turn \(turn)")
             XCTAssertTrue(keyboard.exists, "The menu ended the title")
-            // A touch beside a menu puts it away and does no more. It is placed
+            // A touch beside a menu puts it away and does no more. It is beneath
+            // the last line, where nothing else answers: one on the title can
+            // reach the field, which then shows a menu of its own. It is placed
             // from the title, as XCTest places one from the app itself off the
             // screen of a phone opened on its side.
-            title.place(across: 0.1).tap()
+            title.place(across: 0.4).withOffset(CGVector(dx: 0, dy: 75)).tap()
         }
         screen.line("2").tap()
-        screen.expect(screen.graphButton, "Graph is in the bar once the title is typed")
+        if graphHasRoom { screen.expect(screen.graphButton, "Graph is in the bar once the title is typed") }
     }
 
     func testATapOnANameInVariablesShowsTheLineThatDefinesIt() {

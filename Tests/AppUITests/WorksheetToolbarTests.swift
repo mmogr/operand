@@ -12,9 +12,9 @@ struct WorksheetToolbarTests {
         #expect(WorksheetToolbar.variablesIcon == "list.bullet.rectangle")
     }
 
-    /// The keypad has a tab named More, so the menu has a name of its own.
+    /// The system calls the menu More, so no tab of the keypad has that name.
     @Test func theMenusLabelIsNoTabs() {
-        #expect(WorksheetToolbar.menu == "Worksheet menu")
+        #expect(WorksheetToolbar.menu == "More")
         #expect(!KeypadTab.allCases.map(\.name).contains(WorksheetToolbar.menu))
     }
 

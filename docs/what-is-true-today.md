@@ -1705,12 +1705,23 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.aKeyATapOnALineOrAScreenOfAnotherWidthShowsTheEditedLineOnceATitleIsTyped -->
 - The toolbar holds Graph, Variables, Undo and a menu with Clear worksheet and
   Help, and the system's tab bar the keypad's five tabs.
-  While a divider's title is typed Graph is left out of a toolbar at the side,
-  so the rest has room above the system's keyboard: all of it on a closed phone
-  upright, and on its side Variables and a menu the system makes of the others.
+  Where a toolbar at the side has no room above the tabs for all four, as on a
+  closed phone with something playing, the system puts Variables into the menu
+  first, then Graph, marked while the graph shows, and takes them out once there
+  is room. The app gives it the order and reads no size. On its side a closed
+  phone has room above the tabs for the menu alone, which then has Undo too. No
+  test covers this: it was seen in a simulator with a Live Activity, with audio
+  playing, with the location in use and on both sides.
+  While a divider's title is typed Graph is in the menu of a toolbar at the side,
+  as the system makes no room for its own keyboard there; `make test-ui` opens
+  the menu then. Where the keyboard leaves no height for all of the menu, it
+  scrolls to Clear worksheet and Help.
+  The menu is called More, which is the system's name for it, and the tab More is
+  read aloud as More functions.
   <!-- test: AppUITests.theBarIsAtTheSideWhereThatSideAloneIsInset -->
+  <!-- test: AppUITests.theMenusLabelIsNoTabs -->
   Undo undoes the latest step, and its menu, on a long press,
-  holds Redo; the keypad then edits the same line as it is there, or the
+  holds Undo and Redo; the keypad then edits the same line as it is there, or the
   last line if it is gone. The window's undo manager, which a shake, a
   three-finger swipe and ⌘Z reach, undoes and redoes the same steps, one
   at a time; Undo and Redo go through it, so the two stay together, and an

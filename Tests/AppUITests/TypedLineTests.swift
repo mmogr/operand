@@ -52,7 +52,7 @@ struct TypedLineTests {
             ["Trigonometry", "inverse sine", "Basic", "fraction", "1", "next slot", "2"],
             #"["asin",["div",1,2]]"#
         ),
-        (["More", "Bessel function", "0", "Basic", "comma", "x"], #"["besselj",0,"x"]"#),
+        (["More functions", "Bessel function", "0", "Basic", "comma", "x"], #"["besselj",0,"x"]"#),
         (["Letters", "a", "b", "shift", "capital C", "d"], #"["mul","a","b","C","d"]"#),
         (["2", "Trigonometry", "sine", "Letters", "theta"], #"["mul",2,["sin","θ"]]"#),
     ])
