@@ -55,6 +55,8 @@ public struct GraphView: View {
             model.pan(by: Self.scroll(toward: edge))
         }
         .accessibilityAction(named: Text("Show the starting window")) { model.restore() }
+        // Before its points, some of which begin higher than it does, and its curves.
+        .accessibilitySortPriority(2)
         .overlay {
             if let trace = model.trace, model.selected == nil {
                 TraceReadout(trace: trace, place: model.place(of: trace))
@@ -63,6 +65,8 @@ public struct GraphView: View {
         .overlay { TracedCurves(model: model) }
         .overlay { DotElements(model: model) }
         .clipped()
+        // So that their order is among themselves.
+        .accessibilityElement(children: .contain)
     }
 
     /// What VoiceOver reads: "x from minus 10 to 10, y from minus 5 to 5. 2

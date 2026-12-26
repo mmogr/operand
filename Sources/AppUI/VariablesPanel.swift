@@ -23,6 +23,13 @@ struct VariablesPanel: View {
                         } label: {
                             row(variable)
                         }
+                        // One button, and not another in it that turns the value.
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text(Self.title(variable)))
+                        .accessibilityValue(Text(Self.spoken(variable)))
+                        .accessibilityHint(Text("Shows the line that defines it."))
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { choose(variable) }
                         .accessibilityIdentifier("variable \(variable.name.text)")
                     }
                 }
@@ -36,6 +43,11 @@ struct VariablesPanel: View {
         return "\(variable.name.text)(\(variable.parameters.map(\.text).joined(separator: ", ")))"
     }
 
+    /// What VoiceOver reads after the name: its value, or why it has none.
+    nonisolated static func spoken(_ variable: Variable) -> String {
+        variable.sentence ?? variable.value.map { AnswerView.spoken($0) } ?? ""
+    }
+
     private func row(_ variable: Variable) -> some View {
         HStack {
             Text(Self.title(variable)).font(.system(.title3, design: .serif)).italic()
@@ -43,7 +55,7 @@ struct VariablesPanel: View {
             if let sentence = variable.sentence {
                 Text(sentence).font(.callout).multilineTextAlignment(.trailing)
             } else {
-                AnswerView(form: variable.value, sentence: nil, pointSize: 20) { choose(variable) }
+                AnswerView(form: variable.value, sentence: nil, pointSize: 20, turn: nil)
             }
         }
         .contentShape(Rectangle())

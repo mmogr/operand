@@ -1479,7 +1479,9 @@ the engine's queue over a scripted engine.
   along the axis, and a double tap on it shows the label. The label reads all
   that it shows, and its escape gesture closes it.
   <!-- test: GraphTests.voiceOverReadsWhatADotIsAndWhereAlongTheAxis -->
-- VoiceOver reads the graph as its window and how many curves it draws.
+- VoiceOver reads the graph as its window and how many curves it draws, then its
+  places from left to right, then its curves.
+  <!-- test: GraphTests.voiceOverReadsTheDotsFromLeftToRightWhicheverIsSelected -->
   <!-- test: PlottingTests.aWindowIsReadToAHundredthOfItsSpan -->
   <!-- test: GraphTests.aCurveThatCannotBeSampledIsNotDrawnAndSaysWhyUntilItCan -->
 
@@ -2028,7 +2030,8 @@ the engine's queue over a scripted engine.
 - Variables, drawn as a list and read by VoiceOver as Variables, opens a
   panel that lists each section's names and values, by section, a name
   whose definition failed with its sentence; a tap on a name scrolls the
-  worksheet to the line that defines it.
+  worksheet to the line that defines it. VoiceOver reads each row as one button, the
+  name and its value or why it has none.
   <!-- test: AppUITests.theNamesTypedAreListedWithTheirValuesAndATapSendsTheirLine -->
   <!-- test: AppUITests.theVariablesButtonIsAListLabelledVariables -->
   <!-- test: AppUITests.aSectionWithNoTitleIsHeadedAsUntitled -->

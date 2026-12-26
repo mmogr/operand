@@ -19,6 +19,7 @@ struct VariablesPanelTests {
         #expect(names.map(\.name.text) == ["x", "y"])
         #expect(names[0].value?.content == (try WorksheetSessionTests.number("2")))
         #expect(names[1].value == nil && names[1].sentence == "This divides by zero.")
+        #expect(names.map { VariablesPanel.spoken($0) } == ["2", "This divides by zero."])
         var revealed: [LineID] = []
         let panel = VariablesPanel(sections: sections) { revealed.append($0) }
         for name in names { panel.choose(name) }
