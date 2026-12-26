@@ -92,3 +92,13 @@ font, `Sources/Editor/Resources/STIXTwoMath-Regular.otf`, with its licence,
 the font from its bundle's file URL with
 `CTFontManagerCreateFontDescriptorsFromURL`, not with a call that also takes
 a remote URL.
+
+## Amendment, 2026-12-26
+
+The app has a privacy manifest, and so has each library in it that uses an API
+Apple asks a reason for. `scripts/check_privacy.sh`, in `make enforce`, fails on one
+that says data is collected or that anything is tracked, and
+`scripts/check_engine_bundle.sh` holds the built app's to what its code imports.
+[release.md](../release.md) has the answers for the App Store's label, which is not
+filled in anywhere yet. Nothing yet holds that the app stores nothing outside its
+own container.

@@ -2178,6 +2178,16 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.noWordOfAnyTextIsLeftOutAddedOrMoved -->
   <!-- test: AppUITests.aLineTheFileBrokeForItsWidthIsJoinedAndOneOfItsOwnIsNot -->
   <!-- test: AppUITests.theScreenReadsTheAppsListAndEachLicenceBesideIt -->
+- The app opens no network connection, as far as `scripts/check_no_network.sh`
+  can see: ADR 0001 has the names it looks for in the app's Swift and the
+  bridge's Python, and what it does not see. The interpreter in it has no socket
+  module. <!-- gate: scripts/check_no_network.sh -->
+- The app's privacy manifest, and the one the interpreter in it has beside it, say
+  that no data is collected and nothing is tracked. Each of Apple's required-reason
+  APIs that the app or a library in it imports has its reason, but for two that ask
+  the disk's space, which the interpreter imports and nothing in the app calls;
+  release.md says how that was found and what the build checks.
+  <!-- gate: scripts/check_privacy.sh -->
 - The app embeds CPython 3.15 with SymPy and mpmath, and its engine is
   SymPy, run by the bridge in that interpreter: in a simulator, every worked
   example gives its result through it, and a cancel stops a request that

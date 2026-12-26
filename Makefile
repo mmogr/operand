@@ -107,7 +107,7 @@ check-trial:
 # own and runs even when one before it fails. check-reads runs first and fails
 # each Swift file the checks cannot read; the rest are told so with
 # READS_CHECKED=1 and leave it to check-reads, so it is reported once.
-CHECKS := check-boundaries check-network check-bridge check-print check-clock check-one-key-table check-size check-project check-folders check-fixtures check-claims check-adrs check-version check-markers
+CHECKS := check-boundaries check-network check-privacy check-bridge check-print check-clock check-one-key-table check-size check-project check-folders check-fixtures check-claims check-adrs check-version check-markers
 enforce:
 	@status=0; \
 	$(MAKE) --no-print-directory check-reads || status=1; \
@@ -125,6 +125,10 @@ check-boundaries:
 # For source that opens a network connection, which ADR 0001 rules out.
 check-network:
 	@scripts/check_no_network.sh
+
+# For a privacy manifest that says data is collected or tracked.
+check-privacy:
+	@scripts/check_privacy.sh
 
 # For a bridge that reads a string as an expression or as code.
 check-bridge:
