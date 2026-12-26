@@ -9,7 +9,7 @@ import XCTest
         let tool = screen.key(name)
         screen.expect(tool, "\(name) is offered")
         XCTAssertTrue(tool.isHittable, "\(name) takes no touch")
-        let (frame, row) = (tool.frame, line.frame)
+        let (frame, row) = (settledFrame(of: tool), line.frame)
         if isAbove {
             XCTAssertLessThanOrEqual(frame.maxY, row.minY, "\(name) is not above the line")
             XCTAssertGreaterThan(frame.maxY, row.minY - 30, "\(name) is far from the line")
@@ -19,7 +19,25 @@ import XCTest
         }
         XCTAssertGreaterThanOrEqual(frame.minY, screen.app.scrollViews.firstMatch.frame.minY)
         XCTAssertLessThanOrEqual(frame.maxY, screen.key("7").frame.minY - 2 * 54, "\(name) is over the keys")
-        XCTAssertGreaterThan(frame.height, 43.9)
+        XCTAssertGreaterThan(frame.height, Self.leastHeight)
+    }
+
+    /// A tool is 44 points high, or a little less as a sum of thirds of a point.
+    private static let leastHeight = 43.9
+
+    /// Where `tool` stays once its bubble, which grows as it comes, has its full
+    /// size: the same place twice, and high enough to be touched. An app that is held
+    /// up can give the same place twice as the bubble grows, but then it is too low.
+    /// One that never is high enough is given as it is after `Screen.patience`.
+    private func settledFrame(of tool: XCUIElement) -> CGRect {
+        let end = Date.now + Screen.patience
+        var (last, frame) = (CGRect.null, tool.frame)
+        // The system can tell of one place in two ways, a trifle apart.
+        func isAt(_ other: CGRect) -> Bool {
+            other.insetBy(dx: -0.01, dy: -0.01).contains(frame) && frame.insetBy(dx: -0.01, dy: -0.01).contains(other)
+        }
+        while !(isAt(last) && frame.height > Self.leastHeight), Date.now < end { (last, frame) = (frame, tool.frame) }
+        return frame
     }
 
     func testTheButtonSelectsTheLineAndAToolAddsItsLineAndTheLinesStay() {
