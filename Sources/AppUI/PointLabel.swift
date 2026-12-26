@@ -11,7 +11,8 @@ import Worksheet
 /// A height that is not known is left out. What is too large for the graph
 /// scrolls. Where both coordinates are known, the label held is lifted
 /// (`LiftedPoint`), to be dropped on the worksheet's lines, and a button does
-/// the same as the drop.
+/// the same as the drop: a plus beside what is said in the largest text sizes,
+/// where its words would leave no room for that.
 struct PointLabel: View {
     let place: MarkedPlace
     let curves: [PlacedCurve]
@@ -22,14 +23,18 @@ struct PointLabel: View {
     /// The size of its maths and its words, in points at the default text size.
     private static let pointSize = 17.0
     @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         if let lifted = LiftedPoint(place.point) { card.draggable(lifted) } else { card }
     }
 
     private var card: some View {
-        ReadoutCard(styles: Self.isShared(curves) ? [] : curves.map(\.style)) {
-            VStack(alignment: .leading, spacing: 4) {
+        let isLarge = textSize.isAccessibilitySize
+        let layout =
+            isLarge ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+        return ReadoutCard(styles: Self.isShared(curves) || isLarge ? [] : curves.map(\.style)) {
+            layout {
                 // It scrolls only the way it is too long, as a view that scrolls
                 // takes all the room there is that way.
                 ViewThatFits {
@@ -43,7 +48,10 @@ struct PointLabel: View {
                     }
                 }
                 if place.point.height != nil {
-                    Button("Add to worksheet", action: add).font(words).buttonStyle(.bordered)
+                    Button(action: add) {
+                        if isLarge { Image(systemName: "plus") } else { Text("Add to worksheet") }
+                    }
+                    .font(words).buttonStyle(.bordered).accessibilityLabel(Text("Add to worksheet"))
                 }
             }
         }
