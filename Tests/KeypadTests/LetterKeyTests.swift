@@ -19,11 +19,12 @@ struct LetterKeyTests {
         let view = KeypadView(
             face: face,
             drawing: KeyDrawing(
-                letter: { text, letter in
+                letter: { text, letter, growth in
                     asked.labels[text] = letter
+                    #expect(growth == 1, "A letter is not as it was at the usual text size")
                     return Text(text)
                 },
-                template: { _ in AnyView(Color.clear) }),
+                nameWidth: { _ in 20 }, template: { _ in AnyView(Color.clear) }),
             send: { _ in })
         #expect(ImageRenderer(content: view.frame(width: 390, height: 520)).cgImage != nil)
         return asked.labels

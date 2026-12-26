@@ -1584,7 +1584,12 @@ the engine's queue over a scripted engine.
   mathematical italic form in STIX Two Math, and one that types a constant
   shows it upright in the same font, so the letters e and i are told from
   the constants. No other key is drawn so: the times key keeps an upright
-  `×`.
+  `×`. A letter and a constant grow with the reader's text size as the digits do. The
+  functions' names grow as far as the widest of three letters has room for, all of
+  them that have room at that size alike, and the longer ones are alike too.
+  <!-- test: KeypadTests.eachShortNameIsAsLargeAsTheWidestOfThemHasRoomFor -->
+  <!-- test: KeypadTests.theLongerNamesAreAllOfOneSizeAndALongOneOnAWideKeyIsAsTheShortOnes -->
+  <!-- test: KeypadTests.noNameIsLargerThanTheTextNorSmallerThanAtTheUsualSize -->
   <!-- test: KeypadTests.onlyTheKeysThatTypeANameAConstantOrAFunctionAreLettersAndTimesIsNotOne -->
   <!-- test: KeypadTests.eachTabsLettersAreDrawnByTheCallerItalicForANameAndUprightForAConstant -->
   <!-- test: EditorTests.aLettersFormIsTheWorksheetsItalicGlyphAndTimesStaysUpright -->

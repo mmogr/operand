@@ -4,13 +4,22 @@ import SwiftUI
 /// How the worksheet draws what a key types. The keypad knows what that is and
 /// not how it is drawn, so its caller gives this.
 public struct KeyDrawing {
-    /// A letter, a constant or a function's name.
-    let letter: (String, KeyLetter) -> Text
+    /// Draws a letter, a constant or a function's name, so many times as large as
+    /// at the usual text size.
+    public typealias Letter = (String, KeyLetter, Double) -> Text
+
+    let letter: Letter
+    /// How wide a function's name is at the usual text size, in points.
+    let nameWidth: (String) -> Double
     /// A template with its slots empty, as large as the key has room for.
     let template: (ExpressionTree) -> AnyView
 
-    public init(letter: @escaping (String, KeyLetter) -> Text, template: @escaping (ExpressionTree) -> AnyView) {
+    public init(
+        letter: @escaping Letter, nameWidth: @escaping (String) -> Double,
+        template: @escaping (ExpressionTree) -> AnyView
+    ) {
         self.letter = letter
+        self.nameWidth = nameWidth
         self.template = template
     }
 }
