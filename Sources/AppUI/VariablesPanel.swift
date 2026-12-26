@@ -3,7 +3,8 @@ import Worksheet
 
 /// The Variables panel: each section's names and values, by section, as
 /// `Worksheet.variables` lists them. A name whose definition failed shows
-/// its sentence in place of a value. A tap on a name sends its defining
+/// its sentence in place of a value. Words are white, as what is behind the system's
+/// glass can be as light as a key. A tap on a name sends its defining
 /// line to `reveal`, which scrolls the worksheet to it.
 struct VariablesPanel: View {
     let sections: [SectionNames]
@@ -13,7 +14,6 @@ struct VariablesPanel: View {
         List {
             if sections.allSatisfy(\.names.isEmpty) {
                 Text("No line defines a name. A line such as x := 2 defines x for the lines below it.")
-                    .foregroundStyle(.secondary)
             }
             ForEach(sections.filter { !$0.names.isEmpty }, id: \.section) { section in
                 Section(Self.heading(section)) {
@@ -41,7 +41,7 @@ struct VariablesPanel: View {
             Text(Self.title(variable)).font(.system(.title3, design: .serif)).italic()
             Spacer()
             if let sentence = variable.sentence {
-                Text(sentence).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                Text(sentence).font(.callout).multilineTextAlignment(.trailing)
             } else {
                 AnswerView(form: variable.value, sentence: nil, pointSize: 20) { choose(variable) }
             }

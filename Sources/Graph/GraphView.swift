@@ -20,6 +20,7 @@ import SwiftUI
 /// each curve drawn (`TracedCurves`), and one for each dot (`DotElements`).
 public struct GraphView: View {
     let model: GraphModel
+    @Environment(\.colorSchemeContrast) private var contrast
 
     public init(_ model: GraphModel) {
         self.model = model
@@ -106,6 +107,7 @@ public struct GraphView: View {
     private func draw(in context: GraphicsContext, size: CGSize) {
         guard size.width > 0, size.height > 0 else { return }
         let projection = Projection(window: model.window, size: size)
+        let isStrong = contrast == .increased
         // Each label is measured and drawn from one text, as to resolve it
         // again for each takes longer than to draw it.
         var texts: [String: GraphicsContext.ResolvedText] = [:]
@@ -116,10 +118,11 @@ public struct GraphView: View {
         }
         let frame = CGRect(origin: .zero, size: size)
         shade(in: context, through: projection)
-        context.stroke(Self.rules(labels.columns, labels.rows, in: frame), with: .color(GraphColors.grid))
+        let grid = Self.rules(labels.columns, labels.rows, in: frame)
+        context.stroke(grid, with: .color(GraphColors.grid(isStrong: isStrong)))
         let axes = Self.rules(
             [labels.verticalAxis].compactMap(\.self), [labels.horizontalAxis].compactMap(\.self), in: frame)
-        context.stroke(axes, with: .color(GraphColors.axis), lineWidth: 1.5)
+        context.stroke(axes, with: .color(GraphColors.axis(isStrong: isStrong)), lineWidth: 1.5)
         // Under the curves, so none is broken at a label: a backing that keeps
         // the label readable over the grid.
         for label in labels.labels {
@@ -142,7 +145,7 @@ public struct GraphView: View {
                 let angle = Double(turn) * .pi / 4
                 context.draw(text, in: label.frame.offsetBy(dx: 1.25 * cos(angle), dy: 1.25 * sin(angle)))
             }
-            text.shading = .color(GraphColors.label)
+            text.shading = .color(GraphColors.label(isStrong: isStrong))
             context.draw(text, in: label.frame)
         }
         let selected = model.selectedPlace?.id

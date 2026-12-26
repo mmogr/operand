@@ -41,7 +41,7 @@ private struct StopRing: View {
     var body: some View {
         let width = size / 10
         ZStack {
-            Circle().stroke(.white.opacity(0.25), lineWidth: width)
+            Circle().stroke(Quiet.ring, lineWidth: width)
             Circle().trim(from: 0, to: 0.3)
                 .stroke(.white.opacity(0.8), style: StrokeStyle(lineWidth: width, lineCap: .round))
                 .animation(isStill ? nil : .linear(duration: 1).repeatForever(autoreverses: false)) {

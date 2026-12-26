@@ -2,10 +2,11 @@ import SwiftUI
 import Worksheet
 
 /// What a line's row is drawn on. The edited line is in a card, a little
-/// lighter than the ground, and any other has a thin rule above it where
-/// `isRuled`. The row's margins are the same either way, so its maths is in
-/// one place whichever line is edited, and they are part of the row, so a list
-/// that scrolls to the edited line shows all of its card.
+/// lighter than the ground, which has an edge with Increase Contrast, and any
+/// other has a thin rule above it where `isRuled`. The row's margins are the
+/// same either way, so its maths is in one place whichever line is edited, and
+/// they are part of the row, so a list that scrolls to the edited line shows
+/// all of its card.
 struct LineGround: ViewModifier {
     let isEdited: Bool
     let isRuled: Bool
@@ -16,10 +17,10 @@ struct LineGround: ViewModifier {
             .padding(.horizontal, Self.inset)
             .padding(.vertical, pointSize / 3)
             .background {
-                if isEdited { RoundedRectangle(cornerRadius: 12).fill(Self.lighter) }
+                if isEdited { RoundedRectangle(cornerRadius: 12).fill(Self.lighter).strokeBorder(Quiet.cardEdge) }
             }
             .overlay(alignment: .top) {
-                if isRuled { Rectangle().fill(Self.rule).frame(height: 1).accessibilityHidden(true) }
+                if isRuled { Rectangle().fill(Quiet.rule).frame(height: 1).accessibilityHidden(true) }
             }
             .padding(.horizontal, Self.margin)
     }
@@ -35,6 +36,5 @@ struct LineGround: ViewModifier {
     /// the system's margin, which what else is in the list has.
     static let margin = 6.0
     private static let inset = 10.0
-    private static let lighter = Color.white.opacity(0.07)
-    private static let rule = Color.white.opacity(0.12)
+    static let lighter = Color.white.opacity(0.07)
 }

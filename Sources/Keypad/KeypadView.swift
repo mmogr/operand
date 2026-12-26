@@ -169,17 +169,22 @@ struct KeyGround: ViewModifier {
     let tone: KeyTone
     let isPressed: Bool
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
+        let isStrong = contrast == .increased
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(tone.ink)
             .background(
                 RoundedRectangle(cornerRadius: 10)
                     .fill(tone.ground)
-                    .opacity(isPressed ? 0.6 : 1)
+                    .opacity(isPressed ? KeyTone.pressed : 1)
             )
-            .opacity(isEnabled ? 1 : 0.35)
+            .overlay {
+                if isStrong { RoundedRectangle(cornerRadius: 10).strokeBorder(tone.edge) }
+            }
+            .opacity(isEnabled ? 1 : KeyTone.dimmed(isStrong: isStrong))
             .contentShape(Rectangle())
     }
 }

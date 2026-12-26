@@ -42,4 +42,15 @@ enum KeyTone: Hashable, CaseIterable {
 
     /// The colour of what is written on it.
     var ink: Color { self == .execute ? KeypadView.graphite : .white }
+
+    /// Its edge with Increase Contrast, which parts it from the ground as its own
+    /// colour does not. `EXE` needs none.
+    var edge: Color { self == .execute ? .clear : .white.opacity(0.35) }
+
+    /// How much of its own colour a key has while it is pressed: about as little
+    /// as what is written on `EXE` can be read on.
+    static let pressed = 0.62
+
+    /// How strong a key that is dimmed is.
+    static func dimmed(isStrong: Bool) -> Double { isStrong ? 0.6 : 0.35 }
 }

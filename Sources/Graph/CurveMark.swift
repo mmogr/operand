@@ -10,6 +10,8 @@ public struct CurveMark: View {
     let isDrawn: Bool
     let comparison: Comparison?
 
+    @Environment(\.colorSchemeContrast) private var contrast
+
     public init(_ style: CurveStyle, isDrawn: Bool, comparison: Comparison? = nil) {
         self.style = style
         self.isDrawn = isDrawn
@@ -18,7 +20,7 @@ public struct CurveMark: View {
 
     public var body: some View {
         Canvas { context, size in
-            let color = style.color.opacity(isDrawn ? 1 : 0.5)
+            let color = style.color.opacity(isDrawn ? 1 : CurveStyle.faint(isStrong: contrast == .increased))
             guard let comparison else {
                 var line = Path()
                 line.move(to: CGPoint(x: 0, y: size.height / 2))

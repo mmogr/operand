@@ -64,6 +64,8 @@ public struct ExpressionView: View {
         self.onTap = onTap
     }
 
+    @Environment(\.colorSchemeContrast) private var contrast
+
     private var fontSize: Double { pointSize * textScale }
 
     /// The spec's amber, the one accent: the caret's colour.
@@ -95,7 +97,9 @@ public struct ExpressionView: View {
                     context.stroke(frame, with: .color(Self.amber), lineWidth: Self.outline(fontSize))
                 }
                 context.fill(drawing.ink, with: .foreground)
-                context.stroke(drawing.outlines, with: .style(.secondary), lineWidth: drawing.outlineWidth)
+                context.stroke(
+                    drawing.outlines, with: contrast == .increased ? .foreground : .style(.secondary),
+                    lineWidth: drawing.outlineWidth)
                 if let caret { context.fill(Path(caret), with: .color(Self.amber)) }
             }
             .frame(width: drawing.size.width + 2 * outset, height: drawing.size.height + 2 * outset)

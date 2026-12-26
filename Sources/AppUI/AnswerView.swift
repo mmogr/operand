@@ -25,12 +25,20 @@ struct AnswerView: View {
     var wholeNumber: Name?
     /// Whether the form is in amber. What is said beside it is not.
     var isAccent = false
+    /// Whether what it was worked out from has moved on, so that the form is
+    /// dimmed. What is said beside it is quiet already and stays as it is.
+    var isPassed = false
     /// The answer's font size in points at the default text size.
     let pointSize: Double
     let turn: (() -> Void)?
     /// How far the reader's text size scales what is written as text: as far as
     /// `ExpressionView` scales maths.
     @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// How strong a dimmed form is: about as faint as amber can be on the edited
+    /// line's card and still be read.
+    nonisolated static func dimmed(isStrong: Bool) -> Double { isStrong ? 0.8 : 0.66 }
 
     var body: some View {
         if let form {
@@ -43,7 +51,7 @@ struct AnswerView: View {
                 drawn(form) {}.allowsHitTesting(false)
             }
         } else if let sentence {
-            Text(sentence).font(.callout).foregroundStyle(.secondary)
+            Text(sentence).font(.callout).foregroundStyle(Quiet.words)
         }
     }
 
@@ -51,13 +59,14 @@ struct AnswerView: View {
     private func drawn(_ form: AnswerForm, _ turn: @escaping () -> Void) -> some View {
         VStack(alignment: .trailing, spacing: pointSize / 8) {
             if let remark, remark.leads {
-                Text(Self.text(remark, wholeNumber)).font(.callout).foregroundStyle(.secondary)
+                Text(Self.text(remark, wholeNumber)).font(.callout).foregroundStyle(Quiet.words)
             }
             SidewaysScroll { _ in
                 if isAccent { marked(form, turn).foregroundStyle(KeypadView.amber) } else { marked(form, turn) }
             }
+            .opacity(isPassed ? Self.dimmed(isStrong: contrast == .increased) : 1)
             if let remark, !remark.leads {
-                Text(Self.text(remark, wholeNumber)).font(.caption).foregroundStyle(.secondary)
+                Text(Self.text(remark, wholeNumber)).font(.caption).foregroundStyle(Quiet.words)
                     .multilineTextAlignment(.trailing)
             }
         }

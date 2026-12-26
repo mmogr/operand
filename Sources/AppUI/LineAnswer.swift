@@ -22,7 +22,7 @@ struct LineAnswer: View {
         let progress = held == nil || session.held.moving == nil ? session.progress(of: line) : nil
         ZStack(alignment: .trailing) {
             result(of: held?.line ?? line)
-                .opacity(held.map { $0.isMoving || progress != nil ? 0 : 0.5 } ?? 1)
+                .opacity(held.map { $0.isMoving || progress != nil } == true ? 0 : 1)
                 .allowsHitTesting(held == nil)
                 .accessibilityHidden(held != nil)
             if let progress { WaitingView(progress: progress) { session.cancel(line.id) } }
@@ -40,7 +40,7 @@ struct LineAnswer: View {
             AnswerView(
                 form: session.shown.form(of: line, wholeNumber: wholeNumber), sentence: line.state.sentence,
                 remark: line.state.remark, wholeNumber: wholeNumber, isAccent: line.id == session.editing,
-                pointSize: pointSize
+                isPassed: held != nil, pointSize: pointSize
             ) { session.turn(line) }
         }
     }
@@ -51,7 +51,7 @@ struct SameMark: View {
     var body: some View {
         Image(systemName: "checkmark")
             .font(.callout)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Quiet.words)
             .accessibilityLabel(Text("Worked out, the same as the line"))
     }
 }
