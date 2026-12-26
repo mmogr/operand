@@ -31,6 +31,10 @@ public struct CurveStyle: Hashable, Sendable {
     /// one against a region of any colour.
     static let shade = 0.19
 
+    /// How much of its colour the lines across a region have, with Increase
+    /// Contrast: as much as is three to one against the ground and the shade.
+    static let hatch = 0.87
+
     /// How strong the mark of a curve that is not drawn is, under its cross.
     static func faint(isStrong: Bool) -> Double { isStrong ? 0.8 : 0.5 }
 

@@ -1611,15 +1611,18 @@ the engine's queue over a scripted engine.
   a slider moves, a tool and why there is none, the numbers on the graph. A
   curve, its axes and its frame have at least 3 to 1, a curve on another's region
   too. Three things have less: a region's shade, which is as strong as leaves the
-  curves on it readable, a key that is dimmed, and the rules and the grid.
+  curves on it readable, but for Increase Contrast, a key that is dimmed, and the rules and the grid.
   What is on the system's glass, as the Variables panel's words, is white, and the
   glass is the system's to draw.
   <!-- test: AppUITests.wordsCanBeRead -->
   <!-- test: AppUITests.marksCanBeSeen -->
 - With Increase Contrast what is grey is lighter, each key but `EXE` and the
   edited line's card have an edge, and the rules, the grid, the axes, a dimmed key
-  and the mark of a curve that is not drawn are stronger. All is as it was
-  without it.
+  and the mark of a curve that is not drawn are stronger. A region has thin
+  slanting lines across it, at least 3 to 1 with the ground, which stay where they
+  are on the graph as it is dragged and zoomed, and its mark has them too. All is as it was without it.
+  <!-- test: GraphTests.theLinesStayWhereTheyAreOnTheGraphAsItIsMovedAndZoomed -->
+  <!-- test: GraphTests.theLinesAreAsFarApartAtAnyZoom -->
   <!-- test: AppUITests.whatIsQuietIsStrongerWithIncreaseContrast -->
 - `=` shows `<>≤≥` small in its corner. A quick press types `=`. A finger held
   on it for 0.3 s is shown a row of those four over the key, the one it is on

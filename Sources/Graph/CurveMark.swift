@@ -35,6 +35,12 @@ public struct CurveMark: View {
             }
             let square = Path(CGRect(x: (size.width - 16) / 2, y: (size.height - 16) / 2, width: 16, height: 16))
             context.fill(square, with: .color(color.opacity(0.4)))
+            if contrast == .increased {
+                // The lines the region has too.
+                var inside = context
+                inside.clip(to: square)
+                inside.stroke(Self.hatching(size), with: .color(color.opacity(CurveStyle.hatch)), lineWidth: 1)
+            }
             // Dashes of a length that puts one on each corner and two between.
             var edge = StrokeStyle(lineWidth: 2)
             if !CurveStyle.edge(comparison).dash.isEmpty { (edge.dash, edge.dashPhase) = ([4, 4], 2) }
@@ -46,6 +52,16 @@ public struct CurveMark: View {
         }
         .accessibilityElement()
         .accessibilityLabel(Text(spoken))
+    }
+
+    /// Slanting lines across a mark of `size`, as those of its region.
+    private static func hatching(_ size: CGSize) -> Path {
+        Path { path in
+            for start in stride(from: -size.height, to: size.width, by: 5) {
+                path.move(to: CGPoint(x: start, y: size.height))
+                path.addLine(to: CGPoint(x: start + size.height, y: 0))
+            }
+        }
     }
 
     /// What VoiceOver reads of it.
