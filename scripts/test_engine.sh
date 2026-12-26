@@ -2,7 +2,8 @@
 # Runs the app's tests on an iOS simulator, an iPhone of the newest runtime
 # installed. With `ui` it runs TouchTests, which touch the app from outside
 # it, but for those of the graph, which run with `ui-graph`: one job for both
-# would be near its limit of time. With `engine` it runs every other test target of the app's scheme, so one
+# would be near its limit of time. Nor does it run those that take the README's
+# pictures, which scripts/readme_pictures.sh alone does. With `engine` it runs every other test target of the app's scheme, so one
 # added there is run: SymPyEngine's, the engine's contract against SymPy in the
 # embedded CPython, in the app.
 # The app's build phase copies in what `make app-engine`
@@ -57,7 +58,8 @@ most=3
 watch=$(cd "$(dirname "$0")" && pwd)/touch_watch.py
 case "$leg" in
 engine) set -- -skip-testing:TouchTests ;;
-ui) set -- -only-testing:TouchTests -skip-testing:TouchTests/GraphTouchTests ;;
+ui) set -- -only-testing:TouchTests -skip-testing:TouchTests/GraphTouchTests \
+	-skip-testing:TouchTests/ReadmePictureTests ;;
 ui-graph) set -- -only-testing:TouchTests/GraphTouchTests ;;
 *) echo "usage: scripts/test_engine.sh engine|ui|ui-graph" >&2; exit 64 ;;
 esac

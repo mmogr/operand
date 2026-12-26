@@ -10,7 +10,7 @@ and it collects nothing.
 This file says what the app is to do. [what-is-true-today.md](what-is-true-today.md)
 says what it does, claim by claim, each with the test that keeps it true. A
 sentence moves from this file's future tense to that file when the change
-that makes it true lands.
+that makes it true lands. What is not built says so here.
 
 ## Principles
 
@@ -315,11 +315,14 @@ What that gives in each pose:
 
 The pictures are a guide to arrangement and look, not a pixel specification.
 The look: graphite `#14161A` behind, amber `#FFB547` for the selection and
-the one accent, Inter for the interface and STIX Two for maths. The line
+the one accent, Inter for the interface (not built: it is in the system's font)
+and STIX Two for maths. The line
 being edited is in a card with its answer in the accent, and a thin rule is
 between the others.
 
 ## Intelligence
+
+**Not built.**
 
 All of it runs on the device, and the features are absent, without a
 message, where the device has no model. A language model reads and words;
@@ -338,7 +341,7 @@ it never computes. See [ADR 0004](adr/0004-a-language-model-reads-and-never-comp
 
 ## After the first release
 
-In this order:
+**Not built.** In this order:
 
 1. **Python cells and the notebook layout.** A cell runs Python in the
    embedded interpreter, reads the worksheet's variables, and can be
@@ -380,7 +383,7 @@ above it. `scripts/check_boundaries.sh` holds each rule.
 | `Plotting` | Sampling through the engine, a curve by its heights or an equation in x and y by its places, the window, the steps of its grid and their labels, marked points | `ExpressionCore`, `EngineInterface` |
 | `EngineHost` | The engine over an interpreter: requests in their encoded form, loading, cancelling and putting state back | `EngineInterface`, `Operations`, `ExpressionCore`, and `os` for a lock and a signpost |
 | `SymPyEngine` | The embedded interpreter. The only module that links Python | `EngineHost` and above |
-| `Intelligence` | Requests in words, steps in words. The only module that imports a model framework | `EngineInterface`, `Operations`, `ExpressionCore` |
+| `Intelligence` (not built) | Requests in words, steps in words. The only module that imports a model framework | `EngineInterface`, `Operations`, `ExpressionCore` |
 | `Keypad` | The key table and the view that draws it | SwiftUI, `ExpressionCore`, `Operations` |
 | `Editor` | The expression view, the cursor, selection by touch | SwiftUI, Core Text, `MathLayout` and above |
 | `Graph` | The graph view, the window its gestures move, and when each curve is sampled | SwiftUI, Observation, `Plotting` and above, and `os` for a signpost |

@@ -259,6 +259,11 @@ test-engine: app-engine
 test-ui: app-engine
 	scripts/test_engine.sh ui
 
+# Takes the pictures the README shows again, of the app in a simulator of its own.
+.PHONY: readme-pictures
+readme-pictures: app-engine
+	scripts/readme_pictures.sh
+
 .PHONY: test-ui-graph
 test-ui-graph: app-engine
 	scripts/test_engine.sh ui-graph

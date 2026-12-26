@@ -43,6 +43,18 @@ struct AnswerFormTests {
             ])
     }
 
+    /// The decimal of 1 + √2·i: its whole part has no point after it.
+    @Test func aComplexNumbersWholePartIsShownWithNoPoint() throws {
+        let (one, rootTwo) = (
+            #"["decimal",100000000000000000000000000000,29]"#, #"["decimal",141421356237309504880168872421,29]"#
+        )
+        let value = try Typed.structure(#"["add",\#(one),["mul",\#(rootTwo),["constant","i"]]]"#)
+        let state = try Self.answered(
+            .result(EngineResult(EngineResult.Form(value, isApproximate: true), check: .unchecked)))
+        let shown = try Self.maths(#"["add",1,["mul",["decimal",1414213562,9],["constant","i"]]]"#)
+        #expect(state.forms == [AnswerForm(content: shown, isApproximate: true)])
+    }
+
     @Test func theEnginesFormsAreMathsInTheOrderItGaveThem() throws {
         let factors = try Typed.structure(#"["mul",["add","x",-1],["add","x",1]]"#)
         let root = try Typed.structure(#"["sqrt",2]"#)
