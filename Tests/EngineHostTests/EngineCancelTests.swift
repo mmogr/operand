@@ -61,7 +61,9 @@ struct EngineCancelTests {
 
         var script = ScriptedInterpreter.examples
         script[ScriptedInterpreter.encoded(Self.endless)] = .untilInterrupted(ignoring: 2)
-        let clock = RecordingClock()
+        // The third interrupt lands, so two sleeps end and no more: the limit,
+        // after which sleeps are longer, does not pass before the call ends.
+        let clock = RecordingClock(ending: 2)
         let ignoring = ScriptedInterpreter(script: script)
         let host = try await Self.loaded(HostedEngine(ignoring, clock: clock, interruptEvery: .milliseconds(50)))
         let stubborn = Task { try await host.calculate(Self.endless) }
@@ -83,17 +85,27 @@ struct StoppedClock: Clock {
     }
 }
 
-/// A clock that records how long each sleep was asked for, and gives other
-/// tasks a turn in its place.
+/// A clock that records how long each sleep was asked for. Each of the first
+/// `ending` sleeps only gives other tasks a turn, and none after them ends
+/// until its task is cancelled.
 final class RecordingClock: Clock {
+    private let ending: Int
     private let asked = OSAllocatedUnfairLock<[Duration]>(initialState: [])
+
+    init(ending: Int) {
+        self.ending = ending
+    }
 
     var sleeps: [Duration] { asked.withLock { $0 } }
     var now: YieldingClock.Instant { YieldingClock.Instant(offset: .zero) }
     var minimumResolution: Duration { .zero }
 
     func sleep(until deadline: YieldingClock.Instant, tolerance: Duration?) async throws {
-        asked.withLock { $0.append(deadline.offset) }
+        let count = asked.withLock { asked in
+            asked.append(deadline.offset)
+            return asked.count
+        }
+        guard count <= ending else { return try await StoppedClock().sleep(until: deadline, tolerance: tolerance) }
         try Task.checkCancellation()
         await Task.yield()
     }
