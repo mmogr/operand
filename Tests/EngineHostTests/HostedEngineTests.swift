@@ -107,6 +107,7 @@ struct HostedEngineTests {
             ])
     }
 
+    @available(macOS 26, *)
     @Test func itSendsOneCallAtATimeWhoeverCallsIt() async throws {
         let interpreter = ScriptedInterpreter.answeringExamples()
         // The first interrupt stops the call. On a clock that moves by itself
@@ -116,8 +117,7 @@ struct HostedEngineTests {
         let endless = EngineUnderTest.endlessRequest
         let held = Task { try await engine.calculate(endless) }
         try await eventually { interpreter.holdsACall }
-        let next = Task { try await engine.calculate(Self.example.request) }
-        for _ in 0..<1_000 { await Task.yield() }
+        let next = await engine.waiting(for: Self.example.request)
         let request = ScriptedInterpreter.encoded(Self.example.request)
         #expect(!interpreter.events.contains(.sent(request)))
         held.cancel()
@@ -129,13 +129,13 @@ struct HostedEngineTests {
         #expect(events[sent...].allSatisfy { $0 == .sent(request) || $0 == .settled })
     }
 
+    @available(macOS 26, *)
     @Test func aRequestWaitingWhenTheStateCannotBeRestoredIsNotSent() async throws {
         let interpreter = ScriptedInterpreter(script: ScriptedInterpreter.examples, restoreFails: true)
         let engine = Self.engine(interpreter)
         let held = Task { try await engine.calculate(EngineUnderTest.endlessRequest) }
         try await eventually { interpreter.holdsACall }
-        let waiting = Task { try await engine.calculate(Self.example.request) }
-        for _ in 0..<1_000 { await Task.yield() }
+        let waiting = await engine.waiting(for: Self.example.request)
         // The held call stops with no cancel, and its state cannot be put back.
         interpreter.interrupt()
         await #expect(throws: EngineError.failed(.couldNotDoThis)) { try await held.outcome }
