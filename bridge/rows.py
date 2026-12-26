@@ -1,0 +1,188 @@
+"""The rows of solve's method (inner.py): for each function that is undone, what undoes it, where it has
+a value, and what it never is.
+
+A row says of a value w whether its function is ever w (`fits`): True, False, or None where that is not
+shown, and nothing is guessed at an edge. A row that `ends` gives the finitely many numbers its function is
+w at (`undone`). One that does not, as eᵘ, which is w at ln w + 2πik for every whole k, is read on the real
+line alone: `real` gives the real numbers it is w at.
+
+- A function with one value for each number, in a strip (STRIPS): ln, with its imaginary part above −π and
+  at most π, and the six inverses. At an edge of its strip it has the values on one side of the other
+  axis, as sin⁻¹ has those at or above it where the real part is −π/2.
+- A root (`Root`): the principal one, whose angle is above −π/q and at most π/q, and for an odd index the
+  real root of a real number, as build.py makes it, in place of the principal root of one below 0.
+- e to a power (`Exponential`), which is never 0, and an absolute value (`Size`), which is never below 0
+  or off the real line.
+- sin and cos (`Wave`) on the real line, where each is from −1 to 1.
+
+With names in w a range is not decided.
+"""
+
+import sympy
+
+from . import decide
+
+HALF = sympy.pi / 2
+BOTH, NEITHER, UP, DOWN = (-1, 0, 1), (), (0, 1), (-1, 0)
+# What a piece that is a root is, beside the functions the others are; and the functions that are written
+# as powers of e (rewrites.py).
+ROOT = "root"
+HYPERBOLIC = (sympy.sinh, sympy.cosh, sympy.tanh)
+OF_AN_ANGLE = (sympy.sin, sympy.cos, sympy.tan, sympy.cot, sympy.sec, sympy.csc)
+
+
+class Declined(Exception):
+    """The method does not answer: the equation is outside it, or something is not shown."""
+
+
+class NeedsReal(Exception):
+    """A row with no end was reached, which is read on the real line alone."""
+
+
+def _side(part, exact):
+    """Which side of 0 a decimal part is on: 1, −1, 0 where the part it is the decimals of is shown to be
+    0, or None."""
+    if not decide.is_small(part):
+        return 1 if part > 0 else -1
+    return 0 if decide.is_zero(exact) else None
+
+
+class Strip:
+    """A function with one value at each number, all of them in a strip: the part of each (the imaginary
+    one, or the real one) from `low` to `high`, and at each end those whose other part is on a side
+    (`at_low`, `at_high`). `right` is for cosh⁻¹, whose values are also to the right of the imaginary
+    axis, or on its upper half."""
+    ends = True
+
+    def __init__(self, back, of_imaginary, low, high, at_low, at_high, right=False):
+        self.back, self.of_imaginary, self.low, self.high = back, of_imaginary, low, high
+        self.at_low, self.at_high, self.right = at_low, at_high, right
+
+    def undone(self, value):
+        return [self.back(value)]
+
+    def fits(self, value):
+        found = None if value.free_symbols else decide.near(value)
+        if found is None:
+            return None
+        parts, exact = found.as_real_imag(), (sympy.re(value), sympy.im(value))
+        within = self._within(parts[self.of_imaginary], exact[self.of_imaginary],
+                              parts[not self.of_imaginary], exact[not self.of_imaginary])
+        if within and self.right:
+            real = _side(parts[0], exact[0])
+            return None if real is None else real > 0 or real == 0 and self._above(parts[1], exact[1])
+        return within
+
+    @staticmethod
+    def _above(part, exact):
+        side = _side(part, exact)
+        return None if side is None else side >= 0
+
+    def _within(self, part, exact, other, exact_other):
+        low, high = decide.near(self.low), decide.near(self.high)
+        if not decide.is_small(part - low) and not decide.is_small(part - high):
+            return bool(low < part < high)
+        end, sides = (self.low, self.at_low) if decide.is_small(part - low) else (self.high, self.at_high)
+        if not decide.is_zero(exact - end):
+            return None
+        if sides in (BOTH, NEITHER):
+            return sides == BOTH
+        side = _side(other, exact_other)
+        return None if side is None else side in sides
+
+
+STRIPS = {
+    sympy.log: Strip(sympy.exp, True, -sympy.pi, sympy.pi, NEITHER, BOTH),
+    sympy.asin: Strip(sympy.sin, False, -HALF, HALF, UP, DOWN),
+    sympy.acos: Strip(sympy.cos, False, sympy.S.Zero, sympy.pi, UP, DOWN),
+    sympy.atan: Strip(sympy.tan, False, -HALF, HALF, (-1,), (1,)),
+    sympy.asinh: Strip(sympy.sinh, True, -HALF, HALF, DOWN, UP),
+    sympy.atanh: Strip(sympy.tanh, True, -HALF, HALF, (1,), (-1,)),
+    sympy.acosh: Strip(sympy.cosh, True, -sympy.pi, sympy.pi, NEITHER, BOTH, right=True),
+}
+
+
+class Root:
+    """The root of index `index`, as the app reads one."""
+    ends = True
+
+    def __init__(self, index):
+        self.index = index
+
+    def undone(self, value):
+        return [value ** self.index]
+
+    def fits(self, value):
+        odd = self.index % 2 == 1
+        side = None if value.free_symbols else decide.side(value)
+        if side in (decide.ZERO, decide.ABOVE, decide.BELOW):
+            return odd or side != decide.BELOW
+        if side is None:
+            return None
+        real, imaginary = decide.near(value).as_real_imag()
+        angle, edge = sympy.atan2(imaginary, real), decide.near(sympy.pi) / self.index
+        if not decide.is_small(abs(angle) - edge):
+            return bool(abs(angle) < edge)
+        # On the edge its power is below 0, of which an odd root is the real one, and an even root this
+        # only above the axis.
+        if decide.side(value ** self.index) != decide.BELOW:
+            return None
+        return not odd and bool(angle > 0)
+
+
+class Exponential:
+    """e to a power: never 0, and on the real line ln w, where w is above 0."""
+    ends = False
+
+    @staticmethod
+    def fits(value):
+        zero = decide.is_zero(value)
+        return None if zero is None else not zero
+
+    @staticmethod
+    def real(value):
+        if value.free_symbols:
+            return None
+        side = decide.side(value)
+        return None if side is None else [sympy.log(value)] if side == decide.ABOVE else []
+
+
+class Size:
+    """An absolute value: never below 0 or off the real line, and on the real line w and −w."""
+    ends = False
+
+    @staticmethod
+    def fits(value):
+        if value.free_symbols:
+            return None
+        side = decide.side(value)
+        return None if side is None else side in (decide.ABOVE, decide.ZERO)
+
+    @staticmethod
+    def real(value):
+        return [value] if decide.side(value) == decide.ZERO else [value, -value]
+
+
+class Wave:
+    """sin or cos, which is every number somewhere, and on the real line those from −1 to 1 alone. Where
+    it is one of those it is so at numbers with no end, which this row does not list."""
+    ends = False
+
+    @staticmethod
+    def fits(_):
+        return True
+
+    @staticmethod
+    def real(value):
+        if value.free_symbols:
+            return None
+        side = decide.side(value)
+        if side == decide.NOT_REAL:
+            return []
+        past = None if side is None else decide.side(value ** 2 - 1)
+        if past == decide.ABOVE:
+            return []
+        raise Declined("solutions with no end" if past is not None else "a range is not decided")
+
+
+EXPONENTIAL, SIZE, WAVES = Exponential(), Size(), {sympy.sin: Wave(), sympy.cos: Wave()}

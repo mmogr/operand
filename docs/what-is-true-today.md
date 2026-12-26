@@ -2272,6 +2272,15 @@ the engine's queue over a scripted engine.
   <!-- test: SymPyEngineTests.anEquationWithNoFiniteListOverTheComplexNumbersGivesItsRealRootsAndSaysSo -->
   <!-- test: AppUITests.aListOfTheRealSolutionsOnlySaysSoOnScreenAndToVoiceOver -->
   <!-- test: WorksheetTests.aResultKeepsItsRemarkAsItsOtherFormsAreTakenInAndInTheSavedForm -->
+- An equation of which SymPy lists no solution is asked of a method of the engine's own before it says
+  that there is none. The method reads the equation as it was typed, as a polynomial, or a quotient of two,
+  in one inner piece, such as a logarithm, a root or a power of e; it solves for the piece, and undoes the
+  piece only to what its function is somewhere, as `ln x` has its imaginary part above −π and at most π.
+  Where it finds a solution, the answer says that the engine cannot solve the equation, and no longer that
+  there is no solution: `(ln x + 1)⁷ = 2` has seven, `(ln x)⁹ + ln x = 1` nine, and `(ln x + b)⁷ = c` one
+  at values of b and c. Where it shows that there is none, that is said, as of `ln x + 1 = ln x`,
+  `eˣ = 0`, `ln x = ln(x + 1)` and `sec x = 0`. Where it shows neither, the answer is as it was.
+  <!-- test: SymPyEngineTests.noSolutionIsNotSaidOfAnEquationThatHasOne -->
 - An equation whose real solutions have no end gives them as families, each
   an offset plus a step times any whole number: Solve for x on `sin x = 0`
   gives `x = kπ` and says "Here k is any whole number." beneath, and
@@ -2831,10 +2840,11 @@ more than about eight units in the last place, which is not proved.
 
 Solve refuses many equations of the kinds it is to answer, and answers some
 wrongly. Of 894 drawn at random from the class
-[ADR 0012](adr/0012-solve-is-one-method-with-rows.md) gives, 57 % are refused, 43 % of those
-with numbers alone and 78 % of those with other names, and 4 have a wrong
-answer. (ln x + 1)⁷ = 2 says there is no solution, and has one; sin⁻¹x = a gives
-sin a whatever a is; and √(x^(2/3)) = 2 gives 8 and leaves out −8.
+[ADR 0012](adr/0012-solve-is-one-method-with-rows.md) gives, 53 % are refused, 38 % of those
+with numbers alone and 76 % of those with other names, and 5 have a wrong
+answer. sin⁻¹x = a gives sin a whatever a is, and √(x^(2/3)) = 2 gives 8 and leaves out −8. "No
+solution" is still said on SymPy's empty list where the engine's own method shows neither a solution
+nor that there is none: (sinh⁻¹ x)⁶ − (sinh⁻¹ x)⁵ = 1 + i says so, and has solutions.
 
 An equation whose real roots are families says it cannot be solved when
 it holds another name, as sin(ax) = 0, or an absolute value, as

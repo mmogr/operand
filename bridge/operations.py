@@ -32,6 +32,11 @@ by its own variable.
   tan x = tan x, it says cannot-solve (gaps.py). A power to a rational
   exponent whose denominator is odd, as ∛x, is its real power, so ∛x = −2
   has the root −8.
+- Where SymPy lists no solution, and the sides differ at each of those numbers, solve's own method is
+  asked (inner.py, stands.py). It reads the equation as typed, as a polynomial or a quotient of two in one
+  inner piece, and undoes the piece by its row. Where it finds a solution, as of (ln x + 1)⁷ = 2, the result
+  is cannot-solve; where it finds a row of its own to be wrong, check-failed; and otherwise no-solution, or
+  no-real-solution over the real numbers, whether the method has shown that or has shown nothing.
 - A root with another name in it is one as the name is in general. Where the
   equation as typed divides by something with a name in it, and at some values of
   the names a root with a value makes that 0, as a/3 does for a/x = 3 where a is
@@ -123,7 +128,7 @@ import sympy
 
 from . import (
     coding, decimals, families, gaps, isolate, matrices, parameters, powers, quotients, radicals, reals, roots,
-    samples)
+    samples, stands)
 from .check import divides_by_zero, simplified_to_zero
 from .sentences import Failed
 from .templates import TEMPLATES, settle
@@ -237,8 +242,20 @@ def _solve(checks, equation, variable, typed):
         [root for root in found if _defined(difference.subs(variable, root))
          and not (root.is_number and divides_by_zero(difference, variable, root))])
     if not kept:
-        raise Failed(none if samples.never_equal(typed, variable) else "cannot-solve")
+        raise Failed(_said_of_none(typed, variable, checks.over_reals, none)
+                     if samples.never_equal(typed, variable) else "cannot-solve")
     return answer(roots.given(checks, difference, variable, kept))
+
+
+def _said_of_none(typed, variable, over_reals, none):
+    """What an equation of which SymPy lists no solution says: cannot-solve where the method finds one
+    (stands.py), check-failed where it finds a row of its own to be wrong, and otherwise `none`, which the
+    method has shown or has not."""
+    try:
+        found, _ = stands.verdict(typed, variable, over_reals)
+    except stands.WrongRow as wrong:
+        raise Failed("check-failed") from wrong
+    return "cannot-solve" if found == stands.ROOT else none
 
 
 def _said_of(divides, needs_a_sign=False, is_whole=True):
