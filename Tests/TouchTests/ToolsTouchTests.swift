@@ -52,6 +52,7 @@ import XCTest
                     [frame.minX, frame.minY, frame.width, frame.height].map { (Double($0) * 1000).rounded() }
                 }
         }
+        audit(screen, "the lines and the keypad")
         let before = places()
         let button = screen.key(Screen.tools)
         // A sum of thirds of a point can be a little less than 44.
@@ -62,6 +63,7 @@ import XCTest
         XCTAssertFalse(button.exists, "The button is there with the line selected")
         expectBeside(line, "badge Plot", isAbove: true, in: screen)
         XCTAssertEqual(places(), before, "The lines moved as the bubble came")
+        audit(screen, "a line's tools")
         // On a line the bubble does not cover.
         first.tap()
         XCTAssertFalse(screen.key("badge Plot").exists, "A tap on another line left the bubble")
