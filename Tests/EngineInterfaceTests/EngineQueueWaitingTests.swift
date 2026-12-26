@@ -17,8 +17,16 @@ struct EngineQueueWaitingTests {
             points: { _ in .found(Script.found) })
     }
 
-    /// Lets every task that can go on do so.
+    /// Gives a task that would go on wrongly turns to do so in.
     private static func pass() async { for _ in 0..<200 { await Task.yield() } }
+
+    /// Waits until the slow points are asked for, from when a line stops them.
+    private static func areAsked(in queue: EngineQueue) async throws {
+        while await queue.yielding.givingWay.isEmpty {
+            try Task.checkCancellation()
+            await Task.yield()
+        }
+    }
 
     /// The clock has nothing to end until the engine is ready.
     @Test func theTimeTheEngineLoadsIsNoPartOfTheLimit() async throws {
@@ -26,6 +34,7 @@ struct EngineQueueWaitingTests {
         let queue = EngineQueue(engine)
         let clock = TestClock()
         async let slow = Script.slowPoints(in: queue, on: clock)
+        try await Self.areAsked(in: queue)
         await Self.pass()
         await clock.move(by: Script.limit * 2)
         await Self.pass()
@@ -41,7 +50,7 @@ struct EngineQueueWaitingTests {
         let clock = TestClock()
         async let slow = Script.slowPoints(in: queue, on: clock)
         for _ in 0...EngineQueue.mostTries {
-            await Self.pass()
+            try await Self.areAsked(in: queue)
             let line = await queue.submit(Script.request(1), for: Script.line)
             line.cancel()
             await #expect(throws: EngineError.cancelled) { try await line.result }
@@ -57,7 +66,7 @@ struct EngineQueueWaitingTests {
         let engine = Self.loading()
         let queue = EngineQueue(engine)
         let slow = Task { try await Script.slowPoints(in: queue) }
-        await Self.pass()
+        try await Self.areAsked(in: queue)
         slow.cancel()
         await #expect(throws: EngineError.cancelled) { try await slow.value }
         await engine.load(.ready)

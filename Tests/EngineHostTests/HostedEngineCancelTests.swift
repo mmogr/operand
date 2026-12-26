@@ -53,6 +53,7 @@ struct HostedEngineCancelTests {
         #expect(try await engine.calculate(Self.example.request) == Self.example.result)
     }
 
+    @available(macOS 26, *)
     @Test func aCallThatNeverStopsIsInterruptedUntilItEndsAndTheEngineIsBusyMeanwhile() async throws {
         let reply = (try? EngineReply.result(Self.example.result).encoded()) ?? []
         var script = ScriptedInterpreter.examples
@@ -61,8 +62,7 @@ struct HostedEngineCancelTests {
         let engine = try await Self.engine(interpreter)
         let stuck = Task { try await engine.calculate(Self.endless) }
         try await eventually { interpreter.holdsACall }
-        let waiting = Task { try await engine.calculate(Self.example.request) }
-        for _ in 0..<100 { await Task.yield() }
+        let waiting = await engine.waiting(for: Self.example.request)
         stuck.cancel()
         try await eventually { await engine.state == .failed(.engineBusy) }
         // Past the limit, a request waiting and a new one fail at once.

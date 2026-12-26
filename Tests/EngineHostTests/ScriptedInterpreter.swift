@@ -235,6 +235,15 @@ func eventually(_ condition: () async -> Bool) async throws {
     }
 }
 
+extension HostedEngine {
+    /// Asks for `request` while another's call runs, and returns once it waits
+    /// for its turn: the task runs on the engine at once, until it has to wait.
+    @available(macOS 26, *)
+    func waiting(for request: EngineRequest) -> Task<EngineResult, any Error> {
+        Task.immediate { try await calculate(request) }
+    }
+}
+
 extension Task where Failure == any Error {
     /// The task's value. Cancelling the task that waits for it cancels this
     /// one, as a test's time limit does.
