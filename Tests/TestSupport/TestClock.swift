@@ -15,7 +15,14 @@ public actor TestClock: Clock {
     nonisolated public var minimumResolution: Duration { .zero }
     /// How far the clock has moved.
     private var moved = Duration.zero
-    private var sleepers: [Int: (wake: Duration, sleeper: CheckedContinuation<Void, any Error>)] = [:]
+    /// A sleep that has begun: for how long, how far the clock will have moved
+    /// when it ends, and what waits for it.
+    private struct Sleep {
+        let length: Duration
+        let wake: Duration
+        let sleeper: CheckedContinuation<Void, any Error>
+    }
+    private var sleepers: [Int: Sleep] = [:]
     private var count = 0
     /// How many sleeps have begun and not ended.
     public var sleeping: Int { sleepers.count }
@@ -31,7 +38,7 @@ public actor TestClock: Clock {
                 if Task.isCancelled {
                     sleeper.resume(throwing: CancellationError())
                 } else {
-                    sleepers[key] = (wake, sleeper)
+                    sleepers[key] = Sleep(length: deadline.offset, wake: wake, sleeper: sleeper)
                 }
             }
         } onCancel: {
@@ -43,6 +50,16 @@ public actor TestClock: Clock {
     public func move(by duration: Duration) {
         moved += duration
         for (key, sleep) in sleepers where sleep.wake <= moved { wake(key, throwing: nil) }
+    }
+
+    /// Moves the clock to the end of each sleep that has begun for one of
+    /// `lengths`, and not at all if there is none. A loop that waits for
+    /// something moves the clock with this, so how far it moves is told by
+    /// what is slept for on the way and not by how many turns the loop takes,
+    /// and a limit that is counting is not passed by them.
+    public func endSleeps(of lengths: Duration...) {
+        let wakes = sleepers.values.filter { lengths.contains($0.length) }.map(\.wake)
+        if let last = wakes.max() { move(by: last - moved) }
     }
 
     /// Returns once exactly `count` sleeps have begun and not ended, or the

@@ -1,10 +1,10 @@
-import EngineInterface
 import ExpressionCore
 import SwiftUI
 import TestSupport
 import Testing
 
 @testable import AppUI
+@testable import EngineInterface
 @testable import Graph
 @testable import Worksheet
 
@@ -34,20 +34,20 @@ struct SessionPointsTests {
             await wait { !$0.isEmpty }
         }
 
-        /// Moves the clock until the points are as `isSo` says.
+        /// Ends each rest on the clock until the points are as `isSo` says.
         func wait(_ isSo: ([GraphPoint]) -> Bool) async {
             while !isSo(session.graph.points), !Task.isCancelled {
-                await clock.move(by: .milliseconds(250))
+                await clock.endSleeps(of: GraphMarker.rest, EngineQueue.pause)
                 await Task.yield()
             }
         }
 
-        /// Moves the clock until the exact form is asked for, and gives it. It is
+        /// Ends each rest until the exact form is asked for, and gives it. It is
         /// asked for after a rest on the clock where a line's result came first.
         func solve() async {
             var asked: PointsRequest?
             while asked == nil, !Task.isCancelled {
-                await clock.move(by: .milliseconds(250))
+                await clock.endSleeps(of: GraphMarker.rest, EngineQueue.pause)
                 await Task.yield()
                 asked = await engine.events.lazy.compactMap {
                     if case .beganPoints(let request) = $0, request.solving != nil { request } else { nil }

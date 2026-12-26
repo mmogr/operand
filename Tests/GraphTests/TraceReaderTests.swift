@@ -1,9 +1,9 @@
-import EngineInterface
 import ExpressionCore
 import Plotting
 import TestSupport
 import Testing
 
+@testable import EngineInterface
 @testable import Graph
 
 /// The height a trace asks the engine for through the queue, as lines stop it
@@ -49,7 +49,7 @@ struct TraceReaderTests {
         for number in 1...6 {
             while await Self.tries(engine) < number {
                 try Task.checkCancellation()
-                await clock.move(by: .milliseconds(10))
+                await clock.endSleeps(of: EngineQueue.pause)
                 await Task.yield()
             }
             _ = try await queue.submit(Self.edit(number), for: Self.line).result
@@ -58,7 +58,7 @@ struct TraceReaderTests {
         await engine.release(Self.digits)
         while await Self.tries(engine) < 7 {
             try Task.checkCancellation()
-            await clock.move(by: .milliseconds(10))
+            await clock.endSleeps(of: EngineQueue.pause)
             await Task.yield()
         }
         #expect(try await height == GatedTracer.value("3"))
