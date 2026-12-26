@@ -53,12 +53,35 @@ extension Session {
         takingIn { overdue.passed(id, request, in: history.present) }
     }
 
+    /// What is said over the lines while the engine takes long to load and a line
+    /// waits for it.
+    public var loadingSentence: String? {
+        guard loadIsLong, lines.contains(where: { progress(of: $0) == .loading }) else { return nil }
+        return LineProgress.loading.sentence
+    }
+
+    /// Notes that the load is long once it has gone on for `LineProgress.longLoad`
+    /// from now, the first time it is called.
+    func measureLoad() {
+        guard loadDelay == nil else { return }
+        let clock = clock
+        loadDelay = Task { [weak self] in
+            do {
+                try await clock.sleep(for: LineProgress.longLoad)
+            } catch {
+                return
+            }
+            self?.loadIsLong = true
+        }
+    }
+
     /// Follows the engine's state, for as long as the session is kept.
     func watch(_ engine: any Engine) {
         Task { [weak self] in
             for await state in await engine.states() {
                 guard let self else { return }
                 self.takingIn { self.engineState = state }
+                if state != .loading { self.loadDelay?.cancel() }
             }
         }
     }

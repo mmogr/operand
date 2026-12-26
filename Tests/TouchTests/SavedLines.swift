@@ -9,8 +9,9 @@ struct SavedLines {
     let text: String
 
     /// The lines of each section, in order, each written with digits, `-`, `*`
-    /// for ×, `:` for :=, names of one letter and `/` for one over the rest. The
-    /// last of them all is the edited line. With `plotted` each has its curve.
+    /// for ×, `:` for :=, names of one letter, `/` for one over the rest and `^`
+    /// between two numbers for the power, whose base alone has decimals. The last
+    /// of them all is the edited line. With `plotted` each has its curve.
     init(_ sections: [[String]], plotted: Bool = false) {
         var (last, curves) = (0, 0)
         func identity() -> Int {
@@ -31,6 +32,15 @@ struct SavedLines {
 
     private static func root(of line: some StringProtocol, from first: Int = 1) -> String {
         guard let character = line.first else { return "" }
+        let line = String(line)
+        if let power = line.prefixMatch(of: /([0-9.]+)\^([0-9]+)/) {
+            let (base, exponent) = (power.1, power.2)
+            let slots = [("base", base, first + 1), ("exponent", exponent, first + 1 + base.count)]
+                .map { #""\#($0)":[\#(root(of: $1, from: $2))]"# }.joined(separator: ",")
+            let node = #"{"id":\#(first),"kind":"power",\#(slots)}"#
+            let rest = line[power.range.upperBound...]
+            return rest.isEmpty ? node : node + "," + root(of: rest, from: first + 1 + base.count + exponent.count)
+        }
         let rest = line.dropFirst()
         if character == "/" {
             let one = #"{"id":\#(first + 1),"kind":"digit","digit":1}"#
@@ -40,6 +50,7 @@ struct SavedLines {
         let kind =
             switch character {
             case "0"..."9": #""digit","digit":\#(character)"#
+            case ".": #""decimalPoint""#
             case "-": #""minus""#
             case "*": #""times""#
             case ":": #""defines""#

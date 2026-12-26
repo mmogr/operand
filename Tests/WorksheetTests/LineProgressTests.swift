@@ -4,15 +4,14 @@ import Testing
 @testable import Worksheet
 
 /// What a waiting line shows: nothing until it has waited the delay for one
-/// request, then that it is working; that the engine is loading, at once,
-/// when it needs the engine; and nothing once it no longer waits for what
-/// it was noted for.
+/// request, then that it is working, or that the engine is loading when it needs
+/// the engine; and nothing once it no longer waits for what it was noted for.
 struct LineProgressTests {
     private static let root = #"["sqrt",2]"#
 
     @Test func theDelayIsThreeHundredMilliseconds() {
         #expect(LineProgress.delay == .milliseconds(300))
-        #expect(LineProgress.working.sentence == nil)
+        #expect(LineProgress.working.sentence == "Being worked out.")
         #expect(LineProgress.loading.sentence == "The engine is loading.")
     }
 
@@ -52,8 +51,10 @@ struct LineProgressTests {
                 .insertLine(try Typed.tree(expression), origin: nil, section: section.id, index: section.lines.count))
         }
         #expect(unworked.asking.count == 2)
-        let overdue = Overdue()
-        #expect(unworked.lines.map { overdue.progress(of: $0, engine: .loading) } == [.loading, nil])
-        #expect(unworked.lines.map { overdue.progress(of: $0, engine: .ready) } == [nil, nil])
+        var overdue = Overdue()
+        #expect(unworked.lines.map { overdue.progress(of: $0, engine: .loading) } == [nil, nil])
+        for (line, request) in unworked.asking { overdue.passed(line, request, in: unworked) }
+        #expect(unworked.lines.map { overdue.progress(of: $0, engine: .loading) } == [.loading, .working])
+        #expect(unworked.lines.map { overdue.progress(of: $0, engine: .ready) } == [.working, .working])
     }
 }

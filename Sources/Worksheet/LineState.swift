@@ -25,6 +25,14 @@ public enum LineState: Hashable, Sendable {
     /// edit to it, or a change to a value it uses, asks again.
     case stopped(EngineRequest)
 
+    /// Whether it waits to be worked out, or for a name that does.
+    public var isWaiting: Bool {
+        switch self {
+        case .waiting, .waitingForInput: true
+        default: false
+        }
+    }
+
     /// The part of the line that does not read, which the line marks, or
     /// `nil` when it reads.
     public var unreadablePart: Selection? {

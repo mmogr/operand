@@ -6,10 +6,10 @@ import Testing
 @testable import AppUI
 @testable import Worksheet
 
-/// A line that takes time shows that it is working once it has waited
-/// 300 ms, measured on a test clock, and Cancel leaves it as it was typed,
-/// with no answer landing after; while the engine loads, a line that needs
-/// it says so. Against the scripted engine, set to hold its reply.
+/// A line that takes time shows that it waits once it has for 300 ms, measured on a
+/// test clock, and Cancel leaves it as it was typed, with no answer landing after;
+/// while the engine loads, that is what a line that needs it waits for, and it is
+/// said in words once it has for 5 s. Against the scripted engine, set to hold its reply.
 @MainActor @Suite(.timeLimit(.minutes(1)))
 struct WorkingSessionTests {
     /// `x + 1`, which asks the engine.
@@ -67,21 +67,22 @@ struct WorkingSessionTests {
         let clock = TestClock()
         let session = Session(engine: engine, clock: clock)
         for name in Self.keys { session.press(try LineTests.key(name)) }
-        #expect(session.progress(of: session.lines[0]) == .loading)
-        var shown: [LineProgress?] = []
+        await clock.waitUntilSleeping(1)
+        var shown: [LineProgress?] = [nil]
         session.takingIn = { change in
             change()
-            shown.append(session.progress(of: session.lines[0]))
+            // The session is told that the engine loads, too, which changes nothing.
+            let now = session.progress(of: session.lines[0])
+            if now != shown.last { shown.append(now) }
         }
+        await clock.move(by: LineProgress.delay)
+        await Self.until { session.progress(of: session.lines[0]) == .loading }
         await engine.load(.ready)
         await Self.until { session.engineState == .ready }
         await engine.wait(for: .began(request))
-        await clock.waitUntilSleeping(1)
-        await clock.move(by: LineProgress.delay)
-        await Self.until { session.progress(of: session.lines[0]) == .working }
         await engine.release(request)
         await session.settle()
-        #expect(shown == [nil, .working, nil])
+        #expect(shown == [nil, .loading, .working, nil])
     }
 
     @Test func aLineAnsweredWithinTheDelayNeverShowsItIsWorking() async throws {
@@ -104,10 +105,14 @@ struct WorkingSessionTests {
     @Test func whileTheEngineLoadsALineThatNeedsItSaysSoAndArithmeticIsWorkedOut() async throws {
         let request = try Self.request()
         let engine = ScriptedEngine(state: .loading, script: [request: .result(try Self.result())])
-        let session = Session(engine: engine, clock: TestClock())
+        let clock = TestClock()
+        let session = Session(engine: engine, clock: clock)
         for name in Self.keys + ["execute", "1", "plus", "2"] { session.press(try LineTests.key(name)) }
         await Self.until { session.lines[1].state.sentence == nil && session.shown.form(of: session.lines[1]) != nil }
-        #expect(session.progress(of: session.lines[0]) == .loading)
+        #expect(session.progress(of: session.lines[0]) == nil)
+        await clock.waitUntilSleeping(1)
+        await clock.move(by: LineProgress.delay)
+        await Self.until { session.progress(of: session.lines[0]) == .loading }
         #expect(session.progress(of: session.lines[0])?.sentence == "The engine is loading.")
         #expect(session.progress(of: session.lines[1]) == nil)
         await engine.load(.ready)
@@ -120,15 +125,56 @@ struct WorkingSessionTests {
     @Test func aLineCancelledWhileTheEngineLoadsIsNeverAsked() async throws {
         let request = try Self.request()
         let engine = ScriptedEngine(state: .loading, script: [request: .result(try Self.result())])
-        let session = Session(engine: engine, clock: TestClock())
+        let clock = TestClock()
+        let session = Session(engine: engine, clock: clock)
         for name in Self.keys { session.press(try LineTests.key(name)) }
-        #expect(session.progress(of: session.lines[0]) == .loading)
+        await clock.waitUntilSleeping(1)
+        await clock.move(by: LineProgress.delay)
+        await Self.until { session.progress(of: session.lines[0]) == .loading }
         session.cancel(session.lines[0].id)
         await session.settle()
         await engine.load(.ready)
         await session.settle()
         #expect(session.lines[0].state == .stopped(request))
         #expect(await engine.events.isEmpty)
+    }
+
+    /// The marks have no words, so a load that goes on is told of over the lines,
+    /// while a line waits for it.
+    @Test func aLoadOfFiveSecondsIsSaidInWordsUntilItEndsOrNoLineWaitsForIt() async throws {
+        let engine = ScriptedEngine(state: .loading, script: [try Self.request(): .result(try Self.result())])
+        let clock = TestClock()
+        let session = Session(engine: engine, clock: clock)
+        session.start()
+        for name in Self.keys { session.press(try LineTests.key(name)) }
+        await clock.waitUntilBegun(2)
+        await clock.waitUntilSleeping(2)
+        await clock.move(by: .milliseconds(4999))
+        await Self.until { session.progress(of: session.lines[0]) == .loading }
+        #expect(session.loadingSentence == nil)
+        await clock.move(by: .milliseconds(1))
+        await Self.until { session.loadIsLong }
+        #expect(session.loadingSentence == "The engine is loading.")
+        session.cancel(session.lines[0].id)
+        #expect(session.loadingSentence == nil)
+        for name in ["backspace", "1"] { session.press(try LineTests.key(name)) }
+        await clock.waitUntilSleeping(1)
+        await clock.move(by: LineProgress.delay)
+        await Self.until { session.loadingSentence != nil }
+        await engine.load(.ready)
+        await Self.until { session.engineState == .ready }
+        #expect(session.loadingSentence == nil)
+        await session.settle()
+    }
+
+    @Test func aLoadThatEndsSoonerIsNotMeasuredFurther() async throws {
+        let (engine, clock) = (ScriptedEngine(state: .loading), TestClock())
+        let session = Session(engine: engine, clock: clock)
+        session.start()
+        await clock.waitUntilSleeping(1)
+        await engine.load(.failed(.engineDidNotLoad))
+        await clock.waitUntilSleeping(0)
+        #expect(!session.loadIsLong)
     }
 
     @Test func theScreenRendersWithALineThatIsWorking() async throws {

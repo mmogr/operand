@@ -16,8 +16,8 @@ import Worksheet
 /// slot the cursor is in, and the edits for a cursor in a matrix once the
 /// button asks for them. Each section after a division has a divider, its title
 /// edited in place, and a tap on the divider folds the section away or unfolds
-/// it. A line that waits shows that it is working once it has waited a while,
-/// or that the engine is loading, with Cancel. The toolbar (`WorksheetBar`)
+/// it. A line that waits shows a mark that cancels it once it has waited a while
+/// (`WaitingView`). The toolbar (`WorksheetBar`)
 /// holds Graph, Variables, Undo and a menu with Clear worksheet and Help, where
 /// the system puts an app's toolbar, and the system's tab bar holds the
 /// keypad's tabs (`KeypadTabBar`). Graph shows and hides the graph where
@@ -191,6 +191,7 @@ public struct WorksheetView: View {
                 .modifier(KeepsItsLines(edited: edited, worksheet: session.history.present))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .top) { LoadingNotice(session: session) }
             .dropDestination(for: LiftedPoint.self) { points, _ -> Bool in
                 revealed = session.drop(points)
                 return revealed != nil
@@ -261,8 +262,8 @@ public struct WorksheetView: View {
     /// with the operation's name above its expression, one that holds a point
     /// of the graph the same with "From the graph" above, and on the right, or
     /// beneath where the two do not fit, its answer, a quiet mark when the
-    /// answer only says the line again, or, while it waits, what it shows then
-    /// and Cancel. While a slider moves, the line it is of has its number over
+    /// answer only says the line again, or, while it waits, the mark that
+    /// cancels it. While a slider moves, the line it is of has its number over
     /// what it was, which keeps its room, and the lines that use the name are
     /// as they were, with their answers dimmed (`HeldAnswers`). The edited one
     /// is in a card with its answer in amber and the button for its tools at

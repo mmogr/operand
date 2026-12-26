@@ -154,6 +154,36 @@ struct SlidingRowsTests {
         #expect(session.lines[2].state == .answered(.result(result), for: try Self.root(of: 5)))
     }
 
+    /// √a is a half at first, which is taller than its line, and the engine takes
+    /// until the test releases it to give the next. Once the line shows that it
+    /// waits, a fraction's room is kept for the mark.
+    @Test func aLineAskedAgainIsAsTallWhileItShowsThatItWaits() async throws {
+        let half = EngineResult(.init(try SessionTests.structure(#"["div",1,2]"#)), check: .unchecked)
+        let engine = ScriptedEngine(script: [
+            try Self.root(of: 1): .result(half), try Self.root(of: 3): .held(.result(half)),
+        ])
+        let clock = TestClock()
+        let session = Session(engine: engine, clock: clock)
+        try PlottingSessionTests.press(["a", "defined as", "1", "execute", "square root", "a"], on: session)
+        await session.settle()
+        let screen = Screen(session)
+        let before = try await screen.height()
+        let slider = session.lines[0].id
+        session.startSliding(slider)
+        session.slide(to: try Self.number("3"))
+        session.endSliding()
+        await engine.wait(for: .began(try Self.root(of: 3)))
+        #expect(session.held.shown(session.lines[1]) != nil && session.progress(of: session.lines[1]) == nil)
+        #expect(try await screen.height() == before)
+        await clock.move(by: LineProgress.delay)
+        await WorkingSessionTests.until { session.progress(of: session.lines[1]) == .working }
+        #expect(try await screen.height() == before)
+        await engine.release(try Self.root(of: 3))
+        await session.settle()
+        #expect(session.progress(of: session.lines[1]) == nil)
+        #expect(try await screen.height() == before)
+    }
+
     @Test func anUndoOrAnEditHoldsNothing() async throws {
         let (session, slider) = try await Self.plotted()
         session.startSliding(slider)
