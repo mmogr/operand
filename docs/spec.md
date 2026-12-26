@@ -140,6 +140,8 @@ keypad view draws that table and holds no key of its own.
 - **Help** for an operation is its worked example, shown as the app would
   show it. The same example runs as a test. Help begins with how a function
   is defined and called.
+- **Licences** names Operand, its licence and where its source is, then each
+  thing the app carries with its version, and shows the licence of each whole.
 
 ## The engine
 
@@ -280,8 +282,8 @@ What that gives in each pose:
 | Open, landscape | Worksheet and graph side by side | [open-landscape.png](design/open-landscape.png) |
 | Open, portrait, later | A notebook with Python cells | [notebook.png](design/notebook.png) |
 
-- The toolbar holds Graph, Variables, Undo and a menu with Clear worksheet and
-  Help, and the system puts it where it puts every app's toolbar: along the
+- The toolbar holds Graph, Variables, Undo and a menu with Clear worksheet, Help
+  and Licences, and the system puts it where it puts every app's toolbar: along the
   right edge when the phone is closed or open in landscape, and across the top
   or bottom when it is open in portrait. It never covers the tabs. When the
   system shows something beside the camera, and so there is less room above

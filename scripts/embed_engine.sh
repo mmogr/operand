@@ -8,9 +8,11 @@
 # _testcapi module, idle_test and sympy/testing, which SymPy imports only
 # for its own tests; and idlelib, tkinter and ensurepip. Into the app's
 # Acknowledgements folder it copies the licences of CPython, SymPy and mpmath
-# from what was installed, and docs/python-licences.md with the notices in
-# SymPyEngine/Notices of the code built into CPython. Then the bundle check
-# fails the build on a bundle that carries what it refuses.
+# from what was installed, docs/python-licences.md with the notices in
+# SymPyEngine/Notices of the code built into CPython, the app's own LICENSE,
+# and the list of them all that the Licences screen reads
+# (scripts/carried.py). Then the bundle check fails the build on a bundle that
+# carries what it refuses.
 set -eu
 
 install=../.build/python
@@ -55,5 +57,7 @@ cp "$PROJECT_DIR/$install"/sympy/sympy-*.dist-info/licenses/LICENSE "$notices/Sy
 cp "$PROJECT_DIR/$install"/mpmath/mpmath-*.dist-info/LICENSE "$notices/mpmath-LICENSE"
 cp "$PROJECT_DIR/../docs/python-licences.md" "$notices/"
 cp "$PROJECT_DIR"/../SymPyEngine/Notices/* "$notices/"
+cp "$PROJECT_DIR/../LICENSE" "$notices/Operand-LICENSE"
+xcrun python3 -I "$PROJECT_DIR/../scripts/carried.py" list > "$notices/carried.json"
 
 "$PROJECT_DIR/../scripts/check_engine_bundle.sh" "$CODESIGNING_FOLDER_PATH"

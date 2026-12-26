@@ -1720,8 +1720,8 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.theLinesStayWhereTheyAreWhileATitleIsTypedAndAsTheKeypadComesBack -->
   <!-- test: AppUITests.theRoomTheKeypadGaveUpIsLeftEmptyBeneathTheLinesWhileATitleIsTyped -->
   <!-- test: AppUITests.aKeyATapOnALineOrAScreenOfAnotherWidthShowsTheEditedLineOnceATitleIsTyped -->
-- The toolbar holds Graph, Variables, Undo and a menu with Clear worksheet and
-  Help, and the system's tab bar the keypad's five tabs.
+- The toolbar holds Graph, Variables, Undo and a menu with Clear worksheet, Help
+  and Licences, and the system's tab bar the keypad's five tabs.
   Where a toolbar at the side has no room above the tabs for all four, as on a
   closed phone with something playing, the system puts Variables into the menu
   first, then Graph, marked while the graph shows, and takes them out once there
@@ -1732,7 +1732,7 @@ the engine's queue over a scripted engine.
   While a divider's title is typed Graph is in the menu of a toolbar at the side,
   as the system makes no room for its own keyboard there; `make test-ui` opens
   the menu then. Where the keyboard leaves no height for all of the menu, it
-  scrolls to Clear worksheet and Help.
+  scrolls to Clear worksheet, Help and Licences.
   The menu is called More, which is the system's name for it, and the tab More is
   read aloud as More functions.
   <!-- test: AppUITests.theBarIsAtTheSideWhereThatSideAloneIsInset -->
@@ -2142,6 +2142,20 @@ the engine's queue over a scripted engine.
   <!-- test: WorksheetTests.substituteShowsWhatIsPutInPlaceOfTheName -->
   <!-- test: AppUITests.everyOperationsExampleIsDrawnByTheWorksheetsViews -->
   <!-- test: AppUITests.helpRenders -->
+- Licences, opened from the toolbar's menu, says that Operand is licensed
+  AGPL-3.0-only and where its source is, then lists each thing the app carries
+  with its version: CPython, SymPy, mpmath and the maths font, and the projects
+  whose code is built into CPython. Each opens its licence whole. `make test-ui`
+  opens three in the app, and reads another to its end at the largest text size. A line that a licence's file broke only for its width is
+  joined to the next, a table is as the file has it and scrolls sideways, and a
+  row of dashes is drawn as a rule; no other word is changed. The list is written
+  as the app is built, from the pinned versions, and `scripts/carried.py` fails
+  the build when a licence, a package, a font or a framework is in the app and not
+  in the list. What is built into CPython is found by hand (python-licences.md).
+  <!-- test: AppUITests.noWordOfALicenceIsLeftOutAddedOrMoved -->
+  <!-- test: AppUITests.noWordOfAnyTextIsLeftOutAddedOrMoved -->
+  <!-- test: AppUITests.aLineTheFileBrokeForItsWidthIsJoinedAndOneOfItsOwnIsNot -->
+  <!-- test: AppUITests.theScreenReadsTheAppsListAndEachLicenceBesideIt -->
 - The app embeds CPython 3.15 with SymPy and mpmath, and its engine is
   SymPy, run by the bridge in that interpreter: in a simulator, every worked
   example gives its result through it, and a cancel stops a request that

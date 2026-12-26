@@ -4,9 +4,9 @@
 CPython. The binary modules of python.org's iOS XCframework of CPython
 3.15.3 also carry code from other projects, built into them. This lists each
 one, the binaries it is in, its version, and its licence, with where each
-was read. It covers that archive only. Nothing checks it against
-`python.lock`: it is brought up to date by hand in the change that moves the
-python pin.
+was read. It covers that archive only. It is brought up to date by hand in the
+change that moves the python pin: the app's build fails while the version of
+CPython it names is not `python.lock`'s.
 
 ## How it was found
 
@@ -43,10 +43,14 @@ the versions of the code CPython keeps in its own tree in
 ## The notices the app carries
 
 The app's `Acknowledgements` folder holds the licences of CPython, SymPy
-and mpmath, taken from what `make app-engine` installed; this document; and
-the files of `SymPyEngine/Notices`. Those were each fetched once, from the
-tag of the version in the table above, and `SymPyEngine/Notices/sources.txt`
-gives each one's source, tag and sha256 as fetched:
+and mpmath, taken from what `make app-engine` installed; the app's own; this
+document; the files of `SymPyEngine/Notices`; and `carried.json`, the list of
+them that `scripts/carried.py` writes and the app's Licences screen shows, with
+the font's licence, which is beside the font. The names and versions of what is
+built into CPython are the table's above. The notices of `SymPyEngine/Notices`
+were each fetched once, from the tag of the version in that table, and
+`SymPyEngine/Notices/sources.txt` gives each one's source, tag and sha256 as
+fetched:
 
 - OpenSSL's `LICENSE.txt`, libffi's `LICENSE`, Zstandard's `LICENSE` (its
   BSD licence, which the app takes of the two), Expat's `expat/COPYING`,
@@ -66,7 +70,9 @@ libffi's and libmpdec's give earlier years than those libraries' own files
 at the versions built in, so each library's own file is carried as well.
 `scripts/check_engine_bundle.sh` fails the build when a notice of
 `SymPyEngine/Notices` differs from its recorded sha256, or the app's copy
-differs from it.
+differs from it, when a project of the table has no notice there or one from
+another version, or when a licence, a package, a font or a framework is carried
+and not in the list.
 
 ## Linked from the system, not carried
 
@@ -87,5 +93,4 @@ this archive links the system's.
 - The pip wheel in `ensurepip`, whose vendored packages each carry a licence
   file inside the wheel. The app leaves `ensurepip` out.
 
-None of these notices is copied into the trial's app, and the app shows
-none.
+None of these notices is copied into the trial's app.
