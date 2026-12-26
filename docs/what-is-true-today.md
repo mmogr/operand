@@ -1708,7 +1708,11 @@ the engine's queue over a scripted engine.
   lines stay where they are and leave it empty beneath them. The two come back
   as that keyboard goes, on its return key or a tap on a line, and the lines
   stay where they are until a key, a slider or a tap on a line shows the edited
-  one. Two things do move: a title less than 20 points from the top of the list
+  one. A tap on one of the keypad's tabs ends the title too, as do Graph, in the
+  bar or its menu, and a line dropped on it or on the graph: the title is kept as
+  it was typed, that keyboard goes, and the graph and the keypad have the room
+  they have at any other time. `make test-ui` chooses Graph from the menu.
+  Two things do move: a title less than 20 points from the top of the list
   goes down to 20, and opened upright, where the system's keyboard is taller
   than the keypad, lines at the foot of the list are higher by the difference
   while a title is typed.

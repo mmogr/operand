@@ -26,7 +26,10 @@ struct DividerRow: View {
                 .fixedSize()
                 .focused($isTyped)
                 .onChange(of: isTyped) { typing(isTyped) }
-                // A row that goes is not told that its field lost the focus.
+                // A row that goes is not told that its field lost the focus, nor one
+                // that comes straight back that its field has it still, as when the
+                // list gets shorter.
+                .onAppear { if isTyped { typing(true) } }
                 .onDisappear { typing(false) }
                 .accessibilityLabel(Text("Section title"))
             Rectangle().fill(Color.white.opacity(0.2)).frame(height: 1)

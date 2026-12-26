@@ -72,7 +72,8 @@ public struct WorksheetView: View {
 
     public var body: some View {
         WorksheetBar(
-            session: session, edited: edited, systemUndo: systemUndo, showsGraph: $showsGraph,
+            session: session, edited: edited, systemUndo: systemUndo,
+            showsGraph: Binding(get: { showsGraph }, set: showGraph),
             dropOnGraph: drop, reveal: reveal, choose: choose
         ) {
             GeometryReader { space in
@@ -159,6 +160,15 @@ public struct WorksheetView: View {
         if widthClass != .regular { showsGraph = false }
     }
 
+    /// Shows the graph or puts it away, as Graph, Plot and a dropped line do. A
+    /// title being typed is ended first, as by a tap on a tab: it is kept as it
+    /// was typed, and neither the graph nor the keypad that comes back for it is
+    /// under the system's keyboard.
+    private func showGraph(_ shows: Bool) {
+        SystemKeyboard.putAway()
+        showsGraph = shows
+    }
+
     /// The lines in a list that scrolls, and beneath them the row that asks
     /// what goes in place of a name, when a badge has asked it.
     private func lines(size: Double, layout: ScreenLayout) -> some View {
@@ -211,7 +221,7 @@ public struct WorksheetView: View {
         guard showsKeypad(in: layout) else { return [] }
         return session.tools {
             session.plot()
-            showsGraph = true
+            showGraph(true)
         } showExample: {
             example = $0
         }
@@ -317,7 +327,7 @@ public struct WorksheetView: View {
     /// A line dropped on the graph, or on its button, which opens the graph.
     private func drop(_ lines: [LiftedLine]) -> Bool {
         guard session.drop(lines) else { return false }
-        showsGraph = true
+        showGraph(true)
         return true
     }
 

@@ -301,7 +301,9 @@ What that gives in each pose:
   tap on one of the keypad's tabs, the chosen one too,
   brings the keypad back, so the keypad is never out of reach of the line
   being edited, and a hold that lifts the line to plot it does not; the button then shows the graph again with its window as it
-  was.
+  was. The button, a tab and a line dropped on the graph each end a section's
+  title that is being typed, which is kept as it was typed, so the system's
+  keyboard is not left over the graph or the keypad.
 - Nothing interactive sits on the fold. Scrolling content runs across it. With
   no graph on a phone opened in landscape, the gap in the keypad is on the
   fold, so the digits are in one place whether the graph shows or not.

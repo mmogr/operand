@@ -6,7 +6,9 @@ import XCTest
     /// bar's items, so Graph is in its menu while a title is typed. On its side
     /// the bar has the menu alone, title or not, so the rest is in that too.
     /// The menu goes as something is chosen from it, and by no tap beside it,
-    /// which did not always put it away on a slow machine.
+    /// which did not always put it away on a slow machine. Graph chosen from it
+    /// ends the title, which keeps what was typed, and the system's keyboard goes,
+    /// so the keypad has its place to itself once the graph is put away.
     func testTheBarsMenuOpensWhileATitleIsTyped() {
         let screen = Screen(worksheet: worksheet, opening: ["1"], ["2"])
         let keyboard = screen.app.keyboards.firstMatch
@@ -32,14 +34,23 @@ import XCTest
             screen.press("Cancel")
             screen.expect(keyboard, "the title is typed still after Cancel, turn \(turn)")
         }
-        // This is seen before Graph is chosen: once it is, the bar has it again
-        // though the title is still being typed.
         screen.line("2").tap()
         if graphHasRoom { screen.expect(screen.graphButton, "Graph is in the bar once the title is typed") }
         typeATitle()
+        screen.app.typeText("Rents")
         openTheMenu(3)
         screen.press("Graph")
         screen.expect(screen.graph, "Graph in the menu shows the graph")
-        XCTAssertTrue(keyboard.exists, "Graph ended the title")
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: Screen.patience), "Graph left the title half typed")
+        let title = screen.app.textFields.matching(NSPredicate(format: "label == 'Section title' AND value == 'Rents'"))
+        screen.expect(title.firstMatch, "the title is kept as it was typed")
+        if graphHasRoom {
+            screen.expect(screen.graphButton, "Graph is in the bar once it has ended the title")
+            screen.graphButton.tap()
+        } else {
+            screen.press(Screen.menu, "Graph")
+        }
+        screen.expect(screen.key("execute"), "the keypad is back once the graph is put away")
+        XCTAssertFalse(keyboard.exists, "The system's keyboard came back with the keypad")
     }
 }
