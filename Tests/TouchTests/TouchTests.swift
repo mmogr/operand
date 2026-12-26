@@ -256,6 +256,7 @@ import XCTest
         XCTAssertFalse(line.exists && lines.frame.contains(line.frame), "The line is in view to begin with")
         screen.press("Variables")
         screen.expect(screen.key("variable x"), "the panel lists x")
+        audit(screen, "Variables")
         // Between its name and its value.
         screen.key("variable x").tap()
         XCTAssertTrue(screen.key("variable x").waitForNonExistence(timeout: Screen.patience), "The panel is open")
