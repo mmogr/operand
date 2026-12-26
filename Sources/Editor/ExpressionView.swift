@@ -21,10 +21,9 @@ import SwiftUI
 /// would be.
 ///
 /// VoiceOver reads it as one element: its value is the expression's spoken
-/// form, and where the cursor is follows as custom content of high
-/// importance, which VoiceOver speaks straight after the value and lists in
-/// its More Content rotor. Activating it sends the place nearest its middle to
-/// `onTap`, as a tap there does.
+/// form, and the part that does not read is custom content of high importance,
+/// which VoiceOver speaks with the value and lists in its More Content rotor.
+/// Activating it sends the place nearest its middle to `onTap`, as a tap there does.
 public struct ExpressionView: View {
     let tree: ExpressionTree
     let cursor: Cursor?
@@ -120,10 +119,10 @@ public struct ExpressionView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Expression"))
-            .accessibilityValue(Text(Self.spoken(tree, rounded: rounded, cursor: cursor).form))
+            .accessibilityValue(Text(tree.spokenForm(rounded: rounded)))
             .accessibilityCustomContent(
-                AccessibilityCustomContentKey(Text("Cursor"), id: "cursor"),
-                Self.spoken(tree, rounded: rounded, cursor: cursor).place.map { Text($0) }, importance: .high
+                AccessibilityCustomContentKey(Text("Unreadable part"), id: "unreadable"),
+                mark.flatMap { Self.spoken($0, in: tree) }.map { Text($0) }, importance: .high
             )
             .modifier(
                 Activating(
@@ -160,12 +159,12 @@ public struct ExpressionView: View {
         if first == last { onDoubleTap?(first) } else { onDrag?(first, last) }
     }
 
-    /// What VoiceOver reads: the line's spoken form, and where the cursor
-    /// is, or `nil` with no cursor.
-    nonisolated static func spoken(
-        _ tree: ExpressionTree, rounded: Set<NodeID> = [], cursor: Cursor?
-    ) -> (form: String, place: String?) {
-        (tree.spokenForm(rounded: rounded), cursor.map { tree.spokenPlace(of: $0) })
+    /// What VoiceOver reads of `mark`, the part that does not read: the part, or
+    /// where it is if nothing is there; `nil` when the tree has no such run.
+    nonisolated static func spoken(_ mark: Selection, in tree: ExpressionTree) -> String? {
+        guard tree.contains(mark) else { return nil }
+        guard mark.range.isEmpty else { return tree.spokenForm(of: mark) }
+        return tree.spokenPlace(of: Cursor(slot: mark.slot, offset: mark.range.lowerBound))
     }
 
     /// The frame a selection is drawn behind, in points: around the nodes of
