@@ -1703,7 +1703,8 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.nothingInARowMovesAsItIsEdited -->
   <!-- test: AppUITests.onlyTheEditedLinesAnswerIsAmber -->
 - The edited line is brought into view again as its answer comes and its row
-  gets another height, unless the lines were scrolled by hand since. Lines that
+  gets another height, and as that of a line above it comes and moves it, unless
+  the lines were scrolled by hand since. Lines that
   go on after the finger lifts are scrolled by hand, also where the app was told
   of nothing before that. The first whole row on screen of lines scrolled by hand
   stays where it is, to within a point and as far as the list goes, as each answer
@@ -1715,6 +1716,7 @@ the engine's queue over a scripted engine.
   answers come at once after it, the list can still go to its end, most of all one
   of few lines. A row taller than the list is shown from its top.
   <!-- test: AppUITests.aRowOfAnotherHeightIsShownAgainUnlessTheLinesWereScrolledByHand -->
+  <!-- test: AppUITests.theEditedLineStaysInViewAsLinesAboveItGrow -->
   <!-- test: AppUITests.theLinesAreScrolledByHandAsAFingerMovesThemAndAsTheyGoOnAfterItAndNotByTheApp -->
   <!-- test: AppUITests.theFirstRowThatBeginsOnScreenIsTheOneThatStays -->
   <!-- test: AppUITests.theSameRowStaysAtTheSamePlaceForEveryAnswer -->
