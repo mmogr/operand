@@ -5,6 +5,7 @@ import SwiftUI
 public struct ReadoutCard<Words: View>: View {
     private let styles: [CurveStyle]
     private let words: Words
+    @Environment(\.colorSchemeContrast) private var contrast
 
     public init(styles: [CurveStyle], @ViewBuilder words: () -> Words) {
         self.styles = styles
@@ -23,6 +24,6 @@ public struct ReadoutCard<Words: View>: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(GraphColors.ground.opacity(0.9), in: RoundedRectangle(cornerRadius: 10))
-        .overlay { RoundedRectangle(cornerRadius: 10).stroke(GraphColors.axis) }
+        .overlay { RoundedRectangle(cornerRadius: 10).stroke(GraphColors.axis(isStrong: contrast == .increased)) }
     }
 }

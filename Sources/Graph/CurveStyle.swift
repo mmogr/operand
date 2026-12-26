@@ -27,8 +27,12 @@ public struct CurveStyle: Hashable, Sendable {
     }
 
     /// How much of its colour a region is shaded with, so that the grid and
-    /// other curves are read through it.
-    static let shade = 0.2
+    /// other curves are read through it: as much as leaves each curve three to
+    /// one against a region of any colour.
+    static let shade = 0.19
+
+    /// How strong the mark of a curve that is not drawn is, under its cross.
+    static func faint(isStrong: Bool) -> Double { isStrong ? 0.8 : 0.5 }
 
     /// The colour in words.
     var spokenColor: String { Self.names[slot % Self.names.count] }
@@ -43,13 +47,14 @@ public struct CurveStyle: Hashable, Sendable {
     private static let dashes: [[CGFloat]] = [[], [9, 5], [2, 5], [14, 5, 2, 5]]
 }
 
-/// The colours the graph itself is drawn in.
+/// The colours the graph itself is drawn in, the lines and numbers stronger
+/// with Increase Contrast.
 enum GraphColors {
     /// The spec's graphite.
     static let ground = Color(hex: 0x14161A)
-    static let grid = Color.white.opacity(0.1)
-    static let axis = Color.white.opacity(0.5)
-    static let label = Color.white.opacity(0.75)
+    static func grid(isStrong: Bool) -> Color { .white.opacity(isStrong ? 0.3 : 0.1) }
+    static func axis(isStrong: Bool) -> Color { .white.opacity(isStrong ? 0.8 : 0.5) }
+    static func label(isStrong: Bool) -> Color { .white.opacity(isStrong ? 1 : 0.75) }
 }
 
 extension Color {

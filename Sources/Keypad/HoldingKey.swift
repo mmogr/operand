@@ -21,6 +21,7 @@ struct HoldingKey: View {
     /// system takes the touch.
     @GestureState private var finger: CGPoint?
     @State private var isOpen = false
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         GeometryReader { space in
@@ -61,7 +62,7 @@ struct HoldingKey: View {
         Text(held.map(\.label).joined())
             .font(.caption2)
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
-            .foregroundStyle(.white.opacity(0.7))
+            .foregroundStyle(.white.opacity(contrast == .increased ? 1 : 0.7))
             .padding(.top, 1)
             .padding(.trailing, 5)
             .allowsHitTesting(false)
@@ -83,6 +84,7 @@ private struct HeldKeys: View {
     let keys: [Key]
     let row: HeldRow
     let choice: HeldRow.Choice?
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         HStack(spacing: KeypadView.spacing) {
@@ -95,7 +97,7 @@ private struct HeldKeys: View {
         .background {
             RoundedRectangle(cornerRadius: 14)
                 .fill(KeypadView.graphite)
-                .stroke(.white.opacity(0.3), lineWidth: 1)
+                .stroke(.white.opacity(contrast == .increased ? 0.6 : 0.3), lineWidth: 1)
                 .padding(-KeypadView.spacing)
                 .shadow(color: .black.opacity(0.6), radius: 10, y: 3)
         }

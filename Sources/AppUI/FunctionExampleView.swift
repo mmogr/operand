@@ -29,7 +29,7 @@ struct FunctionExampleView: View {
             }
             Text("On an empty line, choose the tab Calc, then f(x) :=. Lines below it can use f.")
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Quiet.words)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)

@@ -30,11 +30,11 @@ struct OperationCaption: View {
     }
 
     private var text: some View {
-        Text(name).font(.caption).foregroundStyle(.secondary)
+        Text(name).font(.caption).foregroundStyle(Quiet.words)
     }
 
     private func drawn(_ replacement: ExpressionTree) -> some View {
-        ExpressionView(replacement, pointSize: 16).foregroundStyle(.secondary).allowsHitTesting(false)
+        ExpressionView(replacement, pointSize: 16).foregroundStyle(Quiet.words).allowsHitTesting(false)
     }
 
     /// The name of the operation that made a line of `origin`, as

@@ -13,7 +13,7 @@ struct LoadingNotice: View {
                 .font(.callout)
                 .padding(.horizontal, 14).padding(.vertical, 6)
                 .background(Capsule().fill(KeypadView.graphite))
-                .overlay { Capsule().strokeBorder(.white.opacity(0.25)) }
+                .overlay { Capsule().strokeBorder(Quiet.ring) }
                 .padding(.top, 6)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .allowsHitTesting(false)

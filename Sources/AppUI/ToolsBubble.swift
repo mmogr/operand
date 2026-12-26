@@ -44,7 +44,7 @@ private struct ToolRule: View {
     let height: Double
 
     var body: some View {
-        Rectangle().fill(.white.opacity(0.22)).frame(width: 1, height: height * 0.45).accessibilityHidden(true)
+        Rectangle().fill(Quiet.toolRule).frame(width: 1, height: height * 0.45).accessibilityHidden(true)
     }
 }
 
@@ -52,17 +52,17 @@ private struct ToolRule: View {
 /// amber if it does something, in white if it is a level of the path, ringed in
 /// amber where that is the one selected, and Delete as a bin, in red, as no
 /// other is, with no word, so the others have the room.
-private struct ToolLabel: View {
+struct ToolLabel: View {
     let tool: LineTool
     let height: Double
 
     /// A red that reads on graphite.
-    private static let red = Color(red: 0xFF / 255, green: 0x8A / 255, blue: 0x80 / 255)
+    static let red = Color(red: 0xFF / 255, green: 0x8A / 255, blue: 0x80 / 255)
 
     var body: some View {
         switch tool.kind {
         case .reason:
-            label.foregroundStyle(.secondary).accessibilityIdentifier(tool.id)
+            label.foregroundStyle(Quiet.wordsOnTools).accessibilityIdentifier(tool.id)
         case .action:
             if let hold = tool.hold {
                 button.buttonStyle(BadgeStyle(hold: hold)).foregroundStyle(KeypadView.amber)
@@ -110,8 +110,8 @@ private struct ToolText: ViewModifier {
 /// The system's glass, which goes by Reduce Transparency itself, as light as the
 /// toolbar's. Its ground hides more than that does, so the maths it is over
 /// does not show through as text. The Mac, where the tests run, has a plain one.
-private struct BubbleGlass: ViewModifier {
-    private static let ground = Color(red: 0x35 / 255, green: 0x37 / 255, blue: 0x3D / 255)
+struct BubbleGlass: ViewModifier {
+    static let ground = Color(red: 0x35 / 255, green: 0x37 / 255, blue: 0x3D / 255)
 
     func body(content: Content) -> some View {
         #if os(iOS)

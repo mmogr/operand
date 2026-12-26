@@ -1601,6 +1601,21 @@ the engine's queue over a scripted engine.
   <!-- test: KeypadTests.eachKeyHasTheToneOfWhatItDoes -->
   <!-- test: KeypadTests.whatIsWrittenOnAKeyCanBeRead -->
   <!-- test: KeypadTests.eachToneIsLighterThanTheNextAndAllThanTheGround -->
+- Words and maths have a contrast of at least 4.5 to 1 with what they are drawn
+  on, translucent colours laid over it: a line's sentence, an answer dimmed while
+  a slider moves, a tool and why there is none, the numbers on the graph. A
+  curve, its axes and its frame have at least 3 to 1, a curve on another's region
+  too. Three things have less: a region's shade, which is as strong as leaves the
+  curves on it readable, a key that is dimmed, and the rules and the grid.
+  What is on the system's glass, as the Variables panel's words, is white, and the
+  glass is the system's to draw.
+  <!-- test: AppUITests.wordsCanBeRead -->
+  <!-- test: AppUITests.marksCanBeSeen -->
+- With Increase Contrast what is grey is lighter, each key but `EXE` and the
+  edited line's card have an edge, and the rules, the grid, the axes, a dimmed key
+  and the mark of a curve that is not drawn are stronger. All is as it was
+  without it.
+  <!-- test: AppUITests.whatIsQuietIsStrongerWithIncreaseContrast -->
 - `=` shows `<>≤≥` small in its corner. A quick press types `=`. A finger held
   on it for 0.3 s is shown a row of those four over the key, the one it is on
   in amber, and the one it lifts from is typed: a finger that has not left `=`
@@ -1897,8 +1912,8 @@ the engine's queue over a scripted engine.
   with as many digits after the point as the slider's step has, `2.0`
   between `1.8` and `2.2`, and has no answer beside it, but keeps the room
   that took; `2.0` is not what is typed or saved. A line that uses the name
-  keeps the answer it had when the slider last rested, dimmed, until its next
-  one comes, however long the engine takes, and one that said why it has no
+  keeps the answer it had when the slider last rested, dimmed but for what is
+  grey already, until its next one comes, however long the engine takes, and one that said why it has no
   curve goes on saying so. No touch turns a dimmed answer and VoiceOver does
   not read it. Once the slider rests or the drag ends each line has its
   answer as it comes, one of the engine's a moment after the rest, and a

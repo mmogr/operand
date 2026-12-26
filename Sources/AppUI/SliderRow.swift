@@ -35,7 +35,7 @@ struct SliderRow: View {
                     value
                     Spacer()
                     field(.lower)
-                    Text("to").foregroundStyle(.secondary).accessibilityHidden(true)
+                    Text("to").foregroundStyle(Quiet.words).accessibilityHidden(true)
                     field(.upper)
                 }
                 track
@@ -48,7 +48,7 @@ struct SliderRow: View {
                 }
             }
             if let refusal = draft.refusal {
-                Text(refusal.sentence).font(.callout).foregroundStyle(.secondary).padding(.bottom, 8)
+                Text(refusal.sentence).font(.callout).foregroundStyle(Quiet.words).padding(.bottom, 8)
             }
         }
         .onChange(of: slider.range) { _, range in draft = RangeDraft(range) }
@@ -70,7 +70,7 @@ struct SliderRow: View {
             Text(slider.name.text).font(.system(.title3, design: .serif)).italic()
                 // Wide enough for any letter, so the sliders start level.
                 .frame(minWidth: 16, alignment: .leading)
-            Text("=").foregroundStyle(.secondary)
+            Text("=").foregroundStyle(Quiet.words)
             ZStack(alignment: .leading) {
                 ForEach(slider.range.longestToWrite, id: \.self) { Text($0.shown).hidden() }
                 Text(slider.value.shown)
@@ -122,7 +122,7 @@ struct SliderRow: View {
             .textFieldStyle(.plain)
             .font(.callout)
             .monospacedDigit()
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Quiet.words)
             .multilineTextAlignment(which == .lower ? .trailing : .leading)
             .fixedSize()
             .frame(minWidth: 32, minHeight: 44, alignment: which == .lower ? .trailing : .leading)

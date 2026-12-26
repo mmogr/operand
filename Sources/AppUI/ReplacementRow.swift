@@ -35,7 +35,7 @@ struct ReplacementRow: View {
                 .buttonStyle(.bordered)
                 .tint(KeypadView.amber)
             }
-            if let refusal { Text(refusal.sentence).font(.callout).foregroundStyle(.secondary) }
+            if let refusal { Text(refusal.sentence).font(.callout).foregroundStyle(Quiet.words) }
         }
         .padding(.horizontal)
         .padding(.vertical, 8)

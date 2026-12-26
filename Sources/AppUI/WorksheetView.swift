@@ -313,7 +313,7 @@ public struct WorksheetView: View {
                 }
             }
             if let sentence = held.map(\.plotSentence) ?? session.plotSentence(of: line) {
-                Text(sentence).font(.callout).foregroundStyle(.secondary)
+                Text(sentence).font(.callout).foregroundStyle(Quiet.words)
             }
         }
         .padding(.leading, line.origin == nil && !line.isFromTheGraph ? 0 : size)

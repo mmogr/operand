@@ -68,7 +68,7 @@ struct GraphLegend: View {
     private func drawn(_ entry: Entry) -> some View {
         HStack(spacing: 8) {
             entry.mark
-            if let maker = entry.maker { Text(maker).font(.caption).foregroundStyle(.secondary) }
+            if let maker = entry.maker { Text(maker).font(.caption).foregroundStyle(Quiet.words) }
             ExpressionView(entry.line.expression, rounded: entry.line.rounded, pointSize: 16)
         }
         .accessibilityHidden(true)
