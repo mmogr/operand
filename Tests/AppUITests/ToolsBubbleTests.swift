@@ -91,6 +91,20 @@ struct ToolsBubbleTests {
         #expect(Self.place(rowAt: 0, room: 30)?.top == 0)
     }
 
+    /// Of the row in the test above that has more room above it, 255 points tall
+    /// from 40: maths with its answer beneath it is in sight, and so is maths at
+    /// the foot, under the name of an operation.
+    @Test func whereThereIsRoomOnNeitherSideTheBubbleIsOverTheAnswerAndNotTheMaths() {
+        func top(_ maths: ClosedRange<Double>) -> Double? {
+            BubblePlace(
+                beside: CGSize(width: 300, height: 255), maths: maths, in: -40...260, folds: [], height: 44
+            ).map { $0.down + 40 }
+        }
+        #expect(top(0...90) == 256 && top(160...255) == 0)
+        // Over some of it either way, the end that hides less, or as with none.
+        #expect(top(0...225) == 0 && top(2...255) == 0 && top(20...80) == 0)
+    }
+
     /// A phone opened upright has the fold across the lines, and one on its side
     /// has it from their top to their foot.
     @Test func theBubbleIsNeverOnTheFold() throws {

@@ -23,14 +23,17 @@ struct BesideLine: ViewModifier {
     func body(content: Content) -> some View {
         let height = ToolsBubble.height(ofText: textLine)
         content
-            .onGeometryChange(for: BubblePlace?.self) { [folds] row in
-                guard let lines = row.bounds(of: .named(Space.lines)) else { return nil }
-                let corner = row.bounds(of: .named(Space.worksheet))?.origin ?? .zero
-                return BubblePlace(
-                    beside: row.size, in: lines.minY...lines.maxY,
-                    folds: folds.map { $0.offsetBy(dx: corner.x, dy: corner.y) }, height: height)
-            } action: {
-                place = $0
+            .backgroundPreferenceValue(MathsPlace.self) { maths in
+                Color.clear.onGeometryChange(for: BubblePlace?.self) { [folds] row in
+                    guard let lines = row.bounds(of: .named(Space.lines)) else { return nil }
+                    let corner = row.bounds(of: .named(Space.worksheet))?.origin ?? .zero
+                    return BubblePlace(
+                        beside: row.size, maths: maths.map { row[$0] }.map { $0.minY...$0.maxY },
+                        in: lines.minY...lines.maxY, folds: folds.map { $0.offsetBy(dx: corner.x, dy: corner.y) },
+                        height: height)
+                } action: {
+                    place = $0
+                }
             }
             .overlay(alignment: .topLeading) {
                 ZStack(alignment: .topLeading) {
@@ -51,6 +54,13 @@ struct BesideLine: ViewModifier {
     private func insertion(isAbove: Bool) -> AnyTransition {
         reducesMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.92, anchor: isAbove ? .bottom : .top))
     }
+}
+
+/// Where a line's maths is, apart from its answer.
+struct MathsPlace: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
 }
 
 extension EnvironmentValues {

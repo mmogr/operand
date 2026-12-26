@@ -38,5 +38,6 @@ struct LineExpression: View {
             )
             .accessibilityAction(named: Text("Delete line")) { session.delete(line.id) }
         }
+        .anchorPreference(key: MathsPlace.self, value: .bounds) { $0 }
     }
 }

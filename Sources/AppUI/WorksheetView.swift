@@ -210,6 +210,8 @@ public struct WorksheetView: View {
                 ReplacementRow(session: session, replacement: asked.replacement, pointSize: size)
                     .simultaneousGesture(TapGesture().onEnded { editing(in: layout) })
                     .modifier(BesideLine(tools: tools(in: layout)))
+                    // The lines give way to what it says of what is typed there.
+                    .layoutPriority(1)
             }
         }
         .coordinateSpace(.named(BesideLine.Space.lines))
@@ -290,7 +292,8 @@ public struct WorksheetView: View {
         return VStack(alignment: .leading, spacing: 2) {
             LineCaption(line: line)
             LineAndAnswer(
-                gap: size, spacing: size / 4, wraps: session.shown.form(of: held?.line ?? line) == nil,
+                gap: size, spacing: size / 4,
+                wraps: session.shown.form(of: held?.line ?? line) == nil ? LineAndAnswer.sentence * textScale : nil,
                 end: button + LineToolsButton.gap, isEdited: isEdited
             ) {
                 HStack(alignment: .center) {
