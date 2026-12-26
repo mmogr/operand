@@ -200,6 +200,12 @@ class ReplyTests(unittest.TestCase):
         with patch.attribute(roots, "_solveset", lambda *_: sympy.FiniteSet(near)):
             self.assertEqual(bridge.reply(request('["eq","x",["constant","pi"]]', "solve", '"x"')),
                              coding.failure("check-failed"))
+        # One that nothing shows to be exact, or to be no root, is given as its decimal.
+        with patch.attribute(surds, "is_zero", lambda _: False), \
+                patch.attribute(check, "simplified_to_zero", lambda _: False):
+            for equation in ('["eq","x",["constant","pi"]]', '["eq",["ln","x"],["sqrt",2]]'):
+                reply = bridge.reply(request(equation, "solve", '"x"'))
+                self.assertIn(b'"approximate":true}],"checked":"numerically"', reply)
         with patch.attribute(sympy, "integrate", lambda *_: X ** 2 / 2 + X / 10**21):
             self.assertEqual(bridge.reply(request('"x"', "integrate", '"x"')), coding.failure("check-failed"))
         # A difference that keeps a name, and is small at every point.

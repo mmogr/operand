@@ -75,7 +75,7 @@ class Reading:
 
     def __init__(self, difference, variable, names, also=()):
         self.variable, self.names, self.also = variable, names, also
-        numbers = set().union(*map(_numbers, (difference, *also)))
+        numbers = set().union(*map(irrationals, (difference, *also)))
         self.letters = {number: sympy.Dummy() for number in sorted(numbers, key=sympy.default_sort_key)}
         self.gens = [variable] + names + list(self.letters.values())
         # Each number is told from 0, which shows it to have a value.
@@ -195,7 +195,7 @@ def _divisors(root):
     return [found for part in root.args for found in _divisors(part)]
 
 
-def _numbers(part):
+def irrationals(part):
     """Each number that is not rational, and is no sum, product or whole power of
     others, in a part of the difference."""
     if not part.free_symbols:
@@ -205,4 +205,4 @@ def _numbers(part):
             return set()
         if not (part.is_Add or part.is_Mul or part.is_Pow and part.exp.is_Integer):
             return {number}
-    return {number for item in part.args for number in _numbers(item)}
+    return {number for item in part.args for number in irrationals(item)}

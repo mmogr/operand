@@ -17,7 +17,7 @@ their exact forms and `meets.py` for where it meets another.
 # sides.py does of its numbers: the order of the facts is fixed from here.
 from . import orders  # noqa: I001 - the one import whose place matters
 from . import (
-    build, check, coding, meets, operations, points, reals, sample, searches, sentences, signs, solutions,
+    binomials, build, check, coding, meets, operations, points, reals, sample, searches, sentences, signs, solutions,
     solved, state, templates, write)
 
 

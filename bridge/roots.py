@@ -25,7 +25,7 @@ import sympy
 # equation has no value: a polynomial has one at every number.
 from sympy.solvers.solveset import _solveset
 
-from . import check, decimals, isolate, write
+from . import check, decimals, isolate, parameters, surds, write
 from .sentences import Failed
 
 DIGITS = 30
@@ -42,13 +42,73 @@ def of_polynomial(equation, variable):
     polynomials in `variable` with numbers for coefficients. solveset itself then
     asks whether the equation has a value at each, which it has, and which did not
     end in 40 s for x³⁰ = √2."""
+    moved = _of_a_moved_power(equation, variable)
+    if moved is not None:
+        return moved
     of_complex = sympy.Dummy(complex=True)
     return _solveset(equation.xreplace({variable: of_complex}), of_complex, sympy.S.Complexes)
+
+
+def _of_a_moved_power(equation, variable):
+    """The set of the roots of such an equation that is c·(x + b)ⁿ = d with b not 0, as
+    (x + 1)⁷ = √2 is: those of c·xⁿ = d, less b. solveset multiplies the power out and
+    lists the roots of it only for some n. None for any other equation, and where one of
+    them is past MAXIMUM_EXACT or is not shown to be a root: the real ones are then still
+    given exactly, over the real numbers (reals.py)."""
+    power, less = _as_a_power_of_numbers(equation.lhs - equation.rhs, variable)
+    if less == 0:
+        return None
+    found = of_polynomial(sympy.Eq(power, 0), variable)
+    if not isinstance(found, sympy.FiniteSet) or len(found) != sympy.degree(power, variable) \
+            or not all(exact(root) and _writable(root - less) and surds.is_zero(power.subs(variable, root))
+                       for root in found):
+        return None
+    return sympy.FiniteSet(*(root - less for root in found))
+
+
+def _as_a_power_of_numbers(difference, variable):
+    """What `_as_a_power` gives of a polynomial whose coefficients are any numbers."""
+    # That it is one with a letter in place of each number holds with the number back.
+    numbers = sorted(parameters.irrationals(difference), key=sympy.default_sort_key)
+    letters = {number: sympy.Dummy() for number in numbers}
+    power, less = _as_a_power(difference.xreplace(letters), variable)
+    back = dict(zip(letters.values(), numbers))
+    return (difference, less) if less == 0 else (power.xreplace(back), less.xreplace(back))
 
 
 def written(equation, variable):
     """The roots of an equation whose sides differ by a polynomial in `variable`
     over the rationals, or of such a polynomial, as solveset writes them. None
+    where they are not all written, or are known to be past MAXIMUM_EXACT.
+
+    solveset does not see that a polynomial is c·(x + b)ⁿ − d multiplied out: it has no
+    way to write the roots of (x + 1)⁷ − 2, and did not end in 40 s for (x + 1)¹⁰ + 2.
+    So the roots of one that is, and those of each factor that is, are the roots of
+    c·xⁿ − d, less b. Up to degree 5 solveset has a way of its own, which is asked
+    first."""
+    difference = equation.lhs - equation.rhs if isinstance(equation, sympy.Equality) else equation
+    polynomial = isolate.polynomial(difference, variable)
+    if polynomial is None:
+        return None
+    power, less = _as_a_power(polynomial, variable)
+    if less != 0:
+        found = _by_solveset(equation, polynomial, variable) if polynomial.degree() <= 5 else None
+        if found is not None and all(exact(root + less) for root in found):
+            return found
+        moved = _by_solveset(power, isolate.polynomial(power, variable), variable)
+        return None if moved is None else [root - less for root in moved]
+    factors = [factor.as_expr() for factor, _ in polynomial.factor_list()[1]]
+    moved = [factor for factor in factors if _as_a_power(factor, variable)[1] != 0]
+    if not moved:
+        return _by_solveset(equation, polynomial, variable)
+    others = sympy.Mul(*(factor for factor in factors if factor not in moved))
+    found = [written(part, variable) for part in moved + [others] if part.has(variable)]
+    return None if None in found else [root for some in found for root in some]
+
+
+def _by_solveset(equation, polynomial, variable):
+    """The roots of an equation, or of a polynomial, as solveset writes them, where
+    `polynomial` is the one over the rationals whose roots they are. None
     where it does not write each with roots of numbers, or does not list as many
     as the polynomial has that differ; where one of them is past MAXIMUM_EXACT
     before solveset parts it into a real and an imaginary part, as it is then no
@@ -60,10 +120,7 @@ def written(equation, variable):
     of_complex = sympy.Dummy(complex=True)
     equation = equation.xreplace({variable: of_complex})
     difference = equation.lhs - equation.rhs if isinstance(equation, sympy.Equality) else equation
-    polynomial = isolate.polynomial(difference, of_complex)
-    if polynomial is None:
-        return None
-    # One term with the variable in it, as in (x + 1)⁷ = 2, is a power that
+    # One term with the variable in it, as in 2 − 3x⁷ = 1, is a power that
     # solveset undoes, where `roots` is given what it is multiplied out.
     factors = [factor for factor, _ in polynomial.factor_list()[1]]
     if any(factor.degree() > 2 for factor in factors) \
@@ -119,10 +176,14 @@ def _as_a_power(factor, variable):
     whole = sympy.Poly(factor, variable).to_field()
     degree = whole.degree()
     if degree > 2:
-        less = whole.nth(degree - 1) / (degree * whole.LC())
-        moved = whole.compose(sympy.Poly(variable - less, variable).set_domain(whole.domain))
-        if len(moved.terms()) == 2 and moved.nth(0) != 0:
-            return sympy.numer(sympy.together(moved.as_expr())), sympy.cancel(less)
+        first, second, third = (whole.nth(degree - place) for place in range(3))
+        less = sympy.cancel(second / (degree * first))
+        # The third says no of nearly every other, whose power would be long to make.
+        if sympy.cancel(third - sympy.binomial(degree, 2) * less**2 * first) == 0:
+            power = sympy.Poly(variable + less, variable).set_domain(whole.domain) ** degree
+            left = whole - power.mul_ground(first)
+            if left.degree() == 0:
+                return sympy.numer(sympy.together(first * variable**degree + left.nth(0))), less
     return factor, sympy.S.Zero
 
 
@@ -172,13 +233,27 @@ def given(checks, difference, variable, found, repeated=False):
     over the rationals are those of all its roots, each as many times as it is
     one where they are `repeated`; `found` may be None for such a one alone.
     They are given too where an exact root of one is not shown to be a root, as
-    those SymPy writes of x⁸ + 2x⁶ − 2x⁴ + 2x² + 1 are not."""
+    those SymPy writes of x⁸ + 2x⁶ − 2x⁴ + 2x² + 1 are not, or of an equation that is no
+    polynomial over the rationals, whose roots are numbers none of which is shown to be
+    no root. A root of c·(x + b)ⁿ − d
+    has b added to it and is then put into c·xⁿ − d, which is the same polynomial, and
+    it is as long as that root: (x + 1)¹⁵ = 5 has exact roots, as x¹⁵ = 5 has."""
     polynomial = isolate.polynomial(difference, variable)
-    if found is not None and all(map(exact, found)):
+    power, less = difference, sympy.S.Zero
+    if polynomial is not None:
+        power, less = _as_a_power(polynomial, variable)
+    elif difference.free_symbols == {variable} and difference.is_polynomial(variable):
+        power, less = _as_a_power_of_numbers(difference, variable)
+    if found is not None and all(exact(root + less) for root in found):
+        listed = ordered(found)
         try:
-            return [checks.root(difference, variable, root) for root in ordered(found)]
+            for root in listed:
+                checks.root(difference if less == 0 else power, variable, root + less)
+            return listed
         except Failed:
-            if polynomial is None:
+            # One whose decimals show that it is no root is not to be given as one either.
+            if polynomial is None and any(not root.is_number or _is_shown_none(difference.subs(variable, root))
+                                          for root in found):
                 raise
     if polynomial is not None:
         worked = [(decimal, root, shown) for root, decimal, times, shown in isolate.roots(polynomial, DIGITS)
@@ -199,6 +274,11 @@ def given(checks, difference, variable, found, repeated=False):
         else:
             listed.append(checks.decimal_of_a_root(polynomial, shown, decimal))
     return listed
+
+
+def _is_shown_none(value):
+    """Whether what an equation's sides differ by at a number is shown not to be 0."""
+    return check.is_past_tolerance(value) or decimals.is_shown_not_zero(value)
 
 
 def each_once(found):

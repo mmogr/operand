@@ -53,6 +53,29 @@ ROOTS = [
 
 
 class SurdTests(unittest.TestCase):
+    def test_a_function_is_undone_only_where_the_other_undoes_it(self):
+        size, angle = root(2, 7), sympy.sin(2 * PI / 7)
+        for function, of_imaginary, half in (
+                (sympy.exp, True, False), (sympy.sinh, True, True), (sympy.tanh, True, True), (sympy.sin, False, True),
+                (sympy.tan, False, True), (sympy.cos, False, False)):
+            back = {sympy.exp: sympy.log, sympy.sinh: sympy.asinh, sympy.tanh: sympy.atanh, sympy.sin: sympy.asin,
+                    sympy.tan: sympy.atan, sympy.cos: sympy.acos}[function]
+            # The first is within the bound, and the others past it, one by little.
+            for side, is_undone in ((size * angle, True), (size * 4, False),
+                                    ((PI / 2 if half else PI) + sympy.Rational(1, 10**6), False)):
+                number = size + I * side if of_imaginary else side + I * size
+                for written in (function(number), function(number).expand(complex=True)):
+                    with self.subTest(function=function, side=side, written=written):
+                        self.assertIs(surds.is_zero(back(written, evaluate=False) - number), is_undone)
+
+    def test_a_logarithm_is_that_of_its_primes(self):
+        log = sympy.log
+        for number in (log(4) - 2 * log(2), log(sympy.Rational(4, 9)) - 2 * log(2) + 2 * log(3),
+                       log(2 * PI) - log(2) - log(PI), root(log(4), 7) - root(2, 7) * root(log(2), 7)):
+            self.assertTrue(surds.is_zero(number))
+            self.assertFalse(surds.is_zero(number + sympy.Rational(1, 10**40)))
+        self.assertFalse(surds.is_zero(log(6) - log(2) - log(5)))
+
     def test_each_root_is_shown_to_be_one(self):
         for expression, number in ROOTS:
             with self.subTest(expression=expression, number=number):
