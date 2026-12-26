@@ -3,8 +3,8 @@
 # was renamed or deleted, or whose check `make enforce` stopped running, and
 # which goes on reading as held.
 #
-# In docs/what-is-true-today.md each list item is a claim and must hold a
-# marker. Every marker there and in README.md must name something that exists:
+# In docs/what-is-true-today.md and README.md each list item is a claim and must
+# hold a marker. Every marker there and in README.md must name something that exists:
 # `<!-- test: Target.function -->`, a function marked @Test in a Swift file
 # under Tests/Target, or `<!-- gate: scripts/check_name.sh -->`, a script
 # `make enforce` runs, as make itself resolves it. Any other HTML comment in
@@ -82,24 +82,27 @@ for path in ("README.md", CLAIMS):
                             % (where, marker.group(2), marker.group(1)))
 
 # A claim is an item and the indented lines that follow it.
-claims, inside = [], False
-for number, line in enumerate(read(CLAIMS).split("\n"), 1):
-    if re.match(r" *([-*+]|\d+[.)]) ", line):
-        claims.append((number, line))
-        inside = True
-    elif inside and re.match(r" +\S", line):
-        claims[-1] = (claims[-1][0], claims[-1][1] + "\n" + line)
-    else:
-        inside = False
-for number, claim in claims:
-    if not MARKER.search(claim):
-        problems.append("%s: %s:%d: a claim with no marker" % (NAME, CLAIMS, number))
-if not claims:
-    problems.append("%s: %s: no claim, so there is nothing to hold" % (NAME, CLAIMS))
+count = 0
+for path in ("README.md", CLAIMS):
+    claims, inside = [], False
+    for number, line in enumerate(read(path).split("\n"), 1):
+        if re.match(r" *([-*+]|\d+[.)]) ", line):
+            claims.append((number, line))
+            inside = True
+        elif inside and re.match(r" +\S", line):
+            claims[-1] = (claims[-1][0], claims[-1][1] + "\n" + line)
+        else:
+            inside = False
+    for number, claim in claims:
+        if not MARKER.search(claim):
+            problems.append("%s: %s:%d: a claim with no marker" % (NAME, path, number))
+    if not claims:
+        problems.append("%s: %s: no claim, so there is nothing to hold" % (NAME, path))
+    count += len(claims)
 
 for line in problems:
     print(line, file=sys.stderr)
 if problems:
     sys.exit(1)
-print("%s: %d claims, each naming a test or a check that exists" % (NAME, len(claims)))
+print("%s: %d claims, each naming a test or a check that exists" % (NAME, count))
 PY

@@ -21,6 +21,7 @@ printf '%s\n' '# Planted' '' 'A marker is `<!-- test: Planted.shown -->`.' '' \
 	'- A claim over' '  two lines. <!-- test: ExpressionCoreTests.planted -->' \
 	'- Two things keep it. <!-- test: ExpressionCoreTests.named --> <!-- gate: scripts/check_no_network.sh -->' \
 	'1. Numbered. <!-- gate: scripts/check_swift_reads.sh -->' > "$fixture/$page"
+printf '%s\n' '# Planted' '' '- A claim. <!-- test: ExpressionCoreTests.planted -->' > "$fixture/README.md"
 cat > "$fixture/$tests" <<'SWIFT'
 import Testing
 
@@ -74,6 +75,8 @@ for slip in 'tests: ExpressionCoreTests.planted' 'test: planted' 'test: Expressi
 	plant check-claims "$c$page:9: a comment that is not a marker: <!-- " $page "- Planted. <!-- $slip -->"
 done
 plant check-claims "${c}README\\.md:[0-9]+: no function missing marked @Test" README.md '<!-- test: ExpressionCoreTests.missing -->'
+
+plant check-claims "${c}README\\.md:4: a claim with no marker" README.md '- Planted.'
 
 printf '# Planted\n' > "$fixture/$page"
 judge check-claims "$c$page: no claim" "a page with no claim"

@@ -162,7 +162,8 @@ verdict "$status" "it gives how long each test of touch took, and its longest st
 # once <project> <folder>: passes when each test target of the Xcode project
 # runs in one of the three runs above and in no other, by what each asked of
 # xcodebuild and whether the scheme runs the target at all. The tests of touch
-# are taken class by class, from the Swift of the folder, and one in a class
+# are taken class by class, from the Swift of the folder. ReadmePictureTests is to
+# run in none of the three, and in scripts/readme_pictures.sh. One in a class
 # that others are made from is refused, as each of those would run it. So is
 # `XCUIApplication()`, which opens the test runner and not the app
 # (`Screen.operand`). And so is a tear-down that a failure stops, after which
@@ -171,7 +172,8 @@ once() {
 	plutil -convert json -o "$scratch/project.json" "$1/project.pbxproj"
 	xcrun python3 -I -c '
 import glob, json, re, sys, xml.etree.ElementTree as xml
-project, scheme, folder, *runs = sys.argv[1:]
+project, scheme, folder, script, *runs = sys.argv[1:]
+pictures = {"TouchTests/ReadmePictureTests"}
 targets = {one["name"] for one in json.load(open(project))["objects"].values()
            if one.get("productType", "").endswith((".unit-test", ".ui-testing"))}
 listed = {one.find("BuildableReference").get("BlueprintName")
@@ -197,18 +199,21 @@ def runs_in(run, target, name):
             and (not only or bool({target, name} & only)))
 wrong += ["%s holds a test and is not final" % one for one in sorted(tested - final)]
 units = [(one, one) for one in targets - {"TouchTests"}] + [("TouchTests", "TouchTests/" + one) for one in tested]
+taken = named(script, "-only-testing:")
 for target, name in sorted(units):
     count = sum(runs_in(run, target, name) for run in runs)
-    if count != 1: wrong.append("%s runs in %d of the three" % (name, count))
+    if name in pictures:
+        if count or name not in taken: wrong.append("%s is to run in readme_pictures.sh alone" % name)
+    elif count != 1: wrong.append("%s runs in %d of the three" % (name, count))
 print("\n".join(wrong))
 sys.exit(bool(wrong) or not targets or not tested)' "$scratch/project.json" "$1/xcshareddata/xcschemes/Operand.xcscheme" \
-		"$2" "$scratch/first.asked" "$scratch/second.asked" "$scratch/third.asked" > "$scratch/once.out" 2>&1
+		"$2" "$root/scripts/readme_pictures.sh" "$scratch/first.asked" "$scratch/second.asked" "$scratch/third.asked" > "$scratch/once.out" 2>&1
 }
 start third "$graph"
 status=0
 wait "$started" || status=1
 once "$root/App/Operand.xcodeproj" "$root/Tests/TouchTests" || status=1
-verdict "$status" "each test of the app runs in one of make test-engine, make test-ui and make test-ui-graph"
+verdict "$status" "each test of the app runs in one of make test-engine, make test-ui and make test-ui-graph, and the pictures' in none"
 cp -R "$root/App/Operand.xcodeproj" "$scratch/planted.xcodeproj"
 sed -i '' '/TestableReference/,/>/s/skipped = "NO"/skipped = "YES"/' "$scratch/planted.xcodeproj/xcshareddata/xcschemes/Operand.xcscheme"
 status=1
@@ -233,12 +238,15 @@ once "$root/App/Operand.xcodeproj" "$scratch/touch" || status=0
 grep -Fqx 'Planted.swift:3 stops at a failure in a tear-down, and XCTest with it' "$scratch/once.out" || status=1
 [ "$(grep -c . "$scratch/once.out")" = 1 ] || status=1
 verdict "$status" "a tear-down that a failure stops is refused"
-sed 's/ -skip-testing:[^ ]*//' "$scratch/second.asked" > "$scratch/both.asked"
+sed 's/ -skip-testing:[^ ]*//g' "$scratch/second.asked" > "$scratch/both.asked"
 mv "$scratch/both.asked" "$scratch/second.asked"
 status=1
 once "$root/App/Operand.xcodeproj" "$root/Tests/TouchTests" || status=0
 grep -Fqx 'TouchTests/GraphTouchTests runs in 2 of the three' "$scratch/once.out" || status=1
 verdict "$status" "a class of tests that runs in two legs is refused"
+status=1
+grep -Fqx 'TouchTests/ReadmePictureTests is to run in readme_pictures.sh alone' "$scratch/once.out" && status=0
+verdict "$status" "the tests that take the pictures are refused in make test-ui"
 
 for signal in TERM KILL; do
 	rm -f "$scratch/go"

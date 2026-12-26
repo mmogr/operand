@@ -30,7 +30,9 @@ on that interpreter, in a simulator, as the app will run the bridge.
 SymPy and mpmath the app embeds into `.build/python`, from the same pins, downloading them the first time.
 `make test-engine` runs the engine's contract against SymPy in the app, in a
 simulator, and `make test-ui` runs `Tests/TouchTests`, which touch the app
-from outside it, but for `GraphTouchTests`, which `make test-ui-graph` runs.
+from outside it, but for `GraphTouchTests`, which `make test-ui-graph` runs, and
+`ReadmePictureTests`, which `make readme-pictures` runs to take the README's
+pictures again. Run that by hand when the look of the app changes.
 Each prints how long its tests took. A test of touch that fails is printed
 with the step that did not happen, and what was on screen is in
 `.build/test-ui.xcresult` or `.build/test-ui-graph.xcresult`.
@@ -159,7 +161,8 @@ seen.
 | `fixtures/expressions.json` is what `make fixtures` writes from the Swift definitions | `scripts/check_fixtures_are_current.sh`, in `make enforce` |
 | The bridge reads no string as an expression or as code: no sympify, parser, `S("…")`, symbols, lambdify, getattr or its kin named at all, `__dict__`, `__getattribute__` or `.sys`, and no import it does not list. `bridge/state.py`, which puts SymPy's state back, is held instead to an allowlist of the imports, names, attributes, calls, subscripts and strings it may use, and reads the table of modules only in the two functions the check pins | `scripts/check_bridge.sh`, in `make enforce` |
 | The bridge answers every request of `fixtures/expressions.json` with its reply, byte for byte, and a failure only by a sentence's key, on the pinned interpreter | `make test-bridge` |
-| Every claim in `docs/what-is-true-today.md`, and every marker there and in the README, names a test that exists or a check `make enforce` runs | `scripts/check_readme_claims.sh`, in `make enforce` |
+| Every claim in `docs/what-is-true-today.md` and in a list of the README, and every marker in either, names a test that exists or a check `make enforce` runs | `scripts/check_readme_claims.sh`, in `make enforce` |
+| Every example in the README is one of the operation table's, which `make test-engine` asks the engine | `ReadmeExampleTests`, in `make test` |
 | `docs/adr/README.md` lists every decision and log by its title | `scripts/check_adr_index.sh`, in `make enforce` |
 | The app's version is the last one released, on the line release-please rewrites | `scripts/check_version.sh`, in `make enforce` |
 | No source check takes code for a comment or a literal, or misreads an import | `scripts/check_swift_reads.sh`, in `make enforce` |

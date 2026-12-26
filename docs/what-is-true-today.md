@@ -2946,10 +2946,8 @@ limit at a target on the real line or at an infinity: elsewhere SymPy's
 principal root stands, so −8 put in
 place of x in ∛x gives 2∛(−1), not −2, as the real root of a name has no
 form the encoded form can write. Factoring a result for its other forms has no
-guard on its size, as expanding has, and shows no working mark. A whole
-part of a complex number's decimal is shown with a bare point, as the `1.`
-of `1. + 1.414213562i`. A pivot or a determinant with a name in it is read
-as the name is in general, so `[[a, 1], [1, a]]` reduces to the identity,
+guard on its size, as expanding has, and shows no working mark. A pivot or
+a determinant with a name in it is read as the name is in general, so `[[a, 1], [1, a]]` reduces to the identity,
 though it does not at a = ±1. |M| of a matrix M is each entry's magnitude,
 not its determinant. The operations on a large matrix of names can take
 minutes, and stop at a cancel. An integral, a sum, a product or a limit
