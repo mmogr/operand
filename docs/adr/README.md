@@ -18,3 +18,4 @@ when a file of this folder is not listed here by its own title.
 - [ADR 0009: The sign SymPy gives a number from 2 digits is held to the number's decimals](0009-the-sign-sympy-gives-a-number-is-held-to-its-decimals.md)
 - [ADR 0010: SymPy asks its facts in one order, so a request has one reply](0010-sympy-asks-its-facts-in-one-order.md)
 - [ADR 0011: SymPy makes no power or factorial that takes long to make](0011-sympy-makes-no-power-or-factorial-that-takes-long-to-make.md)
+- [ADR 0012: Solve is one method with rows, and how often it refuses is measured](0012-solve-is-one-method-with-rows.md)

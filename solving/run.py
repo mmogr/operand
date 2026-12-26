@@ -1,0 +1,192 @@
+"""The parts of a run, each started in a process of its own by
+scripts/measure_solve.sh with the repository's folder, the folder python.lock's
+archives are installed in, the part's name and its arguments:
+
+    draw <set> <seed> <count> <equations>    what is to be asked, a line each
+    ask <tree> <equations> <replies> <index>    one share of it, of the bridge of a tree
+    judge <equations> <verdicts> <index> <replies>...    the verdicts on a share, one for each bridge
+    report <set> <seed> <equations> <write> <tree>=<replies>=<verdicts>...
+
+The sets: `grammar`, `written`, `saved` and `held`, which is what `make
+test-solve` asks. A share is every line whose number leaves `index` when it is
+divided by SHARES. Lines hold their parts apart by tabs, as saved.txt does.
+"""
+
+import os
+import signal
+import sys
+
+root, engine, part, arguments = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
+sys.path[:0] = [root, os.path.join(engine, "sympy"), os.path.join(engine, "mpmath")]
+
+from solving import ask, draws, forms, judge, report, same, text  # noqa: E402
+
+HERE = os.path.join(root, "solving")
+SAVED, SEEDS, HELD = (os.path.join(HERE, name) for name in ("saved.txt", "seeds.txt", "held.txt"))
+SHARES = 3
+# The marks of a true "no solution" in saved.txt; the second takes too long to
+# ask for each time.
+TRUE = ("none", "none-slow")
+# The processor's seconds one request is given, one for a saved equation, whose
+# reply is known, and one verdict.
+LIMIT, KNOWN, JUDGED = 10, 30, 60
+# In the place of the verdicts on a saved equation whose reply is as saved.
+SAME = "as saved"
+
+
+def rows(path):
+    """The lines of a file as lists of their parts, without its comments."""
+    with open(path, encoding="utf-8") as handle:
+        return [line.rstrip("\n").split("\t") for line in handle if line.strip() and not line.startswith("#")]
+
+
+def _write(path, lines):
+    with open(path, "w", encoding="utf-8") as handle:
+        for line in lines:
+            handle.write("\t".join(line) + "\n")
+            handle.flush()
+
+
+def seeds():
+    """The seeds used already."""
+    return {int(line[0].split()[0]) for line in rows(SEEDS)}
+
+
+def held():
+    """What `make test-solve` holds the figures to, by name."""
+    return {name: int(number) for name, number in (line[0].split() for line in rows(HELD))}
+
+
+def draw(chosen, seed, count, out):
+    """Each line: a kind, an equation, a mark and a saved reply, the last two
+    empty but in a saved equation's."""
+    marked = []
+    if chosen in ("saved", "held"):
+        marked = [["saved", asked, mark, reply] for mark, asked, reply in rows(SAVED)]
+    if chosen == "saved":
+        _write(out, marked)
+        return
+    if chosen == "held":
+        found = draws.drawn(held()["seed"], held()["count"])
+        marked = [line for line in marked if line[2] == TRUE[0]]
+    else:
+        found = {"grammar": draws, "written": forms}[chosen].drawn(int(seed) if seed else max(seeds()) + 1, int(count))
+    _write(out, [[kind, asked, "", ""] for kind, asked in found] + marked)
+
+
+def _share(path, index):
+    return rows(path)[int(index)::SHARES]
+
+
+def asked(tree, equations, out, index):
+    # The bridge asked is the tree's, and everything else this one's.
+    sys.path[0] = tree
+    found = ask.replies([(line[1], KNOWN if line[3] else LIMIT) for line in _share(equations, index)])
+    _write(out, ([reply, "%.3f" % seconds] for reply, seconds in found))
+
+
+class _OutOfTime(Exception):
+    """A verdict takes too long."""
+
+
+def _stop(*_):
+    raise _OutOfTime
+
+
+def _judged(question, reply):
+    signal.setitimer(signal.ITIMER_PROF, JUDGED, 1)
+    try:
+        return judge.judged(*text.question(question), text.read_reply(reply))
+    except _OutOfTime:
+        return judge.Verdict("unjudged", ("out of time",))
+    finally:
+        signal.setitimer(signal.ITIMER_PROF, 0)
+
+
+def judged(equations, out, index, *replies):
+    """A line for each equation, a verdict in it for each bridge asked. Of a
+    saved equation the saved reply is judged too, where the one now differs."""
+    signal.signal(signal.SIGPROF, _stop)
+    lines = []
+    for line, *given in zip(_share(equations, index), *map(rows, replies)):
+        found = [reply for reply, _ in given]
+        if line[3]:
+            found = [line[3], *found] if found[0] != line[3] else []
+        lines.append([judge.line(_judged(line[1], reply)) for reply in found] or [SAME])
+    _write(out, lines)
+
+
+def _gathered(equations, files):
+    """The replies and verdicts of the shares, in the order of the equations."""
+    lines, found = rows(equations), []
+    shares = [[rows("%s.%d" % (path, index)) for index in range(SHARES)] for path in files]
+    for number, line in enumerate(lines):
+        found.append((line, [share[number % SHARES][number // SHARES] for share in shares]))
+    return found
+
+
+def reported(chosen, seed, equations, write, verdicts, *trees):
+    names = [pair.split("=")[0] for pair in trees]
+    found = _gathered(equations, [pair.split("=")[1] for pair in trees] + [verdicts])
+    saved = [report.Asked(line[0], line[1], [line[3], replies[0][0]], [0, float(replies[0][1])],
+                          [judge.verdict(one) for one in given if one != SAME] or [None, None])
+             for line, (*replies, given) in found if line[3]]
+    fresh = [report.Asked(line[0], line[1], [reply for reply, _ in replies], [float(seconds) for _, seconds in replies],
+                          [judge.verdict(one) for one in given])
+             for line, (*replies, given) in found if not line[3]]
+    failed = False
+    if fresh:
+        number = held()["seed"] if chosen == "held" else int(seed) if seed else max(seeds()) + 1
+        used = "used before, so no measure of a change made with it in sight" if number in seeds() else \
+            "not used before; add it to solving/seeds.txt"
+        print("%d equations of the set %s, seed %d (%s)" % (len(fresh), chosen, number, used))
+        print("\n".join(report.figures(fresh, names)))
+    if saved:
+        marks = [line[2] for line, _ in found if line[3]]
+        differences = [_difference(*one.replies) for one in saved]
+        print("\n".join(report.changes(saved, differences, marks)))
+        failed = any(mark in TRUE and report.is_lost(*one.replies) for one, mark in zip(saved, marks))
+    if write and saved:
+        _rewritten(saved, marks)
+    if chosen == "held":
+        failed = _over(fresh) or failed
+    sys.exit(1 if failed else 0)
+
+
+def _difference(before, after):
+    return "" if before == after else same.difference(text.read_reply(before), text.read_reply(after))
+
+
+def _over(fresh):
+    """Says which figure is past the one held.txt gives; whether any is. A
+    request stopped for time is in neither, as that turns on the machine."""
+    verdicts = [one.verdicts[0] for one in fresh]
+    counts = {"refused": sum(one.kind == "refused" and one.why[0] != ask.LATE for one in verdicts),
+              "false": sum(one.kind == "false" for one in verdicts)}
+    for name, count in counts.items():
+        if count != held()[name]:
+            print("%s: %d, and solving/held.txt holds %d%s" % (
+                name, count, held()[name], "" if count > held()[name] else ": put the lower figure there"))
+    return any(count > held()[name] for name, count in counts.items())
+
+
+def _rewritten(saved, marks):
+    """Puts the replies now in saved.txt, and the mark of each that was judged.
+    A reply stopped for time is not put there."""
+    with open(SAVED, encoding="utf-8") as handle:
+        lines = [line for line in handle if line.startswith("#")]
+    for one, mark in zip(saved, marks):
+        now, verdict = one.replies[1], one.verdicts[1]
+        if now == "! " + ask.LATE:
+            now = one.replies[0]
+        elif verdict:
+            none = now[2:] in judge.NONE
+            mark = {"false": "false", "right": (mark if mark in TRUE else "none") if none else "",
+                    "unjudged": mark if none else ""}.get(verdict.kind, "")
+        lines.append("\t".join([mark, one.question, now]) + "\n")
+    with open(SAVED, "w", encoding="utf-8") as handle:
+        handle.writelines(lines)
+
+
+if __name__ == "__main__":
+    {"draw": draw, "ask": asked, "judge": judged, "report": reported}[part](*arguments)

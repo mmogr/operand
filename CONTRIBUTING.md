@@ -16,8 +16,8 @@ make ci          # everything CI requires
 
 `make ci` runs, in order: `make toolchain`, `make fmt-check`, `make lint`,
 `make enforce`, `make build`, `make build-app`, `make build-trial`,
-`make test`, `make test-bridge`, `make test-engine`, `make test-ui`,
-`make test-ui-graph`, `make unused`, `make selftest`. Run it before you push.
+`make test`, `make test-bridge`, `make test-solve`, `make test-engine`,
+`make test-ui`, `make test-ui-graph`, `make unused`, `make selftest`. Run it before you push.
 CI runs the same legs: a job for each leg after `make toolchain`, and
 `make toolchain` first in each.
 `make build-trial` runs `make engine-bootstrap` first, which downloads the
@@ -25,6 +25,11 @@ engine trial's interpreter, SymPy and mpmath the first time, and then
 `make engine-bytecode`, which compiles them in an installed iOS simulator.
 `make test-bridge` runs `make engine-bootstrap` too, then the bridge's tests
 on that interpreter, in a simulator, as the app will run the bridge.
+`make test-solve` runs the same way the tests of `solving/`, which judges
+solve's answers, and then a short run of one seed: it fails when solve
+refuses more of it, or answers more of it wrongly, than `solving/held.txt`
+says, or no longer gives a saved true "no solution". Where it gives fewer,
+the change that did it puts the lower figure there.
 `make build-app`, `make test-engine`, `make test-ui`, `make test-ui-graph` and
 `make unused` run `make app-engine` first, which installs the interpreter,
 SymPy and mpmath the app embeds into `.build/python`, from the same pins, downloading them the first time.
@@ -56,6 +61,19 @@ stopped after one minute, as XCTest says nothing more. All that xcodebuild said 
 A second run of any of them on the same Mac, from any checkout, waits for the
 first, as they share the simulator.
 
+`make measure-solve` is not a check. It asks the bridge for equations drawn
+at random from the class [ADR 0012](docs/adr/0012-solve-is-one-method-with-rows.md)
+gives and judges the answers, in a minute or two, and prints how many are
+refused and how many false, by kind, why, and the time. `SEED` and `COUNT` say
+which and how many, `SET=written` takes the forms people write, and
+`BESIDE=<checkout>` asks that checkout's bridge for the same equations beside
+this one's, one after the other, so the two times compare. Run it so for a
+change to how solve works, on a seed not used before, and add the seed to
+`solving/seeds.txt`: a seed measures once.
+`make measure-solve SET=saved` asks for the saved equations and lists each
+reply that changed, apart from the same answer written another way, in about
+two minutes. With `WRITE=1` it puts the replies in `solving/saved.txt`, in the
+change that makes them and with each one read.
 `make engine-trial DEVICE=<name>` is not a check. It takes the engine
 trial's readings on a simulator or a paired iPhone and prints them beside
 the marks in [docs/adr/log-0003.md](docs/adr/log-0003.md). A phone also needs
@@ -99,6 +117,7 @@ Tests/TouchTests/         what a touch does in the app, driven from outside it
 App/                      the xcodegen spec, the generated project, one @main file
 Trial/                    the engine trial: a scratch app of its own that embeds CPython
 bridge/                   the engine's Python: a request's tree built into SymPy's objects, and the reply
+solving/                  what measures solve: random equations, a judge of the answers that shares no code with the bridge, and the saved answers; not shipped
 fixtures/                 data a check or a test reads: the engine trial's requests, expression trees, requests and replies in their encoded form, and a saved worksheet of each version
 docs/adr/                 decisions, each with a kill criterion that names a reading
 scripts/                  the checks, their self-tests, and CI Success's verdict
@@ -161,6 +180,8 @@ seen.
 | `fixtures/expressions.json` is what `make fixtures` writes from the Swift definitions | `scripts/check_fixtures_are_current.sh`, in `make enforce` |
 | The bridge reads no string as an expression or as code: no sympify, parser, `S("…")`, symbols, lambdify, getattr or its kin named at all, `__dict__`, `__getattribute__` or `.sys`, and no import it does not list. `bridge/state.py`, which puts SymPy's state back, is held instead to an allowlist of the imports, names, attributes, calls, subscripts and strings it may use, and reads the table of modules only in the two functions the check pins | `scripts/check_bridge.sh`, in `make enforce` |
 | The bridge answers every request of `fixtures/expressions.json` with its reply, byte for byte, and a failure only by a sentence's key, on the pinned interpreter | `make test-bridge` |
+| Of what measures solve, `solving/`, one file imports the bridge and none SymPy; its files import only what the check lists, and none runs code by a string | `scripts/check_bridge.sh`, in `make enforce` |
+| The judge of solve's answers knows right ones from wrong ones; and on one seed solve refuses no more equations and gives no more wrong answers than `solving/held.txt` says, and loses no saved true "no solution" | `make test-solve` |
 | Every claim in `docs/what-is-true-today.md` and in a list of the README, and every marker in either, names a test that exists or a check `make enforce` runs | `scripts/check_readme_claims.sh`, in `make enforce` |
 | Every example in the README is one of the operation table's, which `make test-engine` asks the engine | `ReadmeExampleTests`, in `make test` |
 | `docs/adr/README.md` lists every decision and log by its title | `scripts/check_adr_index.sh`, in `make enforce` |

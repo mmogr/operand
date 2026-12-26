@@ -2829,6 +2829,13 @@ system's math library (sin, cos, tan and their inverses, sinh, cosh, tanh and
 theirs, e to a power, ln, log and a power that is not whole) being out by no
 more than about eight units in the last place, which is not proved.
 
+Solve refuses many equations of the kinds it is to answer, and answers some
+wrongly. Of 894 drawn at random from the class
+[ADR 0012](adr/0012-solve-is-one-method-with-rows.md) gives, 57 % are refused, 43 % of those
+with numbers alone and 78 % of those with other names, and 4 have a wrong
+answer. (ln x + 1)⁷ = 2 says there is no solution, and has one; sin⁻¹x = a gives
+sin a whatever a is; and √(x^(2/3)) = 2 gives 8 and leaves out −8.
+
 An equation whose real roots are families says it cannot be solved when
 it holds another name, as sin(ax) = 0, or an absolute value, as
 |sin x| = ½; when more than one member has no value, as for

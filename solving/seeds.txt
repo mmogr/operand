@@ -1,0 +1,12 @@
+# The seeds equations have been drawn from, each good once as a measure: a
+# change made with the equations of a seed in sight is not measured by them.
+1
+2
+3
+11
+12
+13
+100
+21
+22
+23

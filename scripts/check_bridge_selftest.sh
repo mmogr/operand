@@ -2,8 +2,9 @@
 # For a `make check-bridge` that passes a bridge which reads a string as an
 # expression or as code, imports what it does not list, or reaches a name by
 # getattr; that passes in the restore file anything its allowlist does not
-# give; or that refuses what bridge/tests may do; or a `make enforce` that
-# does not run it. Each plant changes the fixture scripts/selftest_fixture.sh
+# give; that passes a judge of solve's answers which runs the engine's code; or
+# that refuses what bridge/tests may do; or a `make enforce` that does not run
+# it. Each plant changes the fixture scripts/selftest_fixture.sh
 # builds.
 set -eu
 
@@ -165,6 +166,30 @@ passes check-bridge "sympify, sympy.parsing and getattr in bridge/tests" bridge/
 import sympy.parsing.sympy_parser
 planted = (sympy.sympify("x"), getattr(sympy, "S"))'
 
+# What measures solve: the bridge is asked by one file, and SymPy by none.
+measure='which what measures solve does not list'
+expect solving/bridge.py ":1: imports bridge, $measure" 'import bridge'
+expect solving/bridge_from.py ":1: imports bridge.write, $measure" 'from bridge.write import write'
+expect solving/tests/bridge.py ":1: imports bridge, $measure" 'from bridge import build'
+expect solving/sympy.py ":1: imports sympy.core, $measure" 'import sympy.core as planted'
+expect solving/socket.py ":1: imports socket, $measure" 'import socket'
+expect solving/outside.py ':1: a relative import from outside solving/' 'from .. import bridge'
+expect solving/tests/outside.py ':1: a relative import from outside solving/' 'from ... import bridge'
+expect solving/syntax.py ':1: cannot be parsed' 'def planted('
+for name in eval exec compile __import__; do
+	expect "solving/name_$name.py" ":1: $name runs or imports code by a string" "planted = $name"
+done
+refuses check-bridge
+expect solving/ask.py ":[0-9]+: imports sympy, $measure" 'import sympy'
+refuses check-bridge
+passes check-bridge "the bridge, asked by the file that asks it" solving/ask.py 'import bridge
+from bridge import state'
+passes check-bridge "a relative import and mpmath in what measures solve" solving/tests/planted.py 'import mpmath
+from .. import judge
+from solving import text'
+
+find "$fixture/solving" -name '*.py' -exec rm {} +
+judge check-bridge "${c}git lists no Python file under solving/" "nothing that measures solve"
 find "$fixture/bridge" -name '*.py' -exec rm {} +
 judge check-bridge "${c}git lists no Python file under bridge/" "a bridge with no Python file"
 

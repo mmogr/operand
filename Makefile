@@ -240,6 +240,25 @@ engine-cancels: engine-bytecode
 test-bridge: engine-bootstrap
 	scripts/test_bridge.sh
 
+# For a change that makes solve refuse more equations, answer more of them
+# wrongly, or lose a true "no solution", and for a judge of its answers that
+# passes a wrong one: the tests of solving/, and a short run of one seed on the
+# interpreter python.lock pins. scripts/measure_solve.sh says how.
+.PHONY: test-solve
+test-solve: engine-bootstrap
+	scripts/measure_solve.sh test
+
+# Not a check: how often solve refuses an equation drawn at random from the
+# class ADR 0012 gives, how often it answers wrongly, why, and how long it
+# takes, by kind, in a minute or two. For example
+#   make measure-solve SEED=31 COUNT=400
+#   make measure-solve SET=written
+#   make measure-solve BESIDE=<another checkout>    both bridges, side by side
+#   make measure-solve SET=saved                    each saved reply that changed
+.PHONY: measure-solve
+measure-solve: engine-bootstrap
+	@scripts/measure_solve.sh
+
 # For a test that fails, and for a compiler warning in a test target.
 test:
 	swift test
@@ -293,4 +312,4 @@ selftest:
 	done; \
 	[ "$$found" = 1 ] || { echo 'selftest: no scripts/*_selftest.sh, so no check was tested' >&2; exit 1; }
 
-ci: toolchain fmt-check lint enforce build build-app build-trial test test-bridge test-engine test-ui test-ui-graph unused selftest
+ci: toolchain fmt-check lint enforce build build-app build-trial test test-bridge test-solve test-engine test-ui test-ui-graph unused selftest

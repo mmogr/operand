@@ -41,6 +41,7 @@ PATHS = [
     ("Config/", "app"),
     ("Trial/", "engine"),
     ("bridge/", "engine"),
+    ("solving/", "tests"),
     ("Tests/", "tests"),
     ("fixtures/", "tests"),
     ("docs/", "docs"),

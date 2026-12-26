@@ -1,0 +1,7 @@
+# What `make test-solve` holds solve to, on the equations of one seed: as many
+# refused, but for those stopped for time, and false. A change that lowers one
+# puts the lower figure here.
+seed 100
+count 60
+refused 32
+false 0
