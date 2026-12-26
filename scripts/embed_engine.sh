@@ -6,7 +6,9 @@
 # SymPy, mpmath and the bridge as the app's site-packages. It leaves out test
 # code, by the names scripts/check_engine_bundle.sh refuses, such as the
 # _testcapi module, idle_test and sympy/testing, which SymPy imports only
-# for its own tests; and idlelib, tkinter and ensurepip. Into the app's
+# for its own tests; and idlelib, tkinter, ensurepip and _remote_debugging. It
+# puts in the app's privacy manifest and the interpreter's, which has none of
+# its own (docs/release.md). Into the app's
 # Acknowledgements folder it copies the licences of CPython, SymPy and mpmath
 # from what was installed, docs/python-licences.md with the notices in
 # SymPyEngine/Notices of the code built into CPython, the app's own LICENSE,
@@ -35,9 +37,19 @@ leave_out() {
 install_stdlib "$framework"
 for stdlib in "$CODESIGNING_FOLDER_PATH"/python/lib/python3.*; do break; done
 leave_out "$stdlib"
-rm -rf "$stdlib/idlelib" "$stdlib/tkinter" "$stdlib/ensurepip"
+rm -rf "$stdlib/idlelib" "$stdlib/tkinter" "$stdlib/ensurepip" "$stdlib"/lib-dynload/_remote_debugging.* \
+	"$CODESIGNING_FOLDER_PATH/Frameworks/_remote_debugging.framework"
 leave_out "$CODESIGNING_FOLDER_PATH/Frameworks"
 process_dylibs "$framework" "python/lib/${stdlib##*/}/lib-dynload"
+
+# Each manifest is beside the code it is of. The interpreter's is put in after
+# Xcode signed its framework, so that is signed again, as utils.sh signs one.
+python="$CODESIGNING_FOLDER_PATH/Frameworks/Python.framework"
+cp "$PROJECT_DIR/PrivacyInfo.xcprivacy" "$CODESIGNING_FOLDER_PATH/"
+cp "$PROJECT_DIR/Python.xcprivacy" "$python/PrivacyInfo.xcprivacy"
+# shellcheck disable=SC2086 # the flags are words, as utils.sh has them
+/usr/bin/codesign --force --sign "$EXPANDED_CODE_SIGN_IDENTITY" ${OTHER_CODE_SIGN_FLAGS:-} -o runtime \
+	--timestamp=none --preserve-metadata=identifier,entitlements,flags --generate-entitlement-der "$python"
 
 packages="$CODESIGNING_FOLDER_PATH/app_packages"
 rm -rf "$packages"

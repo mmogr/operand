@@ -11,8 +11,8 @@
 #   `_test`, such as _testcapi or _ctypes_test; a folder named test, tests,
 #   Tests, testing or idle_test; conftest.py or isympy.py;
 # - what a phone has no use for: idlelib, tkinter, ensurepip (whose wheel
-#   carries packages of its own), and the _socket and _ssl modules, which
-#   ADR 0001's install leaves out;
+#   carries packages of its own), the _remote_debugging module, and the
+#   _socket and _ssl modules, which ADR 0001's install leaves out;
 # - an Acknowledgements folder whose licences of CPython, SymPy and mpmath,
 #   or docs/python-licences.md, are not those files whole, as `make
 #   app-engine` installed them in .build/python; or that lacks a notice of
@@ -20,7 +20,10 @@
 #   that is not the file sources.txt records as fetched;
 # - a licence, package, font or framework the app carries that is not in the
 #   list its Licences screen shows, or a list that does not give the pinned
-#   versions, as scripts/carried.py says.
+#   versions, as scripts/carried.py says;
+# - a program or library that uses an API Apple asks a reason for with none in
+#   the privacy manifest beside it, or a manifest that says more than is so, as
+#   scripts/privacy.py says.
 set -eu
 
 bundle=${1:?usage: scripts/check_engine_bundle.sh <app bundle>}
@@ -51,7 +54,7 @@ while read -r path; do
 	fail "${path#"$bundle"/} is test code, which no build carries"
 done < "$found"
 find "$bundle" \( -type d \( -name idlelib -o -name tkinter -o -name ensurepip \) \
-	-o -name '_socket.*' -o -name '_ssl.*' \) -print > "$found"
+	-o -name '_remote_debugging.*' -o -name '_socket.*' -o -name '_ssl.*' \) -print > "$found"
 while read -r path; do
 	fail "${path#"$bundle"/} is what a phone has no use for, which no build carries"
 done < "$found"
@@ -82,5 +85,6 @@ done << SOURCES
 $(grep -v '^#' "$committed/sources.txt")
 SOURCES
 xcrun python3 -I "$root/scripts/carried.py" check "$bundle" || status=1
+xcrun python3 -I "$root/scripts/privacy.py" bundle "$bundle" || status=1
 [ "$status" = 0 ] && echo "${c}the bundle carries no tool, test code or module a phone has no use for, and the notices of what it carries, whole and listed"
 exit "$status"

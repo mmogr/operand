@@ -4,8 +4,8 @@
 # made-up bundle that holds only what the check reads: the standard library's
 # folder with its site-packages, a Frameworks folder, and the Acknowledgements
 # folder with each notice, the licences copied from what `make app-engine`
-# installs, which runs first, and the list of them; and the editor's font.
-# Nothing is built.
+# installs, which runs first, and the list of them; the editor's font; and a
+# program and libraries, a line of C each, that import what the app's do.
 set -eu
 
 selftest=check_engine_bundle_selftest
@@ -16,6 +16,17 @@ bundle="$scratch/Operand.app"
 install="$root/.build/python"
 failed=0
 make -C "$root" -s app-engine > "$scratch/install" 2>&1 || { cat "$scratch/install" >&2; exit 1; }
+
+# library <file> <functions>: a library that imports each of <functions>.
+library() {
+	made=$1
+	shift
+	for function; do
+		printf 'extern void %s(void);\nvoid use_%s(void) { %s(); }\n' "$function" "$function" "$function"
+	done | xcrun clang -x c -w -fno-builtin -dynamiclib -Wl,-undefined,dynamic_lookup -o "$made" -
+}
+library "$scratch/Operand" malloc
+library "$scratch/Python" stat fstat mach_absolute_time statfs fstatfs
 
 make_bundle() {
 	rm -rf "$bundle"
@@ -34,6 +45,10 @@ make_bundle() {
 	xcrun python3 -I "$root/scripts/carried.py" list > "$notices/carried.json"
 	mkdir -p "$bundle/Operand_Editor.bundle" "$bundle/Frameworks/Python.framework"
 	cp "$root"/Sources/Editor/Resources/* "$bundle/Operand_Editor.bundle/"
+	cp "$scratch/Operand" "$bundle/"
+	cp "$scratch/Python" "$bundle/Frameworks/Python.framework/"
+	cp "$root/App/PrivacyInfo.xcprivacy" "$bundle/"
+	cp "$root/App/Python.xcprivacy" "$bundle/Frameworks/Python.framework/PrivacyInfo.xcprivacy"
 }
 
 # judge <expected> <what>: expects the check to fail on the bundle with a
@@ -102,6 +117,8 @@ mkdir -p "$bundle/Frameworks/_socket.framework"
 judge "_socket.framework is what a phone has no use for" "the _socket module"
 touch "$lib/lib-dynload/_ssl.cpython-315-iphoneos.so"
 judge "_ssl.cpython-315-iphoneos.so is what a phone has no use for" "the _ssl module"
+mkdir -p "$bundle/Frameworks/_remote_debugging.framework"
+judge "_remote_debugging.framework is what a phone has no use for" "the _remote_debugging module"
 rm -rf "$site"
 judge "holds no python/lib/python3.*/site-packages" "no site-packages"
 
@@ -142,6 +159,49 @@ judge "Acknowledgements/SymPy-LICENSE is not text in UTF-8" "a licence the scree
 rm "$bundle/Operand_Editor.bundle/OFL.txt"
 judge "Operand_Editor.bundle/OFL.txt is listed, and is not in the bundle" "the font's licence left out"
 
+# What is used and has no reason in the manifest beside it.
+manifest="$bundle/Frameworks/Python.framework/PrivacyInfo.xcprivacy"
+rm "$bundle/PrivacyInfo.xcprivacy"
+judge "the app has no PrivacyInfo.xcprivacy" "an app with no privacy manifest"
+rm "$manifest"
+judge "Python.framework/Python uses fstat, and Frameworks/Python.framework/PrivacyInfo.xcprivacy gives no reason for FileTimestamp" \
+	"an interpreter with no manifest of its own, beside an app that has one"
+plutil -remove NSPrivacyAccessedAPITypes.1 "$manifest"
+judge "Python uses mach_absolute_time, and Frameworks/Python.framework/PrivacyInfo.xcprivacy gives no reason for SystemBootTime" \
+	"an interpreter's clock with no reason"
+library "$bundle/Operand" stat
+judge "Operand uses stat, and PrivacyInfo.xcprivacy gives no reason for FileTimestamp" "a use in the app's own code with no reason"
+library "$bundle/Operand" statvfs
+judge "Operand uses statvfs, and PrivacyInfo.xcprivacy gives no reason for DiskSpace" "the app's code asking the disk's space"
+library "$bundle/Frameworks/Python.framework/Python" stat mach_absolute_time statvfs
+judge "Python uses statvfs, and" "an interpreter that asks the disk's space by a call it did not have"
+mkdir -p "$bundle/Frameworks/_planted.framework"
+library "$bundle/Frameworks/_planted.framework/_planted" lstat
+judge "_planted uses lstat, and Frameworks/_planted.framework/PrivacyInfo.xcprivacy gives no reason for FileTimestamp" \
+	"a binary module of Python with no manifest"
+# objc <line>: the app's program, in Objective-C, holding <line>.
+objc() {
+	printf '#import <Foundation/Foundation.h>\n%s\n' "$1" |
+		xcrun clang -x objective-c -w -dynamiclib -framework Foundation -o "$bundle/Operand" -
+}
+objc 'id planted(void) { return [NSUserDefaults standardUserDefaults]; }'
+judge "gives no reason for UserDefaults" "the user defaults with no reason"
+objc 'double planted(void) { return NSProcessInfo.processInfo.systemUptime; }'
+judge "Operand uses systemUptime, and" "a clock read by a method's name with no reason"
+objc 'id planted(void) { return NSURLContentModificationDateKey; }'
+judge "Operand uses _NSURLContentModificationDateKey, and" "a file's date read by a key with no reason"
+objc 'id planted(id mode) { return [[mode class] activeInputModes]; }
+@interface Planted : NSObject
++ (id)activeInputModes;
+@end'
+judge "gives no reason for ActiveKeyboards" "the active keyboards with no reason"
+library "$bundle/Frameworks/Python.framework/Python" stat
+judge "gives a reason for SystemBootTime, which nothing beside it uses" "a reason for what is not used"
+plutil -insert NSPrivacyCollectedDataTypes.0 -json '{"NSPrivacyCollectedDataType": "planted"}' "$manifest"
+judge "Frameworks/Python.framework/PrivacyInfo.xcprivacy says data is collected: planted" "a library's manifest that says data is collected"
+printf 'import shutil\nshutil.disk_usage("/")\n' > "$site/bridge/planted.py"
+judge "site-packages/bridge/planted.py names disk_usage" "Python that asks the disk's space, which the interpreter's manifest gives no reason for"
+
 # What the check reads beside it, changed: a committed notice that is not the
 # file as fetched, and pins and lists that do not agree. The plants are in a
 # copy of what it reads.
@@ -149,7 +209,8 @@ copy="$scratch/copy"
 make_copy() {
 	rm -rf "$copy"
 	mkdir -p "$copy/scripts" "$copy/SymPyEngine" "$copy/docs" "$copy/.build" "$copy/Sources/Editor" "$copy/App/Operand.xcodeproj"
-	cp "$root/scripts/check_engine_bundle.sh" "$root/scripts/carried.py" "$copy/scripts/"
+	cp "$root/scripts/check_engine_bundle.sh" "$root/scripts/carried.py" \
+		"$root/scripts/privacy.py" "$root/scripts/tree.py" "$copy/scripts/"
 	cp -R "$root/SymPyEngine/Notices" "$copy/SymPyEngine/"
 	cp -R "$root/Sources/Editor/Resources" "$copy/Sources/Editor/"
 	cp -R "$root/Config" "$root/LICENSE" "$root/Package.swift" "$root/python.lock" "$copy/"
