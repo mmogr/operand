@@ -63,6 +63,7 @@ struct ReplacementRow: View {
                         onDrag: { session.dragReplacement(from: $0, to: $1) },
                         onTap: { session.tapReplacement(at: $0) }
                     )
+                    .modifier(SpokenCaret(session: session, isHere: true))
                     .id(Self.typed)
                 }
                 .padding(2)

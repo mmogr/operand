@@ -84,19 +84,19 @@ struct ExpressionViewTests {
     }
 }
 
-/// VoiceOver reads the line's spoken form as the view's value, and where the
-/// cursor is after it.
+/// VoiceOver reads the line's spoken form as the view's value, and the part that
+/// does not read with it.
 struct ExpressionViewAccessibilityTests {
-    @Test func theValueIsTheSpokenFormAndThePlaceFollows() throws {
+    @Test func thePartThatDoesNotReadIsSpokenOrWhereItIsIfNothingIsThere() throws {
         let trees = Expressions()
         let fraction = trees.node(
             .fraction(numerator: trees.row([.digit(Digit(2)!)]), denominator: trees.row([.digit(Digit(3)!)])))
         let tree = try ExpressionTree(root: Slot([trees.node(.digit(Digit(1)!)), trees.node(.plus), fraction]))
-        let denominator = Cursor(slot: .slot(.denominator, template: fraction.id), offset: 1)
-        let spoken = ExpressionView.spoken(tree, cursor: denominator)
-        #expect(spoken.form == "1 plus 2 over 3")
-        #expect(spoken.place == "in the denominator, after 3")
-        #expect(ExpressionView.spoken(tree, cursor: nil).place == nil)
-        #expect(ExpressionView.spoken(.empty, cursor: Cursor(slot: .root, offset: 0)).form == "empty")
+        #expect(ExpressionView.spoken(Selection(slot: .root, range: 1..<2), in: tree) == "plus")
+        let denominator = SlotReference.slot(.denominator, template: fraction.id)
+        #expect(
+            ExpressionView.spoken(Selection(slot: denominator, range: 1..<1), in: tree) == "in the denominator, after 3"
+        )
+        #expect(ExpressionView.spoken(Selection(slot: .root, range: 1..<9), in: tree) == nil)
     }
 }

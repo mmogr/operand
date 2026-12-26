@@ -56,6 +56,7 @@ public struct WorksheetView: View {
     @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
     @Environment(\.horizontalSizeClass) private var widthClass
     @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var isStill
     @Environment(\.undoManager) private var undoManager
     /// The window's undo manager, kept to the session's history.
     @State private var systemUndo: SystemUndo
@@ -193,7 +194,7 @@ public struct WorksheetView: View {
                 .onChange(of: revealed) { _, line in
                     guard let line else { return }
                     if let row = RowID(of: line, in: session.history.present) {
-                        withAnimation { proxy.scrollTo(row, anchor: .center) }
+                        withAnimation(isStill ? nil : .default) { proxy.scrollTo(row, anchor: .center) }
                     }
                     revealed = nil
                 }
@@ -215,6 +216,7 @@ public struct WorksheetView: View {
             }
         }
         .coordinateSpace(.named(BesideLine.Space.lines))
+        .modifier(SaysAnswers(session: session))
     }
 
     /// The tools for what the keypad edits, which are not shown with no keypad. A

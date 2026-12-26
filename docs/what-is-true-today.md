@@ -1505,9 +1505,8 @@ the engine's queue over a scripted engine.
   <!-- test: EditorTests.eachDrawingsInkIsInsideItsFrame -->
   <!-- test: EditorTests.eachViewRenders -->
 - VoiceOver reads the expression as one element whose value is its spoken
-  form, as "1 plus 2 over 3", and then where the cursor is, as "in the
-  denominator, after 3".
-  <!-- test: EditorTests.theValueIsTheSpokenFormAndThePlaceFollows -->
+  form, as "1 plus 2 over 3", with the part that does not read, if one is marked.
+  <!-- test: EditorTests.thePartThatDoesNotReadIsSpokenOrWhereItIsIfNothingIsThere -->
 - A selection is drawn as a tinted amber frame behind its nodes, or around
   its slot's box when it is an empty slot.
   <!-- test: EditorTests.aSelectionIsDrawnAroundItsNodes -->
@@ -2041,7 +2040,15 @@ the engine's queue over a scripted engine.
   straight after goes in where the tap was. The first tap of a double tap
   acts so too: in what is selected already it shows the selection a level
   wider until the second tap selects the node there.
-  VoiceOver's double tap on a line acts as a tap at its middle.
+  VoiceOver's double tap on a line acts as a tap at its middle. After the maths of
+  the edited line it has the cursor, as "in the denominator, after 3": a swipe up
+  or down on it moves the cursor a place on or back, and it has actions to select
+  what is there, the whole line, or nothing.
+  <!-- test: AppUITests.voiceOverMovesTheCursorAPlaceAtATimeToEachEndAndSelectsThere -->
+- VoiceOver says what comes of the line typed in last, its answer or why it has
+  none, once that has stood for a second. Nothing is said of a line that is opened,
+  nor of one that is answered again as another is typed in.
+  <!-- test: AppUITests.whatIsSaidOfALineIsWhatIsAtItsRight -->
   <!-- test: AppUITests.aDoubleTapSelectsTheSameAfterTheTapThatBeginsIt -->
   <!-- test: EditorTests.activatingAnExpressionTapsItsMiddle -->
   <!-- test: EditorTests.aTapIsTheSecondOfTwoOnlySoonAfterAFirstInItsPlace -->

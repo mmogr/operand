@@ -48,10 +48,14 @@ struct LineAnswer: View {
 
 /// The quiet mark of a line whose answer only says the line again.
 struct SameMark: View {
+    static let words = "Worked out, the same as the line"
+
     var body: some View {
         Image(systemName: "checkmark")
             .font(.callout)
             .foregroundStyle(Quiet.words)
-            .accessibilityLabel(Text("Worked out, the same as the line"))
+            // A tick has a trait of its own, by which VoiceOver called it selected.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(Self.words))
     }
 }
