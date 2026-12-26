@@ -18,17 +18,52 @@ struct AxisLabels {
     /// The labels, none over another and none off the screen.
     private(set) var labels: [Label] = []
 
+    /// Whether each axis has two numbers at the least wherever the window is
+    /// moved to, by which its scale is read.
+    let showScale: Bool
+
     private static let gap = 4.0
 
+    /// The labels of `projection`'s window in text at the reader's size, which is
+    /// `growth` times the usual one and as large as `measure` says, and how much
+    /// smaller than that they are, 1 where they are not. A line of them is no
+    /// more than an eighth of the view, so a number beside the origin leaves the
+    /// curves there to be seen, and they are smaller again where that is what it
+    /// takes for each axis to show its scale. They are never smaller than at the
+    /// usual text size, at which they are as they are.
+    static func fitting(
+        _ projection: Projection, name: String? = nil, growth: Double, measure: (String) -> CGSize
+    ) -> (labels: Self, scale: Double) {
+        let least = 1 / growth
+        guard least < 1 else { return (Self(projection, name: name, measure: measure), 1) }
+        var scale = min(1, max(least, min(projection.size.width, projection.size.height) / 8 / measure("0").height))
+        while true {
+            for isTight in [false, true] {
+                let labels = Self(projection, name: name, isTight: isTight) {
+                    let size = measure($0)
+                    return CGSize(width: size.width * scale, height: size.height * scale)
+                }
+                if labels.showScale || isTight && scale <= least { return (labels, scale) }
+            }
+            scale = max(least, scale * 0.85)
+        }
+    }
+
     /// The labels of `projection`'s window, each as large as `measure` says
-    /// its text is, with `name` at an end of the horizontal axis.
-    init(_ projection: Projection, name: String? = nil, measure: (String) -> CGSize) {
+    /// its text is, with `name` at an end of the horizontal axis. Where they are
+    /// `isTight` the marks can be as near each other as leaves them apart.
+    init(_ projection: Projection, name: String? = nil, isTight: Bool = false, measure: (String) -> CGSize) {
         let (window, size) = (projection.window, projection.size)
         let line = measure("0").height
-        let across = AxisSteps(over: window.across, length: size.width, spacing: max(36, line * 2)) {
+        let spacing = isTight ? line * 1.5 : max(36, line * 2)
+        let across = AxisSteps(over: window.across, length: size.width, spacing: spacing) {
             measure($0.text).width + Self.gap * 3
         }
-        let upward = AxisSteps(over: window.upward, length: size.height, spacing: max(36, line * 2)) { _ in 0 }
+        let upward = AxisSteps(over: window.upward, length: size.height, spacing: spacing) { _ in 0 }
+        let widest = across.marks.map { measure($0.label.text).width }.max() ?? 0
+        showScale =
+            Self.hasTwo(across.marks.map { projection.across($0.value) * size.width }, in: size.width - widest)
+            && Self.hasTwo(upward.marks.map { projection.down($0.value) * size.height }, in: size.height - line)
         let axis = CGPoint(x: projection.across(0) * size.width, y: projection.down(0) * size.height)
         verticalAxis = window.across.contains(0) ? axis.x : nil
         horizontalAxis = window.upward.contains(0) ? axis.y : nil
@@ -62,6 +97,12 @@ struct AxisLabels {
             let left = Self.held(axis.x - Self.gap - own.width, to: size.width - own.width - Self.gap)
             add(text, CGRect(origin: CGPoint(x: left, y: place - own.height / 2), size: own), in: size)
         }
+    }
+
+    /// Whether two of `places`, which are evenly apart, are in any `length` along
+    /// them.
+    private static func hasTwo(_ places: [Double], in length: Double) -> Bool {
+        places.count > 1 && abs(places[1] - places[0]) * 2 <= length
     }
 
     /// Kept `gap` from the near edge and no further than `furthest`.

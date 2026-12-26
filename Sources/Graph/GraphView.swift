@@ -21,6 +21,8 @@ import SwiftUI
 public struct GraphView: View {
     let model: GraphModel
     @Environment(\.colorSchemeContrast) private var contrast
+    /// The size of the system's caption, 12 points at the usual text size.
+    @ScaledMetric(relativeTo: .caption) private var labelSize = 12.0
 
     public init(_ model: GraphModel) {
         self.model = model
@@ -104,18 +106,32 @@ public struct GraphView: View {
         }
     }
 
-    private func draw(in context: GraphicsContext, size: CGSize) {
-        guard size.width > 0, size.height > 0 else { return }
-        let projection = Projection(window: model.window, size: size)
-        let isStrong = contrast == .increased
+    /// The numbers beside the axes, and the text each is drawn from.
+    private func labels(
+        in context: GraphicsContext, through projection: Projection
+    ) -> (AxisLabels, [String: GraphicsContext.ResolvedText]) {
         // Each label is measured and drawn from one text, as to resolve it
         // again for each takes longer than to draw it.
         var texts: [String: GraphicsContext.ResolvedText] = [:]
-        let labels = AxisLabels(projection, name: Self.axisName(model)) {
+        let (labels, scale) = AxisLabels.fitting(projection, name: Self.axisName(model), growth: labelSize / 12) {
             let text = texts[$0] ?? context.resolve(Text($0).font(.caption).monospacedDigit())
             texts[$0] = text
             return text.measure(in: CGSize(width: 1_000, height: 1_000))
         }
+        if scale < 1 {
+            for label in labels.labels {
+                let font = Font.system(size: labelSize * scale).monospacedDigit()
+                texts[label.text] = context.resolve(Text(label.text).font(font))
+            }
+        }
+        return (labels, texts)
+    }
+
+    private func draw(in context: GraphicsContext, size: CGSize) {
+        guard size.width > 0, size.height > 0 else { return }
+        let projection = Projection(window: model.window, size: size)
+        let isStrong = contrast == .increased
+        let (labels, texts) = labels(in: context, through: projection)
         let frame = CGRect(origin: .zero, size: size)
         shade(in: context, through: projection)
         let grid = Self.rules(labels.columns, labels.rows, in: frame)

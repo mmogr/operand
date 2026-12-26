@@ -31,6 +31,39 @@ struct AxisLabelsTests {
         }
     }
 
+    /// The graph of a closed phone at the largest text size, over a slider and with
+    /// none, and those of an opened one, where the text is 43 points high in place
+    /// of 12: wherever its window is moved to and however far it is zoomed, each
+    /// axis has two numbers, none much of the graph's height, and larger than at
+    /// the usual text size.
+    @Test(arguments: [(350.0, 158.0), (350, 292), (440, 330), (640, 300)])
+    func inTheLargestTextEachAxisHasTwoNumbersAndNoneHidesMuchOfTheGraph(width: Double, height: Double) throws {
+        let (growth, size) = (43.0 / 12, CGSize(width: width, height: height))
+        for zoom in stride(from: 1.0, to: 10, by: 0.25) {
+            for shift in stride(from: 0.0, to: 1, by: 0.1) {
+                let (half, middle) = (10 / zoom, shift * 10)
+                let tall = half * height / width
+                let window = try ProjectionTests.window(middle - half...middle + half, middle - tall...middle + tall)
+                let (labels, scale) = AxisLabels.fitting(Projection(window: window, size: size), growth: growth) {
+                    CGSize(width: Double($0.count) * 26, height: 51)
+                }
+                let across = labels.labels.count { label in labels.columns.contains { abs($0 - label.frame.midX) < 1 } }
+                let upward = labels.labels.count { label in labels.rows.contains { abs($0 - label.frame.midY) < 1 } }
+                let origin = labels.labels.count { $0.text == "0" }
+                #expect(across + origin >= 2 && upward + origin >= 2, "\(zoom) \(shift)")
+                #expect(scale * 51 <= height / 8 + 0.01 || scale == 1 / growth)
+                #expect(scale >= 1 / growth)
+            }
+        }
+    }
+
+    @Test func atTheUsualTextSizeTheLabelsAreAsTheyAre() throws {
+        let projection = Projection(window: try ProjectionTests.window(-10...10, -5...5), size: ProjectionTests.size)
+        let measure = { (text: String) in CGSize(width: Double(text.count) * 7, height: 14) }
+        let (labels, scale) = AxisLabels.fitting(projection, growth: 1, measure: measure)
+        #expect(scale == 1 && labels.labels == AxisLabels(projection, measure: measure).labels)
+    }
+
     @Test func labelsAreAtTheEdgeNearestAnAxisThatIsOffTheScreen() throws {
         let below = try Self.labels(-10...10, 3...13, letter: 7)
         #expect(below.horizontalAxis == nil && below.verticalAxis == 200)

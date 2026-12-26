@@ -11,6 +11,9 @@ public struct CurveMark: View {
     let comparison: Comparison?
 
     @Environment(\.colorSchemeContrast) private var contrast
+    /// It grows with the reader's text size, to no more than leaves the maths beside
+    /// it the row.
+    @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
 
     public init(_ style: CurveStyle, isDrawn: Bool, comparison: Comparison? = nil) {
         self.style = style
@@ -19,7 +22,10 @@ public struct CurveMark: View {
     }
 
     public var body: some View {
+        let scale = min(textScale, 1.4)
         Canvas { context, size in
+            context.scaleBy(x: scale, y: scale)
+            let size = CGSize(width: size.width / scale, height: size.height / scale)
             let color = style.color.opacity(isDrawn ? 1 : CurveStyle.faint(isStrong: contrast == .increased))
             guard let comparison else {
                 var line = Path()
@@ -34,7 +40,7 @@ public struct CurveMark: View {
             if !CurveStyle.edge(comparison).dash.isEmpty { (edge.dash, edge.dashPhase) = ([4, 4], 2) }
             context.stroke(square, with: .color(color), style: edge)
         }
-        .frame(width: 28, height: comparison == nil ? 14 : 20)
+        .frame(width: 28 * scale, height: (comparison == nil ? 14 : 20) * scale)
         .overlay {
             if !isDrawn { Image(systemName: "xmark").font(.caption.bold()).foregroundStyle(.white) }
         }

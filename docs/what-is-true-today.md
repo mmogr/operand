@@ -1350,7 +1350,12 @@ the engine's queue over a scripted engine.
   at an end of it, as "x, t", and VoiceOver reads them.
   <!-- test: GraphTests.theHorizontalAxisIsTheNamesTheCurvesAreOver -->
 - Labels are beside their axis, or along the nearest edge when it is off the
-  screen, and none is over another.
+  screen, and none is over another. They grow with the reader's text size, to an
+  eighth of the graph's height or width, and to less where each axis would not
+  have two numbers in it, by which its scale is read; at the usual text size they
+  are as large as the system's caption.
+  <!-- test: GraphTests.inTheLargestTextEachAxisHasTwoNumbersAndNoneHidesMuchOfTheGraph -->
+  <!-- test: GraphTests.atTheUsualTextSizeTheLabelsAreAsTheyAre -->
   <!-- test: GraphTests.labelsAreOnTheScreenAndApart -->
   <!-- test: GraphTests.labelsAreAtTheEdgeNearestAnAxisThatIsOffTheScreen -->
 - A curve is whole where it passes behind a label: only the label's own
@@ -1937,7 +1942,8 @@ the engine's queue over a scripted engine.
   anywhere else, or of a line whose selection has changed since, changes
   nothing. `make test-ui-graph` makes the drop by touch, in a simulator.
   <!-- test: AppUITests.aLineDroppedOnTheGraphIsPlottedAsPlotDoesAndOnlyWhilePlotIsOffered -->
-- The label of a marked point has the button Add to worksheet, which puts the
+- The label of a marked point has the button Add to worksheet, a plus beside its
+  coordinates in the largest text sizes, which puts the
   point in a line of its own straight below its curve's, with each coordinate
   exact where the engine has that. The label held is lifted, and a drop of it
   on the lines does the same. The line is one step to undo, its section is
