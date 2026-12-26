@@ -58,7 +58,15 @@ struct GraphMarkerTests {
             }
         }
 
-        /// Whether nothing more is asked, however long the graph is left.
+        /// Waits until the engine has ended this many requests for points. The
+        /// end of one that has only begun would be counted by `isQuiet`.
+        func ended(_ count: Int) async {
+            func isEnd(_ event: ScriptedEngine.Event) -> Bool { if case .endedPoints = event { true } else { false } }
+            while await engine.events.count(where: isEnd) < count, !Task.isCancelled { await Task.yield() }
+        }
+
+        /// Whether nothing more is asked, however long the graph is left, once
+        /// what it asked for has ended.
         func isQuiet() async -> Bool {
             let before = await engine.events.count
             for _ in 0..<10 {
@@ -143,8 +151,9 @@ struct GraphMarkerTests {
         #expect(screen.model.points.count == 1)
         let asked = await screen.asked.count
         await screen.rest()
-        while await screen.asked.count == asked, !Task.isCancelled { await Task.yield() }
+        await screen.ended(asked + 1)
         #expect(await screen.isQuiet())
+        #expect(await screen.asked.count == asked + 1)
         #expect(screen.model.points.count == 1 && Self.areExact(screen.model.points))
         #expect(await screen.asked.count { $0.solving != nil } == solved)
     }
@@ -263,7 +272,7 @@ struct GraphMarkerTests {
     @Test func aCurveThatCannotBeMarkedIsDrawnWithNoneAndIsNotAskedAboutAgain() async {
         let screen = Screen(points: { _ in .failed(.cannotBeMarked) })
         await screen.show([Self.curve(1), Self.curve(2)])
-        while await screen.asked.count < 2 { await Task.yield() }
+        await screen.ended(2)
         #expect(await screen.isQuiet())
         screen.model.pan(by: CGSize(width: 10, height: 0))
         await screen.rest()
