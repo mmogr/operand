@@ -97,12 +97,19 @@ public struct GraphView: View {
     }
 
     /// The regions, the lowest there is, so that the grid and the numbers are
-    /// read through them.
+    /// read through them. A shade strong enough to be told from the ground would
+    /// hide the curves on it, so with Increase Contrast each has thin lines across
+    /// it as well.
     private func shade(in context: GraphicsContext, through projection: Projection) {
+        let hatching = contrast == .increased ? projection.hatching() : nil
         for curve in model.curves {
             guard let region = model.planes.drawn[curve.id]?.curve.region, !region.isEmpty else { continue }
-            context.fill(
-                projection.path(filling: region), with: .color(curve.style.color.opacity(CurveStyle.shade)))
+            let shape = projection.path(filling: region)
+            context.fill(shape, with: .color(curve.style.color.opacity(CurveStyle.shade)))
+            guard let hatching else { continue }
+            var inside = context
+            inside.clip(to: shape)
+            inside.stroke(hatching, with: .color(curve.style.color.opacity(CurveStyle.hatch)), lineWidth: 1)
         }
     }
 

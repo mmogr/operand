@@ -78,6 +78,12 @@ import Testing
             for curve in Self.curves { #expect(Self.contrast(curve, on: region) >= 3) }
             #expect(Self.contrast(GraphColors.axis(isStrong: isStrong), on: region) >= 3)
         }
+        // The lines that tell a region from the ground with Increase Contrast.
+        for curve in Self.curves {
+            for ground in [Self.ground, Ink(curve.opacity(CurveStyle.shade)).over(Self.ground)] {
+                #expect(Self.contrast(curve.opacity(CurveStyle.hatch), on: ground) >= 3)
+            }
+        }
         #expect(Self.contrast(GraphFrame.color(isStrong: isStrong), on: Self.ground) >= 3)
     }
 
