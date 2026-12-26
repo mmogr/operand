@@ -17,7 +17,10 @@
 #   or docs/python-licences.md, are not those files whole, as `make
 #   app-engine` installed them in .build/python; or that lacks a notice of
 #   SymPyEngine/Notices, or holds one that differs from it; or a notice there
-#   that is not the file sources.txt records as fetched.
+#   that is not the file sources.txt records as fetched;
+# - a licence, package, font or framework the app carries that is not in the
+#   list its Licences screen shows, or a list that does not give the pinned
+#   versions, as scripts/carried.py says.
 set -eu
 
 bundle=${1:?usage: scripts/check_engine_bundle.sh <app bundle>}
@@ -78,5 +81,6 @@ while read -r file _ sha256 _; do
 done << SOURCES
 $(grep -v '^#' "$committed/sources.txt")
 SOURCES
-[ "$status" = 0 ] && echo "${c}the bundle carries no tool, test code or module a phone has no use for, and the notices of what it carries, whole"
+xcrun python3 -I "$root/scripts/carried.py" check "$bundle" || status=1
+[ "$status" = 0 ] && echo "${c}the bundle carries no tool, test code or module a phone has no use for, and the notices of what it carries, whole and listed"
 exit "$status"

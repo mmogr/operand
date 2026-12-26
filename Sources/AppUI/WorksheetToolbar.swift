@@ -6,12 +6,13 @@ import SwiftUI
 /// drawn as a list, sends `showVariables`, which opens the Variables panel.
 /// Undo sends `undo`, and its menu, on a long press, holds Undo again and Redo,
 /// which sends `redo`. The menu at the end is the system's own. It holds what is
-/// wanted least, Clear worksheet, which sends `clear`, and Help, which sends
-/// `showHelp` and opens Help, and before them what the system finds no room for
-/// in the bar: Variables first, then Graph, and Undo last. Graph shows and hides
-/// the graph, is drawn and read as on while it shows, and takes a line dropped
-/// on it. While a title is typed and the bar is at the side (`isAtTheSide`) it is
-/// in the menu, as the system does not make room for its own keyboard.
+/// wanted least, Clear worksheet, which sends `clear`, Help, which sends
+/// `showHelp` and opens Help, and Licences, which sends `showLicences` and opens
+/// that screen, and before them what the system finds no room for in the bar:
+/// Variables first, then Graph, and Undo last. Graph shows and hides the graph,
+/// is drawn and read as on while it shows, and takes a line dropped on it. While
+/// a title is typed and the bar is at the side (`isAtTheSide`) it is in the menu,
+/// as the system does not make room for its own keyboard.
 struct WorksheetToolbar: ToolbarContent {
     let canUndo: Bool
     let canRedo: Bool
@@ -20,6 +21,7 @@ struct WorksheetToolbar: ToolbarContent {
     let canClear: Bool
     let clear: () -> Void
     let showHelp: () -> Void
+    let showLicences: () -> Void
     let showVariables: () -> Void
     let leavesOutGraph: Bool
     @Binding var showsGraph: Bool
@@ -98,6 +100,7 @@ struct WorksheetToolbar: ToolbarContent {
         Button("Clear worksheet", systemImage: "trash", role: .destructive, action: clear)
             .disabled(!canClear)
         Button(HelpScreen.title, systemImage: "questionmark.circle", action: showHelp)
+        Button(LicencesScreen.title, systemImage: "doc.text", action: showLicences)
     }
 
     /// Whether the system has the bar down one side of a space with these

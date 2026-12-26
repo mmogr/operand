@@ -4,7 +4,8 @@
 # made-up bundle that holds only what the check reads: the standard library's
 # folder with its site-packages, a Frameworks folder, and the Acknowledgements
 # folder with each notice, the licences copied from what `make app-engine`
-# installs, which runs first. Nothing is built.
+# installs, which runs first, and the list of them; and the editor's font.
+# Nothing is built.
 set -eu
 
 selftest=check_engine_bundle_selftest
@@ -29,6 +30,10 @@ make_bundle() {
 	cp "$install"/mpmath/mpmath-*.dist-info/LICENSE "$notices/mpmath-LICENSE"
 	cp "$root/docs/python-licences.md" "$notices/"
 	cp "$root"/SymPyEngine/Notices/* "$notices/"
+	cp "$root/LICENSE" "$notices/Operand-LICENSE"
+	xcrun python3 -I "$root/scripts/carried.py" list > "$notices/carried.json"
+	mkdir -p "$bundle/Operand_Editor.bundle" "$bundle/Frameworks/Python.framework"
+	cp "$root"/Sources/Editor/Resources/* "$bundle/Operand_Editor.bundle/"
 }
 
 # judge <expected> <what>: expects the check to fail on the bundle with a
@@ -114,27 +119,80 @@ judge "Acknowledgements/OpenSSL-LICENSE.txt is not SymPyEngine/Notices/OpenSSL-L
 printf 'planted\n' >> "$bundle/Acknowledgements/Expat-COPYING"
 judge "Acknowledgements/Expat-COPYING is not SymPyEngine/Notices/Expat-COPYING" "Expat's licence changed in the bundle"
 
-# A committed notice that is not the file as fetched: the check reads the
-# notices beside it, so the plant is in a copy of the scripts, the notices,
-# the doc and the install's licences.
+# What is carried and not in the list the Licences screen shows.
+printf 'planted\n' > "$bundle/Acknowledgements/Planted-LICENSE"
+judge "Acknowledgements/Planted-LICENSE is carried and not listed" "a licence that is not listed"
+mkdir -p "$site/numpy"
+judge "site-packages/numpy is carried and not listed" "a package that is not listed"
+mkdir -p "$site/sympy-0.0.1.dist-info"
+judge "site-packages/sympy-0.0.1.dist-info is carried and not listed" "a SymPy of another version than the pin's"
+mkdir -p "$bundle/Frameworks/Planted.framework"
+judge "Frameworks/Planted.framework is carried and not listed" "a framework of neither CPython nor the app"
+mkdir -p "$bundle/Operand_AppUI.bundle"
+printf 'planted\n' > "$bundle/Operand_AppUI.bundle/Planted.ttf"
+judge "Operand_AppUI.bundle/Planted.ttf is carried and not listed" "a font that is not listed"
+sed -i '' 's/1\.14\.0/1.13.0/' "$bundle/Acknowledgements/carried.json"
+judge "Acknowledgements/carried.json is not what scripts/carried.py lists" "a list with a version that is not the pin's"
+rm "$bundle/Acknowledgements/carried.json"
+judge "Acknowledgements/carried.json is not what scripts/carried.py lists" "no list"
+sed -i '' '$d' "$bundle/Acknowledgements/Operand-LICENSE"
+judge "Acknowledgements/Operand-LICENSE is not LICENSE whole" "the app's own licence missing its last line"
+printf 'Copyright \251 planted\n' > "$bundle/Acknowledgements/SymPy-LICENSE"
+judge "Acknowledgements/SymPy-LICENSE is not text in UTF-8" "a licence the screen cannot read"
+rm "$bundle/Operand_Editor.bundle/OFL.txt"
+judge "Operand_Editor.bundle/OFL.txt is listed, and is not in the bundle" "the font's licence left out"
+
+# What the check reads beside it, changed: a committed notice that is not the
+# file as fetched, and pins and lists that do not agree. The plants are in a
+# copy of what it reads.
 copy="$scratch/copy"
-mkdir -p "$copy/scripts" "$copy/SymPyEngine" "$copy/docs" "$copy/.build"
-cp "$root/scripts/check_engine_bundle.sh" "$copy/scripts/"
-cp -R "$root/SymPyEngine/Notices" "$copy/SymPyEngine/"
-cp "$root/docs/python-licences.md" "$copy/docs/"
-ln -s "$install" "$copy/.build/python"
+make_copy() {
+	rm -rf "$copy"
+	mkdir -p "$copy/scripts" "$copy/SymPyEngine" "$copy/docs" "$copy/.build" "$copy/Sources/Editor" "$copy/App/Operand.xcodeproj"
+	cp "$root/scripts/check_engine_bundle.sh" "$root/scripts/carried.py" "$copy/scripts/"
+	cp -R "$root/SymPyEngine/Notices" "$copy/SymPyEngine/"
+	cp -R "$root/Sources/Editor/Resources" "$copy/Sources/Editor/"
+	cp -R "$root/Config" "$root/LICENSE" "$root/Package.swift" "$root/python.lock" "$copy/"
+	cp "$root/App/Operand.xcodeproj/project.pbxproj" "$copy/App/Operand.xcodeproj/"
+	cp "$root/docs/python-licences.md" "$copy/docs/"
+	ln -s "$install" "$copy/.build/python"
+}
+
+# judge_copy <expected> <what>: the same as judge, for the check in the copy.
+judge_copy() {
+	if "$copy/scripts/check_engine_bundle.sh" "$bundle" > "$scratch/log" 2>&1; then
+		echo "$selftest: the bundle check passed $2" >&2
+		failed=1
+	elif grep -Fq -- "$1" "$scratch/log"; then
+		echo "the bundle check refuses $2"
+	else
+		echo "$selftest: the bundle check failed on $2 without a line holding: $1" >&2
+		cat "$scratch/log" >&2
+		failed=1
+	fi
+	make_bundle
+	make_copy
+}
+
+make_copy
 printf 'planted\n' >> "$copy/SymPyEngine/Notices/libffi-LICENSE"
 cp "$copy/SymPyEngine/Notices/libffi-LICENSE" "$bundle/Acknowledgements/"
-if "$copy/scripts/check_engine_bundle.sh" "$bundle" > "$scratch/log" 2>&1; then
-	echo "$selftest: the bundle check passed a committed notice changed from the file as fetched" >&2
-	failed=1
-elif grep -Fq "SymPyEngine/Notices/libffi-LICENSE is not the file sources.txt records as fetched" "$scratch/log"; then
-	echo "the bundle check refuses a committed notice changed from the file as fetched"
-else
-	echo "$selftest: the bundle check failed on a changed committed notice without naming it:" >&2
-	cat "$scratch/log" >&2
-	failed=1
-fi
+judge_copy "SymPyEngine/Notices/libffi-LICENSE is not the file sources.txt records as fetched" \
+	"a committed notice changed from the file as fetched"
+sed -i '' 's/^python [^ ]*/python 3.99.0/' "$copy/python.lock"
+judge_copy "docs/python-licences.md is not of CPython 3.99.0" "a python pin moved without the list of what is built into it"
+sed -i '' 's/^Expat-COPYING R_2_11_0/Expat-COPYING R_2_10_0/' "$copy/SymPyEngine/Notices/sources.txt"
+judge_copy "SymPyEngine/Notices/Expat-COPYING was fetched at R_2_10_0" "a notice fetched from another version than is built in"
+# The backticks are the table's own.
+# shellcheck disable=SC2016
+sed -i '' 's/^| Expat |.*/&\
+| Planted | `_planted` | 1.0 | here | MIT | here |/' "$copy/docs/python-licences.md"
+judge_copy "docs/python-licences.md has Planted, which has 0 notices" "a project built into CPython with no notice"
+sed -i '' '/^| Expat |/d' "$copy/docs/python-licences.md"
+judge_copy "SymPyEngine/Notices/Expat-COPYING is of nothing" "a notice of a project that is not in the table"
+sed -i '' 's|^    targets: \[|    dependencies: [.package(url: "https://planted.invalid", from: "1.0.0")],\
+&|' "$copy/Package.swift"
+judge_copy "Package.swift takes a package from elsewhere" "a Swift package from elsewhere"
 
 if [ "$failed" = 0 ]; then
 	echo "$selftest: every plant was judged as it is to be"

@@ -18,8 +18,8 @@ import Worksheet
 /// edited in place, and a tap on the divider folds the section away or unfolds
 /// it. A line that waits shows a mark that cancels it once it has waited a while
 /// (`WaitingView`). The toolbar (`WorksheetBar`)
-/// holds Graph, Variables, Undo and a menu with Clear worksheet and Help, where
-/// the system puts an app's toolbar, and the system's tab bar holds the
+/// holds Graph, Variables, Undo and a menu with Clear worksheet, Help and
+/// Licences, where the system puts an app's toolbar, and the system's tab bar holds the
 /// keypad's tabs (`KeypadTabBar`). Graph shows and hides the graph where
 /// `ScreenLayout` puts it; one in the keypad's place goes when a line is
 /// touched to be edited or a tab is chosen. A tap on Plot opens the graph, as
