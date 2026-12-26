@@ -41,6 +41,9 @@ public struct KeypadView: View {
     /// and the tools for a line.
     public static let amber = Color(red: 0xFF / 255, green: 0xB5 / 255, blue: 0x47 / 255)
     static let spacing = 6.0
+    /// How much larger than usual the reader has text, 1 where it is no larger: the
+    /// letters on keys grow with the digits, and are never smaller than they are.
+    @ScaledMetric(relativeTo: .title3) private var textScale = 1.0
 
     /// The space the whole keypad is measured in.
     enum Space: Hashable { case keypad }
@@ -74,16 +77,17 @@ public struct KeypadView: View {
                 let covered = Double(cell.columns.count)
                 let first = arrangement.columnAfterGap ?? 0
                 let column = cell.columns.lowerBound < first ? columns.before : columns.after
+                let width = column * covered + Self.spacing * (covered - 1)
                 Group {
                     if let key = cell.key {
-                        button(key)
+                        button(key, growth: growth(of: key, in: width, column: min(columns.before, columns.after)))
                             .disabled(!isEnabled(key.action))
                             .accessibilityLabel(Text(key.name))
                     } else {
                         Color.clear
                     }
                 }
-                .frame(width: column * covered + Self.spacing * (covered - 1))
+                .frame(width: width)
                 .padding(.leading, cell.columns.lowerBound == arrangement.columnAfterGap ? columns.gap : 0)
             }
         }
@@ -91,12 +95,24 @@ public struct KeypadView: View {
 }
 
 extension KeypadView {
+    /// How many times as large as at the usual text size the letters on `key` are,
+    /// a key `width` points across where one column is `column`. The start of a
+    /// definition has no room to grow.
+    private func growth(of key: Key, in width: Double, column: Double) -> Double {
+        let growth = key.action == .keypad(.defineFunction) ? 1 : max(1, textScale)
+        guard growth > 1, key.letter == .function, let drawing else { return growth }
+        let names = KeyTable.keys.filter { $0.letter == .function }.map(\.label)
+        let margins = 2 * KeyLabel.margin
+        let sizes = WordSize(names: names, room: column - margins, growth: growth, width: drawing.nameWidth)
+        return sizes.size(ofWidth: drawing.nameWidth(key.label), in: width - margins)
+    }
+
     /// A key, which a tap presses; one that offers others while it is held; and
     /// backspace, which a press held empties the line with, where the caller
     /// takes that.
     @ViewBuilder
-    private func button(_ key: Key) -> some View {
-        let label = KeyLabel(key: key, drawing: drawing, function: function)
+    private func button(_ key: Key, growth: Double) -> some View {
+        let label = KeyLabel(key: key, drawing: drawing, function: function, growth: growth)
         let style = KeyStyle(tone: KeyTone(key.action))
         let held = KeyTable.held(on: key)
         if key.action == .edit(.backspace), let emptyLine {
@@ -117,6 +133,11 @@ struct KeyLabel: View {
     let key: Key
     let drawing: KeyDrawing?
     let function: String?
+    /// How many times as large as at the usual text size its letters are.
+    var growth = 1.0
+
+    /// What is left clear at each side of it, in points.
+    static let margin = 5.0
 
     var body: some View {
         if let drawing, let template = key.template { drawing.template(template) } else { text }
@@ -128,14 +149,14 @@ struct KeyLabel: View {
                 HStack(spacing: 0) {
                     ForEach(KeyTable.definition(of: function), id: \.self) { part in
                         if let kind = part.letter, let drawing {
-                            drawing.letter(part.text, kind)
+                            drawing.letter(part.text, kind, growth)
                         } else {
                             Text(part.text).fontWeight(.semibold)
                         }
                     }
                 }
             } else if let kind = key.letter, let drawing {
-                drawing.letter(key.label, kind)
+                drawing.letter(key.label, kind, growth)
             } else {
                 Text(key.label).fontWeight(key.isSign ? .semibold : nil)
             }
@@ -150,7 +171,7 @@ struct KeyLabel: View {
         .font(.title3)
         .lineLimit(1)
         .minimumScaleFactor(0.5)
-        .padding(.horizontal, 5)
+        .padding(.horizontal, Self.margin)
     }
 }
 

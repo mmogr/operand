@@ -12,10 +12,13 @@ extension KeyDrawing {
         return Self(
             letter: {
                 switch $1 {
-                case .name: font.italic($0, size: 24)
-                case .constant: font.upright($0, size: 24)
-                case .function: font.upright($0, size: KeySetting.function)
+                case .name: font.italic($0, size: 24 * $2)
+                case .constant: font.upright($0, size: 24 * $2)
+                case .function: font.upright($0, size: KeySetting.function * $2)
                 }
+            },
+            nameWidth: { name in
+                name.reduce(0) { $0 + (font.metrics.upright[$1]?.advance ?? 0.5) } * KeySetting.function
             },
             template: { tree in AnyView(TemplateLabel(tree: tree, setting: setting).equatable()) })
     }

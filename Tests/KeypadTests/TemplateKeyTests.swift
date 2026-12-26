@@ -34,7 +34,7 @@ struct TemplateKeyTests {
         for face in KeypadViewTests.faces {
             let asked = Asked()
             let drawing = KeyDrawing(
-                letter: { text, _ in Text(text) },
+                letter: { text, _, _ in Text(text) }, nameWidth: { _ in 20 },
                 template: {
                     asked.trees.insert($0)
                     return AnyView(Color.clear)
