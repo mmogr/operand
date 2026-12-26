@@ -167,8 +167,10 @@ import XCTest
         screen.expect(exact, "the answer is a third")
         exact.tap()
         screen.expect(decimal, "a tap turns it to its decimal")
-        decimal.tap()
-        screen.expect(exact, "a tap on the last form turns it to the first")
+        // Above the digits, which are 18 points high.
+        XCTAssertGreaterThan(decimal.frame.height, 30, "The answer takes a touch on its digits alone")
+        decimal.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04)).tap()
+        screen.expect(exact, "a tap over the last form, in its row, turns it to the first")
     }
 
     func testTapsPlaceTheCaretAndSelectAndRedoIsInUndosMenu() {
@@ -206,7 +208,8 @@ import XCTest
         let (start, end) = (place(line, across: 0.01), place(line, across: 0.95))
         end.tap()
         XCTAssertTrue(screen.selected("path name").exists, "A tap at the caret had not selected as the finger lifted")
-        start.tap()
+        // Under the maths, at the foot of its row.
+        start.withOffset(CGVector(dx: 0, dy: line.frame.height * 0.45)).tap()
         seven.tap()
         let typed = screen.line("72 plus x")
         screen.expect(typed, "a key pressed at once after a tap goes in where the tap was")

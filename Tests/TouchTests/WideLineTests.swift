@@ -20,7 +20,7 @@ extension TouchTests {
         let left = line.frame.minX
         XCTAssertLessThan(left, 0, "The line did not scroll to keep its caret in sight")
         // Near the left edge, near the right one, between, and at the line's end.
-        for spot in [place(0.15), place(0.7), place(0.4), line.place(across: 0.999)] {
+        for spot in [place(0.15), place(0.7), place(0.4), line.place(across: 0.995)] {
             spot.tap()
             XCTAssertEqual(line.frame.minX, left, accuracy: 0.5, "A tap at \(spot.screenPoint) moved the line")
         }

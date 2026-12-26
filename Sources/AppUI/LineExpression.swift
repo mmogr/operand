@@ -18,11 +18,14 @@ struct LineExpression: View {
     var body: some View {
         let isEdited = was == nil && line.id == session.editing
         let cursor = isEdited && session.replacing == nil && showsCaret ? session.editor.cursor : nil
-        SidewaysScroll(outset: ExpressionView.outset(fontSize: pointSize * textScale)) { isWide in
+        let outset = ExpressionView.outset(fontSize: pointSize * textScale)
+        let reach = TouchReach.row(pointSize: pointSize)
+        SidewaysScroll(outset: outset) { isWide in
             ExpressionView(
                 isEdited ? session.lineEditor.tree : (was ?? line).expression, cursor: cursor,
                 selection: isEdited ? session.lineEditor.selection : nil, mark: line.state.unreadablePart,
                 rounded: line.rounded, pointSize: pointSize, lifted: session.lifted(line.id), scrollsSideways: isWide,
+                reach: CGSize(width: outset, height: reach),
                 onDoubleTap: {
                     touched()
                     session.doubleTap(line.id, at: $0)
@@ -38,7 +41,11 @@ struct LineExpression: View {
             )
             .accessibilityAction(named: Text("Delete line")) { session.delete(line.id) }
             .modifier(SpokenCaret(session: session, isHere: cursor != nil))
+            // What scrolls takes no touch outside itself, so with its outset it is
+            // taller by the reach, and takes no more room. It is over no other row.
+            .padding(.vertical, max(0, reach - outset))
         }
+        .padding(.vertical, -max(0, reach - outset))
         .anchorPreference(key: MathsPlace.self, value: .bounds) { $0 }
     }
 }

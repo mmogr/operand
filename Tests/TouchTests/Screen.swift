@@ -22,6 +22,19 @@ import XCTest
     /// `lines`, if there are any, those of each section in turn, with its text at
     /// the size the simulator has or at the largest there is.
     init(worksheet: URL, opening lines: [String]..., plotted: Bool = false, textIsLargest: Bool = false) {
+        self.init(Self.launched(on: worksheet, opening: lines, plotted: plotted, textIsLargest: textIsLargest))
+    }
+
+    /// The `app` once it is started and shows its keypad.
+    init(_ app: XCUIApplication) {
+        self.app = app
+        expect(key("execute"), "the app shows its keypad")
+    }
+
+    /// The app as it is started, which may show nothing yet.
+    static func launched(
+        on worksheet: URL, opening lines: [[String]], plotted: Bool = false, textIsLargest: Bool = false
+    ) -> XCUIApplication {
         if !lines.isEmpty {
             do {
                 try SavedLines(lines, plotted: plotted).save(in: worksheet)
@@ -29,13 +42,13 @@ import XCTest
                 XCTFail("The lines to open were not saved: \(error)")
             }
         }
-        app = Self.operand
+        let app = operand
         if textIsLargest {
             app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
         app.launchEnvironment["OPERAND_WORKSHEET_FOLDER"] = worksheet.path(percentEncoded: false)
         app.launch()
-        expect(key("execute"), "the app shows its keypad")
+        return app
     }
 
     /// The text on screen that begins with `start`.

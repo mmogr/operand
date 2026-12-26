@@ -148,6 +148,7 @@ import XCTest
         let refused = screen.line("1 plus").frame
         screen.expect(screen.key("path line"), "a line that is refused has its tools")
         XCTAssertGreaterThanOrEqual(screen.key("Delete").frame.minY, refused.maxY, "The tools are over their line")
-        XCTAssertGreaterThanOrEqual(screen.text(beginning: "This operator").frame.minY, refused.maxY)
+        // The maths takes a touch 9 points beneath itself, and the words take none.
+        XCTAssertGreaterThanOrEqual(screen.text(beginning: "This operator").frame.minY, refused.maxY - 9)
     }
 }

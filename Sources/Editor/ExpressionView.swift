@@ -35,6 +35,8 @@ public struct ExpressionView: View {
     let onDrag: ((Cursor, Cursor) -> Void)?
     let lifted: LiftedLine?
     let scrollsSideways: Bool
+    /// How far outside itself it takes a touch, at each side and above and beneath.
+    let reach: CGSize
     /// The touches on it that what can be lifted waits for.
     @State private var touches = Touches()
 
@@ -46,6 +48,7 @@ public struct ExpressionView: View {
     public init(
         _ tree: ExpressionTree, cursor: Cursor? = nil, selection: Selection? = nil, mark: Selection? = nil,
         rounded: Set<NodeID> = [], pointSize: Double = 24, lifted: LiftedLine? = nil, scrollsSideways: Bool = false,
+        reach: CGSize = .zero,
         onDoubleTap: ((Cursor) -> Void)? = nil,
         onDrag: ((Cursor, Cursor) -> Void)? = nil,
         onTap: ((Cursor) -> Void)? = nil
@@ -60,6 +63,7 @@ public struct ExpressionView: View {
         self.onDrag = onDrag
         self.lifted = lifted
         self.scrollsSideways = scrollsSideways
+        self.reach = reach
         self.onTap = onTap
     }
 
@@ -104,7 +108,7 @@ public struct ExpressionView: View {
             .frame(width: drawing.size.width + 2 * outset, height: drawing.size.height + 2 * outset)
             .padding(-outset)
             .alignmentGuide(.firstTextBaseline) { _ in CGFloat(drawing.baseline) }
-            .contentShape(Rectangle())
+            .contentShape(Reaching(reach: reach))
             .tapGesture { tapped(at: $0, count: $1, layout: layout) }
             .selectingGestures(
                 canHold: lifted == nil && (onDoubleTap != nil || onDrag != nil),
@@ -218,6 +222,13 @@ public struct ExpressionView: View {
                 height: ($0.bottom - $0.top) * fontSize)
         }
     }
+}
+
+/// A rectangle larger than its frame by `reach` on every side.
+private struct Reaching: Shape {
+    let reach: CGSize
+
+    func path(in frame: CGRect) -> Path { Path(frame.insetBy(dx: -reach.width, dy: -reach.height)) }
 }
 
 #Preview {

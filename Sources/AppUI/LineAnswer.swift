@@ -17,6 +17,7 @@ struct LineAnswer: View {
     let line: Worksheet::Line
     let held: HeldAnswers.Held?
     let pointSize: Double
+    @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
 
     var body: some View {
         let progress = held == nil || session.held.moving == nil ? session.progress(of: line) : nil
@@ -40,7 +41,10 @@ struct LineAnswer: View {
             AnswerView(
                 form: session.shown.form(of: line, wholeNumber: wholeNumber), sentence: line.state.sentence,
                 remark: line.state.remark, wholeNumber: wholeNumber, isAccent: line.id == session.editing,
-                isPassed: held != nil, pointSize: pointSize
+                isPassed: held != nil,
+                reach: TouchReach.ofAnswer(
+                    pointSize: pointSize, side: TouchReach.side(fontSize: pointSize * textScale)),
+                pointSize: pointSize
             ) { session.turn(line) }
         }
     }
