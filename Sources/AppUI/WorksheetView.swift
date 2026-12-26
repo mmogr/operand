@@ -294,7 +294,7 @@ public struct WorksheetView: View {
         return VStack(alignment: .leading, spacing: 2) {
             LineCaption(line: line)
             LineAndAnswer(
-                gap: size, spacing: size / 4,
+                gap: size, spacing: TouchReach.between(pointSize: size),
                 wraps: session.shown.form(of: held?.line ?? line) == nil ? LineAndAnswer.sentence * textScale : nil,
                 end: button + LineToolsButton.gap, isEdited: isEdited
             ) {

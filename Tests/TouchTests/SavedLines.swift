@@ -4,12 +4,12 @@ import XCTest
 /// Mac and seconds on a slow one, so the lines a test is not about are opened
 /// and not typed.
 struct SavedLines {
-    /// In the third version of the saved form, the first with curves, which every
-    /// later one opens.
+    /// In the sixth version of the saved form, the first with an inequality, which
+    /// every later one opens.
     let text: String
 
-    /// The lines of each section, in order, each written with digits, `-`, `*`
-    /// for ×, `:` for :=, names of one letter, `/` for one over the rest and `^`
+    /// The lines of each section, in order, each written with digits, `-`, `+`,
+    /// `<`, `*` for ×, `:` for :=, names of one letter, `/` for one over the rest and `^`
     /// between two numbers for the power, whose base alone has decimals. The last
     /// of them all is the edited line. With `plotted` each has its curve.
     init(_ sections: [[String]], plotted: Bool = false) {
@@ -27,7 +27,7 @@ struct SavedLines {
             }
             return #"{"id":\#(section),"title":"","lines":[\#(saved.joined(separator: ","))]}"#
         }
-        text = #"{"version":3,"next":\#(last + 1),"sections":[\#(saved.joined(separator: ","))]}"#
+        text = #"{"version":6,"next":\#(last + 1),"sections":[\#(saved.joined(separator: ","))]}"#
     }
 
     private static func root(of line: some StringProtocol, from first: Int = 1) -> String {
@@ -47,14 +47,16 @@ struct SavedLines {
             let under = root(of: rest, from: first + 2)
             return #"{"id":\#(first),"kind":"fraction","numerator":[\#(one)],"denominator":[\#(under)]}"#
         }
+        let signs: [Character: String] = [
+            ".": "decimalPoint", "+": "plus", "-": "minus", "*": "times", "<": "less", ":": "defines",
+        ]
         let kind =
-            switch character {
-            case "0"..."9": #""digit","digit":\#(character)"#
-            case ".": #""decimalPoint""#
-            case "-": #""minus""#
-            case "*": #""times""#
-            case ":": #""defines""#
-            default: #""name","name":"\#(character)""#
+            if let sign = signs[character] {
+                #""\#(sign)""#
+            } else if character.isNumber {
+                #""digit","digit":\#(character)"#
+            } else {
+                #""name","name":"\#(character)""#
             }
         let node = #"{"id":\#(first),"kind":\#(kind)}"#
         return rest.isEmpty ? node : node + "," + root(of: rest, from: first + 1)

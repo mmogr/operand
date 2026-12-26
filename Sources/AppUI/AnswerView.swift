@@ -28,6 +28,8 @@ struct AnswerView: View {
     /// Whether what it was worked out from has moved on, so that the form is
     /// dimmed. What is said beside it is quiet already and stays as it is.
     var isPassed = false
+    /// How far outside itself it takes the tap that turns it.
+    var reach = EdgeInsets()
     /// The answer's font size in points at the default text size.
     let pointSize: Double
     let turn: (() -> Void)?
@@ -43,12 +45,16 @@ struct AnswerView: View {
     var body: some View {
         if let form {
             if let turn {
-                drawn(form, turn)
+                drawn(form)
+                    .padding(reach)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: turn)
+                    .padding(-reach)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint(Text("Turns the result to its next form."))
                     .accessibilityAction { turn() }
             } else {
-                drawn(form) {}.allowsHitTesting(false)
+                drawn(form).allowsHitTesting(false)
             }
         } else if let sentence {
             Text(sentence).font(.callout).foregroundStyle(Quiet.words)
@@ -56,13 +62,17 @@ struct AnswerView: View {
     }
 
     /// The form, with its remark, if it has one.
-    private func drawn(_ form: AnswerForm, _ turn: @escaping () -> Void) -> some View {
+    private func drawn(_ form: AnswerForm) -> some View {
         VStack(alignment: .trailing, spacing: pointSize / 8) {
             if let remark, remark.leads {
                 Text(Self.text(remark, wholeNumber)).font(.callout).foregroundStyle(Quiet.words)
             }
             SidewaysScroll { _ in
-                if isAccent { marked(form, turn).foregroundStyle(KeypadView.amber) } else { marked(form, turn) }
+                // The tap is the whole answer's, and this has the drag that scrolls.
+                Group {
+                    if isAccent { marked(form).foregroundStyle(KeypadView.amber) } else { marked(form) }
+                }
+                .allowsHitTesting(false)
             }
             .opacity(isPassed ? Self.dimmed(isStrong: contrast == .increased) : 1)
             if let remark, !remark.leads {
@@ -77,14 +87,14 @@ struct AnswerView: View {
 
     /// The form, with its marks. Solutions stand on one baseline, as each
     /// rounded one is drawn in parts.
-    private func marked(_ form: AnswerForm, _ turn: @escaping () -> Void) -> some View {
+    private func marked(_ form: AnswerForm) -> some View {
         HStack(alignment: Self.marksEach(form) ? .firstTextBaseline : .center, spacing: pointSize / 4) {
             if Self.mark(form) != nil { approximately }
             switch form.content {
-            case .maths(let tree): maths(tree, turn)
-            case .list(let trees): list(trees.count) { maths(trees[$0], turn) }
-            case .solutions(let solutions): list(solutions.count) { solution(solutions[$0], turn) }
-            case .text(let text): number(text, turn)
+            case .maths(let tree): maths(tree)
+            case .list(let trees): list(trees.count) { maths(trees[$0]) }
+            case .solutions(let solutions): list(solutions.count) { solution(solutions[$0]) }
+            case .text(let text): number(text)
             }
             if remark?.leads == true { Text(".").font(.system(size: pointSize * textScale, design: .serif)) }
         }
@@ -101,13 +111,13 @@ struct AnswerView: View {
     }
 
     @ViewBuilder
-    private func solution(_ solution: AnswerForm.Solution, _ turn: @escaping () -> Void) -> some View {
+    private func solution(_ solution: AnswerForm.Solution) -> some View {
         switch solution {
-        case .exact(let tree): maths(tree, turn)
+        case .exact(let tree): maths(tree)
         case .rounded(let name, let value):
-            maths(name, turn)
+            maths(name)
             approximately
-            maths(value, turn)
+            maths(value)
         }
     }
 
@@ -116,13 +126,12 @@ struct AnswerView: View {
         Text(Self.approximate).font(.system(size: pointSize * textScale))
     }
 
-    private func maths(_ tree: ExpressionTree, _ turn: @escaping () -> Void) -> some View {
-        ExpressionView(tree, pointSize: pointSize, onTap: { _ in turn() })
+    private func maths(_ tree: ExpressionTree) -> some View {
+        ExpressionView(tree, pointSize: pointSize)
     }
 
-    private func number(_ text: String, _ turn: @escaping () -> Void) -> some View {
+    private func number(_ text: String) -> some View {
         Text(Self.typeset(text)).font(.system(size: pointSize * textScale, design: .serif))
-            .onTapGesture(perform: turn)
     }
 
     /// A number as it is drawn, with a minus sign as maths has, in place of the

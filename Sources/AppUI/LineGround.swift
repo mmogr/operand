@@ -15,7 +15,7 @@ struct LineGround: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, Self.inset)
-            .padding(.vertical, pointSize / 3)
+            .padding(.vertical, TouchReach.row(pointSize: pointSize))
             .background {
                 if isEdited { RoundedRectangle(cornerRadius: 12).fill(Self.lighter).strokeBorder(Quiet.cardEdge) }
             }

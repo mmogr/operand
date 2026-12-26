@@ -2036,6 +2036,10 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.theNamesTypedAreListedWithTheirValuesAndATapSendsTheirLine -->
   <!-- test: AppUITests.theVariablesButtonIsAListLabelledVariables -->
   <!-- test: AppUITests.aSectionWithNoTitleIsHeadedAsUntitled -->
+- The maths of a line takes a touch above and beneath itself to the edges of its row,
+  and its answer nearly so far above, as it may be beneath the maths, and each
+  a little past its sides. Neither takes one of the next row's.
+  <!-- test: AppUITests.noReachGoesPastTheRowOrOntoTheMaths -->
 - A tap on a line moves the caret as the finger lifts, so a key pressed
   straight after goes in where the tap was. The first tap of a double tap
   acts so too: in what is selected already it shows the selection a level
