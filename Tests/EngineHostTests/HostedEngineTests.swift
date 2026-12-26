@@ -109,7 +109,10 @@ struct HostedEngineTests {
 
     @Test func itSendsOneCallAtATimeWhoeverCallsIt() async throws {
         let interpreter = ScriptedInterpreter.answeringExamples()
-        let engine = Self.engine(interpreter)
+        // The first interrupt stops the call. On a clock that moves by itself
+        // the limit could pass before the call's task has its turn to end, and
+        // the request that waits would be refused.
+        let engine = HostedEngine(interpreter, clock: StoppedClock())
         let endless = EngineUnderTest.endlessRequest
         let held = Task { try await engine.calculate(endless) }
         try await eventually { interpreter.holdsACall }
