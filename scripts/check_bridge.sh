@@ -65,13 +65,22 @@
 # and calls sympify and sympy.parsing, to test that no request reaches the
 # parser.
 #
+# solving/ is not shipped either: it asks the bridge for equations and judges
+# the replies (docs/adr, "Solve is one method with rows"), and a judge that ran
+# the engine's code would pass the engine's mistakes. It is held to more than
+# bridge/tests is: each Python file in it imports only what MEASURE_IMPORTS
+# lists, none of SymPy; the bridge is imported by ASKS (solving/ask.py) alone,
+# which works out no answer; and none names what runs or imports code by a
+# string (UNRUN), which scripts/check_no_network.sh refuses in bridge/tests.
+#
 # It does not see a string passed to a SymPy call that sympifies it on the
 # way in, such as Symbol's assumptions or a Function's arguments, nor S or a
 # parser handed back by a call, such as a function of SymPy's that returns
 # one; the bridge's tests make SymPy's parser refuse, and run every worked
 # example.
 # The files are those scripts/tree.py lists, parsed by the selected Xcode's
-# Python. A file it cannot parse, and a bridge/ with no Python file, fail.
+# Python. A file it cannot parse, and a bridge/ or a solving/ with no Python
+# file, fail.
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -134,6 +143,12 @@ IMPORTS = ["json", "sympy"]
 SAMPLER = "bridge/sample.py"
 SAMPLER_IMPORTS = IMPORTS + ["math"]
 TEST_IMPORTS = IMPORTS + ["contextlib", "os", "sys", "unittest", "bridge", "sympy.parsing"]
+# What measures solve, the one file of it that asks the bridge, and what they
+# may import.
+MEASURE, ASKS = "solving/", "solving/ask.py"
+MEASURE_IMPORTS = ["collections", "itertools", "json", "math", "os", "random", "re", "signal", "sys", "time", "unittest",
+                   "mpmath", "solving"]
+UNRUN = ["__import__", "__builtins__", "exec", "eval", "compile"]
 
 problems = []
 
@@ -268,14 +283,41 @@ def restore_rule(path, parsed):
             problem(path, node, "an operator other than -, which could build a string")
 
 
-paths = [p for p in tree.files(root, "check_bridge") if p.startswith("bridge/") and p.endswith(".py")]
-for path in paths:
-    test = path.startswith("bridge/tests/")
+def measure_rule(path, parsed):
+    """The problems of a file that measures solve."""
+    allowed = MEASURE_IMPORTS + ["bridge"] * (path == ASKS)
+    for node in ast.walk(parsed):
+        if isinstance(node, ast.ImportFrom) and node.level > len(path.split("/")) - 1:
+            problem(path, node, "a relative import from outside solving/")
+        elif isinstance(node, ast.Import) or isinstance(node, ast.ImportFrom) and not node.level:
+            for name in [alias.name for alias in node.names] if isinstance(node, ast.Import) else [node.module]:
+                if not listed(name, allowed):
+                    problem(path, node, "imports %s, which what measures solve does not list" % name)
+        elif isinstance(node, ast.Name) and node.id in UNRUN or isinstance(node, ast.Attribute) and node.attr in UNRUN[:2]:
+            problem(path, node, "%s runs or imports code by a string" % (node.id if isinstance(node, ast.Name) else node.attr))
+
+
+def parse(path):
+    """A file parsed, or None and its problem."""
     try:
         with open(os.path.join(root, path), encoding="utf-8") as handle:
-            parsed = ast.parse(handle.read(), path)
+            return ast.parse(handle.read(), path)
     except (SyntaxError, ValueError, UnicodeDecodeError) as error:
         problems.append("check_bridge: %s:%s: cannot be parsed: %s" % (path, getattr(error, "lineno", 1), error))
+        return None
+
+
+files = tree.files(root, "check_bridge")
+measures = [p for p in files if p.startswith(MEASURE) and p.endswith(".py")]
+for path in measures:
+    parsed = parse(path)
+    if parsed is not None:
+        measure_rule(path, parsed)
+paths = [p for p in files if p.startswith("bridge/") and p.endswith(".py")]
+for path in paths:
+    test = path.startswith("bridge/tests/")
+    parsed = parse(path)
+    if parsed is None:
         continue
     if path == RESTORE:
         restore_rule(path, parsed)
@@ -332,9 +374,12 @@ for path in paths:
 
 if not paths:
     problems.append("check_bridge: git lists no Python file under bridge/, so there is nothing to check")
+if not measures:
+    problems.append("check_bridge: git lists no Python file under solving/, so there is nothing to check")
 for line in problems:
     print(line, file=sys.stderr)
 if problems:
     sys.exit(1)
-print("check_bridge: %d Python files under bridge/ read no string as an expression or as code" % len(paths))
+print("check_bridge: %d Python files under bridge/ read no string as an expression or as code, and of %d under solving/ "
+      "only %s imports the bridge" % (len(paths), len(measures), ASKS))
 PY

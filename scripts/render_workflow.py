@@ -35,6 +35,7 @@ JOBS = {
     "build-trial": ("build-trial", "Build Trial", 30, [("Build the engine trial for the iOS Simulator", "make build-trial")]),
     "test": ("test", "Test", 20, [("Run the tests", "make test")]),
     "test-bridge": ("test-bridge", "Test Bridge", 20, [("Run the bridge tests on the pinned interpreter", "make test-bridge")]),
+    "test-solve": ("test-solve", "Test Solve", 20, [("Hold how often solve refuses and answers wrongly", "make test-solve")]),
     "test-engine": ("test-engine", "Test Engine", 30, [("Run the engine contract on SymPy, in the app", "make test-engine")]),
     "test-ui": ("test-ui", "Test UI", 45, [("Run the tests of touch in the app but those of the graph", "make test-ui")]),
     "test-ui-graph": ("test-ui-graph", "Test UI Graph", 35, [("Run the tests of touch of the graph in the app", "make test-ui-graph")]),
