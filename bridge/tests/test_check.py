@@ -213,8 +213,8 @@ class ReplyTests(unittest.TestCase):
             self.assertEqual(bridge.reply(request('"x"', "integrate", '"x"')), coding.failure("check-failed"))
         a = sympy.Symbol("a")
         with patch.attribute(sympy, "solveset", lambda *_: sympy.FiniteSet(a * (1 + sympy.Rational(1, 10**21)))):
-            self.assertEqual(bridge.reply(request('["eq",["pow","x",2],["pow","a",2]]', "solve", '"x"')),
-                             coding.failure("check-failed"))
+            equation = '["eq",["add",["pow","x",2],"x"],["add",["pow","a",2],"a"]]'
+            self.assertEqual(bridge.reply(request(equation, "solve", '"x"')), coding.failure("check-failed"))
 
     def test_a_wrong_root_or_antiderivative_in_sympys_place_is_not_given(self):
         def wrong_roots(*_):
@@ -232,9 +232,11 @@ class ReplyTests(unittest.TestCase):
                     self.assertIn(b'["list",["eq","x",-2],["eq","x",2]]', right)
                     with patch.attribute(roots, "_solveset", wrong_roots):
                         self.assertEqual(bridge.reply(square), right)
-                    for owner, name, number in ((roots, "_solveset", '["constant","pi"]'), (sympy, "solveset", '"a"')):
+                    for owner, name, equation in (
+                            (roots, "_solveset", '["eq",["pow","x",2],["constant","pi"]]'),
+                            (sympy, "solveset", '["eq",["add",["pow","x",2],"x"],"a"]')):
                         with patch.attribute(owner, name, wrong_roots):
-                            self.assertEqual(bridge.reply(request('["eq",["pow","x",2],%s]' % number, "solve", '"x"')),
+                            self.assertEqual(bridge.reply(request(equation, "solve", '"x"')),
                                              coding.failure("check-failed"))
                     with patch.attribute(sympy, "integrate", wrong_antiderivative):
                         self.assertEqual(bridge.reply(request('["pow","x",2]', "integrate", '"x"')),

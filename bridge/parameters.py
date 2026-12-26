@@ -51,6 +51,15 @@ def read(difference, variable):
     return Reading(difference, variable, names)
 
 
+def of_a_polynomial(difference, variable, factored):
+    """How `difference`, a polynomial in the variable that has another name in it, reads,
+    or None for any other. `factored` gives the factors of a SymPy Poly with the
+    variable first, or None where they are of no use."""
+    names = names_of(difference, variable)
+    return Reading(difference, variable, names, factored=factored) \
+        if names and difference.is_polynomial(variable) else None
+
+
 def names_of(difference, variable):
     """The names in `difference` other than `variable`, in order."""
     return sorted(difference.free_symbols - {variable}, key=lambda name: name.name)
@@ -73,7 +82,7 @@ class Reading:
     values make every number a root and at others none. `also` are polynomials in the
     names that are divided by beside it."""
 
-    def __init__(self, difference, variable, names, also=()):
+    def __init__(self, difference, variable, names, also=(), factored=None):
         self.variable, self.names, self.also = variable, names, also
         numbers = set().union(*map(irrationals, (difference, *also)))
         self.letters = {number: sympy.Dummy() for number in sorted(numbers, key=sympy.default_sort_key)}
@@ -83,7 +92,7 @@ class Reading:
             if all(map(decimals.is_told_from_0, self.letters)) else None
         # Beside each factor, what is 0 where a root of it may be none. None where
         # that is not known.
-        self.factors, self.conditions = (None, None) if found is None else self._read(*found)
+        self.factors, self.conditions = (None, None) if found is None else self._read(*found, factored)
 
     def _polynomial(self, part):
         return sympy.Poly(part, self.gens, domain="QQ")
@@ -96,7 +105,7 @@ class Reading:
         return self._polynomial(self.letters.get(number, number)) \
             if number in self.letters or number.is_Rational else None
 
-    def _read(self, over, _, gaps):
+    def _read(self, over, _, gaps, factored):
         """The factors and the conditions, or None and None where they are not shown."""
         also = tuple(map(self._divisor, self.also))
         if None in also:
@@ -105,7 +114,10 @@ class Reading:
         if over.is_zero or any(part.total_degree() > MOST_DEGREE for part in (over,) + gaps):
             return None, None
         divided = {factor for gap in gaps for factor, _ in gap.factor_list()[1]}
-        left = [factor for factor, _ in over.factor_list()[1] if factor not in divided]
+        factors = factored(over) if factored else [factor for factor, _ in over.factor_list()[1]]
+        if factors is None:
+            return None, None
+        left = [factor for factor in factors if factor not in divided]
         kept = [factor for factor in left if factor.degree() > 0]
         without = [factor for factor in left if factor.degree() == 0]
         if not all(map(self._is_shown, without)) or self.letters and not self._differ(kept):

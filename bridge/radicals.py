@@ -123,10 +123,10 @@ class UnderARoot:
             found = roots.of_factors(checks, self.inner.factors, self.inner.variable)
         except Failed:
             found = None
-        if found is None or "numerically" in checks.passed[passed:]:
+        if found is None or not found.is_whole or "numerically" in checks.passed[passed:]:
             del checks.passed[passed:]
             return None
-        return {_shorter(root): factor for root, factor in found.items()}
+        return {_shorter(root): factor for root, factor in found.roots.items()}
 
 
 def _shorter(root):

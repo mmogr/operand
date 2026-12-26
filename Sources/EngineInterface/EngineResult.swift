@@ -58,6 +58,13 @@ public struct EngineResult: Hashable, Sendable {
         /// As both of those: `L = gT²/4π²` of `T = 2π√(L/g)` where g is 0,
         /// and where T is −1.
         case notWhereItDividesByZeroOrARootIsNegative = "not-where-it-divides-by-zero-or-a-root-is-negative"
+        /// The form holds the first of the n solutions of an nth power equal
+        /// to something, and the second for an even n, as the others are too
+        /// long to give: `r = ³⁶⁰√(A/P) − 1` of `A = P(1 + r)³⁶⁰`.
+        case othersLeftOut = "others-are-not-listed"
+        /// As that and `notWhereItDividesByZero` both: `r = m·³⁶⁰√(A/P) − m`
+        /// of `A = P(1 + r/m)³⁶⁰`, where m is 0.
+        case othersLeftOutAndNotWhereItDividesByZero = "others-are-not-listed-and-not-where-it-divides-by-zero"
 
         /// Whether the remark comes before the form, as the start of a
         /// sentence the form ends, rather than after it as its own.
@@ -80,7 +87,16 @@ public struct EngineResult: Hashable, Sendable {
             case .notWhereARootIsNegative: "A value that needs a square root to be negative is not a solution."
             case .notWhereItDividesByZeroOrARootIsNegative:
                 "A value that makes the equation divide by 0, or needs a square root to be negative, is not a solution."
+            case .othersLeftOut, .othersLeftOutAndNotWhereItDividesByZero: leftOut
             }
+        }
+
+        /// What is said where solutions are left out, of this case or the
+        /// one that says it of a value that divides by 0 too.
+        private var leftOut: String {
+            let others = "There are other solutions, which are not listed."
+            return self == .othersLeftOut
+                ? others : "\(others) A value that makes the equation divide by 0 is not a solution."
         }
     }
 

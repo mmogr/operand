@@ -3,7 +3,8 @@ substituted back before it is given (check.py), in a stated order.
 
 The real roots come first, from least to greatest, then the others by real
 part and then by imaginary part, and a root that is not a number, as for an
-equation with a parameter, after those in SymPy's own order. When a root has
+equation with a parameter, after those in SymPy's own order, but for those of a power
+of a·x + b, which are in the order powers.py says. When a root has
 no exact form the encoded form can write, as when SymPy writes the real
 roots of x³ − 3x + 1 = 0 with the real and imaginary parts of cube roots of
 complex numbers, or its exact form is more than MAXIMUM_EXACT operations
@@ -25,12 +26,18 @@ import sympy
 # equation has no value: a polynomial has one at every number.
 from sympy.solvers.solveset import _solveset
 
-from . import check, decimals, isolate, parameters, surds, write
+from . import check, decimals, isolate, parameters, powers, surds, write
 from .sentences import Failed
 
 DIGITS = 30
+# The whole number for each name but the variable, by its place, where a polynomial is
+# asked what it is with numbers for them. They are no small ones, at which more
+# polynomials factor than do with the names.
+NUMBERS_FOR_NAMES = (lambda place: sympy.prime(6 + 3 * place), lambda place: -sympy.prime(8 + 5 * place))
+# The most factors there every product of which is looked at.
+MOST_JOINED = 6
 # The most operations, as SymPy counts them, in a root given exactly.
-MAXIMUM_EXACT = 50
+MAXIMUM_EXACT = powers.MOST_OPERATIONS
 # The same for a root of a factor of the first or second degree with other names in
 # it, which has no decimal to give in its place. Those of the lens maker's formula
 # solved for n have 53, and those of a/(x − b) + c/(x − d) + f/(x − g) = 0 have 124.
@@ -139,18 +146,30 @@ def _by_solveset(equation, polynomial, variable):
 
 
 def of_factors(checks, factors, variable):
-    """The roots of the polynomials `factors`, no two with one in common, which may
-    have other names in them (parameters.py), in order and checked, each with the
-    factor it is of. Where they have none and are over the rationals they are those of
-    the product of them, and the factor is None. Otherwise each is checked in its own
+    """The roots (powers.Found) of the polynomials `factors`, no two with one in common,
+    which may have other names in them (parameters.py), in order and checked, each with
+    the factor it is of. Where they have none and are over the rationals they are those
+    of the product of them, and the factor is None. Otherwise each is checked in its own
     polynomial, as `_as_a_power` has it, and the whole is None where SymPy does not
-    write each exactly, as many as the degrees say."""
+    write each exactly, as many as the degrees say. The roots of c·(x + b)ⁿ = d with n
+    above 2 are written as powers.py says, which may give the first alone."""
     whole = sympy.Mul(*factors)
     if isolate.polynomial(whole, variable) is not None:
-        return dict.fromkeys(given(checks, whole, variable, written(whole, variable)))
-    of_root = {}
+        return powers.Found(dict.fromkeys(given(checks, whole, variable, written(whole, variable))), True)
+    of_root, of_powers, is_whole = {}, {}, True
     for factor in factors:
         power, less = _as_a_power(factor, variable)
+        terms = _two_terms(power, variable)
+        if terms is not None:
+            found = powers.of_two_terms(checks, terms, variable, sympy.degree(factor, variable))
+            if found is None:
+                return None
+            is_whole = is_whole and found.is_whole
+            moved = {root - less: factor for root in found.roots}
+            if not all(map(_writable, moved)):
+                return None
+            of_powers.update(moved)
+            continue
         if _is_long(power, variable):
             return None
         found = sympy.solveset(power, variable, sympy.S.Complexes)
@@ -165,7 +184,80 @@ def of_factors(checks, factors, variable):
         # c·(x + b)¹⁰ − a, multiplied out, took 2 s to work out at each root.
         checks.root(power, variable, moved)
         kept[root] = factor
-    return kept
+    # The numbers in the order of numbers, then the others, those of a power last.
+    kept.update(of_powers)
+    numbers = [root for root in kept if root.is_number]
+    return powers.Found({root: kept[root] for root in ordered(numbers) + [root for root in kept if not root.is_number]},
+                        is_whole)
+
+
+def is_of_powers(factors, variable):
+    """Whether one of the polynomials `factors` with another name in it is c·(x + b)ⁿ − d
+    with n above 2, or none of them has another name in it, as a in a·(x + 1)⁷ = 2a."""
+    if isolate.polynomial(sympy.Mul(*factors), variable) is not None:
+        return True
+    return any(factor.free_symbols != {variable} and _two_terms(_as_a_power(factor, variable)[0], variable) is not None
+               for factor in factors)
+
+
+def factors_with_powers(polynomial):
+    """The factors of a SymPy Poly over the rationals with the variable first of its
+    letters, or None where `is_of_powers` is shown to say no of them. It does of nearly
+    every equation, and to factor a sum of squares with seven names in it can take minutes.
+
+    That is asked of the polynomial with a whole number for each name. A factor
+    c·(x + b)ⁿ − d of it is one still, and is the product of some of the factors that there
+    then are. And where no factor has a name in it but the variable, the polynomial is the
+    same one whatever the numbers are, but for what it is multiplied by."""
+    if polynomial.degree() < 3:
+        return None
+    first, second = (_with_numbers_for_names(polynomial, numbers) for numbers in NUMBERS_FOR_NAMES)
+    if first.degree() == second.degree() == polynomial.degree():
+        if first.is_irreducible:
+            if first.monic() != second.monic() and not _is_a_power(first):
+                return None
+            # It has no two factors with the variable in them.
+            variable, *names = polynomial.gens
+            times, rest = sympy.Poly(polynomial, variable, domain=sympy.QQ[names]).primitive()
+            parts = [rest.as_expr()] + [times] * bool(times.free_symbols)
+            return [sympy.Poly(part, polynomial.gens, domain="QQ") for part in parts]
+        if first.monic() != second.monic() and not _may_have_a_power(first):
+            return None
+    # SymPy finds them by the first letter, soonest where that is of the least degree. With
+    # the variable first (x − h)·((x + p)³ + a² − s − vz), multiplied out, took over 15 s,
+    # and under a tenth of one so.
+    by_degree = sorted(polynomial.gens, key=lambda letter: (polynomial.degree(letter), polynomial.gens.index(letter)))
+    return [factor.reorder(*polynomial.gens) for factor, _ in polynomial.reorder(*by_degree).factor_list()[1]]
+
+
+def _may_have_a_power(at_numbers):
+    """Whether the product of some of the factors of a polynomial of numbers alone is
+    c·(x + b)ⁿ − d with n above 2, or that is not looked for."""
+    factors = at_numbers.factor_list()[1]
+    if any(times > 1 for _, times in factors) or len(factors) > MOST_JOINED:
+        return True
+    products = [at_numbers.one]
+    for factor, _ in factors:
+        products += [product * factor for product in products]
+    return any(product.degree() > 2 and _is_a_power(product) for product in products)
+
+
+def _is_a_power(at_numbers):
+    return _two_terms(_as_a_power(at_numbers.as_expr(), at_numbers.gen)[0], at_numbers.gen) is not None
+
+
+def _with_numbers_for_names(polynomial, numbers):
+    variable, *others = polynomial.gens
+    return sympy.Poly(polynomial.eval(dict(zip(others, map(numbers, range(len(others)))))), variable, domain="QQ")
+
+
+def _two_terms(power, variable):
+    """c·x − d where a polynomial in the variable is c·xⁿ − d with n above 2, and None for
+    any other."""
+    terms = sympy.Poly(power, variable).terms()
+    if len(terms) != 2 or terms[0][0][0] < 3 or terms[1][0][0] != 0:
+        return None
+    return terms[0][1] * variable + terms[1][1]
 
 
 def _as_a_power(factor, variable):

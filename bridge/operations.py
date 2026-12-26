@@ -48,6 +48,13 @@ by its own variable.
   variable under a root of an even index and another name in it, as √x = eᵃ, unless
   each is shown to be one wherever the equation has a value there, as a is of
   √x = √a.
+- An equation with its variable in one power of a·x + b and nowhere else, and another
+  name in it, as A = P(1 + r)⁵, has the roots powers.py writes, in its order: the plain
+  one first. So has the same power multiplied out, or as a factor (roots.py). Where the
+  roots are too long to list, the first is given, or the first two for an even power,
+  and the result says that there are others (OTHERS_ARE_NOT_LISTED), and with it, where
+  one is none at some values of the names, that it is
+  (OTHERS_AND_NOT_WHERE_IT_DIVIDES_BY_ZERO).
 - One remark is given. That the real roots alone are listed, and which numbers an
   equation leaves out, come before those of the other names.
 - When SymPy gives no finite list of roots over the complex numbers, or one
@@ -115,7 +122,8 @@ by its own variable.
 import sympy
 
 from . import (
-    coding, decimals, families, gaps, isolate, matrices, parameters, quotients, radicals, reals, roots, samples)
+    coding, decimals, families, gaps, isolate, matrices, parameters, powers, quotients, radicals, reals, roots,
+    samples)
 from .check import divides_by_zero, simplified_to_zero
 from .sentences import Failed
 from .templates import TEMPLATES, settle
@@ -131,6 +139,10 @@ NOT_WHERE_IT_DIVIDES_BY_ZERO = "not-where-it-divides-by-zero"
 # none for either reason.
 NOT_WHERE_A_ROOT_IS_NEGATIVE = "not-where-a-root-is-negative"
 NOT_WHERE_EITHER = "not-where-it-divides-by-zero-or-a-root-is-negative"
+# What it says of the first of the n roots of an nth power where the others are too long
+# to give, and of those where one is none at some values of the other names.
+OTHERS_ARE_NOT_LISTED = "others-are-not-listed"
+OTHERS_AND_NOT_WHERE_IT_DIVIDES_BY_ZERO = "others-are-not-listed-and-not-where-it-divides-by-zero"
 # The highest order of a series that is given.
 MAXIMUM_ORDER = 100
 
@@ -160,18 +172,22 @@ def _solve(checks, equation, variable, typed):
     # here, before the part it is in is worked out, which would drop it.
     if divides_by_zero(sympy.Tuple(difference, *under), variable, variable):
         raise Failed("cannot-solve")
+    power = None if checks.over_reals else powers.read(difference, variable)
+    found = power and power.solutions(checks)
+    if found:
+        checks.remark = _said_of(power.reading.may_be_none(found.roots), is_whole=found.is_whole)
+        return [sympy.Eq(variable, root) for root in found.roots]
     reading = None if checks.over_reals else parameters.read(difference, variable)
     if reading is not None and reading.factors == []:
         raise Failed("no-solution")
 
-    def answer(found, read=reading, needs_a_sign=None):
+    def answer(found, read=reading, needs_a_sign=None, is_whole=True):
         # The roots, or a dictionary of them each with its factor.
         divides = read is not None and read.may_be_none(found)
         if not checks.over_reals and needs_a_sign is None:
             needs_a_sign = not radicals.is_shown_at_all(difference, variable, found)
-        if divides or needs_a_sign:
-            checks.remark = NOT_WHERE_EITHER if divides and needs_a_sign else \
-                NOT_WHERE_IT_DIVIDES_BY_ZERO if divides else NOT_WHERE_A_ROOT_IS_NEGATIVE
+        if divides or needs_a_sign or not is_whole:
+            checks.remark = _said_of(divides, needs_a_sign, is_whole)
         return [sympy.Eq(variable, root) for root in found]
 
     under = None if checks.over_reals else radicals.read(difference, variable)
@@ -199,7 +215,12 @@ def _solve(checks, equation, variable, typed):
             if found is None:
                 # solveset would look for the roots of the same polynomials.
                 raise Failed("cannot-solve")
-            return answer(found)
+            return answer(found.roots, is_whole=found.is_whole)
+        multiplied_out = reading or parameters.of_a_polynomial(difference, variable, roots.factors_with_powers)
+        if multiplied_out and multiplied_out.factors and roots.is_of_powers(multiplied_out.factors, variable):
+            found = roots.of_factors(checks, multiplied_out.factors, variable)
+            if found is not None:
+                return answer(found.roots, multiplied_out, is_whole=found.is_whole)
     if checks.over_reals:
         checks.remark = REAL_ONLY
         found, none = reals.roots(_real_roots(equation), typed, variable), "no-real-solution"
@@ -218,6 +239,17 @@ def _solve(checks, equation, variable, typed):
     if not kept:
         raise Failed(none if samples.never_equal(typed, variable) else "cannot-solve")
     return answer(roots.given(checks, difference, variable, kept))
+
+
+def _said_of(divides, needs_a_sign=False, is_whole=True):
+    """The remark on roots with other names in them: whether one is none where the
+    equation divides by 0, or where a square root is to be negative, and whether they
+    are all of the roots."""
+    if not is_whole:
+        return OTHERS_AND_NOT_WHERE_IT_DIVIDES_BY_ZERO if divides else OTHERS_ARE_NOT_LISTED
+    if divides and needs_a_sign:
+        return NOT_WHERE_EITHER
+    return NOT_WHERE_IT_DIVIDES_BY_ZERO if divides else NOT_WHERE_A_ROOT_IS_NEGATIVE if needs_a_sign else None
 
 
 def _worked(template, checks):

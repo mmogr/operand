@@ -62,6 +62,62 @@ struct SolveWithOtherNamesTests {
         #expect(both.remark == nil)
     }
 
+    /// The roots of `equation` for `name`, and what is said of them.
+    private static func roots(
+        _ equation: String, for name: String, in queue: EngineQueue
+    ) async throws -> (listed: [Structure], remark: EngineResult.Remark?) {
+        let result = try await queue.submit(try solve(equation, for: name), for: owner).result
+        #expect(result.check == .symbolic && result.forms.first?.isApproximate == false, "\(equation)")
+        guard case .operation(.list, let listed) = result.forms.first?.expression else {
+            return ([], result.remark)
+        }
+        return (listed, result.remark)
+    }
+
+    @Test func aRateIsSolvedForWithThePlainRootFirst() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let ratio = #"["div","A","P"]"#
+        let monthly = #"["pow",["add",1,["div","r",12]],12]"#
+        for (equation, name, count, plain) in [
+            (#"["eq","A",["mul","P",["pow",["add",1,"r"],5]]]"#, "r", 5, #"["add",["root",\#(ratio),5],-1]"#),
+            (#"["eq","A",["mul","P",\#(monthly)]]"#, "r", 12, #"["add",["mul",12,["root",\#(ratio),12]],-12]"#),
+            (#"["eq",["pow","x",2],"a"]"#, "x", 2, #"["sqrt","a"]"#),
+            (#"["eq",["pow",["add","b",["mul",-1,"x"]],2],"a"]"#, "x", 2, #"["add",["sqrt","a"],"b"]"#),
+        ] {
+            let found = try await Self.roots(equation, for: name, in: queue)
+            #expect(found.listed.count == count && found.remark == nil, "\(equation)")
+            #expect(found.listed.first == (try Self.structure(#"["eq","\#(name)",\#(plain)]"#)), "\(equation)")
+        }
+    }
+
+    @Test func rootsTooLongToListAreSaidToBeLeftOut() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        for (line, remark) in [
+            (#"["div","r",12]"#, EngineResult.Remark.othersLeftOut),
+            (#"["div","r","m"]"#, .othersLeftOutAndNotWhereItDividesByZero),
+        ] {
+            let equation = #"["eq","A",["mul","P",["pow",["add",1,\#(line)],360]]]"#
+            let found = try await Self.roots(equation, for: "r", in: queue)
+            #expect(found.listed.count == 2 && found.remark == remark, "\(line)")
+        }
+    }
+
+    @Test func aPowerThatIsToBeZeroHasOneRootThatIsConfirmed() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let line = #"["add",1,["div","r","m"]]"#
+        for (equation, name, root, remark) in [
+            (#"["eq",["pow",["add","x",["mul",-1,"a"]],2],0]"#, "x", #""a""#, EngineResult.Remark?.none),
+            (#"["eq",["pow",["add","x","b"],5],0]"#, "x", #"["mul",-1,"b"]"#, nil),
+            (
+                #"["eq",["mul","P",["pow",\#(line),12]],0]"#, "r", #"["mul",-1,"m"]"#, .notWhereItDividesByZero
+            ),
+        ] {
+            let result = try await queue.submit(try Self.solve(equation, for: name), for: Self.owner).result
+            let form = EngineResult.Form(try Self.structure(#"["eq","\#(name)",\#(root)]"#))
+            #expect(result == EngineResult(form, check: .symbolic, remark: remark), "\(equation) for \(name)")
+        }
+    }
+
     @Test func aFormulaIsSolvedForANameUnderASquareRoot() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         let swing = #"["eq","T",["mul",2,["constant","pi"],["sqrt",["div","L","g"]]]]"#
