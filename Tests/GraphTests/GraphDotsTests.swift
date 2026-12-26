@@ -186,6 +186,15 @@ struct GraphDotsTests {
         #expect(DotElements.spoken(MarkedPlace.places(of: [MadePoints.minimum])[0]) == "Minimum, x 0")
     }
 
+    /// The one selected is kept first, and the rest around it.
+    @Test func voiceOverReadsTheDotsFromLeftToRightWhicheverIsSelected() async throws {
+        let model = await Self.model([Self.point(-4, 0), Self.point(1, 0), Self.point(6, 0)])
+        for point in model.points {
+            model.select(point.id)
+            #expect(DotElements.across(model.spots).map(\.point) == model.points)
+        }
+    }
+
     /// A ring's middle is the ground, a disc's its curve's colour.
     @Test func dotsAreDrawnInTheWindow() async throws {
         let model = GraphSnapshotTests.model()

@@ -54,6 +54,7 @@ struct DividerRow: View {
         .onAppear { if isTyped { typing(true) } }
         .onDisappear { typing(false) }
         .accessibilityLabel(Text("Section title"))
+        .accessibilityAddTraits(.isHeader)
     }
 
     private var folded: some View {
