@@ -68,12 +68,13 @@ struct OtherFormsTests {
         // The last is what was given and saved before there was anything to say.
         for remark in [
             EngineResult.Remark.notWhereItDividesByZero, .notWhereARootIsNegative,
-            .notWhereItDividesByZeroOrARootIsNegative, nil,
+            .notWhereItDividesByZeroOrARootIsNegative, .othersLeftOut,
+            .othersLeftOutAndNotWhereItDividesByZero, nil,
         ] {
             let answered = typed.answering(
                 typed.lines[0].id, request, with: .result(EngineResult(form, check: .symbolic, remark: remark)))
             let saved = try answered.saved()
-            #expect(SavedExample.text(saved).contains(#""\#(remark?.rawValue ?? "not-where")"#) == (remark != nil))
+            #expect(SavedExample.text(saved).contains(#""\#(remark?.rawValue ?? "remark")"#) == (remark != nil))
             let opened = try Worksheet(saved: saved)
             #expect(opened.lines[0].state == answered.lines[0].state)
             #expect(opened.lines[0].state.remark == remark)

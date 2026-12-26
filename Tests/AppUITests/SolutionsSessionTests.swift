@@ -22,6 +22,12 @@ struct SolutionsSessionTests {
             .notWhereItDividesByZeroOrARootIsNegative,
             "A value that makes the equation divide by 0, or needs a square root to be negative, is not a solution."
         ),
+        (.othersLeftOut, "There are other solutions, which are not listed."),
+        (
+            .othersLeftOutAndNotWhereItDividesByZero,
+            "There are other solutions, which are not listed. "
+                + "A value that makes the equation divide by 0 is not a solution."
+        ),
     ])
     func aTapOnSolutionsShowsTheirDecimalsAndTheNextTheExactOnesAgain(
         remark: EngineResult.Remark, said: String

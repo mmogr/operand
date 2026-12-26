@@ -23,7 +23,8 @@ CHECKS = ("no", "symbolically", "numerically")
 REMARKS = ("real-solutions-only", "every-number-except", "any-whole-number", "any-whole-number-real-solutions-only",
            "any-whole-number-except-zero", "any-whole-number-except-zero-real-solutions-only",
            "not-where-it-divides-by-zero", "not-where-a-root-is-negative",
-           "not-where-it-divides-by-zero-or-a-root-is-negative")
+           "not-where-it-divides-by-zero-or-a-root-is-negative",
+           "others-are-not-listed", "others-are-not-listed-and-not-where-it-divides-by-zero")
 MAXIMUM_BYTES = 2_000_000
 MAXIMUM_DEPTH = 128
 MAXIMUM_NODES = 20_000

@@ -2466,6 +2466,43 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.whatIsSaidOfTheOtherNamesIsBeneathTheSolutionsAndReadAfterThem -->
   <!-- test: AppUITests.aTapOnSolutionsShowsTheirDecimalsAndTheNextTheExactOnesAgain -->
   <!-- test: WorksheetTests.whatIsSaidOfTheOtherNamesIsSavedAndAnAnswerSavedWithoutItOpensAsItWas -->
+- An equation whose variable is in one power of ax + b and nowhere else, with
+  another name in it, has the n roots of that power, for a formula written with the
+  power as it is taught: A = P(1 + r)⁵ gives r = ⁵√(A/P) − 1 first and four more,
+  and A = P(1 + r/12)¹² gives r = 12·¹²√(A/P) − 12 first and eleven more. So do
+  V = 4πr³/3 for r, P = σAT⁴ for T and T² = 4π²a³/(GM) for a, and the same power
+  multiplied out, to the 30th degree in all the names together. Each of the n is
+  there once whether what is under the root is above 0, below it or not real, as
+  every root is a number times one root: an even root is the principal one, and an
+  odd root of a number below 0 is the real one. The root with that root itself comes
+  first, then for an even n the one with −1 times it, so `x² = a` gives `x = √a`,
+  `x = −√a`, then the others. In (b − x)² = a the first is the one written with +√,
+  b + √a. A power is taken out of the root where it is whole, so `x² = −a²` gives
+  `x = ia`, `x = −ia`, and where what is under an even root past √ is a number below
+  0 times a whole power, as in x⁴ = −a⁴, the roots are in the order those of the
+  number have. An equation of numbers alone, and one with a middle term as
+  x² + bx + c = 0, have their roots in the order they had. All n are listed where n
+  is no more than 200 and each root of 1 for that n, times a letter, is no more than
+  50 operations long, as SymPy counts them, and so is ⁿ√ of what the power is equal
+  to: for 12, 24, 36 and 60 they are, and for 120 and 360 they are not. Where that is a
+  number below 0 and n is even it is each root of −1 that is to be no longer, so
+  (x + b)³⁰ = −2 has all of its roots and (x + b)⁴⁰ = −2 two. Then the
+  first alone is given, or the first two for an even n, with "There are other
+  solutions, which are not listed." beneath, but for a square, whose two are both
+  given and which has no other, as k/x² = (a + b + c)³ − (d + f + g)³ does. Of
+  (x + a)³⁶⁰ = b it is said though it is not so where b is 0. (x + a)⁵ = 0 has the
+  one root −a. Where one can make the equation divide
+  by 0 too, as r = m·³⁶⁰√(A/P) − m does in A = P(1 + r/m)³⁶⁰ where m is 0, "A value
+  that makes the equation divide by 0 is not a solution." follows. VoiceOver reads
+  each after the roots, and each is saved, opened and kept at a tap as the one above
+  is. A = P(1 + r)ⁿ divides by nothing, so nothing is said of P = 0, where A/P has
+  no value.
+  <!-- test: SymPyEngineTests.aRateIsSolvedForWithThePlainRootFirst -->
+  <!-- test: SymPyEngineTests.rootsTooLongToListAreSaidToBeLeftOut -->
+  <!-- test: SymPyEngineTests.aPowerThatIsToBeZeroHasOneRootThatIsConfirmed -->
+  <!-- test: AppUITests.whatIsSaidOfTheOtherNamesIsBeneathTheSolutionsAndReadAfterThem -->
+  <!-- test: AppUITests.aTapOnSolutionsShowsTheirDecimalsAndTheNextTheExactOnesAgain -->
+  <!-- test: WorksheetTests.whatIsSaidOfTheOtherNamesIsSavedAndAnAnswerSavedWithoutItOpensAsItWas -->
 - A formula is solved for a name under a square root: `√x = a` gives `x = a²`,
   T = 2π√(L/g) gives L = gT²/4π² and g = 4π²L/T², v = √(2gh) gives h = v²/2g,
   c = √(a² + b²) two roots for a, f = 1/(2π√(LC)) gives C, r = √(A/π) gives A and
@@ -2747,14 +2784,16 @@ with x outside its root too, x^(3/2) = a, with a power of the root, √x + √a 
 root of another name, and ∛x = a say that they cannot be solved; ⁴√x = a and
 √(√x) = a say that the answer could not be confirmed. An equation with x in a denominator and other names in it says it
 cannot be solved where the polynomial it leaves has a factor of the third degree
-or more whose roots SymPy does not write in 50 operations, as a/x + x⁴ = 1 has, or
+or more, no power of ax + b equal to something, whose roots SymPy does not write in
+50 operations, as a/x + x⁴ = 1 has, or
 one of the first or second whose roots or coefficients are past 150, as
 (a + b + c)⁶/x = (a + d)⁶ has, where a coefficient is not a polynomial in the
 names, as in 1/x = √a, or where it is longer than 200 terms or past the degree 30.
 What a sum, a product, an integral, a derivative or a limit divides by, where that
 is not in what it comes to, is not seen: x = Σ a/a from 1 to 3 gives 3 and says
-nothing of a. An answer has one thing said beside it, so where only the real solutions are listed,
-or the numbers an equation leaves out, that is what is said, and not that the
+nothing of a. (x² + a)⁵ = b, (A/P)^(1/5) = 1 + r and, with n another name,
+A = P(1 + r)ⁿ for r say that they cannot be solved. An answer has one thing said
+beside it, so where only the real solutions are listed, or the numbers an equation leaves out, that is what is said, and not that the
 equation divides by another name or needs a square root to be negative:
 (x + 1)¹⁵ = √2·a/a says only the first, and (x/x)·(a/a) = 1 every number except
 x = 0. An equation
