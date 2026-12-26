@@ -8,20 +8,21 @@ import Testing
 @MainActor
 struct LineAndAnswerTests {
     @Test func anAnswerIsBesideItsLineOnlyWhereBothFit() {
-        for (line, answer, wraps, isBeside) in [
-            (100.0, 100.0, false, true), (100, 220, false, true), (100, 221, false, false), (400, 10, false, false),
-            // A sentence is beside the line while it has half the row.
-            (100, 900, true, true), (145, 900, true, true), (146, 900, true, false), (300, 20, true, true),
-        ] {
-            let found = LineAndAnswer.isBeside(line: line, answer: answer, gap: 30, width: 350, wraps: wraps)
-            #expect(found == isBeside, "\(line) \(answer) \(wraps)")
+        func isBeside(_ line: Double, _ answer: Double, wraps: Double? = nil) -> Bool {
+            LineAndAnswer.isBeside(line: line, answer: answer, gap: 30, width: 350, wraps: wraps)
         }
+        #expect(isBeside(100, 100) && isBeside(100, 220) && !isBeside(100, 221) && !isBeside(400, 10))
+        // A sentence is beside the line while it has half the row.
+        #expect(isBeside(100, 900, wraps: 130) && isBeside(145, 900, wraps: 130) && !isBeside(146, 900, wraps: 130))
+        #expect(isBeside(300, 20, wraps: 130))
+        // In larger text it needs more than that, unless it is shorter.
+        #expect(!isBeside(20, 900, wraps: 330) && isBeside(20, 300, wraps: 330) && !isBeside(21, 300, wraps: 330))
     }
 
     /// The height drawn: one row, or two and the space between.
     @Test func theTwoTakeOneRowOrTwo() {
         func height(_ line: Double, _ answer: Double) -> Int? {
-            let view = LineAndAnswer(gap: 10, spacing: 5, wraps: false, end: 0, isEdited: false) {
+            let view = LineAndAnswer(gap: 10, spacing: 5, wraps: nil, end: 0, isEdited: false) {
                 Color.red.frame(width: line, height: 20)
                 Color.blue.frame(width: answer, height: 30)
             }
@@ -35,7 +36,7 @@ struct LineAndAnswerTests {
     /// or not the line is edited, and one of 61 does not.
     @Test func aRowIsAsTallWhetherOrNotItsLineIsEdited() throws {
         func drawn(_ line: Double, isEdited: Bool) throws -> CGImage {
-            let view = LineAndAnswer(gap: 10, spacing: 5, wraps: false, end: 40, isEdited: isEdited) {
+            let view = LineAndAnswer(gap: 10, spacing: 5, wraps: nil, end: 40, isEdited: isEdited) {
                 Color.red.frame(width: line, height: 20)
                 Color.blue.frame(width: 90, height: 30)
             }
@@ -55,7 +56,7 @@ struct LineAndAnswerTests {
     /// However wide and tall what goes over the line is.
     @Test func whatIsOverTheLineTakesNoRoom() {
         func height(_ over: CGSize) -> Int? {
-            let view = LineAndAnswer(gap: 10, spacing: 5, wraps: false, end: 0, isEdited: false) {
+            let view = LineAndAnswer(gap: 10, spacing: 5, wraps: nil, end: 0, isEdited: false) {
                 Color.red.frame(width: 90, height: 20)
                 Color.blue.frame(width: 100, height: 30)
                 Color.green.frame(width: over.width, height: over.height).isOverLine()

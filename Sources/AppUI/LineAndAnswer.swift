@@ -19,9 +19,13 @@ struct LineAndAnswer: Layout {
     let gap: Double
     let spacing: Double
 
-    /// Whether what is at the right is a sentence, which wraps, and so is
-    /// beside the line if that leaves it half the row.
-    let wraps: Bool
+    /// The least width a sentence at the right is read in, as `sentence` scaled by
+    /// the reader's text size, or `nil` for what does not wrap. A sentence is
+    /// beside the line if that leaves it so much, and half the row.
+    let wraps: Double?
+
+    /// No more than half of a narrow row, in points at the usual text size.
+    static let sentence = 130.0
 
     /// The room for the button at the end of the edited line.
     let end: Double
@@ -29,8 +33,8 @@ struct LineAndAnswer: Layout {
 
     /// Whether an expression `line` points wide and what is at its right,
     /// `answer` wide, are side by side in a row `width` wide.
-    static func isBeside(line: Double, answer: Double, gap: Double, width: Double, wraps: Bool) -> Bool {
-        line + gap + (wraps ? min(answer, width / 2) : answer) <= width
+    static func isBeside(line: Double, answer: Double, gap: Double, width: Double, wraps: Double?) -> Bool {
+        line + gap + (wraps.map { min(answer, max($0, width / 2)) } ?? answer) <= width
     }
 
     /// Marks what goes over the line.

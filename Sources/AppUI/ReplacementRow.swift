@@ -35,7 +35,14 @@ struct ReplacementRow: View {
                 .buttonStyle(.bordered)
                 .tint(KeypadView.amber)
             }
-            if let refusal { Text(refusal.sentence).font(.callout).foregroundStyle(Quiet.words) }
+            if let refusal {
+                // It scrolls where it is taller than what is left above the keypad.
+                ViewThatFits(in: .vertical) {
+                    Text(refusal.sentence).fixedSize(horizontal: false, vertical: true)
+                    ScrollView { Text(refusal.sentence).frame(maxWidth: .infinity, alignment: .leading) }
+                }
+                .font(.callout).foregroundStyle(Quiet.words)
+            }
         }
         .padding(.horizontal)
         .padding(.vertical, 8)

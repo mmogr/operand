@@ -1679,7 +1679,9 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.theMenusLabelIsNoTabs -->
   <!-- test: KeypadTests.aHoldIsNoPressAsTheFingerLiftsAndTheNextTouchIsAPress -->
 - Where a line and its answer do not fit side by side, the answer is on the
-  right of the row beneath. A line or an answer wider than its row scrolls
+  right of the row beneath. A sentence in place of an answer is beside its line
+  while that leaves it half the row, and a width that grows with the reader's text
+  size, so in the largest text most are beneath. A line or an answer wider than its row scrolls
   sideways inside it, fades out at each edge it runs past, and leaves a drag
   up or down to scroll the lines. A line keeps its caret in sight as it is
   typed.
@@ -1998,7 +2000,9 @@ the engine's queue over a scripted engine.
   of edits to it one step to undo, and a title the worksheet does not allow
   is refused; a tap on the divider folds its section away, showing how many
   lines it holds, or unfolds it, and a key for a line in a folded section
-  unfolds it.
+  unfolds it. A title wider than its row is in letters down to half the size, and
+  in the largest text how many lines a section holds is beneath its title, which
+  is seen in pictures and held by no test.
   <!-- test: AppUITests.theDividerKeyStartsASectionWhereTheNamesStartAfresh -->
   <!-- test: AppUITests.aLineADividerMovesIsDrawnAsItIsTyped -->
   <!-- test: AppUITests.aLineBelowTheOneDividedAtIsDrawnAsItIsTyped -->
@@ -2069,7 +2073,8 @@ the engine's queue over a scripted engine.
   no room, so no line moves as it comes or goes, and it moves with its line and
   is not on screen without it. It is never on the fold of a phone that opens.
   Where a line leaves room on neither side, as one as tall as the list, the
-  bubble is over an end of it. The tools that do not fit scroll sideways and
+  bubble is over the end of it where it hides less of the maths, so over an
+  answer or a sentence beneath that. The tools that do not fit scroll sideways and
   fade at the edge; Delete does not scroll, and is a bin with no word, which
   VoiceOver calls Delete. While what goes in place of a name is filled in, the button and
   the bubble are for that. Touches of the button and the bubble are made by
@@ -2080,6 +2085,7 @@ the engine's queue over a scripted engine.
   above it comes before the row or two the bubble covers. No test covers that
   order.
   <!-- test: AppUITests.theBubbleIsAboveItsLineWhereThereIsRoomAndOtherwiseBeneath -->
+  <!-- test: AppUITests.whereThereIsRoomOnNeitherSideTheBubbleIsOverTheAnswerAndNotTheMaths -->
   <!-- test: AppUITests.theBubbleIsNeverOnTheFold -->
   <!-- test: AppUITests.theRowIsAsTallWithTheBubbleAsWithout -->
   <!-- test: AppUITests.aLineSelectedHasPlotTheOperationsThePathAndDeleteInThatOrder -->
@@ -2112,7 +2118,8 @@ the engine's queue over a scripted engine.
   editor a line is typed in, and the line acted on stays as it is. `EXE`
   adds the line, in one step to undo. It does nothing while the slot is
   empty, or holds what does not read or is not an expression, and the last
-  two say what is wrong. Cancel or a touch on any line closes the row and
+  two say what is wrong, in words that scroll where the row is as tall as the lines
+  have room for, as in the largest text. Cancel or a touch on any line closes the row and
   adds nothing; a section folded, a title edited, a divider and an answer
   that comes leave it open. Undo, from the toolbar or the system, closes
   the row and leaves the worksheet and its steps as they are, and the next

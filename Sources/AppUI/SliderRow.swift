@@ -64,7 +64,8 @@ struct SliderRow: View {
         .accessibilityElement(children: .contain)
     }
 
-    /// `a = 1.2`, with the room the longest value takes.
+    /// `a = 1.2`, with the room the longest value takes, but where the slider has a
+    /// row of its own.
     private var value: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(slider.name.text).font(.system(.title3, design: .serif)).italic()
@@ -72,7 +73,9 @@ struct SliderRow: View {
                 .frame(minWidth: 16, alignment: .leading)
             Text("=").foregroundStyle(Quiet.words)
             ZStack(alignment: .leading) {
-                ForEach(slider.range.longestToWrite, id: \.self) { Text($0.shown).hidden() }
+                if !textSize.isAccessibilitySize {
+                    ForEach(slider.range.longestToWrite, id: \.self) { Text($0.shown).hidden() }
+                }
                 Text(slider.value.shown)
             }
             .monospacedDigit()

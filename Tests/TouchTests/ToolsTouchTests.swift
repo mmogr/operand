@@ -128,6 +128,7 @@ import XCTest
     }
 
     /// Every tool can be reached: those that do not fit scroll, and Delete does not.
+    /// No line is under them.
     func testAtTheLargestTextSizeEveryToolIsReached() {
         let screen = Screen(worksheet: worksheet, opening: ["1-x", "3-x"], textIsLargest: true)
         screen.expectAnswers(2)
@@ -142,5 +143,11 @@ import XCTest
         }
         XCTAssertTrue(end.isHittable, "The end of the tools is not reached")
         XCTAssertTrue(screen.key("Delete").isHittable, "Delete scrolled away")
+        // Why it does not read is beneath it, and the two are as tall as the list.
+        screen.press("1", "plus", Screen.tools)
+        let refused = screen.line("1 plus").frame
+        screen.expect(screen.key("path line"), "a line that is refused has its tools")
+        XCTAssertGreaterThanOrEqual(screen.key("Delete").frame.minY, refused.maxY, "The tools are over their line")
+        XCTAssertGreaterThanOrEqual(screen.text(beginning: "This operator").frame.minY, refused.maxY)
     }
 }

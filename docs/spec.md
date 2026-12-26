@@ -52,7 +52,8 @@ that makes it true lands.
   all the while it is filled in: with the cursor in a matrix the button shows
   them, and the whole line after them.
 - The bubble is above the line being edited where there is room, and beneath it
-  where there is not. It covers neither that line, nor a key, nor the
+  where there is not. It covers neither that line, but for the answer of one
+  that leaves no room beside it, nor a key, nor the
   fold, moves with the line as the lines scroll, and moves no line as it comes
   or goes. The keys act over the selection while it is there, and a tap
   elsewhere puts it away with the selection. Tools that do not fit scroll sideways. VoiceOver reads it
