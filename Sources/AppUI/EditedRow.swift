@@ -11,6 +11,9 @@ import Worksheet
     struct Height: Equatable {
         let line: LineID
         let points: Double
+        /// How far down what the list scrolls its top is, which is further once a
+        /// line above has an answer on a row of its own.
+        var top = 0.0
     }
 
     var height: Height?
@@ -102,9 +105,10 @@ import Worksheet
         !isTitleTyped(in: worksheet) && still.map(worksheet.hasDivider) != true
     }
 
-    /// Whether the row is shown again now that its height is not `was`: if it
-    /// is the same line's, as when its answer comes, the lines were not
-    /// scrolled away from it by hand, and they do not stay put for a title.
+    /// Whether the row is shown again now that its height and place are not `was`:
+    /// if it is the same line's, as when its answer comes or that of a line above
+    /// it, the lines were not scrolled away from it by hand, and they do not stay
+    /// put for a title.
     func isShownAgain(after was: Height?, in worksheet: Worksheet) -> Bool {
         isShownAtAnotherHeight(in: worksheet) && !isScrolledByHand && was?.line == height?.line
     }
@@ -114,8 +118,9 @@ import Worksheet
 /// shows all of both, and not at all where all of both shows; where there is
 /// not room for both, the line. It is done when a key changes the line or a
 /// slider begins to, when
-/// the list has another size, as once the phone is opened, and when the
-/// answer comes and makes the row another height. It is not done as the lines
+/// the list has another size, as once the phone is opened, and when its answer
+/// comes and makes the row another height, or that of a line above it moves the
+/// row down or up. It is not done as the lines
 /// are scrolled, nor for an answer that comes after that, so a line scrolled
 /// away stays away; nor while a section's title is typed, nor as the keypad
 /// comes back after that, until a key, a slider or a tap on a line.
@@ -176,13 +181,16 @@ struct KeepsItsLines: ViewModifier {
 }
 
 extension View {
-    /// Keeps the height of this row in `edited` while it is `line`'s, the
-    /// edited one's; `nil` for the row of any other.
+    /// Keeps the height of this row and its place in `edited` while it is `line`'s,
+    /// the edited one's; `nil` for the row of any other.
     func measured(as line: LineID?, in edited: EditedRow) -> some View {
-        onGeometryChange(for: Double?.self) {
-            line == nil ? nil : $0.size.height
-        } action: { points in
-            if let line, let points { edited.height = EditedRow.Height(line: line, points: points) }
+        onGeometryChange(for: EditedRow.Height?.self) { row in
+            line.map {
+                let top = row.frame(in: .named(LinesInPlace.space)).minY
+                return EditedRow.Height(line: $0, points: row.size.height, top: top)
+            }
+        } action: { height in
+            if let height { edited.height = height }
         }
     }
 }

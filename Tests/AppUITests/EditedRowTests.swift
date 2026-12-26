@@ -25,7 +25,10 @@ struct EditedRowTests {
         #expect(now.isShownAgain(after: edited(20).height, in: worksheet))
         #expect(now.isShownAgain(after: edited(80).height, in: worksheet))
         #expect(!now.isShownAgain(after: nil, in: worksheet), "A line tapped to be edited is not moved")
+        let higher = EditedRow.Height(line: line, points: 50, top: -30)
+        #expect(now.isShownAgain(after: higher, in: worksheet), "A line above it grew")
         now.scrolledByHand()
+        #expect(!now.isShownAgain(after: higher, in: worksheet), "It came back though it was scrolled away")
         #expect(!now.isShownAgain(after: edited(20).height, in: worksheet))
     }
 
