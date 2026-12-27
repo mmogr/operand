@@ -73,7 +73,7 @@ def reply(data):
                     checks = checks.over_reals_again()
                 forms = _worked(operation, expression, arguments, checks)
             written = [(write.write(form), approximate) for form, approximate in forms]
-        answer = coding.result(written, checks.how(), checks.remark)
+        answer = coding.result(written, checks.how(), checks.remark, checks.only_where)
         if len(answer) > coding.MAXIMUM_BYTES:
             raise sentences.Failed("too-large")
         state.keep()

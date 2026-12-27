@@ -205,6 +205,9 @@ class Checks:
         self.passed = []
         # What is said beside the result, a set of the kinds of remarks.py.
         self.remark = frozenset()
+        # The condition the result holds under, as coding.result takes it: none
+        # for one that holds wherever it has a value.
+        self.only_where = ()
         # What each template worked out so far came to (templates.py), and
         # the checks their working passed.
         self.worked = {}

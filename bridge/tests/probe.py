@@ -262,7 +262,7 @@ def judged(equation):
     the kind of answer, and its false solutions, its missing ones, and whether
     it falsely claims every complex one."""
     text = json.dumps(equation, separators=(",", ":"))
-    request = '{"version":4,"operation":"solve","expression":%s,"arguments":["x"]}' % text
+    request = '{"version":5,"operation":"solve","expression":%s,"arguments":["x"]}' % text
     reply = json.loads(bridge.reply(request.encode("utf-8")))
     if "failed" in reply and reply["failed"] not in ("no-solution", "no-real-solution"):
         return reply["failed"], [], [], False

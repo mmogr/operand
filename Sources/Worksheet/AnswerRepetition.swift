@@ -7,11 +7,14 @@ import ExpressionCore
 /// (`Structure.withSignsBeforeFractions`), as the answer is drawn so, however
 /// the line was typed. A definition is compared by what it defines its name as, as that
 /// is its value. An answer with any other form, as `1/3` with its decimal,
-/// or one that reads otherwise, as `3x` for `2x + x`, is drawn as it is.
+/// or one that reads otherwise, as `3x` for `2x + x`, is drawn as it is, and so is
+/// one that says where it holds, which the line does not.
 extension Line {
     /// Whether the line's answer says only the line again.
     public var answerRepeatsTheLine: Bool {
-        guard origin == nil, case .answered = state, let structure = try? expression.read(with: names) else {
+        guard origin == nil, case .answered = state, state.condition == nil,
+            let structure = try? expression.read(with: names)
+        else {
             return false
         }
         let line: Structure =

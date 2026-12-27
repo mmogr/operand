@@ -152,12 +152,12 @@ def ask(body):
 def request(operation, expression, *arguments):
     def encoded(item):
         return json.dumps(item, separators=(",", ":"), ensure_ascii=False)
-    return ask('{"version":4,"operation":"%s","expression":%s,"arguments":[%s]}'
+    return ask('{"version":5,"operation":"%s","expression":%s,"arguments":[%s]}'
                % (operation, encoded(expression), ",".join(map(encoded, arguments))))
 
 
 def forms(expression):
-    return ask('{"version":4,"forms":%s}' % json.dumps(expression, separators=(",", ":"), ensure_ascii=False))
+    return ask('{"version":5,"forms":%s}' % json.dumps(expression, separators=(",", ":"), ensure_ascii=False))
 
 
 def _each_form(reply, true):

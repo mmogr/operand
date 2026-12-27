@@ -12,7 +12,8 @@ struct AnswerReader {
     let end: Int
     /// The saved form's version. Version 1 says only whether a result was
     /// checked, and every check then was symbolic. One before 7 has one name
-    /// for all that is said beside a result.
+    /// for all that is said beside a result, and one before 8 does not say where
+    /// one holds.
     let version: Int
 
     /// The expression the engine was asked about and its answer, or `nil`
@@ -32,8 +33,8 @@ struct AnswerReader {
         return (asked, answer)
     }
 
-    /// The forms of a result, how it was checked and what is said beside it,
-    /// after `"forms":[`.
+    /// The forms of a result, how it was checked, what is said beside it and
+    /// where it holds, after `"forms":[`.
     private mutating func result() -> EngineResult? {
         var forms: [EngineResult.Form] = []
         repeat {
@@ -44,7 +45,15 @@ struct AnswerReader {
         } while take(",")
         guard let first = forms.first, take(#"],"checked":"#), let check = check() else { return nil }
         guard let remark = remark() else { return nil }
-        return EngineResult(first, otherForms: Array(forms.dropFirst()), check: check, remark: remark)
+        var condition: EngineResult.Condition?
+        if version >= 8, take(#","only-where":"#) {
+            guard let (read, after) = try? EngineResult.Condition.decode(in: bytes, at: position), after <= end else {
+                return nil
+            }
+            (condition, position) = (read, after)
+        }
+        return EngineResult(
+            first, otherForms: Array(forms.dropFirst()), check: check, remark: remark, onlyWhere: condition)
     }
 
     /// How a result was checked: in version 1 a flag, which says it was,

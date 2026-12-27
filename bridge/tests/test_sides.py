@@ -22,7 +22,7 @@ def limit(side, body, target="0"):
 
 
 def exact(structure):
-    return ('{"version":4,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}' % structure).encode("utf-8")
+    return ('{"version":5,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}' % structure).encode("utf-8")
 
 
 def over(top, bottom):

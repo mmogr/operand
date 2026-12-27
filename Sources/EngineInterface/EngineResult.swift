@@ -1,7 +1,8 @@
 import ExpressionCore
 
 /// What the engine gives for a request: the result's forms, how it was
-/// checked, and what is said beside it, if anything.
+/// checked, what is said beside it, if anything, and where it holds, if not
+/// wherever it has a value.
 public struct EngineResult: Hashable, Sendable {
     /// The forms of the result, at least one: first the one the engine
     /// gave, then others of the same value, such as its decimal, in the
@@ -15,11 +16,16 @@ public struct EngineResult: Hashable, Sendable {
     /// answer, or that needs a word to be read: a family of solutions says
     /// what its k is. It says nothing beside any other.
     public let remark: Remark
+    /// Where the result holds, or `nil` for one that does wherever it has a value.
+    public let onlyWhere: Condition?
 
-    public init(_ form: Form, otherForms: [Form] = [], check: Check, remark: Remark = []) {
+    public init(
+        _ form: Form, otherForms: [Form] = [], check: Check, remark: Remark = [], onlyWhere: Condition? = nil
+    ) {
         forms = [form] + otherForms
         self.check = check
         self.remark = remark
+        self.onlyWhere = onlyWhere
     }
 
     /// How a result was checked. The raw value is how the encoded form

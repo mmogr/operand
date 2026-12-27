@@ -93,7 +93,7 @@ class PowerTests(unittest.TestCase):
     def test_the_principal_is_found_and_the_equation_is_not_said_to_divide_by_it(self):
         # At P = 0 the equation as typed divides by nothing, and A/P has no value.
         self.assertEqual(asked("A", times("P", power(RATE, 5)), "P"),
-                         {"version": 4, "forms": [{"expression": ["eq", "P", over("A", power(add("r", 1), 5))],
+                         {"version": 5, "forms": [{"expression": ["eq", "P", over("A", power(add("r", 1), 5))],
                                                    "approximate": False}], "checked": "symbolically"})
         self.holds(over("A", "P"), power(RATE, 5), "r", 5)
 
@@ -246,7 +246,7 @@ class PowerTests(unittest.TestCase):
     def test_the_other_forms_of_the_roots_keep_their_order(self):
         reply = asked(power(add("x", "b"), 3), 2)
         form = json.dumps(reply["forms"][0]["expression"], separators=(",", ":"))
-        others = json.loads(bridge.reply(('{"version":4,"forms":%s}' % form).encode("utf-8")))["forms"]
+        others = json.loads(bridge.reply(('{"version":5,"forms":%s}' % form).encode("utf-8")))["forms"]
         for other in others:
             given = roots({"forms": [other]}, "x")
             for one, two in zip(given, roots(reply, "x")):
@@ -277,7 +277,7 @@ class PowerTests(unittest.TestCase):
         with patch.attribute(powers, "_root", lambda *_: sympy.root(a, 5) * (1 + sympy.Rational(1, 10**21))):
             self.assertIsNone(powers.of_two_terms(checks, z - a, z, 5))
             with patch.routes_alone():
-                self.assertEqual(asked(power(add("x", 1), 5), "a"), {"version": 4, "failed": "cannot-solve"})
+                self.assertEqual(asked(power(add("x", 1), 5), "a"), {"version": 5, "failed": "cannot-solve"})
 
 
 def parameters_of(structure):

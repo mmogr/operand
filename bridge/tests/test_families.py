@@ -32,7 +32,7 @@ def given(*items, remarks=("any-whole-number",), checked="symbolically", variabl
     """The reply that lists `items`, each what the variable equals."""
     listed = ['["eq",%s,%s]' % (variable, item) for item in items]
     form = listed[0] if len(listed) == 1 else '["list",%s]' % ",".join(listed)
-    return ('{"version":4,"forms":[{"expression":%s,"approximate":false}],"checked":"%s","remarks":%s}'
+    return ('{"version":5,"forms":[{"expression":%s,"approximate":false}],"checked":"%s","remarks":%s}'
             % (form, checked, json.dumps(remarks, separators=(",", ":")))).encode("utf-8")
 
 
@@ -181,10 +181,10 @@ class FamiliesTests(unittest.TestCase):
 
     def test_what_solve_answered_before_it_answers_the_same(self):
         self.held([
-            ('["eq",["pow",2,"x"],8]', b'{"version":4,"forms":[{"expression":["eq","x",3],"approximate":false}],'
+            ('["eq",["pow",2,"x"],8]', b'{"version":5,"forms":[{"expression":["eq","x",3],"approximate":false}],'
              b'"checked":"symbolically","remarks":["real-solutions-only"]}'),
             ('["eq",["pow",["constant","e"],"x"],1]',
-             b'{"version":4,"forms":[{"expression":["eq","x",0],"approximate":false}],'
+             b'{"version":5,"forms":[{"expression":["eq","x",0],"approximate":false}],'
              b'"checked":"symbolically","remarks":["real-solutions-only"]}'),
             (eq(of("cos"), "2"), coding.failure("no-real-solution")),
             (eq(over("1", of("sin"))), coding.failure("no-solution")),
@@ -348,8 +348,8 @@ class FamiliesTests(unittest.TestCase):
         for form in ('["eq","x",%s]' % plus(over(PI, "6"), TWO_K_PI),
                      '["list",["eq","x",1],["eq","x",%s]]' % HALF_K_PI):
             with self.subTest(form):
-                reply = bridge.reply(('{"version":4,"forms":%s}' % form).encode("utf-8"))
-                self.assertEqual(reply, ('{"version":4,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}'
+                reply = bridge.reply(('{"version":5,"forms":%s}' % form).encode("utf-8"))
+                self.assertEqual(reply, ('{"version":5,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}'
                                          % form).encode("utf-8"))
 
     def test_the_probe_finds_no_false_and_no_missing_solution(self):

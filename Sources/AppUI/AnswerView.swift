@@ -10,7 +10,8 @@ import Worksheet
 /// or a number as text, with ≈ before a form that is approximate, or in
 /// place of = in each solution that is rounded. A form too wide for its space
 /// scrolls sideways.
-/// Below it is what the line says beside it, its remark, if it
+/// Below it is where it holds, if that is not wherever it has a value, and then
+/// what the line says beside it, its remark, if it
 /// has one; a remark that leads is above it instead, and the form ends its
 /// sentence, as "Every number except x = −1 and x = 1." does. A remark on a
 /// family of solutions names the letter the form shows any whole number by,
@@ -22,11 +23,13 @@ struct AnswerView: View {
     let form: AnswerForm?
     let sentence: String?
     var remark: EngineResult.Remark = []
+    var condition: ConditionForm?
     var wholeNumber: Name?
     /// Whether the form is in amber. What is said beside it is not.
     var isAccent = false
     /// Whether what it was worked out from has moved on, so that the form is
-    /// dimmed. What is said beside it is quiet already and stays as it is.
+    /// dimmed, as where it holds is. What is said beside it is quiet already and
+    /// stays as it is.
     var isPassed = false
     /// How far outside itself it takes the tap that turns it.
     var reach = EdgeInsets()
@@ -74,7 +77,8 @@ struct AnswerView: View {
                 }
                 .allowsHitTesting(false)
             }
-            .opacity(isPassed ? Self.dimmed(isStrong: contrast == .increased) : 1)
+            .opacity(strength)
+            if let condition { ConditionView(condition: condition).padding(.top, pointSize / 8).opacity(strength) }
             if !remark.isEmpty, !remark.leads {
                 Text(Self.text(remark, wholeNumber)).font(.caption).foregroundStyle(Quiet.words)
                     .multilineTextAlignment(.trailing)
@@ -82,8 +86,11 @@ struct AnswerView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Result"))
-        .accessibilityValue(Text(Self.spoken(form, remark: remark, wholeNumber: wholeNumber)))
+        .accessibilityValue(
+            Text(Self.spoken(form, remark: remark, condition: condition, wholeNumber: wholeNumber)))
     }
+
+    private var strength: Double { isPassed ? Self.dimmed(isStrong: contrast == .increased) : 1 }
 
     /// The form, with its marks. Solutions stand on one baseline, as each
     /// rounded one is drawn in parts.
@@ -171,9 +178,9 @@ struct AnswerView: View {
 
     /// What VoiceOver reads: the form, after "approximately" when it is
     /// approximate, which each solution that is rounded says for itself, then
-    /// its remark, or the remark first when it leads.
+    /// where it holds, then its remark, or the remark first when it leads.
     nonisolated static func spoken(
-        _ form: AnswerForm, remark: EngineResult.Remark = [], wholeNumber: Name? = nil
+        _ form: AnswerForm, remark: EngineResult.Remark = [], condition: ConditionForm? = nil, wholeNumber: Name? = nil
     ) -> String {
         let read =
             switch form.content {
@@ -183,9 +190,12 @@ struct AnswerView: View {
             case .text(let text): text
             }
         let value = mark(form) == nil ? read : "approximately " + read
-        if remark.isEmpty { return value }
-        let said = text(remark, wholeNumber)
-        return remark.leads ? "\(said) \(value)." : "\(value). \(said)"
+        if remark.isEmpty, condition == nil { return value }
+        let said = remark.isEmpty ? nil : text(remark, wholeNumber)
+        let sentences =
+            remark.leads
+            ? [said.map { "\($0) \(value)." }, condition?.spokenForm] : [value + ".", condition?.spokenForm, said]
+        return sentences.compactMap(\.self).joined(separator: " ")
     }
 
     /// "x equals 2", or "x approximately 1 point 4 1 4".

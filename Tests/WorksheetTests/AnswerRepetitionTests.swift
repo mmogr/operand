@@ -32,6 +32,18 @@ struct AnswerRepetitionTests {
         #expect(defined.answerRepeatsTheLine)
     }
 
+    /// Where it holds is said beneath the answer, so an answer with that is drawn.
+    @Test func anAnswerThatSaysWhereItHoldsIsDrawnThoughItRepeatsTheLine() async throws {
+        let square = #"["add",["pow","x",2],-1]"#
+        let worksheet = try await Worksheet().typing(square)
+        guard case .waiting(let request) = worksheet.lines[0].state else { throw AnswerRepetitionError.notWaiting }
+        let form = EngineResult.Form(try Typed.structure(square))
+        let held = EngineResult(form, check: .unchecked, onlyWhere: try Typed.condition(#"[["ne","x",0]]"#))
+        let line = worksheet.answering(worksheet.lines[0].id, request, with: .result(held)).lines[0]
+        #expect(line.state.condition != nil)
+        #expect(!line.answerRepeatsTheLine)
+    }
+
     @Test func oneLessTwoXGivenBackAsItWasRepeatsTheLineAndNineLessEightXIsDrawnSo() async throws {
         let typed = try CoefficientExample.typed()
         let line = try await Self.answered(#"["add",1,["mul",-2,"x"]]"#, with: typed.answer)

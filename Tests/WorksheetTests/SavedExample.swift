@@ -7,10 +7,13 @@ import TestSupport
 /// The worksheet `fixtures/worksheet-version-5.json` saves, and that file,
 /// and the same worksheet saved in version 6, with an inequality, and in each
 /// earlier version, without what that version does not have. In version 7 what is
-/// said beside an answer is what no earlier one has a name for.
+/// said beside an answer is what no earlier one has a name for, and in version 8 it
+/// says where it holds too.
 enum SavedExample {
     /// What the answer to the equation says in version 7.
     static let unnamed: EngineResult.Remark = [.realSolutionsOnly, .notWhereARootIsNegative]
+    /// Where the answer to the equation holds in version 8.
+    static let condition = #"[["le",["lt",0,"a"],["div",["constant","pi"],2]],["ne","b",0]]"#
     /// The same worksheet in version 6, with the inequality `y ≤ x + 1`.
     static let versionSixPath = "fixtures/worksheet-version-6.json"
     /// The file's path from the root of the repository.
@@ -129,7 +132,9 @@ enum SavedExample {
         case spelt(#"["ln",0]"#): return .failed(.notDefined)
         case spelt(#"["eq",["add",["mul",2,"y"],3],7]"#):
             return .result(
-                EngineResult(try exact(#"["eq","y",2]"#), check: .symbolic, remark: version >= 7 ? unnamed : []))
+                EngineResult(
+                    try exact(#"["eq","y",2]"#), check: .symbolic, remark: version >= 7 ? unnamed : [],
+                    onlyWhere: version >= 8 ? try Typed.condition(condition) : nil))
         case spelt(#"["sin",["degrees",30]]"#):
             return .result(
                 EngineResult(.init(try Typed.structure(#"["decimal",5,1]"#), isApproximate: true), check: .unchecked))

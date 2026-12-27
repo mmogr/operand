@@ -1,3 +1,4 @@
+import EngineInterface
 import ExpressionCore
 import Worksheet
 
@@ -7,6 +8,11 @@ enum Typed {
     /// The structure `expression` spells.
     static func structure(_ expression: String) throws -> Structure {
         try Structure(encoded: Array(#"{"version":1,"expression":\#(expression)}"#.utf8))
+    }
+
+    /// Where a result holds, as `condition` spells it.
+    static func condition(_ condition: String) throws -> EngineResult.Condition {
+        try EngineResult.Condition.decode(in: Array(condition.utf8), at: 0).condition
     }
 
     /// The tree a person would type for `expression`.

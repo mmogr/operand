@@ -61,6 +61,12 @@ public enum LineState: Hashable, Sendable {
         guard case .answered(.result(let result), _) = self, !forms.isEmpty else { return [] }
         return result.remark
     }
+
+    /// Where the line says its result holds, or `nil` when it says nothing of it.
+    public var condition: ConditionForm? {
+        guard case .answered(.result(let result), _) = self, !forms.isEmpty else { return nil }
+        return result.onlyWhere.map(ConditionForm.init)
+    }
 }
 
 /// An answer to what a line asks.

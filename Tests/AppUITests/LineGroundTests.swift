@@ -45,7 +45,7 @@ struct LineGroundTests {
     }
 
     /// Whether amber, and whether white, is in what `view` draws.
-    private func inks<Drawn: View>(of view: Drawn) async throws -> [Bool] {
+    static func inks<Drawn: View>(of view: Drawn) async throws -> [Bool] {
         let ground = view.foregroundStyle(.white).frame(width: 360, height: 80).background(.black)
         let host = NSHostingView(rootView: ground)
         host.frame = CGRect(x: 0, y: 0, width: 360, height: 80)
@@ -78,12 +78,12 @@ struct LineGroundTests {
             LineAnswer(session: session, line: session.lines[index], held: nil, pointSize: 27)
         }
         #expect(session.editing == session.lines[2].id)
-        #expect(try await inks(of: answer(2)) == [true, false])
-        #expect(try await inks(of: answer(1)) == [false, true])
+        #expect(try await Self.inks(of: answer(2)) == [true, false])
+        #expect(try await Self.inks(of: answer(1)) == [false, true])
         // A sentence in place of the answer keeps its grey.
         try PlottingSessionTests.press(["minus"], on: session)
         await session.settle()
         #expect(session.lines[2].state.sentence != nil)
-        #expect(try await inks(of: answer(2))[0] == false)
+        #expect(try await Self.inks(of: answer(2))[0] == false)
     }
 }

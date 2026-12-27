@@ -20,7 +20,7 @@ EXP = ["constant", "e"]
 
 
 def request(structure, places, variable="x"):
-    return ('{"version":4,"points":%s,"variable":"%s","places":%s}' % (
+    return ('{"version":5,"points":%s,"variable":"%s","places":%s}' % (
         json.dumps(structure, separators=(",", ":")), variable,
         json.dumps(places, separators=(",", ":")))).encode("utf-8")
 
@@ -268,10 +268,10 @@ class PointsTests(Held):
         for places in ([[1, 2]], [[1.0, 1.0]], [[2.0, 1.0]], [[1.0]], [[0.0, 2.0], [1.0, 3.0]], [1.0], "x",
                        [[float(place), place + 1.0] for place in range(points.MOST_PLACES + 1)]):
             self.assertEqual(json.loads(bridge.reply(request("x", places)))["failed"], "could-not-do-this", places)
-        for data in (b'{"version":4,"points":"x","variable":"x"}',
-                     b'{"version":4,"points":"x","variable":"1","places":[]}',
-                     b'{"version":4,"points": "x","variable":"x","places":[]}',
-                     b'{"version":4,"points":"x","variable":"x","places":[[0.0,NaN]]}'):
+        for data in (b'{"version":5,"points":"x","variable":"x"}',
+                     b'{"version":5,"points":"x","variable":"1","places":[]}',
+                     b'{"version":5,"points": "x","variable":"x","places":[]}',
+                     b'{"version":5,"points":"x","variable":"x","places":[[0.0,NaN]]}'):
             self.assertEqual(json.loads(bridge.reply(data))["failed"], "could-not-do-this", data)
 
     def test_a_root_so_flat_that_doubles_do_not_tell_it_from_0_about_it_is_one(self):

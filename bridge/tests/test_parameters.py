@@ -220,7 +220,7 @@ class ReplyTests(unittest.TestCase):
         reply = asked(over(times(less(power("x", 2), 2), less("x", "a")), "x"))
         first = reply["forms"][0]["expression"]
         again = json.loads(bridge.reply(
-            ('{"version":4,"forms":%s}' % json.dumps(first, separators=(",", ":"))).encode("utf-8")))
+            ('{"version":5,"forms":%s}' % json.dumps(first, separators=(",", ":"))).encode("utf-8")))
         self.assertEqual([form["approximate"] for form in again["forms"]], [False, True])
 
 

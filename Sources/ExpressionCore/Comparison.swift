@@ -16,7 +16,7 @@ public enum Comparison: CaseIterable, Hashable, Sendable {
     }
 
     /// The head of an inequality with it.
-    var head: Head {
+    public var head: Head {
         switch self {
         case .less: .less
         case .greater: .greater

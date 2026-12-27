@@ -84,9 +84,9 @@ class WrongRowTests(unittest.TestCase):
     def test_solve_says_that_the_check_failed(self):
         wide = rows.Strip(sympy.cosh, True, -sympy.pi, sympy.pi, rows.NEITHER, rows.BOTH)
         equation = (power(add(times(5, ["acosh", "x"]), 1), 7), -2)
-        self.assertEqual(asked(*equation), {"version": 4, "failed": "no-solution"})
+        self.assertEqual(asked(*equation), {"version": 5, "failed": "no-solution"})
         with patch.attribute(rows.RECORDS[sympy.acosh], "row", wide):
-            self.assertEqual(asked(*equation), {"version": 4, "failed": "check-failed"})
+            self.assertEqual(asked(*equation), {"version": 5, "failed": "check-failed"})
 
 
 class SizeTests(unittest.TestCase):
@@ -150,7 +150,7 @@ class DeclineTests(unittest.TestCase):
 
         with patch.attribute(stands, "_of_numbers", raises):
             self.assertEqual(shown(ln("x"), 2), (None, False))
-            self.assertEqual(asked(power(add(ln("x"), 1), 7), 2), {"version": 4, "failed": "no-solution"})
+            self.assertEqual(asked(power(add(ln("x"), 1), 7), 2), {"version": 5, "failed": "no-solution"})
         self.assertEqual(stands.UNFORESEEN, ["ZeroDivisionError"] * 2)
         del stands.UNFORESEEN[:]
         with patch.attribute(stands, "_of_numbers", lambda *_: (_ for _ in ()).throw(KeyboardInterrupt())), \

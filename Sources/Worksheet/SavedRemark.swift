@@ -34,6 +34,6 @@ extension EngineResult.Remark {
     /// The name a version before 7 has for the set, or `nil` if it has none.
     var savedName: String? { Self.named.first { $0.remark == self }?.name }
 
-    /// Whether only version 7 has a way to write it.
+    /// Whether no version before 7 has a way to write it.
     var needsItsKindsWritten: Bool { !isEmpty && savedName == nil }
 }

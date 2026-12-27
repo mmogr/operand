@@ -33,12 +33,12 @@ struct EngineCodingTests {
         let request = EngineRequest(
             operation: .solve, expression: .operation(.equation, [Self.nameX, .whole(WholeNumber(digits: "2")!)]),
             arguments: [Self.nameX])
-        let text = #"{"version":4,"operation":"solve","expression":["eq","x",2],"arguments":["x"]}"#
+        let text = #"{"version":5,"operation":"solve","expression":["eq","x",2],"arguments":["x"]}"#
         #expect(try request.encoded() == Self.bytes(text))
         #expect(try EngineRequest(encoded: Self.bytes(text)) == request)
         let none = EngineRequest(operation: .simplify, expression: Self.nameX, arguments: [])
         #expect(
-            try none.encoded() == Self.bytes(#"{"version":4,"operation":"simplify","expression":"x","arguments":[]}"#))
+            try none.encoded() == Self.bytes(#"{"version":5,"operation":"simplify","expression":"x","arguments":[]}"#))
         #expect(try EngineRequest(encoded: try none.encoded()) == none)
     }
 
@@ -48,19 +48,19 @@ struct EngineCodingTests {
         let result = EngineReply.result(
             EngineResult(.init(half), otherForms: [.init(decimal, isApproximate: true)], check: .symbolic))
         let text =
-            #"{"version":4,"forms":[{"expression":["div",1,2],"approximate":false},"#
+            #"{"version":5,"forms":[{"expression":["div",1,2],"approximate":false},"#
             + #"{"expression":["decimal",5,1],"approximate":true}],"checked":"symbolically"}"#
         #expect(try result.encoded() == Self.bytes(text))
         #expect(try EngineReply(encoded: Self.bytes(text)) == result)
         let failed = EngineReply.failed(.noSolution)
-        #expect(try failed.encoded() == Self.bytes(#"{"version":4,"failed":"no-solution"}"#))
+        #expect(try failed.encoded() == Self.bytes(#"{"version":5,"failed":"no-solution"}"#))
         #expect(try EngineReply(encoded: try failed.encoded()) == failed)
     }
 
     @Test func aReplySaysTheKindsOfItsRemarkLastInTheirOrderAndAnyOtherListIsRefused() throws {
         #expect(RemarkCases.all.count == 48)
         let head =
-            #"{"version":4,"forms":[{"expression":"x","approximate":false}],"checked":"symbolically","remarks":"#
+            #"{"version":5,"forms":[{"expression":"x","approximate":false}],"checked":"symbolically","remarks":"#
         for remark in RemarkCases.all {
             let reply = EngineReply.result(EngineResult(.init(Self.nameX), check: .symbolic, remark: remark))
             let kinds = remark.inOrder.map { #""\#($0.rawValue)""# }
@@ -88,25 +88,25 @@ struct EngineCodingTests {
 
     @Test func aRequestInAnyOtherSpellingIsRefusedByName() {
         let body = #""operation":"simplify","expression":"x","arguments":[]}"#
-        #expect(requestRefusal(#"{"version":5,"# + body) == .unsupportedVersion(5))
+        #expect(requestRefusal(#"{"version":6,"# + body) == .unsupportedVersion(6))
         #expect(requestRefusal(#"{"version":2,"# + body) == .unsupportedVersion(2))
         #expect(requestRefusal(#"{"version":01,"# + body) == .unreadable(11))
-        #expect(requestRefusal(#"{ "version":4,"# + body) == .unreadable(0))
+        #expect(requestRefusal(#"{ "version":5,"# + body) == .unreadable(0))
         #expect(
-            requestRefusal(#"{"version":4,"operation":"integral","expression":"x","arguments":[]}"#)
+            requestRefusal(#"{"version":5,"operation":"integral","expression":"x","arguments":[]}"#)
                 == .unknownOperation("integral"))
-        #expect(requestRefusal(#"{"version":4,"expression":"x","operation":"simplify","arguments":[]}"#) != nil)
-        #expect(requestRefusal(#"{"version":4,"operation":"simplify","expression":"x"}"#) != nil)
+        #expect(requestRefusal(#"{"version":5,"expression":"x","operation":"simplify","arguments":[]}"#) != nil)
+        #expect(requestRefusal(#"{"version":5,"operation":"simplify","expression":"x"}"#) != nil)
         #expect(
-            requestRefusal(#"{"version":4,"operation":"simplify","expression":007,"arguments":[]}"#)
+            requestRefusal(#"{"version":5,"operation":"simplify","expression":007,"arguments":[]}"#)
                 == .structure(.notCanonical))
-        #expect(requestRefusal(#"{"version":4,"# + body + " ") != nil)
-        #expect(requestRefusal(#"{"version":4,"operation":"simplify","expression":"x","arguments":[,]}"#) != nil)
+        #expect(requestRefusal(#"{"version":5,"# + body + " ") != nil)
+        #expect(requestRefusal(#"{"version":5,"operation":"simplify","expression":"x","arguments":[,]}"#) != nil)
     }
 
     @Test func aFailureCarriesOnlyAKeyAndAKeyTheTableDoesNotHaveIsReadAsTheGeneralSentence() throws {
         for sentence in Sentence.allCases {
-            let bytes = Self.bytes(#"{"version":4,"failed":"\#(sentence.rawValue)"}"#)
+            let bytes = Self.bytes(#"{"version":5,"failed":"\#(sentence.rawValue)"}"#)
             #expect(try EngineReply(encoded: bytes) == .failed(sentence))
             #expect(try EngineReply.failed(sentence).encoded() == bytes)
         }
@@ -115,7 +115,7 @@ struct EngineCodingTests {
             "AttributeError: 'Mul' object has no attribute 'is_Integer'.", "There is no solution.",
         ]
         for message in messages {
-            let reply = try EngineReply(encoded: Self.bytes(#"{"version":4,"failed":"\#(message)"}"#))
+            let reply = try EngineReply(encoded: Self.bytes(#"{"version":5,"failed":"\#(message)"}"#))
             #expect(reply == .failed(.couldNotDoThis), "\(message)")
         }
     }
@@ -125,24 +125,24 @@ struct EngineCodingTests {
             try EngineRequest(operation: .solve, expression: Self.nameX, arguments: []).encoded()
         }
         #expect(
-            requestRefusal(#"{"version":4,"operation":"solve","expression":"x","arguments":[]}"#) == .argumentsDoNotFit)
+            requestRefusal(#"{"version":5,"operation":"solve","expression":"x","arguments":[]}"#) == .argumentsDoNotFit)
         #expect(
-            requestRefusal(#"{"version":4,"operation":"simplify","expression":"x","arguments":["x"]}"#)
+            requestRefusal(#"{"version":5,"operation":"simplify","expression":"x","arguments":["x"]}"#)
                 == .argumentsDoNotFit)
         for arguments in [#""x""#, #""x",2,3"#] {
-            let request = #"{"version":4,"operation":"substitute","expression":"x","arguments":[\#(arguments)]}"#
+            let request = #"{"version":5,"operation":"substitute","expression":"x","arguments":[\#(arguments)]}"#
             #expect(requestRefusal(request) == .argumentsDoNotFit, "\(arguments)")
         }
         #expect(
-            requestRefusal(#"{"version":4,"operation":"partial-fractions","expression":"x","arguments":[]}"#)
+            requestRefusal(#"{"version":5,"operation":"partial-fractions","expression":"x","arguments":[]}"#)
                 == .argumentsDoNotFit)
     }
 
     @Test func aRequestForOtherFormsIsWrittenInItsOneSpellingAndReadsBack() throws {
         let request = FormsRequest(Self.nameX)
-        #expect(try request.encoded() == Self.bytes(#"{"version":4,"forms":"x"}"#))
+        #expect(try request.encoded() == Self.bytes(#"{"version":5,"forms":"x"}"#))
         #expect(try FormsRequest(encoded: try request.encoded()) == request)
-        for text in [#"{"version":4,"forms":"x" }"#, #"{"version":4,"forms":"x","arguments":[]}"#, #"{"forms":"x"}"#] {
+        for text in [#"{"version":5,"forms":"x" }"#, #"{"version":5,"forms":"x","arguments":[]}"#, #"{"forms":"x"}"#] {
             #expect(throws: EngineCodingError.self, "\(text)") { try FormsRequest(encoded: Self.bytes(text)) }
         }
         #expect(throws: EngineCodingError.unsupportedVersion(2)) {
@@ -151,13 +151,13 @@ struct EngineCodingTests {
     }
 
     @Test func aReplyInAnyOtherSpellingIsRefusedByName() {
-        #expect(replyRefusal(#"{"version":4,"failed":"A \"quoted\" word."}"#) != nil)
-        #expect(replyRefusal(#"{"version":4,"failed":"no-solution","text":"There is no solution."}"#) != nil)
-        #expect(replyRefusal(#"{"version":4,"forms":[],"checked":"no"}"#) != nil)
-        #expect(replyRefusal(#"{"version":4,"forms":[{"expression":1,"approximate":0}],"checked":"no"}"#) != nil)
-        #expect(replyRefusal(#"{"version":4,"checked":"no","forms":[{"expression":1,"approximate":false}]}"#) != nil)
+        #expect(replyRefusal(#"{"version":5,"failed":"A \"quoted\" word."}"#) != nil)
+        #expect(replyRefusal(#"{"version":5,"failed":"no-solution","text":"There is no solution."}"#) != nil)
+        #expect(replyRefusal(#"{"version":5,"forms":[],"checked":"no"}"#) != nil)
+        #expect(replyRefusal(#"{"version":5,"forms":[{"expression":1,"approximate":0}],"checked":"no"}"#) != nil)
+        #expect(replyRefusal(#"{"version":5,"checked":"no","forms":[{"expression":1,"approximate":false}]}"#) != nil)
         // How a result was checked is one of three words, and no longer a flag.
-        let form = #"{"version":4,"forms":[{"expression":1,"approximate":false}],"checked":"#
+        let form = #"{"version":5,"forms":[{"expression":1,"approximate":false}],"checked":"#
         #expect(replyRefusal(form + "true}") == .unreadable(form.utf8.count))
         #expect(replyRefusal(form + #""roughly"}"#) == .unreadable(form.utf8.count))
         for check in EngineResult.Check.allCases {
@@ -165,7 +165,7 @@ struct EngineCodingTests {
             #expect(reply == .result(EngineResult(.init(.whole(WholeNumber(digits: "1")!)), check: check)))
         }
         #expect(replyRefusal(#"{"version":1,"failed":"no-solution"}"#) == .unsupportedVersion(1))
-        #expect(replyRefusal(#"{"version":5,"failed":"There is no solution."}"#) == .unsupportedVersion(5))
+        #expect(replyRefusal(#"{"version":6,"failed":"There is no solution."}"#) == .unsupportedVersion(6))
         #expect(replyRefusal(#"{"version":2,"failed":"no-solution"}"#) == .unsupportedVersion(2))
     }
 
@@ -178,7 +178,7 @@ struct EngineCodingTests {
         let nested =
             String(repeating: #"["abs","#, count: Structure.maximumDepth) + #""x""#
             + String(repeating: "]", count: Structure.maximumDepth)
-        let text = #"{"version":4,"operation":"simplify","expression":"# + nested + #","arguments":[]}"#
+        let text = #"{"version":5,"operation":"simplify","expression":"# + nested + #","arguments":[]}"#
         #expect(requestRefusal(text) == .structure(.tooDeep))
         let wide = Structure.whole(
             WholeNumber(digits: String(repeating: "7", count: EngineCoding.maximumEncodedBytes))!)
