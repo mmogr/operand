@@ -281,7 +281,7 @@ none	sin(x)^2 = 4 ; x	! no-real-solution
 none	sin(x)^4 = 2 ; x	! no-real-solution
 none	sqrt(x) = -2 ; x	! no-solution
 	tan(x)^2 = 1 ; x	x = π/4 + ℤ*π/2 ; numerically ; any-whole-number
-	tan(x)^5 = 3 ; x	x = atan(root(3, 5)) + ℤ*π ; symbolically ; any-whole-number-real-solutions-only
+	tan(x)^5 = 3 ; x	x = atan(root(3, 5)) + ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 none	tanh(x) = -1 ; x	! no-solution
 	w = b*h^3/12 ; h	h = root(12, 3)*root(w/b, 3), h = (-root(12, 3)*root(w/b, 3))/2 + (-2^(2/3)*3^(5/6)*ⅈ*root(w/b, 3))/2, h = (-root(12, 3)*root(w/b, 3))/2 + 2^(2/3)*3^(5/6)*ⅈ*root(w/b, 3)/2 ; symbolically
 	x*csc(x) = 0 ; x	! cannot-solve
@@ -349,8 +349,8 @@ none	a*x = a*x + 1 ; x	! no-solution
 	a*x^3 = b*x^2 ; x	x = 0, x = b/a ; symbolically
 none	a/(x + b) = 0 ; x	! no-solution
 none	a/sqrt(x) = 0 ; x	! no-solution
-	a/sqrt(x) = 3 ; x	x = a^2/9 ; symbolically ; not-where-it-divides-by-zero-or-a-root-is-negative
-	a/sqrt(x) = b ; x	x = a^2/b^2 ; symbolically ; not-where-it-divides-by-zero-or-a-root-is-negative
+	a/sqrt(x) = 3 ; x	x = a^2/9 ; symbolically ; not-where-it-divides-by-zero ; not-where-a-root-is-negative
+	a/sqrt(x) = b ; x	x = a^2/b^2 ; symbolically ; not-where-it-divides-by-zero ; not-where-a-root-is-negative
 	a/x + x^4 = 1 ; x	! cannot-solve
 none	abs(x)^4 = -2 ; x	! no-solution
 	acos(a*x) = b ; x	! check-failed
@@ -398,7 +398,7 @@ none-slow	sin(x)^7 = -2 ; x	! no-real-solution
 	sqrt(x) = 2*ⅈ ; x	x = -4 ; symbolically
 	sqrt(x) = a^2 ; x	x = a^4 ; symbolically ; not-where-a-root-is-negative
 	sqrt(x) = ⅈ*x ; x	x = 0 ; symbolically
-	sqrt(x)/a = 3 ; x	x = 9*a^2 ; symbolically ; not-where-it-divides-by-zero-or-a-root-is-negative
+	sqrt(x)/a = 3 ; x	x = 9*a^2 ; symbolically ; not-where-it-divides-by-zero ; not-where-a-root-is-negative
 none	sqrt(x)/x = 0 ; x	! no-solution
 	sqrt(x)^3 = ⅈ ; x	! cannot-solve
 	sqrt(x)^5 = 1 ; x	! cannot-solve
@@ -410,7 +410,7 @@ none	sqrt(x)/x = 0 ; x	! no-solution
 	sqrt(x^2) = 3 ; x	x = -3, x = 3 ; symbolically
 	sqrt(x^2) = a ; x	x = -a, x = a ; symbolically ; not-where-a-root-is-negative
 none	tan(x)^2 = -1 ; x	! no-real-solution
-	tan(x)^3 = -2 ; x	x = π - atan(root(2, 3)) + ℤ*π ; symbolically ; any-whole-number-real-solutions-only
+	tan(x)^3 = -2 ; x	x = π - atan(root(2, 3)) + ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 	tanh(a*x) = b ; x	! cannot-solve
 	tanh(x)^2 = 1 ; x	! cannot-solve
 none-slow	tanh(x)^2 = 4 ; x	! no-real-solution
@@ -418,7 +418,7 @@ none-slow	tanh(x)^2 = 4 ; x	! no-real-solution
 	tanh(x)^3 = c ; x	! cannot-solve
 	v = u + a*t/m ; m	m = (-a*t)/(u - v) ; symbolically ; not-where-it-divides-by-zero
 	v = u*ln(m/x) ; x	! cannot-solve
-	w = sqrt(k/m) ; m	m = k/w^2 ; symbolically ; not-where-it-divides-by-zero-or-a-root-is-negative
+	w = sqrt(k/m) ; m	m = k/w^2 ; symbolically ; not-where-it-divides-by-zero ; not-where-a-root-is-negative
 none	x + a = x + b ; x	! no-solution
 	x*1/ⅈ = a - 2 ; x	x = ⅈ*(a - 2) ; symbolically
 	x*sqrt(x) = 8 ; x	! cannot-solve
@@ -660,7 +660,7 @@ none	b/(x - a)^2 = 0 ; x	! no-solution
 	d = 20*log(P/Q) ; Q	! cannot-solve
 none	exp(-x)/x^2 = 0 ; x	! no-solution
 	exp(abs(x)) = 2 ; x	x = -ln(2), x = ln(2) ; symbolically ; real-solutions-only
-	exp(sin(x)) = 2 ; x	x = asin(ln(2)) + 2*ℤ*π, x = π - asin(ln(2)) + 2*ℤ*π ; symbolically ; any-whole-number-real-solutions-only
+	exp(sin(x)) = 2 ; x	x = asin(ln(2)) + 2*ℤ*π, x = π - asin(ln(2)) + 2*ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 none	exp(sin(x)) = 5 ; x	! no-real-solution
 	f = c/(1 - v/w) ; c	c = (-f*(v - w))/w ; symbolically ; not-where-it-divides-by-zero
 	f = c/(1 - v/w) ; f	f = (-c*w)/(v - w) ; symbolically ; not-where-it-divides-by-zero
@@ -685,7 +685,7 @@ none	ln(x)/ln(x) = 2 ; x	! no-solution
 none	root(x, 4) = -1 ; x	! no-solution
 none	root(x, 6) = -2 ; x	! no-solution
 	sin(exp(x)) = 1 ; x	! cannot-solve
-	sin(x) = cos(x) ; x	x = π/4 + ℤ*π ; symbolically ; any-whole-number-real-solutions-only
+	sin(x) = cos(x) ; x	x = π/4 + ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 none	sqrt(-x) = -2*ⅈ ; x	! no-solution
 	sqrt(ln(x)) = 2 ; x	x = exp(4) ; symbolically
 	sqrt(ln(x)) = ⅈ ; x	x = exp(-1) ; symbolically
@@ -883,8 +883,8 @@ none	3^(2*x) + 3^x = 0 ; x	! no-real-solution
 	R = p*l/(π*d^2/4) ; R	R = 4*l*p/(π*d^2) ; symbolically
 	R = p*l/(π*d^2/4) ; d	d = 2*sqrt(l*p/R)/sqrt(π), d = (-2*sqrt(l*p/R))/sqrt(π) ; symbolically ; not-where-it-divides-by-zero
 	R = p*l/(π*d^2/4) ; l	l = π*R*d^2/(4*p) ; symbolically ; not-where-it-divides-by-zero
-	T = 2*π*sqrt(L/g) ; L	L = T^2*g/(4*π^2) ; symbolically ; not-where-it-divides-by-zero-or-a-root-is-negative
-	T = 2*π*sqrt(L/g) ; g	g = 4*π^2*L/T^2 ; symbolically ; not-where-it-divides-by-zero-or-a-root-is-negative
+	T = 2*π*sqrt(L/g) ; L	L = T^2*g/(4*π^2) ; symbolically ; not-where-it-divides-by-zero ; not-where-a-root-is-negative
+	T = 2*π*sqrt(L/g) ; g	g = 4*π^2*L/T^2 ; symbolically ; not-where-it-divides-by-zero ; not-where-a-root-is-negative
 	Z = R + 1/(ⅈ*w*C) ; C	C = ⅈ/(w*(R - Z)) ; symbolically
 	Z = R + 1/(ⅈ*w*C) ; R	R = Z + ⅈ/(C*w) ; symbolically
 	Z = R + 1/(ⅈ*w*C) ; Z	Z = R + (-ⅈ)/(C*w) ; symbolically
@@ -953,14 +953,14 @@ none	ln(x/(x + 1)) = 0 ; x	! no-solution
 	s = u*t + a*t^2/2 ; t	t = (-u)/a + (-sqrt(2*a*s + u^2))/a, t = (-u)/a + sqrt(2*a*s + u^2)/a ; symbolically
 	s = u*t + a*t^2/2 ; u	u = (-a*t^2 + 2*s)/(2*t) ; symbolically
 none	sec(x)*csc(x) = 0 ; x	! no-solution
-	sec(x)*tan(x) = 0 ; x	x = ℤ*π ; symbolically ; any-whole-number-real-solutions-only
+	sec(x)*tan(x) = 0 ; x	x = ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 none	sin(acos(x)) = -1 ; x	! no-solution
 none-slow	sin(x)*cos(x) = 1 ; x	! no-real-solution
 	sin(x)/abs(a) = 0 ; x	! cannot-solve
 none	sin(x)/cos(x) = ⅈ ; x	! no-solution
 	sin(x)/sin(x) = 1 ; x	! cannot-solve
 none	sin(x)/sin(x) = 2 ; x	! no-solution
-	sin(x)^3 = (-1)/8 ; x	x = 7*π/6 + 2*ℤ*π, x = 11*π/6 + 2*ℤ*π ; symbolically ; any-whole-number-real-solutions-only
+	sin(x)^3 = (-1)/8 ; x	x = 7*π/6 + 2*ℤ*π, x = 11*π/6 + 2*ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 	sqrt(8)^2/x = 2*x ; x	x = -2, x = 2 ; symbolically
 none	sqrt(abs(x)) = -2 ; x	! no-solution
 	sqrt(asin(x)) = 1 ; x	x = sin(1) ; symbolically
@@ -1023,7 +1023,7 @@ false	(log(x) + b)^7 = 2 ; x	! no-solution
 false	(log(x) + b)^7 = c ; x	! no-solution
 	(sin(x) + 1)^2 = 0 ; x	x = 3*π/2 + 2*ℤ*π ; symbolically ; any-whole-number
 	(sin(x) + b)^7 = c ; x	! cannot-solve
-	(tan(x) + 1)^7 = 2 ; x	x = -atan(1 - root(2, 7)) + ℤ*π ; symbolically ; any-whole-number-real-solutions-only
+	(tan(x) + 1)^7 = 2 ; x	x = -atan(1 - root(2, 7)) + ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 	(x + 1)^4 = sin(a) ; x	x = -sqrt(-sqrt(sin(a))) - 1, x = sqrt(-sqrt(sin(a))) - 1, x = -root(sin(a), 4) - 1, x = root(sin(a), 4) - 1 ; symbolically
 	(x + a)^6 = -1*0.3 ; x	x = -a + (-10^(5/6)*3^(2/3))/20 + (-10^(5/6)*root(3, 6)*ⅈ)/20, x = -a + (-10^(5/6)*3^(2/3))/20 + 10^(5/6)*root(3, 6)*ⅈ/20, x = -a + (-10^(5/6)*root(3, 6)*ⅈ)/10, x = -a + 10^(5/6)*root(3, 6)*ⅈ/10, x = -a + 10^(5/6)*3^(2/3)/20 + (-10^(5/6)*root(3, 6)*ⅈ)/20, x = -a + 10^(5/6)*3^(2/3)/20 + 10^(5/6)*root(3, 6)*ⅈ/20 ; symbolically
 	(x + c)^2 = -a^2*b ; x	x = a*sqrt(-b) - c, x = -a*sqrt(-b) - c ; symbolically
@@ -1041,7 +1041,7 @@ false	(log(x) + b)^7 = c ; x	! no-solution
 none	asin(sqrt(x)) = -1 ; x	! no-solution
 none	atan(sqrt(x)) = -1 ; x	! no-solution
 	cos(asin(x)) = 1/2 ; x	x = (-sqrt(3))/2, x = sqrt(3)/2 ; symbolically
-	cos(x)^5 = (-1)/32 ; x	x = 2*π/3 + 2*ℤ*π, x = 4*π/3 + 2*ℤ*π ; symbolically ; any-whole-number-real-solutions-only
+	cos(x)^5 = (-1)/32 ; x	x = 2*π/3 + 2*ℤ*π, x = 4*π/3 + 2*ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 	cosh(asinh(x)) = 2 ; x	x = -sqrt(3), x = sqrt(3) ; symbolically
 	d = F*L^3/(48*Y*J) ; L	L = 2*root(6, 3)*root(J*Y*d/F, 3), L = -root(6, 3)*root(J*Y*d/F, 3) - root(2, 3)*3^(5/6)*ⅈ*root(J*Y*d/F, 3), L = -root(6, 3)*root(J*Y*d/F, 3) + root(2, 3)*3^(5/6)*ⅈ*root(J*Y*d/F, 3) ; symbolically ; not-where-it-divides-by-zero
 	exp(2*π*ⅈ*x) = a/a ; x	! cannot-solve
@@ -1197,7 +1197,7 @@ none	cosh(asinh(x)) = -1 ; x	! no-solution
 none	exp(x) = exp(x + 1) ; x	! no-solution
 none	exp(x) = exp(x) + 1 ; x	! no-solution
 	f = 1/(1 + x^2/a^2) ; x	x = a*sqrt((1 - f)/f), x = -a*sqrt((1 - f)/f) ; symbolically ; not-where-it-divides-by-zero
-	f = sqrt(k/m)/(2*π) ; m	m = k/(4*π^2*f^2) ; symbolically ; not-where-it-divides-by-zero-or-a-root-is-negative
+	f = sqrt(k/m)/(2*π) ; m	m = k/(4*π^2*f^2) ; symbolically ; not-where-it-divides-by-zero ; not-where-a-root-is-negative
 	k = (a - b)/(a*b*t) ; a	a = (-b)/(b*k*t - 1) ; symbolically ; not-where-it-divides-by-zero
 	ln(2)/(x + 4) = ⅈ*x ; x	x = -root(ln(2)^2 + 16, 4)*cos(atan(ln(2)/4)/2) - 2 + ⅈ*root(ln(2)^2 + 16, 4)*sin(atan(ln(2)/4)/2), x = -2 + root(ln(2)^2 + 16, 4)*cos(atan(ln(2)/4)/2) - ⅈ*root(ln(2)^2 + 16, 4)*sin(atan(ln(2)/4)/2) ; symbolically
 none	ln(3*x) - ln(x) = 1 ; x	! no-solution
@@ -1216,11 +1216,11 @@ false	ln(x)^9 + ln(x) = 1 ; x	! no-solution
 	ln(x^2) + ln(x) = 1 ; x	x = exp(1/3), x = (-exp(1/3))/2 + (-sqrt(3)*ⅈ*exp(1/3))/2, x = (-exp(1/3))/2 + sqrt(3)*ⅈ*exp(1/3)/2 ; symbolically
 	log(x + a) = log(x) ; x	! cannot-solve
 	log(x) = log(x + 1) ; x	! cannot-solve
-	sin(x) + cos(x) = 1 ; x	x = 2*ℤ*π, x = π/2 + 2*ℤ*π ; symbolically ; any-whole-number-real-solutions-only
+	sin(x) + cos(x) = 1 ; x	x = 2*ℤ*π, x = π/2 + 2*ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 none-slow	sin(x) + cos(x) = 2 ; x	! no-real-solution
 none	sin(x) = sin(x) + a ; x	! no-solution
 	sin(x)*cos(x) = 0/a ; x	! cannot-solve
-	sin(x)*cos(x) = 1/4 ; x	x = π/12 + ℤ*π, x = 5*π/12 + ℤ*π ; symbolically ; any-whole-number-real-solutions-only
+	sin(x)*cos(x) = 1/4 ; x	x = π/12 + ℤ*π, x = 5*π/12 + ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 none	sinh(x)/cosh(x) = 1 ; x	! no-solution
 	sqrt((x + a)^2) = b ; x	x = -a - b, x = -a + b ; symbolically ; not-where-a-root-is-negative
 	sqrt((x + b)^7) = a ; x	x = -b + root(a^2, 7), x = -b - root(a^2, 7)*cos(π/7) - ⅈ*root(a^2, 7)*sin(π/7), x = -b - root(a^2, 7)*cos(π/7) + ⅈ*root(a^2, 7)*sin(π/7), x = -b - root(a^2, 7)*cos(3*π/7) - ⅈ*root(a^2, 7)*sin(3*π/7), x = -b - root(a^2, 7)*cos(3*π/7) + ⅈ*root(a^2, 7)*sin(3*π/7), x = -b + root(a^2, 7)*cos(2*π/7) - ⅈ*root(a^2, 7)*sin(2*π/7), x = -b + root(a^2, 7)*cos(2*π/7) + ⅈ*root(a^2, 7)*sin(2*π/7) ; symbolically ; not-where-a-root-is-negative
@@ -1315,7 +1315,7 @@ false	ln(x)^30 + ln(x) = 1 ; x	! no-solution
 	root(x + 1, 3)^5 = a ; x	! cannot-solve
 	root(x, 3) = a^(1/3) ; x	! cannot-solve
 	root(x, 8) = 1 + ⅈ/3 ; x	! check-failed
-	sin(x)*(x^5 + 3) = 0 ; x	x = -root(3, 5), x = ℤ*π ; symbolically ; any-whole-number-real-solutions-only
+	sin(x)*(x^5 + 3) = 0 ; x	x = -root(3, 5), x = ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 	sqrt(abs(x) + 1) = 2 ; x	! cannot-solve
 	sqrt(x)*sqrt(-x) = 1 ; x	! check-failed
 	sqrt(x)^3 = -sqrt(x) ; x	x = -1, x = 0 ; symbolically
@@ -1468,8 +1468,8 @@ false	log(x)^7 + log(x) = 2 ; x	x = 10 ; symbolically
 	m*exp((-x)/t) + c = 0 ; x	! cannot-solve
 	m*g*(h + x) = k*x^2/2 ; x	x = g*m/k + (-sqrt(g*m*(g*m + 2*h*k)))/k, x = g*m/k + sqrt(g*m*(g*m + 2*h*k))/k ; symbolically
 none	sin(acos(x)) = (-1)/2 ; x	! no-solution
-	sin(x)^2 = 3*cos(x)^2 ; x	x = π/3 + ℤ*π, x = 2*π/3 + ℤ*π ; symbolically ; any-whole-number-real-solutions-only
-	sqrt((x + b)^4/c) = a ; x	x = -b + root(a^2*c, 4), x = -b - root(a^2*c, 4), x = -b - ⅈ*root(a^2*c, 4), x = -b + ⅈ*root(a^2*c, 4) ; symbolically ; not-where-it-divides-by-zero-or-a-root-is-negative
+	sin(x)^2 = 3*cos(x)^2 ; x	x = π/3 + ℤ*π, x = 2*π/3 + ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
+	sqrt((x + b)^4/c) = a ; x	x = -b + root(a^2*c, 4), x = -b - root(a^2*c, 4), x = -b - ⅈ*root(a^2*c, 4), x = -b + ⅈ*root(a^2*c, 4) ; symbolically ; not-where-it-divides-by-zero ; not-where-a-root-is-negative
 	sqrt(1 + sqrt(x)) = 2 ; x	x = 9 ; symbolically
 none	sqrt(1 + sqrt(x)) = ⅈ ; x	! no-solution
 none	sqrt(1 - sqrt(x)) = 2 ; x	! no-solution
@@ -1621,7 +1621,7 @@ false	(ln(x) + sqrt(2))^7 = π ; x	! no-solution
 	1/w = R*(1/n^2 - 1/m^2) ; w	w = m^2*n^2/(R*(m - n)*(m + n)) ; symbolically ; not-where-it-divides-by-zero
 	A = π*r*sqrt(r^2 + h^2) ; h	h = (-sqrt(-(-A + π*r^2)*(A + π*r^2)))/(π*r), h = sqrt(-(-A + π*r^2)*(A + π*r^2))/(π*r) ; symbolically ; not-where-a-root-is-negative
 	A = π*r*sqrt(r^2 + h^2) ; r	! cannot-solve
-	L = l*sqrt(1 - v^2/c^2) ; v	v = (-c*sqrt((-L + l)*(L + l)))/l, v = c*sqrt((-L + l)*(L + l))/l ; symbolically ; not-where-it-divides-by-zero-or-a-root-is-negative
+	L = l*sqrt(1 - v^2/c^2) ; v	v = (-c*sqrt((-L + l)*(L + l)))/l, v = c*sqrt((-L + l)*(L + l))/l ; symbolically ; not-where-it-divides-by-zero ; not-where-a-root-is-negative
 	N = M*(1/2)^3*(1 + q)^7 ; q	q = 2^(3/7)*root(N/M, 7) - 1, q = -2^(3/7)*root(N/M, 7)*cos(π/7) - 2^(3/7)*ⅈ*root(N/M, 7)*sin(π/7) - 1, q = -2^(3/7)*root(N/M, 7)*cos(π/7) + 2^(3/7)*ⅈ*root(N/M, 7)*sin(π/7) - 1, q = -2^(3/7)*root(N/M, 7)*cos(3*π/7) - 2^(3/7)*ⅈ*root(N/M, 7)*sin(3*π/7) - 1, q = -2^(3/7)*root(N/M, 7)*cos(3*π/7) + 2^(3/7)*ⅈ*root(N/M, 7)*sin(3*π/7) - 1, q = 2^(3/7)*root(N/M, 7)*cos(2*π/7) - 2^(3/7)*ⅈ*root(N/M, 7)*sin(2*π/7) - 1, q = 2^(3/7)*root(N/M, 7)*cos(2*π/7) + 2^(3/7)*ⅈ*root(N/M, 7)*sin(2*π/7) - 1 ; symbolically
 	Q = π*(d/2)^4*p/(8*n*L) ; d	d = 2*2^(3/4)*root(L*Q*n/p, 4)/root(π, 4), d = (-2*2^(3/4)*root(L*Q*n/p, 4))/root(π, 4), d = (-2*2^(3/4)*ⅈ*root(L*Q*n/p, 4))/root(π, 4), d = 2*2^(3/4)*ⅈ*root(L*Q*n/p, 4)/root(π, 4) ; symbolically ; not-where-it-divides-by-zero
 	R = (n - m)^2/(n + m)^2 ; n	n = (-2*sqrt(R)*m)/(R - 1) + (-m*(R + 1))/(R - 1), n = 2*sqrt(R)*m/(R - 1) + (-m*(R + 1))/(R - 1) ; symbolically ; not-where-it-divides-by-zero
@@ -1631,8 +1631,8 @@ false	(ln(x) + sqrt(2))^7 = π ; x	! no-solution
 	S = a*(1 - r^3)/(1 - r) ; S	S = a*(r^3 - 1)/(r - 1) ; symbolically
 	S = a*(1 - r^3)/(1 - r) ; a	a = S*(r - 1)/(r^3 - 1) ; symbolically
 	S = a*(1 - r^3)/(1 - r) ; r	r = (-1)/2 + (-sqrt(-a*(-4*S + 3*a)))/(2*a), r = (-1)/2 + sqrt(-a*(-4*S + 3*a))/(2*a) ; symbolically ; not-where-it-divides-by-zero
-	T = 2*π*sqrt(a^3/(G*M)) ; M	M = 4*π^2*a^3/(G*T^2) ; symbolically ; not-where-it-divides-by-zero-or-a-root-is-negative
-	T = 2*π*sqrt(a^3/(G*M)) ; a	a = root(2, 3)*root(G*M*T^2, 3)/(2*π^(2/3)), a = (-root(2, 3)*root(G*M*T^2, 3))/(4*π^(2/3)) + (-root(2, 3)*sqrt(3)*ⅈ*root(G*M*T^2, 3))/(4*π^(2/3)), a = (-root(2, 3)*root(G*M*T^2, 3))/(4*π^(2/3)) + root(2, 3)*sqrt(3)*ⅈ*root(G*M*T^2, 3)/(4*π^(2/3)) ; symbolically ; not-where-it-divides-by-zero-or-a-root-is-negative
+	T = 2*π*sqrt(a^3/(G*M)) ; M	M = 4*π^2*a^3/(G*T^2) ; symbolically ; not-where-it-divides-by-zero ; not-where-a-root-is-negative
+	T = 2*π*sqrt(a^3/(G*M)) ; a	a = root(2, 3)*root(G*M*T^2, 3)/(2*π^(2/3)), a = (-root(2, 3)*root(G*M*T^2, 3))/(4*π^(2/3)) + (-root(2, 3)*sqrt(3)*ⅈ*root(G*M*T^2, 3))/(4*π^(2/3)), a = (-root(2, 3)*root(G*M*T^2, 3))/(4*π^(2/3)) + root(2, 3)*sqrt(3)*ⅈ*root(G*M*T^2, 3)/(4*π^(2/3)) ; symbolically ; not-where-it-divides-by-zero ; not-where-a-root-is-negative
 	Z = sqrt(R^2 + (w*L)^2) ; L	L = (-sqrt(-(R - Z)*(R + Z)))/w, L = sqrt(-(R - Z)*(R + Z))/w ; symbolically ; not-where-a-root-is-negative
 	Z = ⅈ*w*L/(1 - w^2*L*C) ; C	C = (-ⅈ*L*w + Z)/(L*Z*w^2) ; symbolically
 	Z = ⅈ*w*L/(1 - w^2*L*C) ; L	L = Z/(w*(C*Z*w + ⅈ)) ; symbolically
@@ -1968,7 +1968,7 @@ none	(acos(2*x) + sqrt(2))^7 = 2 ; x	! no-solution
 	(acosh(x^2) - 1)^-2 = ln(2) ; x	! cannot-solve
 	(c - 2)/c/(3 - 2) = 2*x + 1 ; x	x = (-1)/2 + (c - 2)/(2*c) ; symbolically
 	(c - x)*(x - 2)/(b + 4) = a ; x	x = (c + 2)/2 + (-sqrt(-4*a*b - 16*a + c^2 - 4*c + 4))/2, x = (c + 2)/2 + sqrt(-4*a*b - 16*a + c^2 - 4*c + 4)/2 ; symbolically ; not-where-it-divides-by-zero
-	(cos(2*x) + 3)*sin(x/2) = 0 ; x	x = 2*ℤ*π ; symbolically ; any-whole-number-real-solutions-only
+	(cos(2*x) + 3)*sin(x/2) = 0 ; x	x = 2*ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 	(cosh(sqrt(x)) + 3)^3 = 100 ; x	! cannot-solve
 false	(ln(3*x)^7 - 2)*(x - 1) = 0 ; x	x = 1 ; symbolically
 	(ln(4)*x + 1)^3 = a - 1 + x ; x	! could-not-do-this
@@ -1977,7 +1977,7 @@ false	(ln(acos(x)) + 1)^5 = 1 + ⅈ ; x	! no-solution
 none	(ln(x) + a)/(ln(x) - a) = 1 ; x	! no-solution
 false	(ln(x) + sqrt(2))^7 = 1 + ⅈ ; x	! no-solution
 	(ln(x) - 1)/(ln(x) + 1) = 2 ; x	x = exp(-3) ; symbolically
-	(sin(3*x - 1) - 1/2)^3 = -1 ; x	x = 1/3 + (-π)/18 + 2*ℤ*π/3, x = 1/3 + 7*π/18 + 2*ℤ*π/3 ; symbolically ; any-whole-number-real-solutions-only
+	(sin(3*x - 1) - 1/2)^3 = -1 ; x	x = 1/3 + (-π)/18 + 2*ℤ*π/3, x = 1/3 + 7*π/18 + 2*ℤ*π/3 ; symbolically ; any-whole-number ; real-solutions-only
 	(sin(sqrt(x)) + 3)^7 = 1000 ; x	! cannot-solve
 	(sqrt(6)*x + ⅈ)/x - 2*a = π ; x	x = ⅈ/(2*a - sqrt(6) + π) ; symbolically
 none	(sqrt(x) - 2)/(x - 4) = 1/4 ; x	! no-solution
@@ -2022,7 +2022,7 @@ false	asinh(x)^3 + b*asinh(x) = 0 ; x	x = 0, x = -sinh(sqrt(-b)), x = sinh(sqrt(
 	atan(sin(x + 1) + 1) = 1000 ; x	! cannot-solve
 false	atan(x)^8 + 3*atan(x)^3 = 2 ; x	! no-solution
 	b - 1 + (sqrt(3)*x + ⅈ) = 2 ; x	x = (-sqrt(3)*(b - 3 + ⅈ))/3 ; symbolically
-	cos(x/2)^2 - 3*cos(x/2) = 1 ; x	x = 2*acos(3/2 + (-sqrt(13))/2) + 4*ℤ*π, x = -2*acos(3/2 + (-sqrt(13))/2) + 4*π + 4*ℤ*π ; symbolically ; any-whole-number-real-solutions-only
+	cos(x/2)^2 - 3*cos(x/2) = 1 ; x	x = 2*acos(3/2 + (-sqrt(13))/2) + 4*ℤ*π, x = -2*acos(3/2 + (-sqrt(13))/2) + 4*π + 4*ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 	h + v*t - g*t^2/2 = k + u*t ; t	t = (-u + v)/g + (-sqrt(2*g*h - 2*g*k + u^2 - 2*u*v + v^2))/g, t = (-u + v)/g + sqrt(2*g*h - 2*g*k + u^2 - 2*u*v + v^2)/g ; symbolically
 false	ln(2*x)^5 + 4*ln(2*x)^1 = π ; x	! no-solution
 	ln(x/2)^2 - 4*ln(x/2)^1 = ⅈ ; x	x = 2*cos(root(17, 4)*sin(atan(1/4)/2))/exp(-2 + root(17, 4)*cos(atan(1/4)/2)) + (-2*ⅈ*sin(root(17, 4)*sin(atan(1/4)/2)))/exp(-2 + root(17, 4)*cos(atan(1/4)/2)), x = 2*exp(2 + root(17, 4)*cos(atan(1/4)/2))*cos(root(17, 4)*sin(atan(1/4)/2)) + 2*ⅈ*exp(2 + root(17, 4)*cos(atan(1/4)/2))*sin(root(17, 4)*sin(atan(1/4)/2)) ; symbolically
@@ -2037,8 +2037,8 @@ none	sqrt(asinh(x + 1) + 1) = -2 ; x	! no-solution
 none	sqrt(x) + sqrt(5 - 2*x) = 0 ; x	! no-solution
 none	sqrt(x) = sqrt(2) - sqrt(3) ; x	! no-solution
 	sqrt(x^2 - 9) = sqrt(x - 3) ; x	x = -2, x = 3 ; symbolically
-	tan(2*x)^2 - 3*tan(2*x) = 6 ; x	x = atan(3/2 + sqrt(33)/2)/2 + ℤ*π/2, x = atan(3/2 + (-sqrt(33))/2)/2 + π/2 + ℤ*π/2 ; symbolically ; any-whole-number-real-solutions-only
-	w = sqrt(k/m - (b/(2*m))^2) ; b	b = -2*sqrt(-m*(-k + m*w^2)), b = 2*sqrt(-m*(-k + m*w^2)) ; symbolically ; not-where-it-divides-by-zero-or-a-root-is-negative
+	tan(2*x)^2 - 3*tan(2*x) = 6 ; x	x = atan(3/2 + sqrt(33)/2)/2 + ℤ*π/2, x = atan(3/2 + (-sqrt(33))/2)/2 + π/2 + ℤ*π/2 ; symbolically ; any-whole-number ; real-solutions-only
+	w = sqrt(k/m - (b/(2*m))^2) ; b	b = -2*sqrt(-m*(-k + m*w^2)), b = 2*sqrt(-m*(-k + m*w^2)) ; symbolically ; not-where-it-divides-by-zero ; not-where-a-root-is-negative
 	x - 1 - 3*b - (x + 1)/a = c ; x	x = (3*a*b + a*c + a + 1)/(a - 1) ; symbolically ; not-where-it-divides-by-zero
 	x*(b + ln(2)) = (2*b + 1)/1 ; x	x = (2*b + 1)/(b + ln(2)) ; symbolically
 	x*a^(1/(1/x) - x + 1) = 1/b ; x	x = 1/(a*b) ; symbolically
@@ -2206,7 +2206,7 @@ false	(atanh(3*x) + sqrt(2))^-5 = -ⅈ ; x	! no-solution
 	(x + 3)/(sqrt(2)*a)^-2 = a - 3 ; x	x = -3 + (a - 3)/(2*a^2) ; symbolically
 	(x + 4)^-2/(x + 4 + 3) = a - x ; x	! cannot-solve
 none	(x - a)^(x/x)/(x + 2) = (-a)/2 ; x	! no-solution
-	(x^2 + 1)*(cos(2*x) - 1/2) = 0 ; x	x = π/6 + ℤ*π, x = 5*π/6 + ℤ*π ; symbolically ; any-whole-number-real-solutions-only
+	(x^2 + 1)*(cos(2*x) - 1/2) = 0 ; x	x = π/6 + ℤ*π, x = 5*π/6 + ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 	asinh(x/2) + 2/asinh(x/2) = -ⅈ ; x	! check-failed
 	atan(x/2)/(atan(x/2) + 3) = -7 ; x	! check-failed
 false	atanh(-x)^5 - atanh(-x)^4 = -5 ; x	! no-solution
@@ -2313,7 +2313,7 @@ false	(asin(3*x) + sqrt(2))^13 = ln(2) ; x	! no-solution
 	acos(1/x)^6 + 4*acos(1/x)^4 = -2 ; x	! cannot-solve
 	acos(x + 1) + 2/acos(x + 1) = -ⅈ ; x	! check-failed
 	b - a - 3*x + cos(1)/(a + a) = x ; x	x = (-a)/4 + b/4 + cos(1)/(8*a) ; symbolically
-	cos(x + 1)^2 - 3*cos(x + 1) = -1 ; x	x = -1 + acos(3/2 + (-sqrt(5))/2) + 2*ℤ*π, x = -acos(3/2 + (-sqrt(5))/2) - 1 + 2*π + 2*ℤ*π ; symbolically ; any-whole-number-real-solutions-only
+	cos(x + 1)^2 - 3*cos(x + 1) = -1 ; x	x = -1 + acos(3/2 + (-sqrt(5))/2) + 2*ℤ*π, x = -acos(3/2 + (-sqrt(5))/2) - 1 + 2*π + 2*ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 false	ln(1 - x)^5 - 2*ln(1 - x)^3 = -2 ; x	! no-solution
 none	sqrt(x - 2) - sqrt(x - 5) = -6*ⅈ ; x	! no-solution
 none	sqrt(x - 3) - sqrt(x - 6) = -2*ⅈ ; x	! no-solution

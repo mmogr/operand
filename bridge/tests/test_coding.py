@@ -9,24 +9,24 @@ import sympy
 import bridge
 from bridge import coding, sentences, write
 
-REFUSED = b'{"version":3,"failed":"could-not-do-this"}'
+REFUSED = b'{"version":4,"failed":"could-not-do-this"}'
 
 
 def request(expression, operation="simplify", arguments=""):
-    return ('{"version":3,"operation":"%s","expression":%s,"arguments":[%s]}' % (
+    return ('{"version":4,"operation":"%s","expression":%s,"arguments":[%s]}' % (
         operation, expression, arguments)).encode("utf-8")
 
 
 class CodingTests(unittest.TestCase):
     def test_a_request_in_any_other_spelling_is_refused(self):
         refused = [
-            b'{"version":3, "operation":"simplify","expression":"x","arguments":[]}',
-            b'{"version":4,"operation":"simplify","expression":"x","arguments":[]}',
+            b'{"version":4, "operation":"simplify","expression":"x","arguments":[]}',
+            b'{"version":5,"operation":"simplify","expression":"x","arguments":[]}',
             b'{"version":2,"operation":"simplify","expression":"x","arguments":[]}',
-            b'{"version":3,"forms":"x","arguments":[]}', b'{"version":2,"forms":"x"}', b'{"version":3, "forms":"x"}',
+            b'{"version":4,"forms":"x","arguments":[]}', b'{"version":2,"forms":"x"}', b'{"version":4, "forms":"x"}',
             b'{"version":true,"operation":"simplify","expression":"x","arguments":[]}',
-            b'{"operation":"simplify","version":3,"expression":"x","arguments":[]}',
-            b'{"version":3,"operation":"plot","expression":"x","arguments":[]}',
+            b'{"operation":"simplify","version":4,"expression":"x","arguments":[]}',
+            b'{"version":4,"operation":"plot","expression":"x","arguments":[]}',
             request("1.5"), request("1e3"), request("007"), request('"\\u0078"'), request('"x1"'),
             request('"pi"'.replace("pi", "\u03c0")), request('["add","x"]'), request('["sin"]'),
             request('["constant","tau"]'), request('["decimal",15,-1]'), request('["matrix",[1],[1,2]]'),
@@ -51,12 +51,12 @@ class CodingTests(unittest.TestCase):
             coding.request(b" " * (coding.MAXIMUM_BYTES + 1))
 
     def test_decimals_of_too_many_places_are_refused_in_every_request_before_10_is_raised_to_them(self):
-        refused = b'{"version":3,"failed":"too-large"}'
+        refused = b'{"version":4,"failed":"too-large"}'
         for text in ('["decimal",1,30000000]', '["decimal",1,%d]' % (coding.MAXIMUM_PLACES + 1),
                      '["add",["decimal",1,%d],["decimal",1,1]]' % coding.MAXIMUM_PLACES):
-            for data in (request(text), ('{"version":3,"forms":%s}' % text).encode(),
-                         ('{"version":3,"sample":%s,"variable":"x","values":[],"points":[1.0]}' % text).encode(),
-                         ('{"version":3,"points":%s,"variable":"x","places":[[0.0,1.0]]}' % text).encode()):
+            for data in (request(text), ('{"version":4,"forms":%s}' % text).encode(),
+                         ('{"version":4,"sample":%s,"variable":"x","values":[],"points":[1.0]}' % text).encode(),
+                         ('{"version":4,"points":%s,"variable":"x","places":[[0.0,1.0]]}' % text).encode()):
                 self.assertEqual(bridge.reply(data), refused, data[:80])
         coding.structure(["decimal", 1, coding.MAXIMUM_PLACES])
         # Nor is a result of more given, which the app could not read.
@@ -70,22 +70,22 @@ class CodingTests(unittest.TestCase):
         self.assertEqual(coding.digits(coding.whole("-" + digits)), "-" + digits)
         self.assertEqual(coding.whole(digits) % 10 ** 4001, 10 ** 4000)
         reply = bridge.reply(request(digits))
-        self.assertEqual(reply, ('{"version":3,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}'
+        self.assertEqual(reply, ('{"version":4,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}'
                                  % digits).encode("utf-8"))
 
     def test_an_angle_in_degrees_is_its_number_times_pi_over_180(self):
         self.assertEqual(bridge.reply(request('["sin",["degrees",30]]')),
-                         b'{"version":3,"forms":[{"expression":["div",1,2],"approximate":false}],"checked":"no"}')
+                         b'{"version":4,"forms":[{"expression":["div",1,2],"approximate":false}],"checked":"no"}')
         self.assertEqual(bridge.reply(request('["degrees",90]')),
-                         b'{"version":3,"forms":[{"expression":["div",["constant","pi"],2],"approximate":false}],'
+                         b'{"version":4,"forms":[{"expression":["div",["constant","pi"],2],"approximate":false}],'
                          b'"checked":"no"}')
         self.assertEqual(bridge.reply(request('["degrees","x"]', "differentiate", '"x"')),
-                         b'{"version":3,"forms":[{"expression":["div",["constant","pi"],180],"approximate":false}],'
+                         b'{"version":4,"forms":[{"expression":["div",["constant","pi"],180],"approximate":false}],'
                          b'"checked":"no"}')
 
     def test_a_decimal_is_read_as_the_exact_number_it_writes(self):
         reply = bridge.reply(request('["add",["decimal",1,1],["decimal",2,1]]'))
-        self.assertEqual(reply, b'{"version":3,"forms":[{"expression":["div",3,10],"approximate":false}],'
+        self.assertEqual(reply, b'{"version":4,"forms":[{"expression":["div",3,10],"approximate":false}],'
                                 b'"checked":"no"}')
 
 

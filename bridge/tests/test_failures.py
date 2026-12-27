@@ -48,7 +48,7 @@ class FailureTests(unittest.TestCase):
         def roots(*structures):
             listed = ",".join('["eq","x",%s]' % root for root in structures)
             expression = '["list",%s]' % listed if len(structures) > 1 else listed
-            return ('{"version":3,"forms":[{"expression":%s,"approximate":false}],"checked":"symbolically"}'
+            return ('{"version":4,"forms":[{"expression":%s,"approximate":false}],"checked":"symbolically"}'
                     % expression).encode("utf-8")
         self.assertEqual(solve('["eq",["pow","x",2],4]'), roots("-2", "2"))
         self.assertEqual(solve('["eq",["add",["pow","x",2],1],0]'),
@@ -82,7 +82,7 @@ class FailureTests(unittest.TestCase):
             return bridge.reply(request(equation, "solve", '"x"'))
 
         def root(structure):
-            return ('{"version":3,"forms":[{"expression":["eq","x",%s],"approximate":false}],'
+            return ('{"version":4,"forms":[{"expression":["eq","x",%s],"approximate":false}],'
                     '"checked":"symbolically"}' % structure).encode("utf-8")
         self.assertEqual(solve('["eq",["div",["pow","x",2],"x"],0]'), failed("no-solution"))
         self.assertEqual(solve('["eq",["div",["add",["pow","x",2],-1],["add","x",-1]],2]'), failed("no-solution"))
@@ -100,7 +100,7 @@ class FailureTests(unittest.TestCase):
             return bridge.reply(request(equation, "solve", '"x"'))
 
         def root(structure):
-            return ('{"version":3,"forms":[{"expression":["eq","x",%s],"approximate":false}],'
+            return ('{"version":4,"forms":[{"expression":["eq","x",%s],"approximate":false}],'
                     '"checked":"symbolically"}' % structure).encode("utf-8")
         self.assertEqual(solve('["eq",["root","x",3],-2]'), root("-8"))
         self.assertEqual(solve('["eq",["root","x",3],2]'), root("8"))
@@ -114,7 +114,7 @@ class FailureTests(unittest.TestCase):
             return bridge.reply(request(expression))
 
         def exact(structure):
-            return ('{"version":3,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}'
+            return ('{"version":4,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}'
                     % structure).encode("utf-8")
         self.assertEqual(value('["root",-8,3]'), exact("-2"))
         self.assertEqual(value('["pow",-8,["div",1,3]]'), exact("-2"))
@@ -151,9 +151,9 @@ class FailureTests(unittest.TestCase):
                     self.assertEqual(
                         bridge.reply(request('["add",%s,"x"]' % inequality, operation, given.get(operation, ""))),
                         failed("could-not-do-this"))
-            points = '{"version":3,"points":%s,"variable":"x","places":[[-1.5,2.5]]}' % inequality
+            points = '{"version":4,"points":%s,"variable":"x","places":[[-1.5,2.5]]}' % inequality
             self.assertEqual(bridge.reply(points.encode("utf-8")), failed("cannot-be-marked"))
-            heights = '{"version":3,"sample":%s,"variable":"x","values":[],"points":[0.5]}' % inequality
+            heights = '{"version":4,"sample":%s,"variable":"x","values":[],"points":[0.5]}' % inequality
             self.assertEqual(bridge.reply(heights.encode("utf-8")), failed("cannot-be-sampled"))
 
     def test_the_wrong_count_of_arguments_is_refused(self):
@@ -166,7 +166,7 @@ class FailureTests(unittest.TestCase):
             return bridge.reply(request(expression, operation, arguments))
         # Its decimal is another form, which comes when asked for.
         self.assertEqual(forms('["sqrt",8]'),
-                         b'{"version":3,"forms":[{"expression":["mul",2,["sqrt",2]],"approximate":false}],'
+                         b'{"version":4,"forms":[{"expression":["mul",2,["sqrt",2]],"approximate":false}],'
                          b'"checked":"no"}')
         # The values DecimalFormTests rounds to ten digits.
         for expression, digits, scale in [
@@ -178,7 +178,7 @@ class FailureTests(unittest.TestCase):
         ]:
             with self.subTest(expression):
                 self.assertEqual(forms(expression, "approximate", "10"),
-                                 ('{"version":3,"forms":[{"expression":["decimal",%s,%d],"approximate":true}],'
+                                 ('{"version":4,"forms":[{"expression":["decimal",%s,%d],"approximate":true}],'
                                   '"checked":"no"}' % (digits, scale)).encode("utf-8"))
         for expression in ("731030485650", '["div",1,3]', '["decimal",15,1]', '["sin",["div",["constant","pi"],6]]'):
             with self.subTest(expression):
@@ -186,9 +186,9 @@ class FailureTests(unittest.TestCase):
                 self.assertIn(b'"approximate":false}],', reply)
                 self.assertNotIn(b'"decimal"', reply.replace(b'["decimal",15,1]', b""))
         self.assertEqual(forms("731030485650", "approximate", "10"),
-                         b'{"version":3,"forms":[{"expression":731030485650,"approximate":false}],"checked":"no"}')
+                         b'{"version":4,"forms":[{"expression":731030485650,"approximate":false}],"checked":"no"}')
         self.assertEqual(forms('["div",1,3]'),
-                         b'{"version":3,"forms":[{"expression":["div",1,3],"approximate":false}],"checked":"no"}')
+                         b'{"version":4,"forms":[{"expression":["div",1,3],"approximate":false}],"checked":"no"}')
 
 
 if __name__ == "__main__":

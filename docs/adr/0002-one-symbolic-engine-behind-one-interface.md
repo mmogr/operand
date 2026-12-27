@@ -44,7 +44,7 @@ only `ExpressionCore` and `Operations`:
   structure it acts on, and its arguments, each a `Structure`.
 - `EngineResult` is one or more forms, each a `Structure` marked exact or
   approximate, how the engine checked it: symbolically, numerically or
-  not at all, and at most one `Remark`, from a fixed table as a `Sentence`
+  not at all, and a `Remark`, a set of kinds from a fixed table as a `Sentence`
   is: that a list of roots holds the real ones only, that the form names
   the numbers an equation every other number solves has no value at, or
   what the whole number in a family of solutions is. `EngineQueue` gives no result of solve,
@@ -87,11 +87,11 @@ only `ExpressionCore` and `Operations`:
   interpreter that calls CPython is SymPyEngine, the one module that links
   Python.
 - A request and a reply cross to the engine in one encoded form, version
-  3, documented in `EngineCoding.swift`: JSON in one spelling, with each
+  4, documented in `EngineCoding.swift`: JSON in one spelling, with each
   structure as `StructureCoding.swift` writes it (ADR 0008), and a
   failure as a key of the table of sentences, with no text.
   `fixtures/expressions.json` holds a case of every kind of structure,
-  every worked example, requests for other forms and every key of the table in that form. `make fixtures` writes it from the
+  every worked example, requests for other forms, every kind of remark and every key of the table in that form. `make fixtures` writes it from the
   Swift definitions, and `make check-fixtures` fails when it is stale.
 
 ## Amendment, 2026-12-22: a result's other forms on a request of their own
@@ -121,6 +121,20 @@ are shown to be rational is given exactly beside them, as 1 is for
 x⁵ + x = 2. Before this it was given as a decimal, and a worksheet saved
 then shows it as `x ≈ 1` until it is solved again. Neither the encoded form nor the saved form
 changes, so neither has a new version. The decision is unchanged.
+
+## Amendment, 2026-12-27: what is said beside a result is a set
+
+Issue #467. A result had at most one remark, one of 11, five of which were two
+or three things joined by hand, so each new thing to say would have doubled the
+ones it can be said with. A remark is now a set of kinds, and `EngineInterface`
+makes its sentences from the set, the same for each of the 11 as before. The
+encoded form goes to version 4, which writes the kinds in one order, as
+`"remarks":["any-whole-number","real-solutions-only"]` where version 3 wrote
+`"remark":"any-whole-number-real-solutions-only"`. The kinds are in
+`EngineResult.Remark.Kind` and in `bridge/remarks.py`, and the bridge's tests hold
+the second to the first through `fixtures/expressions.json`. The saved form
+keeps the names it had for the 11, and writes any other set by its kinds, in
+version 7. The decision is unchanged.
 
 ## Evidence and its scope
 

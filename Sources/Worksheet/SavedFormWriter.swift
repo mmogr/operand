@@ -5,8 +5,8 @@ extension Worksheet {
     /// The worksheet in its saved form (`SavedForm`), or a refusal if it
     /// would take more than `SavedForm.maximumEncodedBytes`.
     public func saved() throws(SavedFormRefusal) -> [UInt8] {
-        var writer = SavedFormWriter()
-        writer.append("{\"version\":\(savedVersion),\"next\":\(nextIdentity),\"sections\":[")
+        var writer = SavedFormWriter(version: savedVersion)
+        writer.append("{\"version\":\(writer.version),\"next\":\(nextIdentity),\"sections\":[")
         for (index, section) in sections.enumerated() {
             if index > 0 { writer.append(",") }
             writer.append("{\"id\":\(section.id.value),\"title\":\"")
@@ -29,14 +29,42 @@ extension Worksheet {
     /// version 4 on.
     private var savedVersion: Int {
         let lines = sections.flatMap(\.lines)
-        if lines.contains(where: \.expression.holdsAComparison) { return SavedForm.version }
+        if lines.contains(where: \.savesKindsOfARemark) { return SavedForm.version }
+        if lines.contains(where: \.expression.holdsAComparison) { return SavedForm.versionWithNamedRemarks }
         return lines.contains(where: \.savesPoint) ? SavedForm.versionWithNoInequality : SavedForm.versionWithNoPoint
+    }
+}
+
+extension Line {
+    /// The engine's answer that is saved with the line, and what it was asked:
+    /// the answer the line shows, or one read from a saved worksheet that
+    /// it keeps while it waits for an input. One asked with a name in an
+    /// argument replaced by its value is not kept, as it would be read
+    /// back as the answer to the argument as it is written.
+    fileprivate var savedAnswer: (answer: Answer, asked: Structure)? {
+        if case .answered(let answer, let request) = state {
+            return request.arguments == origin?.arguments ?? [] ? (answer, request.expression) : nil
+        }
+        guard case .answered(let answer, let request) = saved else { return nil }
+        return (answer, request.expression)
+    }
+
+    /// Whether what is said beside its answer has no name in a version before 7.
+    fileprivate var savesKindsOfARemark: Bool {
+        guard case .result(let result) = savedAnswer?.answer else { return false }
+        return result.remark.needsItsKindsWritten
     }
 }
 
 /// Writes the saved form in its one spelling.
 private struct SavedFormWriter {
+    /// The version it writes.
+    let version: Int
     private(set) var bytes: [UInt8] = []
+
+    init(version: Int) {
+        self.version = version
+    }
 
     mutating func write(_ line: Line) throws(SavedFormRefusal) {
         append("{\"id\":\(line.id.value),\"tree\":")
@@ -59,15 +87,7 @@ private struct SavedFormWriter {
             }
             append("],\"source\":\(origin.source.value)}")
         }
-        // The answer the line shows, or one read from a saved worksheet that
-        // it keeps while it waits for an input. One asked with a name in an
-        // argument replaced by its value is not kept, as it would be read
-        // back as the answer to the argument as it is written.
-        if case .answered(let answer, let request) = line.state {
-            if request.arguments == line.origin?.arguments ?? [] { try write(answer, asked: request.expression) }
-        } else if case .answered(let answer, let request) = line.saved {
-            try write(answer, asked: request.expression)
-        }
+        if let (answer, asked) = line.savedAnswer { try write(answer, asked: asked) }
         append("}")
     }
 
@@ -85,7 +105,11 @@ private struct SavedFormWriter {
                 append(",\"approximate\":\(form.isApproximate)}")
             }
             append("],\"checked\":\"\(result.check.rawValue)\"")
-            if let remark = result.remark { append(",\"remark\":\"\(remark.rawValue)\"") }
+            if version >= 7 {
+                if !result.remark.isEmpty { append(",\"remarks\":\(result.remark.encoded)") }
+            } else if let name = result.remark.savedName {
+                append(",\"remark\":\"\(name)\"")
+            }
             append("}")
         case .failed(let sentence) where !SavedForm.notKept.contains(sentence):
             append(",\"answer\":{\"asked\":")

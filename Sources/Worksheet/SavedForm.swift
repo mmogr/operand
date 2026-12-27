@@ -5,14 +5,14 @@ import ExpressionCore
 /// white space and the keys in the order below. It is the one form a
 /// worksheet is stored in.
 ///
-///     {"version":6,"next":9,"sections":[S,...]}
+///     {"version":7,"next":9,"sections":[S,...]}
 ///     S: {"id":1,"title":"Forces","lines":[L,...]}
 ///     L: {"id":2,"tree":T}
 ///        {"id":3,"tree":T,"plot":0,"range":"-10:10","origin":O,"answer":A}
 ///        {"id":4,"tree":T,"point":[{"value":E,"rounded":false},{"value":E,"rounded":true}]}
 ///     O: {"operation":"solve","arguments":[E,...],"source":2}
 ///     A: {"asked":E,"forms":[{"expression":E,"approximate":false},...],"checked":"symbolically"}
-///        {"asked":E,"forms":[...],"checked":"symbolically","remark":"real-solutions-only"}
+///        {"asked":E,"forms":[...],"checked":"symbolically","remarks":["any-whole-number","real-solutions-only"]}
 ///        {"asked":E,"failed":"no-solution"}
 ///
 /// `T` is the line's tree in the tree's own encoded form, with its own
@@ -32,7 +32,10 @@ import ExpressionCore
 /// An answer keeps the forms it has: its first, and the others once a tap
 /// asked the engine for them (`LineState.formsToAsk`), or, kept before the
 /// engine gave them on a request of their own, the decimal it gave with
-/// it; the form is the same either way.
+/// it; the form is the same either way. `remarks` is what is said beside a
+/// result, if anything is, as `EngineResult.Remark` writes its kinds. A version
+/// before 7 writes `"remark":"real-solutions-only"` in its place, one name for
+/// all of them, and has a name for only some sets (`SavedRemark.swift`).
 ///
 /// The answers kept are the engine's: its result, or the sentence it said,
 /// by its key, with the expression it was asked about. A sentence about the
@@ -46,8 +49,8 @@ import ExpressionCore
 /// every line it reads that is not answered, and is not one plain number,
 /// waits for `Recalculation`. An answer is taken
 /// back only if the line, read again, asks the engine the same thing; one
-/// that does not, or that this reader no longer reads, as a sentence's key
-/// the table does not have, is let go, and the line waits for the engine
+/// that does not, or that this reader does not read, as a sentence's key or a
+/// kind of remark the table does not have, is let go, and the line waits for the engine
 /// again. A `plot` that is not a whole number below
 /// `Worksheet.maximumLines` is let go too, and the line is not plotted,
 /// and so is a `range` that is not one, and the line's slider has the one
@@ -64,22 +67,28 @@ import ExpressionCore
 /// deeper than the tree's and the structure's own readers go.
 ///
 /// Versions follow the tree's policy (`TreeCoding.swift`): until the app's
-/// first release, a version may gain an operation, a sentence or a remark
-/// (`EngineResult.Remark`), as version 2 has. After it,
+/// first release, a version may gain an operation or a sentence, and version 7
+/// a kind of remark (`EngineResult.Remark.Kind`). After it,
 /// a change to this form, or to the structure's form inside it, is a new
 /// version. The reader goes on reading every earlier one. A worksheet is
-/// written in version 6 or 5 when it holds what that adds, and otherwise in
-/// version 4. Version 6 adds the signs of an inequality in a line's tree,
+/// written in version 7, 6 or 5 when it holds what that adds, and otherwise in
+/// version 4. Version 7 adds the sets of remarks that no earlier one has a name
+/// for, and writes them all by their kinds. Version 6 adds the signs of an inequality in a line's tree,
 /// version 5 `point`, version 4 `range` and version 3 `plot`, which no
 /// earlier version has. Version 2 says how an answer was checked, as
 /// `EngineResult.Check`'s raw value writes it; version 1 said only whether,
 /// with `true` or `false`, and every check was then symbolic, so it is read
 /// as that. `fixtures/worksheet-version-1.json`, `-2.json`, `-3.json`,
-/// `-4.json`, `-5.json` and `-6.json` are a worksheet of each version, which
-/// `SavedFormTests` reads.
+/// `-4.json`, `-5.json`, `-6.json` and `-7.json` are a worksheet of each
+/// version, which `SavedFormTests` reads, and
+/// `fixtures/worksheet-version-4-remarks.json` is one with every remark that has
+/// a name, which `SavedRemarkTests` does.
 public enum SavedForm {
     /// The latest version, which this reader reads up to.
-    public static let version = 6
+    public static let version = 7
+    /// The version a worksheet with an inequality is written in, where every
+    /// remark in it has a name.
+    static let versionWithNamedRemarks = 6
     /// The version a worksheet with a `point` and no inequality is written in.
     static let versionWithNoInequality = 5
     /// The version a worksheet with no `point` to keep and no inequality is

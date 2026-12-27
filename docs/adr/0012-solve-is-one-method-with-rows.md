@@ -110,7 +110,7 @@ list. These are the steps, those of issue #457, and nothing else is one:
 | #459 | "no solution" is said only where it is proved |
 | #466 | equations of numbers alone |
 | none yet | equations with other names |
-| none yet | what an answer leaves out is a set of remarks |
+| #467 | what an answer leaves out is a set of remarks |
 | none yet | the routes the method replaces are removed |
 | #463 | one test of whether a number is 0, and of which sign |
 | none yet | `sin`, `cos` and `tan` of what holds the variable, with other names |

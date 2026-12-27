@@ -25,6 +25,7 @@ float to be worked out at, as e to the power of one is, is not judged.
 import json
 
 import bridge
+from bridge import remarks
 
 PI = 3.141592653589793
 E = 2.718281828459045
@@ -41,9 +42,6 @@ NEAR = 1e-6
 COVERED = 1e-4
 # The whole number of a family, as the encoded form names it.
 WHOLE = ["constant", "whole-number"]
-REAL_ONLY = ("real-solutions-only", "any-whole-number-real-solutions-only",
-             "any-whole-number-except-zero-real-solutions-only")
-EXCEPT_ZERO = ("any-whole-number-except-zero", "any-whole-number-except-zero-real-solutions-only")
 
 
 class NoValue(Exception):
@@ -264,7 +262,7 @@ def judged(equation):
     the kind of answer, and its false solutions, its missing ones, and whether
     it falsely claims every complex one."""
     text = json.dumps(equation, separators=(",", ":"))
-    request = '{"version":3,"operation":"solve","expression":%s,"arguments":["x"]}' % text
+    request = '{"version":4,"operation":"solve","expression":%s,"arguments":["x"]}' % text
     reply = json.loads(bridge.reply(request.encode("utf-8")))
     if "failed" in reply and reply["failed"] not in ("no-solution", "no-real-solution"):
         return reply["failed"], [], [], False
@@ -274,14 +272,14 @@ def judged(equation):
         complete = reply["failed"] == "no-solution"
     else:
         roots, families = _listed(reply)
-        remark = reply.get("remark")
-        kind, hole = "family" if families else "roots", remark in EXCEPT_ZERO
-        complete = remark not in REAL_ONLY and remark != "every-number-except"
+        said = reply.get("remarks", [])
+        kind, hole = "family" if families else "roots", remarks.WHOLE_BUT_ZERO in said
+        complete = remarks.REAL_ONLY not in said and remarks.EVERY_EXCEPT not in said
         false += [root for root in roots if not _solves(equation, root)]
         for offset, step in families:
             tried = [k for k in list(range(-SPAN, SPAN + 1)) + list(FAR) if k or not hole]
             false += [offset + step * k for k in tried if not _solves(equation, offset + step * k)]
-        if reply.get("remark") == "every-number-except":
+        if remarks.EVERY_EXCEPT in said:
             return "every-number-except", [], [], False
 
     def covered(root):

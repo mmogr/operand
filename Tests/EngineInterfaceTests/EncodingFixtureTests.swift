@@ -56,6 +56,21 @@ struct EncodingFixtureTests {
         }
     }
 
+    /// The bridge's tests read these too, and hold its kinds to them.
+    @Test func everyKindOfRemarkAndEachTwoThatGoTogetherDecodeAndEncodeAgainUnchanged() throws {
+        let cases = try Self.cases().filter { $0.values.first?.key == "said" }
+        let kinds = EngineResult.Remark.Kind.allCases.map(\.rawValue)
+        #expect(cases.map(\.name).prefix(kinds.count) == kinds[...])
+        #expect(cases.count == RemarkCases.all.count { $0.kinds.count <= 2 })
+        for found in cases {
+            let bytes = try #require(found.values.first).bytes
+            let remark = try #require(EngineResult.Remark(rawValues: found.name.split(separator: " ").map(String.init)))
+            let result = EngineResult(.init(try EncodingFixture.remarked()), check: .symbolic, remark: remark)
+            #expect(try EngineReply(encoded: bytes) == .result(result), "\(found.name)")
+            #expect(try EngineReply(encoded: bytes).encoded() == bytes, "\(found.name)")
+        }
+    }
+
     @Test func everyKeyOfTheTableOfSentencesIsAReplyThatDecodesAndEncodesAgainUnchanged() throws {
         let cases = try Self.cases().filter { $0.values.first?.key == "reply" }
         #expect(cases.map(\.name) == Sentence.allCases.map(\.rawValue))

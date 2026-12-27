@@ -48,8 +48,8 @@ by its own variable.
   name in it, as √x = a or T = 2π√(L/g), is solved as radicals.py says. A root of it
   is none where the square root would have to be what no square root is, as a is
   where it is −2, and the result says that such a value is no solution
-  (NOT_WHERE_A_ROOT_IS_NEGATIVE), or that neither it nor one that divides by 0 is
-  (NOT_WHERE_EITHER). It says so too of the roots of any other equation with its
+  (NOT_WHERE_A_ROOT_IS_NEGATIVE), with the word on one that divides by 0 where there
+  may be one. It says so too of the roots of any other equation with its
   variable under a root of an even index and another name in it, as √x = eᵃ, unless
   each is shown to be one wherever the equation has a value there, as a is of
   √x = √a.
@@ -58,10 +58,10 @@ by its own variable.
   one first. So has the same power multiplied out, or as a factor (roots.py). Where the
   roots are too long to list, the first is given, or the first two for an even power,
   and the result says that there are others (OTHERS_ARE_NOT_LISTED), and with it, where
-  one is none at some values of the names, that it is
-  (OTHERS_AND_NOT_WHERE_IT_DIVIDES_BY_ZERO).
-- One remark is given. That the real roots alone are listed, and which numbers an
-  equation leaves out, come before those of the other names.
+  the equation divides by 0 at one for some values of the names, that such a value is
+  no solution. Nothing is said beside it of a square root.
+- That the real roots alone are listed, and which numbers an equation leaves out, are
+  said with nothing of the other names.
 - When SymPy gives no finite list of roots over the complex numbers, or one
   that may be short (`reals.may_be_short`), as for (3/2)ˣ = 9/4, solve is
   tried over the real numbers (reals.py): |x| = 2, which SymPy does not
@@ -130,24 +130,12 @@ from . import (
     coding, decimals, families, gaps, isolate, matrices, parameters, powers, quotients, radicals, reals, roots,
     samples, stands)
 from .check import divides_by_zero, simplified_to_zero
+from .remarks import (
+    EVERY_EXCEPT, NOT_WHERE_A_ROOT_IS_NEGATIVE, NOT_WHERE_IT_DIVIDES_BY_ZERO, OTHERS_ARE_NOT_LISTED, REAL_ONLY)
 from .sentences import Failed
 from .templates import TEMPLATES, settle
 
 DIGITS = 30
-# What a result says of a list of roots that holds the real ones alone.
-REAL_ONLY = "real-solutions-only"
-# What it says of the numbers an equation true at every other one leaves out.
-EVERY_EXCEPT = "every-number-except"
-# What it says where a root is none at some values of the other names.
-NOT_WHERE_IT_DIVIDES_BY_ZERO = "not-where-it-divides-by-zero"
-# Where it is none as a square root is to be what no square root is, and where one is
-# none for either reason.
-NOT_WHERE_A_ROOT_IS_NEGATIVE = "not-where-a-root-is-negative"
-NOT_WHERE_EITHER = "not-where-it-divides-by-zero-or-a-root-is-negative"
-# What it says of the first of the n roots of an nth power where the others are too long
-# to give, and of those where one is none at some values of the other names.
-OTHERS_ARE_NOT_LISTED = "others-are-not-listed"
-OTHERS_AND_NOT_WHERE_IT_DIVIDES_BY_ZERO = "others-are-not-listed-and-not-where-it-divides-by-zero"
 # The highest order of a series that is given.
 MAXIMUM_ORDER = 100
 
@@ -227,7 +215,7 @@ def _solve(checks, equation, variable, typed):
             if found is not None:
                 return answer(found.roots, multiplied_out, is_whole=found.is_whole)
     if checks.over_reals:
-        checks.remark = REAL_ONLY
+        checks.remark = {REAL_ONLY}
         found, none = reals.roots(_real_roots(equation), typed, variable), "no-real-solution"
     else:
         found, none = _complex_set(equation, variable), "no-solution"
@@ -259,14 +247,13 @@ def _said_of_none(typed, variable, over_reals, none):
 
 
 def _said_of(divides, needs_a_sign=False, is_whole=True):
-    """The remark on roots with other names in them: whether one is none where the
+    """What is said of roots with other names in them: whether one is none where the
     equation divides by 0, or where a square root is to be negative, and whether they
     are all of the roots."""
+    said = {NOT_WHERE_IT_DIVIDES_BY_ZERO} if divides else set()
     if not is_whole:
-        return OTHERS_AND_NOT_WHERE_IT_DIVIDES_BY_ZERO if divides else OTHERS_ARE_NOT_LISTED
-    if divides and needs_a_sign:
-        return NOT_WHERE_EITHER
-    return NOT_WHERE_IT_DIVIDES_BY_ZERO if divides else NOT_WHERE_A_ROOT_IS_NEGATIVE if needs_a_sign else None
+        return said | {OTHERS_ARE_NOT_LISTED}
+    return said | {NOT_WHERE_A_ROOT_IS_NEGATIVE} if needs_a_sign else said
 
 
 def _worked(template, checks):
@@ -351,7 +338,7 @@ def _every_number(checks, entered, typed, equation, variable):
     found = gaps.found(entered, variable)
     if not found:
         raise Failed("every-number")
-    checks.remark = EVERY_EXCEPT
+    checks.remark = {EVERY_EXCEPT}
     checks.passed.append("symbolically")
     return [sympy.Eq(variable, gap, evaluate=False) for gap in found]
 

@@ -27,7 +27,7 @@ def difference(before, after):
         return "an answer in the place of a sentence" if "failed" in before else "a sentence in the place of an answer"
     if "failed" in before:
         return ""
-    if before.get("remark") != after.get("remark"):
+    if before.get("remarks") != after.get("remarks"):
         return "something else is said beside it"
     ones, others = (listed(reply["forms"][0]["expression"]) for reply in (before, after))
     if len(ones) != len(others):

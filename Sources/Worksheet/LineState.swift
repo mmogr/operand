@@ -56,9 +56,9 @@ public enum LineState: Hashable, Sendable {
 
     /// What the line says beside its result, as that a list of solutions
     /// holds the real ones only, or before it, as that every number but
-    /// those listed is one; `nil` when it says nothing.
-    public var remark: EngineResult.Remark? {
-        guard case .answered(.result(let result), _) = self, !forms.isEmpty else { return nil }
+    /// those listed is one; none when it says nothing.
+    public var remark: EngineResult.Remark {
+        guard case .answered(.result(let result), _) = self, !forms.isEmpty else { return [] }
         return result.remark
     }
 }

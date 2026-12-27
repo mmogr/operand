@@ -21,7 +21,7 @@ import Worksheet
 struct AnswerView: View {
     let form: AnswerForm?
     let sentence: String?
-    var remark: EngineResult.Remark?
+    var remark: EngineResult.Remark = []
     var wholeNumber: Name?
     /// Whether the form is in amber. What is said beside it is not.
     var isAccent = false
@@ -64,7 +64,7 @@ struct AnswerView: View {
     /// The form, with its remark, if it has one.
     private func drawn(_ form: AnswerForm) -> some View {
         VStack(alignment: .trailing, spacing: pointSize / 8) {
-            if let remark, remark.leads {
+            if remark.leads {
                 Text(Self.text(remark, wholeNumber)).font(.callout).foregroundStyle(Quiet.words)
             }
             SidewaysScroll { _ in
@@ -75,7 +75,7 @@ struct AnswerView: View {
                 .allowsHitTesting(false)
             }
             .opacity(isPassed ? Self.dimmed(isStrong: contrast == .increased) : 1)
-            if let remark, !remark.leads {
+            if !remark.isEmpty, !remark.leads {
                 Text(Self.text(remark, wholeNumber)).font(.caption).foregroundStyle(Quiet.words)
                     .multilineTextAlignment(.trailing)
             }
@@ -96,7 +96,7 @@ struct AnswerView: View {
             case .solutions(let solutions): list(solutions.count) { solution(solutions[$0]) }
             case .text(let text): number(text)
             }
-            if remark?.leads == true { Text(".").font(.system(size: pointSize * textScale, design: .serif)) }
+            if remark.leads { Text(".").font(.system(size: pointSize * textScale, design: .serif)) }
         }
     }
 
@@ -158,9 +158,9 @@ struct AnswerView: View {
     /// What is drawn after the item at `index` of a list of `count`: a comma,
     /// "and" before the last item of a list that ends a sentence, and
     /// nothing after the last.
-    nonisolated static func separator(after index: Int, of count: Int, remark: EngineResult.Remark?) -> String? {
+    nonisolated static func separator(after index: Int, of count: Int, remark: EngineResult.Remark) -> String? {
         if index == count - 1 { return nil }
-        return remark?.leads == true && index == count - 2 ? "and" : ","
+        return remark.leads && index == count - 2 ? "and" : ","
     }
 
     /// The remark's text, with the letter the form shows any whole number
@@ -173,7 +173,7 @@ struct AnswerView: View {
     /// approximate, which each solution that is rounded says for itself, then
     /// its remark, or the remark first when it leads.
     nonisolated static func spoken(
-        _ form: AnswerForm, remark: EngineResult.Remark? = nil, wholeNumber: Name? = nil
+        _ form: AnswerForm, remark: EngineResult.Remark = [], wholeNumber: Name? = nil
     ) -> String {
         let read =
             switch form.content {
@@ -183,7 +183,7 @@ struct AnswerView: View {
             case .text(let text): text
             }
         let value = mark(form) == nil ? read : "approximately " + read
-        guard let remark else { return value }
+        if remark.isEmpty { return value }
         let said = text(remark, wholeNumber)
         return remark.leads ? "\(said) \(value)." : "\(value). \(said)"
     }
@@ -197,7 +197,7 @@ struct AnswerView: View {
     }
 
     /// The items of a list as they are read, with what goes between them.
-    nonisolated private static func joined(_ items: [String], remark: EngineResult.Remark?) -> String {
+    nonisolated private static func joined(_ items: [String], remark: EngineResult.Remark) -> String {
         items.indices.map { index in
             let mark = separator(after: index, of: items.count, remark: remark)
             return items[index] + (mark.map { $0 == "," ? ", " : " \($0) " } ?? "")

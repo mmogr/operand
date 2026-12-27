@@ -22,7 +22,7 @@ import re
 
 CONSTANTS = {"π": "pi", "ℯ": "e", "ⅈ": "i", "∞": "infinity", "ℤ": "whole-number"}
 SIGNS = {name: sign for sign, name in CONSTANTS.items()}
-VERSION = 3
+VERSION = 4
 _TOKEN = re.compile(r"\s*(?:(\d+)\.(\d*)|(\d+)|([πℯⅈ∞ℤ])|([^\W\d_]+)|(.))")
 
 
@@ -271,8 +271,7 @@ def reply(replied):
     form = replied["forms"][0]
     sign = "≈" if form["approximate"] else "="
     solutions = ["%s %s %s" % (write(one[1]), sign, write(one[2])) for one in listed(form["expression"])]
-    remark = [replied["remark"]] if "remark" in replied else []
-    return " ; ".join([", ".join(solutions), replied["checked"]] + remark)
+    return " ; ".join([", ".join(solutions), replied["checked"]] + replied.get("remarks", []))
 
 
 def listed(form):
@@ -284,7 +283,7 @@ def read_reply(text):
     """The reply in its encoded form, decoded, whose text this is."""
     if text.startswith("! "):
         return {"version": VERSION, "failed": text[2:]}
-    solutions, checked, *remark = text.split(" ; ")
+    solutions, checked, *remarks = text.split(" ; ")
     reader = _Reader(solutions)
     found = [reader.equation()]
     while reader.at(","):
@@ -295,7 +294,7 @@ def read_reply(text):
         raise Unreadable("= and ≈ in one reply: " + text)
     form = found[0][0] if len(found) == 1 else ["list"] + [one for one, _ in found]
     replied = {"version": VERSION, "forms": [{"expression": form, "approximate": found[0][1]}], "checked": checked}
-    return {**replied, "remark": remark[0]} if remark else replied
+    return {**replied, "remarks": remarks} if remarks else replied
 
 
 def request(asked, name):

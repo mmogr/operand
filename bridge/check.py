@@ -199,8 +199,8 @@ class Checks:
         self.points = points
         self.over_reals = over_reals
         self.passed = []
-        # What is said beside the result, one of coding.REMARKS.
-        self.remark = None
+        # What is said beside the result, a set of the kinds of remarks.py.
+        self.remark = frozenset()
         # What each template worked out so far came to (templates.py), and
         # the checks their working passed.
         self.worked = {}

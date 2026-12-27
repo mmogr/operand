@@ -80,7 +80,7 @@ RIGHT = """
     a*(x + 1)^7 = 2*a ; a                  | a = 0 ; symbolically
     root(x, 4) = a ; x                     | x = a^4 ; symbolically ; not-where-a-root-is-negative
     (x - a)/(x^2 - 1) = 0 ; x              | x = a ; symbolically ; not-where-it-divides-by-zero
-    b/(sqrt(x) - a) = 2 ; x                | x = (a + b/2)^2 ; symbolically ; not-where-it-divides-by-zero-or-a-root-is-negative
+    b/(sqrt(x) - a) = 2 ; x                | x = (a + b/2)^2 ; symbolically ; not-where-it-divides-by-zero ; not-where-a-root-is-negative
     ln(x) = a ; x                          | x = ℯ^a ; symbolically
     sqrt(x) + sqrt(x - p) = 7 ; x          | x = (p + 49)^2/196 ; symbolically ; not-where-a-root-is-negative
 """

@@ -7,27 +7,28 @@ import Operations
 /// `false` for a flag, and every structure written as `StructureCoding.swift`
 /// writes the expression inside its version (`E` below).
 ///
-///     {"version":3,"operation":"solve","expression":E,"arguments":[E,...]}
-///     {"version":3,"forms":E}
-///     {"version":3,"forms":[{"expression":E,"approximate":false},...],"checked":"symbolically"}
-///     {"version":3,"forms":[...],"checked":"symbolically","remark":"real-solutions-only"}
-///     {"version":3,"failed":"no-solution"}
-///     {"version":3,"sample":E,"variable":"x","values":[["a",1.5],...],"points":[0.5,...]}
-///     {"version":3,"sample":E,"variable":"x","values":[...],"points":[0.5,...],"upward":"y","rises":[1.5,...]}
-///     {"version":3,"heights":[0.25,null,...]}
-///     {"version":3,"points":E,"variable":"x","places":[[0.5,1.5],...]}
-///     {"version":3,"points":E,"variable":"x","places":[[0.5,1.5],...],"solved":"roots"}
-///     {"version":3,"points":E,"meets":E,"variable":"x","places":[[0.5,1.5],...]}
-///     {"version":3,"looked":1,"points":[{"kinds":["root"],"across":C,"height":C},...]}
-///     {"version":3,"looked":2,"same":[1],"points":[]}
+///     {"version":4,"operation":"solve","expression":E,"arguments":[E,...]}
+///     {"version":4,"forms":E}
+///     {"version":4,"forms":[{"expression":E,"approximate":false},...],"checked":"symbolically"}
+///     {"version":4,"forms":[...],"checked":"symbolically","remarks":["any-whole-number","real-solutions-only"]}
+///     {"version":4,"failed":"no-solution"}
+///     {"version":4,"sample":E,"variable":"x","values":[["a",1.5],...],"points":[0.5,...]}
+///     {"version":4,"sample":E,"variable":"x","values":[...],"points":[0.5,...],"upward":"y","rises":[1.5,...]}
+///     {"version":4,"heights":[0.25,null,...]}
+///     {"version":4,"points":E,"variable":"x","places":[[0.5,1.5],...]}
+///     {"version":4,"points":E,"variable":"x","places":[[0.5,1.5],...],"solved":"roots"}
+///     {"version":4,"points":E,"meets":E,"variable":"x","places":[[0.5,1.5],...]}
+///     {"version":4,"looked":1,"points":[{"kinds":["root"],"across":C,"height":C},...]}
+///     {"version":4,"looked":2,"same":[1],"points":[]}
 ///
 /// A request names its operation by `OperationID`'s raw value, and has one
 /// argument for each of the operation's parameters in `OperationTable`, so
 /// none, as `[]`, for most; or it asks for the other forms of a result's
 /// first form (`FormsRequest`). A reply is a result, with one or more forms in
 /// the order a tap turns through them and how it was checked, as
-/// `EngineResult.Check`'s raw value writes it, then what is said beside it,
-/// as `EngineResult.Remark`'s does, if anything is; or a failure, which names a sentence
+/// `EngineResult.Check`'s raw value writes it, then, if anything is said beside
+/// it, the kinds of what is, as `EngineResult.Remark.Kind`'s raw values write
+/// them, each once and in the order of its cases; or a failure, which names a sentence
 /// of the fixed table (`Sentence`) by its key and carries no text of its
 /// own. A key the table does not have is read as `could-not-do-this`, never
 /// as the key's text, and is so not written back as it came.
@@ -48,15 +49,18 @@ import Operations
 /// constant, a sentence or a remark. Version 2 says how a result was
 /// checked, where version 1 said only whether it was. Version 3 gives a
 /// result's first form alone, and its other forms on a request of their
-/// own, where version 2 gave a number's decimal with it. After it, a change to this form, or to the structure's encoded
-/// form inside it, which carries no version of its own here, is a new
+/// own, where version 2 gave a number's decimal with it. Version 4 writes each
+/// kind of what is said beside a result by itself, under `remarks`, where
+/// version 3 had one name for each set of them it could say, under `remark`.
+/// After that release, a change to this form, or to the structure's encoded form
+/// inside it, which carries no version of its own here, is a new
 /// version of this form. The reader refuses more than `maximumEncodedBytes`
 /// before it reads, another version before it reads on, and anything not
 /// written in this spelling. The engine refuses too, as `too-large`, a
 /// request whose decimals have more than 99,999 places between them, the
 /// most the reader takes of one.
 public enum EngineCoding {
-    public static let version = 3
+    public static let version = 4
     /// The most bytes a request or a reply may take: what one structure may.
     public static let maximumEncodedBytes = Structure.maximumEncodedBytes
 }
@@ -144,7 +148,7 @@ extension EngineReply {
                 bytes += Array(#","approximate":\#(form.isApproximate)}"#.utf8)
             }
             bytes += Array(#"],"checked":"\#(result.check.rawValue)""#.utf8)
-            if let remark = result.remark { bytes += Array(#","remark":"\#(remark.rawValue)""#.utf8) }
+            if !result.remark.isEmpty { bytes += Array(#","remarks":\#(result.remark.encoded)"#.utf8) }
             bytes.append(UInt8(ascii: "}"))
         case .failed(let sentence):
             bytes += Array(#""failed":"\#(sentence.rawValue)"}"#.utf8)
@@ -165,11 +169,14 @@ extension EngineReply {
             return
         }
         let (forms, check) = try reader.forms()
-        var remark: EngineResult.Remark?
-        if reader.take(#","remark":"#) {
+        var remark: EngineResult.Remark = []
+        if reader.take(#","remarks":"#) {
             let start = reader.position
-            remark = EngineResult.Remark(rawValue: try reader.string())
-            guard remark != nil else { throw .unreadable(start) }
+            let kinds = try reader.list(allowsNone: false) { reader throws(EngineCodingError) in
+                try reader.string()
+            }
+            guard let read = EngineResult.Remark(rawValues: kinds) else { throw .unreadable(start) }
+            remark = read
         }
         try reader.end()
         self = .result(EngineResult(forms[0], otherForms: Array(forms.dropFirst()), check: check, remark: remark))

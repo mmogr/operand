@@ -22,7 +22,7 @@ number is found for stays as it was.
 
 import sympy
 
-from . import bounds, build, check, coding, operations, points, reals, roots, state, write
+from . import bounds, build, check, coding, operations, points, reals, remarks, roots, state, write
 from .build import WHOLE_NUMBER
 from .sentences import Failed
 
@@ -119,7 +119,7 @@ def _answers(structure, variable):
             return [], []
     else:
         return [], []
-    if checks.remark == operations.EVERY_EXCEPT:
+    if remarks.EVERY_EXCEPT in checks.remark:
         # The numbers it gives are those that do not solve it.
         return [], []
     numbers, families = [], []

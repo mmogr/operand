@@ -13,7 +13,7 @@ from bridge.tests.test_coding import request
 from bridge.tests.test_polynomials import built, refused
 
 x, a, b = sympy.symbols("x a b")
-REMARK = "not-where-it-divides-by-zero"
+REMARK = ["not-where-it-divides-by-zero"]
 PI = ["constant", "pi"]
 UNIT = ["constant", "i"]
 LN2 = ["ln", 2]
@@ -115,7 +115,7 @@ class ReplyTests(unittest.TestCase):
                 reply = asked(left, right, variable)
                 self.assertNotIn("failed", reply)
                 found = [built(value) for value in listed(reply)]
-                self.assertEqual((len(found), reply.get("remark")), (count, REMARK if is_said else None))
+                self.assertEqual((len(found), reply.get("remarks")), (count, REMARK if is_said else None))
                 self.assertEqual(reply["checked"], "symbolically")
                 self.holds(typed(["eq", left, right]), sympy.Symbol(variable), found, is_said)
 
@@ -163,14 +163,14 @@ class ReplyTests(unittest.TestCase):
 
     def test_an_answer_given_before_is_given_with_the_same_roots(self):
         reply = asked("R", over("V", "I"), "V")
-        self.assertEqual((listed(reply), reply["remark"]), ([times("I", "R")], REMARK))
-        self.assertNotIn("remark", asked(times("a", "x"), 3))
+        self.assertEqual((listed(reply), reply["remarks"]), ([times("I", "R")], REMARK))
+        self.assertNotIn("remarks", asked(times("a", "x"), 3))
 
     def test_roots_with_no_other_name_beside_one_that_cancels_are_found_as_any_are(self):
         # 1/x + x⁴ + a − a = 3 has five roots with no exact form.
         reply = asked(add(over(1, "x"), power("x", 4), "a", ["mul", -1, "a"]), 3)
-        self.assertEqual((len(listed(reply)), reply["forms"][0]["approximate"], reply.get("remark")), (5, True, None))
-        self.assertEqual(asked(add("x", over("a", "a")), 3)["remark"], REMARK)
+        self.assertEqual((len(listed(reply)), reply["forms"][0]["approximate"], reply.get("remarks")), (5, True, None))
+        self.assertEqual(asked(add("x", over("a", "a")), 3)["remarks"], REMARK)
 
     def test_roots_of_the_first_and_second_degree_are_given_though_they_are_long(self):
         for left, right, variable, count in (
@@ -181,7 +181,7 @@ class ReplyTests(unittest.TestCase):
                 (over(less("x", 1), add("x", "a")), times(2, power(less("b", "a"), 3), less("c", 1)), "x", 1)):
             with self.subTest(left):
                 reply = asked(left, right, variable)
-                self.assertEqual((len(listed(reply)), reply["remark"]), (count, REMARK))
+                self.assertEqual((len(listed(reply)), reply["remarks"]), (count, REMARK))
                 self.holds(typed(["eq", left, right]), sympy.Symbol(variable),
                            [built(value) for value in listed(reply)], True)
 
@@ -213,13 +213,13 @@ class ReplyTests(unittest.TestCase):
     def test_the_real_solutions_only_is_said_where_both_could_be(self):
         # (x + 1)¹⁵ = √2·a/a, whose real root alone is given.
         reply = asked(power(add("x", 1), 15), over(times(["sqrt", 2], "a"), "a"))
-        self.assertEqual(reply["remark"], "real-solutions-only")
+        self.assertEqual(reply["remarks"], ["real-solutions-only"])
 
     def test_the_other_form_of_such_roots_has_their_decimals(self):
         reply = asked(over(times(less(power("x", 2), 2), less("x", "a")), "x"))
         first = reply["forms"][0]["expression"]
         again = json.loads(bridge.reply(
-            ('{"version":3,"forms":%s}' % json.dumps(first, separators=(",", ":"))).encode("utf-8")))
+            ('{"version":4,"forms":%s}' % json.dumps(first, separators=(",", ":"))).encode("utf-8")))
         self.assertEqual([form["approximate"] for form in again["forms"]], [False, True])
 
 

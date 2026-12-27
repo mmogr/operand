@@ -13,9 +13,11 @@ import Foundation
 /// expression; under `requests`, each worked example of the operation table
 /// (`ExampleRequest`), each its name, its request and the reply to it; under
 /// `forms`, each request for a result's other forms (`FormsExample`), each
-/// its name, its request and the reply to it; under `failures`, each key of
-/// the table of sentences (`Sentence`), each named by its key, with the
-/// reply that names it.
+/// its name, its request and the reply to it; under `remarks`, each kind of
+/// remark, in their order, and then each two of them that one result may have
+/// (`RemarkCases`), each named by its kinds, with a reply that says them; under
+/// `failures`, each key of the table of sentences (`Sentence`), each named by
+/// its key, with the reply that names it.
 public enum EncodingFixture {
     /// The file's path from the root of the repository.
     public static let path = "fixtures/expressions.json"
@@ -33,13 +35,24 @@ public enum EncodingFixture {
             try line(example.name, "request", try example.request.encoded()) + Array(#","reply":"#.utf8)
                 + (try EngineReply.result(example.result).encoded())
         }
+        let remarks = try RemarkCases.ofOneAndTwo.map { remark in
+            let result = EngineResult(.init(try remarked()), check: .symbolic, remark: remark)
+            let name = remark.inOrder.map(\.rawValue).joined(separator: " ")
+            return try line(name, "said", try EngineReply.result(result).encoded())
+        }
         let failures = try Sentence.allCases.map { sentence in
             try line(sentence.rawValue, "reply", try EngineReply.failed(sentence).encoded())
         }
         let head = Array(#"{"version":\#(EngineCoding.version),"structures":["#.utf8) + [10]
         return head + joined(structures) + Array(#"],"requests":["#.utf8) + [10] + joined(requests)
             + Array(#"],"forms":["#.utf8) + [10] + joined(forms)
+            + Array(#"],"remarks":["#.utf8) + [10] + joined(remarks)
             + Array(#"],"failures":["#.utf8) + [10] + joined(failures) + Array("]}\n".utf8)
+    }
+
+    /// What the replies under `remarks` give as their one form: 1.
+    public static func remarked() throws -> Structure {
+        try Structure.decodeExpression(in: Array("1".utf8), at: 0).0
     }
 
     /// The committed file's bytes.

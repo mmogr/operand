@@ -47,7 +47,7 @@ struct FamilyOfSolutionsTests {
             (#"["eq",["mul",["add","x",-1],["sin","x"]],0]"#, #"["list",["eq","x",1],["eq","x",\#(Self.piTimesK)]]"#),
         ] {
             let found = try await queue.submit(try Self.solve(equation), for: Self.owner).result
-            #expect(found == (try Self.result(form, .anyWholeNumber)), "\(equation)")
+            #expect(found == (try Self.result(form, [.anyWholeNumber])), "\(equation)")
         }
     }
 
@@ -56,12 +56,12 @@ struct FamilyOfSolutionsTests {
         // As typed, sin x / x has no value at 0.
         let quotient = try await queue.submit(try Self.solve(#"["eq",["div",["sin","x"],"x"],0]"#), for: Self.owner)
             .result
-        let butZero = try Self.result(#"["eq","x",\#(Self.piTimesK)]"#, .anyWholeNumberButZero, check: .numeric)
+        let butZero = try Self.result(#"["eq","x",\#(Self.piTimesK)]"#, [.anyWholeNumberButZero], check: .numeric)
         #expect(quotient == butZero)
         // sin x = cos x is not shown to have no solution off the real line.
         let equal = try await queue.submit(try Self.solve(#"["eq",["sin","x"],["cos","x"]]"#), for: Self.owner).result
         let quarter = #"["eq","x",["add",["div",["constant","pi"],4],\#(Self.piTimesK)]]"#
-        #expect(equal == (try Self.result(quarter, .anyWholeNumberRealOnly)))
+        #expect(equal == (try Self.result(quarter, [.anyWholeNumber, .realSolutionsOnly])))
         // SymPy writes π/8 as atan(√(2 − √2)/√(2 + √2)); once shown to be π/8 it is written so.
         let triple = try await queue.submit(
             try Self.solve(#"["eq",["sin",["mul",3,"x"]],["cos","x"]]"#), for: Self.owner
@@ -69,7 +69,7 @@ struct FamilyOfSolutionsTests {
         let eighths =
             #"["list",["eq","x",["add",["div",["constant","pi"],8],["div",\#(Self.piTimesK),2]]],"#
             + #"["eq","x",["add",["div",["constant","pi"],4],\#(Self.piTimesK)]]]"#
-        #expect(triple == (try Self.result(eighths, .anyWholeNumberRealOnly, check: .numeric)))
+        #expect(triple == (try Self.result(eighths, [.anyWholeNumber, .realSolutionsOnly], check: .numeric)))
         for equation in [
             #"["eq",["sin",["mul","a","x"]],0]"#, #"["eq",["sin","x"],["div","x",10]]"#,
             #"["eq",["div",["sin","x"],["tan","x"]],0]"#, #"["eq",["div",["sin","x"],["sin","x"]],1]"#,
@@ -87,7 +87,7 @@ struct FamilyOfSolutionsTests {
         #expect(forms == EngineResult(EngineResult.Form(family), check: .unchecked))
         for (equation, root) in [(#"["eq",["pow",2,"x"],8]"#, "3"), (#"["eq",["pow",["constant","e"],"x"],1]"#, "0")] {
             let found = try await queue.submit(try Self.solve(equation), for: Self.owner).result
-            #expect(found == (try Self.result(#"["eq","x",\#(root)]"#, .realSolutionsOnly)), "\(equation)")
+            #expect(found == (try Self.result(#"["eq","x",\#(root)]"#, [.realSolutionsOnly])), "\(equation)")
         }
     }
 }

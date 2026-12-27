@@ -11,7 +11,8 @@ struct AnswerReader {
     /// Just after the answer's object.
     let end: Int
     /// The saved form's version. Version 1 says only whether a result was
-    /// checked, and every check then was symbolic.
+    /// checked, and every check then was symbolic. One before 7 has one name
+    /// for all that is said beside a result.
     let version: Int
 
     /// The expression the engine was asked about and its answer, or `nil`
@@ -42,11 +43,7 @@ struct AnswerReader {
             forms.append(EngineResult.Form(expression, isApproximate: approximate))
         } while take(",")
         guard let first = forms.first, take(#"],"checked":"#), let check = check() else { return nil }
-        var remark: EngineResult.Remark?
-        if take(#","remark":""#) {
-            remark = key().flatMap(EngineResult.Remark.init(rawValue:))
-            guard remark != nil else { return nil }
-        }
+        guard let remark = remark() else { return nil }
         return EngineResult(first, otherForms: Array(forms.dropFirst()), check: check, remark: remark)
     }
 
@@ -55,6 +52,21 @@ struct AnswerReader {
     private mutating func check() -> EngineResult.Check? {
         if version == 1 { return flag().map { $0 ? .symbolic : .unchecked } }
         return take("\"") ? key().flatMap(EngineResult.Check.init(rawValue:)) : nil
+    }
+
+    /// What is said beside a result, which may be nothing: from version 7 a
+    /// list of its kinds, and before it one name.
+    private mutating func remark() -> EngineResult.Remark? {
+        if version < 7 {
+            return take(#","remark":""#) ? key().flatMap(EngineResult.Remark.init(savedName:)) : []
+        }
+        guard take(#","remarks":["#) else { return [] }
+        var kinds: [String] = []
+        repeat {
+            guard take("\""), let kind = key() else { return nil }
+            kinds.append(kind)
+        } while take(",")
+        return take("]") ? EngineResult.Remark(rawValues: kinds) : nil
     }
 
     /// The rest of a string after its opening `"`, and its closing one.

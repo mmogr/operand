@@ -1,6 +1,7 @@
 """Every case of fixtures/expressions.json, which the Swift tests read too:
 each structure is built, or refused by name; each worked example's request
-gives its reply byte for byte; the bridge works exactly the operations the
+gives its reply byte for byte; the kinds of remark are the app's, in its
+order; the bridge works exactly the operations the
 table has examples of, each with the table's count of arguments; and every
 key the bridge gives is a key of the table of sentences."""
 
@@ -8,7 +9,7 @@ import json
 import unittest
 
 import bridge
-from bridge import build, coding, operations, sentences
+from bridge import build, coding, operations, remarks, sentences
 from bridge.tests import fixture
 
 
@@ -55,6 +56,21 @@ class FixtureTests(unittest.TestCase):
                         build.build(structure)
                 else:
                     build.build(structure)
+
+    def test_the_kinds_of_remark_are_the_apps_and_go_together_as_its_do(self):
+        # The fixture holds each kind the app has, in their order, then each two of
+        # them that one result may have.
+        cases = [(tuple(name.split(" ")), values["said"]) for name, values in fixture.sections()["remarks"]]
+        self.assertEqual([kinds for kinds, _ in cases if len(kinds) == 1], [(kind,) for kind in remarks.KINDS])
+        for kinds, reply in cases:
+            with self.subTest(kinds):
+                self.assertEqual(coding.result([(1, False)], "symbolically", set(kinds)), reply)
+        for pair in [(one, other) for place, one in enumerate(remarks.KINDS) for other in remarks.KINDS[place + 1:]]:
+            if pair not in dict(cases):
+                with self.subTest(pair), self.assertRaises(ValueError):
+                    coding.result([(1, False)], "symbolically", set(pair))
+        with self.assertRaises(ValueError):
+            coding.result([(1, False)], "symbolically", {"planted"})
 
     def test_every_key_the_bridge_gives_is_a_key_of_the_table(self):
         failures = dict(fixture.sections()["failures"])

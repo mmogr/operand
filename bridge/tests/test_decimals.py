@@ -34,11 +34,11 @@ def approximate(expression, digits="10"):
 
 
 def approximately(structure):
-    return ('{"version":3,"forms":[{"expression":%s,"approximate":true}],"checked":"no"}' % structure).encode("utf-8")
+    return ('{"version":4,"forms":[{"expression":%s,"approximate":true}],"checked":"no"}' % structure).encode("utf-8")
 
 
 def exactly(structure):
-    return ('{"version":3,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}' % structure).encode("utf-8")
+    return ('{"version":4,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}' % structure).encode("utf-8")
 
 
 def text(number):
@@ -74,7 +74,7 @@ class DecimalsTests(unittest.TestCase):
     def test_a_number_that_is_shown_to_be_0_is_an_exact_0(self):
         self.assertEqual(approximate(NOTHING), exactly("0"))
         self.assertEqual(forms(NOTHING), (
-            '{"version":3,"forms":[{"expression":["add",-1,["pow",["cos",["div",13,10]],2],'
+            '{"version":4,"forms":[{"expression":["add",-1,["pow",["cos",["div",13,10]],2],'
             '["pow",["sin",["div",13,10]],2]],"approximate":false},{"expression":0,"approximate":false}],'
             '"checked":"no"}').encode("utf-8"))
         for value in (sympy.exp(sympy.I * sympy.pi) + 1, (sympy.sqrt(2) + sympy.sqrt(3)) ** 2 - 5 - 2 * sympy.sqrt(6),
@@ -469,7 +469,7 @@ class DecimalsTests(unittest.TestCase):
         one, small = '["decimal",100000000000000000000000000000,29]', '["decimal",141421356237309504880168872421,79]'
         less = small.replace(",1", ",-1")
         self.assertEqual(bridge.reply(request('["eq",["mul",%s,%s],0]' % (near, cubic), "solve", '"x"')), (
-            '{"version":3,"forms":[{"expression":["list",'
+            '{"version":4,"forms":[{"expression":["list",'
             '["eq","x",["decimal",-187938524157181676810821855465,29]],'
             '["eq","x",["decimal",347296355333860697703433253539,30]],'
             '["eq","x",["decimal",153208888623795607040478530111,29]],'
@@ -480,7 +480,7 @@ class DecimalsTests(unittest.TestCase):
         # Four real roots, each written with cube roots of complex numbers.
         reply = bridge.reply(request('["eq",["add",["pow","x",4],["mul",-10,["pow","x",2]],"x",1],0]', "solve", '"x"'))
         self.assertEqual(reply, (
-            '{"version":3,"forms":[{"expression":["list",'
+            '{"version":4,"forms":[{"expression":["list",'
             '["eq","x",["decimal",-319608932793112603735072726394,29]],'
             '["eq","x",["decimal",-270997410319676985372419959473,30]],'
             '["eq","x",["decimal",373170591867730943162081792319,30]],'

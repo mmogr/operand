@@ -16,15 +16,11 @@ unless they are what it would write.
 
 import json
 
-VERSION = 3
+from . import remarks
+
+VERSION = 4
 # How a result was checked, as check.py records it.
 CHECKS = ("no", "symbolically", "numerically")
-# What a reply may say beside a result, EngineResult.Remark's raw values.
-REMARKS = ("real-solutions-only", "every-number-except", "any-whole-number", "any-whole-number-real-solutions-only",
-           "any-whole-number-except-zero", "any-whole-number-except-zero-real-solutions-only",
-           "not-where-it-divides-by-zero", "not-where-a-root-is-negative",
-           "not-where-it-divides-by-zero-or-a-root-is-negative",
-           "others-are-not-listed", "others-are-not-listed-and-not-where-it-divides-by-zero")
 MAXIMUM_BYTES = 2_000_000
 MAXIMUM_DEPTH = 128
 MAXIMUM_NODES = 20_000
@@ -239,17 +235,16 @@ def encoded_request(operation, expression, arguments):
     return text.encode("utf-8")
 
 
-def result(forms, checked, remark=None):
+def result(forms, checked, remark=()):
     """A reply of a result: its forms, each a structure and whether it is
     approximate, how it was checked, one of CHECKS, and what it says beside
-    the result, one of REMARKS, if anything."""
+    the result, a set of the kinds remarks.py lists."""
     if checked not in CHECKS:
         raise ValueError("not a way of checking: %s" % checked)
-    if remark is not None and remark not in REMARKS:
-        raise ValueError("not a remark: %s" % remark)
+    said = ",".join('"%s"' % kind for kind in remarks.in_order(remark))
     text = '{"version":%d,"forms":[%s],"checked":"%s"%s}' % (VERSION, ",".join(
         '{"expression":%s,"approximate":%s}' % (encoded_structure(form), "true" if approximate else "false")
-        for form, approximate in forms), checked, "" if remark is None else ',"remark":"%s"' % remark)
+        for form, approximate in forms), checked, ',"remarks":[%s]' % said if said else "")
     return text.encode("utf-8")
 
 

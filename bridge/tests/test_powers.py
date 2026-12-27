@@ -15,8 +15,8 @@ from bridge.tests import patch
 from bridge.tests.test_coding import request
 from bridge.tests.test_parameters import REMARK, add, asked, less, over, power, times, typed
 
-OTHERS = "others-are-not-listed"
-BOTH = "others-are-not-listed-and-not-where-it-divides-by-zero"
+OTHERS = ["others-are-not-listed"]
+BOTH = OTHERS + REMARK
 PI = ["constant", "pi"]
 UNIT = ["constant", "i"]
 # What each other name is, with every other: whole and not, below 0, imaginary, complex.
@@ -65,7 +65,7 @@ class PowerTests(unittest.TestCase):
         """Holds the reply to `count` roots, no two the same at any of VALUES and each a
         root there, and gives them."""
         reply = asked(left, right, variable)
-        self.assertEqual((reply.get("remark"), reply.get("checked")), (remark, "symbolically"), reply)
+        self.assertEqual((reply.get("remarks"), reply.get("checked")), (remark, "symbolically"), reply)
         found = roots(reply, variable)
         self.assertEqual(len(found), count)
         names = sorted(name for name in parameters_of([left, right]) if name != variable)
@@ -93,7 +93,7 @@ class PowerTests(unittest.TestCase):
     def test_the_principal_is_found_and_the_equation_is_not_said_to_divide_by_it(self):
         # At P = 0 the equation as typed divides by nothing, and A/P has no value.
         self.assertEqual(asked("A", times("P", power(RATE, 5)), "P"),
-                         {"version": 3, "forms": [{"expression": ["eq", "P", over("A", power(add("r", 1), 5))],
+                         {"version": 4, "forms": [{"expression": ["eq", "P", over("A", power(add("r", 1), 5))],
                                                    "approximate": False}], "checked": "symbolically"})
         self.holds(over("A", "P"), power(RATE, 5), "r", 5)
 
@@ -174,13 +174,13 @@ class PowerTests(unittest.TestCase):
     def test_a_list_that_leaves_some_out_says_so(self):
         plain = ["root", over("A", "P"), 360]
         found = asked("A", times("P", power(RATE, 360)), "r")
-        self.assertEqual((roots(found, "r"), found["remark"]), ([add(plain, -1), add(times(-1, plain), -1)], OTHERS))
+        self.assertEqual((roots(found, "r"), found["remarks"]), ([add(plain, -1), add(times(-1, plain), -1)], OTHERS))
         found = asked("A", times("P", power(add(1, over("r", "m")), 360)), "r")
-        self.assertEqual((len(roots(found, "r")), found["remark"]), (2, BOTH))
+        self.assertEqual((len(roots(found, "r")), found["remarks"]), (2, BOTH))
         found = asked(power("x", 201), "a")
-        self.assertEqual((roots(found, "x"), found["remark"]), ([["root", "a", 201]], OTHERS))
+        self.assertEqual((roots(found, "x"), found["remarks"]), ([["root", "a", 201]], OTHERS))
         found = asked(power(add("x", "b"), 121), -2)
-        self.assertEqual((roots(found, "x")[0], found.get("remark")),
+        self.assertEqual((roots(found, "x")[0], found.get("remarks")),
                          (add(times(-1, "b"), times(-1, ["root", 2, 121])), None))
         # Of 60, whose roots of 1 are short enough, all are given, and of 120 two.
         self.assertEqual([len(roots(asked(power("x", count), "a"), "x")) for count in (15, 60, 120)], [15, 60, 2])
@@ -203,9 +203,9 @@ class PowerTests(unittest.TestCase):
             with self.subTest(left):
                 reply = asked(left, long)
                 self.assertEqual((len(roots(reply, "x")), reply["checked"]), (2, "symbolically"))
-                self.assertNotIn(reply.get("remark"), (OTHERS, BOTH))
+                self.assertNotIn(reply.get("remarks"), (OTHERS, BOTH))
         reply = asked(power("x", 4), long)
-        self.assertEqual((len(roots(reply, "x")), reply["remark"]), (2, OTHERS))
+        self.assertEqual((len(roots(reply, "x")), reply["remarks"]), (2, OTHERS))
 
     def test_a_long_polynomial_is_factored_only_where_a_power_may_be_in_it(self):
         x, a, b, *others = sympy.symbols("x a b c d f g h")
@@ -240,13 +240,13 @@ class PowerTests(unittest.TestCase):
                 self.holds(power(add("x", "b"), count), number, "x", count)
         # Each number whose 40th power is −1 is too long.
         found = asked(power(add("x", "b"), 40), -2)
-        self.assertEqual((roots(found, "x"), found["remark"]), (
+        self.assertEqual((roots(found, "x"), found["remarks"]), (
             [add(times(-1, "b"), ["root", -2, 40]), add(times(-1, "b"), times(-1, ["root", -2, 40]))], OTHERS))
 
     def test_the_other_forms_of_the_roots_keep_their_order(self):
         reply = asked(power(add("x", "b"), 3), 2)
         form = json.dumps(reply["forms"][0]["expression"], separators=(",", ":"))
-        others = json.loads(bridge.reply(('{"version":3,"forms":%s}' % form).encode("utf-8")))["forms"]
+        others = json.loads(bridge.reply(('{"version":4,"forms":%s}' % form).encode("utf-8")))["forms"]
         for other in others:
             given = roots({"forms": [other]}, "x")
             for one, two in zip(given, roots(reply, "x")):
@@ -276,7 +276,7 @@ class PowerTests(unittest.TestCase):
         a = sympy.Symbol("a")
         with patch.attribute(powers, "_root", lambda *_: sympy.root(a, 5) * (1 + sympy.Rational(1, 10**21))):
             self.assertIsNone(powers.of_two_terms(checks, z - a, z, 5))
-            self.assertEqual(asked(power(add("x", 1), 5), "a"), {"version": 3, "failed": "cannot-solve"})
+            self.assertEqual(asked(power(add("x", 1), 5), "a"), {"version": 4, "failed": "cannot-solve"})
 
 
 def parameters_of(structure):

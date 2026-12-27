@@ -28,12 +28,12 @@ def solve(equation, variable='"x"'):
     return bridge.reply(request(equation, "solve", variable))
 
 
-def given(*items, remark="any-whole-number", checked="symbolically", variable='"x"'):
+def given(*items, remarks=("any-whole-number",), checked="symbolically", variable='"x"'):
     """The reply that lists `items`, each what the variable equals."""
     listed = ['["eq",%s,%s]' % (variable, item) for item in items]
     form = listed[0] if len(listed) == 1 else '["list",%s]' % ",".join(listed)
-    return ('{"version":3,"forms":[{"expression":%s,"approximate":false}],"checked":"%s","remark":"%s"}'
-            % (form, checked, remark)).encode("utf-8")
+    return ('{"version":4,"forms":[{"expression":%s,"approximate":false}],"checked":"%s","remarks":%s}'
+            % (form, checked, json.dumps(remarks, separators=(",", ":")))).encode("utf-8")
 
 
 def eq(left, right="0"):
@@ -91,8 +91,8 @@ def stopped_in_the_family_code(data, after):
         sys.settrace(None)
 
 
-REAL_ONLY = "any-whole-number-real-solutions-only"
-EXCEPT_ZERO = "any-whole-number-except-zero"
+REAL_ONLY = ("any-whole-number", "real-solutions-only")
+EXCEPT_ZERO = ("any-whole-number-except-zero",)
 K_PI = times(K, PI)
 TWO_K_PI = times("2", K, PI)
 HALF_PI = over(PI, "2")
@@ -140,12 +140,12 @@ class FamiliesTests(unittest.TestCase):
 
     def test_a_member_the_equation_has_no_value_at_is_left_out_and_the_answer_says_so(self):
         self.held([
-            (eq(over(of("sin"), '"x"')), given(K_PI, remark=EXCEPT_ZERO, checked="numerically")),
+            (eq(over(of("sin"), '"x"')), given(K_PI, remarks=EXCEPT_ZERO, checked="numerically")),
             (eq(over(of("sin", times("2", '"x"')), '"x"')),
-             given(HALF_K_PI, remark=EXCEPT_ZERO, checked="numerically")),
+             given(HALF_K_PI, remarks=EXCEPT_ZERO, checked="numerically")),
             # The member left out is the one at k = 0, wherever it is.
             (eq(over(of("sin"), plus('"x"', times("-1000", PI)))),
-             given(plus(times("1000", PI), K_PI), remark=EXCEPT_ZERO, checked="numerically")),
+             given(plus(times("1000", PI), K_PI), remarks=EXCEPT_ZERO, checked="numerically")),
             # tan x has no value where cos x is 0, so no member is lost.
             (eq(times(of("tan"), of("cos"))), given(K_PI)),
             (eq(over(of("sin"), plus(of("sin"), times("-1", HALF)))), given(K_PI)),
@@ -172,20 +172,20 @@ class FamiliesTests(unittest.TestCase):
     def test_an_equation_that_may_have_complex_solutions_says_only_the_real_ones_are_listed(self):
         quarter_pi = over(PI, "4")
         self.held([
-            (eq(of("sin"), of("cos")), given(plus(quarter_pi, K_PI), remark=REAL_ONLY)),
-            (eq(plus(of("sin"), of("cos")), "1"), given(TWO_K_PI, plus(HALF_PI, TWO_K_PI), remark=REAL_ONLY)),
+            (eq(of("sin"), of("cos")), given(plus(quarter_pi, K_PI), remarks=REAL_ONLY)),
+            (eq(plus(of("sin"), of("cos")), "1"), given(TWO_K_PI, plus(HALF_PI, TWO_K_PI), remarks=REAL_ONLY)),
             # x² + 1 is 0 at i and −i, and sin x is 2 off the real line.
-            (eq(times(plus('["pow","x",2]', "1"), of("sin"))), given(K_PI, remark=REAL_ONLY)),
-            (eq(times(plus(of("sin"), "-2"), of("sin"))), given(K_PI, remark=REAL_ONLY)),
+            (eq(times(plus('["pow","x",2]', "1"), of("sin"))), given(K_PI, remarks=REAL_ONLY)),
+            (eq(times(plus(of("sin"), "-2"), of("sin"))), given(K_PI, remarks=REAL_ONLY)),
         ])
 
     def test_what_solve_answered_before_it_answers_the_same(self):
         self.held([
-            ('["eq",["pow",2,"x"],8]', b'{"version":3,"forms":[{"expression":["eq","x",3],"approximate":false}],'
-             b'"checked":"symbolically","remark":"real-solutions-only"}'),
+            ('["eq",["pow",2,"x"],8]', b'{"version":4,"forms":[{"expression":["eq","x",3],"approximate":false}],'
+             b'"checked":"symbolically","remarks":["real-solutions-only"]}'),
             ('["eq",["pow",["constant","e"],"x"],1]',
-             b'{"version":3,"forms":[{"expression":["eq","x",0],"approximate":false}],'
-             b'"checked":"symbolically","remark":"real-solutions-only"}'),
+             b'{"version":4,"forms":[{"expression":["eq","x",0],"approximate":false}],'
+             b'"checked":"symbolically","remarks":["real-solutions-only"]}'),
             (eq(of("cos"), "2"), coding.failure("no-real-solution")),
             (eq(over("1", of("sin"))), coding.failure("no-solution")),
         ])
@@ -224,7 +224,7 @@ class FamiliesTests(unittest.TestCase):
             (eq(times(of("sin"), nested, parted)), given(plus(of("sqrt", "2"), of("sqrt", "3")), K_PI)),
             # A member there is left out too: π, where that is divided by less π.
             (eq(over(of("sin"), plus(less_ln_4, times("2", of("ln", "2")), times("-1", PI)))),
-             given(plus(PI, K_PI), remark="any-whole-number-except-zero", checked="numerically"))))
+             given(plus(PI, K_PI), remarks=EXCEPT_ZERO, checked="numerically"))))
 
     def test_classes_of_members_with_no_value_are_left_out_of_what_sympy_gives(self):
         found = sympy.solveset
@@ -266,11 +266,11 @@ class FamiliesTests(unittest.TestCase):
         self.held([
             # SymPy gives atan(√(2 − √2)/√(2 + √2)), which is π/8, and its like.
             (eq(of("sin", times("3", '"x"')), of("cos")),
-             given(plus(eighth, HALF_K_PI), plus(over(PI, "4"), K_PI), remark=REAL_ONLY, checked="numerically")),
+             given(plus(eighth, HALF_K_PI), plus(over(PI, "4"), K_PI), remarks=REAL_ONLY, checked="numerically")),
             (eq(of("tan", times("3", '"x"')), of("cot")),
-             given(plus(eighth, over(K_PI, "4")), remark=REAL_ONLY, checked="numerically")),
+             given(plus(eighth, over(K_PI, "4")), remarks=REAL_ONLY, checked="numerically")),
             (eq(times(of("cos", plus(times("4", '"x"'), PI)), of("csc"))),
-             given(plus(eighth, over(K_PI, "4")), remark=REAL_ONLY)),
+             given(plus(eighth, over(K_PI, "4")), remarks=REAL_ONLY)),
             (eq(of("tan"), plus('["sqrt",2]', "-1")), given(plus(eighth, K_PI))),
             # One that is no such multiple is left as it is.
             (eq(of("tan"), "2"), given(plus(of("atan", "2"), K_PI))),
@@ -301,7 +301,7 @@ class FamiliesTests(unittest.TestCase):
         # Three families, two with the offsets SymPy wrote, and each still true.
         self.assertEqual(reply.count(b'"eq"'), 3)
         self.assertEqual(reply.count(b'"atan"'), 2)
-        self.assertIn(b'"remark":"any-whole-number-real-solutions-only"', reply)
+        self.assertIn(b'"remarks":["any-whole-number","real-solutions-only"]', reply)
         asked = json.loads(eq(of("sin", times("3", '"x"')), of("cos")))
         with patch.attribute(sympy, "minimal_polynomial", no_proof):
             self.assertEqual(probe.judged(asked), ("family", [], [], False))
@@ -348,8 +348,8 @@ class FamiliesTests(unittest.TestCase):
         for form in ('["eq","x",%s]' % plus(over(PI, "6"), TWO_K_PI),
                      '["list",["eq","x",1],["eq","x",%s]]' % HALF_K_PI):
             with self.subTest(form):
-                reply = bridge.reply(('{"version":3,"forms":%s}' % form).encode("utf-8"))
-                self.assertEqual(reply, ('{"version":3,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}'
+                reply = bridge.reply(('{"version":4,"forms":%s}' % form).encode("utf-8"))
+                self.assertEqual(reply, ('{"version":4,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}'
                                          % form).encode("utf-8"))
 
     def test_the_probe_finds_no_false_and_no_missing_solution(self):

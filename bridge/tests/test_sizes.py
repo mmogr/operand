@@ -29,7 +29,7 @@ E_LESS = "271828182845904523536028733544"
 
 def asked(operation, expression, arguments=""):
     """The reply, and the seconds of the processor's time it took."""
-    data = ('{"version":3,"forms":%s}' % expression).encode("utf-8") if operation == "forms" \
+    data = ('{"version":4,"forms":%s}' % expression).encode("utf-8") if operation == "forms" \
         else request(expression, operation, arguments)
     before = sum(os.times()[:2])
     reply = bridge.reply(data)
@@ -37,11 +37,11 @@ def asked(operation, expression, arguments=""):
 
 
 def exact(structure):
-    return ('{"version":3,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}' % structure).encode("utf-8")
+    return ('{"version":4,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}' % structure).encode("utf-8")
 
 
 def approximately(structure):
-    return ('{"version":3,"forms":[{"expression":%s,"approximate":true}],"checked":"no"}' % structure).encode("utf-8")
+    return ('{"version":4,"forms":[{"expression":%s,"approximate":true}],"checked":"no"}' % structure).encode("utf-8")
 
 
 def near(places):

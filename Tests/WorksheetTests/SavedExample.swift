@@ -6,8 +6,11 @@ import TestSupport
 
 /// The worksheet `fixtures/worksheet-version-5.json` saves, and that file,
 /// and the same worksheet saved in version 6, with an inequality, and in each
-/// earlier version, without what that version does not have.
+/// earlier version, without what that version does not have. In version 7 what is
+/// said beside an answer is what no earlier one has a name for.
 enum SavedExample {
+    /// What the answer to the equation says in version 7.
+    static let unnamed: EngineResult.Remark = [.realSolutionsOnly, .notWhereARootIsNegative]
     /// The same worksheet in version 6, with the inequality `y ≤ x + 1`.
     static let versionSixPath = "fixtures/worksheet-version-6.json"
     /// The file's path from the root of the repository.
@@ -88,7 +91,7 @@ enum SavedExample {
                 section: second, index: 2))
         var unanswered: Set<LineID> = []
         while let (line, request) = worksheet.asking.first(where: { !unanswered.contains($0.line) }) {
-            guard let reply = try reply(to: request) else {
+            guard let reply = try reply(to: request, asIn: version) else {
                 unanswered.insert(line)
                 continue
             }
@@ -111,7 +114,7 @@ enum SavedExample {
 
     /// The engine's answer to each request of the example, but `y + 1`'s,
     /// which waits.
-    private static func reply(to request: EngineRequest) throws -> Answer? {
+    private static func reply(to request: EngineRequest, asIn version: Int) throws -> Answer? {
         let exact = { (expression: String) in EngineResult.Form(try Typed.structure(expression)) }
         let spelt = { (expression: String) in Array(expression.utf8) }
         switch try request.expression.encodedExpression() {
@@ -125,7 +128,8 @@ enum SavedExample {
             return .result(EngineResult(try exact(#"["add",["div",1,2],["sqrt",2]]"#), check: .unchecked))
         case spelt(#"["ln",0]"#): return .failed(.notDefined)
         case spelt(#"["eq",["add",["mul",2,"y"],3],7]"#):
-            return .result(EngineResult(try exact(#"["eq","y",2]"#), check: .symbolic))
+            return .result(
+                EngineResult(try exact(#"["eq","y",2]"#), check: .symbolic, remark: version >= 7 ? unnamed : []))
         case spelt(#"["sin",["degrees",30]]"#):
             return .result(
                 EngineResult(.init(try Typed.structure(#"["decimal",5,1]"#), isApproximate: true), check: .unchecked))

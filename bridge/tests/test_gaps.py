@@ -17,8 +17,8 @@ def solve(equation):
 def every_number_except(*gaps):
     items = ['["eq","x",%s]' % gap for gap in gaps]
     listed = items[0] if len(items) == 1 else '["list",%s]' % ",".join(items)
-    return ('{"version":3,"forms":[{"expression":%s,"approximate":false}],"checked":"symbolically",'
-            '"remark":"every-number-except"}' % listed).encode("utf-8")
+    return ('{"version":4,"forms":[{"expression":%s,"approximate":false}],"checked":"symbolically",'
+            '"remarks":["every-number-except"]}' % listed).encode("utf-8")
 
 
 def itself(side):
