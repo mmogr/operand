@@ -1,0 +1,49 @@
+"""What each primitive of solve's method (inner.py) is given at most. Past its cap a primitive is not asked,
+and what it would have shown is not shown, so the method declines and does not wait: a count and not a clock,
+so that a request has one reply however busy the phone is. Each cap is beside the case it was measured on, on
+the pinned interpreter in a simulator on a Mac.
+"""
+
+# An exact test of whether a number is 0 (surds.py, then SymPy) is given a number of at most this many
+# operations, and none that holds a root of a polynomial that is only isolated, or a root of a number that
+# is not real (decide.py). The value of ln x − ln(1/(x² − 3)) at the real root of x³ − 3x = 1, written by
+# the formula for a cubic with cube roots of numbers that are not real, is 42 operations long and is 0:
+# surds.py took 19 s over it and did not show that. The longest test asked in 6,882 saved requests was of
+# a number of 60 operations, and took 0.008 s.
+MOST_OPERATIONS = 80
+
+# The roots of a polynomial are written by a formula to this degree, and of any degree where it has two
+# terms. Past it one with fractions for coefficients has its roots isolated, and any other is declined. A
+# root written by the formula for a cubic is the number of the case above, and its decimals have an
+# imaginary part that is not told from 0 where the root is real.
+MOST_FORMULA_DEGREE = 2
+
+# The highest degree whose roots are isolated. The thirteen candidates of (ln x)¹³ + ln x = 1 took 0.2 s,
+# the thirty of (ln x)³⁰ + ln x = 1 took 0.9 s and the sixty of (ln x)⁶⁰ + ln x = 1 took 4.1 s.
+MOST_DEGREE = 30
+
+# What is eliminated by a resultant: the degree of the equation, in all it is a polynomial of, times the
+# index of each root taken out. √(x + 1) + √(2x − 3) + √(x − 2) = −4 is 1 · 2 · 2 · 2, and was shown to have
+# no solution in 0.03 s.
+MOST_ELIMINATED = 40
+
+# The absolute values taken by cases, each case one sign of each: the four of
+# |x| + |x − 1| + |x − 2| + |x − 3| = 3 make sixteen equations, shown to have no real solution in under 0.01 s.
+MOST_CASES = 4
+
+# The choices of the roots of an equation that are tried at a candidate: ∛x + ∛(x + 1) + ∛(x − 1) = −200 has
+# 27 at each, and a root of it stood in 0.08 s.
+MOST_CHOICES = 27
+
+# The highest power whose roots are each followed, and the candidates of one asking. The 200 of
+# (cosh⁻¹ x + 2)²⁰⁰ = 1 are each left out by the range of cosh⁻¹ and each then held to the equation, which
+# took 1.7 s.
+MOST_CANDIDATES = 200
+
+# The steps of the recursion in one asking. The 200 candidates of (ln x + 1)²⁰⁰ = 2 take 801.
+MOST_STEPS = 1000
+
+# The largest exponent of e whose power is worked out in decimals. The candidates of
+# (ln ln ln x)⁹ + ln ln ln x = 10¹¹ are e to e to e to a number near 17, and their decimals did not end in
+# 60 s: e to the power e¹⁷ has ten million digits before its point, and is not raised again.
+MOST_EXPONENT = 10**6

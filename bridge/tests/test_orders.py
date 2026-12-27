@@ -41,20 +41,27 @@ NUMBERS = ('["atanh",["add",1,["decimal",1,20]]]', '["acos",["add",1,["decimal",
 SUM = '["sum",["mul","a",["pow","k",2]],"k",1,3]'
 SOLVES = ('["eq",["pow","y",2],["sin",%s]]' % SUM, '["eq",["pow","y",2],["cos",["add",%s,"a"]]]' % SUM,
           '["eq",["pow","y",2],["add",["sin","a"],1]]', '["eq",["pow","y",3],["sin",["mul",15,"a"]]]')
+# Solves that solve's own method is asked of (stands.py): it draws points for the names, makes letters
+# for the pieces, and asks SymPy facts of its candidates.
+LN = '["ln","y"]'
+OF_THE_METHOD = ('["eq",["pow",["add",%s,1],7],2]' % LN, '["eq",["add",["pow",%s,9],%s],1]' % (LN, LN),
+                 '["eq",["pow",["add",%s,"b"],7],"c"]' % LN,
+                 '["eq",["add",["pow",["sec","y"],2],["mul",-1,["pow",["tan","y"],2]]],2]',
+                 '["eq",["add",["mul",5,["acosh","y"]],9],8]', '["eq",["add",["sqrt","y"],["sqrt",["add","y",1]]],-1]')
 
 
 def asked():
     """The requests a reply is held to be one for: every worked example
     and other form of the fixtures, a curve's heights and its marked
-    points, and those whose reply turned on the order SymPy drew or stand
-    beside one that did. scripts/one_reply.py asks them in fresh
-    processes."""
+    points, those whose reply turned on the order SymPy drew or stand
+    beside one that did, and solves of solve's own method.
+    scripts/one_reply.py asks them in fresh processes."""
     sections = fixture.sections()
     found = [values["request"] for _, values in sections["requests"] + sections["forms"]] + [SAMPLE, POINTS, *TURNED]
     for number in NUMBERS:
         found += [request('["div",%s,["abs",%s]]' % (number, number)), request('["sqrt",["pow",%s,2]]' % number),
                   request('["mul","x",%s]' % number, "integrate", '"x"')]
-    return found + [request(equation, "solve", '"y"') for equation in SOLVES]
+    return found + [request(equation, "solve", '"y"') for equation in SOLVES + OF_THE_METHOD]
 
 
 def fresh(data, seed):
