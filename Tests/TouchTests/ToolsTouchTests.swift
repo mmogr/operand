@@ -8,7 +8,7 @@ import XCTest
     private func expectBeside(_ line: XCUIElement, _ name: String, isAbove: Bool, in screen: Screen) {
         let tool = screen.key(name)
         screen.expect(tool, "\(name) is offered")
-        XCTAssertTrue(tool.isHittable, "\(name) takes no touch")
+        screen.expectTouch(on: tool, "\(name) takes no touch")
         let (frame, row) = (settledFrame(of: tool), line.frame)
         if isAbove {
             XCTAssertLessThanOrEqual(frame.maxY, row.minY, "\(name) is not above the line")
@@ -136,15 +136,15 @@ import XCTest
         screen.expectAnswers(2)
         screen.press(Screen.tools)
         expectBeside(screen.line("3 minus x"), "badge Plot", isAbove: true, in: screen)
-        XCTAssertTrue(screen.key("Delete").isHittable, "Delete is out of reach")
+        screen.expectTouch(on: screen.key("Delete"), "Delete is out of reach")
         let end = screen.key("path line")
         let (line, bubble) = (screen.line("3 minus x"), screen.key("badge Plot").frame)
         let start = line.place(across: 0).withOffset(CGVector(dx: 30, dy: bubble.midY - line.frame.midY))
         for _ in 0..<20 where !end.isHittable {
             start.withOffset(CGVector(dx: 200, dy: 0)).drag(to: start, speed: 600)
         }
-        XCTAssertTrue(end.isHittable, "The end of the tools is not reached")
-        XCTAssertTrue(screen.key("Delete").isHittable, "Delete scrolled away")
+        screen.expectTouch(on: end, "The end of the tools is not reached")
+        screen.expectTouch(on: screen.key("Delete"), "Delete scrolled away")
         // Why it does not read is beneath it, and the two are as tall as the list.
         screen.press("1", "plus", Screen.tools)
         let refused = screen.line("1 plus").frame
