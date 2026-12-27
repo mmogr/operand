@@ -13,3 +13,4 @@
 # `other` nor breaks a run of them. A step that also adds a condition or a table
 # for one kind of equation says so in a line of its own, as `other`.
 459	"no solution" said on an empty list of SymPy's, and not proved	step
+463	a function the method undoes is one record, and a rewrite one entry of a table	step

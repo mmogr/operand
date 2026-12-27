@@ -5,7 +5,8 @@ import unittest
 
 import sympy
 
-from bridge import inner, limits, rewrites, rows, stands
+from bridge import build, inner, limits, rewrites, rows, stands
+from bridge.tests import patch
 from bridge.tests.test_parameters import PI, UNIT, add, less, over, power, times, typed
 
 E = ["constant", "e"]
@@ -109,6 +110,45 @@ class ReadingTests(Case):
         # e to what may not be real is not read there: e^(2·ln x) is 4 at −2 as well.
         self.assertEqual(shown(power(E, times(2, ln("x"))), 4)[0], None)
 
+    def test_a_function_is_added_by_its_record_alone(self):
+        coth, sech = (lambda inside: ["coth", inside]), (lambda inside: ["sech", inside])
+        with self.assertRaises(rows.Declined):
+            roots(coth("x"), 2, real=True)
+        records = {
+            sympy.coth: rows.Record(of_e=lambda one: (one + 1 / one) / (one - 1 / one), real=True, divides=sympy.sinh),
+            sympy.sech: rows.Record(of_e=lambda one: 2 / (one + 1 / one), real=True, divides=sympy.cosh)}
+        with patch.entry(rows.RECORDS, sympy.coth, records[sympy.coth]), \
+                patch.entry(rows.RECORDS, sympy.sech, records[sympy.sech]), \
+                patch.entry(build.FUNCTIONS, "coth", sympy.coth), patch.entry(build.FUNCTIONS, "sech", sympy.sech):
+            self.assert_roots(roots(coth(less("x", 1)), 2, real=True), [1 + sympy.atanh(sympy.Rational(1, 2))])
+            self.assert_roots(roots(power(sech("x"), 2), over(1, 4), real=True), [sympy.acosh(2), -sympy.acosh(2)])
+            # coth is never 1, and sech never 0, as e to a power is never 0.
+            self.assertEqual(shown(coth("x"), 1), (stands.NONE, False))
+            self.assertEqual(shown(sech(ln("x")), 0), (stands.NONE, False))
+            self.assert_roots(roots(power(E, ["asinh", coth("x")]), 3, real=True), [sympy.atanh(sympy.Rational(3, 4))])
+
+    def test_each_function_is_real_of_what_is_real_as_its_record_says(self):
+        # sinh⁻¹ and tan⁻¹ are, so e to one of them and the absolute value of one are read on the real line.
+        self.assert_roots(roots(power(E, ["asinh", "x"]), 2, real=True), [sympy.Rational(3, 4)])
+        self.assert_roots(roots(size(["atan", "x"]), 1, real=True), [sympy.tan(1), -sympy.tan(1)])
+        inside = add(["asinh", ["tanh", less("x", over(9, 4))]], 6)
+        self.assertEqual(shown(power(size(inside), 6), 3), (stands.NONE, True))
+
+    def test_a_decline_says_what_is_missing(self):
+        angle = "no row on the real line yet for a function of an angle"
+        for left, right, why in ((["tan", "x"], 2, angle), (add(["tan", "x"], ["sec", "x"]), 1, angle),
+                                 (["sin", "x"], over(1, 2), "solutions with no end"),
+                                 (times("x", power(E, "x")), 1, "pieces of several kinds")):
+            with self.assertRaises(rows.Declined) as declined:
+                roots(left, right, real=True)
+            self.assertEqual(str(declined.exception), why)
+
+    def test_a_polynomial_whose_coefficient_is_an_isolated_root_is_one(self):
+        # cosh is a root of t³ + 7t = 3, which is isolated, and e^|x| then a root of a quadratic with it.
+        inside = ["cosh", size("x")]
+        self.assertEqual(shown(add(power(inside, 3), times(7, inside)), 3), (stands.NONE, True))
+        self.assertEqual(len(roots(add(power(inside, 3), times(7, inside)), 30, real=True)), 2)
+
     def test_what_the_method_has_no_way_with_is_declined(self):
         cubic = add(times(3, ln(less(["decimal", 25, 1], "x"))), ln(add(times(7, "x"), root(3))))
         for left, right in ((times("x", power(E, "x")), 1), (power("x", "x"), 2), (["gamma", "x"], 2),
@@ -140,6 +180,10 @@ class RewriteTests(Case):
     def test_a_candidate_at_which_a_logarithm_is_of_0_is_dropped(self):
         self.assert_roots(roots(less(ln(less(power("x", 2), "x")), ln("x"))), [2])
 
+    def test_where_one_rewrite_declines_the_next_is_tried(self):
+        # No sum of logarithms, and a product of two that are.
+        self.assert_roots(roots(power(ln("x"), 2), power(ln(add("x", 1)), 2)), [(sympy.sqrt(5) - 1) / 2])
+
     def test_a_count_of_turns_that_is_no_whole_number_is_not_decided(self):
         class At:
             digits = 60
@@ -158,8 +202,8 @@ class RewriteTests(Case):
         self.assertIs(step.keeps(At(sympy.S.Zero)), True)
         self.assertIs(step.keeps(At(sympy.Integer(-1))), False)
         self.assertIsNone(step.keeps(At(sympy.Rational(1, 2))))
-        self.assertIsNone(step.keeps(At(1 + sympy.Rational(1, 10**15))))
-        self.assertIsNone(step.keeps(At(sympy.I / 10**15)))
+        self.assertIsNone(step.keeps(At(1 + sympy.Rational(1, 10**9))))
+        self.assertIsNone(step.keeps(At(sympy.I / 10**9)))
 
     def test_powers_of_e_are_powers_of_one(self):
         e_to = lambda inside: power(E, inside)  # noqa: E731 - a name for a shape
@@ -183,6 +227,17 @@ class RewriteTests(Case):
         self.assert_roots(roots(root(add("x", 1)), less("x", 5)), [8])
         self.assertEqual(shown(add(root("x"), root(add("x", 1))), -1), (stands.NONE, False))
         self.assert_roots(roots(add(root("x", 3), root(add("x", 7), 3)), 3), [1])
+
+    def test_choices_of_the_roots_that_give_one_polynomial_count_once(self):
+        # x³ − 3x = 1 and x³ − 3x = −1 have three real roots each, which no formula writes: each is held
+        # to the product of the roots as it is typed, which is the same with both roots the other way.
+        one, other = ([2 * sympy.cos(turn * sympy.pi / 9) for turn in turns] for turns in ((1, 5, 7), (2, 4, 8)))
+        less_3, from_3 = less(power("x", 2), 3), less(3, power("x", 2))
+        self.assert_roots(roots(times(root("x"), root(less_3)), 1), one[:1])
+        self.assert_roots(roots(times(root("x"), root(less_3)), -1), one[1:])
+        self.assert_roots(roots(times(root("x"), root(from_3)), 1), other[:2])
+        self.assert_roots(roots(root("x"), over(1, root(less_3))), one[:1])
+        self.assert_roots(roots(times(root("x", 3), root(less_3, 3)), 1), one)
 
     def test_absolute_values_are_taken_by_cases_on_the_real_line(self):
         both = add(size(less("x", 1)), size(add("x", 1)))

@@ -7,7 +7,8 @@ or whole power: a root, e to a power, a logarithm, an absolute value, a function
 quotient of polynomials, so SymPy's rules for a power of a power, a logarithm or an absolute value are
 never asked. What has no variable in it is worked out. A power to a fraction p/q is the pth power of the
 root of index q, b to a power is e to that power times ln b, and a function of its own inverse of
-something, as sinh(sinh⁻¹ u) or e^(ln u), is that thing, which it is wherever it has a value.
+something, as sinh(sinh⁻¹ u) or e^(ln u), is that thing, which it is wherever it has a value. Which
+functions are pieces, and all that is known of each, is its record (rows.RECORDS).
 
 `Method.zeros` gives every number at which a part is a value, as candidates:
 
@@ -28,21 +29,13 @@ among the candidates: a method that cannot say so declines.
 
 import sympy
 
-from . import decide, limits, rewrites, rows
-from .rows import HYPERBOLIC, OF_AN_ANGLE, ROOT, Declined, NeedsReal
+from . import decide, isolate, limits, rewrites, rows
+from .rows import RECORDS, ROOT, Declined, NeedsReal
 from .sentences import Failed
 
 # What marks a candidate that a row's range left out. It is no solution by the row, and is still held to
 # the equation, so that a row that is too narrow is seen (stands.py).
 LEFT_OUT = "left out"
-# The functions that are what is inside them where that is their own inverse of it, as sin(sin⁻¹ u) is u
-# wherever sin⁻¹ u has a value; e to a logarithm is the same.
-UNDOES = {sympy.sin: sympy.asin, sympy.cos: sympy.acos, sympy.tan: sympy.atan, sympy.sinh: sympy.asinh,
-          sympy.cosh: sympy.acosh, sympy.tanh: sympy.atanh}
-# The pieces that are real of what is real.
-REAL = (sympy.exp, sympy.Abs) + HYPERBOLIC + OF_AN_ANGLE
-
-
 class Candidate:
     """A number that may solve the equation, and the rewrites and marks on its way."""
 
@@ -58,11 +51,11 @@ class Piece:
     def __init__(self, kind, inside, source, index=None):
         self.kind, self.inside, self.source, self.index = kind, inside, source, index
 
-    def row(self):
+    def row(self, real):
+        """Its row, which for a function may be one it has on the real line alone, or None."""
         if self.kind == ROOT:
             return rows.Root(self.index)
-        return rows.STRIPS.get(self.kind) or rows.WAVES.get(self.kind) or {
-            sympy.exp: rows.EXPONENTIAL, sympy.Abs: rows.SIZE}.get(self.kind)
+        return RECORDS[self.kind].row or real and RECORDS[self.kind].on_the_line or None
 
 
 def constant(part):
@@ -107,13 +100,17 @@ class Reading:
             return found if len(part.args) == 1 else found / sympy.log(constant(part.args[1]))
         if isinstance(part, sympy.exp):
             return self.e_to(self.read(part.args[0]), part)
-        if isinstance(part, (sympy.Abs,) + tuple(rows.STRIPS) + HYPERBOLIC + OF_AN_ANGLE):
-            inside = self.read(part.args[0])
-            undone = self.pieces.get(inside)
-            if undone is not None and undone.kind is UNDOES.get(type(part)):
-                return undone.inside
-            return self.letter(type(part), inside, part)
+        if type(part) in RECORDS and len(part.args) == 1:
+            return self.function(type(part), self.read(part.args[0]), part)
         raise Declined("no row for what the variable is in")
+
+    def function(self, kind, inside, source):
+        """A function of `inside`: a piece, or what is inside `inside` where that is the function it
+        undoes, as sin(sin⁻¹ u) is u wherever sin⁻¹ u has a value."""
+        undone = self.pieces.get(inside)
+        if undone is not None and undone.kind is RECORDS[kind].undoes:
+            return undone.inside
+        return self.letter(kind, inside, source)
 
     def _power(self, part):
         base, exponent = part.args
@@ -136,10 +133,7 @@ class Reading:
     def e_to(self, inside, source=None):
         """e to `inside`: a piece, or a number where nothing in `inside` is unknown."""
         inside = sympy.expand(inside)
-        undone = self.pieces.get(inside)
-        if undone is not None and undone.kind is sympy.log:
-            return undone.inside
-        return self.letter(sympy.exp, inside, source) if self.unknown(inside) else sympy.exp(inside)
+        return self.function(sympy.exp, inside, source) if self.unknown(inside) else sympy.exp(inside)
 
     def letter(self, kind, inside, source, index=None):
         key = (kind, index, inside)
@@ -158,8 +152,8 @@ class Reading:
             piece = self.pieces.get(letter)
             if piece is None:
                 return True
-            real = piece.kind in REAL or piece.kind == ROOT and piece.index % 2 == 1
-            return real and self.is_real(piece.inside)
+            real = piece.index % 2 == 1 if piece.kind == ROOT else RECORDS[piece.kind].real
+            return bool(real) and self.is_real(piece.inside)
         return decide.is_real_valued(part, of_letter)
 
 
@@ -246,12 +240,12 @@ class Method:
         """The candidates at which a piece is `value`: what is inside it is what its row undoes it to."""
         self.tick()
         piece = self.reading.pieces[letter]
-        row, named = piece.row(), bool(value.free_symbols)
-        if piece.kind in HYPERBOLIC or piece.kind in OF_AN_ANGLE and not (self.real and row):
+        row, named = piece.row(self.real), bool(value.free_symbols)
+        if rewrites.is_written(self, piece):
             yield from self.zeros(rewrites.as_powers_of_e(self.reading, letter), value, path)
             return
         if row is None:
-            raise Declined("no row on the real line for what the variable is in")
+            raise Declined("no row for what the variable is in")
         fits = row.fits(value)
         if fits is None and not (named and row.ends):
             # With names in it a range is not decided, and the candidates are still found.
@@ -265,7 +259,10 @@ class Method:
             if not self.real:
                 raise NeedsReal()
             if not self.reading.is_real(piece.inside):
-                raise Declined("what is inside a row with no end is not shown to be real")
+                written = RECORDS.get(type(piece.source))
+                turned = written is not None and written.turned
+                raise Declined("no row on the real line yet for a function of an angle" if turned
+                               else "what is inside a row with no end is not shown to be real")
             found = row.real(value)
             if found is None:
                 raise Declined("a sign is not decided")
@@ -337,7 +334,7 @@ class Method:
                 found += list(self.roots(factor.as_expr(), factor.gen))
                 continue
             try:
-                found += decide.isolated(factor)
+                found += isolate.held(factor)
             except Failed as failed:
                 raise Declined("roots that are not told apart") from failed
         real = [root for root in found if root.is_real]

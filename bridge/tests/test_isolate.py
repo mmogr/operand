@@ -50,6 +50,25 @@ class PolynomialTests(unittest.TestCase):
                 self.assertIsNone(isolate.polynomial(value, X))
 
 
+class HeldTests(unittest.TestCase):
+    def test_a_root_with_no_writing_is_held_and_has_its_decimals_by_the_one_way(self):
+        whole = sympy.Poly(X**9 + X - 1, X, domain="QQ")
+        held = isolate.held(whole)
+        self.assertEqual(len(set(held)), 9)
+        self.assertEqual([root.is_real for root in held].count(True), 1)
+        for root in held:
+            self.assertFalse(root.free_symbols)
+            # To 100 digits it is a root, and so is SymPy's own of the same number, by the same steps.
+            self.assertLess(abs(decimals.worked(root**9 + root - 1, 100)), sympy.Rational(1, 10**95))
+            near = [abs(decimals.worked(other - root, 60)) < sympy.Rational(1, 10**50) for other in whole.all_roots()]
+            self.assertEqual(near.count(True), 1)
+        (real,) = (root for root in held if root.is_real)
+        # e to it is the real solution of (ln x)⁹ + ln x = 1, as mpmath has it by itself.
+        self.assertEqual(str(decimals.worked(sympy.exp(real), 30)), "2.28028529204794564633242980070")
+        # A quadratic with one for a coefficient is a polynomial.
+        self.assertEqual(sympy.Poly(X**2 - 2 * real * X + 1, X).degree(), 2)
+
+
 class RootTests(unittest.TestCase):
     def test_every_digit_is_the_roots(self):
         chance, seen = Chance(397), 0

@@ -19,16 +19,15 @@ g(u) = g(v).
   (`Case`).
 - sin, cos and tan and the like as powers of e^(iu), and sinh, cosh and tanh of eᵘ. Nothing is added.
 - What factors is 0 where a factor is.
+
+They are a table, REWRITES, tried in order until one takes the equation and does not decline, so a
+rewrite is added as an entry.
 """
 
 import sympy
 
 from . import decide, limits
-from .rows import HYPERBOLIC, OF_AN_ANGLE, ROOT, STRIPS, WAVES, Declined, NeedsReal
-
-# How near a whole number a count of turns is one.
-APART = sympy.Rational(1, 10**20)
-
+from .rows import RECORDS, ROOT, Declined, NeedsReal, is_ranged
 
 class Logs:
     """Of Σ nᵢ·ln uᵢ + rest = 0, rewritten as a product of powers: at a candidate the sum is a whole
@@ -41,7 +40,7 @@ class Logs:
         total = sum((count * at.value(source)[0] for count, source in self.terms), at.number(self.rest))
         real, imaginary = sympy.N(total / (2 * sympy.pi * sympy.I), at.digits).as_real_imag()
         turns = sympy.Integer(round(real))
-        if abs(real - turns) > APART or abs(imaginary) > APART:
+        if abs(real - turns) > decide.APART or abs(imaginary) > decide.APART:
             return None
         return turns == 0
 
@@ -49,32 +48,38 @@ class Logs:
 class Roots:
     """Of an equation with roots in it, each taken out by a resultant. Some choice of each root makes its
     upper part 0 at a candidate. The candidate is no solution where the choice that is typed is shown
-    not to, and is one where every other choice is shown not to, or the typed one is shown to exactly."""
+    not to, and is one where every other choice is shown not to, or the typed one is shown to exactly.
+    A choice under which the upper part is the same polynomial is the typed one."""
 
     def __init__(self, variable, upper, roots):
         self.variable, self.upper, self.roots = variable, upper, roots
 
     def keeps(self, at):
         typed = [at.value(source)[0] for _, _, source in self.roots]
-        choices = [[]]
+        turns = [[]]
         for value, (_, index, _) in zip(typed, self.roots):
             # A root that is 0 is the same whichever is chosen.
-            turned = [value] if value == 0 else [
-                value * sympy.exp(2 * sympy.pi * sympy.I * place / index) for place in range(index)]
-            choices = [chosen + [one] for chosen in choices for one in turned]
-        if len(choices) > limits.MOST_CHOICES:
+            units = [sympy.exp(2 * sympy.pi * sympy.I * place / index) for place in range(1 if value == 0 else index)]
+            turns = [chosen + [unit] for chosen in turns for unit in units]
+        if len(turns) > limits.MOST_CHOICES:
             return None
-        first, *others = [self._is_nothing(at, chosen) for chosen in choices]
-        if not first:
+        if not self._is_nothing(at, typed, turns[0]):
             return False
-        if not any(others):
+        if not any(self._is_nothing(at, typed, chosen) for chosen in turns[1:] if self._differs(chosen)):
             return True
         exact = self.upper.xreplace({letter: at.exact(source) for letter, _, source in self.roots})
         return True if decide.is_zero(exact.xreplace({self.variable: at.root})) else None
 
-    def _is_nothing(self, at, chosen):
+    def _differs(self, chosen):
+        """Whether the upper part is another polynomial under a choice of the roots: √x·√(x − 1) is the
+        same with both roots the other way."""
+        turned = {letter: unit * letter for (letter, _, _), unit in zip(self.roots, chosen)}
+        return sympy.expand(self.upper.xreplace(turned) - self.upper) != 0
+
+    def _is_nothing(self, at, typed, chosen):
         """Whether the upper part is not told from 0 under a choice of the roots, beside its terms."""
-        places = {self.variable: at.point, **{letter: value for (letter, _, _), value in zip(self.roots, chosen)}}
+        places = {letter: value * unit for (letter, _, _), value, unit in zip(self.roots, typed, chosen)}
+        places[self.variable] = at.point
         terms = [sympy.N(term.xreplace(places), at.digits) for term in sympy.Add.make_args(sympy.expand(self.upper))]
         return decide.is_nothing(sum(terms), at.digits, sum(abs(term) for term in terms))
 
@@ -101,75 +106,82 @@ class Case:
         return True
 
 
+def is_written(method, piece):
+    """Whether a piece is written with powers of e: one whose record says how, but for one with a row of
+    its own on the real line, there."""
+    record = RECORDS.get(piece.kind)
+    return record is not None and record.of_e is not None and not (method.real and record.on_the_line)
+
+
 def as_powers_of_e(reading, letter):
-    """A piece that is a hyperbolic function, or one of an angle, written with e to what is inside it."""
+    """A piece written with e to what is inside it, or to i times that, as its record says."""
     piece = reading.pieces[letter]
-    if piece.kind in HYPERBOLIC:
-        one = reading.e_to(piece.inside)
-        return {sympy.sinh: (one - 1 / one) / 2, sympy.cosh: (one + 1 / one) / 2,
-                sympy.tanh: (one - 1 / one) / (one + 1 / one)}[piece.kind]
-    one = reading.e_to(sympy.I * piece.inside)
-    sine, cosine = (one - 1 / one) / (2 * sympy.I), (one + 1 / one) / 2
-    return {sympy.sin: sine, sympy.cos: cosine, sympy.tan: sine / cosine, sympy.cot: cosine / sine,
-            sympy.sec: 1 / cosine, sympy.csc: 1 / sine}[piece.kind]
-
-
-def with_powers_of_e(method, part):
-    """`part` with each such piece written so, but for sin and cos on the real line, which have a row."""
-    reading = method.reading
-    found = {}
-    for letter in _letters(reading, part):
-        kind = reading.pieces[letter].kind
-        if kind in HYPERBOLIC or kind in OF_AN_ANGLE and not (method.real and kind in WAVES):
-            found[letter] = as_powers_of_e(reading, letter)
-    return part.xreplace(found) if found else part
-
-
-def _letters(reading, part):
-    """The letters in a part, in the order they were made."""
-    return sorted(reading.unknown(part) - {reading.variable}, key=lambda letter: letter.dummy_index)
+    record = RECORDS[piece.kind]
+    return record.of_e(reading.e_to((sympy.I if record.turned else 1) * piece.inside, piece.source))
 
 
 def rewritten(method, upper, path):
-    """The candidates at which `upper`, a polynomial in several pieces, is 0."""
+    """The candidates at which `upper`, a polynomial in several pieces, is 0: those of the first of
+    REWRITES that takes it and does not decline. Declined, for the reason of the first that did, where
+    none does."""
     method.tick()
     reading = method.reading
-    written = with_powers_of_e(method, upper)
-    if written != upper:
-        return method.zeros(written, sympy.S.Zero, path)
-    letters = _letters(reading, upper)
-    kinds = {reading.pieces[letter].kind for letter in letters}
-    outside = upper.has(reading.variable)
-    if sympy.Abs in kinds:
-        return _by_cases(method, upper, [one for one in letters if reading.pieces[one].kind == sympy.Abs], path)
-    same = _the_same_twice(method, upper, letters)
-    if same is not None:
-        return method.zeros(same, sympy.S.Zero, path)
-    if kinds == {sympy.exp} and not outside:
-        return _one_power_of_e(method, upper, letters, path)
-    if kinds == {sympy.log} and not outside:
-        return _a_product(method, upper, letters, path)
-    if kinds == {ROOT}:
-        return _without_roots(method, upper, letters, path)
-    return _each_factor(method, upper, path)
+    letters = sorted(reading.unknown(upper) - {reading.variable}, key=lambda letter: letter.dummy_index)
+    kinds, declined = {reading.pieces[letter].kind for letter in letters}, None
+    for rewrite in REWRITES:
+        try:
+            found = rewrite(method, upper, letters, kinds, path)
+            if found is not None:
+                yield from found
+                return
+        except Declined as reason:
+            declined = declined or reason
+    raise declined or Declined("pieces of several kinds")
 
 
-def _the_same_twice(method, upper, letters):
-    """u − v where `upper` is a number times g(u) − g(v), g a function that is no value twice."""
+def _with_powers_of_e(method, upper, letters, _, path):
+    reading = method.reading
+    written = {letter: as_powers_of_e(reading, letter) for letter in letters
+               if is_written(method, reading.pieces[letter])}
+    return method.zeros(upper.xreplace(written), sympy.S.Zero, path) if written else None
+
+
+def _by_cases(method, upper, letters, kinds, path):
+    reading = method.reading
+    if sympy.Abs not in kinds:
+        return None
+    if not method.real:
+        raise NeedsReal()
+    sizes = [letter for letter in letters if reading.pieces[letter].kind is sympy.Abs]
+    pieces = [reading.pieces[letter] for letter in sizes]
+    if len(sizes) > limits.MOST_CASES or not all(reading.is_real(piece.inside) for piece in pieces):
+        raise Declined("absolute values that are too many, or of what is not shown to be real")
+    cases = []
+    for number in range(2 ** len(sizes)):
+        signs = [-1 if number >> place & 1 else 1 for place in range(len(sizes))]
+        case = upper.xreplace({letter: sign * piece.inside for letter, piece, sign in zip(sizes, pieces, signs)})
+        cases.append((case, Case([(piece.source.args[0], sign) for piece, sign in zip(pieces, signs)])))
+    return (found for case, step in cases for found in method.zeros(case, sympy.S.Zero, path + (step,)))
+
+
+def _the_same_twice(method, upper, letters, _, path):
+    """g(u) − g(v), g a function that is no value twice, is 0 where u − v is."""
     reading = method.reading
     if len(letters) != 2 or upper.has(reading.variable):
         return None
     one, other = (reading.pieces[letter] for letter in letters)
-    if one.kind != other.kind or one.index != other.index or one.kind != ROOT and one.kind not in STRIPS:
+    if one.kind != other.kind or one.index != other.index or one.kind != ROOT and not is_ranged(one.kind):
         return None
     polynomial = sympy.Poly(upper, *letters)
     if set(polynomial.monoms()) != {(1, 0), (0, 1)} or not decide.is_zero(sum(polynomial.coeffs())):
         return None
-    return one.inside - other.inside
+    return method.zeros(one.inside - other.inside, sympy.S.Zero, path)
 
 
-def _one_power_of_e(method, upper, letters, path):
+def _one_power_of_e(method, upper, letters, kinds, path):
     reading = method.reading
+    if kinds != {sympy.exp} or upper.has(reading.variable):
+        return None
     polynomial = sympy.Poly(upper, *letters)
     insides = [reading.pieces[letter].inside for letter in letters]
     terms = polynomial.terms()
@@ -177,8 +189,7 @@ def _one_power_of_e(method, upper, letters, path):
         # c·e^u + d·e^v = 0 is e^(u − v) = −d/c, as neither power is ever 0.
         (first, times), (second, other) = terms
         power = sum((one - two) * inside for one, two, inside in zip(first, second, insides))
-        yield from method.zeros(reading.e_to(power), -other / times, path)
-        return
+        return method.zeros(reading.e_to(power), -other / times, path)
     split = [inside.as_independent(*reading.unknown(inside), as_Add=True) for inside in insides]
     least = min((moving for _, moving in split),
                 key=lambda moving: (sympy.count_ops(moving), sympy.default_sort_key(moving)))
@@ -189,11 +200,13 @@ def _one_power_of_e(method, upper, letters, path):
     one = reading.e_to(least / scale)
     powers = {letter: sympy.exp(still) * one ** int(ratio * scale)
               for letter, (still, _), ratio in zip(letters, split, ratios)}
-    yield from method.zeros(upper.xreplace(powers), sympy.S.Zero, path)
+    return method.zeros(upper.xreplace(powers), sympy.S.Zero, path)
 
 
-def _a_product(method, upper, letters, path):
+def _a_product(method, upper, letters, kinds, path):
     reading = method.reading
+    if kinds != {sympy.log} or upper.has(reading.variable):
+        return None
     polynomial = sympy.Poly(upper, *letters)
     times = [polynomial.coeff_monomial(letter) for letter in letters]
     shares = [sympy.cancel(each / times[0]) for each in times]
@@ -205,11 +218,13 @@ def _a_product(method, upper, letters, path):
     pieces = [reading.pieces[letter] for letter in letters]
     product = sympy.Mul(*(piece.inside ** count for piece, count in zip(pieces, counts)))
     step = Logs([(count, piece.source) for piece, count in zip(pieces, counts)], rest)
-    yield from method.zeros(product, sympy.exp(-rest), path + (step,))
+    return method.zeros(product, sympy.exp(-rest), path + (step,))
 
 
-def _without_roots(method, upper, letters, path):
+def _without_roots(method, upper, letters, kinds, path):
     reading, variable = method.reading, method.reading.variable
+    if kinds != {ROOT}:
+        return None
     pieces = [reading.pieces[letter] for letter in letters]
     inside, parities = pieces[0].inside, {piece.index % 2 for piece in pieces}
     if all(piece.inside == inside for piece in pieces) and len(parities) == 1 \
@@ -219,8 +234,7 @@ def _without_roots(method, upper, letters, path):
         one = reading.letter(ROOT, inside, None, int(index))
         powers = {letter: one ** int(index / piece.index) for letter, piece in zip(letters, pieces)}
         powers[variable] = one ** int(index)
-        yield from method.zeros(upper.xreplace(powers), sympy.S.Zero, path)
-        return
+        return method.zeros(upper.xreplace(powers), sympy.S.Zero, path)
     size, out = sympy.Poly(upper, variable, *letters).total_degree(), upper
     for piece in pieces:
         size *= piece.index
@@ -232,28 +246,19 @@ def _without_roots(method, upper, letters, path):
         over, under = sympy.fraction(sympy.together(piece.inside))
         out = sympy.resultant(out, under * letter ** piece.index - over, letter)
     step = Roots(variable, upper, [(letter, piece.index, piece.source) for letter, piece in zip(letters, pieces)])
-    yield from method.zeros(out, sympy.S.Zero, path + (step,))
+    return method.zeros(out, sympy.S.Zero, path + (step,))
 
 
-def _by_cases(method, upper, sizes, path):
-    reading = method.reading
-    if not method.real:
-        raise NeedsReal()
-    pieces = [reading.pieces[letter] for letter in sizes]
-    if len(sizes) > limits.MOST_CASES or not all(reading.is_real(piece.inside) for piece in pieces):
-        raise Declined("absolute values that are too many, or of what is not shown to be real")
-    for number in range(2 ** len(sizes)):
-        signs = [-1 if number >> place & 1 else 1 for place in range(len(sizes))]
-        case = upper.xreplace({letter: sign * piece.inside for letter, piece, sign in zip(sizes, pieces, signs)})
-        step = Case([(piece.source.args[0], sign) for piece, sign in zip(pieces, signs)])
-        yield from method.zeros(case, sympy.S.Zero, path + (step,))
-
-
-def _each_factor(method, upper, path):
+def _each_factor(method, upper, _letters, _kinds, path):
     if sympy.count_ops(upper) > limits.MOST_OPERATIONS:
-        raise Declined("pieces of several kinds")
-    factors = [factor for factor in sympy.Mul.make_args(sympy.factor(upper)) if method.reading.unknown(factor)]
+        return None
+    factors = [factor.base if factor.is_Pow and factor.exp.is_Integer else factor
+               for factor in sympy.Mul.make_args(sympy.factor(upper)) if method.reading.unknown(factor)]
     if len(factors) < 2:
-        raise Declined("pieces of several kinds")
-    for factor in factors:
-        yield from method.zeros(factor.base if factor.is_Pow and factor.exp.is_Integer else factor, sympy.S.Zero, path)
+        return None
+    return (found for factor in factors for found in method.zeros(factor, sympy.S.Zero, path))
+
+
+# The rewrites, in the order they are tried. Each is given a polynomial in several pieces, the letters of
+# those and their kinds, and gives the candidates at which it is 0, or None where it is not one for it.
+REWRITES = (_with_powers_of_e, _by_cases, _the_same_twice, _one_power_of_e, _a_product, _without_roots, _each_factor)

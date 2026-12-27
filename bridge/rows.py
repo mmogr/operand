@@ -6,7 +6,7 @@ shown, and nothing is guessed at an edge. A row that `ends` gives the finitely m
 w at (`undone`). One that does not, as eᵘ, which is w at ln w + 2πik for every whole k, is read on the real
 line alone: `real` gives the real numbers it is w at.
 
-- A function with one value for each number, in a strip (STRIPS): ln, with its imaginary part above −π and
+- A function with one value for each number, in a strip (`Strip`): ln, with its imaginary part above −π and
   at most π, and the six inverses. At an edge of its strip it has the values on one side of the other
   axis, as sin⁻¹ has those at or above it where the real part is −π/2.
 - A root (`Root`): the principal one, whose angle is above −π/q and at most π/q, and for an odd index the
@@ -16,6 +16,9 @@ line alone: `real` gives the real numbers it is w at.
 - sin and cos (`Wave`) on the real line, where each is from −1 to 1.
 
 With names in w a range is not decided.
+
+RECORDS holds one record for each function, with its row and all else that the method knows of it. A
+function is added by its record alone.
 """
 
 import sympy
@@ -24,11 +27,10 @@ from . import decide
 
 HALF = sympy.pi / 2
 BOTH, NEITHER, UP, DOWN = (-1, 0, 1), (), (0, 1), (-1, 0)
-# What a piece that is a root is, beside the functions the others are; and the functions that are written
-# as powers of e (rewrites.py).
+# What a piece that is a root is, beside the functions the others are.
 ROOT = "root"
-HYPERBOLIC = (sympy.sinh, sympy.cosh, sympy.tanh)
-OF_AN_ANGLE = (sympy.sin, sympy.cos, sympy.tan, sympy.cot, sympy.sec, sympy.csc)
+# What a record says of a function that is real of any number.
+ALWAYS = "always"
 
 
 class Declined(Exception):
@@ -89,17 +91,6 @@ class Strip:
             return sides == BOTH
         side = _side(other, exact_other)
         return None if side is None else side in sides
-
-
-STRIPS = {
-    sympy.log: Strip(sympy.exp, True, -sympy.pi, sympy.pi, NEITHER, BOTH),
-    sympy.asin: Strip(sympy.sin, False, -HALF, HALF, UP, DOWN),
-    sympy.acos: Strip(sympy.cos, False, sympy.S.Zero, sympy.pi, UP, DOWN),
-    sympy.atan: Strip(sympy.tan, False, -HALF, HALF, (-1,), (1,)),
-    sympy.asinh: Strip(sympy.sinh, True, -HALF, HALF, DOWN, UP),
-    sympy.atanh: Strip(sympy.tanh, True, -HALF, HALF, (1,), (-1,)),
-    sympy.acosh: Strip(sympy.cosh, True, -sympy.pi, sympy.pi, NEITHER, BOTH, right=True),
-}
 
 
 class Root:
@@ -185,4 +176,62 @@ class Wave:
         raise Declined("solutions with no end" if past is not None else "a range is not decided")
 
 
-EXPONENTIAL, SIZE, WAVES = Exponential(), Size(), {sympy.sin: Wave(), sympy.cos: Wave()}
+class Record:
+    """All that solve's method knows of one function, which each module reads from here:
+
+    - `row`, how it is undone and where it has a value, where it has a row of its own; `on_the_line`,
+      the row it has on the real line alone;
+    - `of_e`, the function written with y, where y is e to what is inside it, or, where `turned`, e to i
+      times that: it is solved for y (rewrites.py);
+    - `real`, whether it is real of what is real, wherever it has a value, or ALWAYS;
+    - `undoes`, the function it undoes: sin(sin⁻¹ u) is u wherever sin⁻¹ u has a value;
+    - `divides`, the function it divides by, of the same number, and has no value where that is 0;
+    - `cut`, the axis its cut runs along, 0 the real one and 1 the imaginary one, and the two numbers on
+      it between which it is not cut (stands.py)."""
+
+    def __init__(self, row=None, on_the_line=None, of_e=None, turned=False, real=False, undoes=None,
+                 divides=None, cut=None):
+        self.row, self.on_the_line, self.of_e, self.turned = row, on_the_line, of_e, turned
+        self.real, self.undoes, self.divides, self.cut = real, undoes, divides, cut
+
+
+def _sum(one):
+    return one + 1 / one
+
+
+def _difference(one):
+    return one - 1 / one
+
+
+ONE = sympy.Integer(1)
+WAVE, PAST_ONE, PAST_I = Wave(), (0, -ONE, ONE), (1, -ONE, ONE)
+RECORDS = {
+    sympy.log: Record(Strip(sympy.exp, True, -sympy.pi, sympy.pi, NEITHER, BOTH), cut=(0, sympy.S.Zero, sympy.oo)),
+    sympy.asin: Record(Strip(sympy.sin, False, -HALF, HALF, UP, DOWN), cut=PAST_ONE),
+    sympy.acos: Record(Strip(sympy.cos, False, sympy.S.Zero, sympy.pi, UP, DOWN), cut=PAST_ONE),
+    sympy.atan: Record(Strip(sympy.tan, False, -HALF, HALF, (-1,), (1,)), real=True, cut=PAST_I),
+    sympy.asinh: Record(Strip(sympy.sinh, True, -HALF, HALF, DOWN, UP), real=True, cut=PAST_I),
+    sympy.atanh: Record(Strip(sympy.tanh, True, -HALF, HALF, (1,), (-1,)), cut=PAST_ONE),
+    sympy.acosh: Record(Strip(sympy.cosh, True, -sympy.pi, sympy.pi, NEITHER, BOTH, right=True),
+                        cut=(0, ONE, sympy.oo)),
+    sympy.exp: Record(Exponential(), real=True, undoes=sympy.log),
+    sympy.Abs: Record(Size(), real=ALWAYS),
+    sympy.sinh: Record(of_e=lambda one: _difference(one) / 2, real=True, undoes=sympy.asinh),
+    sympy.cosh: Record(of_e=lambda one: _sum(one) / 2, real=True, undoes=sympy.acosh),
+    sympy.tanh: Record(of_e=lambda one: _difference(one) / _sum(one), real=True, undoes=sympy.atanh,
+                       divides=sympy.cosh),
+    sympy.sin: Record(on_the_line=WAVE, of_e=lambda one: _difference(one) / (2 * sympy.I), turned=True, real=True,
+                      undoes=sympy.asin),
+    sympy.cos: Record(on_the_line=WAVE, of_e=lambda one: _sum(one) / 2, turned=True, real=True, undoes=sympy.acos),
+    sympy.tan: Record(of_e=lambda one: _difference(one) / (sympy.I * _sum(one)), turned=True, real=True,
+                      undoes=sympy.atan, divides=sympy.cos),
+    sympy.cot: Record(of_e=lambda one: sympy.I * _sum(one) / _difference(one), turned=True, real=True,
+                      divides=sympy.sin),
+    sympy.sec: Record(of_e=lambda one: 2 / _sum(one), turned=True, real=True, divides=sympy.cos),
+    sympy.csc: Record(of_e=lambda one: 2 * sympy.I / _difference(one), turned=True, real=True, divides=sympy.sin),
+}
+
+
+def is_ranged(kind):
+    """Whether a function has one value at each number, in a strip, and so is no value twice."""
+    return kind in RECORDS and isinstance(RECORDS[kind].row, Strip)

@@ -19,7 +19,7 @@ stand only when scan.py finds no other root.
 
 import sympy
 
-from . import scan
+from . import rows, scan
 from .sentences import Failed
 
 # How SymPy says it has no way to solve an equation, as for |x| = 2 over the
@@ -27,9 +27,9 @@ from .sentences import Failed
 NO_WAY = (NotImplementedError, ValueError, TypeError)
 # The most absolute values an equation may hold: each doubles the cases.
 MOST_SIZES = 5
-# The functions real wherever they have a value at a real number.
-REAL = (sympy.sin, sympy.cos, sympy.tan, sympy.cot, sympy.sec, sympy.csc, sympy.atan, sympy.exp, sympy.sinh,
-        sympy.cosh, sympy.tanh, sympy.asinh, sympy.erf, sympy.Abs)
+# The functions real wherever they have a value at a real number: those whose record says so (rows.py),
+# and erf, which solve's method has no record of.
+REAL = tuple(function for function, record in rows.RECORDS.items() if record.real) + (sympy.erf,)
 
 
 class TryReals(Exception):
