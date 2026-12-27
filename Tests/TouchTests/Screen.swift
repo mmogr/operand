@@ -176,6 +176,22 @@ import XCTest
         }
         XCTAssert(came, "It did not happen that \(step)", file: file, line: line)
     }
+
+    /// Waits until `element`, which is on screen, takes a touch, or fails with
+    /// `fault`. On a slow machine the system has said once that a tool took none
+    /// just after its bubble came, and why is not known. So one that is waited for
+    /// and comes is told of in a line that scripts/touch_watch.py passes on to the
+    /// log, with where the element was at the first answer and is at the last.
+    func expectTouch(on element: XCUIElement, _ fault: String, file: StaticString = #filePath, line: UInt = #line) {
+        if element.isHittable { return }
+        func place() -> String { element.exists ? "\(element.frame)" : "nowhere" }
+        let (began, first) = (Date.now, place())
+        let takes = element.wait(for: \.isHittable, toEqual: true, timeout: Self.patience)
+        let seconds = String(format: "%.1f", Date.now.timeIntervalSince(began))
+        XCTAssertTrue(takes, fault, file: file, line: line)
+        let places = "at \(first), then \(place()), in a window at \(app.windows.firstMatch.frame)"
+        print("A touch was waited for: \(fault), for \(seconds) s, \(places)")
+    }
 }
 
 extension XCUIElement {

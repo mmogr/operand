@@ -9,9 +9,9 @@
 # goes on after any other failure or too often, or does not say on the page of
 # the run which test was cut short and how the last run failed, does not show
 # what there is to see of an app that was not ended, does not say when each
-# test of touch begins and ends or where they stalled, stops one that is slow
-# and still takes steps, or builds in the folder that `make build-app` builds
-# in; and for a test of touch that opens the test runner in place of the app,
+# test of touch begins and ends, which touch one waited for or where they
+# stalled, stops one that is slow and still takes steps, or builds in the
+# folder that `make build-app` builds in; and for a test of touch that opens the test runner in place of the app,
 # and one of the app that none of `make test-engine`, `make test-ui` and `make
 # test-ui-graph` runs, or more than one. The script runs as it is, in folders
 # that stand for checkouts, with an xcodebuild and a list of simulators that
@@ -458,13 +458,16 @@ wait "$started" || status=1
 verdict "$status" "a test that takes twice as long and still takes steps has not"
 rm "$scratch/slow"
 touch "$scratch/deaf"
-printf '%s\n' "$began" "Test Case '-[TouchTests.Planted testOne]' passed (3.250 seconds)." > "$scratch/says"
+printf '%s\n' "$began" 'A touch was waited for: planted' "Test Case '-[TouchTests.Planted testOne]' passed (3.250 seconds)." > "$scratch/says"
 stalls 2 fails 'testOne had ended and no other had begun' "tests that stall twice fail, though xcodebuild does not end when told to, and are not run a third time"
 says_how 2 "as it stalled" "and the page says that the second run stalled"
 status=0
 [ "$(grep -Fxc 'test_engine: testOne began' "$scratch/first.out")" = 2 ] &&
 	[ "$(grep -Fxc 'test_engine: testOne passed after 3.2 s' "$scratch/first.out")" = 2 ] || status=1
 verdict "$status" "it says when each test of touch begins and ends"
+status=0
+[ "$(grep -Fxc 'test_engine: A touch was waited for: planted' "$scratch/first.out")" = 2 ] || status=1
+verdict "$status" "it says which touch a test waited for"
 rm "$scratch/says" "$scratch/deaf"
 
 # ran <test>, ended <test>, broke <test>: what a test says that passed, one

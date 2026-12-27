@@ -132,7 +132,7 @@ import XCTest
         title.place(across: 0.1).tap()
         title.typeText("Rents")
         XCTAssertEqual(title.value as? String, "Rents")
-        XCTAssertTrue(title.isHittable, "The title is out of view while it is typed")
+        screen.expectTouch(on: title, "The title is out of view while it is typed")
         XCTAssertEqual(
             title.frame.midY, untouched, accuracy: 1, "The title is not where it was before the tap and the keyboard")
         let seven = screen.key("7")
@@ -142,7 +142,7 @@ import XCTest
         XCTAssertEqual(title.frame.midY, untouched, accuracy: 1, "The lines moved as the keypad came back")
         screen.press("7")
         screen.expect(screen.line("97"), "a key types in the edited line")
-        XCTAssertTrue(screen.line("97").isHittable, "A key did not show the edited line")
+        screen.expectTouch(on: screen.line("97"), "A key did not show the edited line")
     }
 
     func testADragAcrossALineSelectsIt() {

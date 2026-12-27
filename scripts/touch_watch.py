@@ -4,9 +4,10 @@ usage: touch_watch.py <output> <process> <seconds> <ended> <script> <simulator>
 
 <output> is the file xcodebuild, whose process id is <process>, writes all it
 says to. From it this prints when each test begins and ends, and each failure
-as it comes. When no test has begun, taken a step or ended for <seconds>, counted
-from the start at first, it says so and where, prints the last lines of the
-output, which are the steps the test took, and stops xcodebuild. It follows until the
+and each touch that was waited for (`Screen.expectTouch`) as it comes. When no
+test has begun, taken a step or ended for <seconds>, counted from the start at
+first, it says so and where, prints the last lines of the output, which are the
+steps the test took, and stops xcodebuild. It follows until the
 file <ended> is there, which scripts/test_engine.sh makes once xcodebuild has
 gone, or until that script, whose process id is <script>, is gone.
 
@@ -90,6 +91,8 @@ class Run:
                 self.held = unended[1] if self.tearing else None
             else:
                 self.failed = True
+            say(line)
+        elif line.startswith("A touch was waited for: "):
             say(line)
 
     def at(self, place):
