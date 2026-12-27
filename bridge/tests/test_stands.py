@@ -64,13 +64,13 @@ class WrongRowTests(unittest.TestCase):
     def test_a_range_that_is_too_wide_is_seen(self):
         # cosh⁻¹ without the half of its strip that it is never in.
         wide = rows.Strip(sympy.cosh, True, -sympy.pi, sympy.pi, rows.NEITHER, rows.BOTH)
-        with patch.entry(rows.STRIPS, sympy.acosh, wide), self.assertRaises(stands.WrongRow):
+        with patch.attribute(rows.RECORDS[sympy.acosh], "row", wide), self.assertRaises(stands.WrongRow):
             shown(add(times(5, ["acosh", "x"]), 9), 8)
         self.assertEqual(shown(add(times(5, ["acosh", "x"]), 9), 8), (stands.NONE, False))
 
     def test_a_range_that_is_too_narrow_is_seen_where_it_would_say_there_is_no_solution(self):
         narrow = rows.Strip(sympy.exp, True, -HALF, HALF, rows.NEITHER, rows.BOTH)
-        with patch.entry(rows.STRIPS, sympy.log, narrow), self.assertRaises(stands.WrongRow):
+        with patch.attribute(rows.RECORDS[sympy.log], "row", narrow), self.assertRaises(stands.WrongRow):
             shown(ln("x"), times(2, UNIT))
         self.assertEqual(shown(ln("x"), times(2, UNIT)), (stands.ROOT, False))
 
@@ -83,7 +83,7 @@ class WrongRowTests(unittest.TestCase):
         wide = rows.Strip(sympy.cosh, True, -sympy.pi, sympy.pi, rows.NEITHER, rows.BOTH)
         equation = (power(add(times(5, ["acosh", "x"]), 1), 7), -2)
         self.assertEqual(asked(*equation), {"version": 3, "failed": "no-solution"})
-        with patch.entry(rows.STRIPS, sympy.acosh, wide):
+        with patch.attribute(rows.RECORDS[sympy.acosh], "row", wide):
             self.assertEqual(asked(*equation), {"version": 3, "failed": "check-failed"})
 
 

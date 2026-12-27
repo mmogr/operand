@@ -14,9 +14,9 @@ A candidate is one of four:
 
 The guard is the equation as typed worked out at the candidate's decimals from the inside (`At`). Each
 logarithm, root and inverse on the way is given a number strictly off its cut, by its decimals, or one
-on it that is shown to be real, and otherwise nothing is said (`Undecided`). Two workings, to DIGITS, say
-whether the sides differ. It is no proof that a candidate is a root, which the rows are: it is what
-shows a row to be wrong.
+on it that is shown to be real, and otherwise nothing is said (`Undecided`). Two workings say whether
+the sides differ, and what is told from 0 in one is decide.py's to say. It is no proof that a candidate
+is a root, which the rows are: it is what shows a row to be wrong.
 
 `verdict` says NONE where every solution is among the candidates and none is a root, and ROOT where one
 is a root. With other names in the equation it says NONE where the method ends with no candidate at all,
@@ -25,25 +25,17 @@ and ROOT where one is a root at a point drawn for the names: the equation of num
 
 import sympy
 
-from . import check, decide, inner, limits, rows, sizes, state
+from . import check, decide, decimals, inner, limits, rows, sizes, state
 from .sentences import Failed
 
 # What the method raised that it was not written for, by the name of each: nothing, unless there is a
 # fault to mend. The last twenty are kept.
 UNFORESEEN = []
 
+# Where a power to a fraction is cut, which is where the logarithm is: the real numbers up to 0.
+BELOW_0 = rows.RECORDS[sympy.log].cut
+
 NONE, ROOT = "none", "root"
-# The digits of the guard's two workings.
-DIGITS = (60, 120)
-# The points at which an equation with names is tried for a root.
-POINTS = 3
-ENTIRE = (sympy.exp, sympy.sin, sympy.cos, sympy.sinh, sympy.cosh)
-# The functions that are a quotient, each with what it divides by, of the same number.
-DIVIDES = {sympy.tan: sympy.cos, sympy.sec: sympy.cos, sympy.cot: sympy.sin, sympy.csc: sympy.sin,
-           sympy.tanh: sympy.cosh}
-# The inverses with cuts on the real line outside −1 to 1, and on the imaginary axis outside −i to i.
-CUT_PAST_ONE = (sympy.asin, sympy.acos, sympy.atanh)
-CUT_PAST_I = (sympy.atan, sympy.asinh)
 
 
 class WrongRow(Exception):
@@ -63,7 +55,6 @@ class At:
 
     def __init__(self, variable, root, digits):
         self.variable, self.root, self.digits, self._kept = variable, root, digits, {}
-        self.tiny = sympy.Float(10) ** -(digits // 2)
         point = decide.near(root, digits)
         if point is None:
             raise Undecided("a candidate with no value")
@@ -73,7 +64,7 @@ class At:
         self.point = sympy.re(point) if self.real else point
 
     def _is_tiny(self, part, beside=1):
-        return bool(abs(part) <= self.tiny * abs(beside))
+        return decide.is_nothing(part, self.digits, beside)
 
     def number(self, value, real=False):
         """A number to the digits, real where it is said to be."""
@@ -86,25 +77,23 @@ class At:
         """A part at the candidate, exact, where it is short enough to be asked of."""
         with sympy.evaluate(False):
             there = part.xreplace({self.variable: self.root})
-        if self.root.has(decide.Isolated) or sympy.count_ops(there) > limits.MOST_OPERATIONS:
+        if self.root.has(decimals.Isolated) or sympy.count_ops(there) > limits.MOST_OPERATIONS:
             raise Undecided("too long to ask of exactly")
         return inner.constant(there)
 
     def _is_zero(self, part, found):
         """Whether a part that came to `found` is 0: not where its decimals are told from 0, beside the
         sizes of its terms, and otherwise only where it is shown exactly."""
-        if not decide.is_nothing(found, self.digits, self.size(part)):
+        if not self._is_tiny(found, self.size(part)):
             return False
         if not decide.is_zero(self.exact(part)):
             raise Undecided("a part is not told from 0")
         return True
 
-    def _off(self, inside, low):
-        """Refuses a number that is not shown to be real and is on a cut, the real numbers up to `low`,
-        or not told from it."""
-        real, imaginary = inside.as_real_imag()
-        if self._is_tiny(imaginary, inside) and real <= low + self.tiny * abs(inside):
-            raise Undecided("on a cut, and not shown to be real")
+    def _off(self, inside, cut):
+        """Refuses a number that is not shown to be real and is on a cut, or not told from it."""
+        if decide.is_on(inside, self.digits, *cut):
+            raise Undecided("on a cut, and not shown to be off it")
 
     def value(self, part):
         """What a part comes to, and whether that is shown to be real."""
@@ -162,65 +151,54 @@ class At:
                 # The real root, as build.py makes it.
                 return self.number((-((-base) ** sympy.Rational(1, exponent.q))) ** exponent.p, True), True
             if not real:
-                self._off(base, 0)
+                self._off(base, BELOW_0)
             return self.number(base ** exponent, real and base > 0), bool(real and base > 0)
         power, shown = self.value(part.exp)
         if self._is_zero(part.base, base):
             raise Undecided("0 to a power")
         if not real:
-            self._off(base, 0)
+            self._off(base, BELOW_0)
         real = bool(real and base > 0 and shown)
         return self.number(sympy.exp(power * sympy.log(base)), real), real
 
     def _function(self, kind, typed, inside, real):
-        if kind in ENTIRE:
-            return self.number(kind(inside), real), real
-        if kind is sympy.Abs:
-            return self.number(abs(inside), True), True
-        if kind in DIVIDES:
-            if self._is_tiny(self.number(DIVIDES[kind](inside))):
-                raise Undecided("a function at what is not told from where it has no value")
-            return self.number(kind(inside), real), real
-        if kind is sympy.log:
-            if self._is_zero(typed, inside):
-                raise NoValue()
-            if not real:
-                self._off(inside, 0)
-            return self.number(sympy.log(inside), real and inside > 0), bool(real and inside > 0)
-        if kind in CUT_PAST_ONE or kind is sympy.acosh:
-            return self._past_one(kind, typed, inside, real)
-        if kind in CUT_PAST_I:
-            parts = inside.as_real_imag()
-            if not real and self._is_tiny(parts[0], inside) and abs(parts[1]) >= 1 - self.tiny:
-                raise Undecided("on a cut, and not shown to be imaginary")
-            return self.number(kind(inside), real), real
-        raise Undecided("a function with no decimals")
+        """A function of a number, by its record: one with a cut as `_cut` says, and any other where what
+        it divides by is told from 0."""
+        record = rows.RECORDS.get(kind)
+        if record is None:
+            raise Undecided("a function with no decimals")
+        if record.cut is not None:
+            return self._cut(kind, record, typed, inside, real)
+        if record.divides is not None and self._is_tiny(self.number(record.divides(inside))):
+            raise Undecided("a function at what is not told from where it has no value")
+        shown = record.real == rows.ALWAYS or bool(real and record.real)
+        return self.number(kind(inside), shown), shown
 
-
-    def _past_one(self, kind, typed, inside, real):
-        """An inverse whose cut is the real numbers past 1, either way, or for cosh⁻¹ those below 1."""
-        at, off = inside.as_real_imag()
-        upper = kind is sympy.acosh
-        for end in ((1,) if upper else (1, -1)):
-            if self._is_tiny(at - end) and self._is_tiny(off):
-                # At the end of a cut the function has the value it has there, or none.
-                if not decide.is_zero(self.exact(typed) - end):
+    def _cut(self, kind, record, typed, inside, real):
+        """A function with a cut along an axis, outside two numbers on it. At one of those that the
+        number is shown to be, it has the value it has there, or none. On the cut it is given a number
+        only where that is shown to be on the axis, which is so of the real axis alone."""
+        axis, low, high = record.cut
+        along, across = inside.as_real_imag()[::-1 if axis else 1]
+        for end in (low, high):
+            if end.is_finite and self._is_tiny(along - end) and self._is_tiny(across):
+                if axis or not decide.is_zero(self.exact(typed) - end):
                     raise Undecided("not told from the end of a cut")
-                found = kind(sympy.Integer(end))
+                found = kind(end)
                 if found.has(*decide.NO_VALUE):
                     raise NoValue()
                 return self.number(found, True), True
-        if not real and self._is_tiny(off, inside) and (at <= 1 if upper else abs(at) >= 1):
-            raise Undecided("on a cut, and not shown to be real")
-        within = bool(real and (inside > 1 if upper else abs(inside) < 1))
-        return self.number(kind(inside), within), within
+        if not (real and not axis):
+            self._off(inside, record.cut)
+        shown = bool(real and (record.real if axis else low < inside < high))
+        return self.number(kind(inside), shown), shown
 
 
 def comes_to_zero(equation, variable, root, first=None):
     """Whether the sides of an equation as typed are equal at a candidate: True where neither of two
     workings tells their difference from 0, beside the sizes of their terms, False where both do."""
     found = []
-    for digits in DIGITS:
+    for digits in decide.WORKINGS:
         at = first if first is not None and first.digits == digits else At(variable, root, digits)
         difference = at.number(at.value(equation.lhs)[0] - at.value(equation.rhs)[0])
         found.append(decide.is_nothing(difference, digits, at.size(equation.lhs) + at.size(equation.rhs)))
@@ -240,7 +218,7 @@ def is_root(equation, variable, candidate, real):
             side = decide.side(root)
             if side is None or side == decide.NOT_REAL:
                 return None if side is None else False
-        at = At(variable, root, DIGITS[0])
+        at = At(variable, root, decide.WORKINGS[0])
         at.value(equation.lhs), at.value(equation.rhs)
         kept = [step.keeps(at) for step in candidate.path if step != inner.LEFT_OUT]
         if False in kept or None in kept:
@@ -288,7 +266,7 @@ def _of_names(equation, variable, real, names):
     except rows.Declined:
         pass
     points = check.Points(check.SEED)
-    for _ in range(POINTS):
+    for _ in range(decide.POINTS):
         with sympy.evaluate(False):
             there = equation.xreplace({name: points.draw() for name in names})
         try:

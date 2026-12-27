@@ -582,23 +582,51 @@ def _working(value, digits, whole=None):
     return parts, None
 
 
+class Isolated(sympy.Function):
+    """A root of a polynomial with fractions for coefficients that has no
+    writing: the one root that isolate.py shows to be near a number. It
+    holds the parts of that number and then the coefficients, as fractions,
+    and is real where the number is, which isolate.py shows too."""
+
+    @classmethod
+    def eval(cls, *parts):
+        return None
+
+    def _eval_is_real(self):
+        return self.args[1] == 0
+
+    def _eval_evalf(self, prec):
+        return worked(self, sympy.core.evalf.prec_to_dps(prec))
+
+
+ISOLATED = (sympy.CRootOf, Isolated)
+
+
 def worked(value, digits):
     """`value` as SymPy works it out to `digits`, with each root of a
-    polynomial that SymPy has isolated (CRootOf) worked out by `_root`."""
-    if value.has(sympy.CRootOf):
-        value = value.replace(lambda part: isinstance(part, sympy.CRootOf), lambda part: _root(part, digits + DIGITS))
+    polynomial that is only isolated, by SymPy (CRootOf) or by isolate.py
+    (`Isolated`), worked out by `_root`."""
+    if value.has(*ISOLATED):
+        value = value.replace(lambda part: isinstance(part, ISOLATED), lambda part: _root(part, digits + DIGITS))
     return sympy.N(value, digits)
 
 
 def _root(isolated, digits):
-    """A root of a polynomial that SymPy has isolated, to `digits`: by
-    Newton's method from SymPy's START digits of it, which tell it from the
-    polynomial's other roots. SymPy's own way, narrowing down where the
+    """A root of a polynomial that is only isolated, to `digits`: by
+    Newton's method from START digits of it, which tell it from the
+    polynomial's other roots: SymPy's, or the number isolate.py found it
+    near. SymPy's own way, narrowing down where the
     root is, takes 8 seconds for 100 digits of a root of x⁵ − x + 1 that is
     not real. Where the steps do not settle within NEAR_START of where they
-    began, it is SymPy's."""
-    start = sympy.N(isolated, START)
-    polynomial, name = isolated.poly.as_expr(), isolated.poly.gen
+    began, it is SymPy's, and of a root that SymPy has not isolated the
+    request could not be done."""
+    if isinstance(isolated, Isolated):
+        name = sympy.Dummy()
+        start = sympy.N(isolated.args[0] + sympy.I * isolated.args[1], digits)
+        polynomial = sympy.Poly.from_list(list(isolated.args[2:]), name).as_expr()
+    else:
+        start = sympy.N(isolated, START)
+        polynomial, name = isolated.poly.as_expr(), isolated.poly.gen
     quotient = polynomial / sympy.diff(polynomial, name)
     point, step, steps = start, None, 3
     while 2 ** (steps - 3) * START < digits:
@@ -607,6 +635,8 @@ def _root(isolated, digits):
         step = sympy.N(quotient.subs(name, point), digits)
         point = sympy.N(point - step, digits)
     settled = abs(step) <= abs(point) / sympy.Integer(10) ** (digits - DIGITS // 2) and abs(point - start) <= NEAR_START
+    if not settled and isinstance(isolated, Isolated):
+        raise Failed("could-not-do-this")
     return point if settled else sympy.N(isolated, digits)
 
 

@@ -89,6 +89,10 @@ def _polynomial(part, variable):
     return None
 
 
+# The digits a root that is held with no writing is told from the others to.
+HELD = 30
+
+
 def roots(whole, digits):
     """The roots of `whole`, a Poly over the rationals: each root whose parts are
     rational, or None for any other, its decimal of `digits` significant digits,
@@ -102,6 +106,13 @@ def roots(whole, digits):
         else:
             found += [(root, decimals.decimal(root, digits), times, (factor, root.as_real_imag())) for root in exact]
     return found
+
+
+def held(factor):
+    """The roots of a factor that does not factor further, each held as the one
+    root near a number (decimals.Isolated). SymPy's own isolating of the roots
+    that are not real took 2.6 s for t⁸ + 10³⁰·t + 1, and `roots` 0.02 s."""
+    return [decimals.Isolated(*near, *factor.all_coeffs()) for _, _, _, (_, near) in roots(factor, HELD)]
 
 
 def _with_rational_parts(factor):
