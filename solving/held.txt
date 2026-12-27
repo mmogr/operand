@@ -3,6 +3,6 @@
 # stopped for time. A change that lowers one puts the lower figure here.
 seed 100
 count 60
-refused 32
+refused 23
 false 0
 declined 23

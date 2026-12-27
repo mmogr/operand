@@ -11,7 +11,8 @@ import unittest
 
 import sympy
 
-from bridge import rows
+from bridge import limits, rows
+from bridge.tests import patch
 
 HALF = sympy.pi / 2
 # The grid of a strip: across it, below the axis, on it and above; along it, each end and a seventh to
@@ -167,6 +168,27 @@ class RowsWithNoEndTests(unittest.TestCase):
             for number in (sympy.S.Zero, sympy.Integer(1), sympy.Integer(-1), sympy.Rational(1, 2)):
                 with self.assertRaises(rows.Declined):
                     row.real(number)
+
+
+class PartsTests(unittest.TestCase):
+    def test_a_part_is_written_out_only_where_its_decimals_do_not_say(self):
+        def refused(_):
+            raise AssertionError
+
+        with patch.attribute(rows, "PARTS", (refused, refused)):
+            for function in STRIPS:
+                self.assertTrue(rows.RECORDS[function].row.fits(sympy.Rational(1, 3) + sympy.I / 5))
+            self.assertFalse(rows.RECORDS[sympy.log].row.fits(4 * sympy.I))
+            with self.assertRaises(AssertionError):
+                rows.RECORDS[sympy.log].row.fits(sympy.I * sympy.pi)
+
+    def test_what_undoes_a_function_is_left_as_it_is_of_a_long_number(self):
+        row = rows.RECORDS[sympy.log].row
+        self.assertEqual(row.undone(sympy.log(2, evaluate=False)), [2])
+        long = sympy.log(sum(sympy.sqrt(prime) for prime in sympy.primerange(50)))
+        self.assertGreater(sympy.count_ops(long), limits.MOST_BUILT)
+        self.assertEqual(row.undone(long), [sympy.exp(long, evaluate=False)])
+        self.assertIsInstance(row.undone(long)[0], sympy.exp)
 
 
 class NamesTests(unittest.TestCase):

@@ -38,6 +38,9 @@ NUMBERS_FOR_NAMES = (lambda place: sympy.prime(6 + 3 * place), lambda place: -sy
 MOST_JOINED = 6
 # The most operations, as SymPy counts them, in a root given exactly.
 MAXIMUM_EXACT = powers.MOST_OPERATIONS
+# The same in a root that solve's method gives (stands.py). Those of (∛x − 1)⁵ = 2 have 24 and are written
+# with some 100 characters, which nobody reads; the longest that has 20 is written with 72.
+MOST_OF_THE_METHOD = 20
 # The same for a root of a factor of the first or second degree with other names in
 # it, which has no decimal to give in its place. Those of the lens maker's formula
 # solved for n have 53, and those of a/(x − b) + c/(x − d) + f/(x − g) = 0 have 124.
@@ -366,6 +369,32 @@ def given(checks, difference, variable, found, repeated=False):
         else:
             listed.append(checks.decimal_of_a_root(polynomial, shown, decimal))
     return listed
+
+
+def shown(checks, found):
+    """Roots that solve's method has shown to be every solution (stands.py), as `given` lists roots: all
+    exact and in order, or each a decimal but for those whose parts are shown to be rational. A decimal
+    has only digits that are shown (decimals.py), of a root that is isolated among them."""
+    worked = None
+    if not all(map(is_short, found)):
+        try:
+            worked = [(decimals.decimal(root, DIGITS), root) for root in found]
+        except Failed:
+            # One that no decimal is shown of, as whether it is real is not, is exact at the length of any root.
+            if not all(map(exact, found)):
+                raise
+    if worked is None:
+        checks.passed.append("symbolically")
+        return ordered(found)
+    checks.passed.append("numerically")
+    worked.sort(key=lambda one: _decimal_order(one[0]))
+    return [root if decimals.rational_parts(root) is not None and _writable(root) else decimal
+            for decimal, root in worked]
+
+
+def is_short(root):
+    """Whether a root that solve's method has shown is short enough to read exactly."""
+    return exact(root, MOST_OF_THE_METHOD)
 
 
 def _is_shown_none(value):

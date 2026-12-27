@@ -17,18 +17,59 @@ struct NoSolutionIsShownTests {
             operation: .solve, expression: try structure(equation), arguments: [try structure(#""x""#)])
     }
 
+    private static func roots(_ result: EngineResult) throws -> [Structure] {
+        let first = try #require(result.forms.first)
+        guard case .operation(.list, let roots) = first.expression else {
+            Issue.record("the roots are not a list")
+            return []
+        }
+        return roots
+    }
+
+    @Test func anEquationOfNumbersThatNoRouteAnswersHasItsSolutionsGiven() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let logarithm = #"["ln","x"]"#
+        // (ln x + 1)⁷ = 2 has seven solutions, each exact, and e^(⁷√2 − 1) is the real one.
+        let seven = try await queue.submit(
+            try Self.solve(#"["eq",["pow",["add",\#(logarithm),1],7],2]"#), for: Self.owner
+        ).result
+        #expect(try Self.roots(seven).count == 7)
+        #expect(seven.check == .symbolic)
+        let real = try Self.structure(#"["eq","x",["exp",["add",-1,["root",2,7]]]]"#)
+        #expect(try Self.roots(seven).first == real)
+        // (ln x)⁹ + ln x = 1 has nine, none of which is written: each is a decimal.
+        let nine = try await queue.submit(
+            try Self.solve(#"["eq",["add",["pow",\#(logarithm),9],\#(logarithm)],1]"#), for: Self.owner
+        ).result
+        #expect(try Self.roots(nine).count == 9)
+        #expect(nine.check == .numeric)
+        // ln x + ln(x + 3) = ln 10 has 2 alone: −5 solves x(x + 3) = 10, and not this.
+        let one = try await queue.submit(
+            try Self.solve(#"["eq",["add",\#(logarithm),["ln",["add","x",3]]],["ln",10]]"#), for: Self.owner
+        ).result
+        #expect(one == EngineResult(EngineResult.Form(try Self.structure(#"["eq","x",2]"#)), check: .symbolic))
+        // SymPy fails at cosh(ln x) = −10, which −10 ± √99 solve.
+        let two = try await queue.submit(
+            try Self.solve(#"["eq",["cosh",\#(logarithm)],-10]"#), for: Self.owner
+        ).result
+        #expect(try Self.roots(two).count == 2)
+        #expect(two.check == .symbolic)
+        // (∛x − 1)⁵ = 2 has three, as ∛x is 1 + ⁵√2 times a root of 1 at three of the five alone. They are
+        // long to read written exactly, and each is a decimal.
+        let three = try await queue.submit(
+            try Self.solve(#"["eq",["pow",["add",["root","x",3],-1],5],2]"#), for: Self.owner
+        ).result
+        #expect(try Self.roots(three).count == 3)
+        #expect(three.check == .numeric)
+    }
+
     @Test func noSolutionIsNotSaidOfAnEquationThatHasOne() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         let logarithm = #"["ln","x"]"#
-        for equation in [
-            // (ln x + 1)⁷ = 2 has seven solutions, and (ln x)⁹ + ln x = 1 has nine.
-            #"["eq",["pow",["add",\#(logarithm),1],7],2]"#,
-            #"["eq",["add",["pow",\#(logarithm),9],\#(logarithm)],1]"#,
-            #"["eq",["pow",["add",\#(logarithm),"b"],7],"c"]"#,
-        ] {
-            await #expect(throws: EngineError.failed(.cannotSolve), "\(equation)") {
-                try await queue.submit(try Self.solve(equation), for: Self.owner).result
-            }
+        // With other names the solutions are not given yet.
+        await #expect(throws: EngineError.failed(.cannotSolve)) {
+            let equation = #"["eq",["pow",["add",\#(logarithm),"b"],7],"c"]"#
+            return try await queue.submit(try Self.solve(equation), for: Self.owner).result
         }
         for equation in [
             #"["eq",["add",\#(logarithm),1],\#(logarithm)]"#,

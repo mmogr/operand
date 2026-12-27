@@ -40,8 +40,26 @@ MOST_CHOICES = 27
 # took 1.7 s.
 MOST_CANDIDATES = 200
 
+# A number that is not real has its roots written with the real and the imaginary part of each, as SymPy
+# writes them, up to this many operations, and those of a longer one are its principal root times each root
+# of 1. Written the first way throughout, the longest solution of (ln(x² − 1) + 1)¹⁵ = 2 has 13,042
+# operations and 150 s did not answer it. This way it has 60, and it takes 1 s.
+MOST_PARTED = 7
+
+# What undoes a function is written as SymPy makes it of a number of at most this many operations, and is left
+# as it is of a longer one. To make e to −√(−1 − tan(2 − cos w)), w a tenth root of −2, which has 31, SymPy
+# took 6 s, as it looks for a multiple of πi in it.
+MOST_BUILT = 25
+
 # The steps of the recursion in one asking. The 200 candidates of (ln x + 1)²⁰⁰ = 2 take 801.
 MOST_STEPS = 1000
+
+# The sizes of the numbers those steps come to, added up, each with what is inside a function counted twice or
+# more (decimals.size_written), as SymPy works it out more than once, and a candidate counted three times. It
+# is the whole of one asking for every solution, past which the equation stays refused. (ln x + 1)¹⁰⁰ = 2 comes
+# to 13,232 and takes 2 s, and the 120 solutions of ln(sin⁻¹(x¹⁰ + 2) + 1)¹³ = 2 come to 30,629 and took 8 s.
+# Of 240 powers of a sum of functions of polynomials, to the 30th, none within it took 5 s.
+MOST_WORK = 20_000
 
 # The largest exponent of e whose power is worked out in decimals. The candidates of
 # (ln ln ln x)⁹ + ln ln ln x = 10¹¹ are e to e to e to a number near 17, and their decimals did not end in

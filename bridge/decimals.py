@@ -175,7 +175,7 @@ def rational_parts(value):
     if value.is_Rational:
         return value
     parts = _rational_pair(value)
-    if parts is None and not value.has(*UNDONE) and _size_written(value) <= LARGEST and _spread(value) <= MOST_TERMS:
+    if parts is None and not value.has(*UNDONE) and size_written(value) <= LARGEST and _spread(value) <= MOST_TERMS:
         parts = _rational_pair(_expanded(value))
     return None if parts is None else parts[0] + parts[1] * sympy.I
 
@@ -319,7 +319,7 @@ def is_shown_not_zero(value):
     of operations, and its workings took five times as long as the
     integral."""
     workings, told, low = _Workings(None), None, FEWEST + DIGITS
-    if _size_written(value) > LARGEST:
+    if size_written(value) > LARGEST:
         # One working of a difference this long takes as long as the
         # integral it is the check of.
         return False
@@ -611,11 +611,13 @@ def worked(value, digits):
     return sympy.N(value, digits)
 
 
+@sympy.core.cache.cacheit
 def _root(isolated, digits):
     """A root of a polynomial that is only isolated, to `digits`: by
     Newton's method from START digits of it, which tell it from the
     polynomial's other roots: SymPy's, or the number isolate.py found it
-    near. SymPy's own way, narrowing down where the
+    near. It is kept, as SymPy asks for it again for each sign and size of
+    a number with it in it. SymPy's own way, narrowing down where the
     root is, takes 8 seconds for 100 digits of a root of x⁵ − x + 1 that is
     not real. Where the steps do not settle within NEAR_START of where they
     began, it is SymPy's, and of a root that SymPy has not isolated the
@@ -804,7 +806,7 @@ def _is_zero_part(node, place, workings):
     imaginary, or real, or the part is shown to be 0."""
     known = (node.is_imaginary, _is_real(node))[place]
     if not known:
-        if _size_written(node) > LARGEST or _spread(node) > MOST_TERMS:
+        if size_written(node) > LARGEST or _spread(node) > MOST_TERMS:
             return False
         # As written, and with acosh and the like written as logarithms:
         # SymPy parts the logarithm of a negative number, and not acosh −9.
@@ -817,7 +819,7 @@ def _is_zero_part(node, place, workings):
 def _is_shown_zero(value):
     """Whether `value` is shown to be exactly 0, as the docstring above
     says, by steps each of which is bounded."""
-    if value.has(*UNDONE) or _size_written(value) > LARGEST or _spread(value) > MOST_TERMS:
+    if value.has(*UNDONE) or size_written(value) > LARGEST or _spread(value) > MOST_TERMS:
         return False
     written = value.rewrite(sympy.exp)
     if written.count_ops() > LARGEST or _spread(written) > MOST_TERMS:
@@ -829,12 +831,12 @@ def _is_shown_zero(value):
     return any(step() == 0 for step in steps)
 
 
-def _size_written(value):
+def size_written(value):
     """No fewer than the operations of `value` once its functions are
     written as powers of e, counted and not written: a sine is written
     with what it is of twice over, and a tangent four times, so that one
     nested 12 deep is thousands of operations where it is typed with 12."""
-    inside = sum(_size_written(part) for part in value.args)
+    inside = sum(size_written(part) for part in value.args)
     return 1 + inside * (4 if isinstance(value, FOURFOLD) else 2 if isinstance(value, TWOFOLD) else 1)
 
 

@@ -2290,11 +2290,23 @@ the engine's queue over a scripted engine.
   that there is none. The method reads the equation as it was typed, as a polynomial, or a quotient of two,
   in one inner piece, such as a logarithm, a root or a power of e; it solves for the piece, and undoes the
   piece only to what its function is somewhere, as `ln x` has its imaginary part above −π and at most π.
-  Where it finds a solution, the answer says that the engine cannot solve the equation, and no longer that
-  there is no solution: `(ln x + 1)⁷ = 2` has seven, `(ln x)⁹ + ln x = 1` nine, and `(ln x + b)⁷ = c` one
-  at values of b and c. Where it shows that there is none, that is said, as of `ln x + 1 = ln x`,
+  Where it finds a solution of an equation with another name in it, the answer says that the engine
+  cannot solve the equation, and no longer that there is no solution: `(ln x + b)⁷ = c` has one at
+  values of b and c. Where it shows that there is none, that is said, as of `ln x + 1 = ln x`,
   `eˣ = 0`, `ln x = ln(x + 1)` and `sec x = 0`. Where it shows neither, the answer is as it was.
   <!-- test: SymPyEngineTests.noSolutionIsNotSaidOfAnEquationThatHasOne -->
+- An equation of numbers that no route of solve answers, whose answer could not be checked, or at which
+  SymPy itself fails, is given the solutions of that method, where it shows that each is one and that they
+  are all: `ln x + ln(x + 3) = ln 10` gives `x = 2`, and `(ln x + 1)⁷ = 2` seven, `x = e^(−1 + ⁷√2)` first
+  and the others written as the roots of `x⁷ = 2` are. Where a solution comes of a root of a polynomial
+  with no writing, or has more than 20 operations written exactly, each is a decimal, every digit of which
+  is shown, but for a fraction among them: `(ln x)⁹ + ln x = 1` gives nine, and `(∛x − 1)⁵ = 2` three. Where
+  the method works on the real line the answer says that only the real solutions are listed, and where it
+  shows that there is no solution it says that. A candidate that is not decided leaves the equation refused
+  as it was, and so does another name in it. So does more work than is allowed, which is counted by the
+  sizes of the numbers on the way and not by a clock: `(ln x + 1)¹⁰⁰ = 2` is within it and `(ln x + 1)²⁰⁰ = 2`
+  is past it.
+  <!-- test: SymPyEngineTests.anEquationOfNumbersThatNoRouteAnswersHasItsSolutionsGiven -->
 - An equation whose real solutions have no end gives them as families, each
   an offset plus a step times any whole number: Solve for x on `sin x = 0`
   gives `x = kπ` and says "Here k is any whole number." beneath, and
@@ -2853,9 +2865,9 @@ theirs, e to a power, ln, log and a power that is not whole) being out by no
 more than about eight units in the last place, which is not proved.
 
 Solve refuses many equations of the kinds it is to answer, and answers some
-wrongly. Of 894 drawn at random from the class
-[ADR 0012](adr/0012-solve-is-one-method-with-rows.md) gives, 53 % are refused, 38 % of those
-with numbers alone and 76 % of those with other names, and 5 have a wrong
+wrongly. Of 1,192 drawn at random from the class
+[ADR 0012](adr/0012-solve-is-one-method-with-rows.md) gives, 41 % are refused, 16 % of those
+with numbers alone and 79 % of those with other names, and 9 have a wrong
 answer. sin⁻¹x = a gives sin a whatever a is, and √(x^(2/3)) = 2 gives 8 and leaves out −8. "No
 solution" is still said on SymPy's empty list where the engine's own method shows neither a solution
 nor that there is none: (sinh⁻¹ x)⁶ − (sinh⁻¹ x)⁵ = 1 + i says so, and has solutions.
@@ -2876,8 +2888,8 @@ sin 6x · tan(x/2 + π/4) = 0 lists four. The whole number of a family is shown 
 uses, and a letter typed later moves it. An equation with no finite list of
 roots over the complex numbers says it cannot be solved when it has a part
 the engine cannot tell is real at every real x, as |x| = a, |√x| = 2 and
-(−2)ˣ = 4 have, or a root of x in it, as x^(2/3) = 4 and ∛x = |x| have, which
-SymPy's real solver can list short, and when it has a real root that a scan
+(−2)ˣ = 4 have, or a root of x in it that the engine's own method does not undo, as
+2^(√x·√x) = 1/8 has, which SymPy's real solver can list short, and when it has a real root that a scan
 of real points finds and the solver does not
 list. a·x = b gives only b/a, with no word that a must not be 0, where b/a has no
 value; and an equation that at some values of another name every number solves, or

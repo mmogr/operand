@@ -25,7 +25,7 @@ and ROOT where one is a root at a point drawn for the names: the equation of num
 
 import sympy
 
-from . import check, decide, decimals, inner, limits, rows, sizes, state
+from . import check, decide, decimals, inner, limits, roots, rows, sizes, state
 from .sentences import Failed
 
 # What the method raised that it was not written for, by the name of each: nothing, unless there is a
@@ -233,10 +233,14 @@ def is_root(equation, variable, candidate, real):
     return True
 
 
-def _of_numbers(equation, variable, real):
-    """What the method shows of an equation of numbers, over the real numbers where `real`: ROOT, NONE,
-    or None; and NeedsReal where it is to be asked over the real numbers."""
-    method, left_out, decided = inner.Method(variable, real), [], True
+def _of_numbers(equation, variable, real, every=False):
+    """The roots the method shows of an equation of numbers, over the real numbers where `real`: the
+    first it comes to, or with `every` each of them, and so none where it shows that there is none. None
+    where a candidate is not decided and no root is given; NeedsReal where it is to be asked over the
+    real numbers."""
+    # Whether there is a root at all is asked with no bound on the numbers: "no solution" is said on a decline.
+    method = inner.Method(variable, real, limits.MOST_WORK if every else sympy.oo)
+    left_out, kept, decided = [], [], True
     for count, candidate in enumerate(method.solutions(equation)):
         if count >= limits.MOST_CANDIDATES:
             raise rows.Declined("too many candidates")
@@ -245,21 +249,84 @@ def _of_numbers(equation, variable, real):
             continue
         found = is_root(equation, variable, candidate, real)
         if found:
-            return ROOT
+            kept.append(candidate.value)
+            if not every:
+                return kept
         decided = decided and found is not None
-    for candidate in left_out if decided else ():
+    if not decided:
+        return None
+    for candidate in left_out:
         try:
-            if comes_to_zero(equation, variable, candidate.value) and not (
+            if comes_to_zero(equation, variable, candidate.value) and not any(
+                    _is_near(_decimals(candidate.value), _decimals(root)) for root in kept) and not (
                     real and decide.side(candidate.value) == decide.NOT_REAL):
                 raise WrongRow("a candidate that a row's range left out solves the equation")
         except (Undecided, NoValue):
             continue
-    return NONE if decided else None
+    return kept
+
+
+def _decimals(root):
+    """The real part, the imaginary part and the size of a number, by its decimals."""
+    found = decide.near(root)
+    return (*found.as_real_imag(), abs(found))
+
+
+def _is_near(one, other):
+    """Whether two numbers are not told apart by their decimals, as `_decimals` gives those."""
+    return all(decide.is_small(one[part] - other[part], other[2]) for part in (0, 1))
+
+
+def _each_once(found):
+    """Roots less each that is another of them: one not told from another by its decimals is to be
+    shown to be the same number, or the method declines."""
+    kept = []
+    for root in found:
+        at = _decimals(root)
+        same = [decide.is_zero(root - other) for other, there in kept if _is_near(at, there)]
+        if None in same:
+            raise rows.Declined("two solutions that are not told apart")
+        if True not in same:
+            kept.append((root, at))
+    return [root for root, _ in kept]
+
+
+def plain(root):
+    """A root written the shortest of a few ways that are shown to be the same number."""
+    best = root
+    for other in (sympy.expand_log(root, factor=True), sympy.expand(root), sympy.radsimp(root)):
+        if sympy.count_ops(other) < sympy.count_ops(best) and decide.is_zero(other - root):
+            best = other
+    return best
+
+
+def _plainly(found):
+    """The roots each written plainly, where every one is then short enough to be given exactly. Where one
+    is not, each is given as a decimal (roots.shown), and only one that may be a fraction, which is given
+    as that, is written: of the 54 s of ln(x³ + 1)⁵ = 2 SymPy took 41 to shorten roots given as decimals."""
+    written = {}
+    for root in sorted(found, key=sympy.count_ops, reverse=True):
+        written[root] = root if _is_long(root) else plain(root)
+        if not roots.is_short(written[root]):
+            return [written.get(root) or (
+                plain(root) if _may_be_a_fraction(root) and not _is_long(root) else root) for root in found]
+    return [written[root] for root in found]
+
+
+def _is_long(root):
+    """Whether a root is not written another way: no way is shown to be the same number (decide.py)."""
+    return root.has(decimals.Isolated) or sympy.count_ops(root) > limits.MOST_OPERATIONS
+
+
+def _may_be_a_fraction(root):
+    """Whether the decimals of each part of a root are those of a fraction with at most three digits below."""
+    return all(decide.is_small(part - sympy.Rational(part).limit_denominator(999), part)
+               for part in decide.near(root).as_real_imag())
 
 
 def _of_names(equation, variable, real, names):
     """The same of an equation with other names in it."""
-    method = inner.Method(variable, real)
+    method = inner.Method(variable, real, sympy.oo)
     try:
         if next(method.solutions(equation), None) is None:
             return NONE
@@ -270,28 +337,24 @@ def _of_names(equation, variable, real, names):
         with sympy.evaluate(False):
             there = equation.xreplace({name: points.draw() for name in names})
         try:
-            if _of_numbers(there, variable, real) == ROOT:
+            if _of_numbers(there, variable, real):
                 return ROOT
         except rows.Declined:
             continue
     return None
 
 
-def verdict(equation, variable, over_reals):
-    """What the method shows of an equation as typed: (ROOT, _) where a number solves it, (NONE, real)
-    where none does, over the real numbers where `real`, and (None, _) where it shows neither. It is
-    asked over the complex numbers first, unless `over_reals`, and over the real numbers where a row has
-    no end over the complex ones. WrongRow where a row is shown to be wrong, and nothing else is raised
-    but what is no Exception, as a cancel is: what the method was not written for is a decline too, and
-    is counted apart (UNFORESEEN), as it is a fault to mend."""
-    names = sorted(equation.free_symbols - {variable}, key=lambda name: name.name)
+def _asked(ask, over_reals=False):
+    """What `ask` gives, asked over the complex numbers first, unless `over_reals`, and over the real
+    numbers where a row has no end over the complex ones; None where the method declines. WrongRow where
+    a row is shown to be wrong, and nothing else is raised but what is no Exception, as a cancel is: what
+    the method was not written for is a decline too, and is counted apart (UNFORESEEN), as it is a fault
+    to mend."""
     decide.forget()
     try:
         for real in ((True,) if over_reals else (False, True)):
             try:
-                if names:
-                    return _of_names(equation, variable, real, names), real
-                return _of_numbers(equation, variable, real), real
+                return ask(real), real
             except rows.NeedsReal:
                 continue
             except (rows.Declined, sizes.TooLarge, Failed):
@@ -308,3 +371,24 @@ def verdict(equation, variable, over_reals):
     finally:
         decide.forget()
 
+
+def verdict(equation, variable, over_reals):
+    """What the method shows of an equation as typed: (ROOT, _) where a number solves it, (NONE, real)
+    where none does, over the real numbers where `real`, and (None, _) where it shows neither."""
+    names = sorted(equation.free_symbols - {variable}, key=lambda name: name.name)
+
+    def ask(real):
+        if names:
+            return _of_names(equation, variable, real, names)
+        found = _of_numbers(equation, variable, real)
+        return None if found is None else ROOT if found else NONE
+    return _asked(ask, over_reals)
+
+
+def solutions(equation, variable):
+    """Every solution of an equation of numbers as typed, each once and written plainly, and whether
+    they are the real ones alone; or (None, _) where the method does not show that it has them all."""
+    def ask(real):
+        found = _of_numbers(equation, variable, real, every=True)
+        return None if found is None else _plainly(_each_once(found))
+    return _asked(ask)

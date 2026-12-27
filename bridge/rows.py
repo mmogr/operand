@@ -23,9 +23,10 @@ function is added by its record alone.
 
 import sympy
 
-from . import decide
+from . import decide, limits
 
 HALF = sympy.pi / 2
+PARTS = (sympy.re, sympy.im)
 BOTH, NEITHER, UP, DOWN = (-1, 0, 1), (), (0, 1), (-1, 0)
 # What a piece that is a root is, beside the functions the others are.
 ROOT = "root"
@@ -41,12 +42,14 @@ class NeedsReal(Exception):
     """A row with no end was reached, which is read on the real line alone."""
 
 
-def _side(part, exact):
-    """Which side of 0 a decimal part is on: 1, −1, 0 where the part it is the decimals of is shown to be
-    0, or None."""
-    if not decide.is_small(part):
-        return 1 if part > 0 else -1
-    return 0 if decide.is_zero(exact) else None
+def _side(parts, place, value):
+    """Which side of 0 the real part of a number (`place` 0) or its imaginary part (1) is on, by its
+    decimals: 1, −1, 0 where the part itself is shown to be 0, or None. The part is written out only for
+    that, as SymPy takes long over it: written each time, the parts were half of the time of
+    (sin⁻¹(sinh⁻¹((ln x)³ + 1) + 2))¹⁰ = −1/2."""
+    if not decide.is_small(parts[place]):
+        return 1 if parts[place] > 0 else -1
+    return 0 if decide.is_zero(PARTS[place](value)) else None
 
 
 class Strip:
@@ -61,35 +64,34 @@ class Strip:
         self.at_low, self.at_high, self.right = at_low, at_high, right
 
     def undone(self, value):
-        return [self.back(value)]
+        return [self.back(value, evaluate=sympy.count_ops(value) <= limits.MOST_BUILT)]
 
     def fits(self, value):
         found = None if value.free_symbols else decide.near(value)
         if found is None:
             return None
-        parts, exact = found.as_real_imag(), (sympy.re(value), sympy.im(value))
-        within = self._within(parts[self.of_imaginary], exact[self.of_imaginary],
-                              parts[not self.of_imaginary], exact[not self.of_imaginary])
+        parts = found.as_real_imag()
+        within = self._within(parts, value)
         if within and self.right:
-            real = _side(parts[0], exact[0])
-            return None if real is None else real > 0 or real == 0 and self._above(parts[1], exact[1])
+            real = _side(parts, 0, value)
+            return None if real is None else real > 0 or real == 0 and self._above(parts, value)
         return within
 
     @staticmethod
-    def _above(part, exact):
-        side = _side(part, exact)
+    def _above(parts, value):
+        side = _side(parts, 1, value)
         return None if side is None else side >= 0
 
-    def _within(self, part, exact, other, exact_other):
-        low, high = decide.near(self.low), decide.near(self.high)
+    def _within(self, parts, value):
+        part, low, high = parts[self.of_imaginary], decide.near(self.low), decide.near(self.high)
         if not decide.is_small(part - low) and not decide.is_small(part - high):
             return bool(low < part < high)
         end, sides = (self.low, self.at_low) if decide.is_small(part - low) else (self.high, self.at_high)
-        if not decide.is_zero(exact - end):
+        if not decide.is_zero(PARTS[self.of_imaginary](value) - end):
             return None
         if sides in (BOTH, NEITHER):
             return sides == BOTH
-        side = _side(other, exact_other)
+        side = _side(parts, not self.of_imaginary, value)
         return None if side is None else side in sides
 
 

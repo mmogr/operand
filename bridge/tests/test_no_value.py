@@ -384,7 +384,8 @@ class NoValueTests(unittest.TestCase):
 
     def test_an_expression_with_no_value_at_one_number_only_is_as_it_was(self):
         cotangent = '["div",1,["tan","x"]]'
-        self.assertEqual(asked("solve", '["eq",%s,0]' % cotangent, '"x"'), coding.failure("cannot-solve"))
+        # 1 over something is never 0, and where tan x has no value neither has this.
+        self.assertEqual(asked("solve", '["eq",%s,0]' % cotangent, '"x"'), coding.failure("no-solution"))
         self.assertEqual(asked("differentiate", cotangent, '"x"'), exact(
             '["div",["add",["mul",-1,["pow",["tan","x"],2]],-1],["pow",["tan","x"],2]]', "no"))
         self.assertEqual(asked("series", cotangent, '"x",3'), exact(

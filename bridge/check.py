@@ -23,7 +23,11 @@ polynomial is shown, in fractions, to be within half of one in its last digit.
 
 The result records how it was checked (`Checks.how`): `no` when nothing was,
 `numerically` when any check passed only at points or was of a root given as a
-decimal, and otherwise `symbolically`.
+decimal, and otherwise `symbolically`. A root that solve's own method gives
+(stands.py) is shown to be one by how it was found, each function undone only at a
+value it takes: the difference is worked out for it in decimals alone, in two workings
+that are not to tell it from 0, and is not simplified. It is recorded as
+`symbolically` too, where every root is given exactly (roots.shown).
 """
 
 import sympy
