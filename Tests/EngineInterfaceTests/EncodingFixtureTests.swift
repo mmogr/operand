@@ -71,6 +71,28 @@ struct EncodingFixtureTests {
         }
     }
 
+    /// The bridge's tests write the first and refuse the others too.
+    @Test func whereAResultHoldsDecodesAndEncodesAgainUnchangedAndWhatIsNoConditionIsRefused() throws {
+        let cases = try Self.cases()
+        let held = cases.filter { $0.values.first?.key == "holds" }
+        #expect(held.map(\.name) == ConditionCases.held.map(\.name))
+        for found in held {
+            let bytes = try #require(found.values.first).bytes
+            guard case .result(let result) = try EngineReply(encoded: bytes) else {
+                Issue.record("\(found.name) is a failure")
+                continue
+            }
+            #expect(result.onlyWhere != nil && result.remark.isEmpty, "\(found.name)")
+            #expect(try EngineReply.result(result).encoded() == bytes, "\(found.name)")
+        }
+        let refused = cases.filter { $0.values.first?.key == "refused" }
+        #expect(refused.map(\.name) == ConditionCases.refused.map(\.name))
+        for found in refused {
+            let bytes = try #require(found.values.first).bytes
+            #expect(throws: EngineCodingError.self, "\(found.name)") { try EngineReply(encoded: bytes) }
+        }
+    }
+
     @Test func everyKeyOfTheTableOfSentencesIsAReplyThatDecodesAndEncodesAgainUnchanged() throws {
         let cases = try Self.cases().filter { $0.values.first?.key == "reply" }
         #expect(cases.map(\.name) == Sentence.allCases.map(\.rawValue))

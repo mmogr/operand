@@ -22,7 +22,7 @@ def reply(expression, operation="simplify", arguments=""):
 
 
 def given(structure, checked="no", approximate="false"):
-    return ('{"version":4,"forms":[{"expression":%s,"approximate":%s}],"checked":"%s"}'
+    return ('{"version":5,"forms":[{"expression":%s,"approximate":%s}],"checked":"%s"}'
             % (structure, approximate, checked)).encode("utf-8")
 
 

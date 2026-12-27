@@ -1,8 +1,8 @@
 /// Every phrase a spoken form is made of, so another language is one more
 /// table. A phrase's text holds `{1}`, `{2}` and so on where its parts go.
 public enum Phrase: CaseIterable, Sendable {
-    case plus, minus, times, dividedBy, equals, defines, less, greater, lessOrEqual, greaterOrEqual, factorialMark,
-        degreeMark, comma, decimalPoint
+    case plus, minus, times, dividedBy, equals, defines, less, greater, lessOrEqual, greaterOrEqual, notEqual,
+        factorialMark, degreeMark, comma, decimalPoint
     case negative, approximately, list, matrix, matrixRow, empty
     case piConstant, euler, imaginaryUnit, infinity, wholeNumber
     case bracketed
@@ -50,6 +50,7 @@ public struct SpokenLanguage: Sendable {
             .plus: "plus", .minus: "minus", .times: "times", .dividedBy: "divided by", .equals: "equals",
             .defines: "is defined as", .less: "is less than", .greater: "is greater than",
             .lessOrEqual: "is less than or equal to", .greaterOrEqual: "is greater than or equal to",
+            .notEqual: "is not equal to",
             .factorialMark: "factorial", .degreeMark: "degrees",
             .comma: "comma", .decimalPoint: "point",
             .negative: "negative {1}", .approximately: "approximately {1}", .list: "the list {1}",

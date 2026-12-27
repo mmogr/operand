@@ -49,7 +49,7 @@ def heights(structure, points, **values):
 
 def asked(structure, points, values=(), variable="x"):
     """The reply to a request as the app writes one."""
-    return bridge.reply(('{"version":4,"sample":%s,"variable":"%s","values":%s,"points":%s}' % (
+    return bridge.reply(('{"version":5,"sample":%s,"variable":"%s","values":%s,"points":%s}' % (
         json.dumps(structure, separators=(",", ":")), variable, json.dumps(list(values), separators=(",", ":")),
         json.dumps(points, separators=(",", ":")))).encode("utf-8"))
 
@@ -144,11 +144,11 @@ class SampleTests(unittest.TestCase):
         self.assertEqual(heights(["root", "x", "n"], [-8.0], n=2.0), [None])
         # The double nearest 0.2 is not a fifth, which has a real root.
         self.assertEqual(heights(["pow", "x", "n"], [-32.0], n=0.2), [None])
-        self.assertEqual(asked(["mul", "a", "x"], [2.0, 0.1], [["a", 0.5]]), b'{"version":4,"heights":[1.0,0.05]}')
+        self.assertEqual(asked(["mul", "a", "x"], [2.0, 0.1], [["a", 0.5]]), b'{"version":5,"heights":[1.0,0.05]}')
 
     def test_a_request_not_as_the_app_writes_one_is_refused(self):
-        good = b'{"version":4,"sample":"x","variable":"x","values":[],"points":[1.0]}'
-        self.assertEqual(bridge.reply(good), b'{"version":4,"heights":[1.0]}')
+        good = b'{"version":5,"sample":"x","variable":"x","values":[],"points":[1.0]}'
+        self.assertEqual(bridge.reply(good), b'{"version":5,"heights":[1.0]}')
         for old, new in ((b"[1.0]", b"[1]"), (b"[1.0]", b"[1e999]"), (b"[1.0]", b"[NaN]"), (b"[1.0]", b"1.0"),
                          (b"[1.0]", b"[null]"), (b'e":"x"', b'e":"x1"'), (b"[]", b'[["x",1.0]]'),
                          (b"[]", b'[["a",1.0],["a",1.0]]'), (b"[]", b'[["a",1]]'), (b"[]", b'["a"]'),
@@ -160,15 +160,15 @@ class SampleTests(unittest.TestCase):
 
     def test_a_place_in_the_plane_is_a_value_of_two_names(self):
         def placed(structure, points, rises, values="[]", names=("x", "y")):
-            return bridge.reply(('{"version":4,"sample":%s,"variable":"%s","values":%s,"points":%s,"upward":"%s",'
+            return bridge.reply(('{"version":5,"sample":%s,"variable":"%s","values":%s,"points":%s,"upward":"%s",'
                                  '"rises":%s}' % (json.dumps(structure, separators=(",", ":")), names[0], values,
                                                   json.dumps(points), names[1], json.dumps(rises))).encode("utf-8"))
         self.assertEqual(placed(["div", ["mul", "a", "x"], "y"], [1.0, 3.0, 1.0], [4.0, -2.0, 0.0], '[["a",2.0]]'),
-                         b'{"version":4,"heights":[0.5,-3.0,null]}')
+                         b'{"version":5,"heights":[0.5,-3.0,null]}')
         # Either name may be the one across, and neither need be there.
-        self.assertEqual(placed(["div", "x", "y"], [1.0], [4.0], names=("y", "x")), b'{"version":4,"heights":[4.0]}')
-        self.assertEqual(placed("x", [1.0], [4.0]), b'{"version":4,"heights":[1.0]}')
-        self.assertEqual(placed(["root", "x", "y"], [-8.0, 8.0], [3.0, -3.0]), b'{"version":4,"heights":[-2.0,0.5]}')
+        self.assertEqual(placed(["div", "x", "y"], [1.0], [4.0], names=("y", "x")), b'{"version":5,"heights":[4.0]}')
+        self.assertEqual(placed("x", [1.0], [4.0]), b'{"version":5,"heights":[1.0]}')
+        self.assertEqual(placed(["root", "x", "y"], [-8.0, 8.0], [3.0, -3.0]), b'{"version":5,"heights":[-2.0,0.5]}')
         for wrong in ((["mul", "x", "y"], [1.0, 2.0], [1.0]), ("x", [1.0], [1]), ("x", [1.0], None),
                       ("x", [1.0], [1.0], '[["y",1.0]]'), ("x", [1.0], [1.0], "[]", ("x", "x")),
                       ("x", [1.0], [1.0], "[]", ("x", "y1"))):
@@ -193,7 +193,7 @@ class SampleTests(unittest.TestCase):
     def test_a_place_in_the_plane_may_take_a_fifth_of_the_work(self):
         def placed(terms):
             return bridge.reply((
-                '{"version":4,"sample":["add",%s],"variable":"x","values":[],"points":[%s],"upward":"y","rises":[%s]}'
+                '{"version":5,"sample":["add",%s],"variable":"x","values":[],"points":[%s],"upward":"y","rises":[%s]}'
                 % (",".join(['"x"'] * terms), *[",".join(["1.0"] * 2000)] * 2)).encode("utf-8"))
         self.assertIn(b"heights", placed(199))
         self.assertEqual(placed(200), coding.failure("too-large"))
@@ -202,7 +202,7 @@ class SampleTests(unittest.TestCase):
         deep = "x"
         for _ in range(coding.MAXIMUM_DEPTH - 1):
             deep = ["pow", deep, 1]
-        self.assertEqual(asked(deep, [2.0]), b'{"version":4,"heights":[2.0]}')
+        self.assertEqual(asked(deep, [2.0]), b'{"version":5,"heights":[2.0]}')
 
     def test_a_point_costs_no_more_for_large_numbers(self):
         # Each would take SymPy, or whole numbers, more than minutes.

@@ -16,6 +16,9 @@ import Foundation
 /// its name, its request and the reply to it; under `remarks`, each kind of
 /// remark, in their order, and then each two of them that one result may have
 /// (`RemarkCases`), each named by its kinds, with a reply that says them; under
+/// `conditions`, each shape of where a result holds, with a reply that says it,
+/// and under `not-conditions`, a reply with each list that is none, which neither
+/// side takes (`ConditionCases`); under
 /// `failures`, each key of the table of sentences (`Sentence`), each named by
 /// its key, with the reply that names it.
 public enum EncodingFixture {
@@ -40,6 +43,8 @@ public enum EncodingFixture {
             let name = remark.inOrder.map(\.rawValue).joined(separator: " ")
             return try line(name, "said", try EngineReply.result(result).encoded())
         }
+        let conditions = try ConditionCases.held.map { try line($0.name, "holds", ConditionCases.reply($0.encoded)) }
+        let refused = try ConditionCases.refused.map { try line($0.name, "refused", ConditionCases.reply($0.encoded)) }
         let failures = try Sentence.allCases.map { sentence in
             try line(sentence.rawValue, "reply", try EngineReply.failed(sentence).encoded())
         }
@@ -47,6 +52,8 @@ public enum EncodingFixture {
         return head + joined(structures) + Array(#"],"requests":["#.utf8) + [10] + joined(requests)
             + Array(#"],"forms":["#.utf8) + [10] + joined(forms)
             + Array(#"],"remarks":["#.utf8) + [10] + joined(remarks)
+            + Array(#"],"conditions":["#.utf8) + [10] + joined(conditions)
+            + Array(#"],"not-conditions":["#.utf8) + [10] + joined(refused)
             + Array(#"],"failures":["#.utf8) + [10] + joined(failures) + Array("]}\n".utf8)
     }
 

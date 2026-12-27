@@ -20,7 +20,7 @@ def real(*roots, checked="symbolically", approximate="false"):
     """The reply that lists `roots` as the real solutions only."""
     items = ['["eq","x",%s]' % root for root in roots]
     listed = items[0] if len(items) == 1 else '["list",%s]' % ",".join(items)
-    return ('{"version":4,"forms":[{"expression":%s,"approximate":%s}],"checked":"%s",'
+    return ('{"version":5,"forms":[{"expression":%s,"approximate":%s}],"checked":"%s",'
             '"remarks":["real-solutions-only"]}' % (listed, approximate, checked)).encode("utf-8")
 
 
@@ -199,7 +199,7 @@ class RealsTests(unittest.TestCase):
         # With a root of x in it the real solver is not asked, and solve's own method (stands.py) gives
         # every solution: both of x^(2/3) = 4, over the complex numbers, and the real ones of the others.
         self.assertEqual(solve('["eq",["pow","x",["div",2,3]],4]'),
-                         b'{"version":4,"forms":[{"expression":["list",["eq","x",-8],["eq","x",8]],'
+                         b'{"version":5,"forms":[{"expression":["list",["eq","x",-8],["eq","x",8]],'
                          b'"approximate":false}],"checked":"symbolically"}')
         self.held([('["eq",["pow",["abs","x"],["div",2,3]],4]', real("-8", "8")),
                    ('["eq",["root","x",3],["abs","x"]]', real("0", "1"))])

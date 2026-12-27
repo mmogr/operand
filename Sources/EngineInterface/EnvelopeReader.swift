@@ -116,6 +116,13 @@ struct EnvelopeReader {
         }
     }
 
+    /// Where a result holds.
+    mutating func condition() throws(EngineCodingError) -> EngineResult.Condition {
+        let (condition, end) = try EngineResult.Condition.decode(in: bytes, at: position)
+        position = end
+        return condition
+    }
+
     /// Reads one item of a list.
     typealias ItemReader<Item> = (inout Self) throws(EngineCodingError) -> Item
 

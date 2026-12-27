@@ -22,7 +22,7 @@ import re
 
 CONSTANTS = {"π": "pi", "ℯ": "e", "ⅈ": "i", "∞": "infinity", "ℤ": "whole-number"}
 SIGNS = {name: sign for sign, name in CONSTANTS.items()}
-VERSION = 4
+VERSION = 5
 _TOKEN = re.compile(r"\s*(?:(\d+)\.(\d*)|(\d+)|([πℯⅈ∞ℤ])|([^\W\d_]+)|(.))")
 
 

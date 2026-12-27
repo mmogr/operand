@@ -75,11 +75,11 @@ final class ScriptedInterpreter: PythonInterpreter {
             script[encoded(example.request)] = .bytes((try? EngineReply.result(example.result).encoded()) ?? [])
         }
         script[(try? EngineContract.reciprocal.encoded()) ?? []] = .bytes(
-            Array(#"{"version":4,"heights":[2.0,null,-0.5]}"#.utf8))
+            Array(#"{"version":5,"heights":[2.0,null,-0.5]}"#.utf8))
         let zero = #"{"forms":[{"expression":0,"approximate":false}],"checked":"symbolically"}"#
         script[(try? EngineContract.line.encoded()) ?? []] = .bytes(
             Array(
-                #"{"version":4,"looked":2,"points":[{"kinds":["root"],"across":\#(zero),"height":\#(zero)}]}"#.utf8))
+                #"{"version":5,"looked":2,"points":[{"kinds":["root"],"across":\#(zero),"height":\#(zero)}]}"#.utf8))
         return script
     }
 
@@ -115,7 +115,7 @@ final class ScriptedInterpreter: PythonInterpreter {
                 state.events.append(.interrupted)
                 return nil
             }
-            return state.script[request] ?? .bytes(Array(#"{"version":4,"failed":"could-not-do-this"}"#.utf8))
+            return state.script[request] ?? .bytes(Array(#"{"version":5,"failed":"could-not-do-this"}"#.utf8))
         }
         switch reply {
         case nil: throw .interrupted

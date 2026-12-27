@@ -29,7 +29,8 @@ extension Worksheet {
     /// version 4 on.
     private var savedVersion: Int {
         let lines = sections.flatMap(\.lines)
-        if lines.contains(where: \.savesKindsOfARemark) { return SavedForm.version }
+        if lines.contains(where: \.savesACondition) { return SavedForm.version }
+        if lines.contains(where: \.savesKindsOfARemark) { return SavedForm.versionWithNoCondition }
         if lines.contains(where: \.expression.holdsAComparison) { return SavedForm.versionWithNamedRemarks }
         return lines.contains(where: \.savesPoint) ? SavedForm.versionWithNoInequality : SavedForm.versionWithNoPoint
     }
@@ -47,6 +48,12 @@ extension Line {
         }
         guard case .answered(let answer, let request) = saved else { return nil }
         return (answer, request.expression)
+    }
+
+    /// Whether its answer says where it holds, which no version before 8 does.
+    fileprivate var savesACondition: Bool {
+        guard case .result(let result) = savedAnswer?.answer else { return false }
+        return result.onlyWhere != nil
     }
 
     /// Whether what is said beside its answer has no name in a version before 7.
@@ -110,6 +117,7 @@ private struct SavedFormWriter {
             } else if let name = result.remark.savedName {
                 append(",\"remark\":\"\(name)\"")
             }
+            if let condition = result.onlyWhere { try append(condition) }
             append("}")
         case .failed(let sentence) where !SavedForm.notKept.contains(sentence):
             append(",\"answer\":{\"asked\":")
@@ -128,6 +136,17 @@ private struct SavedFormWriter {
     private mutating func append(_ structure: Structure) throws(SavedFormRefusal) {
         do {
             bytes += try structure.encodedExpression()
+        } catch {
+            throw .structureTooLarge
+        }
+    }
+
+    /// Where a result holds, or a refusal if it has a structure past the
+    /// form's bounds.
+    private mutating func append(_ condition: EngineResult.Condition) throws(SavedFormRefusal) {
+        append(",\"only-where\":")
+        do {
+            bytes += try condition.encoded()
         } catch {
             throw .structureTooLarge
         }

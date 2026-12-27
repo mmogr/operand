@@ -18,7 +18,7 @@ def reply(expression, operation="simplify", arguments=""):
 
 def exact(structure, checked="no"):
     forms = '{"expression":%s,"approximate":false}' % structure
-    return ('{"version":4,"forms":[%s],"checked":"%s"}' % (forms, checked)).encode("utf-8")
+    return ('{"version":5,"forms":[%s],"checked":"%s"}' % (forms, checked)).encode("utf-8")
 
 
 class IntegralTests(unittest.TestCase):
@@ -55,7 +55,7 @@ class IntegralTests(unittest.TestCase):
 
     def test_approximate_works_out_in_decimals_what_cannot_be_done_exactly_but_not_what_diverges(self):
         self.assertEqual(reply('["integral",["pow","x","x"],"x",0,1]', "approximate", "10"),
-                         b'{"version":4,"forms":[{"expression":["decimal",783430510712134407059264386527,30],'
+                         b'{"version":5,"forms":[{"expression":["decimal",783430510712134407059264386527,30],'
                          b'"approximate":true}],"checked":"no"}')
         self.assertEqual(reply('["integral",["div",1,"x"],"x",1,%s]' % INFINITY, "approximate", "10"),
                          coding.failure("does-not-converge"))
@@ -89,7 +89,7 @@ class SumAndProductTests(unittest.TestCase):
         product = '["product",["add",1,["div",1,["pow","k",2]]],"k",1,%s]' % INFINITY
         self.assertEqual(reply(product, "product"), coding.failure("could-not-do-this"))
         self.assertEqual(reply(product, "approximate", "10"),
-                         b'{"version":4,"forms":[{"expression":["decimal",367607791037497772069569749203,29],'
+                         b'{"version":5,"forms":[{"expression":["decimal",367607791037497772069569749203,29],'
                          b'"approximate":true}],"checked":"no"}')
 
 
@@ -107,7 +107,7 @@ class SettlingTests(unittest.TestCase):
         self.assertEqual(reply('["integral",["sum",["pow","x","k"],"k",0,2],"x",0,1]'), exact('["div",11,6]'))
         self.assertEqual(reply('["add",1,["sum","k","k",1,3]]'), exact("7"))
         self.assertEqual(reply('["eq",["integral","t","t",0,"x"],2]', "solve", '"x"'),
-                         b'{"version":4,"forms":[{"expression":["list",["eq","x",-2],["eq","x",2]],'
+                         b'{"version":5,"forms":[{"expression":["list",["eq","x",-2],["eq","x",2]],'
                          b'"approximate":false}],"checked":"symbolically"}')
 
 

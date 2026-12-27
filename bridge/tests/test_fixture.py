@@ -1,7 +1,8 @@
 """Every case of fixtures/expressions.json, which the Swift tests read too:
 each structure is built, or refused by name; each worked example's request
 gives its reply byte for byte; the kinds of remark are the app's, in its
-order; the bridge works exactly the operations the
+order; where a result holds is written as the app reads it, and what the app
+refuses is refused; the bridge works exactly the operations the
 table has examples of, each with the table's count of arguments; and every
 key the bridge gives is a key of the table of sentences."""
 
@@ -71,6 +72,24 @@ class FixtureTests(unittest.TestCase):
                     coding.result([(1, False)], "symbolically", set(pair))
         with self.assertRaises(ValueError):
             coding.result([(1, False)], "symbolically", {"planted"})
+
+    def test_where_a_result_holds_is_written_as_the_app_reads_it_and_what_the_app_refuses_is_a_mistake(self):
+        sections = fixture.sections()
+        self.assertGreater(len(sections["conditions"]), 0)
+        for name, values in sections["conditions"]:
+            with self.subTest(name):
+                condition = json.loads(values["holds"])["only-where"]
+                self.assertEqual(coding.result([(1, False)], "symbolically", (), condition), values["holds"])
+        self.assertGreater(len(sections["not-conditions"]), 0)
+        for name, values in sections["not-conditions"]:
+            with self.subTest(name):
+                condition = json.loads(values["refused"])["only-where"]
+                if condition == []:
+                    # None is written for it, as for a result that holds wherever it has a value.
+                    self.assertNotIn(b"only-where", coding.result([(1, False)], "symbolically", (), condition))
+                    continue
+                with self.assertRaises(ValueError):
+                    coding.result([(1, False)], "symbolically", (), condition)
 
     def test_every_key_the_bridge_gives_is_a_key_of_the_table(self):
         failures = dict(fixture.sections()["failures"])

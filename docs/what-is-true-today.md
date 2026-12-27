@@ -977,6 +977,13 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.theVersionSevenFixtureReadsAsTheWorksheetItSaves -->
   <!-- test: WorksheetTests.aRemarkItsVersionDoesNotWriteIsLetGoAndTheLineAsksAgain -->
   <!-- test: EngineInterfaceTests.aRemarkIsASentenceForEachOfItsKindsAndOneForTheValuesThatAreNoSolutions -->
+- A worksheet with an answer that says where it holds is written in version 8, as
+  `fixtures/worksheet-version-8.json` is, and any other in the version it was. An
+  earlier version does not say it, and an answer that says it there, or says what is
+  no condition, is let go and its line asks again.
+  <!-- test: WorksheetTests.theVersionEightFixtureReadsAsTheWorksheetItSaves -->
+  <!-- test: WorksheetTests.onlyAWorksheetWithAnAnswerThatSaysWhereItHoldsIsWrittenInVersionEight -->
+  <!-- test: WorksheetTests.whatIsNoConditionIsLetGoWithItsAnswerAndTheLineAsksAgain -->
 - A saved file past 32,000,000 bytes is refused before anything in it is
   read; within that, one of a newer version is refused with a sentence
   before anything else in it is read, and its bytes are only read. A file
@@ -1719,7 +1726,8 @@ the engine's queue over a scripted engine.
 - The line being edited is in a card, a little lighter than the ground, with
   its caption, its curve's mark and its answer, which is amber. Every other
   answer is white, and a sentence in place of an answer, a remark and the check
-  mark are grey. A thin rule is between one line and the next in a section, and
+  mark are grey. The maths that says where an answer holds is amber on every line.
+  A thin rule is between one line and the next in a section, and
   not at the card. A row is as tall, and its maths in the same place, in the
   card as out of it.
   <!-- test: AppUITests.aRuleIsBetweenLinesOfASectionAndNotAtTheCard -->
@@ -2293,6 +2301,23 @@ the engine's queue over a scripted engine.
   <!-- test: SymPyEngineTests.anEquationWithNoFiniteListOverTheComplexNumbersGivesItsRealRootsAndSaysSo -->
   <!-- test: AppUITests.aListOfTheRealSolutionsOnlySaysSoOnScreenAndToVoiceOver -->
   <!-- test: WorksheetTests.aResultKeepsItsRemarkAsItsOtherFormsAreTakenInAndInTheSavedForm -->
+- An answer can say at which values of the other names it holds, where that is not wherever it
+  has a value. No operation gives such a condition yet, so no answer of the engine's says one. One that
+  did would say it beneath the solutions, before what else is said of them: "Only where" and up to three
+  statements in maths, with "and" between them, as `A/P > 0`, `a ≠ 0` or `−π/2 ≤ a ≤ π/2`; or, of a
+  condition too long to read, the names it turns on, as "This holds only for some values of a and b."
+  A row breaks between statements and not inside one, and a statement wider than the row, as in the
+  largest text, scrolls sideways. VoiceOver reads it after the solutions, and it stays as a tap turns them
+  to their decimals. A reply whose condition is no such statement, or has more than three, is refused.
+  <!-- test: AppUITests.whereAnAnswerHoldsIsBeneathItAndReadAfterItAndBeforeWhatElseIsSaid -->
+  <!-- test: AppUITests.theNamesAnAnswerTurnsOnAreInOneSentenceAfterIt -->
+  <!-- test: AppUITests.aRowBreaksBetweenStatementsAndNeverInOne -->
+  <!-- test: AppUITests.theStatementsAreInAmber -->
+  <!-- test: AppUITests.aLineSolvedSaysWhereItsAnswerHoldsAndATapToItsDecimalsKeepsThat -->
+  <!-- test: WorksheetTests.itIsReadInTheWordsForItsRelationsAndNames -->
+  <!-- test: WorksheetTests.aConditionWithASideThatCannotBeWrittenGivesItsNames -->
+  <!-- test: EngineInterfaceTests.whatIsNoConditionIsRefusedByWhatIsWrongWithIt -->
+  <!-- test: EngineInterfaceTests.whereAResultHoldsDecodesAndEncodesAgainUnchangedAndWhatIsNoConditionIsRefused -->
 - An equation of which SymPy lists no solution is asked of a method of the engine's own before it says
   that there is none. The method reads the equation as it was typed, as a polynomial, or a quotient of two,
   in one inner piece, such as a logarithm, a root or a power of e; it solves for the piece, and undoes the

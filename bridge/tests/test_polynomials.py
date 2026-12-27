@@ -32,7 +32,7 @@ def solved(left, right=0):
     equation = json.dumps(["eq", left, right], separators=(",", ":"))
     with patch.attribute(sympy, "simplify", refused), patch.attribute(searches, "SYMPYS", refused):
         reply = json.loads(bridge.reply((
-            '{"version":4,"operation":"solve","expression":%s,"arguments":["x"]}' % equation).encode("utf-8")))
+            '{"version":5,"operation":"solve","expression":%s,"arguments":["x"]}' % equation).encode("utf-8")))
     if "failed" in reply:
         return reply["failed"], None
     listed = reply["forms"][0]["expression"]
@@ -161,7 +161,7 @@ class PolynomialTests(unittest.TestCase):
         rows = [row + nothing for row in block] + [nothing + row for row in block]
         with patch.attribute(sympy, "simplify", refused), patch.attribute(searches, "SYMPYS", refused):
             reply = json.loads(bridge.reply((
-                '{"version":4,"operation":"eigenvalues","expression":%s,"arguments":[]}'
+                '{"version":5,"operation":"eigenvalues","expression":%s,"arguments":[]}'
                 % json.dumps(["matrix"] + rows, separators=(",", ":"))).encode("utf-8")))
         values = reply["forms"][0]["expression"][1:]
         self.assertEqual((len(values), values.count(1)), (8, 2))

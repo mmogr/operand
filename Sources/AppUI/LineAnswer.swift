@@ -40,7 +40,8 @@ struct LineAnswer: View {
             let wholeNumber = session.history.present.wholeNumberName(for: line)
             AnswerView(
                 form: session.shown.form(of: line, wholeNumber: wholeNumber), sentence: line.state.sentence,
-                remark: line.state.remark, wholeNumber: wholeNumber, isAccent: line.id == session.editing,
+                remark: line.state.remark, condition: line.state.condition, wholeNumber: wholeNumber,
+                isAccent: line.id == session.editing,
                 isPassed: held != nil,
                 reach: TouchReach.ofAnswer(
                     pointSize: pointSize, side: TouchReach.side(fontSize: pointSize * textScale)),

@@ -18,7 +18,7 @@ import json
 
 from . import remarks
 
-VERSION = 4
+VERSION = 5
 # How a result was checked, as check.py records it.
 CHECKS = ("no", "symbolically", "numerically")
 MAXIMUM_BYTES = 2_000_000
@@ -27,6 +27,8 @@ MAXIMUM_NODES = 20_000
 MAXIMUM_NAME = 32
 # The most the Swift reader takes of one decimal (StructureReader.swift).
 MAXIMUM_PLACES = 99_999
+# The most statements a condition on a result has (Condition.swift).
+MAXIMUM_STATEMENTS = 3
 # The identifiers of the operation table, OperationID's raw values.
 # bridge/tests/test_fixture.py holds them to the table's, through the worked
 # examples of fixtures/expressions.json.
@@ -43,6 +45,12 @@ HEADS = {
     "sqrt": (1,), "abs": (1,), "factorial": (1,), "degrees": (1,),
     "integral": (2, 4), "sum": (4,), "product": (4,), "limit": (3,), "limit-left": (3,), "limit-right": (3,),
 }
+# The relations of a statement: an inequality's heads, and that two things are
+# not equal, which is a head of a statement alone.
+INEQUALITIES = ("lt", "gt", "le", "ge")
+NOT_EQUAL = "ne"
+# The heads that no side of a statement has in it.
+_NOT_IN_A_SIDE = INEQUALITIES + (NOT_EQUAL, "eq", "define", "list", "tuple", "matrix")
 # Python refuses to turn more digits than this into an int at once.
 _CHUNK = 4000
 
@@ -235,16 +243,76 @@ def encoded_request(operation, expression, arguments):
     return text.encode("utf-8")
 
 
-def result(forms, checked, remark=()):
+def _sides(statement):
+    """The sides of a statement, in the order they are written: two, or the three
+    of a chain, or ValueError for what is no statement."""
+    if not isinstance(statement, list) or len(statement) != 3 or statement[0] not in INEQUALITIES + (NOT_EQUAL,):
+        raise ValueError("not a statement: %s" % (statement,))
+    relation, left, right = statement
+    if isinstance(left, list) and len(left) == 3 and left[0] in INEQUALITIES:
+        if not {relation, left[0]} <= {"lt", "le"}:
+            raise ValueError("not a chain from its least up: %s" % (statement,))
+        return left[1:] + [right]
+    return [left, right]
+
+
+def _encoded_statement(statement):
+    """The encoded form of a statement of a condition, or ValueError."""
+    try:
+        if isinstance(statement, list) and statement[:1] == [NOT_EQUAL] and len(statement) == 3:
+            statement = [NOT_EQUAL] + [structure(side) for side in statement[1:]]
+        else:
+            statement = structure(statement)
+    except Refused as refused:
+        raise ValueError("not a statement: %s" % refused) from None
+    pending, has_name = _sides(statement), False
+    while pending:
+        part = pending.pop()
+        if part == ["constant", "whole-number"]:
+            raise ValueError("a statement of any whole number")
+        if isinstance(part, list) and part[0] not in ("constant", "decimal"):
+            if part[0] in _NOT_IN_A_SIDE:
+                raise ValueError("not in a side of a statement: %s" % part[0])
+            pending += part[1:]
+        has_name = has_name or isinstance(part, str)
+    if not has_name:
+        raise ValueError("a statement of no name: %s" % (statement,))
+    return encoded_structure(statement)
+
+
+def _encoded_condition(only_where):
+    """The encoded form of the condition a result holds under, as
+    Sources/EngineInterface/Condition.swift documents it. `only_where` is a list
+    of 1 to MAXIMUM_STATEMENTS statements, all of which are to hold, or of the
+    names the condition turns on, in the order they are said in. A statement is a
+    relation and its two sides, as `["ge", "b", 0]` and `["ne", "a", 0]`, or a
+    chain from its least up, as `["le", ["lt", 0, "a"], 1]` for 0 < a ≤ 1. No two
+    are the same. Anything else is a mistake of the bridge's, and a ValueError."""
+    if all(isinstance(item, str) for item in only_where):
+        if not all(map(is_name, only_where)):
+            raise ValueError("not names: %s" % (only_where,))
+        parts = ['"%s"' % name for name in only_where]
+    elif len(only_where) > MAXIMUM_STATEMENTS:
+        raise ValueError("more than %d statements" % MAXIMUM_STATEMENTS)
+    else:
+        parts = [_encoded_statement(statement) for statement in only_where]
+    if len(set(parts)) != len(parts):
+        raise ValueError("the same twice: %s" % (only_where,))
+    return "[%s]" % ",".join(parts)
+
+
+def result(forms, checked, remark=(), only_where=()):
     """A reply of a result: its forms, each a structure and whether it is
-    approximate, how it was checked, one of CHECKS, and what it says beside
-    the result, a set of the kinds remarks.py lists."""
+    approximate, how it was checked, one of CHECKS, what it says beside
+    the result, a set of the kinds remarks.py lists, and the condition it
+    holds under, as `_encoded_condition` takes it, or none."""
     if checked not in CHECKS:
         raise ValueError("not a way of checking: %s" % checked)
     said = ",".join('"%s"' % kind for kind in remarks.in_order(remark))
-    text = '{"version":%d,"forms":[%s],"checked":"%s"%s}' % (VERSION, ",".join(
+    text = '{"version":%d,"forms":[%s],"checked":"%s"%s%s}' % (VERSION, ",".join(
         '{"expression":%s,"approximate":%s}' % (encoded_structure(form), "true" if approximate else "false")
-        for form, approximate in forms), checked, ',"remarks":[%s]' % said if said else "")
+        for form, approximate in forms), checked, ',"remarks":[%s]' % said if said else "",
+        ',"only-where":' + _encoded_condition(only_where) if only_where else "")
     return text.encode("utf-8")
 
 

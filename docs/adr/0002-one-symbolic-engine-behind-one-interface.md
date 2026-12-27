@@ -87,11 +87,11 @@ only `ExpressionCore` and `Operations`:
   interpreter that calls CPython is SymPyEngine, the one module that links
   Python.
 - A request and a reply cross to the engine in one encoded form, version
-  4, documented in `EngineCoding.swift`: JSON in one spelling, with each
+  5, documented in `EngineCoding.swift`: JSON in one spelling, with each
   structure as `StructureCoding.swift` writes it (ADR 0008), and a
   failure as a key of the table of sentences, with no text.
   `fixtures/expressions.json` holds a case of every kind of structure,
-  every worked example, requests for other forms, every kind of remark and every key of the table in that form. `make fixtures` writes it from the
+  every worked example, requests for other forms, every kind of remark, each shape of where a result holds and every key of the table in that form. `make fixtures` writes it from the
   Swift definitions, and `make check-fixtures` fails when it is stale.
 
 ## Amendment, 2026-12-22: a result's other forms on a request of their own
@@ -135,6 +135,20 @@ encoded form goes to version 4, which writes the kinds in one order, as
 the second to the first through `fixtures/expressions.json`. The saved form
 keeps the names it had for the 11, and writes any other set by its kinds, in
 version 7. The decision is unchanged.
+
+## Amendment, 2026-12-28: a result says where it holds
+
+Issue #473. A result with other names in it can hold at some of their values and
+not at others, which a kind of remark can say only in general, as it holds no
+maths. A result can now carry a condition beside its remarks: one to three
+statements that are all to hold, or, where those are too long to read, the names it
+turns on (`EngineResult.Condition`). The encoded form goes to version 5, which writes
+it last, as `"only-where":[["gt",["div","A","P"],0],["ne","a",0]]` or
+`"only-where":["a","b"]`. A statement is an inequality as a structure writes one, a
+chain is one with another on its left, and `ne` is a head of a statement alone, as no
+key types it. `fixtures/expressions.json` holds each shape and what is none, and the
+tests of both sides read it. The saved form writes it in the same way, in version 8. No
+operation gives one yet. The decision is unchanged.
 
 ## Evidence and its scope
 
