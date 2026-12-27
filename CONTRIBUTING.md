@@ -27,9 +27,11 @@ engine trial's interpreter, SymPy and mpmath the first time, and then
 on that interpreter, in a simulator, as the app will run the bridge.
 `make test-solve` runs the same way the tests of `solving/`, which judges
 solve's answers, and then a short run of one seed: it fails when solve
-refuses more of it, or answers more of it wrongly, than `solving/held.txt`
-says, or no longer gives a saved true "no solution". Where it gives fewer,
-the change that did it puts the lower figure there.
+refuses more of it, answers more of it wrongly, or has its own method decline
+more of it, than `solving/held.txt` says, when that method raises what it was
+not written for or is not there by the names `solving/ask.py` has for it, or
+when a saved true "no solution" is no longer given. Where a figure falls, the
+change that did it puts the lower one there.
 `make build-app`, `make test-engine`, `make test-ui`, `make test-ui-graph` and
 `make unused` run `make app-engine` first, which installs the interpreter,
 SymPy and mpmath the app embeds into `.build/python`, from the same pins, downloading them the first time.
@@ -69,7 +71,9 @@ which and how many, `SET=written` takes the forms people write, and
 `BESIDE=<checkout>` asks that checkout's bridge for the same equations beside
 this one's, one after the other, so the two times compare. Run it so for a
 change to how solve works, on a seed not used before, and add the seed to
-`solving/seeds.txt`: a seed measures once.
+`solving/seeds.txt`: a seed measures once. Such a change also adds its line to
+`solving/mended.txt`, which says whether a row, a rewrite or something other
+mended the miss, or that it is a step ADR 0012 names.
 `make measure-solve SET=saved` asks for the saved equations and lists each
 reply that changed, apart from the same answer written another way, in about
 two minutes. With `WRITE=1` it puts the replies in `solving/saved.txt`, in the
@@ -181,7 +185,7 @@ seen.
 | The bridge reads no string as an expression or as code: no sympify, parser, `S("…")`, symbols, lambdify, getattr or its kin named at all, `__dict__`, `__getattribute__` or `.sys`, and no import it does not list. `bridge/state.py`, which puts SymPy's state back, is held instead to an allowlist of the imports, names, attributes, calls, subscripts and strings it may use, and reads the table of modules only in the two functions the check pins | `scripts/check_bridge.sh`, in `make enforce` |
 | The bridge answers every request of `fixtures/expressions.json` with its reply, byte for byte, and a failure only by a sentence's key, on the pinned interpreter | `make test-bridge` |
 | Of what measures solve, `solving/`, one file imports the bridge and none SymPy; its files import only what the check lists, and none runs code by a string | `scripts/check_bridge.sh`, in `make enforce` |
-| The judge of solve's answers knows right ones from wrong ones; and on one seed solve refuses no more equations and gives no more wrong answers than `solving/held.txt` says, and loses no saved true "no solution" | `make test-solve` |
+| The judge of solve's answers knows right ones from wrong ones; and on one seed solve refuses no more equations, gives no more wrong answers and has its own method decline no more than `solving/held.txt` says, meets nothing that method was not written for, and loses no saved true "no solution" | `make test-solve` |
 | Every claim in `docs/what-is-true-today.md` and in a list of the README, and every marker in either, names a test that exists or a check `make enforce` runs | `scripts/check_readme_claims.sh`, in `make enforce` |
 | Every example in the README is one of the operation table's, which `make test-engine` asks the engine | `ReadmeExampleTests`, in `make test` |
 | `docs/adr/README.md` lists every decision and log by its title | `scripts/check_adr_index.sh`, in `make enforce` |

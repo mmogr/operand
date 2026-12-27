@@ -16,11 +16,15 @@ I = mp.mpc(0, 1)
 CONSTANTS = {"pi": mp.pi, "e": mp.e, "i": I}
 # The key of the whole number of a family among the names.
 WHOLE = "whole-number"
+# The key among the names of the roots, each as its structure's text, that are
+# taken as minus their value.
+MINUS = "minus"
 # What is nothing beside a value, or beside what it was made from, with 50
 # digits; with more, all but the last 12 of them count.
 NOTHING = mp.mpf(10) ** -38
-# The most digits, by the natural logarithm of its size, a value is held with.
-LONGEST = 10 ** 7
+# The largest natural logarithm of a value that is held: 50 digits of the
+# logarithm of a larger one give too few of the value.
+LONGEST = mp.mpf(10) ** 28
 # How large a value of tan, sec, csc or cot is one worked out beside a number
 # at which it has none.
 POLE = mp.mpf(10) ** 40
@@ -28,6 +32,10 @@ POLE = mp.mpf(10) ** 40
 
 class NoValue(Exception):
     """The structure has no value at the numbers."""
+
+
+class Divided(NoValue):
+    """It would divide by 0."""
 
 
 class TooLong(NoValue):
@@ -99,7 +107,13 @@ def _whole(z):
     return (int(near), 1) if abs(z - near) <= NOTHING and abs(near) < 1000 else None
 
 
-def _power(base, exponent, at):
+def _root_taken(part, z, index, at):
+    """The root of `z` that `part` is, or minus it where `at` says so."""
+    return -root(z, index) if str(part) in at.get(MINUS, ()) else root(z, index)
+
+
+def _power(part, base, at):
+    exponent = part[2]
     whole = fraction(exponent)
     if not whole:
         exponent = value(exponent, at)
@@ -108,11 +122,11 @@ def _power(base, exponent, at):
         p, q = whole
         if base == 0:
             if p < 0:
-                raise NoValue
+                raise Divided
             return mp.mpc(0 if p else 1)
         if abs(p) * abs(mp.log(abs(base))) > LONGEST:
             raise TooLong
-        return (root(base, q) if q > 1 else base) ** p
+        return (_root_taken(part, base, q, at) if q > 1 else base) ** p
     if base == 0:
         if exponent.real > 0:
             return mp.mpc(0)
@@ -133,10 +147,12 @@ def _applied(head, z):
         raise Unread(head)
     try:
         found = FUNCTIONS[head](z)
-    except (ZeroDivisionError, ValueError):
+    except ZeroDivisionError:
+        raise (Divided if head in TURNED else NoValue) from None
+    except ValueError:
         raise NoValue from None
     if head in TURNED[2:] and abs(found) > POLE:
-        raise NoValue
+        raise Divided
     return found
 
 
@@ -157,12 +173,12 @@ def value(part, at):
     if head == "decimal":
         return mp.mpc(parts[0]) / mp.mpf(10) ** parts[1]
     if head == "pow":
-        return tidy(_power(value(parts[0], at), parts[1], at))
+        return tidy(_power(part, value(parts[0], at), at))
     if head in ("sqrt", "root"):
         index = (2, 1) if head == "sqrt" else fraction(parts[1])
         if not index or index[1] != 1 or index[0] < 1:
             raise Unread("a root of no whole index")
-        return tidy(root(value(parts[0], at), index[0]))
+        return tidy(_root_taken(part, value(parts[0], at), index[0], at))
     held = [value(item, at) for item in parts]
     if head == "add":
         return tidy(mp.fsum(held), max(map(abs, held)))
@@ -170,7 +186,7 @@ def value(part, at):
         return tidy(mp.fprod(held))
     if head == "div":
         if held[1] == 0:
-            raise NoValue
+            raise Divided
         return tidy(held[0] / held[1])
     if len(held) != 1:
         raise Unread(head)
@@ -203,6 +219,20 @@ def has(part, name):
     if not isinstance(part, list):
         return part == name
     return part[0] not in ("constant", "decimal") and any(has(item, name) for item in part[1:])
+
+
+def even_roots(part, name):
+    """The roots of an even index in a structure of what holds `name`, each as
+    its text, once."""
+    if not has(part, name):
+        return []
+    found = [one for item in part[1:] for one in even_roots(item, name)] if isinstance(part, list) else []
+    index = 1
+    if isinstance(part, list) and part[0] in ("sqrt", "root"):
+        index = 2 if part[0] == "sqrt" else (fraction(part[2]) or (1, 1))[0]
+    elif isinstance(part, list) and part[0] == "pow" and has(part[1], name):
+        index = (fraction(part[2]) or (1, 1))[1]
+    return list(dict.fromkeys(found + ([str(part)] if index % 2 == 0 else [])))
 
 
 def nodes(part):

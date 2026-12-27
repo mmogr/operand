@@ -4,7 +4,8 @@
 # measure-solve`, which is no check. It asks the bridge on the interpreter
 # python.lock pins, as scripts/test_bridge.sh runs it, for equations
 # solving/ draws from a seed, or for the saved ones, and judges each reply in
-# another process, with mpmath and none of the engine. Set by the environment:
+# another process, with mpmath and none of the engine. It says too why solve's
+# own method declines each equation, asked by itself. Set by the environment:
 #
 # - SET: `grammar`, composed from the grammar of the class, which is the figure
 #   a change is steered by; `written`, the forms people write; or `saved`,
@@ -15,9 +16,10 @@
 #
 # With `test`, which is `make test-solve`: for a judge that passes a wrong
 # answer or a generator that leaves the class, the tests of solving/tests; and
-# for a change that makes solve refuse more, answer wrongly more often, or lose
-# a true "no solution", a short run of one seed held to solving/held.txt and
-# the saved replies marked `none`. It fails when any of them does.
+# for a change that makes solve refuse more, answer wrongly more often, have
+# its method decline more or meet what it was not written for, or lose a true
+# "no solution", a short run of one seed held to solving/held.txt and the saved
+# replies marked `none`. It fails when any of them does.
 #
 # Three processes at a time ask and judge, a third of the equations each.
 set -eu

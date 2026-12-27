@@ -372,7 +372,7 @@ none	atan(x) = π/2 ; x	! no-solution
 none	atan(x)/x = 0 ; x	! no-solution
 	atan(x)^3 = c ; x	! could-not-do-this
 	atan(x)^5 = c ; x	! check-failed
-	atan(x/a) = b ; x	x = a*tan(b) ; numerically ; not-where-it-divides-by-zero
+false	atan(x/a) = b ; x	x = a*tan(b) ; numerically ; not-where-it-divides-by-zero
 	cosh(2*x) = 3 ; x	x = (-acosh(3))/2, x = acosh(3)/2 ; symbolically ; real-solutions-only
 	cosh(x)^5 = 7 ; x	x = -acosh(root(7, 5)), x = acosh(root(7, 5)) ; symbolically ; real-solutions-only
 none	exp(-x^2) = 0 ; x	! no-solution
@@ -390,7 +390,7 @@ none	exp(x)^4 = -1 ; x	! no-real-solution
 	log(x)^3 = -2 ; x	x = 1/10^root(2, 3), x = 10^(root(2, 3)/2)*cos(root(2, 3)*sqrt(3)*ln(10)/2) - 10^(root(2, 3)/2)*ⅈ*sin(root(2, 3)*sqrt(3)*ln(10)/2), x = 10^(root(2, 3)/2)*cos(root(2, 3)*sqrt(3)*ln(10)/2) + 10^(root(2, 3)/2)*ⅈ*sin(root(2, 3)*sqrt(3)*ln(10)/2) ; symbolically
 	p*V/T = q*W/U ; V	V = T*W*q/(U*p) ; symbolically ; not-where-it-divides-by-zero
 	r = sqrt(A/π) ; A	A = π*r^2 ; symbolically ; not-where-a-root-is-negative
-	s = asin(x/h) ; x	x = h*sin(s) ; numerically ; not-where-it-divides-by-zero
+false	s = asin(x/h) ; x	x = h*sin(s) ; numerically ; not-where-it-divides-by-zero
 	s = atan(x/h) ; h	! cannot-solve
 none-slow	sin(x)^7 = -2 ; x	! no-real-solution
 	sqrt(-x) = -x ; x	x = -1, x = 0 ; symbolically
@@ -521,7 +521,7 @@ none	sqrt(x) = -2*ⅈ ; x	! no-solution
 none	sqrt(x^2) = -2 ; x	! no-solution
 	sqrt(x^2) = -x ; x	! cannot-solve
 	tan(x/2)^5 = 0 ; x	x = 2*ℤ*π ; symbolically ; any-whole-number
-	th = atan(y/x) ; y	y = x*tan(th) ; numerically ; not-where-it-divides-by-zero
+false	th = atan(y/x) ; y	y = x*tan(th) ; numerically ; not-where-it-divides-by-zero
 	x*log(x) = 2*x ; x	x = 100 ; symbolically
 none	x/sqrt(x) = -3 ; x	! no-solution
 none	x^((-1)/2) = 0 ; x	! no-solution
@@ -793,7 +793,7 @@ none	sqrt(x + 5) = -3 ; x	! no-solution
 	tan(acos(x)) = 1 ; x	x = sqrt(2)/2 ; symbolically
 	tan(asin(x)) = 1 ; x	x = sqrt(2)/2 ; symbolically
 none	tan(asin(x)) = ⅈ ; x	! no-solution
-	th = asin(n*x/m) ; x	x = m*sin(th)/n ; numerically ; not-where-it-divides-by-zero
+false	th = asin(n*x/m) ; x	x = m*sin(th)/n ; numerically ; not-where-it-divides-by-zero
 	x*ln(x)^3 = -2*x ; x	x = exp(-root(2, 3)), x = exp(root(2, 3)/2)*cos(root(2, 3)*sqrt(3)/2) - ⅈ*exp(root(2, 3)/2)*sin(root(2, 3)*sqrt(3)/2), x = exp(root(2, 3)/2)*cos(root(2, 3)*sqrt(3)/2) + ⅈ*exp(root(2, 3)/2)*sin(root(2, 3)*sqrt(3)/2) ; symbolically
 	x*log(1/x) = 2*x ; x	x = 1/100 ; symbolically
 	x/1 = (x - 2)^-1 ; x	x = 1 - sqrt(2), x = 1 + sqrt(2) ; symbolically
@@ -820,9 +820,9 @@ false	(ln(x) + 1)^5 = c ; x	! no-solution
 false	(ln(x) + 1)^7 = 2 ; x	! no-solution
 false	(ln(x) + 1)^7 = c ; x	! no-solution
 false	(ln(x) + 1)^7 = π ; x	! no-solution
-	(ln(x) + a)^3 = b ; x	x = exp(-a + root(b, 3)), x = exp(-a + root(b, 3)*(-1 - sqrt(3)*ⅈ)/2), x = exp(-a + root(b, 3)*(-1 + sqrt(3)*ⅈ)/2) ; numerically
+false	(ln(x) + a)^3 = b ; x	x = exp(-a + root(b, 3)), x = exp(-a + root(b, 3)*(-1 - sqrt(3)*ⅈ)/2), x = exp(-a + root(b, 3)*(-1 + sqrt(3)*ⅈ)/2) ; numerically
 	(ln(x) + b)^2 = c ; x	x = exp(-b - sqrt(c)), x = exp(-b + sqrt(c)) ; numerically
-	(ln(x) + b)^3 = c ; x	x = exp(-b + root(c, 3)), x = exp(-b + root(c, 3)*(-1 - sqrt(3)*ⅈ)/2), x = exp(-b + root(c, 3)*(-1 + sqrt(3)*ⅈ)/2) ; numerically
+false	(ln(x) + b)^3 = c ; x	x = exp(-b + root(c, 3)), x = exp(-b + root(c, 3)*(-1 - sqrt(3)*ⅈ)/2), x = exp(-b + root(c, 3)*(-1 + sqrt(3)*ⅈ)/2) ; numerically
 	(ln(x) + b)^4 = 2 ; x	x = exp(-b - root(2, 4)), x = exp(-b + root(2, 4)), x = exp(-b - root(2, 4)*ⅈ), x = exp(-b + root(2, 4)*ⅈ) ; numerically
 false	(ln(x) + b)^5 = c ; x	! no-solution
 false	(ln(x) + b)^7 = 2 ; x	! no-solution

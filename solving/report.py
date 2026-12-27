@@ -3,13 +3,14 @@
 from collections import Counter, namedtuple
 
 from . import text
-from .ask import CRASHED, LATE
+from .ask import CRASHED, FINDS, LATE, NO_METHOD
 from .judge import NONE
 from .values import names
 
 # One equation: its kind, the equation with the name it is solved for, and of
-# each bridge asked the reply, the processor's seconds and the verdict.
-Asked = namedtuple("Asked", "kind question replies seconds verdicts")
+# each bridge asked the reply, the processor's seconds, the verdict and why the
+# method declines, FINDS where it does not.
+Asked = namedtuple("Asked", "kind question replies seconds verdicts declines")
 COLUMNS = ("asked", "refused", "", "right", "false", "never", "others", "seconds", "median", "over 5 s")
 # How many lines of one list are printed.
 MOST = 60
@@ -72,6 +73,43 @@ def reasons(rows, at):
         others, unread, off)
 
 
+def method(rows, at):
+    """Why solve's own method declines the equations refused, each counted
+    once, and how much it declines when it is asked alone."""
+    if is_not_asked(rows, at):
+        yield "this bridge has no method that says why it declines"
+        return
+    refused = [one for one in rows if one.verdicts[at].kind == "refused"]
+    declined = Counter(one.declines[at] for one in refused if one.declines[at] != FINDS)
+    yield "the method, of the %d refused: declines %d and does not decline %d" % (
+        len(refused), sum(declined.values()), len(refused) - sum(declined.values()))
+    yield from ("  %4d  %s" % (count, why) for why, count in declined.most_common())
+    for what, named in (("numbers alone", False), ("with other names", True)):
+        these = [one for one in rows if _named(one) == named]
+        alone = [one for one in these if one.declines[at] != FINDS]
+        both = [one for one in alone if one.verdicts[at].kind == "refused"]
+        if these:
+            yield "the method alone, %s: declines %d of %d, %d%%; refused by solve too %d, %d%%" % (
+                what, len(alone), len(these), _percent(alone, these), len(both), _percent(both, these))
+
+
+def is_not_asked(rows, at):
+    """Whether a bridge has no method to ask, as one from before it has none, and
+    as it seems where what ask.py uses of it goes by another name."""
+    return any(one.declines[at] == NO_METHOD for one in rows)
+
+
+def unforeseen(tree, raised):
+    """What the method of a bridge raised that it was not written for, which is
+    a fault of it to mend: each equation asked, with the names."""
+    yield "the method was not written for what it met in %d of those asked: %s" % (len(raised), tree)
+    yield from ("  %s: %s" % pair for pair in raised[:MOST])
+
+
+def _percent(some, of):
+    return round(100 * len(some) / len(of))
+
+
 def _counted(counter):
     return ", ".join("%s %d" % pair for pair in counter.most_common()) or "none"
 
@@ -115,12 +153,37 @@ def figures(rows, trees):
         yield "\n%s" % tree
         yield from table(rows, at)
         yield from reasons(rows, at)
+        yield from method(rows, at)
         found = list(false(rows, at))
         yield "false answers: %d" % len(found)
         yield from found[:MOST]
     if len(trees) > 1:
         yield ""
         yield from moved(rows)
+
+
+# What a change to solve may be, and how many misses mended by `other`, one after
+# another, show ADR 0012 wrong. A `step` makes the method and mends no miss.
+WAYS, TOO_MANY = ("row", "rewrite", "other", "step"), 3
+
+
+def mended(changes, steps):
+    """What the changes to solve were, of the lines of mended.txt, and whether
+    ADR 0012's test on the last of them is met. `steps` are the issues the
+    decision names as steps, and no other is one."""
+    ways = []
+    for issue, _, way in changes:
+        if not issue.isdigit() or way not in WAYS:
+            raise ValueError("mended.txt has #%s as %s, and not as one of %s" % (issue, way, ", ".join(WAYS)))
+        if way == "step" and issue not in steps:
+            raise ValueError("mended.txt has #%s as a step, and ADR 0012 does not name it as one" % issue)
+        ways.append(way)
+    misses, last = [way for way in ways if way != "step"], 0
+    while last < len(misses) and misses[-1 - last] == "other":
+        last += 1
+    said = ", which shows ADR 0012 wrong" if last >= TOO_MANY else ", of the %d that show ADR 0012 wrong" % TOO_MANY
+    return "changes to solve: %s; of the misses, the last %d mended by neither a row nor a rewrite%s" % (
+        _counted(Counter(ways)), last, said)
 
 
 def is_lost(before, after):
