@@ -47,6 +47,8 @@ let package = Package(
         // `make fixtures` runs it, to write fixtures/expressions.json.
         .executableTarget(
             name: "FixtureWriter", dependencies: ["TestSupport"], path: "Tests/FixtureWriter", swiftSettings: strict),
+        // `make icon` runs it, to write App/AppIcon.icon.
+        .executableTarget(name: "IconWriter", path: "Tests/IconWriter", swiftSettings: strict),
         .target(
             name: "Worksheet", dependencies: ["EngineInterface", "Operations", "ExpressionCore"], swiftSettings: strict),
         .testTarget(

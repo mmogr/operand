@@ -6,7 +6,8 @@
 # changes no line of the project, and is built. Xcode copies into the bundle a
 # file it does not compile, so scripts/check_project_folders.sh refuses one.
 # One that must stay and be neither built nor copied is named under `excludes`
-# beside its folder's path; there is none.
+# beside its folder's path; there is none. The app's icon is beside the app's
+# folder, not in it, and is named by itself.
 name: Operand
 options:
   deploymentTarget:
@@ -21,6 +22,8 @@ targets:
     sources:
       - path: Operand
         type: syncedFolder
+      # The app's icon, which `make icon` writes and Xcode compiles.
+      - path: AppIcon.icon
     dependencies:
       - package: Operand
         product: AppUI

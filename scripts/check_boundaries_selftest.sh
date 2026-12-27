@@ -52,6 +52,7 @@ expect Tests/TestSupport/Planted.swift ':1: TestSupport imports SwiftUI, which i
 # The fixture writer is a program: nothing imports it, and it imports only its row.
 expect Tests/OperationsTests/Planted.swift ':1: OperationsTests imports FixtureWriter, which its row does not allow' 'import FixtureWriter'
 expect Tests/FixtureWriter/Planted.swift ':1: FixtureWriter imports EngineInterface, which its row does not allow' 'import EngineInterface'
+expect Tests/IconWriter/Planted.swift ':1: IconWriter imports SwiftUI, which its row does not allow' 'import SwiftUI'
 
 # Files outside the table, and files that are not Swift in a target's folder.
 expect App/Planted.swift ': in no module' 'let planted = 0'
