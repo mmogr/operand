@@ -216,14 +216,14 @@ class DecimalsTests(unittest.TestCase):
             return number if depth == 0 else sympy.sin(nested(number, depth - 1))
         deep = nested(sympy.Integer(1), 9) - nested(1 + sympy.Rational(1, 10**3300), 9)
         self.assertLess(deep.count_ops(), 25)
-        self.assertGreater(decimals._size_written(deep), 5 * decimals.LARGEST)
-        self.assertEqual(decimals._size_written(sympy.tan(sympy.sin(x) + 1)), 1 + 4 * (1 + (1 + 2 * 1) + 1))
+        self.assertGreater(decimals.size_written(deep), 5 * decimals.LARGEST)
+        self.assertEqual(decimals.size_written(sympy.tan(sympy.sin(x) + 1)), 1 + 4 * (1 + (1 + 2 * 1) + 1))
         with patch.attribute(sympy, "expand", None), patch.attribute(sympy.Basic, "rewrite", None):
             self.assertFalse(decimals._is_shown_zero(deep))
         # One that is within the bound typed and past it once written is
         # written and not expanded.
         shallow = nested(sympy.Integer(1), 6) - nested(1 + sympy.Rational(1, 10**3300), 6)
-        self.assertLessEqual(decimals._size_written(shallow), decimals.LARGEST)
+        self.assertLessEqual(decimals.size_written(shallow), decimals.LARGEST)
         self.assertGreater(shallow.rewrite(sympy.exp).count_ops(), decimals.LARGEST)
         with patch.attribute(sympy, "expand", None):
             self.assertFalse(decimals._is_shown_zero(shallow))

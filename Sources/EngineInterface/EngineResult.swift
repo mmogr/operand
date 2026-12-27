@@ -27,12 +27,15 @@ public struct EngineResult: Hashable, Sendable {
     public enum Check: String, Hashable, Sendable, CaseIterable {
         /// Nothing in it was checked.
         case unchecked = "no"
-        /// Each check passed as the engine simplified the difference that
-        /// should be zero to zero.
+        /// Each check passed with nothing rounded in the result: the engine
+        /// simplified the difference that should be zero to zero; or it
+        /// undid the equation exactly, each function only at a value it
+        /// takes, and the difference, worked out in decimals alone, was not
+        /// told from zero.
         case symbolic = "symbolically"
         /// At least one check passed only where the engine worked the
         /// difference out at points, to its stated tolerance, as it could
-        /// not simplify it to zero.
+        /// not simplify it to zero, or was of a solution given as a decimal.
         case numeric = "numerically"
     }
 

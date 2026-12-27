@@ -131,7 +131,7 @@ class QuotientTests(unittest.TestCase):
 
     def test_what_is_divided_by_and_not_told_from_0_is_not_passed_over(self):
         near = ["add", X, ["mul", -1, ["sqrt", 2]]]
-        with patch.attribute(check, "is_small_and_zero", lambda _: None):
+        with patch.attribute(check, "is_small_and_zero", lambda _: None), patch.routes_alone():
             self.assertEqual(asked(over(near, less(X, 1)))["failed"], "check-failed")
             with self.assertRaises(sentences.Failed):
                 check.divides_by_zero(1 / (x + 1), x, sympy.sqrt(2))

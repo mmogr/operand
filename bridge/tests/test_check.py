@@ -66,6 +66,12 @@ class NumericTests(unittest.TestCase):
 
 
 class ReplyTests(unittest.TestCase):
+    def setUp(self):
+        # These are of what a route's own check refuses. Solve's method would answer in the refusal's place.
+        alone = patch.routes_alone()
+        alone.__enter__()
+        self.addCleanup(alone.__exit__, None, None, None)
+
     def test_a_result_says_how_it_was_checked(self):
         self.assertEqual(bridge.reply(request('["eq",["mul",2,"x"],4]', "solve", '"x"')),
                          checked('["eq","x",2]', "symbolically"))

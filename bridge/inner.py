@@ -29,7 +29,7 @@ among the candidates: a method that cannot say so declines.
 
 import sympy
 
-from . import decide, isolate, limits, rewrites, rows
+from . import decide, decimals, isolate, limits, rewrites, rows
 from .rows import RECORDS, ROOT, Declined, NeedsReal
 from .sentences import Failed
 
@@ -159,10 +159,11 @@ class Reading:
 
 class Method:
     """One asking of an equation's solutions: over the real numbers where `real`, and otherwise over the
-    complex ones."""
+    complex ones. It declines past limits.MOST_STEPS, and past `most` in the numbers it comes to, added up."""
 
-    def __init__(self, variable, real):
-        self.reading, self.variable, self.real, self.steps = Reading(variable), variable, real, 0
+    def __init__(self, variable, real, most=limits.MOST_WORK):
+        self.reading, self.variable, self.real = Reading(variable), variable, real
+        self.steps, self.work, self.most = 0, 0, most
 
     def solutions(self, equation):
         """The candidates of an equation as typed."""
@@ -171,9 +172,10 @@ class Method:
             left, right = left - right, sympy.S.Zero
         return self.zeros(left, right, ())
 
-    def tick(self):
+    def tick(self, value=sympy.S.Zero, times=1):
         self.steps += 1
-        if self.steps > limits.MOST_STEPS:
+        self.work += times * decimals.size_written(value)
+        if self.steps > limits.MOST_STEPS or self.work > self.most:
             raise Declined("too many steps")
 
     def is_zero(self, value):
@@ -184,7 +186,8 @@ class Method:
 
     def zeros(self, part, value, path):
         """Each candidate at which `part` is `value`, a number or an expression in names."""
-        self.tick()
+        # A candidate is worked out again as it is held to the equation, and as it is given.
+        self.tick(value, 3 if part == self.variable else 1)
         unknown = self.reading.unknown(part)
         if not unknown:
             self.dropped_out(part - value)
@@ -228,10 +231,16 @@ class Method:
 
     @staticmethod
     def _roots_of(value, count):
-        """The `count` numbers whose power is `value`, which is not 0: the principal root times each root
-        of 1."""
+        """The `count` numbers whose power is `value`, which is not 0: as xⁿ = c has them written
+        (binomials.py), and of what has a name or an isolated root in it, or is not real and is past
+        limits.MOST_PARTED, the principal root times each root of 1."""
         if count > limits.MOST_CANDIDATES:
             raise Declined("too many roots")
+        if not value.free_symbols and not value.has(decimals.Isolated) \
+                and (sympy.count_ops(value) <= limits.MOST_PARTED or value.is_real):
+            letter = sympy.Dummy()
+            yield from sympy.polys.polyroots.roots_binomial(sympy.Poly(letter ** count - value, letter))
+            return
         first = value ** sympy.Rational(1, count)
         for place in range(count):
             yield first * sympy.exp(2 * sympy.pi * sympy.I * place / count)

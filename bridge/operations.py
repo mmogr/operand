@@ -34,9 +34,18 @@ by its own variable.
   has the root −8.
 - Where SymPy lists no solution, and the sides differ at each of those numbers, solve's own method is
   asked (inner.py, stands.py). It reads the equation as typed, as a polynomial or a quotient of two in one
-  inner piece, and undoes the piece by its row. Where it finds a solution, as of (ln x + 1)⁷ = 2, the result
+  inner piece, and undoes the piece by its row. Where it finds a solution, as of (ln x + b)⁷ = c, the result
   is cannot-solve; where it finds a row of its own to be wrong, check-failed; and otherwise no-solution, or
   no-real-solution over the real numbers, whether the method has shown that or has shown nothing.
+- Where the routes above refuse an equation of numbers (cannot-solve, check-failed or could-not-do-this),
+  or end in an exception of SymPy's own that is said as one of those, the method's solutions are given in
+  their place, once it shows that each is one and that they are all of them: (ln x + 1)⁷ = 2 gives seven,
+  written as the roots of x⁷ = 2 are, and ln x + ln(x + 3) = ln 10 gives 2. `roots.shown` lists them: exact
+  and in order, or each a decimal whose digits are shown where one is long to read or comes of a root with
+  no writing, as the nine of (ln x)⁹ + ln x = 1 do. Past limits.MOST_WORK the refusal stands.
+  The result says REAL_ONLY where the method worked on the real line, and no-solution or no-real-solution
+  where that is what it shows. An equation that is true wherever it has a value, or divides by a number
+  that is 0 or is not told from it, is not asked of it, and neither is one with another name.
 - A root with another name in it is one as the name is in general. Where the
   equation as typed divides by something with a name in it, and at some values of
   the names a root with a value makes that 0, as a/3 does for a/x = 3 where a is
@@ -128,14 +137,16 @@ import sympy
 
 from . import (
     coding, decimals, families, gaps, isolate, matrices, parameters, powers, quotients, radicals, reals, roots,
-    samples, stands)
+    samples, stands, state)
 from .check import divides_by_zero, simplified_to_zero
 from .remarks import (
     EVERY_EXCEPT, NOT_WHERE_A_ROOT_IS_NEGATIVE, NOT_WHERE_IT_DIVIDES_BY_ZERO, OTHERS_ARE_NOT_LISTED, REAL_ONLY)
-from .sentences import Failed
+from .sentences import Failed, key
 from .templates import TEMPLATES, settle
 
 DIGITS = 30
+# What solve says where it refuses an equation: of one of numbers, its own method is then asked.
+REFUSED = ("cannot-solve", "check-failed", "could-not-do-this")
 # The highest order of a series that is given.
 MAXIMUM_ORDER = 100
 
@@ -165,6 +176,52 @@ def _solve(checks, equation, variable, typed):
     # here, before the part it is in is worked out, which would drop it.
     if divides_by_zero(sympy.Tuple(difference, *under), variable, variable):
         raise Failed("cannot-solve")
+    passed = len(checks.passed)
+    try:
+        return _by_a_route(checks, equation, variable, typed, difference)
+    except reals.TryReals:
+        raise
+    except Exception as error:  # noqa: BLE001 - one of SymPy's own is a refusal too; a cancel is no Exception
+        if key(error, "solve") not in REFUSED:
+            raise
+        if not isinstance(error, Failed):
+            # SymPy raised partway, and may have left its state half done.
+            state.restore()
+        found = _by_the_method(checks, typed, variable, passed)
+        if found is None:
+            raise
+        return found
+
+
+def _by_the_method(checks, typed, variable, passed):
+    """The solutions of an equation of numbers that the routes refuse, as solve's method shows them
+    (stands.py): every one, each a root, and "no solution" where it shows that. None where it does not
+    show them all, or the equation has another name in it."""
+    if typed.free_symbols != {variable}:
+        return None
+    try:
+        found, real = stands.solutions(typed, variable)
+    except stands.WrongRow as wrong:
+        raise Failed("check-failed") from wrong
+    if found is None:
+        return None
+    remark, kept = checks.remark, checks.passed[passed:]
+    del checks.passed[passed:]
+    checks.remark = {REAL_ONLY} if real else frozenset()
+    if not found:
+        raise Failed("no-real-solution" if real else "no-solution")
+    try:
+        # Eq is not to ask whether its sides are equal: at the solutions of
+        # (tanh⁻¹(tanh⁻¹((cosh⁻¹ x)² + 1) + 2))³ = e it took 16 s over that.
+        return [sympy.Eq(variable, root, evaluate=False) for root in roots.shown(checks, found)]
+    except Failed:
+        # A decimal that is not shown: the refusal is as it was.
+        checks.remark, checks.passed[passed:] = remark, kept
+        return None
+
+
+def _by_a_route(checks, equation, variable, typed, difference):
+    """The roots by the first route that takes the equation, as the docstring above says."""
     power = None if checks.over_reals else powers.read(difference, variable)
     found = power and power.solutions(checks)
     if found:

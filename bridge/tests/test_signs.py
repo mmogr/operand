@@ -266,7 +266,7 @@ class SignsTests(unittest.TestCase):
             return own(value, digits)
         one = sympy.sin(1) ** 2 + sympy.cos(1) ** 2 - 1
         long = sum((sympy.sin(place) ** 2 + sympy.cos(place) ** 2 - 1 for place in range(1, 60)), sympy.S.Zero)
-        self.assertGreater(decimals._size_written(long), decimals.LARGEST)
+        self.assertGreater(decimals.size_written(long), decimals.LARGEST)
         with patch.attribute(decimals, "worked", counted), \
                 patch.attribute(decimals, "_is_shown_zero", lambda value: self.fail("put to the proof")):
             self.assertFalse(decimals.is_shown_not_zero(one))

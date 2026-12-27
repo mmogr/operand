@@ -100,7 +100,7 @@ class RealsTests(unittest.TestCase):
 
         def wrong(equation, variable, domain):
             return sympy.FiniteSet(3, 5) if domain is sympy.S.Reals else found(equation, variable, domain)
-        with patch.attribute(sympy, "solveset", wrong):
+        with patch.attribute(sympy, "solveset", wrong), patch.routes_alone():
             self.assertEqual(solve('["eq",["pow",2,"x"],8]'), coding.failure("check-failed"))
 
     def test_a_list_sympy_leaves_a_real_root_out_of_cannot_be_solved(self):
@@ -113,7 +113,8 @@ class RealsTests(unittest.TestCase):
                 ('["eq",["pow",["add",["mul",3,["abs","x"]],-1],2],0]', [sympy.Rational(1, 3)])):
             def left_out(asked, variable, domain):
                 return sympy.FiniteSet(*short) if domain is sympy.S.Reals else found(asked, variable, domain)
-            with self.subTest(equation=equation, short=short), patch.attribute(sympy, "solveset", left_out):
+            with self.subTest(equation=equation, short=short), patch.attribute(sympy, "solveset", left_out), \
+                    patch.routes_alone():
                 self.assertEqual(solve(equation), coding.failure("cannot-solve"))
 
     def test_an_absolute_value_inside_another_is_solved_case_by_case(self):
@@ -192,8 +193,14 @@ class RealsTests(unittest.TestCase):
         self.held([('["eq",%s]' % sides, coding.failure("cannot-solve")) for sides in (
             '["abs","x"],"a"', '["pow",2,"x"],"a"', '["abs",["sqrt","x"]],2', '["abs",["ln","x"]],["constant","pi"]',
             '["pow",["constant","e"],["mul",["constant","i"],"x"]],1', '["pow",0,"x"],0', '["pow",-2,"x"],["div",1,4]',
-            '["pow",2,["mul",["sqrt","x"],["sqrt","x"]]],["div",1,8]', '["pow","x",["div",2,3]],4',
-            '["pow",["abs","x"],["div",2,3]],4', '["root","x",3],["abs","x"]')])
+            '["pow",2,["mul",["sqrt","x"],["sqrt","x"]]],["div",1,8]')])
+        # With a root of x in it the real solver is not asked, and solve's own method (stands.py) gives
+        # every solution: both of x^(2/3) = 4, over the complex numbers, and the real ones of the others.
+        self.assertEqual(solve('["eq",["pow","x",["div",2,3]],4]'),
+                         b'{"version":4,"forms":[{"expression":["list",["eq","x",-8],["eq","x",8]],'
+                         b'"approximate":false}],"checked":"symbolically"}')
+        self.held([('["eq",["pow",["abs","x"],["div",2,3]],4]', real("-8", "8")),
+                   ('["eq",["root","x",3],["abs","x"]]', real("0", "1"))])
 
     def test_one_solved_over_the_complex_numbers_says_nothing_of_the_real_ones(self):
         for equation in ('["eq",["pow","x",2],4]', '["eq",["pow","x",2],-4]', '["eq",["ln","x"],2]'):

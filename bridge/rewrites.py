@@ -132,7 +132,8 @@ def rewritten(method, upper, path):
         try:
             found = rewrite(method, upper, letters, kinds, path)
             if found is not None:
-                yield from found
+                # All of them first: a rewrite that declines part of the way leaves none behind.
+                yield from list(found)
                 return
         except Declined as reason:
             declined = declined or reason
