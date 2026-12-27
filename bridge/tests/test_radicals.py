@@ -168,15 +168,22 @@ class ReplyTests(unittest.TestCase):
     def test_other_equations_with_a_root_are_refused_as_they_were(self):
         for left, right in (
                 (add(root("x"), root(add("x", "a"))), "b"), (root("x"), less("x", "a")), (times("x", root("x")), "a"),
-                (power("x", over(3, 2)), "a"), (add(root("x"), root("a")), "b"), (["root", "x", 3], "a"),
-                (times(less(root("x"), "a"), add(root("x"), "a")), 0),
+                (power("x", over(3, 2)), "a"), (add(root("x"), root("a")), "b"),
                 # Of the fifth degree, and by 0, though it is not written as 0.
                 (root(add(power("x", 5), "x", "a")), "b"),
                 (root("x"), over("a", add(["ln", 4], times(-2, LN2))))):
             with self.subTest(left):
                 self.assertEqual(asked(left, right).get("failed"), "cannot-solve")
+
+    def test_a_root_that_no_route_here_takes_is_undone_by_solves_own_method(self):
+        # stands.py: an odd root is every real number, and an even one none below 0.
+        self.assertEqual(asked(["root", "x", 3], "a")["forms"][0]["expression"], ["eq", "x", power("a", 3)])
         for left in (["root", "x", 4], root(root("x"))):
-            self.assertEqual(asked(left, "a").get("failed"), "check-failed")
+            reply = asked(left, "a")
+            self.assertEqual((listed(reply), reply.get("remarks")), ([power("a", 4)], NEGATIVE))
+        # √x is a or −a, and a² is found both ways.
+        reply = asked(times(less(root("x"), "a"), add(root("x"), "a")), 0)
+        self.assertEqual((listed(reply), reply.get("remarks")), ([power("a", 2)], NEGATIVE))
 
 
 class ReadTests(unittest.TestCase):

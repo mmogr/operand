@@ -1,6 +1,7 @@
 """What a run says of the replies: which changes fail it, and which of the
 equations refused, false and moved are counted."""
 
+import os
 import sys
 import unittest
 
@@ -102,6 +103,21 @@ class ReportTests(unittest.TestCase):
         self.assertIn("which shows", said("other", "step", "other", "step", "other", "step"))
         with self.assertRaises(ValueError):
             report.mended([["2", "a class", "step"]], ["1"])
+
+    def test_a_figure_past_the_one_held_fails_and_a_line_more_in_the_method_is_one(self):
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        now = report.lines(root)
+        with open(os.path.join(root, "bridge", "limits.py"), encoding="utf-8") as handle:
+            self.assertGreater(now, len(handle.readlines()) * len(report.METHOD) // 2)
+        held = {"refused": 3, "false": 0, "lines": now}
+        self.assertEqual(report.over({"refused": 3, "false": 0, "lines": now}, held), ([], False))
+        # Planted: one line more than is held, as a module that grew by a line has.
+        said, past = report.over({"refused": 3, "false": 0, "lines": now + 1}, held)
+        self.assertEqual((said, past), (["lines: %d, and solving/held.txt holds %d" % (now + 1, now)], True))
+        self.assertTrue(report.over({"refused": 3, "false": 1, "lines": now}, held)[1])
+        said, past = report.over({"refused": 2, "false": 0, "lines": now - 1}, held)
+        self.assertEqual((len(said), past), (2, False))
+        self.assertIn("put the lower figure there", said[1])
 
     def test_what_the_method_was_not_written_for_is_printed_with_its_equation(self):
         said = list(report.unforeseen("a tree", [("x = 1 ; x", "ZeroDivisionError")]))

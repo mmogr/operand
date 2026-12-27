@@ -33,7 +33,7 @@ def entry(table, key, value):
 @contextlib.contextmanager
 def routes_alone():
     """Solve with its own method left out (bridge/stands.py), for a test of what a route of solve
-    refuses: of an equation of numbers the method would give its solutions in the refusal's place."""
+    refuses: the method would give its solutions in the refusal's place."""
     from bridge import stands
-    with attribute(stands, "solutions", lambda *_: (None, False)):
+    with attribute(stands, "solutions", lambda *_: (None, None)):
         yield

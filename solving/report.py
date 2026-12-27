@@ -1,5 +1,6 @@
 """Adds up what was asked, replied and judged, and prints it."""
 
+import os
 from collections import Counter, namedtuple
 
 from . import text
@@ -14,6 +15,9 @@ Asked = namedtuple("Asked", "kind question replies seconds verdicts declines")
 COLUMNS = ("asked", "refused", "", "right", "false", "never", "others", "seconds", "median", "over 5 s")
 # How many lines of one list are printed.
 MOST = 60
+# The modules of the bridge that are solve's method, which ADR 0012 has stay
+# small: their lines are counted, and held.
+METHOD = ("inner", "rows", "rewrites", "stands", "decide", "limits")
 
 
 def _named(asked):
@@ -184,6 +188,25 @@ def mended(changes, steps):
     said = ", which shows ADR 0012 wrong" if last >= TOO_MANY else ", of the %d that show ADR 0012 wrong" % TOO_MANY
     return "changes to solve: %s; of the misses, the last %d mended by neither a row nor a rewrite%s" % (
         _counted(Counter(ways)), last, said)
+
+
+def lines(root):
+    """How many lines the modules of solve's method have, in the tree `root`."""
+    count = 0
+    for name in METHOD:
+        with open(os.path.join(root, "bridge", name + ".py"), encoding="utf-8") as handle:
+            count += len(handle.readlines())
+    return count
+
+
+def over(counts, held):
+    """What to say of each figure that is not the one held for it, and whether
+    any is past it: more equations refused, false or declined than before, or
+    more lines in the method."""
+    said = ["%s: %d, and solving/held.txt holds %d%s" % (
+        name, count, held[name], "" if count > held[name] else ": put the lower figure there")
+        for name, count in counts.items() if count != held[name]]
+    return said, any(count > held[name] for name, count in counts.items())
 
 
 def is_lost(before, after):

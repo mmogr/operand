@@ -65,3 +65,23 @@ MOST_WORK = 20_000
 # (ln ln ln x)⁹ + ln ln ln x = 10¹¹ are e to e to e to a number near 17, and their decimals did not end in
 # 60 s: e to the power e¹⁷ has ten million digits before its point, and is not raised again.
 MOST_EXPONENT = 10**6
+
+# The rounds of points drawn for the names of an equation, at which a solution that a remark says is none
+# at some values is to be one (stands.py): three of them from −2 to 2, three to 16 and three to 128.
+# √(x − 3) = m + sinh(−3) has its solution where m is past 10, and it was found in the third round.
+MOST_ROUNDS = 3
+
+# The candidates with other names in them of one asking, each of which is written, asked what the equation
+# as typed asks and held to the equation at points. The work on them is not counted by the sizes of
+# numbers, as they have none. The 30 solutions of (tanh x + b)¹⁵ = c took 4.1 s.
+MOST_NAMED = 30
+
+# An expression in names that is not told from 0 at the points is shown to be 0 by SymPy's simplify only
+# to this many operations. 2·tanh(x² − x) at a solution of 1/(2·tanh(x² − x)) = ∛c is 38 long and has
+# no decimals at the points: simplify worked on it for 8.7 s and showed nothing.
+MOST_SIMPLIFIED = 25
+
+# An expression in names is factored, divided or written another way only to this degree once it is
+# multiplied out, however few its operations are. −3·cosh(b³/(b + (c³ − b² − 1)⁵)³) is 12 operations long and
+# of degree 45: SymPy took 4.6 s to look for what its terms share, and 13.6 s to factor what is under it.
+MOST_MULTIPLIED = 30

@@ -95,6 +95,12 @@ solve needs a reason, written in its change, why no row and no rewrite would
 do.** Those known are families of solutions without end, their members with no
 value, and a decimal proved to be a root.
 
+The method is to stay small, or it is the routes again under one name. Its six
+modules are `bridge/inner.py`, `rows.py`, `rewrites.py`, `stands.py`,
+`decide.py` and `limits.py`: `make test-solve` holds the count of their lines
+to `solving/held.txt` and fails past it, and a change that raises the count
+says why in its pull request.
+
 Each change to how solve works adds a line to `solving/mended.txt`: the issue,
 the class it is for, and whether a row, a rewrite or something other mended the
 miss. A new condition in a rewrite, a new table outside the rows and a new
@@ -109,7 +115,7 @@ list. These are the steps, those of issue #457, and nothing else is one:
 | --- | --- |
 | #459 | "no solution" is said only where it is proved |
 | #466 | equations of numbers alone |
-| none yet | equations with other names |
+| #470 | equations with other names |
 | #467 | what an answer leaves out is a set of remarks |
 | none yet | the routes the method replaces are removed |
 | #463 | one test of whether a number is 0, and of which sign |
@@ -135,6 +141,36 @@ these are gone from `bridge/`, and not before:
 A route goes once its own tests pass with the method in its place, and both give
 the same replies, or the same answers written another way, to equations drawn
 from the class the route takes.
+
+**`radicals.read` and `powers.read` stay after #470, and go after the step that
+shows what a solution asks of the names (#473).** Neither waits for a sentence
+that says a range. Read once #470 had the method answer equations with other
+names: of the saved equations with other names the two routes answer 297, and
+the method was put in their place for each.
+
+| the method, in the place of | `radicals.read` | `powers.read` |
+| --- | --- | --- |
+| the same reply, or the same answer written another way | 14 | 43 |
+| the same solutions, in another order or another writing | 11 | 180 |
+| the same solutions, and something else said beside them | 4 | 3 |
+| refused | 6 | 36 |
+
+- What it writes otherwise is the row of a whole power's to mend: it writes the
+  n roots of what has a name in it as the root the app reads, the real one of an
+  odd index, times e^(2πik/n) and in SymPy's order, where `powers.py` writes
+  them as `binomials.py` does with the plain one first, and it gives `x² = a²`
+  as ±√(a²).
+- Of the 42 it refuses, 35 are a name that it divided by, which may be 0
+  where the solutions have values: `B = m/h²` for h, `a/√x = b`,
+  `a·(x + b)² = 0`. The routes answer these as the names are in general, and say
+  that a value that makes the equation divide by 0 is none, or nothing. The
+  method refuses them until an answer can show what it asks, which is #473: so
+  that step comes before the routes go.
+- The other 7 are a power multiplied out, which is `roots._as_a_power`'s and goes
+  with it.
+
+`powers.read` also gives the first of roots too long to list and says that there
+are others, which the method has no row for: it declines past 200 candidates.
 
 ### How it is measured
 
@@ -181,6 +217,10 @@ written another way, or read by hand; and no true "no solution" lost.
   report can wait for the row its kind needs.
 - A sentence such as "no solution" is said less often at first: where today
   it is said without a proof, and is right, it is to be proved or refused.
+- With other names a solution found in two ways is listed twice where it is written two ways:
+  `(eˣ − a)(e^(2x) − a²) = 0` lists ln a and ln(a²)/2.
+- A pole of tan, cot, sec or csc of names alone is not asked of the names: `eˣ + tan a = 1 + tan a`
+  is answered as though tan a had a value where a is π/2.
 - The measure takes a minute or two and no two seeds give one figure: on 400
   equations a share near one half moves by about 5 points either way from the
   draw alone, so a step of a point or two is seen side by side on one seed,

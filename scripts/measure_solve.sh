@@ -19,7 +19,8 @@
 # for a change that makes solve refuse more, answer wrongly more often, have
 # its method decline more or meet what it was not written for, or lose a true
 # "no solution", a short run of one seed held to solving/held.txt and the saved
-# replies marked `none`. It fails when any of them does.
+# replies marked `none`; and for a method that grows, the lines of its modules,
+# held to the same file. It fails when any of them does.
 #
 # Three processes at a time ask and judge, a third of the equations each.
 set -eu

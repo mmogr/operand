@@ -176,6 +176,8 @@ def _the_same_twice(method, upper, letters, _, path):
     polynomial = sympy.Poly(upper, *letters)
     if set(polynomial.monoms()) != {(1, 0), (0, 1)} or not decide.is_zero(sum(polynomial.coeffs())):
         return None
+    # c·g(u) − c·g(v) is 0 wherever c is, whatever u and v are: c is taken not to be 0.
+    method.is_zero(polynomial.coeffs()[0], True)
     return method.zeros(one.inside - other.inside, sympy.S.Zero, path)
 
 
@@ -189,6 +191,7 @@ def _one_power_of_e(method, upper, letters, kinds, path):
     if len(terms) == 2:
         # c·e^u + d·e^v = 0 is e^(u − v) = −d/c, as neither power is ever 0.
         (first, times), (second, other) = terms
+        method.is_zero(times, True)
         power = sum((one - two) * inside for one, two, inside in zip(first, second, insides))
         return method.zeros(reading.e_to(power), -other / times, path)
     split = [inside.as_independent(*reading.unknown(inside), as_Add=True) for inside in insides]
@@ -214,6 +217,7 @@ def _a_product(method, upper, letters, kinds, path):
     if polynomial.total_degree() != 1 or not all(share.is_Rational for share in shares):
         raise Declined("logarithms that are not in a sum, each times a fraction")
     scale = sympy.ilcm(1, 1, *(share.q for share in shares))
+    method.is_zero(times[0], True)
     counts = [int(share * scale) for share in shares]
     rest = polynomial.coeff_monomial(1) * scale / times[0]
     pieces = [reading.pieces[letter] for letter in letters]
@@ -253,10 +257,13 @@ def _without_roots(method, upper, letters, kinds, path):
 def _each_factor(method, upper, _letters, _kinds, path):
     if sympy.count_ops(upper) > limits.MOST_OPERATIONS:
         return None
+    parts = sympy.Mul.make_args(sympy.factor(upper))
     factors = [factor.base if factor.is_Pow and factor.exp.is_Integer else factor
-               for factor in sympy.Mul.make_args(sympy.factor(upper)) if method.reading.unknown(factor)]
+               for factor in parts if method.reading.unknown(factor)]
     if len(factors) < 2:
         return None
+    # A factor of names alone is taken not to be 0.
+    _ = [method.is_zero(factor, True) for factor in parts if not method.reading.unknown(factor)]
     return (found for factor in factors for found in method.zeros(factor, sympy.S.Zero, path))
 
 

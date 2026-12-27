@@ -102,28 +102,14 @@ def _joined(raised, reason):
     return reason[0], " ".join(dict.fromkeys(raised.split() + reason[1].split()))
 
 
-class _OutOfTime(Exception):
-    """A verdict takes too long."""
-
-
-def _stop(*_):
-    raise _OutOfTime
-
-
 def _judged(question, reply):
-    signal.setitimer(signal.ITIMER_PROF, JUDGED, 1)
-    try:
-        return judge.judged(*text.question(question), text.read_reply(reply))
-    except _OutOfTime:
-        return judge.Verdict("unjudged", ("out of time",))
-    finally:
-        signal.setitimer(signal.ITIMER_PROF, 0)
+    return judge.timed(*text.question(question), text.read_reply(reply), JUDGED)
 
 
 def judged(equations, out, index, *replies):
     """A line for each equation, a verdict in it for each bridge asked. Of a
     saved equation the saved reply is judged too, where the one now differs."""
-    signal.signal(signal.SIGPROF, _stop)
+    signal.signal(signal.SIGPROF, judge.stop)
     lines = []
     for line, *given in zip(_share(equations, index), *map(rows, replies)):
         found = [one[0] for one in given]
@@ -182,17 +168,16 @@ def _difference(before, after):
 
 
 def _over(fresh):
-    """Says which figure is past the one held.txt gives; whether any is. A
-    request stopped for time is in neither, as that turns on the machine."""
+    """Says which figure is not the one held.txt gives; whether any is past it.
+    A request stopped for time is in none, as that turns on the machine."""
     verdicts, declines = [one.verdicts[0] for one in fresh], [one.declines[0] for one in fresh]
     counts = {"refused": sum(one.kind == "refused" and one.why[0] != ask.LATE for one in verdicts),
               "false": sum(one.kind == "false" for one in verdicts),
-              "declined": sum(why not in (ask.FINDS, ask.LATE) for why in declines)}
-    for name, count in counts.items():
-        if count != held()[name]:
-            print("%s: %d, and solving/held.txt holds %d%s" % (
-                name, count, held()[name], "" if count > held()[name] else ": put the lower figure there"))
-    return any(count > held()[name] for name, count in counts.items())
+              "declined": sum(why not in (ask.FINDS, ask.LATE) for why in declines),
+              "lines": report.lines(root)}
+    said, past = report.over(counts, held())
+    print("\n".join(said))
+    return past
 
 
 def _rewritten(saved, marks):

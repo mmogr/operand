@@ -1,8 +1,12 @@
 # What `make test-solve` holds solve to, on the equations of one seed: as many
 # refused, false, and declined by its own method asked alone, but for those
 # stopped for time. A change that lowers one puts the lower figure here.
+# And how many lines the six modules of that method have (bridge/inner.py,
+# rows.py, rewrites.py, stands.py, decide.py and limits.py), which is to stay
+# small: a change that raises it says why in its pull request.
 seed 100
 count 60
-refused 23
+refused 20
 false 0
 declined 23
+lines 1966

@@ -6,14 +6,16 @@ import unittest
 
 import sympy
 
-from bridge import decide, decimals, inner, limits, operations, rewrites, roots, rows, sentences, stands, state
+from bridge import (
+    decide, decimals, inner, limits, operations, remarks, rewrites, roots, rows, sentences, stands, state)
 from bridge.tests import patch
 from bridge.tests.test_inner import E, ln, root, shown, size
 from bridge.tests.test_parameters import PI, UNIT, add, asked, less, listed, over, power, times, typed
 
 X = sympy.Symbol("x")
 HALF = sympy.pi / 2
-
+REAL, NOT_BELOW, DIVIDES = ({kind} for kind in (
+    remarks.REAL_ONLY, remarks.NOT_WHERE_A_ROOT_IS_NEGATIVE, remarks.NOT_WHERE_IT_DIVIDES_BY_ZERO))
 
 
 def comes_to_zero(left, right, at):
@@ -197,7 +199,7 @@ class WorkTests(unittest.TestCase):
     def test_past_the_work_it_is_given_the_method_declines_and_the_refusal_stands(self):
         equation = (power(add(ln("x"), 1), 7), 2)
         with patch.attribute(limits, "MOST_WORK", 100):
-            self.assertEqual(solutions(*equation), (None, False))
+            self.assertEqual(solutions(*equation), (None, None))
             # That there is a solution is still found, so "no solution" is not said.
             self.assertEqual(shown(*equation), (stands.ROOT, False))
             self.assertEqual(asked(*equation).get("failed"), "cannot-solve")
@@ -268,20 +270,20 @@ class AnswerTests(unittest.TestCase):
         self.assertEqual(nine[0], ["decimal", 228028529204794564633242980070, 29])
 
     def test_the_roots_of_a_power_are_written_as_those_of_a_number_are(self):
-        found, real = solutions(power(less(root(add("x", 1)), 2), 3), 1)
+        found, said = solutions(power(less(root(add("x", 1)), 2), 3), 1)
         half = sympy.Rational(1, 2)
-        self.assertEqual((set(found), real), ({sympy.Integer(8), half + 3 * sympy.sqrt(3) * sympy.I / 2,
-                                               half - 3 * sympy.sqrt(3) * sympy.I / 2}, False))
+        self.assertEqual((set(found), said), ({sympy.Integer(8), half + 3 * sympy.sqrt(3) * sympy.I / 2,
+                                               half - 3 * sympy.sqrt(3) * sympy.I / 2}, set()))
 
     def test_a_solution_counts_once_and_one_a_range_leaves_out_may_be_one_that_is_given(self):
         # 1 is a root of two cases of the absolute values; e^(−iπ), which ln never undoes to, is −1.
-        self.assertEqual(solutions(less(power(size("x"), 2), size(less("x", 1))), 1), ([1, -2], True))
-        self.assertEqual(solutions(power(ln("x"), 2), less(0, power(PI, 2))), ([-1], False))
+        self.assertEqual(solutions(less(power(size("x"), 2), size(less("x", 1))), 1), ([1, -2], REAL))
+        self.assertEqual(solutions(power(ln("x"), 2), less(0, power(PI, 2))), ([-1], set()))
 
     def test_no_solution_is_said_in_place_of_a_refusal_and_the_real_line_is_named(self):
-        self.assertEqual(solutions(add(root("x"), root(add("x", 1))), -1), ([], False))
-        self.assertEqual(solutions(add(size(less("x", 1)), size(add("x", 1))), 1), ([], True))
-        self.assertEqual(solutions(["sinh", "x"], 3), ([sympy.log(3 + sympy.sqrt(10))], True))
+        self.assertEqual(solutions(add(root("x"), root(add("x", 1))), -1), ([], set()))
+        self.assertEqual(solutions(add(size(less("x", 1)), size(add("x", 1))), 1), ([], REAL))
+        self.assertEqual(solutions(["sinh", "x"], 3), ([sympy.log(3 + sympy.sqrt(10))], REAL))
 
     def test_a_candidate_that_is_not_decided_refuses_the_whole(self):
         both = times(less(ln("x"), 1), less(ln("x"), 2))
@@ -292,7 +294,7 @@ class AnswerTests(unittest.TestCase):
             return None if candidate.value == sympy.E else first(equation, variable, candidate, real)
 
         with patch.attribute(stands, "is_root", undecided):
-            self.assertEqual(solutions(both), (None, False))
+            self.assertEqual(solutions(both), (None, None))
             self.assertEqual(shown(both), (stands.ROOT, False))
 
     def test_a_rewrite_that_declines_part_of_the_way_leaves_no_candidate(self):
@@ -302,9 +304,9 @@ class AnswerTests(unittest.TestCase):
 
         equation = (power(ln("x"), 2), power(ln(add("x", 1)), 2))
         with patch.attribute(rewrites, "REWRITES", (half,) + rewrites.REWRITES):
-            self.assertEqual(solutions(*equation), ([(sympy.sqrt(5) - 1) / 2], False))
+            self.assertEqual(solutions(*equation), ([(sympy.sqrt(5) - 1) / 2], set()))
         with patch.attribute(rewrites, "REWRITES", (half,)):
-            self.assertEqual(solutions(*equation), (None, False))
+            self.assertEqual(solutions(*equation), (None, None))
 
     def test_a_list_with_a_solution_that_is_long_to_read_is_of_decimals_and_a_fraction_in_it_is_exact(self):
         self.assertEqual(roots.is_short(sympy.exp(sympy.root(2, 7) - 1)), True)
@@ -357,4 +359,237 @@ class AnswerTests(unittest.TestCase):
 
         with patch.attribute(stands, "solutions", refused):
             self.assertEqual(listed(asked(less(power("x", 2), 4))), [-2, 2])
-            self.assertEqual(asked(power(add(ln("x"), "b"), 7), "c").get("failed"), "cannot-solve")
+            self.assertEqual(asked(root("x"), "a")["forms"][0]["expression"], ["eq", "x", ["pow", "a", 2]])
+
+
+def named(left, right=0, variable="x"):
+    return stands.solutions(typed(["eq", left, right]), sympy.Symbol(variable))
+
+
+def e_to(inside):
+    return power(E, inside)
+
+
+A, B = sympy.Symbol("a"), sympy.Symbol("b")
+GROWTH = ("A", times("P", e_to(times("r", "t"))))
+
+
+class NamedTests(unittest.TestCase):
+    """What solve gives of an equation with other names that its routes refuse: every solution, and with
+    each what it asks of the names."""
+
+    def test_a_formula_is_solved_for_one_of_its_names_and_written_as_a_person_writes_it(self):
+        reply = asked(*GROWTH, "t")
+        self.assertEqual(reply["forms"][0]["expression"], ["eq", "t", ["div", ["ln", ["div", "A", "P"]], "r"]])
+        self.assertEqual((reply["checked"], reply["remarks"]), ("symbolically", ["real-solutions-only"]))
+        self.assertEqual(listed(asked(*GROWTH, "r")), [["div", ["ln", ["div", "A", "P"]], "t"]])
+        self.assertEqual(named(e_to("x"), "a"), ([sympy.log(A)], REAL))
+        # The second is no real number at any real a, which is not shown, and it solves the equation.
+        self.assertEqual(set(named(["sinh", "x"], "a")[0]),
+                         {sympy.log(A + sympy.sqrt(A ** 2 + 1)), sympy.log(A - sympy.sqrt(A ** 2 + 1))})
+        # N = M·2^(t/d) divides by d, and d·ln(N/M)/ln 2 has a value where d is 0.
+        doubling = asked("N", times("M", power(2, over("t", "d"))), "t")
+        self.assertEqual(listed(doubling), [["div", ["mul", "d", ["ln", ["div", "N", "M"]]], ["ln", 2]]])
+        self.assertEqual(doubling["remarks"], ["real-solutions-only", "not-where-it-divides-by-zero"])
+
+    def test_a_solution_is_written_shorter_only_where_that_is_the_same_whatever_the_names_are(self):
+        self.assertEqual(stands._written(sympy.sqrt(4 * A ** 2 + 4) / 2), sympy.sqrt(A ** 2 + 1))
+        self.assertEqual(stands._written(sympy.log(A) / (sympy.log(3) - sympy.log(2))),
+                         sympy.log(A) / sympy.log(sympy.Rational(3, 2)))
+        # The app reads ∛a as the real root where a is below 0, and its logarithm is then no third of ln a.
+        third = sympy.log(A ** sympy.Rational(1, 3)) + B
+        self.assertEqual(stands._written(third), third)
+
+    def test_what_a_row_asks_goes_with_the_candidate_as_a_whole_statement(self):
+        equation = typed(["eq", root(add(e_to("x"), "a")), "b"])
+        (candidate,) = inner.Method(X, True).solutions(equation)
+        self.assertEqual([(one.statement, one.said) for one in candidate.asks],
+                         [(sympy.Ge(B, 0, evaluate=False), remarks.NOT_WHERE_A_ROOT_IS_NEGATIVE),
+                          (sympy.Gt(B ** 2 - A, 0, evaluate=False), remarks.REAL_ONLY)])
+        self.assertEqual(stands.solutions(equation, X), ([sympy.log(B ** 2 - A)], REAL | NOT_BELOW))
+
+    def test_a_statement_goes_by_a_proof_and_never_for_the_values_tried(self):
+        # a + 100 is above 0 at every point drawn for a, which shows nothing.
+        self.assertEqual(named(root(ln("x")), add("a", 100)), ([sympy.exp((A + 100) ** 2)], NOT_BELOW))
+        self.assertEqual(named(root(ln("x")), add(power("a", 2), 1)), ([sympy.exp((A ** 2 + 1) ** 2)], set()))
+        self.assertEqual(named(e_to("x"), less(-1, power("a", 2))), ([], REAL))
+        self.assertEqual(asked(e_to("x"), less(-1, power("a", 2))).get("failed"), "no-real-solution")
+        # One that a remark says is none at some values is to be one at a point: a − 1000 is below 0 at
+        # each tried, and a + sinh(−3) is not once a is past 10.
+        self.assertEqual(named(root(ln("x")), less("a", 1000)), (None, None))
+        self.assertEqual(named(["asinh", less(root(less("x", 3)), "a")], -3),
+                         ([(A - sympy.sinh(3)) ** 2 + 3], NOT_BELOW))
+
+    def test_a_name_that_is_divided_by_refuses_where_it_may_be_0_and_a_solution_has_a_value(self):
+        # 0 has a value where b is 0, and there every number solves e^(bx) = 1.
+        self.assertEqual(named(e_to(times("b", "x")), 1), (None, None))
+        self.assertEqual(named(times(less("x", "b"), add(times("a", e_to("x")), "a"))), (None, None))
+        # No number solves a·(eˣ + 1) = 0, but where a is 0.
+        self.assertEqual(named(times("a", add(e_to("x"), 1))), (None, None))
+        self.assertEqual(named(times("a", e_to("x")), "b"), ([sympy.log(B / A)], REAL))
+        self.assertEqual(named(over(1, less(e_to("x"), "a")), "b"), ([sympy.log(A + 1 / B)], REAL))
+        # sinh(a/∛a) is written sinh(a^(2/3)), which has a value where a is 0, and there every number solves it.
+        self.assertEqual(named(times(["asinh", "x"], ["root", "a", 3]), "a"), (None, None))
+        self.assertEqual(len(named(times(["asinh", "x"], ["root", "a", 3]), "b")[0]), 1)
+        # What is divided by on the way to a candidate that a range leaves out is asked of nothing.
+        self.assertEqual(named(root(add(times("p", ["sinh", less(9, "x")]), 7)), -2, "p"), ([], set()))
+
+    def test_what_no_remark_says_yet_refuses_the_equation(self):
+        for left, right in ((size(less("x", "a")), "b"), (["asin", "x"], "a"), (["atan", ln("x")], "a"),
+                            # ln x has no value at 0, which ln b is where b is 1, and tan⁻¹ none at i, which
+                            # √c is where c is −1.
+                            (times(less(ln("x"), "a"), less(e_to("x"), "b")), 0),
+                            (times(less(["atan", "x"], 2), less(power("x", 2), "c")), 0),
+                            # A name in a base, and a rewrite that adds what its decimals alone tell.
+                            (times("P", power(add(1, "r"), "x")), "A"), (add(ln("x"), ln(add("x", "a"))), "b"),
+                            (add(root("x"), root(add("x", "a"))), 3),
+                            # √a is no real number where a is below 0, so ln x = √a asks more than a sign.
+                            (power(ln("x"), 2), "a")):
+            self.assertEqual(named(left, right), (None, None), (left, right))
+
+    def test_where_the_equation_as_typed_divides_by_0_at_a_solution_is_said(self):
+        quotient = over(ln("x"), less(ln("x"), "a"))
+        self.assertEqual(named(quotient, 2), ([sympy.exp(2 * A)], DIVIDES))
+        # ln(e^(1/a)) is 1/a, which is never 0.
+        self.assertEqual(named(over(1, ln("x")), "a"), ([sympy.exp(1 / A)], set()))
+        self.assertEqual(named(times(less("x", "a"), less(e_to("x"), "b"))), ([A, sympy.log(B)], REAL))
+        # k = A·e^(−e/(R·x)) divides by R·x, which is −e/ln(k/A) at the solution and never 0.
+        rate = named("k", times("A", e_to(over(times(-1, E), times("R", "x")))))
+        self.assertEqual(rate[1], REAL)
+
+    def test_an_odd_root_is_given_where_what_is_written_is_read_as_the_root_that_was_found(self):
+        def cube(under):
+            return ["root", under, 3]
+        third, minus = sympy.Rational(1, 3), times(-1, "a")
+        self.assertEqual(named(over(1, add(cube(add(times("a", "x"), 7)), "k")), 7, "k"),
+                         ([sympy.Rational(1, 7) - (A * X + 7) ** third], set()))
+        # Each is a root wherever ∛b is the real one, as the app reads it, and so is each of them.
+        for left, right, count in ((power(add("x", "a"), 3), "b", 3), (times("a", power(add(e_to("x"), 1), 3)), -2, 3),
+                                   (power(add(e_to("x"), "a"), 3), "b", 3), (power(add(e_to("x"), "a"), 4), "b", 4),
+                                   (times(cube("a"), e_to("x")), "b", 1), (times(cube("a"), e_to("x")), "a", 1),
+                                   (e_to("x"), power("a", over(-4, 3)), 1), (e_to("x"), times(cube(times(4, "a")), "b"), 1),
+                                   (e_to("x"), times(cube(minus), root("a")), 1), (power("x", 2), times(8, "a"), 2)):
+            found = named(left, right)[0]
+            self.assertEqual(len(found or ()), count, (left, right))
+            for at in ({A: sympy.Rational(-8, 3), B: sympy.Rational(7, 5)}, {A: sympy.Rational(8, 3), B: sympy.Rational(-7, 5)}):
+                for one in found:
+                    self.assertTrue(stands.comes_to_zero(typed(["eq", left, right]), X, one, names=at), (left, right, one))
+        # Of the seven seventh roots of 2 one is real, and the others beside a are never real.
+        self.assertEqual(named(power(add(e_to("x"), "a"), 7), 2), ([sympy.log(sympy.root(2, 7) - A)], REAL))
+        # √x is ∛b times one of three, and two of those are not shown to be real.
+        self.assertEqual(named(power(root("x"), 3), "b"), (None, None))
+
+    def test_powers_of_names_that_sympy_joins_to_one_that_is_read_otherwise_are_declined(self):
+        def to(under, *power_):
+            return power(under, over(*power_))
+        a, u, v = "a", less(1, "a"), add("a", 5)
+        joined = over(1, add(power(root(add(times("a", "x"), 7)), over(2, 3)), "k"))
+        self.assertEqual(named(joined, 7, "k"), (None, None))
+        self.assertEqual(asked(power(["sinh", less("x", "a")], 6), "b").get("failed"), "cannot-solve")
+        for left, right in ((times(["sinh", "x"], to(a, -1, 3)), times(-1, to(a, 1, 6))),
+                            (times(power("x", 4), to(over("a", "b"), -1, 2)), to(over("a", "b"), 1, 3)),
+                            (times(power(add("x", 1), 6), to(v, 2, 5)), times(-1, to(v, 1, 4))),
+                            (times(over(["cosh", "x"], less("b", 2)), to(a, 1, 6)), times(less("b", 2), to(a, -2, 3))),
+                            # Of an even root of an odd one, and of one that a rewrite makes.
+                            (power("x", 2), to(u, 1, 3)), (ln("x"), root(to(u, 2, 3))), (power(["sinh", less("x", "a")], 6), to(a, 1, 3)),
+                            (ln("x"), e_to(over(ln("a"), 3))),
+                            # Two even roots joined to an odd one, and an odd and two even ones joined to a itself.
+                            (e_to("x"), times(root("a"), to(a, 1, 6))), (e_to("x"), times(to(a, 1, 3), to(a, 1, 6), root("a"))),
+                            # What is under one is written otherwise, and SymPy joins the two still.
+                            (e_to("x"), times(to(times(4, "a"), 1, 3), root("a"))),
+                            (e_to("x"), times(to(v, 1, 3), root(add(5, "a"))))):
+            self.assertEqual(named(left, right), (None, None), (left, right))
+        # A number that SymPy takes out of a root, and a root of what is never above 0, are no joining.
+        self.assertEqual(len(named(power(less("x", 3), 3), times(over(2, 5), power("a", 4)))[0]), 3)
+        self.assertEqual(len(named(power(add("x", 1), 5), times(-1, size("a")))[0]), 5)
+        # Of what is shown not to be below 0 the real root is the principal one, and all may be joined.
+        square = add(power("a", 2), 1)
+        self.assertEqual(named(e_to("x"), times(to(square, 1, 3), root(square))),
+                         ([sympy.log((A ** 2 + 1) ** sympy.Rational(5, 6))], REAL))
+        self.assertEqual(len(named(power("x", 2), to(square, 1, 3))[0]), 2)
+        self.assertEqual(named(over(1, add(power(root(add(power("a", 2), 7)), over(2, 3)), "k")), 7, "k"),
+                         ([sympy.Rational(1, 7) - (A ** 2 + 7) ** sympy.Rational(1, 3)], set()))
+
+    def test_a_coefficient_of_names_that_a_rewrite_cancels_is_taken_not_to_be_0(self):
+        # a·sin⁻¹ x = a·sin⁻¹(x + 3) has no solution, but where a is 0, and there every number solves it.
+        for left, right in ((times("a", ["asin", "x"]), times("a", ["asin", add("x", 3)])),
+                            (times("a", ["asinh", add("x", 1)]), times("a", ["asinh", times(2, "x")])),
+                            (times("c", ln("x")), times("c", ln(power("x", 2)))),
+                            (times(less("b", "c"), ["root", add("x", "b"), 3]), times(less("b", "c"), ["root", times(2, "x"), 3]))):
+            self.assertEqual(named(left, right), (None, None), (left, right))
+        self.assertEqual(named(["asinh", add("x", "a")], ["asinh", times(2, "x")]), ([A], set()))
+
+    def test_a_row_says_never_on_the_real_line_only_of_what_is_shown_to_be_real_inside_it(self):
+        never = less(-1, power("a", 2))
+        # e^(2·tanh⁻¹ x) is below 0 where x is past 1, and e^(√x) where x is below 0.
+        for inside in (times(2, ["atanh", "x"]), ["acosh", "x"], root("x")):
+            self.assertEqual(named(e_to(inside), never), (None, None), inside)
+        self.assertEqual(named(times(add(e_to(times(2, ["atanh", "x"])), power("b", 2), 1), less(e_to("x"), 3))), (None, None))
+        self.assertEqual(named(e_to(add(power("x", 2), "b")), never), ([], REAL))
+
+    def test_at_a_point_only_decimals_are_worked_out_and_a_long_expression_is_not_given_to_simplify(self):
+        # A fraction to the power 10⁷ has millions of digits, and its decimals are had at once.
+        self.assertIs(decide.is_zero(A ** 10**7 + 1), False)
+
+        def refused(_):
+            raise AssertionError
+
+        hidden = sum(sympy.sin(place * A) ** 2 + sympy.cos(place * A) ** 2 - 1 for place in range(1, 5))
+        self.assertGreater(sympy.count_ops(hidden), limits.MOST_SIMPLIFIED)
+        with patch.attribute(decide.check, "simplified_to_zero", refused):
+            self.assertIsNone(decide.is_zero(hidden))
+
+    def test_a_solution_is_held_to_the_equation_at_a_point_by_decimals_and_no_exact_number(self):
+        equation = typed(["eq", add(power(["tanh", over(-3, "x")], 5), "b"), -1])
+        found, _ = stands.solutions(equation, X)
+        self.assertEqual(len(found), 10)
+
+        def refused(*_):
+            raise AssertionError
+
+        # Nothing exact is asked: not whether a number is real, nor its sign, nor whether it is 0.
+        with patch.attribute(decide, "side", refused), patch.attribute(decide, "is_zero", refused), \
+                patch.attribute(inner.sympy.Expr, "_eval_is_extended_positive_negative", refused):
+            for at in ({B: sympy.Rational(-3, 7)}, {B: sympy.Rational(-20, 7)}):
+                self.assertTrue(all(stands.comes_to_zero(equation, X, one, names=at) for one in found))
+            self.assertFalse(stands.comes_to_zero(equation, X, 2 * found[0], names={B: sympy.Rational(-3, 7)}))
+        # A number as small as e^(-700) is no end of the cut of ln, and 0 is one at which ln has no value.
+        logarithm = typed(["eq", ln("x"), "b"])
+        self.assertTrue(stands.comes_to_zero(logarithm, X, sympy.exp(B), names={B: sympy.Integer(-700)}))
+        with self.assertRaises(stands.NoValue):
+            stands.comes_to_zero(logarithm, X, B - B * sympy.cos(B) ** 2 - B * sympy.sin(B) ** 2, names={B: sympy.Integer(2)})
+        # The solution less 1/2 is e^(−700/9), which 120 digits tell from 0 beside 1/2 and 60 do not: neither is taken.
+        with self.assertRaises(stands.Undecided):
+            stands.comes_to_zero(typed(["eq", ln(less("x", over(1, 2))), "b"]), X, sympy.exp(B) + sympy.Rational(1, 2),
+                                 names={B: -sympy.Rational(700, 9)})
+        # The common logarithm is ln over ln 10, and is told from 0 as that is.
+        self.assertEqual(len(named(power(times("a", add(["log", "x"], 2)), over(1, 3)), 1)[0]), 1)
+        # What is 0 at a solution is told from 0 by no rounding of what it is of: ln 1, its power, and (sinh x + a)³.
+        self.assertEqual(named(power(add(ln("x"), "b"), 5), 0), ([sympy.exp(-B)], set()))
+        self.assertEqual(named(ln(add(ln("x"), "a")), 0), ([sympy.exp(1 - A)], set()))
+        self.assertEqual(len(named(power(add(["sinh", "x"], "a"), 3), 0)[0]), 2)
+        # e^(e^(e^1000)) has no decimals that are worked out.
+        with self.assertRaises(stands.Undecided):
+            stands.comes_to_zero(equation, X, sympy.exp(sympy.exp(sympy.exp(B))), names={B: sympy.Integer(1000)})
+
+    def test_an_expression_that_is_long_once_multiplied_out_is_not_factored(self):
+        long = 3 * A / (B + (A ** 3 - B ** 2 - 1) ** 5) ** 3
+        self.assertLess(sympy.count_ops(long), limits.MOST_SIMPLIFIED)
+        self.assertEqual((stands._degree(long), stands._degree(sympy.log(A * B) + A)), (46, 2))
+
+        def refused(*_):
+            raise AssertionError
+
+        with patch.attribute(sympy, "factor_list", refused), patch.attribute(sympy, "factor_terms", refused):
+            self.assertIs(stands._is_none_at([A], long), False)
+            self.assertIs(stands._is_none_at([long], long), False)
+            self.assertEqual(stands._written(long), long)
+
+    def test_more_candidates_with_names_than_are_held_are_declined(self):
+        self.assertEqual(len(named(power(add("x", "a"), 29), "b")[0]), 29)
+        self.assertEqual(named(power(add("x", "a"), 31), "b"), (None, None))
+
+    def test_a_row_that_asks_too_little_is_seen_at_the_points_drawn_for_the_names(self):
+        with patch.attribute(rows.Root, "fits", lambda *_: True), self.assertRaises(stands.WrongRow):
+            named(root(ln("x")), "a")
+        self.assertEqual(named(root(ln("x")), "a"), ([sympy.exp(A ** 2)], NOT_BELOW))

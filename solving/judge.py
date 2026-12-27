@@ -15,6 +15,7 @@ false. What fails only where a name is not a real number is told apart.
 import itertools
 import json
 import random
+import signal
 from collections import namedtuple
 
 import mpmath as mp
@@ -51,6 +52,31 @@ def judged(equation, name, reply, seed=1):
         return _Case(equation, name, reply, random.Random(seed)).verdict()
     except Unread as error:
         return Verdict("unjudged", (str(error),))
+
+
+class OutOfTime(Exception):
+    """A verdict takes too long."""
+
+
+def stop(*_):
+    """What the timer of `timed` is to call."""
+    raise OutOfTime
+
+
+def timed(equation, name, reply, seconds):
+    """The verdict of `judged`, or "unjudged" where it takes more than `seconds` of the processor's time.
+    The timer fires again each second after, in case one is lost in code that lets no exception out, so
+    it can fire as the verdict is handed back, or as the timer is being stopped: that is caught too, and
+    the verdict is then "unjudged"."""
+    try:
+        try:
+            signal.setitimer(signal.ITIMER_PROF, seconds, 1)
+            return judged(equation, name, reply)
+        finally:
+            signal.setitimer(signal.ITIMER_PROF, 0)
+    except OutOfTime:
+        signal.setitimer(signal.ITIMER_PROF, 0)
+        return Verdict("unjudged", ("out of time",))
 
 
 def _signed(draws, low, high):

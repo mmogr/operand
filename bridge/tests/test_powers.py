@@ -276,7 +276,8 @@ class PowerTests(unittest.TestCase):
         a = sympy.Symbol("a")
         with patch.attribute(powers, "_root", lambda *_: sympy.root(a, 5) * (1 + sympy.Rational(1, 10**21))):
             self.assertIsNone(powers.of_two_terms(checks, z - a, z, 5))
-            self.assertEqual(asked(power(add("x", 1), 5), "a"), {"version": 4, "failed": "cannot-solve"})
+            with patch.routes_alone():
+                self.assertEqual(asked(power(add("x", 1), 5), "a"), {"version": 4, "failed": "cannot-solve"})
 
 
 def parameters_of(structure):

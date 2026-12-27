@@ -16,3 +16,6 @@
 463	a function the method undoes is one record, and a rewrite one entry of a table	step
 467	what an answer leaves out is a set of remarks, and no answer says anything else by it	step
 466	an equation of numbers that solve refused, and the method solves	step
+470	an equation with other names that solve refused, and the method solves	step
+470	what is shown of a value with names at every real value of them: a statement of its sign, and that it is no real number	other
+470	an odd root of what has a name in it: apart from the powers SymPy joins, and given only where it is read as it was found	other

@@ -254,9 +254,10 @@ test-bridge: engine-bootstrap
 	scripts/test_bridge.sh
 
 # For a change that makes solve refuse more equations, answer more of them
-# wrongly, or lose a true "no solution", and for a judge of its answers that
-# passes a wrong one: the tests of solving/, and a short run of one seed on the
-# interpreter python.lock pins. scripts/measure_solve.sh says how.
+# wrongly, lose a true "no solution" or make the modules of its method longer,
+# and for a judge of its answers that passes a wrong one: the tests of
+# solving/, and a short run of one seed on the interpreter python.lock pins.
+# scripts/measure_solve.sh says how.
 .PHONY: test-solve
 test-solve: engine-bootstrap
 	scripts/measure_solve.sh test

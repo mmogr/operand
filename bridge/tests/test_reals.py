@@ -52,7 +52,9 @@ class RealsTests(unittest.TestCase):
             ('["eq",["pow",["div",3,2],"x"],["div",9,4]]', real("2")),
             ('["eq",["pow",2,"x"],["pow",3,"x"]]', real("0")),
             ('["eq",["pow",["constant","e"],"x"],["pow",["constant","e"],["pow","x",2]]]', real("0", "1")),
-            ('["eq",["pow",["div",3,2],"x"],"a"]', coding.failure("cannot-solve")),
+            # With another name the real solver is not asked, and solve's own method (stands.py) undoes
+            # the power on the real line.
+            ('["eq",["pow",["div",3,2],"x"],"a"]', real('["div",["ln","a"],["ln",["div",3,2]]]')),
         ])
 
     def test_a_power_to_a_name_may_have_roots_without_end_and_one_to_a_fraction_has_not(self):
@@ -191,7 +193,7 @@ class RealsTests(unittest.TestCase):
         # the root 0 alone, and 0ˣ = 0, true above 0, none. It gives
         # x^(2/3) = 4 none either, though ±8 are.
         self.held([('["eq",%s]' % sides, coding.failure("cannot-solve")) for sides in (
-            '["abs","x"],"a"', '["pow",2,"x"],"a"', '["abs",["sqrt","x"]],2', '["abs",["ln","x"]],["constant","pi"]',
+            '["abs","x"],"a"', '["abs",["sqrt","x"]],2', '["abs",["ln","x"]],["constant","pi"]',
             '["pow",["constant","e"],["mul",["constant","i"],"x"]],1', '["pow",0,"x"],0', '["pow",-2,"x"],["div",1,4]',
             '["pow",2,["mul",["sqrt","x"],["sqrt","x"]]],["div",1,8]')])
         # With a root of x in it the real solver is not asked, and solve's own method (stands.py) gives

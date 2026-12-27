@@ -23,8 +23,9 @@ functions are pieces, and all that is known of each, is its record (rows.RECORDS
    (`NeedsReal`).
 
 A candidate carries the rewrites on its way that can add a number that is no solution, each of which
-settles it by a reason of its own (stands.py), and whether a row's range left it out. Every solution is
-among the candidates: a method that cannot say so declines.
+settles it by a reason of its own (stands.py), whether a row's range left it out, and what its rows ask of
+the other names (`Candidate.asks`). Every solution is among the candidates, at the values of the names
+at which nothing the method divided by is 0 (`Method.taken`): a method that cannot say so declines.
 """
 
 import sympy
@@ -36,11 +37,21 @@ from .sentences import Failed
 # What marks a candidate that a row's range left out. It is no solution by the row, and is still held to
 # the equation, so that a row that is too narrow is seen (stands.py).
 LEFT_OUT = "left out"
+NOT_REAL = "what a piece is to be, with other names in it, is not shown to be real"
+BY_ZERO = "an equation that divides by 0 whatever the variable is"
+JOINED = "an odd root of what has a name in it, which SymPy joins with another power"
+
+
 class Candidate:
     """A number that may solve the equation, and the rewrites and marks on its way."""
 
     def __init__(self, value, path):
         self.value, self.path = value, path
+
+    @property
+    def asks(self):
+        """What the rows on its way ask of the other names, each a whole statement (rows.Asked)."""
+        return [step for step in self.path if isinstance(step, rows.Asked)]
 
 
 class Piece:
@@ -59,20 +70,35 @@ class Piece:
 
 
 def constant(part):
-    """What a part with no variable in it is worth, an odd root of a number below 0 the real one, as
-    build.py makes it."""
+    """What a part with no variable in it is worth, as the app reads it: an odd root of a number below 0
+    is the real one, as build.py makes it, and one of what has a name in it is an `OddRoot` (rows.py),
+    which SymPy joins with no other power."""
     if part.is_Atom:
         return part
     made = [constant(item) for item in part.args]
     if part.is_Pow:
         base, exponent = made
-        if exponent.is_Rational and exponent.q % 2 == 1 and exponent.q > 1 and base.is_number \
-                and base.is_extended_negative:
-            return (-1 if exponent.p % 2 else 1) * (-base) ** exponent
+        if exponent.is_Rational and exponent.q % 2 == 1 and exponent.q > 1:
+            if base.free_symbols:
+                return rows.odd_root(base, exponent.q) ** exponent.p
+            if base.is_number and base.is_extended_negative:
+                return (-1 if exponent.p % 2 else 1) * (-base) ** exponent
     found = part.func(*made)
     if found.has(*decide.NO_VALUE):
         raise Declined("a part with no value")
     return found
+
+
+def as_given(value):
+    """A value of the method with each odd root in it written as a power, as an answer has it. The one
+    place that says whether that may be given: only where what is written, read as the app reads it, is
+    the value again. SymPy makes a^(5/6) of ∛a·√a, a of ∛a·⁶√a·√a and ⁶√a of √∛a, and a^(2/3) of √a·⁶√a,
+    none of which is worth the same where a is below 0, and each is declined here whatever made it."""
+    value = value.replace(rows.OddRoot, rows.odd_root)
+    written = value.replace(rows.OddRoot, lambda under, index: under ** sympy.Rational(1, index))
+    if rows.reduced(constant(written)) != rows.reduced(value.doit()):
+        raise Declined(JOINED)
+    return written
 
 
 class Reading:
@@ -92,8 +118,8 @@ class Reading:
         if part.is_Pow:
             return self._power(part)
         if isinstance(part, sympy.log):
-            if len(part.args) == 2 and part.args[1].has(self.variable):
-                raise Declined("a logarithm to a base with the variable in it")
+            if len(part.args) == 2 and part.args[1].free_symbols:
+                raise Declined("a logarithm to a base with the variable or a name in it")
             with sympy.evaluate(False):
                 natural = sympy.log(part.args[0])
             found = self.letter(sympy.log, self.read(part.args[0]), natural)
@@ -164,6 +190,9 @@ class Method:
     def __init__(self, variable, real, most=limits.MOST_WORK):
         self.reading, self.variable, self.real = Reading(variable), variable, real
         self.steps, self.work, self.most = 0, 0, most
+        # What was taken not to be 0 on the way, as it is not in general, each an expression in names: where
+        # one is 0 the equation is another, and may have solutions that are no candidates.
+        self.taken = []
 
     def solutions(self, equation):
         """The candidates of an equation as typed."""
@@ -178,10 +207,14 @@ class Method:
         if self.steps > limits.MOST_STEPS or self.work > self.most:
             raise Declined("too many steps")
 
-    def is_zero(self, value):
+    def is_zero(self, value, taken=False):
+        """Whether a number is 0, or an expression in names is whatever they are. `taken` where the method
+        goes on as though it is not, which is noted of names."""
         found = decide.is_zero(value)
         if found is None:
             raise Declined("a number is not told from 0")
+        if taken and not found and value.free_symbols:
+            self.taken.append(value)
         return found
 
     def zeros(self, part, value, path):
@@ -200,7 +233,7 @@ class Method:
             yield from self.zeros(moving, value - still, path)
         elif part.is_Mul and part.as_independent(*unknown, as_Add=False)[0] != 1:
             still, moving = part.as_independent(*unknown, as_Add=False)
-            if self.is_zero(still):
+            if self.is_zero(still, True):
                 raise Declined("a factor that is 0")
             yield from self.zeros(moving, value / still, path)
         elif part.is_Pow and part.exp.is_Integer:
@@ -215,13 +248,13 @@ class Method:
 
     def dropped_out(self, rest):
         """The variable has dropped out and `rest` is to be 0: no number solves that where it is not 0."""
-        if self.is_zero(rest):
+        if self.is_zero(rest, True):
             raise Declined("every number solves a part")
 
     def _power(self, base, count, value, path):
         if count < 0:
             # 1 over something is never 0.
-            if not self.is_zero(value):
+            if not self.is_zero(value, True):
                 yield from self.zeros(base ** -count, 1 / value, path)
         elif self.is_zero(value):
             yield from self.zeros(base, sympy.S.Zero, path)
@@ -229,11 +262,11 @@ class Method:
             for root in self._roots_of(value, count):
                 yield from self.zeros(base, root, path)
 
-    @staticmethod
-    def _roots_of(value, count):
+    def _roots_of(self, value, count):
         """The `count` numbers whose power is `value`, which is not 0: as xⁿ = c has them written
         (binomials.py), and of what has a name or an isolated root in it, or is not real and is past
-        limits.MOST_PARTED, the principal root times each root of 1."""
+        limits.MOST_PARTED, one root times each root of 1: the principal one, or of an odd index and what
+        has a name in it the one the app reads."""
         if count > limits.MOST_CANDIDATES:
             raise Declined("too many roots")
         if not value.free_symbols and not value.has(decimals.Isolated) \
@@ -241,9 +274,9 @@ class Method:
             letter = sympy.Dummy()
             yield from sympy.polys.polyroots.roots_binomial(sympy.Poly(letter ** count - value, letter))
             return
-        first = value ** sympy.Rational(1, count)
-        for place in range(count):
-            yield first * sympy.exp(2 * sympy.pi * sympy.I * place / count)
+        is_odd = count > 1 and count % 2 and value.free_symbols
+        first = rows.odd_root(value, count) if is_odd else value ** sympy.Rational(1, count)
+        yield from (first * sympy.exp(2 * sympy.pi * sympy.I * place / count) for place in range(count))
 
     def _through(self, letter, value, path):
         """The candidates at which a piece is `value`: what is inside it is what its row undoes it to."""
@@ -255,16 +288,20 @@ class Method:
             return
         if row is None:
             raise Declined("no row for what the variable is in")
-        fits = row.fits(value)
-        if fits is None and not (named and row.ends):
-            # With names in it a range is not decided, and the candidates are still found.
-            raise Declined("a range is not decided")
+        fits = row.fits(value, self.real)
+        if fits is None:
+            raise Declined(NOT_REAL if named else "a range is not decided")
+        if isinstance(fits, tuple):
+            # What the row asks of the names goes with each candidate it gives.
+            path += fits
         if row.ends and fits is False:
             yield from self._left_out(piece, row.undone(value), path + (LEFT_OUT,))
         elif row.ends:
             for inside in row.undone(value):
                 yield from self.zeros(piece.inside, inside, path)
-        elif fits:
+        elif fits or self.real:
+            # What the row is never on the real line it may be where what is inside it is not real, as
+            # e^(2·tanh⁻¹ x) is below 0 where x is past 1: so that is shown before the row says never.
             if not self.real:
                 raise NeedsReal()
             if not self.reading.is_real(piece.inside):
@@ -272,19 +309,23 @@ class Method:
                 turned = written is not None and written.turned
                 raise Declined("no row on the real line yet for a function of an angle" if turned
                                else "what is inside a row with no end is not shown to be real")
-            found = row.real(value)
+            found = row.real(value) if fits else []
             if found is None:
                 raise Declined("a sign is not decided")
             for inside in found:
                 yield from self.zeros(piece.inside, inside, path)
 
     def _left_out(self, piece, undone, path):
-        """The candidates a range leaves out, as far as they are found."""
+        """The candidates a range leaves out, as far as they are found. None is a solution, so what is
+        taken not to be 0 on the way to one is asked of nothing."""
+        taken = len(self.taken)
         try:
             for inside in undone:
                 yield from self.zeros(piece.inside, inside, path)
         except (Declined, NeedsReal):
             return
+        finally:
+            del self.taken[taken:]
 
     def quotient(self, difference, path):
         """The candidates at which a quotient of polynomials in pieces is 0: those of its upper part."""
@@ -298,9 +339,11 @@ class Method:
         else:
             (letter,) = unknown
             for root in self.roots(upper, letter):
-                # Where the lower part is 0 as well the quotient has no value, whatever the variable is.
+                # Where the lower part is 0 as well the quotient has no value there.
                 if not self.is_zero(under.subs(letter, root)):
                     yield from self.zeros(letter, root, path)
+                elif self.is_zero(under):
+                    raise Declined(BY_ZERO)
 
     def roots(self, upper, letter):
         """Each root of a polynomial in one letter, once."""
@@ -311,7 +354,7 @@ class Method:
         # A coefficient that is 0, though it is not written so, is no term: (ln 6 − ln 2 − ln 3)·t² is none.
         polynomial = sympy.Poly.from_dict(
             {power: times for power, times in polynomial.terms() if not self.is_zero(times)}, letter)
-        if polynomial.is_zero:
+        if polynomial.is_zero or self.is_zero(polynomial.LC(), True):
             raise Declined("every number solves a part")
         degree, zero = polynomial.degree(), polynomial.monoms()[-1][0]
         if degree == 0:
