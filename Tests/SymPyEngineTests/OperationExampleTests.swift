@@ -89,7 +89,7 @@ struct OperationExampleTests {
         let queue = EngineQueue(EngineContractTests.engine)
         let result = try await queue.submit(try Self.solve(#"["eq",["div","x","x"],1]"#), for: Self.owner).result
         let zero = EngineResult.Form(try Self.structure(#"["eq","x",0]"#))
-        #expect(result == EngineResult(zero, check: .symbolic, remark: .everyNumberExcept))
+        #expect(result == EngineResult(zero, check: .symbolic, remark: [.everyNumberExcept]))
     }
 
     @Test func anEquationWithNoFiniteListOverTheComplexNumbersGivesItsRealRootsAndSaysSo() async throws {
@@ -100,7 +100,7 @@ struct OperationExampleTests {
         ] {
             let result = try await queue.submit(try Self.solve(equation), for: Self.owner).result
             let form = EngineResult.Form(try Self.structure(roots))
-            #expect(result == EngineResult(form, check: .symbolic, remark: .realSolutionsOnly), "\(equation)")
+            #expect(result == EngineResult(form, check: .symbolic, remark: [.realSolutionsOnly]), "\(equation)")
         }
         await #expect(throws: EngineError.failed(.noRealSolution)) {
             try await queue.submit(try Self.solve(#"["eq",["pow",["constant","e"],"x"],-1]"#), for: Self.owner).result
@@ -215,7 +215,7 @@ struct OperationExampleTests {
             let solve = try ExamplesAfterCancelTests.Slow(try Self.solve(equation))
             let cancelled = try await ExamplesAfterCancelTests.cancel(solve, at: .seconds(3), in: queue)
             let next = try await queue.submit(try Self.solve(#"["eq",["abs","x"],2]"#), for: Self.owner).result
-            #expect(next.remark == .realSolutionsOnly)
+            #expect(next.remark == [.realSolutionsOnly])
             #expect(ProcessorTime.ofProcess - cancelled < .seconds(5), "\(equation)")
         }
     }

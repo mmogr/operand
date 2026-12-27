@@ -47,11 +47,11 @@ struct OtherFormsTests {
         let form = EngineResult.Form(try Typed.structure(#"["mul",2,["sqrt",2]]"#))
         let worksheet = typed.answering(
             typed.lines[0].id, request,
-            with: .result(EngineResult(form, check: .symbolic, remark: .realSolutionsOnly)))
+            with: .result(EngineResult(form, check: .symbolic, remark: [.realSolutionsOnly])))
         let found = try Self.result([(#"["mul",2,["sqrt",2]]"#, false), Self.decimal])
         let taken = worksheet.takingForms(worksheet.lines[0].id, of: request, found)
         #expect(taken.lines[0].state.forms.count == 2)
-        #expect(taken.lines[0].state.remark == .realSolutionsOnly)
+        #expect(taken.lines[0].state.remark == [.realSolutionsOnly])
         let saved = try taken.saved()
         #expect(try Worksheet(saved: saved).lines[0].state == taken.lines[0].state)
         // One this reader does not have is let go, and the line asks again.
@@ -67,14 +67,14 @@ struct OtherFormsTests {
         let form = EngineResult.Form(try Typed.structure(#"["eq","x",["mul",3,"a"]]"#))
         // The last is what was given and saved before there was anything to say.
         for remark in [
-            EngineResult.Remark.notWhereItDividesByZero, .notWhereARootIsNegative,
-            .notWhereItDividesByZeroOrARootIsNegative, .othersLeftOut,
-            .othersLeftOutAndNotWhereItDividesByZero, nil,
+            [.notWhereItDividesByZero] as EngineResult.Remark, [.notWhereARootIsNegative],
+            [.notWhereItDividesByZero, .notWhereARootIsNegative], [.othersLeftOut],
+            [.othersLeftOut, .notWhereItDividesByZero], [],
         ] {
             let answered = typed.answering(
                 typed.lines[0].id, request, with: .result(EngineResult(form, check: .symbolic, remark: remark)))
             let saved = try answered.saved()
-            #expect(SavedExample.text(saved).contains(#""\#(remark?.rawValue ?? "remark")"#) == (remark != nil))
+            #expect(SavedExample.text(saved).contains(#""remark""#) != remark.isEmpty)
             let opened = try Worksheet(saved: saved)
             #expect(opened.lines[0].state == answered.lines[0].state)
             #expect(opened.lines[0].state.remark == remark)

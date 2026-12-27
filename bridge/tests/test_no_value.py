@@ -25,7 +25,7 @@ def asked(operation, expression, arguments=""):
 
 
 def exact(structure, checked="no"):
-    return ('{"version":3,"forms":[{"expression":%s,"approximate":false}],"checked":"%s"}'
+    return ('{"version":4,"forms":[{"expression":%s,"approximate":false}],"checked":"%s"}'
             % (structure, checked)).encode("utf-8")
 
 
@@ -61,7 +61,7 @@ class NoValueTests(unittest.TestCase):
         # x + 1/(1/0) = 1 was solved by x = 1.
         self.assertEqual(asked("solve", '["eq",["add","x",["div",1,["div",1,0]]],1]', '"x"'), NO_VALUE)
         self.assertEqual(asked("solve", '["eq",["add","x",["div",1,0]],["add","x",["div",1,0]]]', '"x"'), NO_VALUE)
-        self.assertEqual(bridge.reply(('{"version":3,"forms":%s}' % OVER_NOTHING).encode("utf-8")), NO_VALUE)
+        self.assertEqual(bridge.reply(('{"version":4,"forms":%s}' % OVER_NOTHING).encode("utf-8")), NO_VALUE)
         self.assertEqual(asked("simplify", '["matrix",[1,["div",1,["div",1,0]]],[0,1]]'), NO_VALUE)
         self.assertEqual(asked("determinant", '["matrix",[1,["div",1,["div",1,0]]],[0,1]]'), NO_VALUE)
 
@@ -323,8 +323,8 @@ class NoValueTests(unittest.TestCase):
             # though SymPy's state is put back between.
             tried, reply = count("solve", '["eq",["abs","y"],["sum",["pow",2,["mul",-1,"n"]],"n",1,%s]]' % INFINITY, '"y"')
             self.assertEqual(tried, 1)
-            self.assertEqual(reply, b'{"version":3,"forms":[{"expression":["list",["eq","y",-1],["eq","y",1]],'
-                             b'"approximate":false}],"checked":"symbolically","remark":"real-solutions-only"}')
+            self.assertEqual(reply, b'{"version":4,"forms":[{"expression":["list",["eq","y",-1],["eq","y",1]],'
+                             b'"approximate":false}],"checked":"symbolically","remarks":["real-solutions-only"]}')
             # The arguments are counted before anything is worked out.
             self.assertEqual(count("differentiate", '["add",1,%s]' % first), (0, coding.failure("arguments-do-not-fit")))
             harmonic = '["sum",["div",1,"n"],"n",1,%s]' % INFINITY

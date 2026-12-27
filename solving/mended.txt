@@ -14,3 +14,4 @@
 # for one kind of equation says so in a line of its own, as `other`.
 459	"no solution" said on an empty list of SymPy's, and not proved	step
 463	a function the method undoes is one record, and a rewrite one entry of a table	step
+467	what an answer leaves out is a set of remarks, and no answer says anything else by it	step

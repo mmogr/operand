@@ -24,7 +24,7 @@ struct WholeNumberNamingTests {
     }
 
     @Test func theLetterIsKUntilALineUsesItAndThenTheNextNoLineUses() async throws {
-        let alone = try Self.answered(try await Worksheet().typing(#"["sin","x"]"#), remark: .anyWholeNumber)
+        let alone = try Self.answered(try await Worksheet().typing(#"["sin","x"]"#), remark: [.anyWholeNumber])
         let line = alone.lines[0]
         #expect(alone.wholeNumberName(for: line) == Name("k"))
         let inK = AnswerForm.Content.maths(try Typed.tree(#"["eq","x",["mul","k",["constant","pi"]]]"#))
@@ -37,10 +37,10 @@ struct WholeNumberNamingTests {
         #expect(ShownForms().form(of: line, wholeNumber: Name("n"))?.content == inN)
         let used = try Self.answered(
             try await Worksheet().typing(#"["sin","x"]"#, #"["define","k",3]"#, #"["add",["f","n"],1]"#),
-            remark: .anyWholeNumber)
+            remark: [.anyWholeNumber])
         #expect(used.wholeNumberName(for: used.lines[0]) == Name("m"))
         // The definition of k is not what the answer's whole number is.
-        #expect(used.lines[0].state.remark == .anyWholeNumber)
+        #expect(used.lines[0].state.remark == [.anyWholeNumber])
         #expect(used.variables[0].names.map(\.name) == [Name("k")])
         // A line with no whole number in its answer has no letter.
         #expect(used.wholeNumberName(for: used.lines[1]) == nil)
@@ -49,14 +49,14 @@ struct WholeNumberNamingTests {
 
     @Test func aLineInKHasItsFamilyShownWithAnotherLetter() async throws {
         let typed = try await Worksheet().typing(#"["sin","k"]"#)
-        let answered = try Self.answered(typed, remark: .anyWholeNumber)
+        let answered = try Self.answered(typed, remark: [.anyWholeNumber])
         #expect(answered.wholeNumberName(for: answered.lines[0]) == Name("n"))
     }
 
     @Test func aFamilyIsSavedWithItsConstantAndItsRemarkAndAsksForNoOtherLetter() async throws {
         for remark in [
-            EngineResult.Remark.anyWholeNumber, .anyWholeNumberRealOnly, .anyWholeNumberButZero,
-            .anyWholeNumberButZeroRealOnly,
+            [.anyWholeNumber] as EngineResult.Remark, [.anyWholeNumber, .realSolutionsOnly], [.anyWholeNumberButZero],
+            [.anyWholeNumberButZero, .realSolutionsOnly],
         ] {
             let answered = try Self.answered(try await Worksheet().typing(#"["sin","x"]"#), remark: remark)
             let saved = try answered.saved()

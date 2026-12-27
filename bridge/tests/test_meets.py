@@ -18,7 +18,7 @@ from .test_sample import named
 
 def request(first, second, places=PLACES, solving=False):
     first, second, places = (json.dumps(part, separators=(",", ":")) for part in (first, second, places))
-    return ('{"version":3,"points":%s,"meets":%s,"variable":"x","places":%s%s}' % (
+    return ('{"version":4,"points":%s,"meets":%s,"variable":"x","places":%s%s}' % (
         first, second, places, ',"solved":"roots"' if solving else "")).encode("utf-8")
 
 

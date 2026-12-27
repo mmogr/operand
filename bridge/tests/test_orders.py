@@ -22,8 +22,8 @@ FACTS = sympy.core.assumptions.__globals__
 OF_A_WHOLE_NUMBER = ("negative", "positive", "zero", "nonnegative", "nonpositive", "nonzero", "even", "odd", "real",
                      "finite", "rational", "irrational", "imaginary", "algebraic", "transcendental", "complex",
                      "integer", "noninteger", "extended_negative", "extended_positive")
-SAMPLE = b'{"version":3,"sample":["sin",["pow","x",2]],"variable":"x","values":[],"points":[-1.5,0.0,0.25,2.0]}'
-POINTS = b'{"version":3,"points":["add",["pow","x",3],["mul",-3,"x"],1],"variable":"x","places":[[-2.0,-1.0],[0.0,1.0]]}'
+SAMPLE = b'{"version":4,"sample":["sin",["pow","x",2]],"variable":"x","values":[],"points":[-1.5,0.0,0.25,2.0]}'
+POINTS = b'{"version":4,"points":["add",["pow","x",3],["mul",-3,"x"],1],"variable":"x","places":[[-2.0,-1.0],[0.0,1.0]]}'
 # Requests whose reply turned on the order SymPy drew: √(x²) of a number
 # that is not real came back as it was, as the number and as minus the
 # number, from one process to the next (#331).
@@ -115,7 +115,7 @@ class OrdersTests(unittest.TestCase):
         # tells from 2 digits of each, 67 times at 0.2 s each.
         before = sum(os.times()[:2])
         reply = bridge.reply(request('["log",["pow",2,3000000]]'))
-        self.assertEqual(reply, b'{"version":3,"forms":[{"expression":["div",["mul",3000000,["ln",2]],["ln",10]],'
+        self.assertEqual(reply, b'{"version":4,"forms":[{"expression":["div",["mul",3000000,["ln",2]],["ln",10]],'
                          b'"approximate":false}],"checked":"no"}')
         self.assertLess(sum(os.times()[:2]) - before, 3)
 

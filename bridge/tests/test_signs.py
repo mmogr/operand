@@ -21,7 +21,7 @@ PAST = sympy.besselj(0, sympy.Rational(2404825557695773, 10**15))
 
 
 def exact(structure, checked="no"):
-    return ('{"version":3,"forms":[{"expression":%s,"approximate":false}],"checked":"%s"}'
+    return ('{"version":4,"forms":[{"expression":%s,"approximate":false}],"checked":"%s"}'
             % (structure, checked)).encode("utf-8")
 
 

@@ -13,7 +13,7 @@ SymPy's real solver gives the families, and none is given on its word:
   (members.py), and what SymPy left out is not relied on. A family that loses
   whole classes of k is given as the classes it keeps; one that loses a
   single member is given from that member, so that the one left out is at
-  k = 0, and the answer says so (EXCEPT_ZERO). That is said only of an answer
+  k = 0, and the answer says so (WHOLE_BUT_ZERO). That is said only of an answer
   with one family, with or without single roots beside it; any other with a
   member to leave out says cannot-solve.
 - Each family is tried, as typed, at members.TRIED and at one member of
@@ -49,7 +49,7 @@ SymPy's real solver gives the families, and none is given on its word:
 
 The answer says that k is any whole number (WHOLE) when zeros.py shows the
 equation has no solution that is not real, and otherwise also that only the
-real solutions are listed (WHOLE_REAL_ONLY).
+real solutions are listed (REAL_ONLY).
 
 A member is written offset first, then the step with k in it after its
 number: π/6 + 2kπ, kπ/2, 30 + 360k.
@@ -61,14 +61,9 @@ from sympy.polys.polyerrors import NotAlgebraic
 from . import members, roots, scan, write, zeros
 from .build import WHOLE_NUMBER
 from .check import divides_by_zero, simplified_to_zero
+from .remarks import REAL_ONLY, WHOLE, WHOLE_BUT_ZERO
 from .sentences import Failed
 
-# What a result says of the k in it, and of the complex solutions it may
-# leave out; with a member left out at k = 0, the same less that one.
-WHOLE = "any-whole-number"
-WHOLE_REAL_ONLY = "any-whole-number-real-solutions-only"
-EXCEPT_ZERO = {WHOLE: "any-whole-number-except-zero",
-               WHOLE_REAL_ONLY: "any-whole-number-except-zero-real-solutions-only"}
 # The points one turn of an equation is scanned at: at least LEAST, PER for
 # each time its fastest part can cross 0, and never more than MOST.
 LEAST, PER, MOST = 2048, 16, 60_000
@@ -324,12 +319,11 @@ def given(checks, found, typed, difference, variable):
            for point in left_out):
         # SymPy leaves out a member this would give.
         raise Failed("cannot-solve")
-    remark = WHOLE if zeros.all_real(difference, variable) else WHOLE_REAL_ONLY
+    real_only = set() if zeros.all_real(difference, variable) else {REAL_ONLY}
     if holes:
         if len(holes) > 1 or len(families) > 1:
             raise Failed("cannot-solve")
         families = [(holes[0], families[0][1])]
-        remark = EXCEPT_ZERO[remark]
     for offset, step in families:
         if not members.all_solve(typed, variable, offset, step, but=(0,) if holes else ()):
             raise Failed("cannot-solve")
@@ -341,7 +335,7 @@ def given(checks, found, typed, difference, variable):
          and not divides_by_zero(difference, variable, root)])
     if not all(map(roots.exact, single)) or _missed(typed, variable, single, families):
         raise Failed("cannot-solve")
-    checks.remark = remark
+    checks.remark = {WHOLE_BUT_ZERO if holes else WHOLE} | real_only
     listed = [sympy.Eq(variable, root) for root in roots.given(checks, difference, variable, single)]
     return listed + [write.Written(["eq", write.write(variable), _member(*family)]) for family in families]
 

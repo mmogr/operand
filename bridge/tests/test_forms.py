@@ -8,11 +8,11 @@ from bridge import coding
 
 
 def forms(expression):
-    return bridge.reply(('{"version":3,"forms":%s}' % expression).encode("utf-8"))
+    return bridge.reply(('{"version":4,"forms":%s}' % expression).encode("utf-8"))
 
 
 def alone(expression):
-    return ('{"version":3,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}'
+    return ('{"version":4,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}'
             % expression).encode("utf-8")
 
 
@@ -46,7 +46,7 @@ class FormsTests(unittest.TestCase):
         self.assertEqual(forms(power), alone(power))
 
     def test_a_request_for_forms_in_another_spelling_is_refused(self):
-        for data in (b'{"version":3,"forms":"x" }', b'{"forms":"x","version":3}', b'{"version":3,"forms":1.5}'):
+        for data in (b'{"version":4,"forms":"x" }', b'{"forms":"x","version":4}', b'{"version":4,"forms":1.5}'):
             with self.subTest(data):
                 self.assertEqual(bridge.reply(data), coding.failure("could-not-do-this"))
 

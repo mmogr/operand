@@ -27,8 +27,8 @@ def asked(operation, expression, *arguments):
     """The reply, read, to a request, or with an `operation` of None to one
     for the other forms of a result."""
     written = [json.dumps(value, separators=(",", ":")) for value in (expression, list(arguments))]
-    data = '{"version":3,"forms":%s}' % written[0] if operation is None else \
-        '{"version":3,"operation":"%s","expression":%s,"arguments":%s}' % (operation, *written)
+    data = '{"version":4,"forms":%s}' % written[0] if operation is None else \
+        '{"version":4,"operation":"%s","expression":%s,"arguments":%s}' % (operation, *written)
     return json.loads(bridge.reply(data.encode("utf-8")))
 
 

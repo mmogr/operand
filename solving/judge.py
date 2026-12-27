@@ -80,7 +80,7 @@ class _Case:
     def __init__(self, equation, name, reply, draws):
         self.equation, self.name, self.draws = equation, name, draws
         self.others = sorted((names(equation) - {name}))
-        self.failed, self.remark = reply.get("failed"), reply.get("remark", "")
+        self.failed, self.remark = reply.get("failed"), " ".join(reply.get("remarks", []))
         self.listed, self.near = [], False
         if not self.failed:
             form = reply["forms"][0]

@@ -11,8 +11,8 @@ from bridge.tests import patch
 from bridge.tests.test_parameters import LN2, PI, REMARK, UNIT, add, asked, less, listed, over, power, times, typed
 from bridge.tests.test_polynomials import built
 
-NEGATIVE = "not-where-a-root-is-negative"
-EITHER = "not-where-it-divides-by-zero-or-a-root-is-negative"
+NEGATIVE = ["not-where-a-root-is-negative"]
+EITHER = REMARK + NEGATIVE
 # What each name is, together with every other.
 VALUES = [sympy.Integer(0), sympy.Integer(1), sympy.Integer(-1), sympy.Integer(2), sympy.Integer(-2),
           sympy.Rational(-7, 3), sympy.I, -sympy.I, 1 - 2 * sympy.I]
@@ -82,7 +82,7 @@ class ReplyTests(unittest.TestCase):
             with self.subTest(left=left, right=right, variable=variable):
                 reply = asked(left, right, variable)
                 self.assertNotIn("failed", reply)
-                self.assertEqual((len(listed(reply)), reply.get("remark"), reply["checked"]),
+                self.assertEqual((len(listed(reply)), reply.get("remarks"), reply["checked"]),
                                  (count, remark, "symbolically"))
                 self.holds(typed(["eq", left, right]), sympy.Symbol(variable),
                            [built(value) for value in listed(reply)], remark)
@@ -108,8 +108,8 @@ class ReplyTests(unittest.TestCase):
                     seen.add("negative")
                     left = number(difference, {**at, variable: value}, -1, variable)
                     self.assertTrue(left is None or abs(left) < SMALL, (value, at))
-        said = {None: set(), REMARK: {"divides"}, NEGATIVE: {"negative"}, EITHER: {"divides", "negative"}}[remark]
-        self.assertEqual(seen, said)
+        said = {REMARK[0]: "divides", NEGATIVE[0]: "negative"}
+        self.assertEqual(seen, {said[kind] for kind in remark or []})
 
     def test_the_roots_are_written_as_a_book_writes_them(self):
         for left, right, variable, expected in (
@@ -136,7 +136,7 @@ class ReplyTests(unittest.TestCase):
             with self.subTest(one):
                 self.assertEqual(asked(left, less(-1, times("a", other))).get("failed"), "no-solution")
                 reply = asked(left, add(1, times("a", other)))
-                self.assertEqual((listed(reply), reply.get("remark")), ([1], None))
+                self.assertEqual((listed(reply), reply.get("remarks")), ([1], None))
         # Not shown to be one number, nor to vary.
         with patch.attribute(radicals.surds, "is_zero", lambda _: False):
             self.assertIsNone(self.read_told(["sin", over(PI, 7)], ["cos", over(times(5, PI), 14)]))
@@ -160,10 +160,10 @@ class ReplyTests(unittest.TestCase):
                 (times(root("x"), root("b")), root("a"), over("a", "b"))):
             with self.subTest(left=left):
                 reply = asked(left, right)
-                self.assertEqual((listed(reply), reply.get("remark")), ([expected], NEGATIVE))
+                self.assertEqual((listed(reply), reply.get("remarks")), ([expected], NEGATIVE))
         # Shown to hold wherever it has a value.
-        self.assertNotIn("remark", asked(["root", times("a", "x"), 4], 2))
-        self.assertNotIn("remark", asked(root("x"), power("a", over(1, 2))))
+        self.assertNotIn("remarks", asked(["root", times("a", "x"), 4], 2))
+        self.assertNotIn("remarks", asked(root("x"), power("a", over(1, 2))))
 
     def test_other_equations_with_a_root_are_refused_as_they_were(self):
         for left, right in (

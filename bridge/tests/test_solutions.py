@@ -26,7 +26,7 @@ def given(*values):
 
 def solved(equation):
     """The first form of what solve gives for `equation` in x."""
-    reply = bridge.reply(('{"version":3,"operation":"solve","expression":%s,"arguments":["x"]}'
+    reply = bridge.reply(('{"version":4,"operation":"solve","expression":%s,"arguments":["x"]}'
                           % spelt(equation)).encode("utf-8"))
     return json.loads(reply)["forms"][0]["expression"]
 

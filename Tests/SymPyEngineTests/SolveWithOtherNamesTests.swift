@@ -36,7 +36,7 @@ struct SolveWithOtherNamesTests {
             let result = try await queue.submit(try Self.solve(equation, for: name), for: Self.owner).result
             let form = EngineResult.Form(try Self.structure(#"["eq","\#(name)",\#(root)]"#))
             #expect(
-                result == EngineResult(form, check: .symbolic, remark: .notWhereItDividesByZero),
+                result == EngineResult(form, check: .symbolic, remark: [.notWhereItDividesByZero]),
                 "\(equation) for \(name)")
         }
     }
@@ -59,13 +59,13 @@ struct SolveWithOtherNamesTests {
             return
         }
         #expect(roots.count == 2)
-        #expect(both.remark == nil)
+        #expect(both.remark.isEmpty)
     }
 
     /// The roots of `equation` for `name`, and what is said of them.
     private static func roots(
         _ equation: String, for name: String, in queue: EngineQueue
-    ) async throws -> (listed: [Structure], remark: EngineResult.Remark?) {
+    ) async throws -> (listed: [Structure], remark: EngineResult.Remark) {
         let result = try await queue.submit(try solve(equation, for: name), for: owner).result
         #expect(result.check == .symbolic && result.forms.first?.isApproximate == false, "\(equation)")
         guard case .operation(.list, let listed) = result.forms.first?.expression else {
@@ -85,7 +85,7 @@ struct SolveWithOtherNamesTests {
             (#"["eq",["pow",["add","b",["mul",-1,"x"]],2],"a"]"#, "x", 2, #"["add",["sqrt","a"],"b"]"#),
         ] {
             let found = try await Self.roots(equation, for: name, in: queue)
-            #expect(found.listed.count == count && found.remark == nil, "\(equation)")
+            #expect(found.listed.count == count && found.remark.isEmpty, "\(equation)")
             #expect(found.listed.first == (try Self.structure(#"["eq","\#(name)",\#(plain)]"#)), "\(equation)")
         }
     }
@@ -93,8 +93,8 @@ struct SolveWithOtherNamesTests {
     @Test func rootsTooLongToListAreSaidToBeLeftOut() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         for (line, remark) in [
-            (#"["div","r",12]"#, EngineResult.Remark.othersLeftOut),
-            (#"["div","r","m"]"#, .othersLeftOutAndNotWhereItDividesByZero),
+            (#"["div","r",12]"#, [.othersLeftOut] as EngineResult.Remark),
+            (#"["div","r","m"]"#, [.othersLeftOut, .notWhereItDividesByZero]),
         ] {
             let equation = #"["eq","A",["mul","P",["pow",["add",1,\#(line)],360]]]"#
             let found = try await Self.roots(equation, for: "r", in: queue)
@@ -106,10 +106,10 @@ struct SolveWithOtherNamesTests {
         let queue = EngineQueue(EngineContractTests.engine)
         let line = #"["add",1,["div","r","m"]]"#
         for (equation, name, root, remark) in [
-            (#"["eq",["pow",["add","x",["mul",-1,"a"]],2],0]"#, "x", #""a""#, EngineResult.Remark?.none),
-            (#"["eq",["pow",["add","x","b"],5],0]"#, "x", #"["mul",-1,"b"]"#, nil),
+            (#"["eq",["pow",["add","x",["mul",-1,"a"]],2],0]"#, "x", #""a""#, [] as EngineResult.Remark),
+            (#"["eq",["pow",["add","x","b"],5],0]"#, "x", #"["mul",-1,"b"]"#, []),
             (
-                #"["eq",["mul","P",["pow",\#(line),12]],0]"#, "r", #"["mul",-1,"m"]"#, .notWhereItDividesByZero
+                #"["eq",["mul","P",["pow",\#(line),12]],0]"#, "r", #"["mul",-1,"m"]"#, [.notWhereItDividesByZero]
             ),
         ] {
             let result = try await queue.submit(try Self.solve(equation, for: name), for: Self.owner).result
@@ -123,26 +123,26 @@ struct SolveWithOtherNamesTests {
         let swing = #"["eq","T",["mul",2,["constant","pi"],["sqrt",["div","L","g"]]]]"#
         let four = #"["mul",4,["pow",["constant","pi"],2]"#
         for (equation, name, root, remark) in [
-            (#"["eq",["sqrt","x"],"a"]"#, "x", #"["pow","a",2]"#, EngineResult.Remark.notWhereARootIsNegative),
+            (#"["eq",["sqrt","x"],"a"]"#, "x", #"["pow","a",2]"#, [.notWhereARootIsNegative] as EngineResult.Remark),
             (
                 #"["eq","v",["sqrt",["mul",2,"g","h"]]]"#, "h", #"["div",["pow","v",2],["mul",2,"g"]]"#,
-                .notWhereARootIsNegative
+                [.notWhereARootIsNegative]
             ),
             (
                 #"["eq","f",["div",1,["mul",2,["constant","pi"],["sqrt",["mul","L","C"]]]]]"#, "C",
-                #"["div",1,\#(four),"L",["pow","f",2]]]"#, .notWhereARootIsNegative
+                #"["div",1,\#(four),"L",["pow","f",2]]]"#, [.notWhereARootIsNegative]
             ),
             (
                 swing, "L", #"["div",["mul",["pow","T",2],"g"],\#(four)]]"#,
-                .notWhereItDividesByZeroOrARootIsNegative
+                [.notWhereItDividesByZero, .notWhereARootIsNegative]
             ),
             (
                 swing, "g", #"["div",\#(four),"L"],["pow","T",2]]"#,
-                .notWhereItDividesByZeroOrARootIsNegative
+                [.notWhereItDividesByZero, .notWhereARootIsNegative]
             ),
             // Given before, with nothing said of a where it is i.
             (
-                #"["eq",["sqrt","x"],["pow","a",2]]"#, "x", #"["pow","a",4]"#, .notWhereARootIsNegative
+                #"["eq",["sqrt","x"],["pow","a",2]]"#, "x", #"["pow","a",4]"#, [.notWhereARootIsNegative]
             ),
         ] {
             let result = try await queue.submit(try Self.solve(equation, for: name), for: Self.owner).result
@@ -158,7 +158,7 @@ struct SolveWithOtherNamesTests {
             return
         }
         #expect(roots.count == 2)
-        #expect(both.remark == .notWhereARootIsNegative)
+        #expect(both.remark == [.notWhereARootIsNegative])
     }
 
     @Test func aSquareRootThatIsToBeANumberIsSettledOnceForAll() async throws {

@@ -14,21 +14,22 @@ struct SolutionsSessionTests {
     private static let exact = #"["list",["eq","x",2],["eq","x",["sqrt",2]]]"#
     private static let decimals = #"["list",["eq","x",2],["eq","x",["decimal",141421356237309504880168872421,29]]]"#
 
-    @Test(arguments: [
-        (EngineResult.Remark.realSolutionsOnly, "Only the real solutions are listed. There may be complex ones."),
-        (.notWhereItDividesByZero, "A value that makes the equation divide by 0 is not a solution."),
-        (.notWhereARootIsNegative, "A value that needs a square root to be negative is not a solution."),
-        (
-            .notWhereItDividesByZeroOrARootIsNegative,
-            "A value that makes the equation divide by 0, or needs a square root to be negative, is not a solution."
-        ),
-        (.othersLeftOut, "There are other solutions, which are not listed."),
-        (
-            .othersLeftOutAndNotWhereItDividesByZero,
-            "There are other solutions, which are not listed. "
-                + "A value that makes the equation divide by 0 is not a solution."
-        ),
-    ])
+    @Test(
+        arguments: [
+            ([.realSolutionsOnly], "Only the real solutions are listed. There may be complex ones."),
+            ([.notWhereItDividesByZero], "A value that makes the equation divide by 0 is not a solution."),
+            ([.notWhereARootIsNegative], "A value that needs a square root to be negative is not a solution."),
+            (
+                [.notWhereItDividesByZero, .notWhereARootIsNegative],
+                "A value that makes the equation divide by 0, or needs a square root to be negative, is not a solution."
+            ),
+            ([.othersLeftOut], "There are other solutions, which are not listed."),
+            (
+                [.othersLeftOut, .notWhereItDividesByZero],
+                "There are other solutions, which are not listed. "
+                    + "A value that makes the equation divide by 0 is not a solution."
+            ),
+        ] as [(EngineResult.Remark, String)])
     func aTapOnSolutionsShowsTheirDecimalsAndTheNextTheExactOnesAgain(
         remark: EngineResult.Remark, said: String
     ) async throws {

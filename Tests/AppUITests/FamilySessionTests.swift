@@ -29,7 +29,7 @@ struct FamilySessionTests {
 
     @Test func aFamilyOfSolutionsNamesItsWholeNumberOnScreenAndToVoiceOver() async throws {
         let session = try await Self.solved(
-            #"["eq","x",["mul",["constant","whole-number"],["constant","pi"]]]"#, remark: .anyWholeNumber)
+            #"["eq","x",["mul",["constant","whole-number"],["constant","pi"]]]"#, remark: [.anyWholeNumber])
         let line = session.lines[1]
         let letter = try #require(session.history.present.wholeNumberName(for: line))
         #expect(letter.text == "k")
@@ -57,7 +57,7 @@ struct FamilySessionTests {
     @Test func twoFamiliesAreAListAndEachRemarkSaysWhatItsWholeNumberIs() async throws {
         let session = try await Self.solved(
             #"["list",["eq","x",\#(Self.twoPiK)],["eq","x",["add",["div",["constant","pi"],2],\#(Self.twoPiK)]]]"#,
-            remark: .anyWholeNumberRealOnly)
+            remark: [.anyWholeNumber, .realSolutionsOnly])
         let line = session.lines[1]
         let letter = try #require(session.history.present.wholeNumberName(for: line))
         let form = try #require(session.shown.form(of: line, wholeNumber: letter))
@@ -67,9 +67,9 @@ struct FamilySessionTests {
                 + "Only the real solutions are listed. There may be complex ones.")
         let other = try #require(Name("n"))
         #expect(
-            AnswerView.text(.anyWholeNumberButZero, other) == "Here n is any whole number except 0.")
+            AnswerView.text([.anyWholeNumberButZero], other) == "Here n is any whole number except 0.")
         #expect(
-            AnswerView.text(.anyWholeNumberButZeroRealOnly, nil)
+            AnswerView.text([.anyWholeNumberButZero, .realSolutionsOnly], nil)
                 == "Here k is any whole number except 0. Only the real solutions are listed. There may be complex ones."
         )
     }

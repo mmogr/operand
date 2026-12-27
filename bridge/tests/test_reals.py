@@ -20,8 +20,8 @@ def real(*roots, checked="symbolically", approximate="false"):
     """The reply that lists `roots` as the real solutions only."""
     items = ['["eq","x",%s]' % root for root in roots]
     listed = items[0] if len(items) == 1 else '["list",%s]' % ",".join(items)
-    return ('{"version":3,"forms":[{"expression":%s,"approximate":%s}],"checked":"%s","remark":"real-solutions-only"}'
-            % (listed, approximate, checked)).encode("utf-8")
+    return ('{"version":4,"forms":[{"expression":%s,"approximate":%s}],"checked":"%s",'
+            '"remarks":["real-solutions-only"]}' % (listed, approximate, checked)).encode("utf-8")
 
 
 class RealsTests(unittest.TestCase):

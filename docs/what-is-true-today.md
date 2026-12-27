@@ -963,6 +963,20 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aSentenceAboutTheEngineRatherThanTheQuestionIsNotKept -->
   <!-- test: WorksheetTests.anAnswerAskedWithANamesValueInPlaceIsNotSavedAndIsAskedAgain -->
   <!-- test: WorksheetTests.readingWorksNothingOutSoALongLineOfFractionsIsReadAtOnce -->
+- What is said beside an answer is a set of kinds of remark, saved with it. A
+  version before 7 has one name for all that an answer says, and has one for each
+  set the engine says today, so a worksheet is still written with those, in the
+  version it was: `fixtures/worksheet-version-4-remarks.json`, saved before a
+  remark was a set, holds each of the 11, opens with the same sentences, and is
+  saved again byte for byte. A worksheet with a set that has no name, which the
+  engine does not say yet, is written in version 7, by its kinds, as
+  `fixtures/worksheet-version-7.json` is.
+  <!-- test: WorksheetTests.aWorksheetSavedBeforeARemarkWasASetSaysTheSameSentences -->
+  <!-- test: WorksheetTests.aWorksheetWhoseEveryRemarkHasANameIsSavedAsItWas -->
+  <!-- test: WorksheetTests.onlyAWorksheetWithARemarkThatHadNoNameIsWrittenInVersionSeven -->
+  <!-- test: WorksheetTests.theVersionSevenFixtureReadsAsTheWorksheetItSaves -->
+  <!-- test: WorksheetTests.aRemarkItsVersionDoesNotWriteIsLetGoAndTheLineAsksAgain -->
+  <!-- test: EngineInterfaceTests.aRemarkIsASentenceForEachOfItsKindsAndOneForTheValuesThatAreNoSolutions -->
 - A saved file past 32,000,000 bytes is refused before anything in it is
   read; within that, one of a newer version is refused with a sentence
   before anything else in it is read, and its bytes are only read. A file
@@ -2885,8 +2899,8 @@ names, as in 1/x = √a, or where it is longer than 200 terms or past the degree
 What a sum, a product, an integral, a derivative or a limit divides by, where that
 is not in what it comes to, is not seen: x = Σ a/a from 1 to 3 gives 3 and says
 nothing of a. (x² + a)⁵ = b, (A/P)^(1/5) = 1 + r and, with n another name,
-A = P(1 + r)ⁿ for r say that they cannot be solved. An answer has one thing said
-beside it, so where only the real solutions are listed, or the numbers an equation leaves out, that is what is said, and not that the
+A = P(1 + r)ⁿ for r say that they cannot be solved. Where only the
+real solutions are listed, or the numbers an equation leaves out, that alone is said, and not that the
 equation divides by another name or needs a square root to be negative:
 (x + 1)¹⁵ = √2·a/a says only the first, and (x/x)·(a/a) = 1 every number except
 x = 0. An equation

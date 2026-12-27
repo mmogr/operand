@@ -14,7 +14,7 @@ extension LineState {
     /// number alone, and not one near it.
     public var formsToAsk: FormsRequest? {
         guard case .answered(.result(let result), _) = self, result.forms.count == 1, !result.forms[0].isApproximate,
-            !result.forms[0].expression.holdsWholeNumber, result.remark?.leads != true
+            !result.forms[0].expression.holdsWholeNumber, !result.remark.leads
         else { return nil }
         return FormsRequest(result.forms[0].expression)
     }

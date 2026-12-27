@@ -73,7 +73,7 @@ struct SolutionFormsTests {
     @Test func whatIsLeftOutOfEveryNumberAndACancelledSolveAskForNoDecimals() throws {
         let form = EngineResult.Form(try Self.structure([#"["sqrt",2]"#]))
         for (remark, asks) in [
-            (EngineResult.Remark?.none, true), (.realSolutionsOnly, true), (.everyNumberExcept, false),
+            ([] as EngineResult.Remark, true), ([.realSolutionsOnly], true), ([.everyNumberExcept], false),
         ] {
             let result = EngineResult(form, check: .symbolic, remark: remark)
             let state = LineState.answered(.result(result), for: Self.request)
