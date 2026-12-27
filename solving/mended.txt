@@ -1,0 +1,15 @@
+# What each change to how solve works was, since ADR 0012, the oldest first: the
+# issue, the class of equation it is for, and `row`, `rewrite`, `other` or
+# `step`, apart by tabs. `row` is a miss mended by an entry of the method's table
+# of what undoes a function, and `rewrite` by one of its table of what makes
+# several pieces one. All else that mends a miss is `other`, and so is a change
+# that needs any of it beside a row or a rewrite: a new module, a new condition
+# in a rewrite, a new table outside the rows, a new predicate of zero, of sign or
+# of what is real. Three misses `other` one after another are a reading ADR 0012
+# is held to: `make measure-solve` says how many the last ones are.
+#
+# `step` is a change that makes the method, and is one of the steps ADR 0012
+# names by their issues, and nothing else. It is no miss, so it neither counts as
+# `other` nor breaks a run of them. A step that also adds a condition or a table
+# for one kind of equation says so in a line of its own, as `other`.
+459	"no solution" said on an empty list of SymPy's, and not proved	step

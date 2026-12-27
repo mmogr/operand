@@ -12,6 +12,7 @@ at least: one that never does is counted, and a reply that lists no other is
 false. What fails only where a name is not a real number is told apart.
 """
 
+import itertools
 import json
 import random
 from collections import namedtuple
@@ -23,12 +24,15 @@ from .text import listed
 from .values import WHOLE, NoValue, TooLong, Unread, names, value
 
 NONE = ("no-solution", "no-real-solution")
+LARGE = "a solution too large to be held"
 REAL_ONLY = "real-solutions-only"
 # How far the members of a family are held, and how far it is to reach.
 SPAN, HELD, COVERED = 70, 12, 6
 # Sets of numbers for the names: real ones, ones found the other way round,
 # and more for a solution that holds at none of those.
 SETS, BANDS, WIDER = 10, 6, 60
+# The powers of ten a name is drawn between, by itself.
+NEAR_ONE, PAST_PI = (-.3, .4), (.5, 1)
 SEED = 20261226
 # kind: "refused", "right", "false" or "unjudged". why: the key of a refusal,
 # or what is false, one line for each. never: the solutions listed that hold
@@ -54,14 +58,20 @@ def _signed(draws, low, high):
 
 
 def _sets(others):
-    """Numbers for the names: four sets above 0, small and large, the rest of
-    both signs; and one of numbers that are not real."""
+    """Numbers for the names: four sets above 0, small and large, and six of
+    both signs; one of numbers that are not real; and for each name by itself,
+    beside others above 0, one of each sign near 1 and one of each past π, where
+    a root is of a number below 0 and an angle is past what an inverse gives."""
     draws = random.Random(SEED)
     for index in range(SETS):
         low, high = [(0, 1), (0, .8), (.5, 1), (-1.2, -.2)][index] if index < 4 else (-.6, 1)
         yield True, {name: abs(_signed(draws, low, high)) if index < 4 else _signed(draws, low, high)
                      for name in others}
     yield False, {name: mp.mpc(draws.uniform(-3, 3), draws.uniform(.4, 4)) for name in others}
+    for name in others:
+        for sign, (low, high) in itertools.product((1, -1), (NEAR_ONE, PAST_PI)):
+            yield True, {**{other: abs(_signed(draws, *NEAR_ONE)) for other in others},
+                         name: sign * abs(_signed(draws, low, high))}
 
 
 class _Case:
@@ -80,10 +90,13 @@ class _Case:
         self.partly = "others-are-not-listed" in self.remark
         # With no other name there is no value to say it of.
         self.conditional = "not-where" in self.remark and bool(self.others)
+        # What it says a solution is none of: what divides by 0, and what needs a
+        # square root to be negative.
+        self.divides, self.negative = "divides-by-zero" in self.remark, "root-is-negative" in self.remark
         # Of each solution listed, whether it held at a set of real numbers, and
         # whether the equation had no value at it at one.
         self.held, self.unknown = [False] * len(self.listed), [False] * len(self.listed)
-        self.wrong, self.off, self.unread = [], [], False
+        self.wrong, self.off, self.unread, self.large = [], [], False, False
 
     def verdict(self):
         if self.failed == "every-number" or self.remark == "every-number-except":
@@ -105,6 +118,8 @@ class _Case:
         return self._found(never)
 
     def _found(self, never):
+        if self.large and not (self.wrong or self.others or self.partly):
+            raise Unread(LARGE)
         why = tuple(dict.fromkeys(self.wrong or self.off))
         return Verdict("false" if self.wrong else "right", why, never, bool(self.off and not self.wrong), self.unread)
 
@@ -112,6 +127,7 @@ class _Case:
         """Holds the reply to every solution at one set of numbers."""
         found = truth.truth(self.equation, self.name, at, self.draws)
         self.unread = self.unread or not found.read and bool(found.solutions)
+        self.large = self.large or found.large
         wanted = found.solutions
         if self.real_only or self.family:
             wanted = [z for z in wanted if truth.is_real(z)] if real else []
@@ -140,7 +156,9 @@ class _Case:
             try:
                 z = truth.snapped(value(one, at))
             except TooLong:
-                raise Unread("a solution too long to be held") from None
+                if not self.others:
+                    self.large = True
+                continue
             except NoValue:
                 if not self.others:
                     wrong.append("a solution listed has no value")
@@ -151,7 +169,7 @@ class _Case:
                 self.held[index] = self.held[index] or bool(solves)
                 self.unknown[index] = self.unknown[index] or solves is None
             if solves is False or solves is None and not self.others:
-                wrong += [] if self.conditional else ["a solution listed is none: %s" % _shown(z)]
+                self._is_none(z, one, at, wrong)
         return given
 
     def _members(self, at, wanted, wrong):
@@ -167,9 +185,22 @@ class _Case:
                     continue
                 if abs(z) <= HELD:
                     given.append(z)
-                    if not self._solves(z, one, {**at, WHOLE: whole}, wanted) and not self.conditional:
-                        wrong.append("a solution listed is none: %s" % _shown(z))
+                    if not self._solves(z, one, {**at, WHOLE: whole}, wanted):
+                        self._is_none(z, one, {**at, WHOLE: whole}, wrong)
         return given
+
+    def _is_none(self, z, one, at, wrong):
+        """A solution listed is none at these numbers: false, but where the
+        reply says so of what divides by 0, or of what needs a square root to be
+        negative, and that is why."""
+        if self.conditional:
+            if self.divides and truth.divides(self.equation, self.name, one, at):
+                return
+            if self.negative and truth.solves_with_minus(self.equation, self.name, z, at):
+                return
+            wrong.append("a solution listed is none, and not for what is said of it: %s" % _shown(z))
+        else:
+            wrong.append("a solution listed is none: %s" % _shown(z))
 
     def _solves(self, z, one, at, wanted):
         """Whether a solution given, `z` as a number and `one` as a structure, is
@@ -198,7 +229,7 @@ class _Case:
             at = {name: abs(_signed(self.draws, -.7, 1.3)) if index % 2 else _signed(self.draws, -.7, 1.3)
                   for name in self.others if name != last}
             try:
-                found, _ = truth.structural(self.equation, last, {**at, self.name: solution})
+                found, *_ = truth.structural(self.equation, last, {**at, self.name: solution})
             except Unread:
                 found = [truth.settled(self.equation, last, mp.mpf(start), {**at, self.name: solution})
                      for start in (1, -2, 5)]

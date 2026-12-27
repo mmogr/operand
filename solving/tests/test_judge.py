@@ -2,6 +2,7 @@
 out by hand: at the edges of each function's range, on the cuts of the
 logarithm and the roots, and with other names."""
 
+import math
 import unittest
 
 from solving import judge, text
@@ -43,6 +44,8 @@ RIGHT = """
     asinh(x) = π*ⅈ/2 ; x                   | x = ⅈ ; symbolically
     asinh(x) = 2*ⅈ ; x                     | ! no-solution
     tanh(x) = 1 ; x                        | ! no-solution
+    1/2*3^x = 5*10^(x/2) ; x               | x ≈ -43.7086906535656651251547030175 ; numerically ; real-solutions-only
+    1/2*3^x - 5*10^(x/2) = 0 ; x           | x = ln(10)/(ln(3) - 1/2*ln(10)) ; symbolically ; real-solutions-only
     tanh(x) = 1/3 ; x                      | x = atanh(1/3) ; symbolically ; real-solutions-only
     cosh(x) = 1/2 ; x                      | ! no-real-solution
     ℯ^x = 0 ; x                            | ! no-solution
@@ -70,6 +73,14 @@ RIGHT = """
     a/x = 0 ; x                            | ! no-solution
     sqrt(x) = a ; x                        | x = a^2 ; symbolically ; not-where-a-root-is-negative
     ℯ^(8*ln(x)) = 16 ; x                   | x = -1 - ⅈ, x = -1 + ⅈ, x = 1 - ⅈ, x = 1 + ⅈ, x = -sqrt(2), x = sqrt(2), x = -ⅈ*sqrt(2), x = ⅈ*sqrt(2) ; symbolically
+    x^2/(x*3*b) = x ; x                    | ! no-solution
+    exp(x)*exp(-x) = a ; x                 | ! no-solution
+    sin(x)^2 + cos(x)^2 = 1 ; x            | ! every-number
+    ln(x) - ln(2*x) = a ; x                | ! no-solution
+    a*(x + 1)^7 = 2*a ; a                  | a = 0 ; symbolically
+    root(x, 4) = a ; x                     | x = a^4 ; symbolically ; not-where-a-root-is-negative
+    (x - a)/(x^2 - 1) = 0 ; x              | x = a ; symbolically ; not-where-it-divides-by-zero
+    b/(sqrt(x) - a) = 2 ; x                | x = (a + b/2)^2 ; symbolically ; not-where-it-divides-by-zero-or-a-root-is-negative
     ln(x) = a ; x                          | x = ℯ^a ; symbolically
     sqrt(x) + sqrt(x - p) = 7 ; x          | x = (p + 49)^2/196 ; symbolically ; not-where-a-root-is-negative
 """
@@ -85,6 +96,9 @@ WRONG = """
     asin(x) = π/2 ; x                      | ! no-solution | no-solution said, and there is 1
     asin(x) = 2 ; x                        | x = sin(2) ; symbolically | a solution listed is none
     acos(x) = -1 ; x                       | x = cos(1) ; symbolically | a solution listed is none
+    1/2*3^x = 5*10^(x/2) ; x               | x = -50 ; symbolically ; real-solutions-only | a solution listed is none
+    1/10^30*x = 5/10^30 ; x                | x = 7 ; symbolically | a solution listed is none
+    ln(ln(acosh(π*x)))^2 = 5*ln(ln(acosh(π*x))) ; x | x = 7 ; symbolically | a solution listed is none
     acosh(x) = -1 ; x                      | x = cosh(1) ; symbolically | a solution listed is none
     (ln(x) + 1)^7 = 2 ; x                  | ! no-solution | no-solution said
     (ln(x) + 1)^7 = ln(6) - ln(2) - ln(3) ; x | ! no-solution | no-solution said, and there is 0.3678
@@ -98,6 +112,14 @@ WRONG = """
     x/x = 1 ; x                            | x = 1 ; symbolically ; every-number-except | left out, and it is a solution
     x + 1 = x ; x                          | ! every-number | every number said, and not
     sqrt(x) = a ; x                        | x = a^2 ; symbolically | a solution listed is none
+    sqrt(x) = a ; x                        | x = a^2 ; symbolically ; not-where-it-divides-by-zero | not for what is said
+    asin(x) = a ; x                        | x = sin(a) ; symbolically ; not-where-a-root-is-negative | not for what is said
+    sqrt(x) = a ; x                        | x = a^2, x = a^2 + 1 ; symbolically ; not-where-a-root-is-negative | not for what
+    atan(x/a) = b ; x                      | x = a*tan(b) ; numerically ; not-where-it-divides-by-zero | not for what is said
+    atan(x/a) = b ; x                      | x = a*tan(b) ; numerically | a solution
+    asin(x) = a ; x                        | x = sin(a) ; numerically | a solution
+    3*ln(x) = ln(a) ; x                    | x = root(a, 3) ; symbolically | a solution
+    ln(x) = ln(a)/3 ; x                    | x = root(a, 3) ; numerically | a solution
     acosh(x) + a = π ; x                   | x = cosh(a - π) ; symbolically | a solution listed is none
     (sqrt(x) - a)/(x - a^2) = 1/(2*a) ; x  | x = a^2 ; symbolically | has no value
     asin(x) = a ; x                        | x = sin(a) ; symbolically | a solution listed is none
@@ -133,8 +155,8 @@ class JudgeTests(unittest.TestCase):
         self.assertEqual(judged("ln(x) = 2 ; x", "! cannot-solve"), judge.Verdict("refused", ("cannot-solve",)))
 
     def test_a_solution_that_never_holds_is_counted(self):
-        reply = "x = a^2, x = -a^2 - 1 ; symbolically ; not-where-a-root-is-negative"
-        found = judged("sqrt(x) = a ; x", reply)
+        reply = "x = a^2, x = (a^2 + 1)^2 ; symbolically ; not-where-a-root-is-negative"
+        found = judged("(sqrt(x) - a)*(sqrt(x) + a^2 + 1) = 0 ; x", reply)
         self.assertEqual((found.kind, found.never), ("right", 1))
 
     def test_an_answer_wrong_only_where_a_name_is_not_real_is_told_apart(self):
@@ -143,8 +165,20 @@ class JudgeTests(unittest.TestCase):
 
     def test_what_the_evaluator_has_no_function_for_is_not_judged(self):
         for asked, reply in [("gamma(x) = 1 ; x", "x = 1 ; symbolically"),
-                             ("ln(asinh(x + 1) + 1/2) = 100 ; x", "x = -1 - sinh(1/2 - exp(100)) ; symbolically")]:
+                             ("ln(asinh(x + 1)) = 1000 ; x", "x = -1 + sinh(exp(1000)) ; symbolically")]:
             self.assertEqual(judged(asked, reply).kind, "unjudged")
+
+    def test_an_answer_with_a_solution_too_large_to_hold_is_not_judged_whether_it_is_listed_or_not(self):
+        asked = "ln(ln(acosh(π*x)))^2 = 5*ln(ln(acosh(π*x))) ; x"
+        for listed in ("x = cosh(ℯ)/π, x = cosh(ℯ^(ℯ^5))/π", "x = cosh(ℯ)/π"):
+            self.assertEqual(judged(asked, listed + " ; symbolically"), judge.Verdict("unjudged", (judge.LARGE,)))
+
+    def test_each_name_is_given_both_signs_by_itself_and_goes_past_pi(self):
+        sets = [at for real, at in judge._sets(["a", "b"]) if real]
+        for name, other in (("a", "b"), ("b", "a")):
+            alone = [at[name] for at in sets if at[other] > 0]
+            self.assertTrue(min(alone) < -math.pi and max(alone) > math.pi)
+            self.assertTrue(any(-math.pi < z < 0 for z in alone))
 
     def test_a_verdict_is_read_as_it_was_written(self):
         found = judged("ln(x) = -π*ⅈ ; x", "x = -1 ; symbolically")

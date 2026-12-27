@@ -40,7 +40,7 @@ class TruthTests(unittest.TestCase):
             asked, wanted = (part.strip() for part in line.split("|"))
             with self.subTest(asked):
                 equation, name = text.question(asked + " ; x")
-                found, _ = truth.structural(equation, name, {})
+                found, *_ = truth.structural(equation, name, {})
                 found = [z for z in found if truth.is_real(z) and (abs(z) < 3.2 or not asked.startswith("sec"))]
                 wanted = [truth.value(text.read(one), {}) for one in wanted.split(", ")]
                 self.assertEqual(len(found), len(wanted), found)
@@ -57,7 +57,7 @@ class TruthTests(unittest.TestCase):
 
     def test_a_solution_with_numbers_for_the_names(self):
         equation, _ = text.question("A = P*ℯ^(r*t) ; r")
-        found, _ = truth.structural(equation, "r", {"A": 8, "P": 2, "t": 5})
+        found, *_ = truth.structural(equation, "r", {"A": 8, "P": 2, "t": 5})
         self.assertTrue(any(truth.near(mp.log(4) / 5, z) for z in found))
 
     def test_a_number_with_no_value_beside_it_is_no_solution(self):

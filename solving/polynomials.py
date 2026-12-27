@@ -19,30 +19,26 @@ def constant(number, count):
     return {(0,) * count: mp.mpc(number)}
 
 
-def clean(p):
-    """`p` without the terms that are nothing beside its largest."""
-    least = NOTHING * max(map(abs, p.values()), default=0)
-    return {powers: number for powers, number in p.items() if abs(number) > least}
+def summed(terms):
+    """The polynomial that pairs of powers and a number add up to. What is left
+    of a term beside what it was made from is nothing, so that x − x is, and no
+    term is nothing beside another: πx − e^(e⁵) is a polynomial of two."""
+    found, largest = {}, {}
+    for powers, number in terms:
+        found[powers] = found.get(powers, 0) + number
+        largest[powers] = max(largest.get(powers, 0), abs(number))
+    return {powers: number for powers, number in found.items() if abs(number) > NOTHING * largest[powers]}
 
 
 def plus(p, q, by=1):
-    found = dict(p)
-    for powers, number in q.items():
-        found[powers] = found.get(powers, 0) + by * number
-    # Beside what it was made from, so that x − x is nothing.
-    least = NOTHING * max(map(abs, list(p.values()) + list(q.values())), default=0)
-    return {powers: number for powers, number in found.items() if abs(number) > least}
+    return summed([*p.items(), *((powers, by * number) for powers, number in q.items())])
 
 
 def times(p, q):
     if len(p) * len(q) > MOST:
         raise Unread("a product of too many terms")
-    found = {}
-    for one, number in p.items():
-        for other, by in q.items():
-            powers = tuple(map(sum, zip(one, other)))
-            found[powers] = found.get(powers, 0) + number * by
-    return clean(found)
+    return summed((tuple(map(sum, zip(one, other))), number * by)
+                  for one, number in p.items() for other, by in q.items())
 
 
 def letter(place, count, power=1, number=1):
@@ -106,7 +102,6 @@ def _any(part, letters):
 def roots(p):
     """The roots of a polynomial in its first letter, the others being in no
     term of it."""
-    p = clean(p)
     if not p or any(any(powers[1:]) for powers in p):
         raise Unread("no polynomial in one letter")
     least, most = min(powers[0] for powers in p), max(powers[0] for powers in p)
@@ -144,7 +139,7 @@ def norm(p, place, index, power):
     for step in range(1, index):
         turned = {powers: number * turn ** (step * powers[place]) for powers, number in p.items()}
         found = _reduced(times(found, turned), place, index, power)
-    return clean({powers: number for powers, number in found.items() if powers[place] == 0})
+    return {powers: number for powers, number in found.items() if powers[place] == 0}
 
 
 def _reduced(p, place, index, power):

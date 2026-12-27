@@ -1,7 +1,7 @@
 # ADR 0012: Solve is one method with rows, and how often it refuses is measured
 
-- **Status:** Proposed. It is accepted, or not, by the change that has the
-  method answer an equation (issue #457).
+- **Status:** Proposed. It is accepted only by the change that takes out the
+  last of the routes it replaces, which are named below (issue #457).
 - **Date:** 2026-12-26
 - **Depends on:** [ADR 0002](0002-one-symbolic-engine-behind-one-interface.md),
   [ADR 0003](0003-the-engine-is-sympy-on-embedded-cpython.md)
@@ -95,6 +95,47 @@ solve needs a reason, written in its change, why no row and no rewrite would
 do.** Those known are families of solutions without end, their members with no
 value, and a decimal proved to be a root.
 
+Each change to how solve works adds a line to `solving/mended.txt`: the issue,
+the class it is for, and whether a row, a rewrite or something other mended the
+miss. A new condition in a rewrite, a new table outside the rows and a new
+predicate of zero, of sign or of what is real are other.
+
+### The steps that make the method
+
+A change that makes the method mends no miss of it, and is a `step` in that
+list. These are the steps, those of issue #457, and nothing else is one:
+
+| issue | the step |
+| --- | --- |
+| #459 | "no solution" is said only where it is proved |
+| #466 | equations of numbers alone |
+| none yet | equations with other names |
+| none yet | what an answer leaves out is a set of remarks |
+| none yet | the routes the method replaces are removed |
+| #463 | one test of whether a number is 0, and of which sign |
+| none yet | `sin`, `cos` and `tan` of what holds the variable, with other names |
+
+A step with no issue yet is given its number here before it is in the list, and
+`make measure-solve` stops at a `step` whose issue is not here. A step that also
+adds a condition or a table for one kind of equation says so in a line of its
+own, as `other`.
+
+### The routes it replaces
+
+A method beside the routes is one more route. So the decision is accepted once
+these are gone from `bridge/`, and not before:
+
+| route | goes in the step that |
+| --- | --- |
+| `radicals.read`, x under one root beside other names | puts the method ahead of the routes where the equation is in one piece, once what is said beside an answer is a set of remarks |
+| `powers.read`, a power of a·x + b beside other names | is the same step |
+| `reals._by_cases`, absolute values taken by their signs | follows it, and has the row of the absolute value and its rewrite do this over the real numbers |
+| `roots._as_a_power`, c·(x + b)ⁿ + d multiplied out, asked for in seven places of `roots.py` | is that one too, and makes it one rewrite, made once |
+
+A route goes once its own tests pass with the method in its place, and both give
+the same replies, or the same answers written another way, to equations drawn
+from the class the route takes.
+
 ### How it is measured
 
 `make measure-solve` asks the bridge for equations a seed draws from the
@@ -117,6 +158,17 @@ by a search that knows no structure, and holds each reply to them:
   so how often it is said is counted;
 - **refused**: any other sentence, and a request stopped at 10 s of the
   processor's time.
+
+A solution said to be none where the equation divides by 0, or needs a square
+root to be negative, is excused for that alone: where the judge finds that the
+equation does not divide by 0 there, and that no root of an even index taken as
+minus itself would make it one, the reply is false.
+
+Solve's own method is also asked by itself, for every solution of each equation,
+and why it declines is counted, in its own words. A share refused can fall with
+every route still in place, so what the method alone declines is the figure that
+says how far it is from taking the place of the routes. What it raises that it
+was not written for is listed apart, as a fault to mend.
 
 A change to how solve works is held to: no false answer on a seed not used
 before; *never* no more than before; no kind refused more often; no more than
@@ -182,12 +234,45 @@ The 46 % that issue #457 gives was of an earlier generator, which drew fewer
 equations with other names, no sec, csc or cot, and no power to a name. The
 figures here are the first of this one.
 
-The judge is right on 94 replies known to be right or wrong, at the edges of
+**The judge since.** Those false answers were counted by a judge that gave a
+name few numbers below 0 or past π where there were two, and that excused a
+solution for whatever reason it failed once the reply said "not where it
+divides by 0". It now gives each name both signs by itself, near 1 and past π.
+By it `f4938911` refuses 478 of the 894 equations of the seeds 32, 33 and 34,
+53 % (193 of 541 of numbers alone, 285 of 353 with other names), and 8 answers
+are false: 2 say "no solution" where there is one, and 6 are given at every
+value of a name that goes through ln or an inverse function (#421). Of the
+2,956 saved replies 6 go from right to false, which makes 162.
+
+**The method alone.** It was first asked by itself once #459 had brought it in,
+on the 596 equations of the seeds 33 and 34, not used before
+(`make measure-solve SEED=<n> COUNT=300 BESIDE=<a checkout of f4938911>`):
+
+| the method alone | asked | declines | refused by solve too |
+| --- | --- | --- | --- |
+| numbers alone | 361 | 70, 19 % | 47, 13 % |
+| with other names | 235 | 144, 61 % | 139, 59 % |
+
+- By seed, of numbers alone: 36 of 180 and 34 of 181 declined, 25 and 22
+  refused by solve too.
+- Solve refused 321 of the 596, and `f4938911` 319: the 2 between them are its
+  two false "no solution". Of the 321 the method declines 186, and does not
+  decline 135, as solve asks it only where it was about to say "no solution".
+- The first reasons of the 186: a polynomial past the second degree whose roots
+  are not isolated 46, a sign not decided 39, what is inside a row with no end
+  not shown to be real 33, what a solution asks of another name not said 18, and
+  a range not decided 15.
+- With another name in it, a solution whose range is not decided is found and is
+  no decline, though the method does not say where it holds. So the 61 % is the
+  least it can be said to decline.
+- It met nothing it was not written for.
+
+The judge is right on 115 replies known to be right or wrong, at the edges of
 the ranges and on the cuts among them (`solving/tests/test_judge.py`). It is
 blind where a solution lies outside what its structure and its search reach,
-and it does not judge a gamma function, erf, or a number too long to hold: 4
-of the 2,956 saved replies. The equations are drawn, and are not what people
-type; nothing here was run on a phone.
+and it does not judge a gamma function, erf, or a number too large to hold: 3
+of the 2,956 saved replies, and one more takes it over a minute. The equations
+are drawn, and are not what people type; nothing here was run on a phone.
 
 ## Kill criterion
 
@@ -198,10 +283,16 @@ numbers and those with other names
 
 - the share refused is not below half of what that checkout refuses of the
   same equations; or
+- the method alone still declines more than 10 % of the equations of numbers
+  alone, about half of its first reading above, whatever the routes beside it answer;
+  or
 - a false answer comes of the method on two seeds one after the other, and no
   row or rewrite explains it; or
 - `make measure-solve SET=saved` shows a true "no solution" lost that no row
   gives back.
 
-It is also wrong, whatever the figures, if three misses in a row each needed a
-module: then the rows are not where the work is.
+It is also wrong, whatever the figures, if three misses one after another are
+mended by something other than a row or a rewrite: then the rows are not where
+the work is. A step that makes the method is no miss, and neither counts nor
+comes between two that do. `solving/mended.txt` is that reading, and
+`make measure-solve` says how many the last ones are.

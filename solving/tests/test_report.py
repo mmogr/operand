@@ -1,16 +1,17 @@
 """What a run says of the replies: which changes fail it, and which of the
 equations refused, false and moved are counted."""
 
+import sys
 import unittest
 
-from solving import report
+from solving import ask, report
 from solving.judge import Verdict
 
 RIGHT, REFUSED, FALSE = Verdict("right"), Verdict("refused", ("cannot-solve",)), Verdict("false", ("a solution",))
 
 
-def asked(question, replies, verdicts, kind="one piece"):
-    return report.Asked(kind, question, replies, [1.0, 1.5], verdicts)
+def asked(question, replies, verdicts, kind="one piece", declines=("", "")):
+    return report.Asked(kind, question, replies, [1.0, 1.5], verdicts, declines)
 
 
 class ReportTests(unittest.TestCase):
@@ -51,3 +52,59 @@ class ReportTests(unittest.TestCase):
         self.assertIn("3 replies: 1 as saved, 1 the same answer written another way, 1 changed", said)
         self.assertIn("changed, by the verdict on each: right to refused 1", said)
         self.assertIn("that is lost, of 1: 1", said)
+
+    def test_the_reasons_of_the_method_add_up_to_the_equations_refused_that_it_declines(self):
+        rows = [asked("x = 1 ; x", ["! cannot-solve"], [REFUSED], declines=["too many steps"]),
+                asked("x = 2 ; x", ["! cannot-solve"], [REFUSED], declines=["too many steps"]),
+                asked("x = 3 ; x", ["! cannot-solve"], [REFUSED], declines=["pieces of several kinds"]),
+                asked("x = 4 ; x", ["! cannot-solve"], [REFUSED]),
+                asked("x = 5 ; x", ["x = 5 ; symbolically"], [RIGHT], declines=["too many steps"]),
+                asked("x = a ; x", ["x = a ; symbolically"], [RIGHT])]
+        said = list(report.method(rows, 0))
+        self.assertEqual(said[0], "the method, of the 4 refused: declines 3 and does not decline 1")
+        self.assertEqual(said[1:3], ["     2  too many steps", "     1  pieces of several kinds"])
+        self.assertIn("numbers alone: declines 4 of 5, 80%; refused by solve too 3, 60%", said[3])
+        self.assertIn("with other names: declines 0 of 1, 0%", said[4])
+
+    def test_a_module_of_the_method_by_another_name_leaves_no_method_which_is_seen(self):
+        used = ["build", "coding", "decide", "inner", "limits", "rows", "sizes", "stands"]
+        there = {name: sys.modules.pop(name) for name in list(sys.modules) if name.split(".")[0] == "bridge"}
+        self.addCleanup(sys.modules.update, there)
+        self.addCleanup(sys.modules.pop, "bridge", None)
+        for renamed in used:
+            planted = type(sys)("bridge")
+            for name in ["state", *used]:
+                setattr(planted, name + "_renamed" if name == renamed else name, None)
+            sys.modules["bridge"] = planted
+            ((why, _),) = ask.reasons([("x = 1 ; x", 1)])
+            self.assertEqual(why, ask.NO_METHOD, renamed)
+            self.assertTrue(report.is_not_asked([asked("x = 1 ; x", [], [], declines=[why])], 0))
+        self.assertFalse(report.is_not_asked([asked("x = 1 ; x", [], [])], 0))
+
+    def test_a_bridge_with_no_method_is_said_to_have_none(self):
+        rows = [asked("x = 1 ; x", ["! cannot-solve"], [REFUSED], declines=["no method"])]
+        self.assertEqual(list(report.method(rows, 0)), ["this bridge has no method that says why it declines"])
+
+    def test_three_misses_one_after_another_by_neither_a_row_nor_a_rewrite_are_said_to_show_the_decision_wrong(self):
+        def said(*ways):
+            return report.mended([["1", "a class", way] for way in ways], ["1"])
+        self.assertIn("other 1; of the misses, the last 1 mended by neither", said("other"))
+        self.assertIn("the last 2 mended", said("other", "row", "other", "other"))
+        self.assertNotIn("which shows", said("other", "other", "other", "rewrite"))
+        self.assertIn("a rewrite, which shows ADR 0012 wrong", said("row", "other", "other", "other"))
+        with self.assertRaises(ValueError):
+            said("a table")
+
+    def test_a_step_counts_as_no_other_and_breaks_no_run_of_them_and_is_one_the_decision_names(self):
+        def said(*ways):
+            return report.mended([["1", "a class", way] for way in ways], ["1"])
+        self.assertIn("step 4; of the misses, the last 0 mended", said("step", "step", "step", "step"))
+        self.assertIn("which shows", said("other", "step", "other", "step", "other", "step"))
+        with self.assertRaises(ValueError):
+            report.mended([["2", "a class", "step"]], ["1"])
+
+    def test_what_the_method_was_not_written_for_is_printed_with_its_equation(self):
+        said = list(report.unforeseen("a tree", [("x = 1 ; x", "ZeroDivisionError")]))
+        self.assertEqual(said, ["the method was not written for what it met in 1 of those asked: a tree",
+                                "  x = 1 ; x: ZeroDivisionError"])
+        self.assertIn("in 0 of those", next(report.unforeseen("a tree", [])))
