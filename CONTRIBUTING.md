@@ -98,6 +98,13 @@ engine trial is generated too, from `Trial/project.yml`, and names its files.
 `make enforce` fails when either committed project is not what `make project`
 writes.
 
+`App/AppIcon.icon` is the app's icon, in the form of Icon Composer: three
+pictures, laid over each other on a ground, and `icon.json`, which says how in
+the light, dark, clear and tinted looks. `make icon` writes it from the drawing
+in `Tests/IconWriter`, so change it there and not in Icon Composer. It writes a
+picture only where the pixels differ, as another macOS may pack the same pixels
+into other bytes.
+
 ## Layout
 
 ```
@@ -116,9 +123,10 @@ Sources/AppUI/            the composition the app shows: the worksheet above the
 SymPyEngine/              the interpreter the engine runs SymPy in, built by App/project.yml: its Swift, the C of the CPython API it uses, and the notices the app carries
 Tests/TestSupport/        what the tests share, such as the scripted engine; only a test target imports it
 Tests/FixtureWriter/      the program `make fixtures` runs to write fixtures/expressions.json
+Tests/IconWriter/         the program `make icon` runs to draw App/AppIcon.icon
 Tests/SymPyEngineTests/   the engine's contract against SymPy, run in the app
 Tests/TouchTests/         what a touch does in the app, driven from outside it
-App/                      the xcodegen spec, the generated project, one @main file
+App/                      the xcodegen spec, the generated project, the icon, one @main file
 Trial/                    the engine trial: a scratch app of its own that embeds CPython
 bridge/                   the engine's Python: a request's tree built into SymPy's objects, and the reply
 solving/                  what measures solve: random equations, a judge of the answers that shares no code with the bridge, and the saved answers; not shipped
@@ -182,6 +190,8 @@ seen.
 | The two Xcode projects are what `make project` writes | `scripts/check_project_is_current.sh`, in `make enforce` |
 | A folder a project names holds no file Xcode would copy into a bundle and not compile, unless the spec excludes it | `scripts/check_project_folders.sh`, in `make enforce` |
 | `fixtures/expressions.json` is what `make fixtures` writes from the Swift definitions | `scripts/check_fixtures_are_current.sh`, in `make enforce` |
+| `App/AppIcon.icon` is what `make icon` draws: its description byte for byte, its pictures pixel for pixel, and nothing else in it | `scripts/check_icon_is_current.sh`, in `make enforce` |
+| The built app names its icon and holds its light, dark and tinted looks | `scripts/check_app_icon.sh`, in `make build-app`; `scripts/check_app_icon_selftest.sh`, in `make selftest` |
 | The bridge reads no string as an expression or as code: no sympify, parser, `S("…")`, symbols, lambdify, getattr or its kin named at all, `__dict__`, `__getattribute__` or `.sys`, and no import it does not list. `bridge/state.py`, which puts SymPy's state back, is held instead to an allowlist of the imports, names, attributes, calls, subscripts and strings it may use, and reads the table of modules only in the two functions the check pins | `scripts/check_bridge.sh`, in `make enforce` |
 | The bridge answers every request of `fixtures/expressions.json` with its reply, byte for byte, and a failure only by a sentence's key, and has the app's kinds of remark, on the pinned interpreter | `make test-bridge` |
 | Of what measures solve, `solving/`, one file imports the bridge and none SymPy; its files import only what the check lists, and none runs code by a string | `scripts/check_bridge.sh`, in `make enforce` |

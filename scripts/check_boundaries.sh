@@ -46,8 +46,10 @@
 #   need not have a test target; a test folder that exists holds Swift.
 # - Every file under Sources, Tests, App/Operand and SymPyEngine/Sources,
 #   the folders the package and the app compile, is Swift, because this
-#   check does not read what another language includes or imports. A kind of file a target needs, such as an
-#   asset catalogue, joins ALLOWED in the change that needs it. A file that
+#   check does not read what another language includes or imports. A kind of
+#   file a target needs joins ALLOWED in the change that needs it. The app's
+#   icon is in none of them: App/project.yml names it by itself, beside
+#   App/Operand. A file that
 #   is data and not code joins RESOURCES by its path, as the editor's maths
 #   font and its licence do (ADR 0001, amended 2026-12-21).
 #
@@ -120,10 +122,12 @@ SUPPORT = [
     # Foundation reads and writes the committed fixtures.
     ("TestSupport", "Tests/TestSupport", ["Foundation", "ExpressionCore", "Operations", "EngineInterface"]),
 ]
-# The programs a make target runs to write a committed fixture, each with its
+# The programs a make target runs to write a committed file, each with its
 # folder and what it may import. Nothing imports one.
 TOOLS = [
     ("FixtureWriter", "Tests/FixtureWriter", ["Foundation", "TestSupport"]),
+    # The app's icon: Core Graphics and Image I/O make a PNG of its pixels.
+    ("IconWriter", "Tests/IconWriter", ["CoreGraphics", "Foundation", "ImageIO"]),
 ]
 APP = "App/Operand"
 ONLY = {"CPython": "SymPyEngine", "Python": "SymPyEngine", "PythonKit": "SymPyEngine",

@@ -13,7 +13,7 @@ TOOLS := $(TOOLS_DIR)/bin
 # .gitignore leaves out what Python run another way writes.
 export PYTHONDONTWRITEBYTECODE := 1
 
-.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint check-workflows check-trial enforce check-reads check-boundaries check-network check-print check-clock check-one-key-table check-size check-project check-folders check-fixtures check-bridge check-claims check-adrs check-version check-markers build build-app build-trial test unused selftest ci
+.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint check-workflows check-trial enforce check-reads check-boundaries check-network check-print check-clock check-one-key-table check-size check-project check-folders check-fixtures check-icon check-bridge check-claims check-adrs check-version check-markers build build-app build-trial test unused selftest ci
 
 # Installs each tool at the version and checksum tools.lock pins.
 bootstrap:
@@ -66,6 +66,14 @@ toolchain:
 fixtures:
 	swift run -q FixtureWriter fixtures/expressions.json
 
+# Writes App/AppIcon.icon, the app's icon, from the drawing in
+# Tests/IconWriter, which is its one source; it is committed, and `make
+# check-icon` fails when it is not what this writes. In Release, as unoptimised
+# it takes 20 seconds.
+.PHONY: icon
+icon:
+	swift run -q -c release IconWriter App/AppIcon.icon
+
 # Writes .github/workflows/ci.yml and the toolchain action from the legs of
 # `ci`; both are committed, and `make lint` fails when either differs.
 workflow:
@@ -107,7 +115,7 @@ check-trial:
 # own and runs even when one before it fails. check-reads runs first and fails
 # each Swift file the checks cannot read; the rest are told so with
 # READS_CHECKED=1 and leave it to check-reads, so it is reported once.
-CHECKS := check-boundaries check-network check-privacy check-bridge check-print check-clock check-one-key-table check-size check-project check-folders check-fixtures check-claims check-adrs check-version check-markers
+CHECKS := check-boundaries check-network check-privacy check-bridge check-print check-clock check-one-key-table check-size check-project check-folders check-fixtures check-icon check-claims check-adrs check-version check-markers
 enforce:
 	@status=0; \
 	$(MAKE) --no-print-directory check-reads || status=1; \
@@ -167,6 +175,10 @@ check-folders:
 check-fixtures:
 	@scripts/check_fixtures_are_current.sh
 
+# For an App/AppIcon.icon that is not what `make icon` writes.
+check-icon:
+	@scripts/check_icon_is_current.sh
+
 # For a claim about what the app does whose test or check does not exist.
 check-claims:
 	@scripts/check_readme_claims.sh
@@ -186,9 +198,9 @@ build:
 
 # For a compiler warning in the app target or SymPyEngine, which
 # App/project.yml makes an error, for an app target that does not build for
-# the simulator, and for an app bundle scripts/check_engine_bundle.sh
-# refuses. It installs what the app embeds first, which downloads it on the
-# first run. Its DerivedData is kept under .build, so a copy of the tree
+# the simulator, for an app bundle scripts/check_engine_bundle.sh refuses, and
+# for an app without its icon. It installs what the app embeds first, which
+# downloads it on the first run. Its DerivedData is kept under .build, so a copy of the tree
 # builds in a folder of its own, and apart from that of `make test-engine`.
 # The app built with its tests has some of the package as frameworks. Xcode
 # made an app that crashed from a folder that held a build of the tests from
@@ -196,6 +208,7 @@ build:
 build-app: app-engine
 	xcodebuild build -project App/Operand.xcodeproj -scheme Operand -configuration Debug \
 		-destination 'generic/platform=iOS Simulator' -derivedDataPath .build/xcode-app -quiet
+	@scripts/check_app_icon.sh .build/xcode-app/Build/Products/Debug-iphonesimulator/Operand.app
 
 # For an engine trial that does not build for the simulator, in Release as its
 # readings are taken, with the interpreter, SymPy and mpmath python.lock pins.

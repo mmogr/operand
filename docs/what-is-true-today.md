@@ -2045,6 +2045,13 @@ the engine's queue over a scripted engine.
   in both appearances, so every word on it, in its toolbar and in its
   sheets reads the same in light mode.
   <!-- test: AppUITests.theAppIsDarkWhateverTheSystemIsSetTo -->
+- The app's icon is one line on a dark ground, along y² = x²(x + 1) stretched
+  up a little: it closes into an O, crosses over itself as an x and opens out
+  into two arms, from pale amber to orange. It is the same in the light and the
+  dark look. In the tinted and the clear look the line is white, for the system
+  to colour, and keeps the shadow where it crosses itself. A program draws it,
+  and what it draws is what is committed.
+  <!-- gate: scripts/check_icon_is_current.sh -->
 - Variables, drawn as a list and read by VoiceOver as Variables, opens a
   panel that lists each section's names and values, by section, a name
   whose definition failed with its sentence; a tap on a name scrolls the
