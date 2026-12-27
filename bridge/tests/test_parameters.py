@@ -193,17 +193,18 @@ class ReplyTests(unittest.TestCase):
                 # Of the first, and too long.
                 (over(power(add("a", "b", "c"), 6), "x"), power(add("a", "d"), 6)),
                 # By 0, though it is not written as 0.
-                (over(less("x", "a"), times("x", HIDDEN)), 0),
-                (over(less("x", "a"), add("x", times(-1, "a"), HIDDEN)), 0),
-                # A square root of another name.
-                (over(1, "x"), ["sqrt", "a"])):
+                (over(less("x", "a"), times("x", HIDDEN)), 0)):
             with self.subTest(left):
                 self.assertEqual(asked(left, right).get("failed"), "cannot-solve")
+        # What no route shows, solve's own method does (stands.py): x − a is divided by itself, which is
+        # never 0, and 1/x is the square root of another name.
+        self.assertEqual(asked(over(less("x", "a"), add("x", times(-1, "a"), HIDDEN)), 0).get("failed"), "no-solution")
+        self.assertEqual(listed(asked(over(1, "x"), ["sqrt", "a"])), [over(1, ["sqrt", "a"])])
 
     def test_a_list_shorter_than_the_degree_is_refused(self):
         equation = times(less("x", "a"), less(power("x", 2), "b"))
         self.assertEqual(len(listed(asked(over(equation, "x")))), 3)
-        with patch.attribute(sympy, "solveset", lambda *_: sympy.FiniteSet(sympy.sqrt(b))):
+        with patch.attribute(sympy, "solveset", lambda *_: sympy.FiniteSet(sympy.sqrt(b))), patch.routes_alone():
             self.assertEqual(asked(over(equation, "x")).get("failed"), "cannot-solve")
 
     def test_no_root_whatever_the_names_are(self):

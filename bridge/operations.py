@@ -45,7 +45,19 @@ by its own variable.
   no writing, as the nine of (ln x)⁹ + ln x = 1 do. Past limits.MOST_WORK the refusal stands.
   The result says REAL_ONLY where the method worked on the real line, and no-solution or no-real-solution
   where that is what it shows. An equation that is true wherever it has a value, or divides by a number
-  that is 0 or is not told from it, is not asked of it, and neither is one with another name.
+  that is 0 or is not told from it, is not asked of it.
+- One with another name in it is given the method's solutions in the same place. The names are read as
+  real numbers, and the answer as holding at the values of them at which every solution listed has a
+  value: A = P·e^(rt) gives ln(A/P)/r for t. A solution carries what it asks of the names, each a whole
+  statement worked out from the way it was found (rows.Asked), which is dropped only where it is
+  proved. What a remark says is said: that e to a power is to be above 0, by REAL_ONLY, as ln of a
+  number below 0 solves the equation and is no real number; that an even root is not below 0; and that
+  the equation as typed does not divide by 0 at the solution. What no remark says yet, as the range of
+  sin⁻¹ or the sign of an absolute value, leaves the refusal as it was, and so do a name in a base, a
+  rewrite that tells what it adds by decimals, and a name the method divided by that may be 0 where the
+  solutions have values: e^(bx) = 1 is refused, as 0 has a value where b is 0 and every number solves
+  it there. Where a solution of which no remark is said does not solve the equation at a point drawn
+  for the names, the result is check-failed, as it is of (eˣ + a)² = 0, whose power is to be 0.
 - A root with another name in it is one as the name is in general. Where the
   equation as typed divides by something with a name in it, and at some values of
   the names a root with a value makes that 0, as a/3 does for a/x = 3 where a is
@@ -145,7 +157,7 @@ from .sentences import Failed, key
 from .templates import TEMPLATES, settle
 
 DIGITS = 30
-# What solve says where it refuses an equation: of one of numbers, its own method is then asked.
+# What solve says where it refuses an equation: its own method is then asked.
 REFUSED = ("cannot-solve", "check-failed", "could-not-do-this")
 # The highest order of a series that is given.
 MAXIMUM_ORDER = 100
@@ -194,22 +206,20 @@ def _solve(checks, equation, variable, typed):
 
 
 def _by_the_method(checks, typed, variable, passed):
-    """The solutions of an equation of numbers that the routes refuse, as solve's method shows them
-    (stands.py): every one, each a root, and "no solution" where it shows that. None where it does not
-    show them all, or the equation has another name in it."""
-    if typed.free_symbols != {variable}:
-        return None
+    """The solutions of an equation that the routes refuse, as solve's method shows them (stands.py):
+    every one, each a root, with what is said beside them, and "no solution" where it shows that. None
+    where it does not show them all."""
     try:
-        found, real = stands.solutions(typed, variable)
+        found, said = stands.solutions(typed, variable)
     except stands.WrongRow as wrong:
         raise Failed("check-failed") from wrong
     if found is None:
         return None
     remark, kept = checks.remark, checks.passed[passed:]
     del checks.passed[passed:]
-    checks.remark = {REAL_ONLY} if real else frozenset()
+    checks.remark = said
     if not found:
-        raise Failed("no-real-solution" if real else "no-solution")
+        raise Failed("no-real-solution" if REAL_ONLY in said else "no-solution")
     try:
         # Eq is not to ask whether its sides are equal: at the solutions of
         # (tanh⁻¹(tanh⁻¹((cosh⁻¹ x)² + 1) + 2))³ = e it took 16 s over that.

@@ -183,3 +183,35 @@ class JudgeTests(unittest.TestCase):
     def test_a_verdict_is_read_as_it_was_written(self):
         found = judged("ln(x) = -π*ⅈ ; x", "x = -1 ; symbolically")
         self.assertEqual(judge.verdict(judge.line(found)), found)
+
+
+class TimedTests(unittest.TestCase):
+    """A verdict that takes too long is "unjudged", wherever the timer fires."""
+
+    def timed(self, timer=None):
+        real = judge.signal
+        judge.signal = timer or real
+        try:
+            return judge.timed(*text.question("x = 1 ; x"), text.read_reply("x = 1 ; symbolically"), 60)
+        finally:
+            judge.signal = real
+
+    def test_a_verdict_in_time_is_given(self):
+        self.assertEqual(self.timed().kind, "right")
+
+    def test_a_timer_that_fires_as_it_is_being_stopped_leaves_the_verdict_unjudged_and_is_stopped(self):
+        calls = []
+
+        class Timer:
+            """In the place of the signal module: the handler runs as the timer is first stopped."""
+            ITIMER_PROF = 0
+
+            @staticmethod
+            def setitimer(_, seconds, again=0):
+                calls.append((seconds, again))
+                if calls.count((0, 0)) == 1 and seconds == 0:
+                    judge.stop()
+
+        verdict = self.timed(Timer)
+        self.assertEqual((verdict.kind, verdict.why), ("unjudged", ("out of time",)))
+        self.assertEqual(calls, [(60, 1), (0, 0), (0, 0)])

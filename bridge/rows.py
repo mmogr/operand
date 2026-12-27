@@ -15,7 +15,8 @@ line alone: `real` gives the real numbers it is w at.
   or off the real line.
 - sin and cos (`Wave`) on the real line, where each is from −1 to 1.
 
-With names in w a range is not decided.
+With names in w, which are read as real numbers, a row says what it asks of them, each a whole statement
+with its bound (`Asked`), where w is real by what it is made of. Of any other w a range is not decided.
 
 RECORDS holds one record for each function, with its row and all else that the method knows of it. A
 function is added by its record alone.
@@ -24,6 +25,7 @@ function is added by its record alone.
 import sympy
 
 from . import decide, limits
+from .remarks import NOT_WHERE_A_ROOT_IS_NEGATIVE, REAL_ONLY
 
 HALF = sympy.pi / 2
 PARTS = (sympy.re, sympy.im)
@@ -32,6 +34,28 @@ BOTH, NEITHER, UP, DOWN = (-1, 0, 1), (), (0, 1), (-1, 0)
 ROOT = "root"
 # What a record says of a function that is real of any number.
 ALWAYS = "always"
+
+
+class Asked:
+    """What a row asks of a value with names in it, for its function ever to be that value: a whole
+    `statement`, as that the value is not below 0 or is below π/2, and the remark that says so beside an
+    answer (remarks.py), or None where none says it yet."""
+
+    def __init__(self, statement, said=None):
+        self.statement, self.said = statement, said
+
+
+def asked(*statements, said=None):
+    """What statements of a value with names in it come to: True where each is shown at every real value of
+    the names, False where one is shown at none, and otherwise those not shown, each to be asked."""
+    shown = [decide.holds(statement) for statement in statements]
+    if False in shown:
+        return False
+    return tuple(Asked(statement, said) for statement, one in zip(statements, shown) if not one) or True
+
+
+def _not_below_0(value, said=None):
+    return asked(sympy.Ge(value, 0, evaluate=False), said=said)
 
 
 class Declined(Exception):
@@ -66,8 +90,10 @@ class Strip:
     def undone(self, value):
         return [self.back(value, evaluate=sympy.count_ops(value) <= limits.MOST_BUILT)]
 
-    def fits(self, value):
-        found = None if value.free_symbols else decide.near(value)
+    def fits(self, value, _=False):
+        if value.free_symbols:
+            return self._of_names(value) if decide.is_real_valued(value) else None
+        found = decide.near(value)
         if found is None:
             return None
         parts = found.as_real_imag()
@@ -76,6 +102,15 @@ class Strip:
             real = _side(parts, 0, value)
             return None if real is None else real > 0 or real == 0 and self._above(parts, value)
         return within
+
+    def _of_names(self, value):
+        """Of a value that is real: it is in a strip along the real axis, though to the right of 0 alone
+        where `right`, and in one along the other axis between its ends, each of them where 0 is on its
+        side."""
+        if self.of_imaginary:
+            return _not_below_0(value) if self.right else True
+        return asked((sympy.Ge if 0 in self.at_low else sympy.Gt)(value, self.low, evaluate=False),
+                     (sympy.Le if 0 in self.at_high else sympy.Lt)(value, self.high, evaluate=False))
 
     @staticmethod
     def _above(parts, value):
@@ -105,9 +140,14 @@ class Root:
     def undone(self, value):
         return [value ** self.index]
 
-    def fits(self, value):
+    def fits(self, value, _=False):
         odd = self.index % 2 == 1
-        side = None if value.free_symbols else decide.side(value)
+        if value.free_symbols and not decide.is_real_valued(value):
+            return None
+        if value.free_symbols:
+            # Of a real value: an odd root is every one, and an even root none below 0.
+            return odd or _not_below_0(value, NOT_WHERE_A_ROOT_IS_NEGATIVE)
+        side = decide.side(value)
         if side in (decide.ZERO, decide.ABOVE, decide.BELOW):
             return odd or side != decide.BELOW
         if side is None:
@@ -123,19 +163,86 @@ class Root:
         return not odd and bool(angle > 0)
 
 
+class OddRoot(sympy.Function):
+    """The root of odd index of what has a name in it, as the app reads one: the real root where what is
+    under it is real, and otherwise the principal one. SymPy's power to a fraction is the principal one
+    throughout and it joins two of one thing, as √u·⁶√u is u^(2/3), which is right of principal roots
+    alone. It joins nothing with this, so all of the method's working is right whatever the names are, and
+    whether an answer can be written is asked once (inner.as_given)."""
+    nargs = 2
+
+    @classmethod
+    def eval(cls, under, index):
+        if under.is_Rational:
+            return -(-under) ** (1 / index) if under < 0 else under ** (1 / index)
+        return None
+
+    def _eval_is_extended_real(self):
+        return True if self.args[0].is_extended_real else None
+
+    def _eval_evalf(self, prec):
+        digits = sympy.core.evalf.prec_to_dps(prec) + 5
+        under, index = sympy.N(self.args[0], digits), self.args[1]
+        if not under.is_number:
+            return None
+        real, imaginary = under.as_real_imag()
+        if real < 0 and decide.is_nothing(imaginary, digits, real):
+            return -sympy.N((-real) ** (1 / index), digits)
+        return sympy.N(under ** (1 / index), digits)
+
+
+def odd_root(under, index):
+    """The root of odd index of what has a name in it, as the app reads one: SymPy's own power where that
+    is shown not to be below 0, as the two are then one, less that of −u where u is shown not to be above
+    0, and a number above 0 that SymPy takes out of a root taken out, as 2 is of ∛(8a). An odd root of an
+    odd root is one root."""
+    if decide.holds(sympy.Le(under, 0, evaluate=False)):
+        return -odd_root(-under, index)
+    number, rest = (under ** sympy.Rational(1, index)).as_independent(*under.free_symbols, as_Add=False)
+    if number.is_positive and rest.is_Pow and rest.exp == sympy.Rational(1, index):
+        under = rest.base
+    else:
+        number = sympy.S.One
+    if isinstance(under, OddRoot):
+        under, index = under.args[0], under.args[1] * index
+    if decide.holds(sympy.Ge(under, 0, evaluate=False)):
+        return number * under ** sympy.Rational(1, index)
+    return number * OddRoot(under, index)
+
+
+def reduced(value):
+    """A value with each power of an odd root in it written with one from 0 to its index, as (∛u)⁴ is
+    u·∛u and 1/∛u is (∛u)²/u: two that are the same power of the same root are then written alike."""
+    def is_power(part):
+        return part.is_Pow and isinstance(part.base, OddRoot) and part.exp.is_Integer
+
+    def reduce(power):
+        (under, index), count = power.base.args, power.exp
+        return under ** (count // index) * power.base ** (count % index)
+    return value.replace(is_power, reduce) if value.has(OddRoot) else value
+
+
 class Exponential:
     """e to a power: never 0, and on the real line ln w, where w is above 0."""
     ends = False
 
     @staticmethod
-    def fits(value):
+    def fits(value, real=False):
         zero = decide.is_zero(value)
-        return None if zero is None else not zero
+        if zero is None or zero or not (real and value.free_symbols):
+            return None if zero is None else not zero
+        # On the real line it is a value above 0 alone, and none that is a number off the real line beside
+        # what is real. Where it is not above 0, ln w is no real number, and solves the equation still: the
+        # answer says that the real solutions alone are listed.
+        number, rest = value.as_independent(*value.free_symbols, as_Add=True)
+        if decide.side(number) == decide.NOT_REAL and decide.is_real_valued(rest):
+            return False
+        return asked(sympy.Gt(value, 0, evaluate=False), said=REAL_ONLY)
 
     @staticmethod
     def real(value):
         if value.free_symbols:
-            return None
+            return [sympy.log(value)]
         side = decide.side(value)
         return None if side is None else [sympy.log(value)] if side == decide.ABOVE else []
 
@@ -145,9 +252,9 @@ class Size:
     ends = False
 
     @staticmethod
-    def fits(value):
+    def fits(value, _=False):
         if value.free_symbols:
-            return None
+            return _not_below_0(value) if decide.is_real_valued(value) else None
         side = decide.side(value)
         return None if side is None else side in (decide.ABOVE, decide.ZERO)
 
@@ -162,7 +269,7 @@ class Wave:
     ends = False
 
     @staticmethod
-    def fits(_):
+    def fits(_, __=False):
         return True
 
     @staticmethod
@@ -218,6 +325,7 @@ RECORDS = {
                         cut=(0, ONE, sympy.oo)),
     sympy.exp: Record(Exponential(), real=True, undoes=sympy.log),
     sympy.Abs: Record(Size(), real=ALWAYS),
+    OddRoot: Record(real=True),
     sympy.sinh: Record(of_e=lambda one: _difference(one) / 2, real=True, undoes=sympy.asinh),
     sympy.cosh: Record(of_e=lambda one: _sum(one) / 2, real=True, undoes=sympy.acosh),
     sympy.tanh: Record(of_e=lambda one: _difference(one) / _sum(one), real=True, undoes=sympy.atanh,

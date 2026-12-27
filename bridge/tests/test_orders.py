@@ -47,7 +47,10 @@ LN = '["ln","y"]'
 OF_THE_METHOD = ('["eq",["pow",["add",%s,1],7],2]' % LN, '["eq",["add",["pow",%s,9],%s],1]' % (LN, LN),
                  '["eq",["pow",["add",%s,"b"],7],"c"]' % LN,
                  '["eq",["add",["pow",["sec","y"],2],["mul",-1,["pow",["tan","y"],2]]],2]',
-                 '["eq",["add",["mul",5,["acosh","y"]],9],8]', '["eq",["add",["sqrt","y"],["sqrt",["add","y",1]]],-1]')
+                 '["eq",["add",["mul",5,["acosh","y"]],9],8]', '["eq",["add",["sqrt","y"],["sqrt",["add","y",1]]],-1]',
+                 # With other names, where it writes each solution a few ways and holds it to points.
+                 '["eq","A",["mul","P",["pow",["constant","e"],["mul","r","y"]]]]', '["eq",["sinh","y"],"a"]',
+                 '["eq",["sqrt",["add",["pow",["constant","e"],"y"],"a"]],"b"]')
 
 
 def asked():

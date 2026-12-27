@@ -29,9 +29,12 @@ on that interpreter, in a simulator, as the app will run the bridge.
 solve's answers, and then a short run of one seed: it fails when solve
 refuses more of it, answers more of it wrongly, or has its own method decline
 more of it, than `solving/held.txt` says, when that method raises what it was
-not written for or is not there by the names `solving/ask.py` has for it, or
-when a saved true "no solution" is no longer given. Where a figure falls, the
-change that did it puts the lower one there.
+not written for or is not there by the names `solving/ask.py` has for it,
+when a saved true "no solution" is no longer given, or when the six modules of
+that method (`bridge/inner.py`, `rows.py`, `rewrites.py`, `stands.py`,
+`decide.py` and `limits.py`) have more lines than it says. Where a figure
+falls, the change that did it puts the lower one there; a change that raises
+the count of lines says why in its pull request.
 `make build-app`, `make test-engine`, `make test-ui`, `make test-ui-graph` and
 `make unused` run `make app-engine` first, which installs the interpreter,
 SymPy and mpmath the app embeds into `.build/python`, from the same pins, downloading them the first time.
@@ -195,7 +198,7 @@ seen.
 | The bridge reads no string as an expression or as code: no sympify, parser, `S("…")`, symbols, lambdify, getattr or its kin named at all, `__dict__`, `__getattribute__` or `.sys`, and no import it does not list. `bridge/state.py`, which puts SymPy's state back, is held instead to an allowlist of the imports, names, attributes, calls, subscripts and strings it may use, and reads the table of modules only in the two functions the check pins | `scripts/check_bridge.sh`, in `make enforce` |
 | The bridge answers every request of `fixtures/expressions.json` with its reply, byte for byte, and a failure only by a sentence's key, and has the app's kinds of remark, on the pinned interpreter | `make test-bridge` |
 | Of what measures solve, `solving/`, one file imports the bridge and none SymPy; its files import only what the check lists, and none runs code by a string | `scripts/check_bridge.sh`, in `make enforce` |
-| The judge of solve's answers knows right ones from wrong ones; and on one seed solve refuses no more equations, gives no more wrong answers and has its own method decline no more than `solving/held.txt` says, meets nothing that method was not written for, and loses no saved true "no solution" | `make test-solve` |
+| The judge of solve's answers knows right ones from wrong ones; and on one seed solve refuses no more equations, gives no more wrong answers and has its own method decline no more than `solving/held.txt` says, meets nothing that method was not written for, and loses no saved true "no solution"; and the modules of that method have no more lines than it says | `make test-solve` |
 | Every claim in `docs/what-is-true-today.md` and in a list of the README, and every marker in either, names a test that exists or a check `make enforce` runs | `scripts/check_readme_claims.sh`, in `make enforce` |
 | Every example in the README is one of the operation table's, which `make test-engine` asks the engine | `ReadmeExampleTests`, in `make test` |
 | `docs/adr/README.md` lists every decision and log by its title | `scripts/check_adr_index.sh`, in `make enforce` |

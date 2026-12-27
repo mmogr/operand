@@ -63,10 +63,36 @@ struct NoSolutionIsShownTests {
         #expect(three.check == .numeric)
     }
 
+    @Test func anEquationWithOtherNamesThatNoRouteAnswersHasItsSolutionsGiven() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let power = #"["pow",["constant","e"],"x"]"#
+        // A = P·e^(r·x) gives ln(A/P)/r, which is no real number where A/P is below 0.
+        let growth = try await queue.submit(
+            try Self.solve(#"["eq","A",["mul","P",["pow",["constant","e"],["mul","r","x"]]]]"#), for: Self.owner
+        ).result
+        let formula = try Self.structure(#"["eq","x",["div",["ln",["div","A","P"]],"r"]]"#)
+        #expect(growth == EngineResult(EngineResult.Form(formula), check: .symbolic, remark: [.realSolutionsOnly]))
+        // √(eˣ + a) = b has no solution where b is below 0.
+        let root = try await queue.submit(
+            try Self.solve(#"["eq",["sqrt",["add",\#(power),"a"]],"b"]"#), for: Self.owner
+        ).result
+        #expect(root.remark == [.realSolutionsOnly, .notWhereARootIsNegative])
+        // eˣ = −a² − 1 has no real solution whatever a is.
+        await #expect(throws: EngineError.failed(.noRealSolution)) {
+            let equation = #"["eq",\#(power),["add",["mul",-1,["pow","a",2]],-1]]"#
+            return try await queue.submit(try Self.solve(equation), for: Self.owner).result
+        }
+        // 0 has a value where b is 0, and there every number solves e^(b·x) = 1.
+        await #expect(throws: EngineError.failed(.cannotSolve)) {
+            let equation = #"["eq",["pow",["constant","e"],["mul","b","x"]],1]"#
+            return try await queue.submit(try Self.solve(equation), for: Self.owner).result
+        }
+    }
+
     @Test func noSolutionIsNotSaidOfAnEquationThatHasOne() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         let logarithm = #"["ln","x"]"#
-        // With other names the solutions are not given yet.
+        // The seventh roots of c are not all real, and ln x is then to be what is not shown to be real.
         await #expect(throws: EngineError.failed(.cannotSolve)) {
             let equation = #"["eq",["pow",["add",\#(logarithm),"b"],7],"c"]"#
             return try await queue.submit(try Self.solve(equation), for: Self.owner).result

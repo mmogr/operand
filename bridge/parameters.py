@@ -160,7 +160,7 @@ class Reading:
         wanted = [conditions for factor, conditions in zip(self.factors, self.conditions)
                   if (factor == of if of is not None
                       else len(self.factors) == 1 or surds.is_zero(factor.subs(self.variable, root)))]
-        divided = [part for part in map(self._divisor, _divisors(root)) if part is not None]
+        divided = [part for part in map(self._divisor, divisors(root)) if part is not None]
         return any(not any(part.rem(condition).is_zero for part in divided)
                    for condition in set().union(*(wanted or self.conditions)))
 
@@ -194,7 +194,7 @@ class Reading:
         return any(map(decimals.is_told_from_0, sympy.Poly(self._with_numbers(polynomial), self.names).coeffs()))
 
 
-def _divisors(root):
+def divisors(root):
     """What a root divides by as write.py writes it, which is not always as SymPy
     holds it: 1/(1 + a/b) is written b/(a + b), and has a value where b is 0. A
     root in what it divides by is 0 where what is under it is."""
@@ -203,8 +203,8 @@ def _divisors(root):
         if under != 1:
             bases = [factor.base if isinstance(factor, sympy.Pow) and factor.exp.is_Rational else factor
                      for factor in sympy.Mul.make_args(under)]
-            return bases + _divisors(over) + _divisors(under)
-    return [found for part in root.args for found in _divisors(part)]
+            return bases + divisors(over) + divisors(under)
+    return [found for part in root.args for found in divisors(part)]
 
 
 def irrationals(part):

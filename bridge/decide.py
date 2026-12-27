@@ -11,6 +11,8 @@ question has three answers: shown to be so, shown not to be, and None where neit
 - Is this expression real at every real value of its names (`is_real_valued`)? By what it is made of
   alone, and never by trying values. Which functions are real of what is real is in their records
   (rows.py), which this module and that one each read of the other only when asked.
+- Does a statement of an expression in names hold at every real value of them (`holds`)? By what SymPy
+  knows of the expression where its names are real numbers, and never by trying values.
 - Is a decimal of a working told from 0 (`is_nothing`)? Beside the sizes of the terms it is the sum of,
   so that nothing turns on how large or small the numbers of an equation are. And is it on a cut
   (`is_on`)? Every figure for how near is near is here.
@@ -118,13 +120,21 @@ def _is_asked_exactly(value):
 
 
 def _is_zero_in_general(value):
-    """Of an expression in names: False where it is not 0 at a point, True where SymPy makes it 0."""
+    """Of an expression in names: False where it is not 0 at a point, where only decimals of it are worked
+    out (stands.AtPoint), True where SymPy makes it 0. One past limits.MOST_OPERATIONS is not worked on."""
+    if sympy.count_ops(value) > limits.MOST_OPERATIONS:
+        return None
+    value = rows.reduced(value)
+    if not value.free_symbols:
+        return is_zero(value)
+    # Asked for here, as that module reads this one as it is loaded.
+    from . import stands
     points, names = check.Points(check.SEED), sorted(value.free_symbols, key=lambda name: name.name)
     for _ in range(POINTS):
-        found = near(value.subs({name: points.draw() for name in names}))
-        if found is not None and not is_small(found):
+        found = stands.at_point(value, {name: points.draw() for name in names}, True)
+        if found is not None and not is_small(found[0]) and not is_nothing(found[0], WORKINGS[0], found[1]):
             return False
-    if sympy.count_ops(value) > limits.MOST_OPERATIONS:
+    if sympy.count_ops(value) > limits.MOST_SIMPLIFIED:
         return None
     return True if check.simplified_to_zero(value) else None
 
@@ -147,10 +157,26 @@ def side(number):
     return ZERO if is_zero(number) else None
 
 
+def holds(statement):
+    """Whether a statement of expressions in names, as that one is not below 0, is so at every real value of
+    the names at which they have values: True, False where it is so at none of them, and None where SymPy
+    shows neither of the statement with each name a real number. It is a proof or nothing: no value is
+    tried."""
+    if sympy.count_ops(statement) > limits.MOST_OPERATIONS:
+        return None
+    real = {name: sympy.Dummy(real=True) for name in statement.free_symbols}
+    try:
+        found = statement.func(*(side.xreplace(real) for side in statement.args))
+    except TypeError:
+        # SymPy puts in no order what it takes not to be real, and it takes i·⁴√a so, which is 0 where a is.
+        return None
+    return True if found is sympy.S.true else False if found is sympy.S.false else None
+
+
 def is_real_valued(part, of_letter=None):
     """Whether an expression is real wherever it has a value, each name in it being real: a quotient of
-    polynomials in them is, and so is a root of odd index, a power of a number above 0, or a function
-    whose record says so (rows.py), of what is. `of_letter` says so of a letter that stands for another."""
+    polynomials in them is, and so is an odd root as the app reads one, a power of a number above 0, or
+    a function whose record says so (rows.py), of what is. `of_letter` says so of a letter that stands for another."""
     if part.is_Symbol:
         return True if of_letter is None else of_letter(part)
     if not part.free_symbols:
@@ -158,8 +184,11 @@ def is_real_valued(part, of_letter=None):
     if part.is_Add or part.is_Mul:
         return all(is_real_valued(item, of_letter) for item in part.args)
     if part.is_Pow:
-        if part.exp.is_Rational and part.exp.q % 2 == 1:
+        if part.exp.is_Integer:
             return is_real_valued(part.base, of_letter)
+        if part.exp.is_Rational and part.exp.q % 2 == 1:
+            # SymPy's own is the principal one, which is not real where what is under it is below 0.
+            return is_real_valued(part.base, of_letter) and holds(sympy.Ge(part.base, 0, evaluate=False)) is True
         return part.base.is_positive is True and is_real_valued(part.exp, of_letter)
     record = rows.RECORDS.get(type(part))
     return record is not None and bool(record.real) and is_real_valued(part.args[0], of_letter)

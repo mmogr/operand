@@ -22,7 +22,7 @@ CRASHED = "crashed"
 # In the place of a reason: the method does not decline, and the bridge asked
 # has no such method.
 FINDS, NO_METHOD = "", "no method"
-Used = namedtuple("Used", "read forget most candidates is_left_out is_root verdict unforeseen "
+Used = namedtuple("Used", "read forget most candidates is_left_out is_root every verdict unforeseen "
                           "Declined NeedsReal TooLarge WrongRow")
 
 
@@ -86,7 +86,8 @@ def _method():
     has there and nowhere else here; or None of a bridge that has none."""
     try:
         from bridge import build, coding, decide, inner, limits, rows, sizes, stands
-    except ImportError:
+        every = stands.every
+    except (ImportError, AttributeError):
         return None
 
     def read(request):
@@ -97,7 +98,7 @@ def _method():
         read=read, forget=decide.forget, most=limits.MOST_CANDIDATES,
         candidates=lambda typed, variable, real: inner.Method(variable, real).solutions(typed),
         is_left_out=lambda candidate: inner.LEFT_OUT in candidate.path,
-        is_root=stands.is_root, verdict=stands.verdict, unforeseen=stands.UNFORESEEN,
+        is_root=stands.is_root, every=every, verdict=stands.verdict, unforeseen=stands.UNFORESEEN,
         Declined=rows.Declined, NeedsReal=rows.NeedsReal, TooLarge=sizes.TooLarge, WrongRow=stands.WrongRow)
 
 
@@ -138,20 +139,19 @@ def _declines(method, request):
 def _of_candidates(method, typed, variable, real):
     """Why the method cannot say what each of its candidates is, or FINDS."""
     found, why = False, FINDS
-    named = typed.free_symbols != {variable}
+    if typed.free_symbols != {variable}:
+        # With another name in it the method says itself why it does not have every solution.
+        method.every(typed, variable, real)
+        return FINDS
     for count, candidate in enumerate(method.candidates(typed, variable, real)):
         if count >= method.most:
             return "too many candidates"
         if method.is_left_out(candidate):
             continue
-        if named:
-            # What settles a candidate is worked out at numbers alone.
-            why = why or ("what a candidate asks of another name is not said" if candidate.path else FINDS)
-            continue
         is_one = method.is_root(typed, variable, candidate, real)
         found = found or is_one is True
         why = why or ("whether a candidate is a solution is not shown" if is_one is None else FINDS)
-    if not (named or found or why):
+    if not (found or why):
         # What a range left out is held to the equation there.
         method.verdict(typed, variable, real)
     return why
