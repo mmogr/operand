@@ -188,6 +188,24 @@ struct GraphModelTests {
         #expect(model.drawn.isEmpty && model.curves.isEmpty)
     }
 
+    /// A slider gives a curve another height at each value, and whoever takes in
+    /// what the graph says is to be told only once it can say something else.
+    @Test func whoeverFollowsWhatIsSaidIsToldOfNothingAsACurveNothingIsSaidOfChanges() async {
+        let model = GraphModel { _, _ in { points throws(EngineError) in points } }
+        model.resize(to: Self.size)
+        model.show([Self.curve(value: "1", over: GraphModel.usualName)])
+        await model.settle()
+        nonisolated(unsafe) var told = 0
+        withObservationTracking {
+            _ = model.said
+        } onChange: {
+            told += 1
+        }
+        model.show([Self.curve(value: "2", over: GraphModel.usualName)])
+        await model.settle()
+        #expect(told == 0 && model.drawn.count == 1 && model.said.isEmpty)
+    }
+
     @Test func aCurveThatCannotBeSampledIsNotDrawnAndSaysWhyUntilItCan() async {
         let model = GraphModel { height, _ in
             { points throws(EngineError) in
@@ -203,10 +221,11 @@ struct GraphModelTests {
         model.show([Self.curve(value: "1")])
         await model.settle()
         #expect(model.drawn.isEmpty && model.sentence(of: Self.id) == "The engine cannot draw a curve of this.")
+        #expect(model.said == [Self.id: "The engine cannot draw a curve of this."])
         #expect(GraphView.spoken(model) == "x from minus 10 to 10, y from minus 5 to 5. No curves.")
         model.show([Self.curve(value: "1", over: name)])
         await model.settle()
-        #expect(model.drawn.count == 1 && model.sentence(of: Self.id) == nil)
+        #expect(model.drawn.count == 1 && model.sentence(of: Self.id) == nil && model.said.isEmpty)
     }
 
     @Test func theHorizontalAxisIsTheNamesTheCurvesAreOver() async throws {

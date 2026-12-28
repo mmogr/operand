@@ -88,11 +88,13 @@ struct LikenessTests {
         // is gone.
         await screen.rest { $0.alike.count == 3 }
         #expect(screen.model.likeness(of: 1) == nil)
-        for id in [2, 3] { #expect(screen.model.likeness(of: id) == Self.sentence("from x = −9.9 to 9.9")) }
+        let same = Self.sentence("from x = −9.9 to 9.9")
+        #expect(screen.model.likeness(of: 2) == same && screen.model.said == [2: same, 3: same])
         // Its line goes with the first, and the third then names the second.
         screen.model.show([Self.curve(2), Self.curve(3)])
         #expect(screen.model.likeness(of: 2) == nil)
         #expect(screen.model.likeness(of: 3) == Self.sentence("from x = −9.9 to 9.9", as: "blue, dashed"))
+        #expect(screen.model.said == [3: Self.sentence("from x = −9.9 to 9.9", as: "blue, dashed")])
     }
 
     /// It is as true wherever the window is, so no line moves under a drag.

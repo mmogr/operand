@@ -1740,8 +1740,15 @@ the engine's queue over a scripted engine.
   Lines are scrolled by hand from when a finger begins to drag them, and as they
   go on after it lifts. The first whole row on screen of lines scrolled by hand
   stays where it is, to within a point and as far as the list goes, as each answer
-  comes, as a line shows that it is still being worked out, and as a finger rests
-  on a slider or lifts from it. Lines left at the end of the list stay at its end.
+  comes, as a line shows that it is still being worked out, as a finger rests
+  on a slider or lifts from it, as VoiceOver adjusts a slider, as a slider's range
+  moves its value, and as what a plot says under its line comes or goes. Lines left
+  at the end of the list stay at its end.
+  A row is put back only once SwiftUI is done with whatever asked for the change,
+  as until then the list is not told where its rows are. So the end of a slide,
+  VoiceOver's adjustment and a range that was typed are taken in a moment after
+  they are asked for, and a line says of its curve what the graph said a moment
+  before.
   What is waiting to be drawn as a drag begins is laid out before the drag moves a
   line: with the list at its end, where it rested there as the answers came, and
   otherwise with the first row on screen in its place.
@@ -1752,9 +1759,12 @@ the engine's queue over a scripted engine.
   last, and can have the lines go on after a finger that had come to rest. A row
   taller than the list is shown from its top.
   `make test-ui-graph` drags the lines by touch while the app is held up for the
-  whole of the drag, and then has every answer change. No test has an answer come
+  whole of the drag, and then has every answer change. It also has a row above the
+  first one on screen change height by a plot's sentence and by a range that moves
+  a slider's value. No test has an answer come
   in the same moment as a drag the app was told of late: that was counted by hand,
-  with the answers and the app held back on purpose.
+  with the answers and the app held back on purpose. VoiceOver's adjustment is
+  made by the slider's own action, and has not been made by VoiceOver itself.
   <!-- test: AppUITests.aRowOfAnotherHeightIsShownAgainUnlessTheLinesWereScrolledByHand -->
   <!-- test: AppUITests.aRowIsShownAgainByAsLittleAsShowsAllOfItAndFromItsTopWhereItIsTheTaller -->
   <!-- test: AppUITests.theEditedLineStaysInViewAsLinesAboveItGrow -->
@@ -1766,6 +1776,9 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.aRowUnderHalfAPixelAboveTheTopIsDrawnWhole -->
   <!-- test: AppUITests.whatALineShowsUntilItsAnswerComesIsTakenInAsTheAnswerIs -->
   <!-- test: AppUITests.theSlidersLineShowsItsAnswerAgainAsAnAnswerIsTakenIn -->
+  <!-- test: AppUITests.voiceOversAdjustmentOfASliderIsTakenInOnceItsActionIsOver -->
+  <!-- test: AppUITests.aRangeThatMovesTheSlidersValueIsTakenInAsAnAnswerIs -->
+  <!-- test: AppUITests.whatTheGraphSaysOfALineIsTakenInAsAnAnswerIsOnceTheChangeThatHadItSaidIsOver -->
   <!-- test: AppUITests.theRowsOnScreenStayAsTheRowsAboveGetShorterOrTaller -->
   <!-- test: AppUITests.theListGoesNoFurtherThanItsEnds -->
   <!-- test: AppUITests.aRowTallerThanTheListIsShownFromItsTop -->

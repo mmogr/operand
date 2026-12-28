@@ -19,16 +19,18 @@ import XCTest
 
     /// Starts the app with a folder of its own for its worksheet, so it
     /// neither opens nor changes the one saved in the simulator. It opens on
-    /// `lines`, if there are any, those of each section in turn, with its text at
+    /// `lines`, if there are any, those of each section in turn, each with its curve
+    /// if `plotted` and otherwise each of `plotting`, with its text at
     /// the size the simulator has or at the largest there is. With `heldUp` the app
     /// is held up for that many seconds from each touch of its lines, as a busy one
     /// is, and is told only then of what the finger did meanwhile.
     init(
         worksheet: URL, opening lines: [String]..., plotted: Bool = false, textIsLargest: Bool = false,
-        heldUp: Double? = nil
+        heldUp: Double? = nil, plotting: Set<String> = []
     ) {
         let app = Self.launched(
-            on: worksheet, opening: lines, plotted: plotted, textIsLargest: textIsLargest, heldUp: heldUp)
+            on: worksheet, opening: lines, plotted: plotted, textIsLargest: textIsLargest, heldUp: heldUp,
+            plotting: plotting)
         self.init(app)
     }
 
@@ -41,11 +43,11 @@ import XCTest
     /// The app as it is started, which may show nothing yet.
     static func launched(
         on worksheet: URL, opening lines: [[String]], plotted: Bool = false, textIsLargest: Bool = false,
-        heldUp: Double? = nil
+        heldUp: Double? = nil, plotting: Set<String> = []
     ) -> XCUIApplication {
         if !lines.isEmpty {
             do {
-                try SavedLines(lines, plotted: plotted).save(in: worksheet)
+                try SavedLines(lines, plotted: plotted, plotting: plotting).save(in: worksheet)
             } catch {
                 XCTFail("The lines to open were not saved: \(error)")
             }

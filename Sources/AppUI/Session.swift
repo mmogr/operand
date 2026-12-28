@@ -56,7 +56,8 @@ public final class Session {
     @ObservationIgnored private var formsAsked: [LineID: FormsRequest] = [:]
     @ObservationIgnored private var tickets = 0
     /// What an answer is taken in by, and what a line shows until it comes or once
-    /// its slider rests, as each can make a row another height: so the view can keep
+    /// its slider rests, a slider's range that moves its value and what the graph
+    /// says of a line, as each can make a row another height: so the view can keep
     /// the lines in place.
     @ObservationIgnored var takingIn: (_ change: () -> Void) -> Void = { $0() }
     /// The lines that have waited `LineProgress.delay` for what they wait for.
@@ -80,6 +81,9 @@ public final class Session {
     public internal(set) var openingSentence: String?
     /// What is said about saving, while the latest save has failed.
     public internal(set) var savingSentence: String?
+    /// What the graph says of each plotted line, by the line's id, as it was last
+    /// taken in (`followPlots()`).
+    var plotsSaid: [Int: String] = [:]
 
     /// The worksheet `opening` holds, drawn as it was read, with its stored
     /// answers; nothing is worked out until `start()`. It is worked out over
@@ -106,6 +110,7 @@ public final class Session {
         openingSentence = opening.sentence
         watch(engine)
         watch(saving)
+        followPlots()
     }
 
     /// Starts working out what the worksheet waits for, once it is on

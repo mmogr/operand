@@ -56,6 +56,13 @@ final class PlaneModel {
         failures[id]?.text ?? (tooDetailed.contains(id) ? Self.detailed : nil)
     }
 
+    /// What `sentence(of:)` says of each plane it says something of, by its id.
+    var said: [Int: String] {
+        tooDetailed.reduce(into: failures.mapValues(\.text)) { said, id in
+            if said[id] == nil { said[id] = Self.detailed }
+        }
+    }
+
     /// Whether nothing can be drawn of the plane `id`, as far as is known.
     func isMissing(_ id: Int) -> Bool { sentence(of: id) != nil && drawn[id] == nil }
 
@@ -120,23 +127,33 @@ final class PlaneModel {
         settled[id] = request
         switch result {
         case .success(let curve):
-            failures[id] = nil
+            var isTooDetailed = tooDetailed.contains(id)
             if curve.isWhole {
                 drawn[id] = (curve, request.plane)
-                if request.pass == .fine { tooDetailed.remove(id) }
+                if request.pass == .fine { isTooDetailed = false }
             } else if request.pass == .fine {
-                tooDetailed.insert(id)
+                isTooDetailed = true
                 // One of another value is not what the line says.
                 if drawn[id]?.plane != request.plane { drawn[id] = nil }
             }
+            say(nil, tooDetailed: isTooDetailed, of: id)
         case .failure(.failed(let sentence)):
             drawn[id] = nil
-            tooDetailed.remove(id)
-            failures[id] = sentence
+            say(sentence, tooDetailed: false, of: id)
             // A fine pass would be told the same.
             settled[id] = Request(window: request.window, plane: request.plane, pass: .fine)
         case .failure(.cancelled), .failure(.superseded): break
         }
         ended()
+    }
+
+    /// Has `sentence(of:)` say of the plane `id` that the engine could not work it
+    /// out, with `failure`, or not, and whether it `isTooDetailed`. What is said
+    /// changes only where it differs, so whoever follows it is told of nothing as
+    /// a pass ends that leaves it as it was.
+    private func say(_ failure: Sentence?, tooDetailed isTooDetailed: Bool, of id: Int) {
+        if failures[id] != failure { failures[id] = failure }
+        guard tooDetailed.contains(id) != isTooDetailed else { return }
+        if isTooDetailed { tooDetailed.insert(id) } else { tooDetailed.remove(id) }
     }
 }

@@ -1,6 +1,7 @@
 import Editor
 import ExpressionCore
 import Graph
+import Observation
 import Worksheet
 
 /// Plotting on the session: which lines have a curve is the worksheet's, so
@@ -51,12 +52,30 @@ extension Session {
     /// Why the line, which is plotted, has no curve, as the worksheet or the
     /// engine says, or that its curve is the same as one drawn before it. It is
     /// `nil` when neither is so, when its state says why, and when the engine
-    /// has not been asked, as before the graph is first shown.
+    /// has not been asked, as before the graph is first shown. What the graph
+    /// says is what was last taken in of it (`followPlots()`).
     func plotSentence(of line: Worksheet::Line) -> String? {
-        let sentence =
-            history.present.plotSentence(of: line.id)
-            ?? (line.plot == nil ? nil : graph.sentence(of: line.id.value) ?? graph.likeness(of: line.id.value))
+        let sentence = history.present.plotSentence(of: line.id) ?? (line.plot == nil ? nil : plotsSaid[line.id.value])
         return sentence == line.state.sentence ? nil : sentence
+    }
+
+    /// Takes in what the graph says of its curves (`GraphModel.said`), and again
+    /// each time it has said something else, for as long as the session is kept.
+    /// It is taken in as an answer is (`takingIn`), as a sentence under a line
+    /// makes its row another height. That is done once the change that had the
+    /// graph say it is over, and not in the middle of it: the graph says that
+    /// two curves are no longer the same as a slider gives a value, which SwiftUI
+    /// does from inside its own pass, where the view cannot keep the lines in
+    /// their places. So a line says what the graph said a moment before, until
+    /// then.
+    func followPlots() {
+        let said = withObservationTracking {
+            graph.said
+        } onChange: { [weak self] in
+            // The graph is the main actor's, so it changes there.
+            MainActor.assumeIsolated { _ = self?.start { self?.followPlots() } }
+        }
+        if said != plotsSaid { takingIn { plotsSaid = said } }
     }
 
     /// The relation of a plotted line that shades a region, if it does.

@@ -92,10 +92,7 @@ struct SliderRow: View {
                 end = nil
                 session.startSliding(slider.id)
             } else {
-                // Once SwiftUI is done with the touch: until then it does not say
-                // where a row is that the end of the slide made another height, and
-                // the lines could not be kept in their places (`LinesInPlace`).
-                Task { if !isHeld { session.endSliding() } }
+                afterwards { if !isHeld { session.endSliding() } }
             }
         }
         .tint(KeypadView.amber)
@@ -107,8 +104,22 @@ struct SliderRow: View {
         .accessibilityLabel(Text(slider.name.text))
         .accessibilityValue(Text(slider.value.shown))
         .accessibilityAdjustableAction { direction in
-            session.set(slider.id, to: slider.range.adjusted(slider.value, upward: direction == .increment))
+            let id = slider.id
+            // From the value it has by then, which an adjustment just before it gave.
+            afterwards {
+                guard let slider = session.sliders.first(where: { $0.id == id }) else { return }
+                session.set(id, to: slider.range.adjusted(slider.value, upward: direction == .increment))
+            }
         }
+    }
+
+    /// Does `change` once SwiftUI is done with what it is in the middle of: a touch,
+    /// VoiceOver's action, or a field that is left or done with. Until then it does not say
+    /// where a row is that the change made another height, as the row of the
+    /// slider's line where it rests, and the lines could not be kept in their
+    /// places (`LinesInPlace`).
+    private func afterwards(_ change: @escaping @MainActor () -> Void) {
+        Task { change() }
     }
 
     /// The slider is `fraction` of the way along: under the finger, or, with
@@ -143,6 +154,10 @@ struct SliderRow: View {
 
     private func takeRange() {
         guard let range = draft.taken(over: slider.range) else { return }
-        session.setRange(range, of: slider.id)
+        let id = slider.id
+        // Once, where Return takes it and the field is then left before that is done.
+        afterwards {
+            if session.sliders.first(where: { $0.id == id })?.range != range { session.setRange(range, of: id) }
+        }
     }
 }
