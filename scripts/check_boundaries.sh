@@ -82,9 +82,12 @@ MODULES = [
     ("MathLayout", "Sources/MathLayout", ["ExpressionCore"]),
     ("Operations", "Sources/Operations", ["ExpressionCore"]),
     ("EngineInterface", "Sources/EngineInterface", ["ExpressionCore", "Operations"]),
+    # The signposted intervals, each of which a debug build also writes to
+    # the app's log: os gives the signposts and the log.
+    ("Intervals", "Sources/Intervals", ["os"]),
     # The engine over an interpreter it is given: os gives the lock an
-    # interrupt is sent under and the signpost of the engine's loading.
-    ("EngineHost", "Sources/EngineHost", ["os", "EngineInterface", "Operations", "ExpressionCore"]),
+    # interrupt is sent under, and Intervals marks the engine's loading.
+    ("EngineHost", "Sources/EngineHost", ["os", "Intervals", "EngineInterface", "Operations", "ExpressionCore"]),
     ("Worksheet", "Sources/Worksheet", ["ExpressionCore", "MathLayout", "Operations", "EngineInterface"]),
     # Foundation reads and writes the saved worksheet's file, and os marks
     # its reading at launch with a signpost.
@@ -95,9 +98,11 @@ MODULES = [
     # does not expose: the glyphs' outlines and metrics and the font's MATH
     # table; Foundation gives the bundle the font is in.
     ("Editor", "Sources/Editor", ["SwiftUI", "CoreText", "Foundation", "MathLayout", "ExpressionCore"]),
-    # Observation makes the window and the curves observable, and os marks
-    # each redraw and each sampling with a signpost.
-    ("Graph", "Sources/Graph", ["SwiftUI", "Observation", "os", "ExpressionCore", "EngineInterface", "Plotting"]),
+    # Observation makes the window and the curves observable. Intervals marks
+    # each redraw and each sampling of a curve, and os each sampling of an
+    # equation in x and y, with a signpost.
+    ("Graph", "Sources/Graph",
+     ["SwiftUI", "Observation", "os", "Intervals", "ExpressionCore", "EngineInterface", "Plotting"]),
     # Observation makes the state the views draw observable without SwiftUI.
     ("AppUI", "Sources/AppUI",
      ["SwiftUI", "Observation", "ExpressionCore", "MathLayout", "Operations", "EngineInterface", "Worksheet", "Keypad", "Editor", "Graph"]),
@@ -105,9 +110,9 @@ MODULES = [
     # thread the interpreter runs on and the bundle its home is in, os the
     # lock its jobs wait under.
     ("SymPyEngine", "SymPyEngine/Sources", ["CPython", "Foundation", "os", "EngineHost"]),
-    # The app target makes the store of its worksheet, and os marks its
-    # first frame with a signpost.
-    ("the app target", "App/Operand", ["SwiftUI", "AppUI", "SymPyEngine", "EngineHost", "WorksheetStore", "os"]),
+    # The app target makes the store of its worksheet, and Intervals marks
+    # its first frame.
+    ("the app target", "App/Operand", ["SwiftUI", "AppUI", "SymPyEngine", "EngineHost", "WorksheetStore", "Intervals"]),
 ]
 # SymPyEngine's tests run the engine's contract in the app, against the real
 # interpreter.

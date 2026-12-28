@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		3A5AE356736F533677912089 /* AppUI in Frameworks */ = {isa = PBXBuildFile; productRef = C5DAD3D1753D072714788DFA /* AppUI */; };
 		7227CAAA0AE567529041DA50 /* libSymPyEngine.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 9C839A322B110CFBB57DE054 /* libSymPyEngine.a */; };
+		7698F429A374AEEDD617082E /* Intervals in Frameworks */ = {isa = PBXBuildFile; productRef = AC8A8E94E8B2CF50D211166D /* Intervals */; };
 		8B815D8A8EF2968C60050457 /* WorksheetStore in Frameworks */ = {isa = PBXBuildFile; productRef = B90B1D43CFCC7678620A69F3 /* WorksheetStore */; };
 		8C38A9ED9D29408CBE673F48 /* TestSupport in Frameworks */ = {isa = PBXBuildFile; productRef = F06B9CDDCEE3EA2582EEDF1D /* TestSupport */; };
 		951F371A7A49CF6F61349F5B /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 81263BAA12416368E9357EAC /* AppIcon.icon */; };
@@ -140,6 +141,7 @@
 				3A5AE356736F533677912089 /* AppUI in Frameworks */,
 				AADC00B06E6070D534ACF8A6 /* EngineHost in Frameworks */,
 				8B815D8A8EF2968C60050457 /* WorksheetStore in Frameworks */,
+				7698F429A374AEEDD617082E /* Intervals in Frameworks */,
 				7227CAAA0AE567529041DA50 /* libSymPyEngine.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -225,6 +227,7 @@
 				C5DAD3D1753D072714788DFA /* AppUI */,
 				11E31BA36FBDCAA34BA9B2EE /* EngineHost */,
 				B90B1D43CFCC7678620A69F3 /* WorksheetStore */,
+				AC8A8E94E8B2CF50D211166D /* Intervals */,
 			);
 			productName = Operand;
 			productReference = DB3BA924CDAD094CD33F99F0 /* Operand.app */;
@@ -830,6 +833,10 @@
 		8418AB8622B57F367DD8350B /* EngineHost */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = EngineHost;
+		};
+		AC8A8E94E8B2CF50D211166D /* Intervals */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Intervals;
 		};
 		B90B1D43CFCC7678620A69F3 /* WorksheetStore */ = {
 			isa = XCSwiftPackageProductDependency;

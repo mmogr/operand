@@ -1,0 +1,51 @@
+2026-12-29 08:03:29.151771+1000 Operand[57218:220854382] [launch] interval First frame 99.735 ms
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+2026-12-29 08:03:29.333468+1000 Operand[57218:220854382] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-29 08:03:29.527083+1000 Operand[57218:220854382] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-29 08:03:29.569687+1000 Operand[57218:220854382] [XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
+2026-12-29 08:03:30.729544+1000 Operand[57218:220854418] [engine] interval Engine ready 1577.622 ms
+2026-12-29 08:03:42.305369+1000 Operand[57218:220854416] [Default] XCTPerformOnMainRunLoop[not MT]: about to CFRunLoopPerform
+2026-12-29 08:03:42.305401+1000 Operand[57218:220854416] [Default] XCTPerformOnMainRunLoop[not MT]: waiting with 30.00s responsiveness timeout
+2026-12-29 08:03:42.305413+1000 Operand[57218:220854382] [Default] XCTPerformOnMainRunLoop[MT]: inside CFRunLoopPerform
+2026-12-29 08:03:42.305442+1000 Operand[57218:220854382] [Default] XCTPerformOnMainRunLoop[MT]: MT responded in time (won the race to the busy flag)
+2026-12-29 08:03:42.305447+1000 Operand[57218:220854416] [Default] XCTPerformOnMainRunLoop[not MT]: waiting 60.00s for work to complete
+2026-12-29 08:03:42.305471+1000 Operand[57218:220854382] [Default] Fetching AX attributes XC_kAXXCAttributeSystemAutomationProperties for AX element pid: 57218, elementOrHash.elementID: 4679893472.230
+2026-12-29 08:03:42.305526+1000 Operand[57218:220854382] [Default] Got attributes, transferring to dictionary for return.
+2026-12-29 08:03:42.305577+1000 Operand[57218:220854416] [Default] Replying with attribute values: {
+}
+2026-12-29 08:03:42.317853+1000 Operand[57218:220854382] [graph] interval Redraw 1.342 ms
+2026-12-29 08:03:42.415566+1000 Operand[57218:220854382] [graph] interval Redraw 1.302 ms
+2026-12-29 08:03:42.419672+1000 Operand[57218:220854382] [graph] interval Sample curve 2.164 ms
+2026-12-29 08:03:42.432067+1000 Operand[57218:220854382] [graph] interval Redraw 1.265 ms
+2026-12-29 08:03:42.435304+1000 Operand[57218:220854382] [graph] interval Sample curve 2.026 ms
+2026-12-29 08:03:42.448152+1000 Operand[57218:220854382] [graph] interval Redraw 1.168 ms
+2026-12-29 08:03:42.465357+1000 Operand[57218:220854382] [graph] interval Redraw 1.162 ms
+2026-12-29 08:03:42.468881+1000 Operand[57218:220854382] [graph] interval Sample curve 2.074 ms
+2026-12-29 08:03:42.481958+1000 Operand[57218:220854382] [graph] interval Redraw 1.237 ms
+2026-12-29 08:03:42.485321+1000 Operand[57218:220854382] [graph] interval Sample curve 2.032 ms
+2026-12-29 08:03:42.498699+1000 Operand[57218:220854382] [graph] interval Redraw 1.235 ms
+2026-12-29 08:03:42.502398+1000 Operand[57218:220854382] [graph] interval Sample curve 2.052 ms
+2026-12-29 08:03:42.515326+1000 Operand[57218:220854382] [graph] interval Redraw 1.226 ms
+2026-12-29 08:03:42.518940+1000 Operand[57218:220854382] [graph] interval Sample curve 2.098 ms
+2026-12-29 08:03:42.531468+1000 Operand[57218:220854382] [graph] interval Redraw 1.150 ms
+2026-12-29 08:03:42.548575+1000 Operand[57218:220854382] [graph] interval Redraw 1.133 ms
+2026-12-29 08:03:42.552244+1000 Operand[57218:220854382] [graph] interval Sample curve 2.100 ms
+2026-12-29 08:03:42.565270+1000 Operand[57218:220854382] [graph] interval Redraw 1.197 ms
+2026-12-29 08:03:42.568682+1000 Operand[57218:220854382] [graph] interval Sample curve 2.064 ms
+2026-12-29 08:03:42.581586+1000 Operand[57218:220854382] [graph] interval Redraw 1.240 ms
+2026-12-29 08:03:42.598592+1000 Operand[57218:220854382] [graph] interval Redraw 1.098 ms
+2026-12-29 08:03:42.601948+1000 Operand[57218:220854382] [graph] interval Sample curve 2.091 ms
+2026-12-29 08:03:42.615303+1000 Operand[57218:220854382] [graph] interval Redraw 1.167 ms
+2026-12-29 08:03:42.618950+1000 Operand[57218:220854382] [graph] interval Sample curve 2.064 ms
+2026-12-29 08:03:42.632113+1000 Operand[57218:220854382] [graph] interval Redraw 1.266 ms
+2026-12-29 08:03:42.635653+1000 Operand[57218:220854382] [graph] interval Sample curve 2.136 ms
+2026-12-29 08:03:42.648673+1000 Operand[57218:220854382] [graph] interval Redraw 1.207 ms
+2026-12-29 08:03:42.652095+1000 Operand[57218:220854382] [graph] interval Sample curve 2.051 ms
+2026-12-29 08:03:43.075477+1000 Operand[57218:220854382] [graph] interval Sample curve 25.303 ms
+2026-12-29 08:03:43.081534+1000 Operand[57218:220854382] [graph] interval Redraw 1.201 ms
+2026-12-29 08:03:43.255714+1000 Operand[57218:220854416] [Default] Received request to notify when the main run loop is idle
+2026-12-29 08:03:43.255794+1000 Operand[57218:220854416] [Default] Idle notifier finished setting up run loop observer
+2026-12-29 08:03:43.255803+1000 Operand[57218:220854382] [Default] Idle notifier run loop observer fired
+2026-12-29 08:03:43.255872+1000 Operand[57218:220854382] [Default] Sending main run loop idle reply
+2026-12-29 08:03:43.255883+1000 Operand[57218:220854416] [Default] Received request to notify when animations are idle
+2026-12-29 08:03:43.255927+1000 Operand[57218:220854416] [Default] Sending animations idle reply with error: (null)

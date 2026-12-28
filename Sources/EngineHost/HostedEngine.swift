@@ -1,5 +1,5 @@
 import EngineInterface
-import os
+import Intervals
 
 /// The engine, run in an interpreter that holds the bridge (`bridge/`): each
 /// request crosses in its encoded form (`EngineCoding`) and its reply comes
@@ -46,7 +46,7 @@ public actor HostedEngine: Engine {
     private var turns: [(key: Int, waiter: CheckedContinuation<Bool, Never>)] = []
     private var watchers: [Int: AsyncStream<EngineState>.Continuation] = [:]
     private var count = 0
-    private static let signposter = OSSignposter(subsystem: "com.mattogrady.operand", category: "engine")
+    private static let signposts = Signposts(category: "engine")
 
     /// An engine over `interpreter`. A cancelled call is interrupted each
     /// `interruptEvery` on `clock` for `interruptFor`, as the trial did each
@@ -256,14 +256,14 @@ public actor HostedEngine: Engine {
     }
 
     private func start() async {
-        let interval = Self.signposter.beginInterval("Engine ready", id: Self.signposter.makeSignpostID())
+        let interval = Self.signposts.begin("Engine ready", on: clock)
         do throws(InterpreterFailure) {
             try await interpreter.start()
             state = .ready
         } catch {
             state = .failed(.engineDidNotLoad)
         }
-        Self.signposter.endInterval("Engine ready", interval)
+        Self.signposts.end(interval)
         for waiter in loadWaiters.values { waiter.resume(returning: true) }
         loadWaiters = [:]
     }

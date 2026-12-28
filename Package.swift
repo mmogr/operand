@@ -18,9 +18,14 @@ let package = Package(
         .library(name: "EngineHost", targets: ["EngineHost"]),
         // The app target reads and saves its worksheet through it.
         .library(name: "WorksheetStore", targets: ["WorksheetStore"]),
+        // The app target marks its first frame through it.
+        .library(name: "Intervals", targets: ["Intervals"]),
         .library(name: "TestSupport", targets: ["TestSupport"]),
     ],
     targets: [
+        // The signposted intervals, which a debug build also writes to its log.
+        .target(name: "Intervals", swiftSettings: strict),
+        .testTarget(name: "IntervalsTests", dependencies: ["Intervals"], swiftSettings: strict),
         .target(name: "ExpressionCore", swiftSettings: strict),
         .testTarget(
             name: "ExpressionCoreTests", dependencies: ["ExpressionCore", "TestSupport"], swiftSettings: strict),
@@ -34,7 +39,7 @@ let package = Package(
             dependencies: ["EngineInterface", "TestSupport", "Operations", "ExpressionCore"],
             swiftSettings: strict),
         .target(
-            name: "EngineHost", dependencies: ["EngineInterface"], swiftSettings: strict),
+            name: "EngineHost", dependencies: ["EngineInterface", "Intervals"], swiftSettings: strict),
         .testTarget(
             name: "EngineHostTests", dependencies: ["EngineHost", "TestSupport", "EngineInterface"],
             swiftSettings: strict),
@@ -72,7 +77,8 @@ let package = Package(
         .testTarget(
             name: "EditorTests", dependencies: ["Editor", "MathLayout", "ExpressionCore"], swiftSettings: strict),
         .target(
-            name: "Graph", dependencies: ["Plotting", "EngineInterface", "ExpressionCore"], swiftSettings: strict),
+            name: "Graph", dependencies: ["Plotting", "EngineInterface", "ExpressionCore", "Intervals"],
+            swiftSettings: strict),
         .testTarget(
             name: "GraphTests",
             dependencies: ["Graph", "Plotting", "EngineInterface", "ExpressionCore", "TestSupport"],

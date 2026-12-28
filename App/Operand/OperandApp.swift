@@ -1,9 +1,9 @@
 import AppUI
 import EngineHost
+import Intervals
 import SwiftUI
 import SymPyEngine
 import WorksheetStore
-import os
 
 @main
 struct OperandApp: App {
@@ -22,12 +22,12 @@ struct OperandApp: App {
     /// From the app's start until the worksheet first appears, a signpost
     /// interval named `First frame`; reading the worksheet is one of its own
     /// inside it, and the engine's loading, `Engine ready`, follows.
-    private let firstFrame: OSSignpostIntervalState
+    private let firstFrame: Signposts.Interval
     @State private var drawn = false
-    private static let signposter = OSSignposter(subsystem: "com.mattogrady.operand", category: "launch")
+    private static let signposts = Signposts(category: "launch")
 
     init() {
-        firstFrame = Self.signposter.beginInterval("First frame", id: Self.signposter.makeSignpostID())
+        firstFrame = Self.signposts.begin("First frame", on: clock)
         engine = HostedEngine(SymPy.interpreter, clock: clock)
         store = WorksheetStore(folder: WorksheetStore.appFolder, clock: clock)
         session = Session(store.opening, engine: engine, clock: clock, saving: store)
@@ -39,7 +39,7 @@ struct OperandApp: App {
                 .onAppear {
                     guard !drawn else { return }
                     drawn = true
-                    Self.signposter.endInterval("First frame", firstFrame)
+                    Self.signposts.end(firstFrame)
                 }
                 .task { await engine.load() }
         }

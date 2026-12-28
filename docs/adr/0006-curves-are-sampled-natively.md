@@ -113,7 +113,9 @@ median of 9 read the same way) and empties SymPy's caches.
 
 Of what the rejection left open, a point outside the function's domain has no
 height, and which trees cannot be sampled is the table's to say. The frame
-time of a drag on the phone is still to be read.
+time of a drag on the phone is still to be read. A debug build writes each
+`Redraw` and each `Sample curve` to its log as it ends, and
+`make phone-readings` reads them from the console of an app started on a phone.
 
 ## Amendment, 2026-12-23: how marked points are found
 
