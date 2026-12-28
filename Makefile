@@ -230,6 +230,17 @@ build-trial: engine-bootstrap engine-bytecode
 engine-trial: engine-bytecode
 	@xcrun python3 -I -B scripts/engine_trial.py
 
+# Not a check: the signposted intervals a debug build of the app wrote to its
+# log as each ended, read from the file LOG names, with no Instruments: how
+# many of each there were, their median, their 95th percentile and the
+# longest, and which of `First frame` and `Engine ready` ended first.
+# scripts/phone_readings.py says how an app is started so that its log is in a
+# file, on a phone or in a simulator.
+#   make phone-readings LOG=<file>
+.PHONY: phone-readings
+phone-readings:
+	@xcrun python3 -I -B scripts/phone_readings.py "$$LOG"
+
 # Not a check: SymPy's own tests, with pytest and hypothesis, on the pinned
 # interpreter on this Mac, which docs/adr/log-0003.md records. It prints the
 # counts for each of SymPy's subpackages, and each failure with its first

@@ -381,16 +381,17 @@ above it. `scripts/check_boundaries.sh` holds each rule.
 | `Worksheet` | Lines, sections, variables, recalculation, undo, the saved format | the four above |
 | `WorksheetStore` | The saved worksheet's file: read at launch, saved as it changes, a file that cannot be opened kept aside | `Worksheet`, Foundation for the file, and `os` for a signpost |
 | `Plotting` | Sampling through the engine, a curve by its heights or an equation in x and y by its places, the window, the steps of its grid and their labels, marked points | `ExpressionCore`, `EngineInterface` |
-| `EngineHost` | The engine over an interpreter: requests in their encoded form, loading, cancelling and putting state back | `EngineInterface`, `Operations`, `ExpressionCore`, and `os` for a lock and a signpost |
+| `Intervals` | The signposted intervals, each of which a debug build also writes to the app's log | `os` only |
+| `EngineHost` | The engine over an interpreter: requests in their encoded form, loading, cancelling and putting state back | `EngineInterface`, `Operations`, `ExpressionCore`, `Intervals`, and `os` for a lock |
 | `SymPyEngine` | The embedded interpreter. The only module that links Python | `EngineHost` and above |
 | `Intelligence` (not built) | Requests in words, steps in words. The only module that imports a model framework | `EngineInterface`, `Operations`, `ExpressionCore` |
 | `Keypad` | The key table and the view that draws it | SwiftUI, `ExpressionCore`, `Operations` |
 | `Editor` | The expression view, the cursor, selection by touch | SwiftUI, Core Text, `MathLayout` and above |
-| `Graph` | The graph view, the window its gestures move, and when each curve is sampled | SwiftUI, Observation, `Plotting` and above, and `os` for a signpost |
+| `Graph` | The graph view, the window its gestures move, and when each curve is sampled | SwiftUI, Observation, `Plotting` and above, `Intervals`, and `os` for a signpost |
 | `AppUI` | The worksheet view, the layout, the composition of everything | everything above |
-| the app target | One Swift file with `@main` | SwiftUI, `AppUI`, `WorksheetStore`, and `os` for a signpost |
+| the app target | One Swift file with `@main` | SwiftUI, `AppUI`, `WorksheetStore`, and `Intervals` for a signpost |
 
-The first six, `Plotting`, `EngineHost` and `WorksheetStore` import no UI
+The first six, `Plotting`, `Intervals`, `EngineHost` and `WorksheetStore` import no UI
 framework, so they build and test from the command line. A module is added by
 the change that first needs it, not before.
 

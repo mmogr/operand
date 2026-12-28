@@ -1,3 +1,4 @@
+import Intervals
 import Plotting
 import SwiftUI
 
@@ -30,9 +31,9 @@ public struct GraphView: View {
 
     public var body: some View {
         Canvas { context, size in
-            let interval = GraphModel.signposter.beginInterval("Redraw", id: GraphModel.signposter.makeSignpostID())
+            let interval = GraphModel.signposts.begin("Redraw", on: model.clock)
             draw(in: context, size: size)
-            GraphModel.signposter.endInterval("Redraw", interval)
+            GraphModel.signposts.end(interval)
         }
         .background(GraphColors.ground)
         .clipped()

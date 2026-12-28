@@ -2835,6 +2835,25 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.whatIsSaidOfTheFileIsShownUntilDismissedAndOfSavingWhileItFails -->
   <!-- test: AppUITests.voiceOverIsToldOfAFailedSaveAsItIsSaidAndOfAnotherThatTakesItsPlace -->
   <!-- test: AppUITests.saveNowReachesTheStoreAfterTheChangesBeforeIt -->
+- A debug build also writes four of its signposted intervals to the app's log,
+  each as it ends: `First frame`, `Engine ready`, each `Redraw` of the graph
+  and each `Sample curve`. The line is `interval <name> <milliseconds> ms`,
+  with the name as the signpost has it and the time it took on the clock it
+  began on, in milliseconds with three decimals, which are its whole
+  microseconds. It is written once the signpost interval has ended, so
+  writing it is in no interval. Where none is written no clock is read, and
+  a release build writes none. `make phone-readings LOG=<file>` reads the
+  app's console from a file, and gives for each name how many there were,
+  their median, their 95th percentile and the longest, and which of
+  `First frame` and `Engine ready` ended first; `make selftest` runs it on
+  lines of a simulator's console, kept in `fixtures/phone-readings.log`. The
+  console of an app started in a simulator was read so, and a phone's has
+  not been. `Read worksheet` and `Sample plane` are signposts alone.
+  <!-- test: IntervalsTests.anIntervalIsWrittenAsItEndsWithItsNameAndHowLongItTook -->
+  <!-- test: IntervalsTests.aClockGivenAsAnyClockTimesTheInterval -->
+  <!-- test: IntervalsTests.theMillisecondsHaveThreeDecimalsWhichAreTheWholeMicroseconds -->
+  <!-- test: IntervalsTests.whereNothingIsWrittenNoClockIsRead -->
+  <!-- test: IntervalsTests.whereALineIsWrittenTheClockIsReadAsTheIntervalBeginsAndAsItEnds -->
 - A tap on solutions of which one or more is a number with a real or an
   imaginary part that is not rational shows the decimal of each of those,
   and the next tap the exact ones again:

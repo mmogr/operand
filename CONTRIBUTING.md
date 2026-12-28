@@ -89,6 +89,11 @@ change that makes them and with each one read.
 trial's readings on a simulator or a paired iPhone and prints them beside
 the marks in [docs/adr/log-0003.md](docs/adr/log-0003.md). A phone also needs
 `TEAM=<identifier>`, the team to sign with, which goes in no tracked file.
+`make phone-readings LOG=<file>` is not a check. It reads the signposted
+intervals a debug build of the app wrote to its log as each ended, from the
+console of an app started on a phone or in a simulator, and prints how many of
+each there were, their median, their 95th percentile and the longest.
+`scripts/phone_readings.py` says how the app is started so.
 `make engine-cancels` is not a check either, as it takes some minutes: it
 cancels requests at random in fresh processes of the trial's interpreter on
 the Mac, and fails when a later answer is spoilt. Run it after a change to
@@ -122,6 +127,7 @@ Sources/EngineInterface/  the engine protocol, the queue requests go through, an
 Sources/EngineHost/       the engine over an interpreter it is given: loading, requests and their replies, cancelling
 Sources/Worksheet/        lines in sections, each worked out again after every change; no UI
 Sources/WorksheetStore/   the saved worksheet's file: read at launch, saved as it changes; no UI
+Sources/Intervals/        the signposted intervals, which a debug build also writes to the app's log; no UI
 Sources/Plotting/         a curve's points for a window, from a sampler it is given, and where it breaks; the grid's steps and labels; no UI
 Sources/Keypad/           the key table, the keys' places and actions
 Sources/Editor/           the expression view, and the maths font it draws with, in Resources

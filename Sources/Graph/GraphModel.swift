@@ -1,5 +1,6 @@
 import EngineInterface
 import ExpressionCore
+import Intervals
 import Observation
 import Plotting
 import SwiftUI
@@ -91,7 +92,13 @@ public final class GraphModel {
         let task: Task<Void, Never>
     }
 
+    /// `Sample plane`, a signpost alone.
     nonisolated static let signposter = OSSignposter(subsystem: "com.mattogrady.operand", category: "graph")
+    /// `Redraw` and `Sample curve`, which a debug build also writes to the
+    /// app's log.
+    nonisolated static let signposts = Signposts(category: "graph")
+    /// The clock those two are timed on.
+    @ObservationIgnored let clock: any Clock<Duration>
 
     /// A graph whose curves' heights the engine gives through `queue`, each
     /// asked for as the owner whose value is the curve's id. It marks their
@@ -123,6 +130,7 @@ public final class GraphModel {
     ) {
         self.sampler = sampler
         self.marker = marker
+        self.clock = clock
         planes = PlaneModel(sampler: plane)
         window = Self.square
         reader = TraceReader(tracer, isBehindALine: isBehindALine, clock: clock)
@@ -333,15 +341,15 @@ public final class GraphModel {
         tickets += 1
         let ticket = tickets
         let sampler = sampler
-        let task = Task { [weak self] in
-            let interval = Self.signposter.beginInterval("Sample curve", id: Self.signposter.makeSignpostID())
+        let task = Task { [weak self, clock] in
+            let interval = Self.signposts.begin("Sample curve", on: clock)
             let result: Result<Curve, EngineError>
             do throws(EngineError) {
                 result = .success(try await Curve.sampled(in: request.window, by: await sampler(request.height, id)))
             } catch {
                 result = .failure(error)
             }
-            Self.signposter.endInterval("Sample curve", interval)
+            Self.signposts.end(interval)
             self?.finish(id, ticket: ticket, with: result)
         }
         underway[id] = Sampling(ticket: ticket, request: request, task: task)
