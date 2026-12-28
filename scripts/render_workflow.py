@@ -40,7 +40,9 @@ JOBS = {
     "test-ui": ("test-ui", "Test UI", 45, [("Run the tests of touch in the app but those of the graph", "make test-ui")]),
     "test-ui-graph": ("test-ui-graph", "Test UI Graph", 35, [("Run the tests of touch of the graph in the app", "make test-ui-graph")]),
     "unused": ("unused", "Unused Code", 20, [("Look for code nothing uses", "make unused")]),
-    "selftest": ("selftest", "Self-test", 30, [("Plant a violation for each check", "make selftest")]),
+    "selftest-1": ("selftest-1", "Self-test 1", 30, [("Plant a violation for each check, part 1 of 3", "make selftest-1")]),
+    "selftest-2": ("selftest-2", "Self-test 2", 30, [("Plant a violation for each check, part 2 of 3", "make selftest-2")]),
+    "selftest-3": ("selftest-3", "Self-test 3", 30, [("Plant a violation for each check, part 3 of 3", "make selftest-3")]),
 }
 
 ACTION_STEPS = [

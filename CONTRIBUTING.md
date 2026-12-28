@@ -17,9 +17,12 @@ make ci          # everything CI requires
 `make ci` runs, in order: `make toolchain`, `make fmt-check`, `make lint`,
 `make enforce`, `make build`, `make build-app`, `make build-trial`,
 `make test`, `make test-bridge`, `make test-solve`, `make test-engine`,
-`make test-ui`, `make test-ui-graph`, `make unused`, `make selftest`. Run it before you push.
+`make test-ui`, `make test-ui-graph`, `make unused`, `make selftest-1`,
+`make selftest-2`, `make selftest-3`. Run it before you push.
 CI runs the same legs: a job for each leg after `make toolchain`, and
 `make toolchain` first in each.
+`make selftest` runs every self-test, and `make selftest PART=2/3` the second
+of three parts of them; the last three legs are those three parts.
 `make build-trial` runs `make engine-bootstrap` first, which downloads the
 engine trial's interpreter, SymPy and mpmath the first time, and then
 `make engine-bytecode`, which compiles them in an installed iOS simulator.
@@ -210,7 +213,8 @@ seen.
 | Workflows keep the CI rules below | `scripts/check_workflows.sh`, in `make lint` |
 | No unused code in the package, its tests, the app or `SymPyEngine`; code only a test uses is used, and `Trial/` is not scanned; it fails if the scan left a file out, as it does all of them in a checkout inside a folder named `.build` | `scripts/check_unused.sh`, in `make unused` |
 | A check refuses the violation it exists for | `make selftest` |
-| `make selftest` fails on a failing, silent or missing self-test | `scripts/selftest_loop_selftest.sh`, in `make selftest` |
+| `make selftest` fails on a failing or silent self-test, on a part with none in it, and on a `PART` that is no part | `scripts/selftest_loop_selftest.sh`, in `make selftest` |
+| The parts of the self-tests that `make ci` runs are together all of them, each once | `scripts/selftest_loop_selftest.sh`, in `make selftest` |
 
 An exception to a lint sits on the one item it covers, with its reason. For
 `make unused` it is the comment `// periphery:ignore - <reason>`, and one over

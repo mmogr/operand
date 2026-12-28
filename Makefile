@@ -313,17 +313,36 @@ unused: app-engine
 # that finds no self-test has checked nothing; both fail. The loop's own
 # self-test runs first, outside the loop, because a loop that ignored a
 # failure would ignore that one's too; the loop runs it again with the rest.
+#
+# PART=2/3 runs the second of three parts: of the self-tests in sorted order,
+# the 2nd, the 5th, the 8th and so on. A self-test's part comes from its place
+# alone, so each is in exactly one, whatever is added or renamed. Without PART
+# there is one part, all of them. Only make's command line sets it, so a PART
+# in the environment leaves none out. A PART that is not two digits with the
+# first from 1 to the second fails, and so does a part with no self-test.
+PART = 1/1
 selftest:
 	@scripts/selftest_loop_selftest.sh
-	@found=0; \
+	@part='$(PART)'; mine=$${part%/*}; parts=$${part#*/}; \
+	case "$$part" in [1-9]/[1-9]) ;; *) mine=1; parts=0 ;; esac; \
+	[ "$$mine" -le "$$parts" ] || { echo "selftest: PART is '$$part', which is no part, such as 1/3, 2/3 or 3/3" >&2; exit 1; }; \
+	found=0; place=0; \
 	for t in scripts/*_selftest.sh; do \
 		[ -e "$$t" ] || continue; \
+		place=$$((place % parts + 1)); \
+		[ "$$place" = "$$mine" ] || continue; \
 		found=1; \
 		echo "== $$t"; \
 		out=$$("$$t") || { printf '%s\n' "$$out"; exit 1; }; \
 		[ -n "$$out" ] || { echo "selftest: $$t printed nothing, so it planted nothing" >&2; exit 1; }; \
 		printf '%s\n' "$$out"; \
 	done; \
-	[ "$$found" = 1 ] || { echo 'selftest: no scripts/*_selftest.sh, so no check was tested' >&2; exit 1; }
+	[ "$$found" = 1 ] || { echo "selftest: no scripts/*_selftest.sh in part $$part, so no check was tested" >&2; exit 1; }
 
-ci: toolchain fmt-check lint enforce build build-app build-trial test test-bridge test-solve test-engine test-ui test-ui-graph unused selftest
+# The legs of `make ci` that run the self-tests, a third of them each, so CI
+# runs them side by side and no job is near its limit of time.
+.PHONY: selftest-1 selftest-2 selftest-3
+selftest-1 selftest-2 selftest-3:
+	@$(MAKE) --no-print-directory selftest PART=$(@:selftest-%=%)/3
+
+ci: toolchain fmt-check lint enforce build build-app build-trial test test-bridge test-solve test-engine test-ui test-ui-graph unused selftest-1 selftest-2 selftest-3
