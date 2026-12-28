@@ -11,8 +11,9 @@ struct SavedLines {
     /// The lines of each section, in order, each written with digits, `-`, `+`,
     /// `<`, `*` for ×, `:` for :=, names of one letter, `/` for one over the rest and `^`
     /// between two numbers for the power, whose base alone has decimals. The last
-    /// of them all is the edited line. With `plotted` each has its curve.
-    init(_ sections: [[String]], plotted: Bool = false) {
+    /// of them all is the edited line. With `plotted` each has its curve, and
+    /// otherwise each of `plotting` has.
+    init(_ sections: [[String]], plotted: Bool = false, plotting: Set<String> = []) {
         var (last, curves) = (0, 0)
         func identity() -> Int {
             last += 1
@@ -21,8 +22,9 @@ struct SavedLines {
         let saved = sections.map { lines in
             let section = identity()
             let saved = lines.map { line in
-                defer { curves += 1 }
-                let plot = plotted ? #","plot":\#(curves)"# : ""
+                let isPlotted = plotted || plotting.contains(line)
+                defer { if isPlotted { curves += 1 } }
+                let plot = isPlotted ? #","plot":\#(curves)"# : ""
                 return #"{"id":\#(identity()),"tree":{"version":1,"root":[\#(Self.root(of: line))]}\#(plot)}"#
             }
             return #"{"id":\#(section),"title":"","lines":[\#(saved.joined(separator: ","))]}"#

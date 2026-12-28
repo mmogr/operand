@@ -13,13 +13,13 @@ import Testing
 @MainActor @Suite(.timeLimit(.minutes(1)))
 struct WaitingRowsTests {
     /// The worksheet in a window as wide as a closed phone, read as VoiceOver
-    /// reads it.
-    @MainActor private struct Screen {
+    /// reads it, with the graph and its sliders if `showsGraph`.
+    @MainActor struct Screen {
         let host: NSHostingView<WorksheetView>
         let window: NSWindow
 
-        init(_ session: Session) {
-            host = NSHostingView(rootView: WorksheetView(session: session))
+        init(_ session: Session, showsGraph: Bool = false) {
+            host = NSHostingView(rootView: WorksheetView(session: session, showsGraph: showsGraph))
             host.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
             window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false

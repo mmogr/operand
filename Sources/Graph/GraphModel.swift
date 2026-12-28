@@ -187,6 +187,16 @@ public final class GraphModel {
     /// known, or `nil`.
     public func sentence(of id: Int) -> String? { failures[id]?.text ?? planes.sentence(of: id) }
 
+    /// What is said of each curve that something is said of, by its id: what
+    /// `sentence(of:)` says of it, or else that it is the same as one drawn before
+    /// it (`likeness(of:)`). It reads the curves only where two are the same, so
+    /// whoever follows it is told of nothing as a curve nothing is said of moves.
+    public var said: [Int: String] {
+        var said = planes.said.merging(failures.mapValues(\.text)) { _, failed in failed }
+        for id in Set(alike.keys.joined()) where said[id] == nil { said[id] = likeness(of: id) }
+        return said
+    }
+
     /// Whether nothing of the curve `id` can be drawn, as far as is known.
     public func isMissing(_ id: Int) -> Bool { failures[id] != nil || planes.isMissing(id) }
 
@@ -345,7 +355,7 @@ public final class GraphModel {
         guard let sampling = underway[id], sampling.ticket == ticket else { return }
         underway[id] = nil
         settled[id] = sampling.request
-        failures[id] = nil
+        if failures[id] != nil { failures[id] = nil }
         switch result {
         case .success(let curve): drawn[id] = Drawn(curve: curve, request: sampling.request)
         case .failure(.failed(let sentence)):

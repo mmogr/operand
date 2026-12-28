@@ -197,6 +197,20 @@ struct SlidingRowsTests {
         #expect(session.lines.allSatisfy { session.held.shown($0) == nil })
     }
 
+    /// 1 becomes 2 as the range begins there, and what the slider's line shows of
+    /// 2 can be another height than what it shows of 1.
+    @Test func aRangeThatMovesTheSlidersValueIsTakenInAsAnAnswerIs() async throws {
+        let (session, slider) = try await Self.plotted()
+        var taken: [[String]] = []
+        session.takingIn = { change in
+            let was = session.sliders.map(\.value.text)
+            change()
+            if session.sliders.map(\.value.text) != was { taken.append(session.sliders.map(\.value.text)) }
+        }
+        session.setRange(try SliderRange(from: "2", to: "3"), of: slider)
+        #expect(taken == [["2"]] && session.sliders.map(\.value.text) == ["2"])
+    }
+
     /// A finger held on the slider may give the value there is again.
     @Test func aValueThatIsTheOneThereIsMovesNothing() async throws {
         let (session, slider) = try await Self.plotted()

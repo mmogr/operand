@@ -1,5 +1,6 @@
 import EngineInterface
 import ExpressionCore
+import SwiftUI
 import TestSupport
 import Testing
 
@@ -52,5 +53,33 @@ struct VoiceOverTests {
         #expect(session.said(of: session.lines[1]) == nil, "An empty line says something")
         session.press(try LineTests.key("5"))
         #expect(session.said(of: session.lines[1]) == SameMark.words)
+    }
+
+    /// VoiceOver's swipe up on a slider, as the element's own action. SwiftUI calls
+    /// it from inside its own pass, where the list is not told where its rows are.
+    /// The slider's line shows its answer as the adjustment ends, a row of another
+    /// height where that is 3/2 after 1, and lines scrolled by hand could not be
+    /// kept in their places there (`LinesInPlace`).
+    @Test func voiceOversAdjustmentOfASliderIsTakenInOnceItsActionIsOver() async throws {
+        let session = Session(engine: PlottingSessionTests.engine())
+        try PlottingSessionTests.press(["a", "times", "x"], on: session)
+        try PlottingSessionTests.plot(session)
+        await session.settle()
+        let screen = WaitingRowsTests.Screen(session, showsGraph: true)
+        _ = try await screen.places(of: 2)
+        let sliders = screen.elements("a")
+        #expect(sliders.count == 1 && session.sliders.map(\.value.text) == ["1"])
+        let slider = try #require(sliders.first)
+        var (isAsked, restedWhileAsked): (Bool, [Bool]) = (false, [])
+        session.takingIn = { change in
+            let wasMoving = session.held.moving != nil
+            change()
+            if wasMoving, session.held.moving == nil { restedWhileAsked.append(isAsked) }
+        }
+        isAsked = true
+        #expect(slider.accessibilityPerformIncrement?() == true)
+        isAsked = false
+        await WorkingSessionTests.until { session.sliders.map(\.value.text) == ["2"] }
+        #expect(restedWhileAsked == [false], "The slider's line showed its answer inside the action")
     }
 }

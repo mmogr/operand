@@ -90,13 +90,16 @@ extension Session {
         held.begin(moving: id, in: history.present, plotSentence: plotSentence)
     }
 
-    /// Changes the range of the slider `id`, as a step of its own.
+    /// Changes the range of the slider `id`, as a step of its own. A range that
+    /// does not reach the slider's value moves it to the nearer end, and the
+    /// slider's line shows the answer of that at once, which can make its row
+    /// another height, so the change is taken in as an answer is (`takingIn`).
     public func setRange(_ range: SliderRange, of id: LineID) {
         endSliding()
         if id == editing { cancelReplacement() }
         guard let changed = try? history.applying(.setRange(id, range)) else { return }
         hold(moving: nil)
-        take(changed, from: id)
+        takingIn { take(changed, from: id) }
     }
 
     /// Takes `changed` as the history, in which the slider of the line `id`
