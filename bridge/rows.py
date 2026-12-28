@@ -16,7 +16,8 @@ line alone: `real` gives the real numbers it is w at.
 - sin and cos (`Wave`) on the real line, where each is from −1 to 1.
 
 With names in w, which are read as real numbers, a row says what it asks of them, each a whole statement
-with its bound (`Asked`), where w is real by what it is made of. Of any other w a range is not decided.
+with its bound (decide.Asked). Where w may be no real number the range is written of a w whose parts are
+known there (decide.Parted), and of any other nothing writes it (decide.UNSAID).
 
 RECORDS holds one record for each function, with its row and all else that the method knows of it. A
 function is added by its record alone.
@@ -25,7 +26,6 @@ function is added by its record alone.
 import sympy
 
 from . import decide, limits
-from .remarks import NOT_WHERE_A_ROOT_IS_NEGATIVE, REAL_ONLY
 
 HALF = sympy.pi / 2
 PARTS = (sympy.re, sympy.im)
@@ -36,26 +36,51 @@ ROOT = "root"
 ALWAYS = "always"
 
 
-class Asked:
-    """What a row asks of a value with names in it, for its function ever to be that value: a whole
-    `statement`, as that the value is not below 0 or is below π/2, and the remark that says so beside an
-    answer (remarks.py), or None where none says it yet."""
-
-    def __init__(self, statement, said=None):
-        self.statement, self.said = statement, said
-
-
-def asked(*statements, said=None):
-    """What statements of a value with names in it come to: True where each is shown at every real value of
-    the names, False where one is shown at none, and otherwise those not shown, each to be asked."""
-    shown = [decide.holds(statement) for statement in statements]
-    if False in shown:
-        return False
-    return tuple(Asked(statement, said) for statement, one in zip(statements, shown) if not one) or True
+def asked(value, *bounds):
+    """What a row asks of a value with names in it, by the relation and the number of each bound: True where
+    each holds at every real value of the names, False where one holds at none, and otherwise statements
+    that come to the same, the shortest (decide.asks)."""
+    found = decide.both(*(decide.asks(value, *bound) for bound in bounds))
+    return False if found is None else tuple(found) or True
 
 
-def _not_below_0(value, said=None):
-    return asked(sympy.Ge(value, 0, evaluate=False), said=said)
+def _unsaid(value):
+    return (decide.Asked(value, decide.UNSAID),)
+
+
+def _between(value, low, high, at_low, at_high):
+    """What is asked of a value with names in it to have its real part from `low` to `high`, and at an end its
+    other part on a side of 0 that is among those for it."""
+    def bounds(way):
+        return [bound for bound in ((decide.GE if way in at_low else decide.GT, low),
+                                    (decide.LE if way in at_high else decide.LT, high)) if bound[1].is_finite]
+
+    def is_in(end, sides, inner):
+        # Whether what is not real is on the inner side of an end, at all of the names or at none.
+        if not end.is_finite:
+            return True
+        if parts.plain == end:
+            return None if (0 in sides) != (parts.way in sides) else parts.way in sides
+        return next((found for found, relation in ((True, inner), (False, decide.MIRRORED[inner]))
+                     if decide.asks(parts.plain, relation, end) == []), None)
+
+    if decide.is_real_valued(value):
+        return asked(value, *bounds(0))
+    parts = decide.parted(value)
+    if parts is None:
+        return _unsaid(value)
+    if parts.under is None:
+        return asked(parts.plain, *bounds(parts.way))
+    ends = is_in(low, at_low, decide.GT), is_in(high, at_high, decide.LT)
+    if False in ends:
+        # It is in the range only where it is real.
+        return asked(value, *bounds(0))
+    if None in ends:
+        return _unsaid(value)
+    # It is in the range wherever it is not real, and where it is, up to the end its root goes to.
+    end, sides = (high, at_high) if parts.way > 0 else (low, at_low)
+    return True if end.is_infinite else asked(
+        (end - parts.plain) ** 2 - parts.number ** 2 * parts.under, (decide.GE if 0 in sides else decide.GT,))
 
 
 class Declined(Exception):
@@ -92,7 +117,7 @@ class Strip:
 
     def fits(self, value, _=False):
         if value.free_symbols:
-            return self._of_names(value) if decide.is_real_valued(value) else None
+            return self._of_names(value)
         found = decide.near(value)
         if found is None:
             return None
@@ -104,13 +129,35 @@ class Strip:
         return within
 
     def _of_names(self, value):
-        """Of a value that is real: it is in a strip along the real axis, though to the right of 0 alone
-        where `right`, and in one along the other axis between its ends, each of them where 0 is on its
-        side."""
-        if self.of_imaginary:
-            return _not_below_0(value) if self.right else True
-        return asked((sympy.Ge if 0 in self.at_low else sympy.Gt)(value, self.low, evaluate=False),
-                     (sympy.Le if 0 in self.at_high else sympy.Lt)(value, self.high, evaluate=False))
+        """Of a value with names in it. Where it is real it is in a strip along the real axis, though to the
+        right of 0 alone where `right`, and where it is not its other part is between the ends."""
+        if not self.of_imaginary:
+            return _between(value, self.low, self.high, self.at_low, self.at_high)
+        to_the_right = _between(value, sympy.S.Zero, sympy.oo, UP, NEITHER) if self.right else True
+        if decide.is_real_valued(value) or to_the_right is False:
+            return to_the_right
+        turns = decide.turns(value)
+        if turns is not None and not self.right:
+            # Of a sum of logarithms the other part is π for each that is of what is below 0, times its number.
+            within = [-1 < turn <= 1 if self.at_high == BOTH else abs(turn) < sympy.S.Half for turn in turns[0]]
+            real = decide.both(*(decide.asks(inside, decide.GT) for inside in turns[1]))
+            return True if all(within) else _unsaid(value) if any(within) else False if real is None else tuple(real) or True
+        parts = decide.parted(value)
+        if parts is None or self.right:
+            # Of cosh⁻¹ alone what is not real and is to the left of 0 is out of the strip.
+            is_left = parts is not None and decide.asks(parts.plain, decide.GE) is None
+            return to_the_right if is_left else _unsaid(value)
+        end, sides = (self.high, self.at_high) if parts.way > 0 else (self.low, self.at_low)
+        side = None if parts.plain.free_symbols or sides in (BOTH, NEITHER) else decide.side(parts.plain)
+        if side is not None:
+            sides = BOTH if {decide.ABOVE: 1, decide.ZERO: 0, decide.BELOW: -1}[side] in sides else NEITHER
+        if parts.under is not None:
+            return _unsaid(value) if sides not in (BOTH, NEITHER) else asked(
+                parts.under, (decide.GE if sides == BOTH else decide.GT, -(end / parts.number) ** 2))
+        past = decide.side(parts.way * (parts.number - end))
+        if past in (decide.ABOVE, decide.BELOW):
+            return past == decide.BELOW
+        return sides == BOTH if past == decide.ZERO and sides in (BOTH, NEITHER) else _unsaid(value)
 
     @staticmethod
     def _above(parts, value):
@@ -142,11 +189,8 @@ class Root:
 
     def fits(self, value, _=False):
         odd = self.index % 2 == 1
-        if value.free_symbols and not decide.is_real_valued(value):
-            return None
         if value.free_symbols:
-            # Of a real value: an odd root is every one, and an even root none below 0.
-            return odd or _not_below_0(value, NOT_WHERE_A_ROOT_IS_NEGATIVE)
+            return self._of_names(value, odd)
         side = decide.side(value)
         if side in (decide.ZERO, decide.ABOVE, decide.BELOW):
             return odd or side != decide.BELOW
@@ -161,6 +205,35 @@ class Root:
         if decide.side(value ** self.index) != decide.BELOW:
             return None
         return not odd and bool(angle > 0)
+
+
+    def _of_names(self, value, odd):
+        """Of a value with names in it. Where it is real, an odd root is every one, and an even root none below
+        0; and where it is not, its angle is to be less than π over the index, or that of an even one."""
+        if odd and decide.is_real_valued(value):
+            return True
+        number, thing = value.as_independent(*value.free_symbols, as_Add=False)
+        if decide.side(number) == decide.NOT_REAL and decide.is_real_valued(thing):
+            # It is on one line through 0, to one side of it where the thing is above 0 and to the other below.
+            ways = self.fits(number), self.fits(-number)
+            return _unsaid(value) if None in ways else asked(
+                thing, *[bound for is_in, bound in zip(ways, ((decide.LE,), (decide.GE,))) if not is_in])
+        parts = None if self.index == 2 or decide.is_real_valued(value) else decide.parted(value)
+        if parts is None:
+            return _between(value, sympy.S.Zero, sympy.oo, UP, NEITHER) if not odd and (
+                self.index == 2 or decide.is_real_valued(value)) else _unsaid(value)
+        slope, at_edge = sympy.tan(sympy.pi / self.index), not odd and parts.way > 0
+        if parts.under is None:
+            return asked(parts.plain, (decide.GE if at_edge else decide.GT, abs(parts.number) / slope))
+        square = parts.number ** 2 * parts.under
+        if decide.asks(parts.plain, decide.GT) is None:
+            # Where it is not real it is not to the right of 0, and so past every edge.
+            return asked(value, (decide.GE,)) if not odd else asked(parts.under, (decide.GE,))
+        if decide.asks(parts.plain, decide.GT) != []:
+            return _unsaid(value)
+        found = decide.both(decide.asks((slope * parts.plain) ** 2 + square, decide.GE if at_edge else decide.GT),
+                            decide.asks(parts.plain ** 2 - square, decide.GE) if not odd and parts.way < 0 else [])
+        return False if found is None else tuple(found) or True
 
 
 class OddRoot(sympy.Function):
@@ -195,31 +268,45 @@ def odd_root(under, index):
     """The root of odd index of what has a name in it, as the app reads one: SymPy's own power where that
     is shown not to be below 0, as the two are then one, less that of −u where u is shown not to be above
     0, and a number above 0 that SymPy takes out of a root taken out, as 2 is of ∛(8a). An odd root of an
-    odd root is one root."""
-    if decide.holds(sympy.Le(under, 0, evaluate=False)):
+    odd root is one root, and one of a product of its own powers of what is real is the product of that."""
+    if under == 0:
+        return under
+    number, thing = under.as_independent(*under.free_symbols, as_Add=False)
+    powers = [factor.args if factor.is_Pow else (factor, sympy.S.One) for factor in sympy.Mul.make_args(thing)]
+    if under.free_symbols and number.is_real and all((count / index).is_Integer and decide.is_real_valued(base)
+                                                     for base, count in powers):
+        return odd_root(number, index) * sympy.Mul(*(base ** (count / index) for base, count in powers))
+    if decide.holds(decide.Asked(under, decide.LE)):
         return -odd_root(-under, index)
-    number, rest = (under ** sympy.Rational(1, index)).as_independent(*under.free_symbols, as_Add=False)
+    # A function is a name to SymPy here, which looks for the sign of one, and for over 8 s of tanh w, w of 20 operations.
+    named = {part: sympy.Dummy() for part in under.atoms(sympy.Function) if part.free_symbols}
+    number, rest = (under.xreplace(named) ** sympy.Rational(1, index)).as_independent(
+        *under.free_symbols, *named.values(), as_Add=False)
     if number.is_positive and rest.is_Pow and rest.exp == sympy.Rational(1, index):
-        under = rest.base
+        under = rest.base.xreplace({name: part for part, name in named.items()})
     else:
         number = sympy.S.One
     if isinstance(under, OddRoot):
         under, index = under.args[0], under.args[1] * index
-    if decide.holds(sympy.Ge(under, 0, evaluate=False)):
+    if decide.holds(decide.Asked(under, decide.GE)):
         return number * under ** sympy.Rational(1, index)
     return number * OddRoot(under, index)
 
 
 def reduced(value):
     """A value with each power of an odd root in it written with one from 0 to its index, as (∛u)⁴ is
-    u·∛u and 1/∛u is (∛u)²/u: two that are the same power of the same root are then written alike."""
+    u·∛u and 1/∛u is (∛u)²/u: two that are the same power of the same root are then written alike. One of a
+    whole power is taken again, as ∛(u³) is u where u is real."""
     def is_power(part):
         return part.is_Pow and isinstance(part.base, OddRoot) and part.exp.is_Integer
 
     def reduce(power):
         (under, index), count = power.base.args, power.exp
         return under ** (count // index) * power.base ** (count % index)
-    return value.replace(is_power, reduce) if value.has(OddRoot) else value
+    if not value.has(OddRoot):
+        return value
+    whole = [part for part in value.atoms(OddRoot) if part.args[0].is_Pow and (part.args[0].exp / part.args[1]).is_Integer]
+    return value.xreplace({part: odd_root(*part.args) for part in whole}).replace(is_power, reduce)
 
 
 class Exponential:
@@ -231,13 +318,8 @@ class Exponential:
         zero = decide.is_zero(value)
         if zero is None or zero or not (real and value.free_symbols):
             return None if zero is None else not zero
-        # On the real line it is a value above 0 alone, and none that is a number off the real line beside
-        # what is real. Where it is not above 0, ln w is no real number, and solves the equation still: the
-        # answer says that the real solutions alone are listed.
-        number, rest = value.as_independent(*value.free_symbols, as_Add=True)
-        if decide.side(number) == decide.NOT_REAL and decide.is_real_valued(rest):
-            return False
-        return asked(sympy.Gt(value, 0, evaluate=False), said=REAL_ONLY)
+        # On the real line it is a value above 0 alone. Elsewhere ln w is no real number.
+        return asked(value, (decide.GT,))
 
     @staticmethod
     def real(value):
@@ -254,7 +336,7 @@ class Size:
     @staticmethod
     def fits(value, _=False):
         if value.free_symbols:
-            return _not_below_0(value) if decide.is_real_valued(value) else None
+            return asked(value, (decide.GE,))
         side = decide.side(value)
         return None if side is None else side in (decide.ABOVE, decide.ZERO)
 

@@ -19,12 +19,18 @@ WHOLE = "whole-number"
 # The key among the names of the roots, each as its structure's text, that are
 # taken as minus their value.
 MINUS = "minus"
+# The key among the names that has what a function gives be 0 where it is nothing beside 1, and so what
+# is divided by 0 at numbers that are on an edge to 50 digits have no value there.
+ON_AN_EDGE = "on an edge"
 # What is nothing beside a value, or beside what it was made from, with 50
 # digits; with more, all but the last 12 of them count.
 NOTHING = mp.mpf(10) ** -38
 # The largest natural logarithm of a value that is held: 50 digits of the
 # logarithm of a larger one give too few of the value.
 LONGEST = mp.mpf(10) ** 28
+# The digits from which a value is held to be told from another it is nothing
+# beside, as e^(−e⁷) is beside 1, and so the largest logarithm is theirs.
+TELLING = 1000
 # How large a value of tan, sec, csc or cot is one worked out beside a number
 # at which it has none.
 POLE = mp.mpf(10) ** 40
@@ -131,9 +137,13 @@ def _power(part, base, at):
         if exponent.real > 0:
             return mp.mpc(0)
         raise NoValue
-    if abs(mp.log(base) * exponent) > LONGEST:
+    if _is_too_long(mp.log(base) * exponent):
         raise TooLong
     return mp.exp(mp.log(base) * exponent)
+
+
+def _is_too_long(logarithm):
+    return abs(logarithm) > (LONGEST if mp.mp.dps < TELLING else mp.mp.dps)
 
 
 def _applied(head, z):
@@ -141,7 +151,7 @@ def _applied(head, z):
         if z == 0:
             raise NoValue
         return mp.log(z) / (mp.log(10) if head == "log" else 1)
-    if head in STEEP and abs(z.real) > LONGEST or head in TURNED and abs(z.imag) > LONGEST:
+    if head in STEEP and _is_too_long(z.real) or head in TURNED and abs(z.imag) > LONGEST:
         raise TooLong
     if head not in FUNCTIONS:
         raise Unread(head)
@@ -190,6 +200,17 @@ def value(part, at):
         return tidy(held[0] / held[1])
     if len(held) != 1:
         raise Unread(head)
+    if at.get(ON_AN_EDGE):
+        # What is a whole number to the digits it has is that one: cos⁻¹ of 1 and 10⁻⁵⁰ more is 10⁻²⁵, and of 1 is 0.
+        z, least = held[0], NOTHING if mp.mp.dps <= 120 else mp.mpf(10) ** (12 - mp.mp.dps)
+        z = mp.mpc(mp.nint(z.real)) if abs(z - mp.nint(z.real)) <= least else z
+        if head in ("atanh", "atan") and abs(z * z - (1 if head == "atanh" else -1)) <= least:
+            raise NoValue
+        found = tidy(_applied(head, z), 1)
+        if (head, abs(found)) in (("tanh", 1), ("exp", 0)):
+            # It is never that, and is to all the digits there are.
+            raise TooLong
+        return found
     return tidy(_applied(head, held[0]))
 
 

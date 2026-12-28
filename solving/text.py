@@ -15,6 +15,11 @@ of = where it is approximate, then how it was checked and what it says beside
 them, each after a semicolon:
 
     x = 1, x = -1 ; symbolically ; real-solutions-only
+
+What it says its solutions ask of the other names comes last, by the statements
+joined by "and", or by the names alone where it gives those:
+
+    x = sin(a) ; symbolically ; only where -π/2 ≤ a ≤ π/2
 """
 
 import json
@@ -23,6 +28,11 @@ import re
 CONSTANTS = {"π": "pi", "ℯ": "e", "ⅈ": "i", "∞": "infinity", "ℤ": "whole-number"}
 SIGNS = {name: sign for sign, name in CONSTANTS.items()}
 VERSION = 5
+# What a reply says its solutions ask of the other names comes after this, each relation by its sign.
+ONLY_WHERE = " ; only where "
+RELATIONS = {"lt": "<", "gt": ">", "le": "≤", "ge": "≥", "ne": "≠"}
+_RELATIONS = {sign: head for head, sign in RELATIONS.items()}
+_RELATION = re.compile(" ([<>≤≥≠]) ")
 _TOKEN = re.compile(r"\s*(?:(\d+)\.(\d*)|(\d+)|([πℯⅈ∞ℤ])|([^\W\d_]+)|(.))")
 
 
@@ -271,7 +281,27 @@ def reply(replied):
     form = replied["forms"][0]
     sign = "≈" if form["approximate"] else "="
     solutions = ["%s %s %s" % (write(one[1]), sign, write(one[2])) for one in listed(form["expression"])]
-    return " ; ".join([", ".join(solutions), replied["checked"]] + replied.get("remarks", []))
+    said = " ; ".join([", ".join(solutions), replied["checked"]] + replied.get("remarks", []))
+    where = " and ".join(map(statement, replied.get("only-where", [])))
+    return said + ONLY_WHERE + where if where else said
+
+
+def statement(one):
+    """The text of what a reply says its solutions ask of the other names: a statement, or a name."""
+    if isinstance(one, str):
+        return one
+    left = statement(one[1]) if isinstance(one[1], list) and one[1][0] in RELATIONS else write(one[1])
+    return "%s %s %s" % (left, RELATIONS[one[0]], write(one[2]))
+
+
+def _read_statement(text):
+    """The statement, or the name, whose text this is."""
+    *before, last = _RELATION.split(text)
+    if not before:
+        return text
+    left, sign, *rest = before
+    found = [_RELATIONS[sign], read(left), read(last if not rest else rest[0])]
+    return [_RELATIONS[rest[1]], found, read(last)] if rest else found
 
 
 def listed(form):
@@ -283,6 +313,7 @@ def read_reply(text):
     """The reply in its encoded form, decoded, whose text this is."""
     if text.startswith("! "):
         return {"version": VERSION, "failed": text[2:]}
+    text, *where = text.split(ONLY_WHERE)
     solutions, checked, *remarks = text.split(" ; ")
     reader = _Reader(solutions)
     found = [reader.equation()]
@@ -294,10 +325,14 @@ def read_reply(text):
         raise Unreadable("= and ≈ in one reply: " + text)
     form = found[0][0] if len(found) == 1 else ["list"] + [one for one, _ in found]
     replied = {"version": VERSION, "forms": [{"expression": form, "approximate": found[0][1]}], "checked": checked}
-    return {**replied, "remarks": remarks} if remarks else replied
+    if remarks:
+        replied["remarks"] = remarks
+    if where:
+        replied["only-where"] = [_read_statement(one) for one in where[0].split(" and ")]
+    return replied
 
 
-def request(asked, name):
-    """The bytes the bridge is sent to solve the equation for the name."""
-    return json.dumps({"version": VERSION, "operation": "solve", "expression": asked, "arguments": [name]},
+def request(asked, name, version=VERSION):
+    """The bytes the bridge is sent to solve the equation for the name, in a version of the encoded form."""
+    return json.dumps({"version": version, "operation": "solve", "expression": asked, "arguments": [name]},
                       separators=(",", ":"), ensure_ascii=False).encode("utf-8")

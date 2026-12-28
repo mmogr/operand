@@ -11,7 +11,7 @@ import unittest
 
 import sympy
 
-from bridge import limits, remarks, rows
+from bridge import decide, limits, rows
 from bridge.tests import patch
 
 HALF = sympy.pi / 2
@@ -155,6 +155,8 @@ class RowsWithNoEndTests(unittest.TestCase):
         self.assertEqual(sympy.N(root.xreplace({a: sympy.I}) - sympy.I ** third, 20, chop=True), 0)
         self.assertEqual(rows.odd_root(a ** 2 + 1, 3), (a ** 2 + 1) ** third)
         self.assertEqual((rows.odd_root(8 * a, 3), rows.odd_root(root, 5)), (2 * root, rows.OddRoot(a, 15)))
+        self.assertEqual((rows.odd_root(sympy.S.Zero, 3), rows.odd_root(sympy.S.Zero, 5)), (0, 0))
+        self.assertEqual(rows.reduced(rows.OddRoot((a - 1) ** 3, 3)), a - 1)
         self.assertEqual((rows.reduced(root ** 4), rows.reduced(1 / root), rows.reduced(root ** 3 - a)),
                          (a * root, root ** 2 / a, 0))
 
@@ -210,7 +212,7 @@ A = sympy.Symbol("a")
 
 
 def at_least(value, bound=0):
-    return sympy.Ge(value, bound, evaluate=False)
+    return decide.Asked(value, decide.GE, sympy.sympify(bound))
 
 
 class NamesTests(unittest.TestCase):
@@ -218,28 +220,27 @@ class NamesTests(unittest.TestCase):
     and whether the bound is one of the values."""
 
     def asked(self, row, value=A, real=False):
-        return [(one.statement, one.said) for one in row.fits(value, real)]
+        found = row.fits(value, real)
+        return found if found is True or found is False else list(found)
 
     def test_a_real_value_is_asked_to_be_in_the_range_of_the_function(self):
         row = {function: rows.RECORDS[function].row for function in STRIPS}
-        self.assertEqual(self.asked(row[sympy.asin]),
-                         [(at_least(A, -HALF), None), (sympy.Le(A, HALF, evaluate=False), None)])
-        self.assertEqual(self.asked(row[sympy.acos]),
-                         [(at_least(A), None), (sympy.Le(A, sympy.pi, evaluate=False), None)])
+        self.assertEqual(self.asked(row[sympy.asin]), [at_least(A, -HALF), decide.Asked(A, decide.LE, HALF)])
+        self.assertEqual(self.asked(row[sympy.acos]), [at_least(A), decide.Asked(A, decide.LE, sympy.pi)])
         # tan⁻¹ is neither end of its range.
-        self.assertEqual(self.asked(row[sympy.atan]), [(sympy.Gt(A, -HALF, evaluate=False), None),
-                                                      (sympy.Lt(A, HALF, evaluate=False), None)])
-        self.assertEqual(self.asked(row[sympy.acosh]), [(at_least(A), None)])
-        self.assertEqual(self.asked(rows.RECORDS[sympy.Abs].row), [(at_least(A), None)])
-        self.assertEqual(self.asked(rows.Root(4)), [(at_least(A), remarks.NOT_WHERE_A_ROOT_IS_NEGATIVE)])
+        self.assertEqual(self.asked(row[sympy.atan]),
+                         [decide.Asked(A, decide.GT, -HALF), decide.Asked(A, decide.LT, HALF)])
+        self.assertEqual(self.asked(row[sympy.acosh]), [at_least(A)])
+        self.assertEqual(self.asked(rows.RECORDS[sympy.Abs].row), [at_least(A)])
+        self.assertEqual(self.asked(rows.Root(4)), [at_least(A)])
         # ln, sinh⁻¹ and tanh⁻¹ are every real number somewhere, and so is an odd root.
         for whole in (row[sympy.log], row[sympy.asinh], row[sympy.atanh], rows.Root(3)):
             self.assertIs(whole.fits(A), True)
 
-    def test_on_the_real_line_e_to_a_power_is_asked_to_be_above_0_which_the_real_solutions_alone_says(self):
+    def test_on_the_real_line_e_to_a_power_is_asked_to_be_above_0(self):
         row = rows.RECORDS[sympy.exp].row
         self.assertIs(row.fits(A), True)
-        self.assertEqual(self.asked(row, real=True), [(sympy.Gt(A, 0, evaluate=False), remarks.REAL_ONLY)])
+        self.assertEqual(self.asked(row, real=True), [decide.Asked(A, decide.GT)])
         self.assertEqual(row.real(A / 2), [sympy.log(A / 2)])
 
     def test_a_statement_goes_where_it_is_shown_and_the_value_where_it_is_shown_never_to_hold(self):
@@ -254,13 +255,26 @@ class NamesTests(unittest.TestCase):
         # SymPy takes it not to be real, so nothing is shown of it.
         self.assertIs(rows.RECORDS[sympy.exp].row.fits(sympy.root(2, 7) * sympy.exp(2 * sympy.I * sympy.pi / 7) - A, True),
                       False)
-        self.assertEqual(len(rows.RECORDS[sympy.exp].row.fits(sympy.I * sympy.root(A, 4) - 1, True)), 1)
-        # One bound of the two is shown.
+        self.assertNotIn(rows.RECORDS[sympy.exp].row.fits(sympy.I * sympy.root(A, 4) - 1, True), (True, False))
+        # One bound of the two is shown, and the other is of what is squared.
         self.assertEqual(self.asked(rows.RECORDS[sympy.acos].row, A ** 2),
-                         [(sympy.Le(A ** 2, sympy.pi, evaluate=False), None)])
+                         [decide.Asked(A, decide.GE, -sympy.sqrt(sympy.pi)), decide.Asked(A, decide.LE, sympy.sqrt(sympy.pi))])
 
-    def test_a_value_that_is_not_shown_to_be_real_is_asked_nothing_and_is_not_decided(self):
-        ranged = [rows.RECORDS[function].row for function in STRIPS]
-        for row in ranged + [rows.Root(2), rows.Root(3), rows.RECORDS[sympy.Abs].row]:
-            for value in (A ** 2 + sympy.I, sympy.sqrt(A), sympy.log(A)):
-                self.assertIsNone(row.fits(value))
+    def test_a_value_with_a_part_that_is_not_real_is_asked_to_be_in_the_strip(self):
+        # √a is i·√(−a) where a is below 0, and ln undoes e to that where √(−a) is at most π.
+        end = -sympy.pi ** 2
+        ln, sine = rows.RECORDS[sympy.log].row, rows.RECORDS[sympy.asin].row
+        self.assertEqual(self.asked(ln, sympy.sqrt(A)), [at_least(A, end)])
+        self.assertEqual(self.asked(ln, -sympy.sqrt(A)), [decide.Asked(A, decide.GT, end)])
+        # Along the axis there is no end to what sin⁻¹ is, but at each end of its range.
+        self.assertEqual(self.asked(sine, sympy.sqrt(A)), [decide.Asked(A, decide.LE, HALF ** 2)])
+        self.assertIs(ln.fits(A + 3 * sympy.I), True)
+        self.assertIs(ln.fits(A + 4 * sympy.I), False)
+        self.assertIs(ln.fits(A - sympy.pi * sympy.I), False)
+        self.assertEqual(self.asked(rows.Root(2), 1 - sympy.sqrt(A)), [decide.Asked(A, decide.LE, 1)])
+
+    def test_a_value_that_is_not_shown_to_be_real_is_undecided(self):
+        for value in (sympy.sin(sympy.log(A)), sympy.asin(A) + sympy.log(A)):
+            for function in STRIPS:
+                found = rows.RECORDS[function].row.fits(value)
+                self.assertTrue(found is None or decide.is_unsaid(found), (function, value))

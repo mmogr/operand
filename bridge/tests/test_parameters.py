@@ -23,6 +23,8 @@ HIDDEN = ["add", ["ln", 4], ["mul", -2, LN2]]
 # and two that are not real among them.
 VALUES = [sympy.Integer(0), sympy.Integer(1), sympy.Integer(-1), sympy.Integer(2), sympy.Rational(-7, 3),
           sympy.I, 1 - 2 * sympy.I]
+# Those of them that are real, as a name is where something is asked of it.
+REAL_VALUES = VALUES[:5]
 
 
 def over(above, below):
@@ -62,6 +64,24 @@ def abs_of(polynomial):
 def listed(reply):
     found = reply["forms"][0]["expression"]
     return [value for _, _, value in (found[1:] if found[0] == "list" else [found])]
+
+
+def is_met(statement, at):
+    """Whether a statement of a condition holds at numbers for its names, by the decimals its sides come to:
+    not where one has no value, or, but for "not equal", is not real."""
+    relation, left, right = statement
+    if left[0] in ("lt", "le"):
+        return is_met(left, at) and is_met([relation, left[2], right], at)
+    sides = typed(["eq", left, right])
+    left, right = (sympy.N(side.xreplace(at).doit(), 40, chop=True) for side in (sides.lhs, sides.rhs))
+    if left.has(sympy.zoo, sympy.nan) or right.has(sympy.zoo, sympy.nan):
+        return False
+    apart = left - right
+    if relation == "ne":
+        return bool(abs(apart) > 1e-25)
+    if abs(apart) <= 1e-25:
+        return relation in ("le", "ge")
+    return apart.is_real is True and (apart > 0) == (relation in ("gt", "ge"))
 
 
 # The lens formula and the like: each side, the variable, the count of roots and
@@ -112,7 +132,8 @@ class ReplyTests(unittest.TestCase):
     def test_every_root_is_given_and_each_that_is_none_at_some_values_is_said_to_be(self):
         for left, right, variable, count, is_said in EQUATIONS:
             with self.subTest(left=left, right=right, variable=variable):
-                reply = asked(left, right, variable)
+                with patch.routes_alone():
+                    reply = asked(left, right, variable)
                 self.assertNotIn("failed", reply)
                 found = [built(value) for value in listed(reply)]
                 self.assertEqual((len(found), reply.get("remarks")), (count, REMARK if is_said else None))
@@ -141,6 +162,34 @@ class ReplyTests(unittest.TestCase):
         if not is_said:
             self.assertFalse(is_seen)
 
+    def test_what_is_asked_of_the_names_holds_exactly_where_the_roots_solve_the_equation(self):
+        for left, right, variable, _, is_said in EQUATIONS:
+            with self.subTest(left=left, right=right, variable=variable):
+                reply = asked(left, right, variable)
+                said, equation = reply.get("only-where", []), typed(["eq", left, right])
+                # The remark stays where solve's own method has not the same roots, or they ask nothing.
+                self.assertTrue(said or not is_said or reply.get("remarks") in (REMARK, None))
+                if any(isinstance(one, str) for one in said):
+                    continue
+                others = sorted(equation.free_symbols - {sympy.Symbol(variable)}, key=str)
+                for number in range(60):
+                    at = {name: REAL_VALUES[number // len(REAL_VALUES) ** place % len(REAL_VALUES)]
+                          for place, name in enumerate(others)}
+                    solve = [self.solves(equation, sympy.Symbol(variable), built(value).xreplace(at), at)
+                             for value in listed(reply)]
+                    if None not in solve and reply.get("remarks") != REMARK:
+                        self.assertEqual(all(solve), all(is_met(one, at) for one in said), (at, said))
+
+    def solves(self, equation, variable, root, at):
+        """Whether a root solves an equation at numbers for its names, or None where the root has no value."""
+        if root.has(sympy.zoo, sympy.nan):
+            return None
+        divisors = [part.base for side in equation.args for part in side.atoms(sympy.Pow) if part.exp.is_negative]
+        under = [self.number(part.subs(at).subs(variable, root)) for part in divisors]
+        if any(part is None or abs(part) < 1e-25 for part in under):
+            return False
+        return abs(self.number((equation.lhs - equation.rhs).subs(at).subs(variable, root))) < 1e-25
+
     @staticmethod
     def number(value):
         found = sympy.N(value, 40)
@@ -163,14 +212,15 @@ class ReplyTests(unittest.TestCase):
 
     def test_an_answer_given_before_is_given_with_the_same_roots(self):
         reply = asked("R", over("V", "I"), "V")
-        self.assertEqual((listed(reply), reply["remarks"]), ([times("I", "R")], REMARK))
-        self.assertNotIn("remarks", asked(times("a", "x"), 3))
+        self.assertEqual((listed(reply), reply["only-where"]), ([times("I", "R")], [["ne", "I", 0]]))
+        self.assertNotIn("remarks", reply)
+        self.assertEqual(set(asked(times("a", "x"), 3)), {"version", "forms", "checked"})
 
     def test_roots_with_no_other_name_beside_one_that_cancels_are_found_as_any_are(self):
         # 1/x + x⁴ + a − a = 3 has five roots with no exact form.
         reply = asked(add(over(1, "x"), power("x", 4), "a", ["mul", -1, "a"]), 3)
         self.assertEqual((len(listed(reply)), reply["forms"][0]["approximate"], reply.get("remarks")), (5, True, None))
-        self.assertEqual(asked(add("x", over("a", "a")), 3)["remarks"], REMARK)
+        self.assertEqual(asked(add("x", over("a", "a")), 3)["only-where"], [["ne", "a", 0]])
 
     def test_roots_of_the_first_and_second_degree_are_given_though_they_are_long(self):
         for left, right, variable, count in (
@@ -180,7 +230,8 @@ class ReplyTests(unittest.TestCase):
                  over(add(times("f", "x"), "g"), add(times("h", "x"), "k")), "x", 2),
                 (over(less("x", 1), add("x", "a")), times(2, power(less("b", "a"), 3), less("c", 1)), "x", 1)):
             with self.subTest(left):
-                reply = asked(left, right, variable)
+                with patch.routes_alone():
+                    reply = asked(left, right, variable)
                 self.assertEqual((len(listed(reply)), reply["remarks"]), (count, REMARK))
                 self.holds(typed(["eq", left, right]), sympy.Symbol(variable),
                            [built(value) for value in listed(reply)], True)
@@ -194,7 +245,7 @@ class ReplyTests(unittest.TestCase):
                 (over(power(add("a", "b", "c"), 6), "x"), power(add("a", "d"), 6)),
                 # By 0, though it is not written as 0.
                 (over(less("x", "a"), times("x", HIDDEN)), 0)):
-            with self.subTest(left):
+            with self.subTest(left), patch.routes_alone():
                 self.assertEqual(asked(left, right).get("failed"), "cannot-solve")
         # What no route shows, solve's own method does (stands.py): x − a is divided by itself, which is
         # never 0, and 1/x is the square root of another name.

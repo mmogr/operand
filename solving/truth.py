@@ -15,16 +15,20 @@ from collections import namedtuple
 import mpmath as mp
 
 from . import pieces
-from .values import LONGEST, MINUS, Divided, NoValue, Unread, even_roots, folded, has, tidy, value
+from .values import LONGEST, MINUS, ON_AN_EDGE, Divided, NoValue, TooLong, Unread, even_roots, folded, has, tidy, value
 
 REACH = 60
 # How near the sides are to be, beside their size, and how near two numbers
 # are to be one solution.
 EQUAL = mp.mpf(10) ** -24
+# And how near they are beside a solution, for it to be one of a stretch.
+LEVEL = mp.mpf(10) ** -45
 SAME = mp.mpf(10) ** -12
 # The digits what is near is held to, and by how much of itself a number is
-# moved to see how fast the sides part.
+# moved to see how fast the sides part; and those that two sides equal to as
+# many are held to again.
 FINE = 400
+FAR = 4000
 SPARE = 30
 MOST_ROOTS = 4
 BESIDE = mp.mpf(10) ** -20
@@ -69,9 +73,11 @@ def _is_beside(equation, name, z, at):
             left, right = _sides(equation, name, y, at)
             return left - right
         here, size = difference(z), max(map(abs, _sides(equation, name, z, at)))
-        # Equal but for the last digits, as the sides of an identity are.
+        # Equal but for the last digits, as the sides of an identity are, and as those of
+        # e^(−e⁷) + 1 = 1 are to as few digits as these.
         if abs(here) <= mp.mpf(10) ** (SPARE - FINE) * size:
-            return True
+            with mp.workdps(FAR):
+                return bool(abs(difference(z)) <= mp.mpf(10) ** (SPARE - FAR) * size)
         for by in (BESIDE, -BESIDE):
             by *= z if z else 1
             try:
@@ -98,6 +104,17 @@ def solves(equation, name, z, at):
         return False
 
 
+def _is_equal_to_the_last(equation, name, one, at):
+    """Whether the sides are equal at what the structure `one` is, worked out again to more digits, but for the last
+    of either: as those of ∛(x³) = −2 are at 2·e^(πi/3), whose cube is −8, and are at no number beside it."""
+    for digits in (FINE, FAR):
+        with mp.workdps(digits):
+            left, right = _sides(equation, name, value(one, at), at)
+            if abs(left - right) > mp.mpf(10) ** (SPARE - digits) * max(abs(left), abs(right)):
+                return False
+    return True
+
+
 def solves_exactly(equation, name, one, at):
     """Whether what the structure `one` is solves the equation, worked out to
     FINE digits, as a number that is 10⁻⁵⁰ from one with no value has to be; or
@@ -106,7 +123,8 @@ def solves_exactly(equation, name, one, at):
     with mp.workdps(FINE):
         try:
             z = value(one, at)
-            if _equal(equation, name, z, at) and _is_beside(equation, name, z, at):
+            if _equal(equation, name, z, at) and (
+                    _is_beside(equation, name, z, at) or _is_equal_to_the_last(equation, name, one, at)):
                 return True
             (left, right), (moved, other) = (
                 _sides(equation, name, y, at) for y in (z, z * (1 + mp.mpf(10) ** (20 - FINE))))
@@ -128,6 +146,22 @@ def divides(equation, name, one, at):
         return False
 
 
+def is_blank(equation, name, one, at):
+    """Whether the equation has no value at what the structure `one` is, or `one` has none itself: to the digits
+    the numbers have where they are on an edge of what one has a value at, and else to FINE, as tanh 119 is 10⁻¹⁰³
+    from 1, where tanh⁻¹ has no value, or to FAR. None where those are too few to tell."""
+    for digits in (mp.mp.dps,) if at.get(ON_AN_EDGE) else (FINE, FAR):
+        with mp.workdps(digits):
+            try:
+                _sides(equation, name, value(one, {**at, ON_AN_EDGE: True}), {**at, ON_AN_EDGE: True})
+            except TooLong:
+                return None
+            except ERRORS:
+                continue
+            return False
+    return True
+
+
 def solves_with_minus(equation, name, z, at):
     """Whether a number solves the equation with some of its roots of an even
     index taken as minus what they are."""
@@ -137,11 +171,22 @@ def solves_with_minus(equation, name, z, at):
 
 
 def holds(equation, name, z, at):
-    """Whether the sides are equal at `z`, a solution or one of a stretch."""
+    """Whether the sides are equal at `z`."""
     try:
         return _equal(equation, name, z, at)
     except ERRORS:
         return False
+
+
+def is_level(equation, name, z, at):
+    """Whether the sides are equal at `z`, a number beside a solution, as along a stretch of them. To more digits
+    than a solution is held to, as tanh x is 1 less 10⁻²⁶ at 30 and beside it; and beside the sides alone, as
+    what is divided by e¹⁴⁴ is near 0 and is not 0, but on an edge, where 0 is one to the digits there are."""
+    try:
+        left, right = _sides(equation, name, z, at)
+    except ERRORS:
+        return False
+    return bool(abs(left - right) <= LEVEL * (bool(at.get(ON_AN_EDGE)) + abs(left) + abs(right)))
 
 
 def is_nearly(equation, name, z, at):

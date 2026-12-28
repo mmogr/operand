@@ -16,8 +16,9 @@
 #
 # With `test`, which is `make test-solve`: for a judge that passes a wrong
 # answer or a generator that leaves the class, the tests of solving/tests; and
-# for a change that makes solve refuse more, answer wrongly more often, have
-# its method decline more or meet what it was not written for, or lose a true
+# for a change that makes solve refuse more, answer wrongly more often, say that
+# an answer holds at fewer values of the names than it does, have its method
+# decline more or meet what it was not written for, or lose a true
 # "no solution", a short run of one seed held to solving/held.txt and the saved
 # replies marked `none`; and for a method that grows, the lines of its modules,
 # held to the same file. It fails when any of them does.

@@ -46,18 +46,21 @@ by its own variable.
   The result says REAL_ONLY where the method worked on the real line, and no-solution or no-real-solution
   where that is what it shows. An equation that is true wherever it has a value, or divides by a number
   that is 0 or is not told from it, is not asked of it.
-- One with another name in it is given the method's solutions in the same place. The names are read as
-  real numbers, and the answer as holding at the values of them at which every solution listed has a
-  value: A = P·e^(rt) gives ln(A/P)/r for t. A solution carries what it asks of the names, each a whole
-  statement worked out from the way it was found (rows.Asked), which is dropped only where it is
-  proved. What a remark says is said: that e to a power is to be above 0, by REAL_ONLY, as ln of a
-  number below 0 solves the equation and is no real number; that an even root is not below 0; and that
-  the equation as typed does not divide by 0 at the solution. What no remark says yet, as the range of
-  sin⁻¹ or the sign of an absolute value, leaves the refusal as it was, and so do a name in a base, a
-  rewrite that tells what it adds by decimals, and a name the method divided by that may be 0 where the
-  solutions have values: e^(bx) = 1 is refused, as 0 has a value where b is 0 and every number solves
-  it there. Where a solution of which no remark is said does not solve the equation at a point drawn
-  for the names, the result is check-failed, as it is of (eˣ + a)² = 0, whose power is to be 0.
+- One with another name in it is given the method's solutions in the same place. The names are read as real
+  numbers, and the result says exactly where it holds (`checks.only_where`, which coding.result writes): at
+  each value of them where what it says holds and every solution listed has a value, the solutions listed
+  are all there are, or all the real ones where REAL_ONLY is said, and where it does not hold they are not.
+  So A = P(1 + r)ᵗ gives ln(A/P)/ln(1 + r) for t, only where A/P > 0 and 1 + r > 0, and e^(bx) = 1 gives 0,
+  only where b ≠ 0. Each statement comes from the way a solution was found (decide.Asked): the range a row
+  undoes to, a name divided by that may be 0 where the solution has a value, what the equation as typed is to
+  have a value of there, and what is to be real. It is dropped, or a solution with it, only by a proof
+  (decide.asks). Where nothing writes what is asked, or it is long, or no value of the names has all the
+  solutions, as of |x| + |9x + 1| = c, the names are given in its place, once each solution is seen to be one
+  at some values, and one of them not at others. Where a solution whose statements are met does not solve the
+  equation at a point drawn for the names, the result is check-failed.
+- Where a route answers such an equation, the method is asked what the same solutions ask (`_say_where`). That
+  is said in place of the two remarks below, which hold no maths, or where neither is said: a/x = 3 gives
+  a/3, only where a ≠ 0. Where the method does not give the same solutions the route's result stands as it is.
 - A root with another name in it is one as the name is in general. Where the
   equation as typed divides by something with a name in it, and at some values of
   the names a root with a value makes that 0, as a/3 does for a/x = 3 where a is
@@ -90,7 +93,7 @@ by its own variable.
   complex roots have no end, x = 3. The result then says that it lists the
   real solutions only (REAL_ONLY). An equation with no real root, as
   eˣ = −1, says no-real-solution, never no-solution; one SymPy cannot list,
-  or one reals.py cannot be sure of, as |x| = a, says cannot-solve. Each
+  or one reals.py cannot be sure of, says cannot-solve. Each
   root is checked against the equation as typed, in its own variable, as
   any root is.
 - An equation whose real roots have no end, as sin x = 0, gives them as
@@ -159,6 +162,8 @@ from .templates import TEMPLATES, settle
 DIGITS = 30
 # What solve says where it refuses an equation: its own method is then asked.
 REFUSED = ("cannot-solve", "check-failed", "could-not-do-this")
+# What says why a root is none at some values of the other names, and not at which.
+WHERE = {NOT_WHERE_A_ROOT_IS_NEGATIVE, NOT_WHERE_IT_DIVIDES_BY_ZERO}
 # The highest order of a series that is given.
 MAXIMUM_ORDER = 100
 
@@ -190,7 +195,9 @@ def _solve(checks, equation, variable, typed):
         raise Failed("cannot-solve")
     passed = len(checks.passed)
     try:
-        return _by_a_route(checks, equation, variable, typed, difference)
+        found = _by_a_route(checks, equation, variable, typed, difference)
+        _say_where(checks, typed, variable, found)
+        return found
     except reals.TryReals:
         raise
     except Exception as error:  # noqa: BLE001 - one of SymPy's own is a refusal too; a cancel is no Exception
@@ -210,24 +217,35 @@ def _by_the_method(checks, typed, variable, passed):
     every one, each a root, with what is said beside them, and "no solution" where it shows that. None
     where it does not show them all."""
     try:
-        found, said = stands.solutions(typed, variable)
+        shown = stands.solutions(typed, variable)
     except stands.WrongRow as wrong:
         raise Failed("check-failed") from wrong
-    if found is None:
+    if shown is None:
         return None
+    found, only_where, real = shown
     remark, kept = checks.remark, checks.passed[passed:]
     del checks.passed[passed:]
-    checks.remark = said
     if not found:
-        raise Failed("no-real-solution" if REAL_ONLY in said else "no-solution")
+        raise Failed("no-real-solution" if real else "no-solution")
+    checks.remark, checks.only_where = {REAL_ONLY} if real else frozenset(), only_where
     try:
         # Eq is not to ask whether its sides are equal: at the solutions of
         # (tanh⁻¹(tanh⁻¹((cosh⁻¹ x)² + 1) + 2))³ = e it took 16 s over that.
         return [sympy.Eq(variable, root, evaluate=False) for root in roots.shown(checks, found)]
     except Failed:
         # A decimal that is not shown: the refusal is as it was.
-        checks.remark, checks.passed[passed:] = remark, kept
+        checks.remark, checks.only_where, checks.passed[passed:] = remark, (), kept
         return None
+
+
+def _say_where(checks, typed, variable, found):
+    """Has the roots of an equation with other names, as a route gives them, say exactly where they hold, in
+    place of what says why they may not, where the method gives the same ones (stands.asked_of)."""
+    if typed.free_symbols == {variable} or checks.remark - WHERE - {REAL_ONLY}:
+        return
+    only_where = stands.asked_of(typed, variable, [each.rhs for each in found], REAL_ONLY in checks.remark)
+    if only_where is not None:
+        checks.remark, checks.only_where = checks.remark - WHERE, only_where
 
 
 def _by_a_route(checks, equation, variable, typed, difference):

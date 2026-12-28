@@ -172,7 +172,7 @@ def _over(fresh):
     A request stopped for time is in none, as that turns on the machine."""
     verdicts, declines = [one.verdicts[0] for one in fresh], [one.declines[0] for one in fresh]
     counts = {"refused": sum(one.kind == "refused" and one.why[0] != ask.LATE for one in verdicts),
-              "false": sum(one.kind == "false" for one in verdicts),
+              "false": sum(one.kind == "false" for one in verdicts), "narrow": sum(bool(one.narrow) for one in verdicts),
               "declined": sum(why not in (ask.FINDS, ask.LATE) for why in declines),
               "lines": report.lines(root)}
     said, past = report.over(counts, held())
