@@ -26,6 +26,8 @@ import Worksheet
     private var roomTyped: Double?
     /// How wide it is, once that is known.
     private var width: Double?
+    /// How far down the screen its foot is.
+    private var foot = 0.0
     private(set) var isScrolledByHand = false
     /// Where the rows of the list are, by which the list can be put at once.
     @ObservationIgnored weak var places: LinesInPlace?
@@ -80,13 +82,25 @@ import Worksheet
     /// no longer stay where a title left them.
     func isToBeShown() { (isScrolledByHand, still) = (false, nil) }
 
-    /// The list is `size`, and whether the row is now shown in it. One of another
-    /// width is another screen, as when the phone is opened, and not the keypad
-    /// that comes back once a title is typed.
-    func isShown(at size: CGSize, in worksheet: Worksheet) -> Bool {
+    /// The list is `size`, with its top `top` points down the screen, and whether
+    /// the row is now shown in it. One of another width is another screen, as when
+    /// the phone is opened, and not the keypad that comes back once a title is
+    /// typed. One whose top alone has moved has what is said of saving above it, or
+    /// no longer has: where the list itself is put, its lines are where they were
+    /// on screen and the row is shown through it (`LinesInPlace.stay`), and
+    /// otherwise the row is shown unless the lines were scrolled by hand. What the
+    /// list was with and without a title typed is then as much shorter or taller,
+    /// so as much is left empty beneath the lines as before.
+    func isShown(at size: CGSize, from top: Double = 0, in worksheet: Worksheet) -> Bool {
+        let isMovedAtItsTop = width == size.width && room != size.height && abs(top + size.height - foot) < 0.1
         if let width, width != size.width { still = nil }
-        (room, width) = (size.height, size.width)
+        if isMovedAtItsTop {
+            let taller = size.height - room
+            (roomUntyped, roomTyped) = (roomUntyped.map { $0 + taller }, roomTyped.map { $0 + taller })
+        }
+        (room, width, foot) = (size.height, size.width, top + size.height)
         if titled == nil { roomUntyped = room } else if room > roomUntyped ?? room { roomTyped = room }
+        if isMovedAtItsTop, isScrolledByHand || places?.putsItsList == true { return false }
         return isShownAtAnotherHeight(in: worksheet)
     }
 
@@ -136,7 +150,9 @@ import Worksheet
 /// away stays away; nor while a section's title is typed, nor as the keypad
 /// comes back after that, until a key, a slider or a tap on a line. For a row of
 /// another height or place it is done through the list itself, at once
-/// (`LinesInPlace.show`), and where there is no such list as the rest is.
+/// (`LinesInPlace.show`), and where there is no such list as the rest is. So it
+/// is for a list that is shorter or taller at its top alone, as what is said of
+/// saving comes above it or goes (`LinesInPlace.stay`).
 struct ShowsEditedRow: ViewModifier {
     let session: Session
     let edited: EditedRow
@@ -144,10 +160,10 @@ struct ShowsEditedRow: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onGeometryChange(for: CGSize.self) {
-                $0.size
-            } action: { size in
-                if edited.isShown(at: size, in: session.history.present) { show() }
+            .onGeometryChange(for: Room.self) {
+                Room(size: $0.size, top: $0.frame(in: .global).minY)
+            } action: { list in
+                if edited.isShown(at: list.size, from: list.top, in: session.history.present) { show() }
             }
             // Once as a slider begins to move it, and not at each value.
             .onChange(of: session.lineEditor.tree) {
@@ -166,6 +182,15 @@ struct ShowsEditedRow: ViewModifier {
                     if EditedRow.isByHand(phase) { edited.scrolledByHand() }
                 }
             #endif
+    }
+
+    /// How large the list is, and how far down the screen its top is. One that has
+    /// only moved is the same list.
+    private struct Room: Equatable {
+        let size: CGSize
+        let top: Double
+
+        static func == (one: Self, other: Self) -> Bool { one.size == other.size }
     }
 
     /// Shows the row again now that it is not as it `was`, through the list itself

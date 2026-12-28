@@ -82,4 +82,43 @@ struct VoiceOverTests {
         await WorkingSessionTests.until { session.sliders.map(\.value.text) == ["2"] }
         #expect(restedWhileAsked == [false], "The slider's line showed its answer inside the action")
     }
+
+    /// What VoiceOver was told, in order.
+    private final class Told {
+        var words: [AttributedString] = []
+    }
+
+    /// A save fails, which the store says, fails again for another reason, and
+    /// then succeeds. The sentence is drawn in a window, as SwiftUI follows what
+    /// the session says only there, and is given what to tell VoiceOver with, so
+    /// nothing is posted to the system and nothing is heard.
+    @Test func voiceOverIsToldOfAFailedSaveAsItIsSaidAndOfAnotherThatTakesItsPlace() async throws {
+        let store = MemoryStore()
+        let session = Session(.started, engine: ScriptedEngine(), saving: store)
+        let told = Told()
+        let host = NSHostingView(
+            rootView: SavingNotice(session: session, pointSize: 27) { told.words.append($0) }.frame(width: 382))
+        let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        /// Returns once the sentence drawn is `sentence` and VoiceOver was told `count` times.
+        func drawn(_ sentence: String?, told count: Int) async throws {
+            while session.savingSentence != sentence || told.words.count < count {
+                host.layoutSubtreeIfNeeded()
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            host.layoutSubtreeIfNeeded()
+        }
+        try await drawn(nil, told: 0)
+        #expect(told.words.isEmpty, "VoiceOver was told of a save that did not fail")
+        await store.say("Not saved.")
+        try await drawn("Not saved.", told: 1)
+        await store.say("Too long to save.")
+        try await drawn("Too long to save.", told: 2)
+        await store.say(nil)
+        try await drawn(nil, told: 2)
+        #expect(told.words.map { String($0.characters) } == ["Not saved.", "Too long to save."])
+        #expect(told.words.allSatisfy { $0.accessibilitySpeechAnnouncementPriority == .high })
+        #expect(told.words == ["Not saved.", "Too long to save."].map(SavingNotice.announcement))
+    }
 }

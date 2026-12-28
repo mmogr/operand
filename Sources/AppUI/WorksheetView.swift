@@ -170,52 +170,53 @@ public struct WorksheetView: View {
         showsGraph = shows
     }
 
-    /// The lines in a list that scrolls, and beneath them the row that asks
-    /// what goes in place of a name, when a badge has asked it.
+    /// The lines in a list that scrolls, beneath them the row that asks what goes
+    /// in place of a name, when a badge has asked it, and above them what is said
+    /// of a save that failed, which does not scroll.
     private func lines(size: Double, layout: ScreenLayout) -> some View {
         VStack(spacing: 0) {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        Group {
+            SavingNotice(session: session, pointSize: size)
+            VStack(spacing: 0) {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 0) {
                             if let sentence = session.openingSentence {
                                 NoticeRow(sentence: sentence) { session.dismissOpeningSentence() }
+                                    .padding(.horizontal).padding(.vertical, size / 4)
                             }
-                            if let sentence = session.savingSentence { NoticeRow(sentence: sentence, dismiss: nil) }
+                            ForEach(session.history.present.sections, id: \.id) { section in
+                                self.section(section, size: size, layout: layout)
+                            }
                         }
-                        .padding(.horizontal).padding(.vertical, size / 4)
-                        ForEach(session.history.present.sections, id: \.id) { section in
-                            self.section(section, size: size, layout: layout)
+                        .padding(.vertical)
+                        .modifier(KeepsPlaces(session: session, edited: edited))
+                    }
+                    .onChange(of: revealed) { _, line in
+                        guard let line else { return }
+                        if let row = RowID(of: line, in: session.history.present) {
+                            withAnimation(isStill ? nil : .default) { proxy.scrollTo(row, anchor: .center) }
                         }
+                        revealed = nil
                     }
-                    .padding(.vertical)
-                    .modifier(KeepsPlaces(session: session, edited: edited))
+                    .modifier(ShowsEditedRow(session: session, edited: edited, proxy: proxy))
+                    .modifier(KeepsItsLines(edited: edited, worksheet: session.history.present))
                 }
-                .onChange(of: revealed) { _, line in
-                    guard let line else { return }
-                    if let row = RowID(of: line, in: session.history.present) {
-                        withAnimation(isStill ? nil : .default) { proxy.scrollTo(row, anchor: .center) }
-                    }
-                    revealed = nil
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .top) { LoadingNotice(session: session) }
+                .dropDestination(for: LiftedPoint.self) { points, _ -> Bool in
+                    revealed = session.drop(points)
+                    return revealed != nil
                 }
-                .modifier(ShowsEditedRow(session: session, edited: edited, proxy: proxy))
-                .modifier(KeepsItsLines(edited: edited, worksheet: session.history.present))
+                if let asked = session.replacing {
+                    ReplacementRow(session: session, replacement: asked.replacement, pointSize: size)
+                        .simultaneousGesture(TapGesture().onEnded { editing(in: layout) })
+                        .modifier(BesideLine(tools: tools(in: layout)))
+                        // The lines give way to what it says of what is typed there.
+                        .layoutPriority(1)
+                }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .top) { LoadingNotice(session: session) }
-            .dropDestination(for: LiftedPoint.self) { points, _ -> Bool in
-                revealed = session.drop(points)
-                return revealed != nil
-            }
-            if let asked = session.replacing {
-                ReplacementRow(session: session, replacement: asked.replacement, pointSize: size)
-                    .simultaneousGesture(TapGesture().onEnded { editing(in: layout) })
-                    .modifier(BesideLine(tools: tools(in: layout)))
-                    // The lines give way to what it says of what is typed there.
-                    .layoutPriority(1)
-            }
+            .coordinateSpace(.named(BesideLine.Space.lines))
         }
-        .coordinateSpace(.named(BesideLine.Space.lines))
         .modifier(SaysAnswers(session: session))
     }
 
