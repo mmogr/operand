@@ -9,14 +9,13 @@ import unittest
 import sympy
 
 import bridge
-from bridge import check, coding, powers
+from bridge import check, coding, inner, powers, stands
 from bridge.roots import factors_with_powers
 from bridge.tests import patch
 from bridge.tests.test_coding import request
 from bridge.tests.test_parameters import REMARK, add, asked, less, over, power, times, typed
 
 OTHERS = ["others-are-not-listed"]
-BOTH = OTHERS + REMARK
 PI = ["constant", "pi"]
 UNIT = ["constant", "i"]
 # What each other name is, with every other: whole and not, below 0, imaginary, complex.
@@ -180,7 +179,7 @@ class PowerTests(unittest.TestCase):
         found = asked("A", times("P", power(RATE, 360)), "r")
         self.assertEqual((roots(found, "r"), found["remarks"]), ([add(plain, -1), add(times(-1, plain), -1)], OTHERS))
         found = asked("A", times("P", power(add(1, over("r", "m")), 360)), "r")
-        self.assertEqual((len(roots(found, "r")), found["remarks"]), (2, BOTH))
+        self.assertEqual((len(roots(found, "r")), found["remarks"], found["only-where"]), (2, OTHERS, [["ne", "m", 0]]))
         found = asked(power("x", 201), "a")
         self.assertEqual((roots(found, "x"), found["remarks"]), ([["root", "a", 201]], OTHERS))
         found = asked(power(add("x", "b"), 121), -2)
@@ -207,9 +206,75 @@ class PowerTests(unittest.TestCase):
             with self.subTest(left):
                 reply = asked(left, long)
                 self.assertEqual((len(roots(reply, "x")), reply["checked"]), (2, "symbolically"))
-                self.assertNotIn(reply.get("remarks"), (OTHERS, BOTH))
-        reply = asked(power("x", 4), long)
-        self.assertEqual((len(roots(reply, "x")), reply["remarks"]), (2, OTHERS))
+                self.assertNotIn("remarks", reply)
+
+    def test_roots_too_long_to_list_are_left_out(self):
+        # (a + b + c)³ − (d + f + g)³ is not multiplied out, so four with it are short enough to give.
+        short = less(power(add("a", "b", "c"), 3), power(add("d", "f", "g"), 3))
+        long = add(*(power(add(one, other, "k"), 3) for one in "abcd" for other in "fghm"))
+        for wanted, count, given, remarks in ((short, 4, 4, None), (short, 360, 2, OTHERS), (long, 4, 2, OTHERS)):
+            with self.subTest(count):
+                reply = asked(power("x", count), wanted)
+                self.assertEqual((len(roots(reply, "x")), reply.get("remarks")), (given, remarks))
+
+    def test_a_power_that_cancels_out_is_never_what_the_rest_is(self):
+        far, line = power(over("x", "a"), 40), power(over("x", "c"), 32)
+        for left in (over(far, add(far, "b")), over(line, add(line, -1)), over(power("x", 2), add(power("x", 2), power("a", 31)))):
+            self.assertEqual(asked(left, 1).get("failed"), "no-solution", left)
+        # Where a is 0 every x solves it.
+        self.assertEqual(asked(over(power("x", -2), add(power("x", -2), power("a", 2))), 1).get("failed"), "cannot-solve")
+
+    def test_a_long_power_has_all_that_a_short_one_has(self):
+        def not_0(value):
+            return [["ne", value, 0]]
+        shifted, line = add("x", "c"), over("x", "a")
+        for left, right, count, only_where in (
+                (power(times(5, "x"), 48), "a", 48, None), (power(times(5, "x"), 48), add(power("a", 2), power("b", 2)), 48, None),
+                (power(times(2, "x"), 360), "a", 2, None), (power(line, 360), "b", 2, not_0("a")),
+                (power(over(shifted, add("a", "b")), 360), "m", 2, not_0(add("a", "b"))), (power(shifted, 200), "b", 200, None),
+                (power(line, 36), times(add("b", "c"), power(line, 12)), 25, not_0("a"))):
+            reply = asked(left, right)
+            self.assertEqual((len(roots(reply, "x")), reply.get("only-where")), (count, only_where), (left, right))
+        # ((x + c)/b)³⁶ is read as (x + c)³⁶/b³⁶, and what it is of is what was typed.
+        self.assertEqual(roots(asked(over("m", power(over(shifted, "b"), 360)), "b"), "x")[0],
+                         add(times("b", ["root", over("m", "b"), 360]), times(-1, "c")))
+
+    def test_a_divisor_is_said_where_one_of_the_roots_has_a_value_where_it_is_0(self):
+        shifted = add("x", "c")
+        reply = asked(power(shifted, 4), over(power(shifted, 2), "b"))
+        # At b = 0 the equation has no value at −c, and the other two are not there.
+        self.assertEqual(roots(reply, "x")[0], times(-1, "c"))
+        self.assertEqual(reply.get("only-where"), [["ne", "b", 0]])
+
+    def test_a_name_that_multiplies_the_whole_equation_is_not_to_be_0(self):
+        # Every number solves a²(x − b)³ = a²(x − b)⁶ where a is 0.
+        cube, square = power(less("x", "b"), 3), power("a", 2)
+        reply = asked(times(square, cube), times(square, power(cube, 2)))
+        self.assertEqual((len(roots(reply, "x")), reply.get("only-where")), (4, [["ne", "a", 0]]))
+
+    def test_a_power_of_a_power_is_known_where_the_whole_one_is(self):
+        x, a = sympy.symbols("x a")
+        known = inner.Known(inner.Piece(None, x, None, 15), a)
+        for part, value in (((x**3, 5), a), ((3 * x, 15), 3**15 * a), ((x, 30), a**2), ((x, 3), x**3),
+                            ((a, 15), a**15), ((x - a, 15), (x - a) ** 15)):
+            with self.subTest(part):
+                self.assertEqual(known.put_in(sympy.Pow(*part, evaluate=False) + 3, x).doit(), value + 3)
+
+    def test_a_power_of_a_name_is_not_0_where_the_power_of_the_variable_is(self):
+        # x³ is 0 at 0, where a³ is not, nor (x³ − a³)³, which the equation divides by.
+        cube, square = power("x", 3), power(times(2, "x"), 2)
+        for upper, under, name in ((cube, less(cube, power("a", 3)), "a"), (cube, power(less(cube, power("a", 3)), 3), "a"),
+                                   (square, less(square, power("a", 2)), "a"), (square, power(less(square, "a"), 2), "a"),
+                                   (cube, add(cube, power("b", 6)), "b")):
+            with self.subTest((upper, under)):
+                reply = asked(over(upper, under), 0)
+                self.assertEqual((roots(reply, "x"), reply.get("only-where")), ([0], [["ne", name, 0]]))
+        # It is 1 nowhere, and 2 at two numbers.
+        self.assertEqual(asked(over(square, less(square, power("a", 2))), 1).get("failed"), "no-solution")
+        self.assertEqual(asked(over(square, less(square, power("a", 2))), 2).get("only-where"), [["ne", "a", 0]])
+
+    def test_a_power_of_no_line_is_solved_where_it_holds_a_root_of_what_may_be_0(self):
+        self.assertEqual(len(roots(asked(power(times(2, "a", ["ln", ["root", "x", 5]]), 3), over(1, "c")), "x")), 3)
 
     def test_a_long_polynomial_is_factored_only_where_a_power_may_be_in_it(self):
         x, a, b, *others = sympy.symbols("x a b c d f g h")
@@ -257,16 +322,18 @@ class PowerTests(unittest.TestCase):
                 self.assertLess(abs(value(one, {"b": sympy.Integer(1)}) - value(two, {"b": sympy.Integer(1)})),
                                 sympy.Rational(1, 10**20))
 
-    def test_what_is_no_one_power_of_a_line_is_not_read_as_one(self):
+    def test_what_is_no_one_power_of_a_line_is_not_taken_for_one(self):
         x = sympy.Symbol("x")
         for left in (add(power("x", 4), times("a", power("x", 2))), times(power("x", 3), add("x", "a")),
                      power(add(power("x", 2), "a"), 3), power("x", "a"), add(["sin", "x"], "a"),
-                     power(["sqrt", add("x", "a")], 3), power(power(add("x", 1), -2), -3), "x"):
+                     "x", power(add(power("x", 2), 1), -2), times(add(["ln", power("x", 2)], "a"), less(power("x", 2), "b"))):
             with self.subTest(left):
-                self.assertIsNone(powers.read(typed(add(left, "b")), x))
-        # A divisor hidden in what is 0 at every value of the names is not divided by.
+                self.assertIsNone(stands.solutions(typed(["eq", add(left, "b"), 0]), x, True))
+        # Nor is one whose first coefficient is 0 though it is not written so.
         hidden = add(["ln", 4], times(-2, ["ln", 2]))
-        self.assertIsNone(powers.read(typed(add(power(add(times(hidden, "x"), 1), 3), "a")), x))
+        self.assertEqual(asked(power(add(times(hidden, "x"), 1), 3), "a"), {"version": 5, "failed": "no-solution"})
+        # A power written as one of another is one.
+        self.holds(power(power(add("x", 1), -2), -3), "a", "x", 6)
 
     def test_a_root_that_is_not_one_is_not_given(self):
         z = sympy.Symbol("z")
@@ -278,10 +345,10 @@ class PowerTests(unittest.TestCase):
         self.assertTrue(found.is_whole)
         self.assertEqual((len(found.roots), checks.passed), (5, ["symbolically"] * 5))
         a = sympy.Symbol("a")
-        with patch.attribute(powers, "_root", lambda *_: sympy.root(a, 5) * (1 + sympy.Rational(1, 10**21))):
+        wrong = powers.Found([sympy.root(a, 5) * (1 + sympy.Rational(1, 10**21))], True)
+        with patch.attribute(powers, "of_a_power", lambda *_: wrong):
             self.assertIsNone(powers.of_two_terms(checks, z - a, z, 5))
-            with patch.routes_alone():
-                self.assertEqual(asked(power(add("x", 1), 5), "a"), {"version": 5, "failed": "cannot-solve"})
+            self.assertIsNone(stands.solutions(typed(["eq", power(add("x", 1), 5), "a"]), sympy.Symbol("x"), True))
 
 
 def parameters_of(structure):

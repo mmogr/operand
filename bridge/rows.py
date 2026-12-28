@@ -41,6 +41,11 @@ def asked(value, *bounds):
     each holds at every real value of the names, False where one holds at none, and otherwise statements
     that come to the same, the shortest (decide.asks)."""
     found = decide.both(*(decide.asks(value, *bound) for bound in bounds))
+    if found and decide.is_short(value):
+        # (−a − 1/a)/a is −(a² + 1)/a², which is below 0 whatever a is.
+        whole = sympy.together(value)
+        shown = found if whole == value else decide.both(*(decide.asks(whole, *bound) for bound in bounds))
+        found = found if shown else shown
     return False if found is None else tuple(found) or True
 
 
@@ -185,7 +190,14 @@ class Root:
         self.index = index
 
     def undone(self, value):
-        return [value ** self.index]
+        if not value.free_symbols:
+            return [value ** self.index]
+        if self.index % 2 == 0:
+            # (b − d)², and not (−b + d)².
+            value = min(value, sympy.signsimp(-value), key=lambda one: (len(str(one)), len(sympy.srepr(one))))
+        # −i·a²/2, and not (1 − i)²·a²/4.
+        number, thing = value.as_independent(*value.free_symbols, as_Add=False)
+        return [(sympy.expand(number ** self.index) if number.has(sympy.I) else number ** self.index) * thing ** self.index]
 
     def fits(self, value, _=False):
         odd = self.index % 2 == 1

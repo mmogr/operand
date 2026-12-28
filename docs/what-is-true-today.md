@@ -2695,13 +2695,14 @@ the engine's queue over a scripted engine.
   to: for 12, 24, 36 and 60 they are, and for 120 and 360 they are not. Where that is a
   number below 0 and n is even it is each root of −1 that is to be no longer, so
   (x + b)³⁰ = −2 has all of its roots and (x + b)⁴⁰ = −2 two. Then the
-  first alone is given, or the first two for an even n, with "There are other
-  solutions, which are not listed." beneath, but for a square, whose two are both
+  first alone is given, or the first two for an even n, where ⁿ√ of that is no more
+  than 150 operations long, with "There are other solutions, which are not listed."
+  beneath, but for a square, whose two are both
   given and which has no other, as k/x² = (a + b + c)³ − (d + f + g)³ does. Of
   (x + a)³⁶⁰ = b it is said though it is not so where b is 0. (x + a)⁵ = 0 has the
   one root −a. Where one can make the equation divide
-  by 0 too, as r = m·³⁶⁰√(A/P) − m does in A = P(1 + r/m)³⁶⁰ where m is 0, "A value
-  that makes the equation divide by 0 is not a solution." follows. VoiceOver reads
+  by 0 too, as r = m·³⁶⁰√(A/P) − m does in A = P(1 + r/m)³⁶⁰ where m is 0, "Only where m ≠ 0"
+  is said as well. VoiceOver reads
   each after the roots, and each is saved, opened and kept at a tap as the one above
   is. A = P(1 + r)ⁿ divides by nothing, so nothing is said of P = 0, where A/P has
   no value.
@@ -2720,14 +2721,16 @@ the engine's queue over a scripted engine.
   solution where √(a²) is a, which it is where a is 0, has a real part above 0, or is
   i times a number above 0, and at no other a. So of real names the answer says "Only where a ≥ 0" beneath the
   root: v = √(2gh) holds where v ≥ 0, f = 1/(2π√(LC)) where f > 0, and T = 2π√(L/g) solved for g where
-  T > 0 and L ≠ 0. Where the engine's own method does not give the same roots, it says "A value that needs
+  T > 0 and L ≠ 0. Two roots that are one with + and one with − have the one with + first, as √(c² − b²) for a.
+  `√x = −a² − 1` has no solution, and `√x = −a²`, which has one where a is 0 alone, says that it cannot be solved. Where a root that solve finds another way is not shown to be one at every
+  value of the names, or what it asks has no writing and is not seen both to hold and not to, as of √x = 1 + ai, it says "A value that needs
   a square root to be negative is not a solution.", or "A value that makes the equation divide by 0, or needs
   a square root to be negative, is not a solution." in the condition's place. VoiceOver reads each after the
   roots, and each is saved, opened and kept at a tap as the one above is. Where the root is to be a number, it is
   settled once for all: `√(ax) = 3` gives `x = 9/a` and says nothing, and `√(ax) = −3`
   has no solution. So is one shown to be a number though it is written with a name.
-  Where neither is shown, as of √x·(a·sin 2 + 1) = −2a·sin 1·cos 1 − 1, the answer
-  says it cannot be solved.
+  Where every number from 0 up solves the equation at one value of a name, as of √x·(a·sin 2 + 1) = −2a·sin 1·cos 1 − 1,
+  and nothing does at the others, the answer says it cannot be solved.
   The same is said of the roots other equations with x under a square, fourth or other
   even root had already, as of ⁴√x = b − a, which holds where −a + b ≥ 0. Nothing is said of `√x = eᵃ`,
   ⁴√x = a² and `√x = √a`, whose roots are ones at every real a at which they have a value. `√x = x − a`,
@@ -2995,9 +2998,11 @@ more than about eight units in the last place, which is not proved.
 
 Solve refuses many equations of the kinds it is to answer, and answers some
 wrongly. Of 1,490 drawn at random from the class
-[ADR 0012](adr/0012-solve-is-one-method-with-rows.md) gives, 25 % are refused, 19 % of those
-with numbers alone and 34 % of those with other names, and one has a wrong
-answer. √(x^(2/3)) = 2 gives 8 and leaves out −8. "No
+[ADR 0012](adr/0012-solve-is-one-method-with-rows.md) gives, 23 % are refused, 15 % of those
+with numbers alone and 35 % of those with other names, and five have a wrong
+answer. √(x^(2/3)) = 2 gives 8 and leaves out −8, and (ln(b·tanh⁻¹x + ln 2))³ + k·ln(b·tanh⁻¹x + ln 2) = −8
+gives three values of b, of which one is none at some k. (eˣ − 2)/((x + q)/p)^(−1/2) = 0 gives −x for q, where it
+divides by 0. "No
 solution" is still said on SymPy's empty list where the engine's own method shows neither a solution
 nor that there is none: (sinh⁻¹ x)⁶ − (sinh⁻¹ x)⁵ = 1 + i says so, and has solutions.
 
@@ -3022,7 +3027,7 @@ the engine cannot tell is real at every real x, as |√x| = 2 and
 of real points finds and the solver does not
 list. a·x = b gives only b/a, with no word that a must not be 0, where b/a has no
 value; and a/x = 0 says there is no solution, though at a = 0 every number but 0
-is one. What an answer says of the names is said of real ones: x = a² is
+is one; and so does a·√x = −3a, though at a = 0 every number from 0 up is one. What an answer says of the names is said of real ones: x = a² is
 no solution of √x = a at some a that are not real either, as −1 + i and −i, and the
 words do not say so. √x + √(x + a) = b, with x under two different roots,
 says that it cannot be solved. An equation with x in a denominator and other
@@ -3031,15 +3036,16 @@ cannot be solved where the polynomial it leaves has a factor of the third degree
 or more, no power of ax + b equal to something, whose roots SymPy does not write in
 50 operations, as a/x + x⁴ = 1 has, or
 one of the first or second whose roots or coefficients are past 150, as
-(a + b + c)⁶/x = (a + d)⁶ has, or where it is longer than 200 terms or past the degree 30.
+(a + b + c)⁶/x + x = (a + d)⁶ has, or where it is longer than 200 terms or past the degree 30.
 What a sum, a product, an integral, a derivative or a limit divides by, where that
 is not in what it comes to, is not seen: x = Σ a/a from 1 to 3 gives 3 and says
 nothing of a. With n another name, A = P(1 + r)ⁿ for r says that it cannot be solved.
 An equation with other names whose solutions are ones at no values of them that the engine draws is
 refused, though each says what it asks: it draws three at a time, sixty times, out to 2²⁸ either way, and some a
-little to each side of the end of a bound, so √(ln x) = a − 10¹² is, and eˣ = 1 + ai, whose one solution asks that a is 0. So is one whose solutions
+little to each side of the end of a bound, so eˣ = 1 + ai is, whose one solution asks that a is 0, and √x = −(a − 1)²,
+whose one asks that a is 1. So is one whose solutions
 are found divided by a name, and are left with none, as tanh x = a² + 1, which has no solution at any real
-a. Two solutions that are one number where what is said holds are both listed where nothing shows that they
+a, and (a + 1)√x = −2a − 2, which every number from 0 up solves where a is −1. Two solutions that are one number where what is said holds are both listed where nothing shows that they
 are: (eˣ − a)(e^(2x) − a²) = 0 gives ln a and ln(a²)/2. Of values at which what is said does not hold, two
 kinds have the solutions all the same, and nothing says so: where two of those listed are one number, as of
 (√x − a)² = 4, which says a ≥ 2 and has 4 alone where a is 0; and where a base is below 0, as
@@ -3051,7 +3057,7 @@ no solution where b is 0; (sinh⁻¹x)² − b·sinh⁻¹x = a, and the same of 
 a is −5 and b is 1/10; and (sinh⁻¹x)³ = b² + 1 gives three, of which two are none where b is 5.
 An answer says the names alone in many cases in which
 its condition has a writing: √x + √(x − p) = 7 does, whose solution holds where −49 ≤ p ≤ 49. A long list of
-solutions with names takes seconds, and the method gives none past thirty: the thirty
+solutions with names takes seconds, and the method gives none past thirty but of one whole power of ax + b: the thirty
 of (x² + ax + b)¹⁵ = c took it about three on a Mac. The app reads an odd root of a number below 0 as the real one, and SymPy joins two powers of
 one thing by a rule that holds of principal roots alone: ∛a·√a is a^(5/6) to it. The engine's method
 keeps an odd root of a name apart from every other power, and refuses the equation where a solution, as

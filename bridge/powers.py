@@ -1,22 +1,16 @@
-"""An equation with its variable in one power, of a·x + b, and nowhere else, and another
-name in it, as A = P(1 + r/12)¹² has r: its n roots, each once at every value of the
-other names.
+"""The roots of one power equal to something with a name in it, as (1 + r)¹² = A/P has: the
+numbers y with yⁿ = w, written as they are by hand and in order. The row of a whole power
+(inner.py) and a polynomial that is one multiplied out (roots.py) are given them from here.
 
-What is written with (a·x + b)ⁿ is read with a letter z in place of that power, as typed.
-It is then a quotient of polynomials in z and the other names, and each factor of the
-upper one that is kept (parameters.py) is c·z − d. So the equation says that (a·x + b)ⁿ
-is w = d/c, or one of several such, and nothing else of the variable. Nothing is
-multiplied out, so n may be 360.
-
-Its roots are written with one root of w alone, ⁿ√w, as (u·ⁿ√w − b)/a for each of the n
-roots u of 1. That is right whatever w comes to, however a root is read:
+They are written with one root of w alone, ⁿ√w, as u·ⁿ√w for each of the n roots u of 1.
+That is right whatever w comes to, however a root is read:
 
 - ⁿ√w is some number whose nth power is w. An even root is read as the principal one, and
   an odd root of a number below 0 as the real one, and the nth power of either is w. So
   (u·ⁿ√w)ⁿ is uⁿ·w, which is w;
 - where w is not 0 neither is ⁿ√w, and its products with numbers that differ, differ. So
   no root is there twice, and as there are n of them none is missing. Where w is 0 each
-  is −b/a, which is then the one root.
+  is 0, which is then the one root.
 
 Neither is so of roots written with roots of roots. SymPy solves (x + 1)⁶ = −c as a cubic
 in (x + 1)², whose root ∛(−c) it gives the square root ⁶√(−c). With c = 8, ∛(−8) is read
@@ -28,8 +22,8 @@ power is w too, and where w is vⁿ·u, v·ⁿ√u is: x⁴ = 16a⁴ has the roo
 
 The root with u = 1 comes first, as a formula is written by hand, then for an even n the
 one with u = −1, then the others by the real part and then the imaginary part of u. For
-an even n the sign of the line a·x + b, whose power is that of −a·x − b, is the one that
-puts +ⁿ√w first: (b − x)² = a has b + √a, then b − √a.
+an even n the sign of a line a·x + b whose power it is, which is that of −a·x − b too, is
+the one that puts +ⁿ√w first (`solved_for`): (b − x)² = a has b + √a, then b − √a.
 
 They are all given where n is no more than MOST_LISTED, each u times one letter is no more
 than MOST_OPERATIONS long, and neither is ⁿ√w. A name has no decimal to give in place of
@@ -49,7 +43,7 @@ one.
 
 import sympy
 
-from . import decimals, isolate, parameters, quotients, write
+from . import decimals, isolate, write
 from .sentences import Failed
 
 # The most operations, as SymPy counts them, in u·ⁿ√w with ⁿ√w for one letter, and in
@@ -62,157 +56,11 @@ MOST_ALONE = 150
 MOST_LISTED = isolate.MOST_DEGREE
 
 
-class _Other(Exception):
-    """The equation is of another kind."""
-
-
 class Found:
     """The roots, each with its factor in the reading, and whether they are all of them."""
 
     def __init__(self, roots, is_whole):
         self.roots, self.is_whole = roots, is_whole
-
-
-def read(difference, variable):
-    """The equation `difference` = 0 (`Power`), or None where it is not of the kind above,
-    or not shown to be."""
-    names = parameters.names_of(difference, variable)
-    if not names:
-        return None
-    line = _Line(difference, variable, names)
-    try:
-        with sympy.evaluate(False):
-            rest = line.put_into(difference)
-    except _Other:
-        return None
-    count = int(sympy.igcd(0, 0, *line.exponents))
-    if count < 2:
-        return None
-    letter = sympy.Dummy("z")
-    with sympy.evaluate(False):
-        rest = rest.replace(lambda part: part.is_Pow and part.base == line.letter,
-                            lambda part: sympy.Pow(letter, int(part.exp) // count))
-    reading = parameters.Reading(rest, letter, names, line.divided_by)
-    if not reading.factors or any(sympy.degree(factor, letter) != 1 for factor in reading.factors) \
-            or not any(part.has(*names) for part in reading.factors + [line.first, line.last, line.under]):
-        return None
-    return Power(reading, letter, count, line)
-
-
-class Power:
-    """`reading` is that of the equation with `letter` in place of the power."""
-
-    def __init__(self, reading, letter, count, line):
-        self.reading, self.letter, self.count, self.line = reading, letter, count, line
-
-    def solutions(self, checks):
-        """The roots (`Found`), in order and checked, or None where one is not shown to be
-        a root or cannot be written."""
-        passed = len(checks.passed)
-        roots, is_whole = {}, True
-        for factor in self.reading.factors:
-            found = of_two_terms(checks, factor, self.letter, self.count)
-            if found is None:
-                del checks.passed[passed:]
-                return None
-            roots.update((self.line.solved_for(value, self.count), factor) for value in found.roots)
-            is_whole = is_whole and found.is_whole
-        return Found(roots, is_whole) if all(map(_is_written, roots)) else None
-
-
-class _Line:
-    """The line in the variable, as 1 + r/12 is, one power of which is all a difference
-    has of it: over/under, two polynomials, the lower without the variable. It is the
-    first one there is, and another is to be a rational number times it."""
-
-    def __init__(self, difference, variable, names):
-        self.variable, self.letter = variable, sympy.Dummy("y")
-        numbers = sorted(parameters.irrationals(difference), key=sympy.default_sort_key)
-        self.letters = {number: sympy.Dummy() for number in numbers}
-        self.gens = [variable] + names + list(self.letters.values())
-        self.first, self.divided_by, self.exponents = None, (), []
-
-    def put_into(self, part):
-        """`part` with a power of `letter` in place of each power of the line."""
-        if not part.has(self.variable):
-            return part
-        if part.is_Add or part.is_Mul:
-            return part.func(*map(self.put_into, part.args))
-        if not part.is_Pow or part.exp.free_symbols:
-            raise _Other()
-        with sympy.evaluate(True):
-            exponent = part.exp.doit()
-        if not exponent.is_Integer or exponent == 0:
-            raise _Other()
-        with sympy.evaluate(True):
-            times = self._times(part.base)
-        if times is not None:
-            return self._power(times, exponent)
-        base = self.put_into(part.base)
-        if base.is_Pow and base.base == self.letter and (base.exp > 0 or exponent > 0):
-            # (y²)³ is y⁶. (y⁻²)⁻³ is that too, but has no value where y is 0.
-            self.exponents.remove(int(base.exp))
-            return self._power(1, int(base.exp) * int(exponent))
-        return sympy.Pow(base, exponent)
-
-    def _power(self, times, exponent):
-        self.exponents.append(int(exponent))
-        power = sympy.Pow(self.letter, exponent)
-        if times == 1:
-            return power
-        with sympy.evaluate(True):
-            times = times**exponent
-        return sympy.Mul(times, power)
-
-    def _times(self, part):
-        """The rational number the line is multiplied by to be `part`, or None where
-        `part` is no line in the variable."""
-        found = quotients.read(part, self._whole, parameters.MOST_TERMS)
-        if found is None:
-            return None
-        over, under, gaps = found
-        if over.degree() != 1 or any(gap.degree() > 0 for gap in (under,) + gaps):
-            return None
-        self.divided_by += tuple(self._with_numbers(gap) for gap in gaps)
-        if self.first is None:
-            self.over_under = over, under
-            whole = sympy.Poly(over.as_expr(), self.variable)
-            self.first, self.last, self.under = map(self._with_numbers, (whole.nth(1), whole.nth(0), under))
-            if not is_shown_not_zero(self.first):
-                raise _Other()
-            return sympy.S.One
-        first_over, first_under = self.over_under
-        times = sympy.cancel((over * first_under).as_expr() / (first_over * under).as_expr())
-        if not times.is_Rational:
-            raise _Other()
-        return times
-
-    def _whole(self, part):
-        if part.free_symbols:
-            return self._polynomial(part) if part in self.gens else None
-        with sympy.evaluate(True):
-            number = part.doit()
-        return self._polynomial(self.letters.get(number, number)) \
-            if number in self.letters or number.is_Rational else None
-
-    def _polynomial(self, part):
-        return sympy.Poly(part, self.gens, domain="QQ")
-
-    def _with_numbers(self, part):
-        return part.as_expr().xreplace({letter: number for number, letter in self.letters.items()})
-
-    def solved_for(self, value, count):
-        """The variable where the line is `value`, or for an even `count` where it is
-        −1 times that if that is what writes a root in `value` with no −1 before it."""
-        times, less = (sympy.cancel(part / self.first) for part in (self.under, self.last))
-        if count % 2 == 0 and times.could_extract_minus_sign():
-            value = -value
-        terms = [times * term for term in sympy.Add.make_args(value)]
-        if len(terms) > 1 or sympy.denom(times).is_number and sympy.denom(less).is_number:
-            return sympy.Add(*terms, -sympy.expand(less))
-        # By hand, (ⁿ√c − b)/a and not ⁿ√c/a − b/a.
-        under = sympy.denom(sympy.together(times + less))
-        return (terms[0] * under - sympy.cancel(less * under)) / under
 
 
 def of_two_terms(checks, factor, letter, count):
@@ -229,32 +77,56 @@ def of_two_terms(checks, factor, letter, count):
     if not is_shown_not_zero(last):
         return None
     whole = sympy.cancel(-last / first)
-    times = _roots_of(1, count)
-    is_whole = True
-    number, outside, inside = _taken_out(whole, count)
-    found = _of_a_number(number, count) if inside == 1 and times is not None else None
-    if found is not None:
-        found = [_times(root, outside) for root in found]
-    else:
-        one = outside * _root(number, inside, count)
-        with_it = one
-        if inside == 1 and number.is_negative and count % 2 == 0:
-            times, with_it = times and _roots_of(-1, count), outside * sympy.root(-number, count)
-        if times is not None and sympy.count_ops(one) <= MOST_OPERATIONS:
-            found = [_times(root, with_it) for root in times]
-        elif sympy.count_ops(one) <= MOST_ALONE:
-            # A square has two roots, and they are both here.
-            found, is_whole = [one] if count % 2 else [one, -one], count == 2
-        else:
-            return None
+    found = of_a_power(whole, count)
+    if found is None:
+        return None
     y = sympy.Dummy("y")
     try:
-        for root in found:
+        for root in found.roots:
             # The power is worked out before c·yⁿ is, which is as long as c.
             checks.root(y**count - whole, y, root)
     except Failed:
         return None
-    return Found(found, is_whole)
+    return found
+
+
+def of_a_power(whole, count, root=sympy.root):
+    """The numbers (`Found`) whose power to `count` is `whole`, which is not 0, in order, or None where
+    ⁿ√`whole` is too long to give. `root` makes a root of a part of it with a name in it, of an index."""
+    times = _roots_of(1, count)
+    number, outside, inside = _taken_out(whole, count)
+    found = _of_a_number(number, count) if inside == 1 and times is not None else None
+    if found is not None:
+        return Found([_times(one, outside) for one in found], True)
+    ones, as_it_came = [_root(number, inside, count, root)], sympy.together(whole / outside**count)
+    over, under = as_it_came.as_numer_denom()
+    if under.is_number or not outside.free_symbols or not sympy.gcd(over, under).free_symbols:
+        # What is under it multiplied out, or as it came, as (a + b + c)³ + d is.
+        ones.append(root(as_it_came, count))
+    one = outside * min(ones, key=sympy.count_ops)
+    with_it = one
+    if inside == 1 and number.is_negative and count % 2 == 0:
+        times, with_it = times and _roots_of(-1, count), outside * sympy.root(-number, count)
+    if times is not None and sympy.count_ops(one) <= MOST_OPERATIONS:
+        return Found([_times(turn, with_it) for turn in times], True)
+    # A square has two roots, and they are both here.
+    return Found([one] if count % 2 else [one, -one], count == 2) if sympy.count_ops(one) <= MOST_ALONE else None
+
+
+def solved_for(line, variable, value, count):
+    """The variable where a `line` in it is `value`, one of the roots of its power to `count`, or for an even
+    `count` where it is −1 times that if that is what writes a root in `value` with no −1 before it."""
+    first, last = sympy.Poly(line, variable).all_coeffs()
+    over, under = sympy.together(first).as_numer_denom()
+    times, less = under / over, sympy.cancel(last / first)
+    if count % 2 == 0 and times.could_extract_minus_sign():
+        value = -value
+    terms = [times * term for term in sympy.Add.make_args(value)]
+    if len(terms) > 1 or sympy.denom(times).is_number and sympy.denom(less).is_number:
+        return sympy.Add(*terms, -sympy.expand(less))
+    # By hand, (ⁿ√c − b)/a and not ⁿ√c/a − b/a.
+    under = sympy.denom(sympy.together(times + less))
+    return (terms[0] * under - sympy.cancel(less * under)) / under
 
 
 def _of_a_number(whole, count):
@@ -274,9 +146,16 @@ def _of_a_number(whole, count):
 def _taken_out(whole, count):
     """A number, v and u with number·vⁿ·u = `whole` for n = `count`, two quotients of
     polynomials in the names with v of all the factors whose power in `whole` is a
-    multiple of n."""
+    multiple of n. So has bᵉ where e is no whole number and n divides e, as 2 does 2c, as (bᵉ⸍ⁿ)ⁿ is bᵉ."""
     number, outside, inside = sympy.S.One, [], []
-    for part, sign in zip(whole.as_numer_denom(), (1, -1)):
+    for factor in sympy.Mul.make_args(whole):
+        base, power = factor.as_base_exp()
+        if not power.is_Integer and power.as_coeff_Mul()[0].p % count == 0:
+            outside.append(base ** (power / count))
+            whole /= factor
+    if _is_to_a_name(whole):
+        return number, sympy.Mul(*outside), whole
+    for part, sign in zip(sympy.cancel(whole).as_numer_denom(), (1, -1)):
         times, factors = sympy.factor_list(part)
         number *= times**sign
         for factor, power in factors:
@@ -289,22 +168,30 @@ def _taken_out(whole, count):
     return number, sympy.Mul(*outside), sympy.Mul(*inside)
 
 
-def _root(number, inside, count):
+def _is_to_a_name(part):
+    """Whether a part has a power whose exponent has a name in it, as aᵇ has, which is not factored."""
+    return any(power.exp.free_symbols for power in part.atoms(sympy.Pow))
+
+
+def _root(number, inside, count, root):
     """ⁿ√(`number`·`inside`) for n = `count`, or where that is vᵏ and k divides n the root
     of v of index n/k. That of a number below 0 for an odd n is the real one."""
     if inside == 1:
         return -sympy.root(-number, count) if number.is_negative and count % 2 else sympy.root(number, count)
+    if _is_to_a_name(inside):
+        return root(inside, count)
     parts = [part.as_base_exp() for part in sympy.Mul.make_args(inside)]
-    for index in sympy.divisors(sympy.igcd(count, *(power for _, power in parts)))[:0:-1]:
+    shared = sympy.igcd(count, *(power for _, power in parts)) if all(power.is_Integer for _, power in parts) else 1
+    for index in sympy.divisors(shared)[:0:-1]:
         # A number below 0 has no real root of an even index.
         if number.is_Rational and not (number < 0 and index % 2 == 0):
-            root = sympy.root(abs(number), index)
-            if root.is_Rational:
-                under = sympy.Mul(root * sympy.sign(number), *(factor**(power // index) for factor, power in parts))
-                return sympy.root(under, count // index)
+            times = sympy.root(abs(number), index)
+            if times.is_Rational:
+                under = sympy.Mul(times * sympy.sign(number), *(factor**(power // index) for factor, power in parts))
+                return root(under, count // index)
     whole = sympy.cancel(number * inside)
     factored = sympy.factor(whole)
-    return sympy.root(factored if sympy.count_ops(factored) < sympy.count_ops(whole) else whole, count)
+    return root(factored if sympy.count_ops(factored) < sympy.count_ops(whole) else whole, count)
 
 
 def _roots_of(one, count):
