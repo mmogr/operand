@@ -20,6 +20,16 @@ struct EditedRowTests {
         #expect(edited(201).anchor(for: line) == .top)
     }
 
+    /// A row 50 points tall, 300 points down what a list scrolls.
+    @Test func aRowIsShownAgainByAsLittleAsShowsAllOfItAndFromItsTopWhereItIsTheTaller() {
+        let row = EditedRow(height: EditedRow.Height(line: line, points: 50, top: 300), room: 200)
+        #expect(row.shift(toShowFrom: 250, to: 450) == 0 && row.shift(toShowFrom: 300, to: 350) == 0)
+        #expect(row.shift(toShowFrom: 320, to: 520) == -20, "Its top is cut off")
+        #expect(row.shift(toShowFrom: 100, to: 310) == 40, "Its foot is cut off")
+        #expect(row.shift(toShowFrom: 310, to: 350) == -10 && row.shift(toShowFrom: 280, to: 320) == 20)
+        #expect(EditedRow(room: 200).shift(toShowFrom: 0, to: 200) == 0, "No row is measured yet")
+    }
+
     @Test func aRowOfAnotherHeightIsShownAgainUnlessTheLinesWereScrolledByHand() {
         let (now, worksheet) = (edited(50), Worksheet.started)
         #expect(now.isShownAgain(after: edited(20).height, in: worksheet))

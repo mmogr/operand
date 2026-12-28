@@ -20,9 +20,16 @@ import XCTest
     /// Starts the app with a folder of its own for its worksheet, so it
     /// neither opens nor changes the one saved in the simulator. It opens on
     /// `lines`, if there are any, those of each section in turn, with its text at
-    /// the size the simulator has or at the largest there is.
-    init(worksheet: URL, opening lines: [String]..., plotted: Bool = false, textIsLargest: Bool = false) {
-        self.init(Self.launched(on: worksheet, opening: lines, plotted: plotted, textIsLargest: textIsLargest))
+    /// the size the simulator has or at the largest there is. With `heldUp` the app
+    /// is held up for that many seconds from each touch of its lines, as a busy one
+    /// is, and is told only then of what the finger did meanwhile.
+    init(
+        worksheet: URL, opening lines: [String]..., plotted: Bool = false, textIsLargest: Bool = false,
+        heldUp: Double? = nil
+    ) {
+        let app = Self.launched(
+            on: worksheet, opening: lines, plotted: plotted, textIsLargest: textIsLargest, heldUp: heldUp)
+        self.init(app)
     }
 
     /// The `app` once it is started and shows its keypad.
@@ -33,7 +40,8 @@ import XCTest
 
     /// The app as it is started, which may show nothing yet.
     static func launched(
-        on worksheet: URL, opening lines: [[String]], plotted: Bool = false, textIsLargest: Bool = false
+        on worksheet: URL, opening lines: [[String]], plotted: Bool = false, textIsLargest: Bool = false,
+        heldUp: Double? = nil
     ) -> XCUIApplication {
         if !lines.isEmpty {
             do {
@@ -47,6 +55,7 @@ import XCTest
             app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
         app.launchEnvironment["OPERAND_WORKSHEET_FOLDER"] = worksheet.path(percentEncoded: false)
+        if let heldUp { app.launchEnvironment["OPERAND_HELD_UP"] = "\(heldUp)" }
         app.launch()
         return app
     }

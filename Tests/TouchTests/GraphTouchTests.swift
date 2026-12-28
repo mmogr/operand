@@ -95,27 +95,46 @@ import XCTest
         XCTAssertTrue(slider.waitForNonExistence(timeout: Screen.patience), "The next undo did not take Plot back")
     }
 
-    /// The slider rests at about 6.5, which gives each line a fraction for its
-    /// answer, and its own line too, so every row gets taller, those above the lines
-    /// on screen too.
     func testTheFirstLineOnScreenStaysAsTheAnswersOfTheLinesChange() throws {
+        try dragTheLinesAndSlide(heldUp: nil)
+    }
+
+    /// The app is held up for a second from the finger's touch of the lines, as a
+    /// busy one is. The drag is over by then, so the app is told of all of it at
+    /// once, and the system's list moves the lines by none of it.
+    func testLinesDraggedWhileTheAppIsHeldUpMoveAsFarAsTheFingerAndStayAsAnswersCome() throws {
+        try dragTheLinesAndSlide(heldUp: 1)
+    }
+
+    /// Drags the lines down by 100 points, and then the slider to about 6.5, where
+    /// it rests. That gives each line a fraction for its answer, and its own line
+    /// too, so every row gets taller, those above the lines on screen too.
+    private func dragTheLinesAndSlide(heldUp: Double?) throws {
         let opening = ["a:1", "b:/a"] + (1...14).map { "\($0)-b" } + ["a*x"]
-        let screen = Screen(worksheet: worksheet, opening: opening)
+        let screen = Screen(worksheet: worksheet, opening: opening, heldUp: heldUp)
         screen.expect(screen.answer("13"), "the lines are answered")
         screen.selectLine()
         screen.press("badge Plot")
         let slider = screen.slider("a")
         screen.expect(slider, "Plot gives a its slider")
         func row(_ number: Int) -> CGRect? { screen.row(of: "\(number) minus b") }
-        // The system scrolls a list from where the finger is when the app is first
-        // told that it moved, so what it moved before that is lost: up to 55 of 100
-        // points were at 200 a second, in an app held up for 0.2 s at a time. Such an
-        // app can also take a finger put down on the maths to be held there, which
-        // selects, so the drag starts between the maths and the answer.
+        // An app that is held up can take a finger put down on the maths to be held
+        // there, which selects, so the drag starts between the maths and the answer.
         let line = try XCTUnwrap(row(11))
         let corner = screen.app.coordinate(withNormalizedOffset: .zero)
         let start = corner.withOffset(CGVector(dx: line.midX, dy: line.midY))
-        start.drag(to: start.withOffset(CGVector(dx: 0, dy: 200)), speed: 100)
+        // In an app held up, the system's list moved the lines by none of a drag at
+        // 400 or 600 points a second, 8 times of 8, and by all but 11 points of one
+        // at 200, 5 times of 7. The finger rests before it lifts, so the lines do
+        // not go on far: held up, the list is told only where the finger was first
+        // and last, and 2 times of 24 took one that rested for one that still moved.
+        start.press(
+            forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 100)),
+            withVelocity: heldUp == nil ? 200 : 600, thenHoldForDuration: heldUp == nil ? 0 : 0.2)
+        // Less the 10 points before a drag is one and the last step of the finger,
+        // which the app is not told of, and more as the lines go on after it.
+        let moved = try XCTUnwrap(row(11), "Line 11 is not on screen").minY - line.minY
+        XCTAssertGreaterThan(moved, 100 - 15, "The lines did not move as far as the finger")
         // Both are drawn on whole pixels, a third of a point tall.
         let top = screen.app.scrollViews.firstMatch.frame.minY - 0.1
         let first = try XCTUnwrap((1...13).first { row($0).map { $0.minY >= top } == true }, "No line is on screen")

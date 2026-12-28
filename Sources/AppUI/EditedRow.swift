@@ -27,6 +27,8 @@ import Worksheet
     /// How wide it is, once that is known.
     private var width: Double?
     private(set) var isScrolledByHand = false
+    /// Where the rows of the list are, by which the list can be put at once.
+    @ObservationIgnored weak var places: LinesInPlace?
     /// The section whose title is being typed.
     private var titled: SectionID?
     /// The section whose title was typed last, until the edited line is to be
@@ -44,6 +46,15 @@ import Worksheet
     func anchor(for line: LineID) -> UnitPoint? {
         guard let height, height.line == line, height.points > room else { return nil }
         return .top
+    }
+
+    /// How far a list that shows what it scrolls from `first` to `last` points down
+    /// is to be scrolled for the row to be in view: as little as shows all of it,
+    /// and to its top where it is the taller, as `anchor(for:)` has it.
+    func shift(toShowFrom first: Double, to last: Double) -> Double {
+        guard let height else { return 0 }
+        if height.points > last - first || height.top < first { return height.top - first }
+        return max(0, height.top + height.points - last)
     }
 
     /// The title of `section` begins to be typed, or no longer is. A title that
@@ -123,7 +134,9 @@ import Worksheet
 /// row down or up. It is not done as the lines
 /// are scrolled, nor for an answer that comes after that, so a line scrolled
 /// away stays away; nor while a section's title is typed, nor as the keypad
-/// comes back after that, until a key, a slider or a tap on a line.
+/// comes back after that, until a key, a slider or a tap on a line. For a row of
+/// another height or place it is done through the list itself, at once
+/// (`LinesInPlace.show`), and where there is no such list as the rest is.
 struct ShowsEditedRow: ViewModifier {
     let session: Session
     let edited: EditedRow
@@ -143,14 +156,23 @@ struct ShowsEditedRow: ViewModifier {
             .onChange(of: session.held.moving) { _, moving in
                 if moving == session.editing { show() }
             }
+            // Once SwiftUI is done with the change, and whether it is shown is asked
+            // then: the lines can have been dragged in between.
             .onChange(of: edited.height) { was, _ in
-                if edited.isShownAgain(after: was, in: session.history.present) { show() }
+                Task { showAgain(after: was) }
             }
             #if os(iOS)
                 .onScrollPhaseChange { _, phase in
                     if EditedRow.isByHand(phase) { edited.scrolledByHand() }
                 }
             #endif
+    }
+
+    /// Shows the row again now that it is not as it `was`, through the list itself
+    /// where it can be put at once (`LinesInPlace.show`).
+    private func showAgain(after was: EditedRow.Height?) {
+        guard edited.isShownAgain(after: was, in: session.history.present) else { return }
+        if edited.places?.show(edited) != true { show() }
     }
 
     private func show() {

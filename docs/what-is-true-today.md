@@ -1735,20 +1735,31 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.onlyTheEditedLinesAnswerIsAmber -->
 - The edited line is brought into view again as its answer comes and its row
   gets another height, and as that of a line above it comes and moves it, unless
-  the lines were scrolled by hand since. Lines that
-  go on after the finger lifts are scrolled by hand, also where the app was told
-  of nothing before that. The first whole row on screen of lines scrolled by hand
+  the lines were scrolled by hand since. It is done at once and through the list
+  itself, so nothing is left that could undo a drag that begins just after.
+  Lines are scrolled by hand from when a finger begins to drag them, and as they
+  go on after it lifts. The first whole row on screen of lines scrolled by hand
   stays where it is, to within a point and as far as the list goes, as each answer
   comes, as a line shows that it is still being worked out, and as a finger rests
   on a slider or lifts from it. Lines left at the end of the list stay at its end.
-  A drag moves the lines from where the finger is once the app is told of it, as
-  in any list of the system's, so what the finger moved before that is lost where
-  the app was busy. Where it was too busy for as long as a whole drag took, and
-  answers come at once after it, the list can still go to its end, most of all one
-  of few lines. A row taller than the list is shown from its top.
+  What is waiting to be drawn as a drag begins is laid out before the drag moves a
+  line: with the list at its end, where it rested there as the answers came, and
+  otherwise with the first row on screen in its place.
+  A drag moves the lines as far as the finger has moved since it went down, less
+  the 10 points before the system takes it for a drag, as far as the list goes:
+  also where the app was busy and is told of the drag late, or only once it is
+  over. Told so late, the system's list knows only where the finger was first and
+  last, and can have the lines go on after a finger that had come to rest. A row
+  taller than the list is shown from its top.
+  `make test-ui-graph` drags the lines by touch while the app is held up for the
+  whole of the drag, and then has every answer change. No test has an answer come
+  in the same moment as a drag the app was told of late: that was counted by hand,
+  with the answers and the app held back on purpose.
   <!-- test: AppUITests.aRowOfAnotherHeightIsShownAgainUnlessTheLinesWereScrolledByHand -->
+  <!-- test: AppUITests.aRowIsShownAgainByAsLittleAsShowsAllOfItAndFromItsTopWhereItIsTheTaller -->
   <!-- test: AppUITests.theEditedLineStaysInViewAsLinesAboveItGrow -->
   <!-- test: AppUITests.theLinesAreScrolledByHandAsAFingerMovesThemAndAsTheyGoOnAfterItAndNotByTheApp -->
+  <!-- test: AppUITests.aDragMovesTheLinesAsFarAsTheFingerMovedBeforeTheAppWasToldOfIt -->
   <!-- test: AppUITests.theFirstRowThatBeginsOnScreenIsTheOneThatStays -->
   <!-- test: AppUITests.theSameRowStaysAtTheSamePlaceForEveryAnswer -->
   <!-- test: AppUITests.anotherRowStaysOnceTheOneThatDidIsMovedOrGone -->
