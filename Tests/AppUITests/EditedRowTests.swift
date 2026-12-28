@@ -57,6 +57,23 @@ struct EditedRowTests {
     private let alone = CGSize(width: 382, height: 380)
     private let open = CGSize(width: 700, height: 500)
 
+    /// What is said of saving comes above a list whose top is 24 points down the
+    /// screen and takes 62 of its points, and goes again. The list's foot is where
+    /// it was, as it is not when the system's keyboard takes as much from beneath.
+    /// On a Mac there is no list to put, so SwiftUI scrolls to the row.
+    @Test func aListWhoseTopAloneMovedShowsTheEditedLineUnlessTheLinesWereScrolledByHand() {
+        let (now, worksheet) = (edited(50), Worksheet.started)
+        let under = CGSize(width: overKeypad.width, height: overKeypad.height - 62)
+        #expect(now.isShown(at: overKeypad, from: 24, in: worksheet))
+        #expect(now.isShown(at: under, from: 86, in: worksheet), "The sentence came over the edited line")
+        #expect(now.isShown(at: overKeypad, from: 24, in: worksheet))
+        now.scrolledByHand()
+        #expect(!now.isShown(at: under, from: 86, in: worksheet), "The sentence scrolled the lines as it came")
+        #expect(!now.isShown(at: overKeypad, from: 24, in: worksheet), "The sentence scrolled the lines as it went")
+        #expect(now.isShown(at: under, from: 24, in: worksheet), "A list shorter at its foot did not show the line")
+        #expect(now.isShown(at: overKeypad, from: 24, in: worksheet))
+    }
+
     @Test func theLinesStayWhereTheyAreWhileATitleIsTypedAndAsTheKeypadComesBack() throws {
         let worksheet = try Worksheet.started.applying(.divideSection(before: line))
         let (now, sections) = (edited(50), worksheet.sections.map(\.id))
@@ -92,6 +109,22 @@ struct EditedRowTests {
         #expect(now.roomToLeave(in: overKeypad.height, in: worksheet) == 0)
         now.title(of: section, isTyped: true)
         #expect(now.roomToLeave(in: overKeypad.height, in: worksheet) == 0, "The list has not been taller for this one")
+    }
+
+    /// Each key of a title is a change, so a save can fail while one is typed. The
+    /// sentence then takes 62 points from the top of the list.
+    @Test func asMuchIsLeftEmptyBeneathTheLinesAsWhatIsSaidOfSavingComesAndGoesWhileATitleIsTyped() throws {
+        let worksheet = try Worksheet.started.applying(.divideSection(before: line))
+        let (now, section) = (edited(50), worksheet.sections[0].id)
+        let under = CGSize(width: alone.width, height: alone.height - 62)
+        #expect(now.isShown(at: overKeypad, from: 24, in: worksheet))
+        now.title(of: section, isTyped: true)
+        #expect(!now.isShown(at: alone, from: 24, in: worksheet))
+        #expect(now.roomToLeave(in: alone.height, in: worksheet) == 145)
+        #expect(!now.isShown(at: under, from: 86, in: worksheet))
+        #expect(now.roomToLeave(in: under.height, in: worksheet) == 145, "The sentence came")
+        #expect(!now.isShown(at: alone, from: 24, in: worksheet))
+        #expect(now.roomToLeave(in: alone.height, in: worksheet) == 145, "The sentence went")
     }
 
     @Test func aKeyATapOnALineOrAScreenOfAnotherWidthShowsTheEditedLineOnceATitleIsTyped() throws {

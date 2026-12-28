@@ -60,6 +60,10 @@ public final class Session {
     /// says of a line, as each can make a row another height: so the view can keep
     /// the lines in place.
     @ObservationIgnored var takingIn: (_ change: () -> Void) -> Void = { $0() }
+    /// What is said of saving is taken in by this, as it comes above the list of
+    /// lines or goes and makes the list another height: so the view can keep the
+    /// lines where they are on screen.
+    @ObservationIgnored var takingInSaving: (_ change: () -> Void) -> Void = { $0() }
     /// The lines that have waited `LineProgress.delay` for what they wait for.
     public internal(set) var overdue = Overdue()
     /// The engine's state, as it last said.

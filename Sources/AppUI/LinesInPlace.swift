@@ -7,12 +7,13 @@ import SwiftUI
 /// the rows above it grow or shrink, and in a list that gets shorter it could be
 /// at the end again.
 ///
-/// It also has a drag move the lines as far as the finger has moved, and the
-/// edited line shown again at once (`begin(dragging:of:whileShowing:)`,
-/// `show(_:)`). The app is told of a finger, of an answer and of what SwiftUI has
-/// laid out in no fixed order, and where it was held up it is told of all three
-/// together, so a drag's beginning sees to what is left of the answers before
-/// it, through the list itself.
+/// It also has a drag move the lines as far as the finger has moved, the edited
+/// line shown again at once, and every line stay where it is on screen as the
+/// list's own top moves (`begin(dragging:of:whileShowing:)`, `show(_:)`,
+/// `stay(whileShowing:_:)`). The app is told of a finger, of an answer and of
+/// what SwiftUI has laid out in no fixed order, and where it was held up it is
+/// told of all three together, so a drag's beginning sees to what is left of the
+/// answers before it, through the list itself.
 ///
 /// It relies on the scroll view SwiftUI makes for a `ScrollView` being a
 /// `UIScrollView` above the lines, and on that view's `contentOffset` moving them.
@@ -124,6 +125,40 @@ import SwiftUI
         #endif
     }
 
+    /// Does `change`, which puts what is said of saving above the list or takes it
+    /// away, so that the list's own top is further down the screen or further up.
+    /// Every line is then where it was on screen, as far as the list goes, whether
+    /// or not the lines were scrolled by hand, and a list at its end is at its end:
+    /// what the list scrolls is as it was, so the list is as much further down it as
+    /// its top moved. It is laid out here, before anything is drawn, and SwiftUI is
+    /// not asked to scroll to the edited line (`EditedRow.isShown`): it scrolls
+    /// from where the list was before the system had put it for its new top, which
+    /// left a list at its end 16.7 points short of it as the sentence went.
+    func stay(whileShowing edited: EditedRow, _ change: () -> Void) {
+        #if os(iOS)
+            guard let list else { return change() }
+            if list.isDragging || list.isDecelerating { edited.scrolledByHand() }
+            layOut()
+            let (was, top) = (list.contentOffset.y, list.top)
+            change()
+            list.window?.layoutIfNeeded()
+            let (now, ends) = (list.contentOffset.y, list.ends)
+            let offset = min(max(was + list.top - top, ends.lowerBound), ends.upperBound)
+            if abs(offset - now) > 0.5 || !ends.contains(now) { list.contentOffset.y = offset }
+        #else
+            change()
+        #endif
+    }
+
+    /// Whether there is a list to put, which `stay` and `show(_:)` then do.
+    var putsItsList: Bool {
+        #if os(iOS)
+            list != nil
+        #else
+            false
+        #endif
+    }
+
     /// Puts the list where the row `edited` has is in view again (`EditedRow.shift`),
     /// once what is waiting to be drawn is laid out, and says whether there is a list
     /// to put. A scroll asked of SwiftUI is made a frame or two later, and by then
@@ -204,6 +239,9 @@ import SwiftUI
 
 #if os(iOS)
     extension UIScrollView {
+        /// How far down its window its top is.
+        fileprivate var top: Double { convert(bounds.origin, to: nil).y }
+
         /// How far down it is at its start and at its end.
         fileprivate var ends: ClosedRange<Double> {
             let start = -adjustedContentInset.top
@@ -229,8 +267,10 @@ extension EnvironmentValues {
 }
 
 /// The lines of the list, which stay in their places, where they were scrolled by
-/// hand, as an answer comes to `session`. A list that is made again, as when the
-/// phone is opened with the graph shown, has places of its own.
+/// hand, as an answer comes to `session`, and where they are on screen as what is
+/// said of saving comes above the list or goes, when the edited line is shown
+/// again as it is for an answer. A list that is made again, as when the phone is
+/// opened with the graph shown, has places of its own.
 struct KeepsPlaces: ViewModifier {
     let session: Session
     let edited: EditedRow
@@ -245,8 +285,19 @@ struct KeepsPlaces: ViewModifier {
             #endif
             .onAppear {
                 session.takingIn = { [places, edited] in places.keep(whileShowing: edited, $0) }
+                takeInSaving()
                 edited.places = places
             }
+    }
+
+    /// Has what is said of saving taken in with every line where it is on screen,
+    /// and the edited line shown again after it, as it is for an answer.
+    private func takeInSaving() {
+        session.takingInSaving = { [places, edited, weak session] in
+            places.stay(whileShowing: edited, $0)
+            guard let session, edited.isShownAgain(after: edited.height, in: session.history.present) else { return }
+            _ = places.show(edited)
+        }
     }
 }
 

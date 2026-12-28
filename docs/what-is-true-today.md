@@ -1744,6 +1744,13 @@ the engine's queue over a scripted engine.
   on a slider or lifts from it, as VoiceOver adjusts a slider, as a slider's range
   moves its value, and as what a plot says under its line comes or goes. Lines left
   at the end of the list stay at its end.
+  What is said of a failed save comes above the list, which is as much shorter
+  while it shows. As it comes and as it goes every line stays where it is on
+  screen, to within a point and as far as the list goes, whether or not the lines
+  were scrolled by hand, so lines at the end of the list are at its end still and
+  the sentence covers the lines that were at the top. The edited line is then
+  brought into view again, as for an answer, unless the lines were scrolled by
+  hand. The list is laid out and put there before anything is drawn.
   A row is put back only once SwiftUI is done with whatever asked for the change,
   as until then the list is not told where its rows are. So the end of a slide,
   VoiceOver's adjustment and a range that was typed are taken in a moment after
@@ -1761,7 +1768,9 @@ the engine's queue over a scripted engine.
   `make test-ui-graph` drags the lines by touch while the app is held up for the
   whole of the drag, and then has every answer change. It also has a row above the
   first one on screen change height by a plot's sentence and by a range that moves
-  a slider's value. No test has an answer come
+  a slider's value. `make test-ui` has a save fail and then succeed, with the lines
+  dragged down and with them at their end, and has the sentence come where the
+  edited line is. No test has an answer come
   in the same moment as a drag the app was told of late: that was counted by hand,
   with the answers and the app held back on purpose. VoiceOver's adjustment is
   made by the slider's own action, and has not been made by VoiceOver itself.
@@ -1779,6 +1788,8 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.voiceOversAdjustmentOfASliderIsTakenInOnceItsActionIsOver -->
   <!-- test: AppUITests.aRangeThatMovesTheSlidersValueIsTakenInAsAnAnswerIs -->
   <!-- test: AppUITests.whatTheGraphSaysOfALineIsTakenInAsAnAnswerIsOnceTheChangeThatHadItSaidIsOver -->
+  <!-- test: AppUITests.whatIsSaidOfSavingIsTakenInAsItComesAsItChangesAndAsItGoes -->
+  <!-- test: AppUITests.aListWhoseTopAloneMovedShowsTheEditedLineUnlessTheLinesWereScrolledByHand -->
   <!-- test: AppUITests.theRowsOnScreenStayAsTheRowsAboveGetShorterOrTaller -->
   <!-- test: AppUITests.theListGoesNoFurtherThanItsEnds -->
   <!-- test: AppUITests.aRowTallerThanTheListIsShownFromItsTop -->
@@ -1794,7 +1805,10 @@ the engine's queue over a scripted engine.
   Two things do move: a title less than 20 points from the top of the list
   goes down to 20, and opened upright, where the system's keyboard is taller
   than the keypad, lines at the foot of the list are higher by the difference
-  while a title is typed.
+  while a title is typed. As much is left empty beneath the lines as what is said
+  of a failed save comes above them, or goes, while a title is typed; that was
+  not tried by touch.
+  <!-- test: AppUITests.asMuchIsLeftEmptyBeneathTheLinesAsWhatIsSaidOfSavingComesAndGoesWhileATitleIsTyped -->
   <!-- test: AppUITests.eachPaneIsDrawnWhereItsLayoutPutsIt -->
   <!-- test: AppUITests.theLinesStayWhereTheyAreWhileATitleIsTypedAndAsTheKeypadComesBack -->
   <!-- test: AppUITests.theRoomTheKeypadGaveUpIsLeftEmptyBeneathTheLinesWhileATitleIsTyped -->
@@ -2798,8 +2812,19 @@ the engine's queue over a scripted engine.
   named `Read worksheet` within one named `First frame`, and drawn with the
   engine's answers it stored before the engine is asked anything; what it
   waits for is worked out once it is on screen. The keypad edits its last
-  line. A sentence about its file is shown above the lines until it is
-  dismissed, and one about saving while the latest save has failed. Every
+  line. A sentence about its file is the first row of the lines until it is
+  dismissed. While the latest save has failed, a sentence says so above the
+  list of lines and outside what it scrolls, so it is on screen wherever the
+  lines are scrolled to, with the graph and without it. Nothing dismisses
+  it, and it goes when a save succeeds. VoiceOver is told of it as it comes,
+  and of another that takes its place, in an announcement made at once.
+  Where it would leave the lines too little room, as in the largest text on
+  a closed phone, its words are drawn smaller, down to half their size,
+  before any is left out. `make test-ui` has a save fail in a simulator of a
+  closed phone, upright, and finds the sentence on screen above lines that
+  were dragged down; that it is said aloud was not heard, and it was not
+  seen on a phone on its side or opened, nor in the largest text by a test.
+  Every
   change and every answer is given to be saved, in order, and what was
   saved opens as the same lines with the same answers. A line cancelled
   is not saved as cancelled, so the next launch asks it again; until the
@@ -2808,6 +2833,7 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.aRelaunchWhileTheEngineLoadsSaysSoOfAWaitingLineAndAsksAStoppedLineAgain -->
   <!-- test: AppUITests.aWorksheetWithNoLineIsOpenedWithAnEmptyOne -->
   <!-- test: AppUITests.whatIsSaidOfTheFileIsShownUntilDismissedAndOfSavingWhileItFails -->
+  <!-- test: AppUITests.voiceOverIsToldOfAFailedSaveAsItIsSaidAndOfAnotherThatTakesItsPlace -->
   <!-- test: AppUITests.saveNowReachesTheStoreAfterTheChangesBeforeIt -->
 - A tap on solutions of which one or more is a number with a real or an
   imaginary part that is not rational shows the decimal of each of those,

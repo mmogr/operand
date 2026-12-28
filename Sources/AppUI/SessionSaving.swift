@@ -4,7 +4,7 @@ import Worksheet
 /// worksheet to the store, in the order they were made, and the store saves
 /// the latest soon after (`WorksheetSaving`). What is said about the file
 /// the worksheet was opened from is shown until it is dismissed, and what is
-/// said about saving while the latest save has failed.
+/// said about saving while the latest save has failed (`SavingNotice`).
 extension Session {
     /// Saves the latest worksheet now, as when the app leaves the screen.
     public func saveNow() {
@@ -31,12 +31,13 @@ extension Session {
     }
 
     /// Follows what the store says about saving, for as long as the session
-    /// is kept.
+    /// is kept. What it says is shown above the list of lines, which is as much
+    /// shorter while it shows, so it is taken in through `takingInSaving`.
     func watch(_ saving: any WorksheetSaving) {
         Task { [weak self] in
             for await sentence in await saving.sentences() {
                 guard let self else { return }
-                self.savingSentence = sentence
+                if sentence != self.savingSentence { self.takingInSaving { self.savingSentence = sentence } }
             }
         }
     }

@@ -95,6 +95,26 @@ struct SavingSessionTests {
         }
     }
 
+    /// The view keeps the lines where they are on screen as the sentence comes
+    /// above them and as it goes, so each is taken in through the session's
+    /// `takingInSaving`, and nothing is where the store says what it said before.
+    @Test func whatIsSaidOfSavingIsTakenInAsItComesAsItChangesAndAsItGoes() async throws {
+        let store = MemoryStore()
+        let session = Session(.started, engine: ScriptedEngine(), saving: store)
+        var taken: [[String?]] = []
+        session.takingInSaving = { change in
+            let was = session.savingSentence
+            change()
+            taken.append([was, session.savingSentence])
+        }
+        for sentence in [nil, "Not saved.", "Not saved.", "Too long to save.", nil] {
+            await store.say(sentence)
+        }
+        await WorkingSessionTests.until { taken.count == 3 }
+        #expect(taken == [[nil, "Not saved."], ["Not saved.", "Too long to save."], ["Too long to save.", nil]])
+        #expect(session.savingSentence == nil)
+    }
+
     @Test func saveNowReachesTheStoreAfterTheChangesBeforeIt() async throws {
         let store = MemoryStore()
         let session = Session(.started, engine: ScriptedEngine(), saving: store)
