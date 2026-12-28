@@ -67,6 +67,21 @@ struct LinesInPlaceTests {
         #expect(LinesInPlace.offset(130, keeping: 20, of: 300, in: 0...740) == 280)
     }
 
+    /// A drag of 110 points that was over before the app was told of it, of which the
+    /// system moves the lines by none; one it is told of where the finger has moved
+    /// 40 points, which the system takes up at once, 10 points from where the finger
+    /// went down; and one it is told of in time, which the system puts off for a
+    /// frame. A finger within 10 points of where it went down drags nothing.
+    @Test func aDragMovesTheLinesAsFarAsTheFingerMovedBeforeTheAppWasToldOfIt() {
+        #expect(LinesInPlace.madeUp(of: 110, less: 0) == 100)
+        #expect(LinesInPlace.madeUp(of: -110, less: 0) == -100)
+        #expect(LinesInPlace.madeUp(of: 40, less: 30) == 0)
+        #expect(LinesInPlace.madeUp(of: -40, less: -30) == 0)
+        #expect(LinesInPlace.madeUp(of: 14, less: 0) == 4)
+        #expect(LinesInPlace.madeUp(of: 8, less: 0) == 0 && LinesInPlace.madeUp(of: -10, less: 0) == 0)
+        #expect(LinesInPlace.madeUp(of: 30, less: 25) == 0, "The lines were moved back against the finger")
+    }
+
     @Test func theListGoesNoFurtherThanItsEnds() {
         #expect(LinesInPlace.offset(130, keeping: 20, of: 144, in: 0...100) == 100)
         #expect(LinesInPlace.offset(130, keeping: 40, of: 20, in: -8...100) == -8)
