@@ -55,13 +55,14 @@ def replies(questions):
     processor's seconds it took, and what the method raised that it was not
     written for, by name."""
     import bridge
-    from bridge import state
+    from bridge import coding, state
 
     state.record()
     signal.signal(signal.SIGPROF, _stop)
     method = _method()
     for asked, limit in questions:
-        request = text.request(*text.question(asked))
+        # A bridge asked beside this one may read another version of the encoded form.
+        request = text.request(*text.question(asked), coding.VERSION)
         found, seconds = _limited(lambda: text.reply(json.loads(bridge.reply(request))), limit, state)
         yield "! " + found if found in (LATE, CRASHED) else found, seconds, _unforeseen(method)
 
@@ -73,11 +74,13 @@ def reasons(questions):
     from bridge import state
 
     method = _method()
+    if method is not None:
+        from bridge import coding
     for asked, limit in questions:
         if method is None:
             yield NO_METHOD, ""
             continue
-        why = _limited(lambda: _declines(method, text.request(*text.question(asked))), limit, state)[0]
+        why = _limited(lambda: _declines(method, text.request(*text.question(asked), coding.VERSION)), limit, state)[0]
         yield why, _unforeseen(method)
 
 

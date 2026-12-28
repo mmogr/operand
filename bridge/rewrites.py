@@ -36,6 +36,17 @@ class Logs:
     def __init__(self, terms, rest):
         self.terms, self.rest = terms, rest
 
+    def asks(self, at):
+        """What it asks of the names at a candidate, `at` giving what a part comes to there. Where the rest is
+        real and there are two logarithms, one less the other, what they are of have one angle. Where each is
+        added, and of what is real, no angle is below 0, so each is 0."""
+        counts, insides = [count for count, _ in self.terms], [at(source.args[0]) for _, source in self.terms]
+        if decide.is_real_valued(self.rest) and sorted(counts) == [-1, 1]:
+            return []
+        if decide.is_real_valued(self.rest) and min(counts) > 0 and all(map(decide.is_real_valued, insides)):
+            return decide.both(*(decide.asks(inside, decide.GT) for inside in insides))
+        return [decide.Asked(sympy.Tuple(self.rest, *insides), decide.UNSAID)]
+
     def keeps(self, at):
         total = sum((count * at.value(source)[0] for count, source in self.terms), at.number(self.rest))
         real, imaginary = sympy.N(total / (2 * sympy.pi * sympy.I), at.digits).as_real_imag()
@@ -90,6 +101,10 @@ class Case:
 
     def __init__(self, signs):
         self.signs = signs
+
+    def asks(self, at):
+        """What it asks of the names at a candidate, `at` giving what a part comes to there."""
+        return decide.both(*(decide.asks(sign * at(source), decide.GE) for source, sign in self.signs))
 
     def keeps(self, at):
         for source, sign in self.signs:

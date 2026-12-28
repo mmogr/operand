@@ -34,6 +34,14 @@ class ReportTests(unittest.TestCase):
         self.assertIn("refused, by the reply: cannot-solve 1", list(report.reasons(rows, 0)))
         self.assertEqual(len(list(report.false(rows, 0))), 1)
 
+    def test_an_answer_that_says_too_little_is_counted_and_shown_apart(self):
+        rows = [asked("sqrt(x) = a ; x", ["x = a^2 ; symbolically ; only where a > 0"], [Verdict("right", narrow="a = 0")])]
+        lines = {line[:18].strip(): line[18:].split() for line in report.table(rows, 0)}
+        self.assertEqual(lines["all"][:6], ["1", "0", "0%", "1", "0", "1"])
+        (said,) = report.narrow(rows, 0)
+        self.assertIn("holds at a = 0", said)
+        self.assertEqual(list(report.narrow([asked("x = 1 ; x", ["x = 1 ; symbolically"], [RIGHT])], 0)), [])
+
     def test_two_bridges_side_by_side_show_what_was_lost_and_a_kind_refused_more(self):
         rows = [asked("x = 1 ; x", ["x = 1 ; symbolically", "! cannot-solve"], [RIGHT, REFUSED]),
                 asked("x = 2 ; x", ["! cannot-solve", "x = 2 ; symbolically"], [REFUSED, RIGHT], "a product"),

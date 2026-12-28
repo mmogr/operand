@@ -28,6 +28,10 @@ REPLIES = [
     "x = -2, x = 2 ; symbolically",
     "x ≈ 1.4142 ; numerically ; real-solutions-only",
     "x = 2*ℤ*π + π/6 ; symbolically ; any-whole-number",
+    "x = a^2 ; symbolically ; only where a ≥ 0",
+    "t = ln(A/P) ; symbolically ; real-solutions-only ; only where A/P > 0 and r + 1 ≠ 0",
+    "x = sin(a + b) ; symbolically ; only where -π/2 ≤ a + b < π/2 and a < b",
+    "x = a, x = b ; symbolically ; only where a and b",
 ]
 
 
@@ -41,6 +45,11 @@ class TextTests(unittest.TestCase):
     def test_a_reply_is_read_from_its_text_and_written_as_it(self):
         for line in REPLIES:
             self.assertEqual(text.reply(text.read_reply(line)), line)
+
+    def test_what_a_reply_says_of_the_names_is_the_structure_the_app_reads(self):
+        for said, structures in ((REPLIES[4], [["ge", "a", 0]]), (REPLIES[7], ["a", "b"]),
+                                 ("x = a ; symbolically ; only where 0 ≤ a < 1", [["lt", ["le", 0, "a"], 1]])):
+            self.assertEqual(text.read_reply(said)["only-where"], structures)
 
     def test_what_is_no_equation_is_not_read(self):
         for line in ("x + 1 ; x", "x = 1", "x = 1 = 2 ; x", "x = (1 ; x", "x ≈ 1 ; x", "x1 = 2 ; x"):
@@ -90,6 +99,7 @@ class SameTests(unittest.TestCase):
                 ("x = 5, x = ln(9) ; symbolically", "a solution that is another number"),
                 ("x = 2*ln(3), x = 5 ; symbolically", "a solution written longer"),
                 ("x = ln(8), x = 5 ; symbolically", "a solution that is another number"),
+                ("x = ln(9), x = 5 ; symbolically ; only where a > 0", "something else is said beside it"),
                 ("x = ln(9), x = 5 ; numerically", "a weaker check")]:
             with self.subTest(after):
                 self.assertEqual(self.difference(plain, after), why)

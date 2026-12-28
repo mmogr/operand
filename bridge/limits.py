@@ -66,14 +66,38 @@ MOST_WORK = 20_000
 # 60 s: e to the power e¹⁷ has ten million digits before its point, and is not raised again.
 MOST_EXPONENT = 10**6
 
-# The rounds of points drawn for the names of an equation, at which a solution that a remark says is none
-# at some values is to be one (stands.py): three of them from −2 to 2, three to 16 and three to 128.
-# √(x − 3) = m + sinh(−3) has its solution where m is past 10, and it was found in the third round.
-MOST_ROUNDS = 3
+# The rounds of points drawn for the names of an equation, at which its solutions are to be ones where what
+# they ask is met (stands.py): decide.POINTS in each, from −2 to 2 in the first and farther out or nearer in
+# after, each name by a power of its own. √(x − 3) = m + sinh(−3) has its solution where m is past 10.
+# (|q − x| − m)·(|q − x| + 4) = c has each of its four at some point of 30 rounds and not of 15.
+MOST_ROUNDS = 60
+
+# The solutions with names held to the equation at those points in all, each of which is worked out through
+# the whole of it. Whether a statement is met is looked at first, and costs far less.
+# (log((ln x − c)⁵))² + c·log((ln x − c)⁵) + a + 1 = 0 is refused in 3.8 s, and answered in 4.2 s at 60.
+MOST_HELD = 45
+
+# The parts of those statements worked out at those points in all, each a number, a sum, a product, a power or
+# a function. The four solutions of (|q − x| − m)·(|q − x| + 4) = c come to 1,050. To refuse
+# (√(|(x + 3)/(x + 1/2)| + b) + 1/2)³ + 1/2 = b took 2.1 s with all of its 8,140, and 1.7 s with these.
+MOST_PARTS = 3_000
+
+# The statements of the names that a list of solutions asks which are compared with each other, for one that
+# follows from the others to be left out. Past it, and past the statements that may be said of one result
+# (coding.MAXIMUM_STATEMENTS), the names are given in their place.
+MOST_JOINED = 8
+
+# The terms of a solution to the power of how many solutions there are, for a route's to be told to be the
+# method's together (stands._are_the_same): the three of (x + a + b + m + c)³ = k, of up to 6 terms, have 56.
+MOST_MATCHED = 100
+
+# The signs of a statement that is said, a quotient counted as the longer of its two parts: about what one
+# line of a closed phone holds at the usual text size.
+MOST_SHOWN = 20
 
 # The candidates with other names in them of one asking, each of which is written, asked what the equation
 # as typed asks and held to the equation at points. The work on them is not counted by the sizes of
-# numbers, as they have none. The 30 solutions of (tanh x + b)¹⁵ = c took 4.1 s.
+# numbers, as they have none. The 30 solutions of (x² + ax + b)¹⁵ = c took 2.5 s.
 MOST_NAMED = 30
 
 # An expression in names that is not told from 0 at the points is shown to be 0 by SymPy's simplify only

@@ -37,9 +37,24 @@ from .sentences import Failed
 # What marks a candidate that a row's range left out. It is no solution by the row, and is still held to
 # the equation, so that a row that is too narrow is seen (stands.py).
 LEFT_OUT = "left out"
-NOT_REAL = "what a piece is to be, with other names in it, is not shown to be real"
 BY_ZERO = "an equation that divides by 0 whatever the variable is"
 JOINED = "an odd root of what has a name in it, which SymPy joins with another power"
+
+
+class Known:
+    """A mark on the way to a candidate: what a `piece` with a name in its `value` is there."""
+
+    def __init__(self, piece, value):
+        self.piece, self.value = piece, value
+
+    def put_in(self, part):
+        """A part of the equation as typed with the piece as that value, and a power of a root as its power."""
+        if self.piece.kind != ROOT:
+            return part.xreplace({self.piece.source: self.value})
+        # The fraction it is typed to is not worked out in the equation as typed.
+        powers = {power: constant(power.exp) for power in part.atoms(sympy.Pow) if power.base == self.piece.source.base}
+        return part.xreplace({power: self.value ** count.p for power, count in powers.items()
+                              if count.is_Rational and count.q == self.piece.index})
 
 
 class Candidate:
@@ -50,8 +65,8 @@ class Candidate:
 
     @property
     def asks(self):
-        """What the rows on its way ask of the other names, each a whole statement (rows.Asked)."""
-        return [step for step in self.path if isinstance(step, rows.Asked)]
+        """What its way asks of the other names, each a whole statement (decide.Asked)."""
+        return [step for step in self.path if isinstance(step, decide.Asked)]
 
 
 class Piece:
@@ -105,8 +120,10 @@ class Reading:
     """An equation as typed, read into quotients of polynomials in the variable and in letters, each
     letter a piece. The same piece is the same letter wherever it stands."""
 
-    def __init__(self, variable):
-        self.variable, self.pieces, self._letters = variable, {}, {}
+    def __init__(self, variable, real=False):
+        self.variable, self.real, self.pieces, self._letters = variable, real, {}, {}
+        # What the equation asks of the names for it to be read, whatever its solutions are (decide.Asked).
+        self.asks = []
 
     def read(self, part):
         if not part.has(self.variable):
@@ -144,9 +161,18 @@ class Reading:
             if base.has(self.variable):
                 raise Declined("the variable in a base and in its power")
             base = constant(base)
-            if base.free_symbols or decide.side(base) != decide.ABOVE:
+            if base.free_symbols:
+                # A power of what has a name in it is e to a power where that is not 0, and one that is
+                # real, on the real line, where it is above 0.
+                asked = decide.asks(base, decide.GT if self.real else decide.NE)
+                self.asks += asked or []
+                power = sympy.log(base)
+            else:
+                asked = [] if decide.side(base) == decide.ABOVE else None
+                power = sympy.expand_log(sympy.log(base), force=True)
+            if asked is None:
                 raise Declined("a base that is not shown to be above 0")
-            return self.e_to(self.read(exponent) * sympy.expand_log(sympy.log(base), force=True), part)
+            return self.e_to(self.read(exponent) * power, part)
         exponent = constant(exponent)
         if exponent.is_Integer:
             return self.read(base) ** exponent
@@ -180,7 +206,7 @@ class Reading:
                 return True
             real = piece.index % 2 == 1 if piece.kind == ROOT else RECORDS[piece.kind].real
             return bool(real) and self.is_real(piece.inside)
-        return decide.is_real_valued(part, of_letter)
+        return decide.is_real_valued(part, of_letter, self.asks)
 
 
 class Method:
@@ -188,7 +214,7 @@ class Method:
     complex ones. It declines past limits.MOST_STEPS, and past `most` in the numbers it comes to, added up."""
 
     def __init__(self, variable, real, most=limits.MOST_WORK):
-        self.reading, self.variable, self.real = Reading(variable), variable, real
+        self.reading, self.variable, self.real = Reading(variable, real), variable, real
         self.steps, self.work, self.most = 0, 0, most
         # What was taken not to be 0 on the way, as it is not in general, each an expression in names: where
         # one is 0 the equation is another, and may have solutions that are no candidates.
@@ -259,14 +285,15 @@ class Method:
         elif self.is_zero(value):
             yield from self.zeros(base, sympy.S.Zero, path)
         else:
-            for root in self._roots_of(value, count):
+            for root in self._roots_of(value, count, base):
                 yield from self.zeros(base, root, path)
 
-    def _roots_of(self, value, count):
+    def _roots_of(self, value, count, base):
         """The `count` numbers whose power is `value`, which is not 0: as xⁿ = c has them written
         (binomials.py), and of what has a name or an isolated root in it, or is not real and is past
         limits.MOST_PARTED, one root times each root of 1: the principal one, or of an odd index and what
-        has a name in it the one the app reads."""
+        has a name in it the one the app reads. On the real line those of a `base` that is real there are
+        the real ones, where there are names: the first, and less the first of an even index."""
         if count > limits.MOST_CANDIDATES:
             raise Declined("too many roots")
         if not value.free_symbols and not value.has(decimals.Isolated) \
@@ -276,21 +303,30 @@ class Method:
             return
         is_odd = count > 1 and count % 2 and value.free_symbols
         first = rows.odd_root(value, count) if is_odd else value ** sympy.Rational(1, count)
-        yield from (first * sympy.exp(2 * sympy.pi * sympy.I * place / count) for place in range(count))
+        real = self.real and value.free_symbols and self.reading.is_real(base)
+        yield from (first * sympy.exp(2 * sympy.pi * sympy.I * place / count) for place in range(count)
+                    if not real or 2 * place % count == 0)
 
     def _through(self, letter, value, path):
         """The candidates at which a piece is `value`: what is inside it is what its row undoes it to."""
         self.tick()
         piece = self.reading.pieces[letter]
-        row, named = piece.row(self.real), bool(value.free_symbols)
+        path += (Known(piece, value),) if piece.source is not None and value.free_symbols else ()
+        row = piece.row(self.real)
         if rewrites.is_written(self, piece):
+            if self.real and value.free_symbols and self.reading.is_real(piece.source):
+                # What is real is no value that is not, and so asks of the names that the value is real.
+                asked = decide.real_where(value)
+                if asked is None:
+                    return
+                path += () if decide.is_unsaid(asked) else tuple(asked)
             yield from self.zeros(rewrites.as_powers_of_e(self.reading, letter), value, path)
             return
         if row is None:
             raise Declined("no row for what the variable is in")
         fits = row.fits(value, self.real)
         if fits is None:
-            raise Declined(NOT_REAL if named else "a range is not decided")
+            raise Declined("a range is not decided")
         if isinstance(fits, tuple):
             # What the row asks of the names goes with each candidate it gives.
             path += fits
@@ -368,7 +404,7 @@ class Method:
                 return
         times = polynomial.all_coeffs()
         if len(polynomial.terms()) == 2:
-            yield from self._roots_of(-times[-1] / times[0], degree)
+            yield from self._roots_of(-times[-1] / times[0], degree, letter)
         elif degree <= limits.MOST_FORMULA_DEGREE:
             under = sympy.sqrt(times[1] ** 2 - 4 * times[0] * times[2])
             yield from ((-times[1] + sign * under) / (2 * times[0]) for sign in (1, -1))

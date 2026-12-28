@@ -123,10 +123,14 @@ class PowerTests(unittest.TestCase):
 
     def test_a_divisor_is_said_only_where_a_root_has_a_value_there(self):
         line = add(1, over("r", "m"))
-        found = self.holds("A", times("P", power(line, 4)), "r", 4, REMARK)
-        self.assertEqual(found[0], add(times("m", ["root", over("A", "P"), 4]), times(-1, "m")))
-        # At A = 0 the root has no value, but at P = 0 it is −1, where P/0 is asked of it.
-        self.holds("A", over("P", power(RATE, 5)), "r", 5, REMARK)
+        with patch.routes_alone():
+            found = self.holds("A", times("P", power(line, 4)), "r", 4, REMARK)
+            self.assertEqual(found[0], add(times("m", ["root", over("A", "P"), 4]), times(-1, "m")))
+            # At A = 0 the root has no value, but at P = 0 it is −1, where P/0 is asked of it.
+            self.holds("A", over("P", power(RATE, 5)), "r", 5, REMARK)
+        # Beside solve's own method the reply says which name is not to be 0.
+        self.assertEqual(asked("A", times("P", power(line, 4)), "r")["only-where"], [["ne", "m", 0]])
+        self.assertEqual(asked("A", over("P", power(RATE, 5)), "r")["only-where"], [["ne", "P", 0]])
 
     def test_the_plain_root_is_first_and_its_opposite_after_it(self):
         half = over(1, 2)
@@ -194,7 +198,7 @@ class PowerTests(unittest.TestCase):
                 (times("P", power(add(1, over("r", "m")), 12)), 0, "r", times(-1, "m"), REMARK),
                 (power(add("x", "a"), 5), add(["ln", 4], times(-2, ["ln", 2])), "x", times(-1, "a"), None),
                 (add(power(add("x", "a"), 3), "b"), "b", "x", times(-1, "a"), None)):
-            with self.subTest(left):
+            with self.subTest(left), patch.routes_alone():
                 self.assertEqual(self.holds(left, right, variable, 1, remark), [root])
 
     def test_a_square_has_no_more_than_its_two_roots(self):

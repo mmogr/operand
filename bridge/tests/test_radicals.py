@@ -6,7 +6,7 @@ import unittest
 
 import sympy
 
-from bridge import check, radicals
+from bridge import check, radicals, stands
 from bridge.tests import patch
 from bridge.tests.test_parameters import LN2, PI, REMARK, UNIT, add, asked, less, listed, over, power, times, typed
 from bridge.tests.test_polynomials import built
@@ -80,7 +80,8 @@ class ReplyTests(unittest.TestCase):
     def test_every_root_is_given_and_what_is_said_of_the_names_is_so(self):
         for left, right, variable, count, remark in FORMULAS:
             with self.subTest(left=left, right=right, variable=variable):
-                reply = asked(left, right, variable)
+                with patch.routes_alone():
+                    reply = asked(left, right, variable)
                 self.assertNotIn("failed", reply)
                 self.assertEqual((len(listed(reply)), reply.get("remarks"), reply["checked"]),
                                  (count, remark, "symbolically"))
@@ -158,7 +159,7 @@ class ReplyTests(unittest.TestCase):
                 (root(root("x")), power("a", 2), power("a", 8)),
                 # √(a/b)·√b is not √a where a is 1 and b is −1.
                 (times(root("x"), root("b")), root("a"), over("a", "b"))):
-            with self.subTest(left=left):
+            with self.subTest(left=left), patch.routes_alone():
                 reply = asked(left, right)
                 self.assertEqual((listed(reply), reply.get("remarks")), ([expected], NEGATIVE))
         # Shown to hold wherever it has a value.
@@ -172,18 +173,70 @@ class ReplyTests(unittest.TestCase):
                 # Of the fifth degree, and by 0, though it is not written as 0.
                 (root(add(power("x", 5), "x", "a")), "b"),
                 (root("x"), over("a", add(["ln", 4], times(-2, LN2))))):
-            with self.subTest(left):
+            with self.subTest(left), patch.routes_alone():
                 self.assertEqual(asked(left, right).get("failed"), "cannot-solve")
+
+    def test_what_is_asked_of_the_names_is_said_in_place_of_a_root_that_may_be_negative(self):
+        # √x is above 0 wherever it is real, so √x = a² asks nothing, and √(a/x) = 3 that a/x has a value.
+        for left, right, variable, said in (
+                (root("x"), "a", "x", [["ge", "a", 0]]), (root("x"), power("a", 2), "x", None),
+                (root(over("a", "x")), 3, "x", [["ne", "a", 0]]), (power("x", over(-1, 2)), "a", "x", [["gt", "a", 0]]),
+                ("v", root(times(2, "g", "h")), "h", [["ge", "v", 0]]),
+                (root("x"), add("a", "b"), "x", [["ge", add("a", "b"), 0]]),
+                (over("a", root("x")), "b", "x", [["gt", over("a", "b"), 0]]), (["root", "x", 4], power("a", 2), "x", None),
+                (times(root("x"), root("b")), root("a"), "x", ["a", "b"])):
+            reply = asked(left, right, variable)
+            self.assertEqual((reply.get("only-where"), reply.get("remarks")), (said, None), (left, right))
+
+    def test_solutions_that_a_route_writes_otherwise_are_told_to_be_the_same_numbers(self):
+        # The route writes ±a·√(b² − y²)/b and the method ±√(a²(b² − y²)/b²): which is which turns on the names.
+        square, over_square = lambda name: power(name, 2), lambda one, other: over(power(one, 2), power(other, 2))
+        ellipse = add(over_square("x", "a"), over_square("y", "b"))
+        for left, right, variable, said in (
+                (root(square("x")), "a", "x", [["ge", "a", 0]]), (ellipse, 1, "x", [["ne", "a", 0]]),
+                ("Z", root(add(square("R"), square(times("w", "L")))), "L", [["ge", "Z", 0]]),
+                ("A", times(["constant", "pi"], "r", root(add(square("r"), square("h")))), "h", [["ge", over("A", "r"), 0]]),
+                # Three of b·∛c, one quotient, and what a logarithm is of.
+                (over("b", "c"), power(over("x", less("a", "m")), 3), "x", [["ne", less("a", "m"), 0]]),
+                (power(over("a", "x"), 3), times(18, "m"), "x", [["ne", "a", 0]]),
+                (add(over(1, power("x", 3)), "b"), 1, "x", None),
+                (add(over(1, add("x", "m")), over("b", "m")), "b", "x", [["ne", "m", 0]]),
+                (add(["ln", less(square("x"), times("c", "x"))], ["ln", less("x", "k")]), 9, "k",
+                 [["gt", add(times(-1, "c", "x"), square("x")), 0]])):
+            reply = asked(left, right, variable)
+            self.assertEqual((reply.get("only-where"), reply.get("remarks")), (said, None), (left, right))
+        # What is said is of the values at which the route's writing has one, though the method's has none there.
+        for left, right, variable, said in (
+                (over(1, "v"), add(over("k", times("m", "s")), over(1, "m")), "s", [["ne", "v", 0], ["ne", "k", 0], ["ne", "m", 0]]),
+                ("w", root(less(over("k", "m"), power(over("b", times(2, "m")), 2))), "b", [["ge", "w", 0], ["ne", "m", 0]]),
+                (over(times(add("x", 1), less(times("b", "x"), "b")), "b"), "a", "x", [["ne", "b", 0]]),
+                (over(1, "x"), "a", "x", None)):
+            reply = asked(left, right, variable)
+            self.assertEqual((reply.get("only-where"), reply.get("remarks")), (said, None), (left, right))
+        # The two of ln x = ±c·√a are those of ±√(a·c²), and with one of them alone it turns on the sign of c.
+        square_of_pi = power(["constant", "pi"], 2)
+        reply = asked(over(power(["ln", "x"], 2), "c"), times("a", "c"), "x")
+        self.assertEqual(reply.get("only-where"), [["ge", times("a", square("c")), times(-1, square_of_pi)], ["ne", "c", 0]])
+        x, a, c = sympy.symbols("x a c")
+        equation = sympy.Eq(sympy.asin(x), sympy.sqrt(a * c ** 2), evaluate=False)
+        self.assertIsNone(stands.asked_of(equation, x, [sympy.sin(c * sympy.sqrt(a))], False))
+        self.assertIsNotNone(stands.asked_of(equation, x, [sympy.sin(sympy.sqrt(a * c ** 2))], False))
+        # Those with another sum of a power are others.
+        x, a = sympy.Symbol("x"), sympy.Symbol("a")
+        equation = sympy.Eq(sympy.sqrt(x ** 2), a, evaluate=False)
+        self.assertEqual(stands.asked_of(equation, x, [a, -a], False), stands.solutions(equation, x)[1])
+        for given in ([a, a], [a + 1, 1 - a], [2 * a, -a / 2], [2 * a, -2 * a]):
+            self.assertIsNone(stands.asked_of(equation, x, given, False), given)
 
     def test_a_root_that_no_route_here_takes_is_undone_by_solves_own_method(self):
         # stands.py: an odd root is every real number, and an even one none below 0.
         self.assertEqual(asked(["root", "x", 3], "a")["forms"][0]["expression"], ["eq", "x", power("a", 3)])
         for left in (["root", "x", 4], root(root("x"))):
             reply = asked(left, "a")
-            self.assertEqual((listed(reply), reply.get("remarks")), ([power("a", 4)], NEGATIVE))
-        # √x is a or −a, and a² is found both ways.
+            self.assertEqual((listed(reply), reply.get("only-where")), ([power("a", 4)], [["ge", "a", 0]]))
+        # √x is a or −a, and a² is found both ways, one of which holds whatever a is.
         reply = asked(times(less(root("x"), "a"), add(root("x"), "a")), 0)
-        self.assertEqual((listed(reply), reply.get("remarks")), ([power("a", 2)], NEGATIVE))
+        self.assertEqual((listed(reply), reply.get("only-where"), reply.get("remarks")), ([power("a", 2)], None, None))
 
 
 class ReadTests(unittest.TestCase):

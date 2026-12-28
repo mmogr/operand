@@ -10,6 +10,17 @@ says that others are not listed, and one that is listed and is none is false,
 unless the reply says where it is none. Such a solution is to hold at one set
 at least: one that never does is counted, and a reply that lists no other is
 false. What fails only where a name is not a real number is told apart.
+
+A reply that says what its solutions ask of the names is held to that both ways,
+at the same sets and at others on the edge of each statement and to each side of
+it. Where every statement is met the solutions listed are to be all there are,
+each one and each real where the reply lists the real ones; where one is not met
+they are not to be. A statement that leaves out values at which they are is too
+narrow, which is counted apart. A reply that says nothing of the names is held to
+that at the numbers at which the equation divides by 0 at a solution listed too.
+Where the names alone are given each solution listed is to be one at some set,
+and one of them none at another, and there are to be no others at any set but one
+with a name that is 0.
 """
 
 import itertools
@@ -22,24 +33,31 @@ import mpmath as mp
 
 from . import truth
 from .text import listed
-from .values import WHOLE, NoValue, TooLong, Unread, names, value
+from .values import ON_AN_EDGE, WHOLE, NoValue, TooLong, Unread, names, value
 
 NONE = ("no-solution", "no-real-solution")
 LARGE = "a solution too large to be held"
+MISSING = "a solution is missing"
 REAL_ONLY = "real-solutions-only"
 # How far the members of a family are held, and how far it is to reach.
 SPAN, HELD, COVERED = 70, 12, 6
 # Sets of numbers for the names: real ones, ones found the other way round,
-# and more for a solution that holds at none of those.
-SETS, BANDS, WIDER = 10, 6, 60
+# and more for a solution that holds at none of those, or at none of them where a reply gives the names alone,
+# as that of a narrow band does.
+SETS, BANDS, WIDER, WIDEST = 10, 6, 60, 600
+# How far to each side of the edge of a statement values are tried, and how near
+# its two sides are for the values to be on it.
+ASIDE, EDGE = mp.mpf(10) ** -3, mp.mpf(10) ** -30
+RELATIONS = {"lt": (-1,), "le": (-1, 0), "gt": (1,), "ge": (1, 0), "ne": (-1, 1)}
 # The powers of ten a name is drawn between, by itself.
-NEAR_ONE, PAST_PI = (-.3, .4), (.5, 1)
+NEAR_ONE, PAST_PI, PAST_ITS_SQUARE = (-.3, .4), (.5, 1), (1, 1.7)
 SEED = 20261226
 # kind: "refused", "right", "false" or "unjudged". why: the key of a refusal,
 # or what is false, one line for each. never: the solutions listed that hold
 # at no value tried. off: whether it is false only where a name is not real.
-# unread: whether the solutions are the search's alone.
-Verdict = namedtuple("Verdict", "kind why never off unread", defaults=((), 0, False, False))
+# unread: whether the solutions are the search's alone. narrow: the first values
+# at which the solutions hold and a statement of the reply's does not, or "".
+Verdict = namedtuple("Verdict", "kind why never off unread narrow", defaults=((), 0, False, False, ""))
 
 
 def judged(equation, name, reply, seed=1):
@@ -86,8 +104,9 @@ def _signed(draws, low, high):
 def _sets(others):
     """Numbers for the names: four sets above 0, small and large, and six of
     both signs; one of numbers that are not real; and for each name by itself,
-    beside others above 0, one of each sign near 1 and one of each past π, where
-    a root is of a number below 0 and an angle is past what an inverse gives."""
+    beside others above 0, one of each sign near 1, one of each past π, where a
+    root is of a number below 0 and an angle is past what an inverse gives, and
+    one of each about π² or past it, where its square root is."""
     draws = random.Random(SEED)
     for index in range(SETS):
         low, high = [(0, 1), (0, .8), (.5, 1), (-1.2, -.2)][index] if index < 4 else (-.6, 1)
@@ -95,7 +114,7 @@ def _sets(others):
                      for name in others}
     yield False, {name: mp.mpc(draws.uniform(-3, 3), draws.uniform(.4, 4)) for name in others}
     for name in others:
-        for sign, (low, high) in itertools.product((1, -1), (NEAR_ONE, PAST_PI)):
+        for sign, (low, high) in itertools.product((1, -1), (NEAR_ONE, PAST_PI, PAST_ITS_SQUARE)):
             yield True, {**{other: abs(_signed(draws, *NEAR_ONE)) for other in others},
                          name: sign * abs(_signed(draws, low, high))}
 
@@ -123,10 +142,18 @@ class _Case:
         # whether the equation had no value at it at one.
         self.held, self.unknown = [False] * len(self.listed), [False] * len(self.listed)
         self.wrong, self.off, self.unread, self.large = [], [], False, False
+        # What it says its solutions ask of the names, whether they held and
+        # did not at some values, and values it leaves out at which they do; and
+        # whether one of them was not told to hold or not at the last values.
+        self.only_where, self.seen, self.narrow = reply.get("only-where", []), set(), ""
+        self.is_on_an_edge, self.is_untold = False, False
 
     def verdict(self):
         if self.failed == "every-number" or self.remark == "every-number-except":
             self._every_number()
+            return self._found(0)
+        if self.only_where:
+            self._where()
             return self._found(0)
         for real, at in _sets(self.others) if self.others else [(True, {})]:
             self._at(at, self.wrong if real else self.off, real)
@@ -136,6 +163,10 @@ class _Case:
         if self.others and not self.conditional and any(
                 unknown and not held for unknown, held in zip(self.unknown, self.held)):
             self.wrong.append("a solution listed has no value the equation has one at")
+        if self.others and not (self.failed or self.remark):
+            # It says nothing of the names, and so holds where the equation divides by 0 at a solution too.
+            for at in self._edges(()):
+                self._stands(at, True)
         if self.conditional and not self.family:
             self._wider()
             never = self.held.count(False)
@@ -147,7 +178,109 @@ class _Case:
         if self.large and not (self.wrong or self.others or self.partly):
             raise Unread(LARGE)
         why = tuple(dict.fromkeys(self.wrong or self.off))
-        return Verdict("false" if self.wrong else "right", why, never, bool(self.off and not self.wrong), self.unread)
+        return Verdict("false" if self.wrong else "right", why, never, bool(self.off and not self.wrong), self.unread,
+                       "" if self.wrong else self.narrow)
+
+    def _where(self):
+        """Holds the reply to what it says its solutions ask of the names."""
+        named = isinstance(self.only_where[0], str)
+        sets = [at for real, at in _sets(self.others) if real] + [at for at, _ in self._bands()]
+        sets += [{**{other: abs(_signed(self.draws, *NEAR_ONE)) for other in self.others}, name: mp.mpf(0)}
+                 for name in self.others]
+        for at in sets + list(self._edges(() if named else self.only_where)):
+            meets = None if named else all(met(one, at) for one in self.only_where)
+            holds = self._stands(at, meets)
+            self.seen.add(holds and meets is not False)
+            if named:
+                self._each_held(at)
+            elif holds and not meets and not self.is_untold:
+                self.narrow = self.narrow or _at_values(at)
+        draws = random.Random(SEED)
+        for _ in range(WIDEST if named else WIDER):
+            if (all(self.held) and False in self.seen) if named else True in self.seen:
+                break
+            at, wrong = {name: _signed(draws, -2, 2.5) for name in self.others}, []
+            if (named or all(met(one, at) for one in self.only_where)) and self._given(at, wrong):
+                self.seen.add(not wrong and all(truth.solves(
+                    self.equation, self.name, truth.snapped(value(one, at)), at) for one in self.listed))
+            if named:
+                self._each_held(at)
+        if named and not all(self.held):
+            self.wrong.append("a solution listed holds at no value tried")
+        if not named and True not in self.seen:
+            self.wrong.append("the solutions listed hold together at no value tried")
+        if named and False not in self.seen:
+            self.wrong.append("said to hold for some values alone, and the solutions hold at every one tried")
+
+    def _stands(self, at, meets):
+        """Whether the solutions listed are all there are at these numbers, each one and real where the reply
+        lists the real ones. What is not so is put in what is wrong where the reply says that they are
+        (`meets`) and each has a value; and where it gives the names alone (None), which say that one listed may
+        be none and not that there are others, a solution that is missing is."""
+        self.is_on_an_edge, self.is_untold, wrong = at.get(ON_AN_EDGE, False), False, []
+        self._at(at, wrong, True)
+        given = self._given(at, wrong)
+        if given and not wrong and self._are_beside(at):
+            wrong.append("numbers beside a solution listed are solutions too")
+        blank = {truth.is_blank(self.equation, self.name, one, at) for one in self.listed} if given and not wrong else ()
+        if True in blank:
+            wrong.append("the equation has no value at a solution listed")
+        self.is_on_an_edge = False
+        if given and meets is not False:
+            self.wrong += ["%s, at %s" % (why, _at_values(at)) for why in wrong
+                           if meets or why.startswith(MISSING) and all(at.values())]
+        return given and not wrong and None not in blank
+
+    def _each_held(self, at):
+        """Notes which solutions listed hold at these numbers, each by itself, as ln a and ln(−a) are both
+        given of e^(2x) = a², and one of them holds at each value of a."""
+        for index, one in enumerate(self.listed):
+            try:
+                z = truth.snapped(value(one, at))
+            except NoValue:
+                continue
+            if (truth.is_real(z) or not self.real_only) and truth.solves(self.equation, self.name, z, at):
+                self.held[index] = True
+
+    def _given(self, at, wrong):
+        """Whether each solution listed has a value at these numbers, is real where
+        the reply lists the real ones, and is no number the equation divides by 0
+        at; what is not so of one that has a value is put in `wrong`."""
+        for one in self.listed:
+            try:
+                z = truth.snapped(value(one, at))
+            except NoValue:
+                return False
+            if self.real_only and not truth.is_real(z):
+                wrong.append("a solution listed is not real: %s" % _shown(z))
+            if truth.divides(self.equation, self.name, one, at):
+                wrong.append("the equation divides by 0 at a solution listed: %s" % _shown(z))
+        return True
+
+    def _are_beside(self, at):
+        """Whether numbers beside a solution listed are solutions too, as every number is of a·x = 0
+        where a is 0, and those between 0 and a are of |x| + |x − a| = a: it is not all there are. They
+        are nearer than the values beside an edge are to it, which may be solutions themselves."""
+        return any(truth.is_level(self.equation, self.name, z + by * (1 + abs(z)), at)
+                   for z in (truth.snapped(value(one, at)) for one in self.listed) for by in (ASIDE / 7, -ASIDE / 7))
+
+    def _edges(self, statements):
+        """Sets of numbers on the edge of each of some statements, and of what
+        the equation divides by being 0 at a solution listed, and a little to each
+        side of it: every name but one is drawn, and it is solved for that."""
+        pairs = [pair for one in statements for pair in _sides(one)]
+        pairs += [(_put(under, self.name, one), 0) for under in _divided_by(self.equation) for one in self.listed]
+        for left, right in pairs:
+            for last in sorted(names(left) | names(right)):
+                at = {name: abs(_signed(self.draws, *NEAR_ONE)) for name in self.others if name != last}
+                try:
+                    found, *_ = truth.structural(["eq", left, right], last, at)
+                except Unread:
+                    found = [truth.settled(["eq", left, right], last, mp.mpf(start), at) for start in (1, -2, 5)]
+                for z in [z.real for z in found if z is not None and truth.is_real(z)][:2]:
+                    yield {**at, last: z, ON_AN_EDGE: True}
+                    for by in (ASIDE, -ASIDE):
+                        yield {**at, last: z + by * (1 + abs(z))}
 
     def _at(self, at, wrong, real):
         """Holds the reply to every solution at one set of numbers."""
@@ -172,8 +305,9 @@ class _Case:
         for z in wanted:
             if self.family and abs(z) > COVERED:
                 continue
-            if not any(truth.near(z, other) for other in given):
-                wrong.append(" ".join(["a solution is missing: %s" % _shown(z), where]).strip())
+            # Of a root of a high power, as 0 is of cosh x³ = 1, the digits of an edge give few.
+            if not any(truth.near(z, other) or self.is_on_an_edge and abs(z - other) <= ASIDE ** 2 for other in given):
+                wrong.append(" ".join(["%s: %s" % (MISSING, _shown(z)), where]).strip())
 
     def _numbers(self, at, wanted, wrong):
         """The solutions listed, as numbers, and which hold there."""
@@ -191,6 +325,7 @@ class _Case:
                 continue
             given.append(z)
             solves = self._solves(z, one, at, wanted)
+            self.is_untold = self.is_untold or solves is None
             if all(truth.is_real(mp.mpc(number)) for number in at.values()):
                 self.held[index] = self.held[index] or bool(solves)
                 self.unknown[index] = self.unknown[index] or solves is None
@@ -232,6 +367,9 @@ class _Case:
         """Whether a solution given, `z` as a number and `one` as a structure, is
         one: exactly, or as the decimal of one to the digits a decimal is given
         with. None where the equation has no value at it."""
+        if self.is_on_an_edge and truth.holds(self.equation, self.name, z, at):
+            # Two solutions may be one there, and no step of Newton's method leads to such a one.
+            return True
         if not self.near and truth.solves(self.equation, self.name, z, at):
             return True
         least = mp.mpf(10) ** (-25 if self.near else -30) * (1 + abs(z))
@@ -240,7 +378,7 @@ class _Case:
         better = truth.settled(self.equation, self.name, z, at)
         if better is not None and abs(better - z) <= least:
             return True
-        return False if self.near else truth.solves_exactly(self.equation, self.name, one, at)
+        return False if self.near or self.is_on_an_edge else truth.solves_exactly(self.equation, self.name, one, at)
 
     def _bands(self):
         """Sets of numbers found from a solution: the variable and all the
@@ -261,7 +399,9 @@ class _Case:
                      for start in (1, -2, 5)]
             for z in [z for z in found if z is not None and truth.is_real(z) and abs(z) < 1e6][:2]:
                 at[last] = z.real
-                if not truth.holds(self.equation, self.name, solution * mp.mpf("1.01"), at):
+                # What is near 0 and not real is none once it is taken for real, as m is in 3^(m·e^(x³)) = −2.
+                if truth.solves(self.equation, self.name, solution, at) \
+                        and not truth.holds(self.equation, self.name, solution * mp.mpf("1.01"), at):
                     yield dict(at), mp.mpc(solution)
 
     def _wider(self):
@@ -290,6 +430,53 @@ class _Case:
                 if not truth.solves(self.equation, self.name, z, at):
                     self.wrong.append("every number said, and not %s" % _shown(z))
                     break
+
+
+def _divided_by(part):
+    """What a structure divides by, and what it has to a power below 0, each once."""
+    found = []
+    if isinstance(part, list):
+        for under in part[1:]:
+            found += [one for one in _divided_by(under) if one not in found]
+        below = part[0] == "div" or part[0] == "pow" and (value(part[2], {}) if not names(part[2]) else mp.mpc(1)).real < 0
+        under = part[2 if part[0] == "div" else 1] if below else None
+        found += [under] if below and names(under) and under not in found else []
+    return found
+
+
+def _put(part, name, one):
+    """A structure with another in place of a name."""
+    return one if part == name else [part[0]] + [_put(each, name, one) for each in part[1:]] if isinstance(part, list) else part
+
+
+def _sides(one):
+    """The two sides of a statement, and of a chain those of each of its two."""
+    relation, left, right = one
+    if isinstance(left, list) and left[0] in RELATIONS:
+        return [(left[1], left[2]), (left[2], right)]
+    return [(left, right)]
+
+
+def met(one, at):
+    """Whether a statement holds at numbers for its names: not where a side has no value or is not real,
+    but that a number that is not real is another than one that is. Only on an edge is one near 0 taken as 0."""
+    relation, left, right = one
+    if isinstance(left, list) and left[0] in RELATIONS:
+        return met(left, at) and met([relation, left[2], right], at)
+    try:
+        left, right = value(left, at), value(right, at)
+    except NoValue:
+        return False
+    apart = left - right
+    if abs(apart) <= EDGE * (bool(at.get(ON_AN_EDGE)) + abs(left) + abs(right)):
+        return 0 in RELATIONS[relation]
+    if not truth.is_real(apart):
+        return relation == "ne"
+    return (1 if apart.real > 0 else -1) in RELATIONS[relation]
+
+
+def _at_values(at):
+    return ", ".join("%s = %s" % (name, mp.nstr(mp.mpf(mp.re(number)), 6)) for name, number in at.items() if name != ON_AN_EDGE)
 
 
 def _shown(z):

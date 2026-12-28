@@ -22,24 +22,28 @@ is a root, which the rows are: it is what shows a row to be wrong.
 is a root. With other names in the equation it says NONE where the method ends with no candidate at all,
 and ROOT where one is a root at a point drawn for the names: the equation of numbers there has a solution.
 `solutions` gives every solution, and of an equation with other names what they ask of the names too
-(`_with_names`).
+(`_with_names`), which `asked_of` gives of the solutions that a route of solve's found.
 """
 
 import sympy
 
-from . import check, decide, decimals, inner, limits, parameters, roots, rows, sizes, state
-from .remarks import NOT_WHERE_IT_DIVIDES_BY_ZERO, REAL_ONLY
+from . import check, coding, decide, decimals, inner, limits, parameters, roots, rows, sizes, state, write
 from .sentences import Failed
 
 # What the method raised that it was not written for, by the name of each: nothing, unless there is a
 # fault to mend. The last twenty are kept.
 UNFORESEEN = []
 
+# How far out the points of each round are, as a power of two.
+FARTHER = (0, 1, 2, -1, 3, 0, -2, 4, 1, 5, -3, 2, 7, 0, -5, 9, 1, 3, 12, 2, 6, 21, 27)
+# How far beside the end of a bound a point is, for a statement that is met at none of them.
+BESIDE = sympy.Rational(1, 10**9)
+
 # Where a power to a fraction is cut, which is where the logarithm is: the real numbers up to 0.
 BELOW_0 = rows.RECORDS[sympy.log].cut
 
 NONE, ROOT = "none", "root"
-NO_SENTENCE = "what a solution asks of another name has no sentence yet"
+LONG = "a sinh, cosh or tanh of what is not shown to be real, and is too long for SymPy to build"
 
 
 class WrongRow(Exception):
@@ -219,7 +223,7 @@ class AtPoint(At):
     app reads it, or as the method's own working has it where `is_principal` (rows.OddRoot)."""
 
     def __init__(self, digits, at, is_principal=False):
-        self.digits, self.is_principal = digits, is_principal
+        self.digits, self.is_principal, self.count = digits, is_principal, 0
         self._kept = {name: (near, True, abs(near)) for name, near in zip(at, (sympy.N(at[name], digits) for name in at))}
 
     def put(self, variable, root):
@@ -236,6 +240,7 @@ class AtPoint(At):
         return self.size(typed) + abs(end)
 
     def _value(self, part):
+        self.count += 1
         if part.is_Atom or isinstance(part, decimals.Isolated):
             found = decide.near(part, self.digits)
             return found, found.is_real, abs(found)
@@ -283,11 +288,12 @@ def at_point(part, at, is_principal=False):
         return None
 
 
-def comes_to_zero(equation, variable, root, first=None, names=None):
+def comes_to_zero(equation, variable, root, first=None, names=None, is_quick=False):
     """Whether the sides of an equation as typed are equal at a candidate: True where neither of two
     workings tells their difference from 0, beside the sizes of their terms, False where both do. `names`
     is a point drawn for the names of the equation and of the candidate, where they have any, and there
-    the equation has no value only by both workings: 1/2 + e^(−77) is told from 1/2 by the second alone."""
+    the equation has no value only by both workings: 1/2 + e^(−77) is told from 1/2 by the second alone. Where
+    `is_quick` the first says False by itself."""
     found = []
     for digits in decide.WORKINGS:
         if names is not None:
@@ -302,6 +308,8 @@ def comes_to_zero(equation, variable, root, first=None, names=None):
             if names is None or found == [None]:
                 raise
             found.append(None)
+        if is_quick and found == [False]:
+            return False
     if found[0] != found[1]:
         raise Undecided("two workings do not tell what a candidate leaves from 0")
     return found[0]
@@ -425,17 +433,18 @@ def _may_be_a_fraction(root):
 
 
 def _drawn(names, rounds=1):
-    """Each point drawn for the names: decide.POINTS of them from −2 to 2, and in each round after the
-    first as many that are eight times as far out."""
+    """Each point drawn for the names: decide.POINTS of them from −2 to 2, and in each round after the first
+    as many that are farther out by two to a power, or nearer in, each name by a power of its own."""
     points = check.Points(check.SEED)
-    return [{name: points.draw() * 8 ** place for name in names} for place in range(rounds) for _ in range(decide.POINTS)]
+    return [{name: points.draw() * sympy.Integer(2) ** FARTHER[place * order % len(FARTHER)]
+             for order, name in enumerate(names, 1)} for place in range(rounds) for _ in range(decide.POINTS)]
 
 
 def _of_names(equation, variable, real, names):
     """The same of an equation with other names in it."""
     method = inner.Method(variable, real, sympy.oo)
     try:
-        if next(method.solutions(equation), None) is None:
+        if next(method.solutions(equation), None) is None and not method.reading.asks:
             return NONE
     except rows.Declined:
         pass
@@ -456,41 +465,41 @@ def _written(root):
     numbers made one, as ln 3 − ln 2 is ln(3/2). A logarithm of a root is left as it is, as ln ∛a is a
     third of ln a only where a is not below 0. One that is not worked on (`_is_short`) is not written
     another way, and what is written is what is held to the equation (`_held`)."""
-    for way in (sympy.factor_terms, sympy.logcombine) if _is_short(root) else ():
+    for way in (sympy.factor_terms, sympy.logcombine) if decide.is_short(root) else ():
         other = way(root)
         root = other if sympy.count_ops(other) < sympy.count_ops(root) else root
     return root
 
 
-def _is_short(part):
-    """Whether an expression in names is one that is factored, divided or written another way: within
-    limits.MOST_OPERATIONS, and within limits.MOST_MULTIPLIED in its degree multiplied out."""
-    return sympy.count_ops(part) <= limits.MOST_OPERATIONS and _degree(part) <= limits.MOST_MULTIPLIED
-
-
-def _degree(part):
-    """The degree of an expression multiplied out, or of what is inside a function or a root in it."""
-    if part.is_Pow and part.exp.is_Integer:
-        return abs(int(part.exp)) * _degree(part.base)
-    inside = [_degree(item) for item in part.args]
-    return sum(inside) if part.is_Mul else max(inside, default=int(part.is_Symbol))
-
-
-def _needs(root):
+def _needs(root, theirs=None):
     """What is 0 only where a root, as it is written, has no value: what it divides by (parameters.py),
-    and the upper part of what a logarithm in it is of."""
-    return parameters.divisors(root) + [part.args[0].as_numer_denom()[0] for part in root.atoms(sympy.log)]
+    and the upper part of what a logarithm in it is of. Where another writing is given to the reader, whose own
+    are `theirs`, only what is 0 where that has none too: k/(m/v − 1) has none where v is 0, and k·v/(m − v) is 0."""
+    needs = parameters.divisors(root) + [part.args[0].as_numer_denom()[0] for part in root.atoms(sympy.log)]
+    return needs if theirs is None else [need for need in needs if _is_none_at(theirs, need)]
 
 
 def _is_none_at(needs, part):
     """Whether one of `needs` is 0 wherever `part` is, which is shown where each factor of its upper part
-    that has a name in it divides one. Only what is short is factored or divided (`_is_short`)."""
-    needs = [need for need in needs if _is_short(need)]
-    if not _is_short(part):
+    that has a name in it divides one. Only what is short is factored or divided (`_is_short`), and what is a
+    factor of one as it stands is neither: SymPy does not divide by a power to a name, as (1 + r)ᵗ."""
+    those = {factor for need in needs for factor in sympy.Mul.make_args(need)}
+    if all(factor in those for factor in sympy.Mul.make_args(part) if factor.free_symbols):
+        return True
+    needs = [need for need in dict.fromkeys(needs) if need.free_symbols and decide.is_short(need)]
+    if not decide.is_short(part):
         return False
+    # e^1024t and e^512t are powers of one eᵗ to SymPy, which factors by the degree in that: each is a name here,
+    # but for one that is 1 over another.
+    named = {}
+    for power in sorted((power for each in (part, *needs) for power in each.atoms(sympy.exp)), key=str):
+        named[power] = 1 / named[1 / power] if 1 / power in named else named.get(power, sympy.Dummy())
+    numbers = {name for power, name in named.items() if not power.free_symbols}
+    part, needs = part.xreplace(named), [sympy.fraction(sympy.together(need.xreplace(named)))[0] for need in needs]
     try:
         factors = sympy.factor_list(sympy.fraction(sympy.together(part))[0])[1]
-        return all(any(sympy.rem(need, factor) == 0 for need in needs) for factor, _ in factors if factor.free_symbols)
+        return all(any(factor.free_symbols <= need.free_symbols and sympy.rem(need, factor) == 0 for need in needs)
+                   for factor, _ in factors if factor.free_symbols - numbers)
     except sympy.polys.polyerrors.BasePolynomialError:
         return False
 
@@ -498,59 +507,191 @@ def _is_none_at(needs, part):
 def _as_undone(part):
     """A function of what undoes it, as ln(e^w) is: w, where that is in the function's range."""
     row, inside = rows.RECORDS[type(part)].row, part.args[0]
-    return inside.args[0] if isinstance(inside, row.back) and row.fits(inside.args[0]) is True else part
+    if isinstance(inside, row.back):
+        return inside.args[0] if row.fits(inside.args[0]) is True else part
+    for way in (sympy.expand, sympy.cancel) if decide.is_short(inside) else ():
+        plain = part.func(way(inside))
+        if plain != part and (way is sympy.expand or isinstance(plain.args[0], row.back)):
+            return plain.replace(lambda part: rows.is_ranged(type(part)), _as_undone)
+    return part
 
 
-def _asked_as_typed(equation, variable, root):
-    """What the equation as typed asks of the names to have a value at a root: that what it divides by
-    there is not 0, which a remark says, and that what a function is of is no end of its cut at which it
-    has no value, as ln 0 has none, which no remark says yet. A statement is left out where it is shown,
-    and where the root has no value itself wherever it fails. None where the equation is shown to have
-    no value at the root whatever the names are."""
-    asks, needs, is_built = [], _needs(root), _is_short(root) and sympy.count_ops(root) <= limits.MOST_BUILT
+def _asked_as_typed(equation, variable, root, known, needs):
+    """What the equation as typed asks of the names to have a value at a root, or None where it is shown to
+    have none whatever they are: that what it divides by there is not 0, and that what a function is of is no
+    end of its cut at which it has no value, as ln 0 has none. A statement is left out where it is shown, and
+    where one of `needs` is 0 wherever it fails, as the root has no value there. What is `known` of the pieces is
+    put in for them, as sin⁻¹x is a at sin a, where that is the root."""
+    asked, is_built = [], decide.is_short(root) and sympy.count_ops(root) <= limits.MOST_BUILT
     for part in sympy.preorder_traversal(equation):
         cut = rows.RECORDS[type(part)].cut if type(part) in rows.RECORDS else None
         # The ends of a cut along the imaginary axis are i times what the record gives: tan⁻¹ has none at ±i.
         ends = [end * sympy.I ** cut[0] for end in cut[1:] if end.is_finite] if cut else []
-        wanted = [(part.args[0] - end, None) for end in ends if type(part)(end).has(*decide.NO_VALUE)]
+        wanted = [part.args[0] - end for end in ends if type(part)(end).has(*decide.NO_VALUE)]
         if part.is_Pow:
             with sympy.evaluate(True):
                 below = part.exp.doit().as_coeff_Mul()[0].is_negative
-            wanted = [(part.base, NOT_WHERE_IT_DIVIDES_BY_ZERO)] * bool(below)
-        for inside, said in wanted:
+            wanted = [part.base] * bool(below)
+        for typed in wanted:
+            inside = typed
+            for mark in known:
+                inside = mark.put_in(inside)
+            inside = typed if inside.has(variable) else inside
             # SymPy works on a function of a long root as it builds it, so of one it is built as it stands.
             with sympy.evaluate(is_built):
                 there = inside.xreplace({variable: root})
+            # (∛u)³ is u, of which more may be shown, and of 1/∛u less is as (∛u)²/u.
+            made = [inner.constant(there), rows.reduced(inner.constant(there))] if is_built else [there]
             if is_built:
-                there = inner.constant(there).replace(lambda part: rows.is_ranged(type(part)), _as_undone)
+                made = [form.replace(lambda part: rows.is_ranged(type(part)), _as_undone) for form in made]
+                made[1] = rows.reduced(made[1])
+            there = made[0]
+            if decide.is_long_to_build(there):
+                raise rows.Declined(LONG)
+            if part.is_Function and any(isinstance(way * (there - inside + part.args[0]),
+                                                   rows.RECORDS[type(part)].row.back) for way in (1, -1)):
+                # No number has what undoes a function be where that has no value: eʷ is never 0, nor tanh w 1.
+                continue
             if decide.is_zero(there):
                 if decide.is_zero(inner.constant(inside)):
                     raise rows.Declined(inner.BY_ZERO)
                 return None
-            # (∛u)³ is u, of which more may be shown, and of 1/∛u less is as (∛u)²/u.
-            forms = {form: sympy.Ne(form, 0, evaluate=False) for form in (there, rows.reduced(there))}
-            if not any(decide.holds(statement) or _is_none_at(needs, form) for form, statement in forms.items()):
-                asks.append(rows.Asked(forms[there], said))
-    return asks
+            # What cancels does so multiplied out.
+            forms = *made, sympy.expand(made[-1]) if decide.is_short(made[-1]) else there
+            asked += min((_not_0(form, needs) for form in dict.fromkeys(forms)),
+                         key=lambda those: sum(1 + sympy.count_ops(one.value) for one in those))
+    return asked
 
 
-def _with_names(equation, variable, real, names):
-    """Every solution of an equation with other names in it, each once and written plainly, and the
-    remarks that say what they ask of the names. At each real value of the names at which every one of
-    them has a value they are all the solutions there are, and each is one, but where a remark says.
+def _not_0(part, needs):
+    """What is asked of the names for a part not to be 0, but where one of `needs` is 0 wherever it is."""
+    asked = [] if _is_none_at(needs, part) else decide.asks(part, decide.NE)
+    if asked is None:
+        raise rows.Declined("a part that is 0 whatever the names are")
+    return [one for one in asked if not _is_none_at(needs, one.value - one.bound)]
 
-    - What the method took not to be 0 as it divided (`Method.taken`) is shown never to be 0, or a
-      solution has no value wherever it is 0. Otherwise the equation is another there, and the method
-      declines: e^(bx) = 1 gives 0, which has a value where b is 0, and there every number solves it.
-    - What a row asks (`Candidate.asks`) and what the equation as typed asks (`_asked_as_typed`) is
-      said by a remark, or the method declines. A rewrite that can add settles a candidate by its
-      decimals, which one with names has none of, so it declines there too.
+
+def _asked_on_the_way(equation, variable, real, candidate, always, root, needs):
+    """What a candidate asks of the names in all: what its rows ask, what the equation asks to be
+    read (`always`), what it asks as typed, what each rewrite on its way that can add asks, and on the real
+    line that it is real; or None where it is shown to be none whatever they are."""
+    known = {*candidate.asks, *always}
+    marks = [step for step in candidate.path if isinstance(step, inner.Known)]
+    asked = [candidate.asks, always, _asked_as_typed(equation, variable, root, marks, needs)]
+    for step in candidate.path:
+        if hasattr(step, "asks"):
+            asked.append(step.asks(lambda part: inner.constant(part.xreplace({variable: root}))))
+        elif hasattr(step, "keeps"):
+            asked.append([decide.Asked(root, decide.UNSAID)])
+    asked = decide.both(*asked, decide.real_where(root, known=known) if real else [])
+    asked = asked and decide.settled(asked)
+    if asked is None or decide.is_never(asked) or any(
+            _is_none_at(needs, one.value - one.bound) for one in _pinned(asked)):
+        return None
+    return asked
+
+
+def _of_either(ways):
+    """What a solution found in several ways asks: what one of them does, which is what the one asks that every
+    other shows to hold. Nothing where two of them are both sides of a bound, as √x is a, or is −a, wherever a is;
+    and otherwise what nothing writes."""
+    for way in ways:
+        if all(decide.is_shown(way, other) for other in ways):
+            return way
+    if any(decide.is_one_shown(way, other) for way in ways for other in ways):
+        return []
+    return [decide.Asked(sympy.Tuple(*(one.value for way in ways for one in way)), decide.UNSAID)]
+
+
+def _closed(asked):
+    """What each solution asks, by the solution, with the end of a strip one of its values where another's is.
+    One of e^√a and e^(−√a) solves (ln x)² = a where a is −π², and the other is not in the range of ln there, but
+    it is the same number, as each is the other with √a, or i, taken as less itself. The two of (sinh⁻¹x)² − 4·sinh⁻¹x = a
+    are other numbers at the end, 2 + iπ/2 and 2 − iπ/2 being so far from each other, and one is none there."""
+    found = {}
+    for root, those in asked.items():
+        for one in those:
+            end = one.related(decide.LOOSE.get(one.relation))
+            same = [_is_same_at(one, root, other) for other, its in asked.items() if end in its and _is_turned(root, other)]
+            if True in same:
+                those = [end if each == one else each for each in those]
+            elif None in same:
+                those = [*those, decide.Asked(root, decide.UNSAID)]
+        found[root] = those
+    return found
+
+
+def _but_with_no_value(those, needs):
+    """The statements of a list of solutions, less what they say of where one of those has no value, as one of
+    `needs` is 0: that something is not 0, and that a bound is one of the values."""
+    said = []
+    for one in those:
+        if one.relation not in (decide.NE, *decide.STRICT) or not _is_none_at(needs, one.value - one.bound):
+            said.append(one)
+        elif one.relation != decide.NE:
+            said.append(one.related(decide.STRICT[one.relation]))
+    return said
+
+
+def _pinned(those):
+    """The statements that others face with the same bound, so that their value is to be that number, as of a ≥ 1
+    and a ≤ 1."""
+    bounds = [decide.bounded(one) for one in those if one.relation in decide.MIRRORED]
+    return [one for over, strict, one in bounds for other, is_too, _ in bounds
+            if not strict and not is_too and sympy.expand(over + other) == 0]
+
+
+def _is_another(root, those, other, its):
+    """Whether a solution is one only where another is too, and is the same number: it asks that something is no
+    more than a number and no less, and there each comes to the other. Of the five of x^(5/3) = a, two are ones
+    only where a is 0, and they are 0 there as the others are."""
+    if root == other or its and not set(its) <= set(those):
+        return False
+    return any(_is_same_at(one, root, other) for one in _pinned(those))
+
+
+def _is_same_at(one, root, other):
+    """Whether two solutions are one number where the value of a statement is its bound, and not where one has none."""
+    # A name that it is a number of times and a sum is what it is there, and otherwise what is pinned is a number, and
+    # so is what is under a square root that is a number of times it and a sum.
+    part = one.value - one.bound
+    at, is_told = decide.where_0(part) or {one.value: one.bound}, decide.where_0(part) is not None
+    for power in {power for power in (root - other).atoms(sympy.Pow) if power.exp == sympy.S.Half and power.free_symbols}:
+        name = min(power.free_symbols & part.free_symbols, key=str, default=None)
+        if name is not None and decide.is_short(power.base) and decide.is_short(part):
+            times = sympy.cancel(power.base.diff(name) / part.diff(name))
+            there = sympy.cancel(sympy.expand(power.base - times * part))
+            at.update({} if times.free_symbols or there.free_symbols else {power: sympy.sqrt(there)})
+    apart = inner.constant(root.subs(at) - other.subs(at))
+    if apart.has(*decide.NO_VALUE):
+        return False
+    found = decide.is_zero(apart)
+    # Not 0 whatever the names are says nothing of those at which the value is its bound.
+    return None if found is False and not is_told and apart.free_symbols & part.free_symbols else found
+
+
+def _is_turned(root, other):
+    """Whether a solution is another with a square root in it, or i, or both taken as less itself."""
+    under = [part for part in root.atoms(sympy.Pow) if part.exp == sympy.S.Half and part.free_symbols]
+    turned = [[part] for part in [sympy.I, *under]] + [[part, sympy.I] for part in under]
+    wanted = _multiplied_out(other)
+    return any(_multiplied_out(root.xreplace({part: -part for part in parts})) == wanted for parts in turned)
+
+
+def _with_names(equation, variable, real, names, theirs):
+    """Every solution of an equation with other names in it, each once and written plainly, and the statements
+    of the names that they ask for (decide.Asked). At each real value of the names at which every one of
+    them has a value and the statements hold, they are all the solutions there are, or all the real ones
+    where `real`, and each is one; and where a statement fails that is not so. Where another
+    writing of them is given to the reader, `theirs` is what that has no value at (`_needs`).
+
+    - What the method took not to be 0 as it divided (`Method.taken`) is asked not to be, where it is not
+      shown never to be, and a solution has a value where it is: e^(bx) = 1 gives 0, only where b is not 0, as
+      there every number solves it. An empty list is "no solution" only where nothing is asked.
     - A solution is given only where what is written is read as it was found, an odd root of what has a
       name in it as the real one (inner.as_given), which is asked of each before anything else is.
-    - A statement is dropped, or a candidate with it, only by a proof (decide.holds) and never for
-      values tried. The points drawn for the names serve two ends alone: a solution of which a remark
-      says that it is none at some values is to be one at a point, and one of which nothing is said is
-      to be one at the first point and at its mirror, or a row is wrong (`WrongRow`)."""
+    - A statement is dropped, or a candidate with it, only by a proof (decide.asks) and never for values
+      tried. The points drawn for the names show that a row is wrong (`_held`)."""
     method, candidates, found, given = inner.Method(variable, real), [], {}, {}
     for candidate in method.solutions(equation):
         candidates.append(candidate)
@@ -559,57 +700,177 @@ def _with_names(equation, variable, real, names):
     for candidate in candidates:
         if inner.LEFT_OUT in candidate.path or candidate.value.has(*decide.NO_VALUE):
             continue
-        if any(hasattr(step, "keeps") for step in candidate.path):
-            raise rows.Declined("what a rewrite adds is not told with other names in the equation")
+        if decide.is_long_to_build(candidate.value):
+            raise rows.Declined(LONG)
+        if candidate.value.has(decimals.Isolated) and candidate.value.free_symbols:
+            raise rows.Declined("a root that is only isolated, beside other names")
         written = inner.as_given(_written(candidate.value))
         # As it is read again: a/∛a, which has no value where a is 0, is written a^(2/3), which has one.
         root = inner.constant(written)
         given[root] = written
-        typed = _asked_as_typed(equation, variable, root)
-        if typed is not None:
-            found.setdefault(root, []).append(candidate.asks + typed)
-    # A solution found in two ways is one wherever either finds it, and asks nothing where one asks nothing.
-    found = {root: [asked for way in ways for asked in way] * all(ways) for root, ways in found.items()}
-    asks = [asked for those in found.values() for asked in those]
-    if any(asked.said is None for asked in asks):
-        raise rows.Declined(NO_SENTENCE)
+        asked = _asked_on_the_way(equation, variable, real, candidate, method.reading.asks, root, _needs(root, theirs))
+        if asked is not None:
+            found.setdefault(root, []).append(asked)
     near, kept = {root: (at_point(root, _drawn(names)[0], True) or (None,))[0] for root in found}, []
     for root in found:
         # One not told from another at a point is to be shown to be that one, written otherwise, or not.
-        same = [decide.is_zero(root - other) for other in kept
-                if None in (near[root], near[other]) or decide.is_small(near[root] - near[other], near[other])]
-        if None in same:
+        same = {other: decide.is_zero(root - other) for other in kept
+                if None in (near[root], near[other]) or decide.is_small(near[root] - near[other], near[other])}
+        if None in same.values():
             raise rows.Declined("two solutions that are not told apart")
-        kept += [root] * (True not in same)
-    needs = [need for root in kept for need in _needs(root)]
-    for part in method.taken:
-        if not decide.holds(sympy.Ne(part, 0, evaluate=False)) and not _is_none_at(needs, part):
-            raise rows.Declined("a name that is divided by may be 0 where the solutions have values")
-    _held(equation, variable, names, {given[root]: any(asked.said != REAL_ONLY for asked in found[root]) for root in kept})
-    return [given[root] for root in kept], {asked.said for asked in asks}
+        if True in same.values():
+            found[next(other for other in same if same[other])] += found[root]
+        else:
+            kept.append(root)
+    each = _closed({root: _of_either(found[root]) for root in kept})
+    for root in list(kept):
+        # One at a time, as of two that are each the other one is to be left.
+        if any(_is_another(root, each[root], other, each[other]) for other in kept):
+            kept.remove(root)
+    needs = [need for root in kept for need in _needs(root, theirs)]
+    each = {root: _but_with_no_value(each[root], needs) for root in kept}
+    general = decide.both(*(_not_0(part, needs) for part in method.taken))
+    asked = decide.both(*each.values(), general)
+    if not kept and (asked or method.reading.asks):
+        raise rows.Declined("a name that may be 0 where the method finds no solution")
+    said = _sentence(asked)
+    if kept:
+        _held(equation, variable, real, names, {given[root]: decide.both(each[root], general) for root in kept}, said)
+    return [given[root] for root in kept], said
 
 
-def _held(equation, variable, names, found):
-    """Holds each solution of an equation with names to the equation at points drawn for them. `found`
-    says of each whether a remark says that it is none at some values of the names: such a one is to be
-    a solution at a point, of those of limits.MOST_ROUNDS rounds, and any other is to be one at the
-    first point and at that with each name the other way, or a row is wrong. A name is then both above
-    0 and below it, where the app reads an odd root as the real one and SymPy as the principal one."""
-    held, drawn = {root: not said for root, said in found.items()}, _drawn(names, limits.MOST_ROUNDS)
-    drawn.insert(1, {name: -value for name, value in drawn[0].items()})
-    for place, at in enumerate(drawn):
-        for root in [root for root in found if place < 2 or not held[root]]:
-            try:
-                solves = comes_to_zero(equation, variable, root, names=at)
-            except NoValue:
-                solves = False
-            except (Undecided, rows.Declined):
-                continue
-            if not solves and not found[root]:
-                raise WrongRow("a solution by the rows does not solve the equation at values of the names")
-            held[root] = held[root] or solves
-    if not all(held.values()):
-        raise rows.Declined("a solution that is none at some values of the names is one at none tried")
+def _sentence(asked):
+    """What is said of statements that are all to hold, as coding.result takes it: each written, or, where
+    nothing writes one, or they are past coding.MAXIMUM_STATEMENTS or a line, the names they are of, in order."""
+    if not asked:
+        return ()
+    names = sorted({name.name for one in asked for name in one.value.free_symbols})
+    try:
+        # One that is long is not given to be written, or compared with the others.
+        is_short = not decide.is_unsaid(asked) and all(
+            sympy.count_ops(one.value) <= 2 * limits.MOST_SHOWN and not decide.is_long_to_build(one.value, True)
+            and _width(_statement(one)) <= limits.MOST_SHOWN for one in asked)
+        said = decide.joined(asked) if is_short else None
+        if said is not None and len(said) <= coding.MAXIMUM_STATEMENTS:
+            return [_statement(one) for one in said]
+    except (rows.Declined, Failed):
+        # An odd root that SymPy joins with another power, or what the encoded form has no place for.
+        pass
+    return [coding.Name(name) for name in names]
+
+
+def _statement(one):
+    """A statement as the encoded form has it: the relation and its sides, and of a chain the first of the two
+    in the place of the left side."""
+    left = _statement(one.value) if isinstance(one.value, decide.Asked) else one.value
+    return [one.relation] + [side if isinstance(side, list) else write.write(inner.as_given(side))
+                             for side in (left, one.bound)]
+
+
+def _width(part):
+    """About how many signs a structure is across, a quotient being as wide as the wider of its parts."""
+    if not isinstance(part, list):
+        return len(str(part))
+    head, parts = part[0], part[1:]
+    if head == "constant":
+        return 1
+    each = [_width(item) for item in parts]
+    if head == "div":
+        return max(each)
+    signs = {"mul": 0, "pow": 0, "sqrt": 1, "root": 0, "ln": 2, "abs": 2}
+    return sum(each) + signs.get(head, len(each) - 1 if head in ("add", *decide.RELATIONS) else len(head) + 2)
+
+
+def _held(equation, variable, real, names, found, said):
+    """Holds the solutions of an equation with names to it at points drawn for them, of limits.MOST_ROUNDS rounds.
+    `found` is what each asks. Where that is met it is to solve the equation, and to be real where `real`, or a
+    row is wrong. Where statements are given they are all to be solutions at a point, and at one where a statement
+    is not met they are not. Where the names alone are, for what nothing writes, each is to be one at some point,
+    and at some point one is none. The second point is the first with each name the other way, so a name is both
+    above 0 and below it, where the app reads an odd root as the real one and SymPy as the principal one."""
+    seen, are_all, tried, parts = set(), set(), 0, 0
+    is_named = bool(said) and isinstance(said[0], coding.Name)
+    for place, at in enumerate(_points(names, [one for those in found.values() for one in those], is_named)):
+        is_seen = seen == set(found) and False in are_all if is_named else True in are_all
+        if place > 1 and is_seen or tried > limits.MOST_HELD or parts > limits.MOST_PARTS:
+            break
+        worked = AtPoint(decide.WORKINGS[0], at, True)
+        meets = {root: [_meets(one, worked) for one in those] for root, those in found.items()}
+        parts += worked.count
+        looked_at = list(found)
+        if place > 1 and not is_named and any(False in each for each in meets.values()):
+            looked_at = []
+        elif place > 1 and is_named and (False in are_all or all(all(each) for each in meets.values())):
+            looked_at = [root for root in found if root not in seen and False not in meets[root]]
+        tried += len(looked_at)
+        try:
+            solve = {root: _solves(equation, variable, real, root, at, not all(meets[root])) for root in looked_at}
+        except (Undecided, rows.Declined):
+            continue
+        if any(all(meets[root]) and solve[root] is False for root in solve):
+            raise WrongRow("a solution by the rows does not solve the equation at values of the names")
+        seen.update(root for root in solve if solve[root])
+        if len(solve) == len(found):
+            if all(solve.values()) and any(False in each for each in meets.values()):
+                raise rows.Declined("solutions where the statements of the names are not met")
+            are_all.add(all(solve.values()))
+    if seen != set(found) or (False if is_named else True) not in are_all:
+        raise rows.Declined("solutions that are none at any values of the names tried, or not shown to be at some")
+
+
+def _points(names, those, is_named):
+    """The points at which solutions that ask for some statements are held, as `_held` says. No point drawn has what is
+    not to be 0 be that, so one with it 0 is given too, where the names alone are said; and at the last some beside
+    the end of each bound, as one that is met between two that are near each other is met at none drawn."""
+    first, *rest = _drawn(names, limits.MOST_ROUNDS)
+    yield first
+    yield {name: -value for name, value in first.items()}
+    if is_named:
+        for name, end in _ends(those, (decide.NE,), first):
+            yield {**first, name: sympy.S.Zero if end is None else end}
+    yield from rest
+    for name, end in _ends(those, decide.MIRRORED, first):
+        for way in (1, -1) if end is not None else ():
+            yield {**first, name: end + way * (1 + abs(end)) * BESIDE}
+
+
+def _ends(those, relations, at):
+    """Each name of each statement of some relations, and what it is where the value is the bound and the other names
+    are what they are at a point: of what is a sum of a number times it, over any other, or is that times what it is
+    with a root taken as less itself. None of any other."""
+    for one in [one for one in dict.fromkeys(those) if one.relation in relations and decide.is_short(one.value)][:limits.MOST_CASES]:
+        for name in sorted(one.value.free_symbols, key=str):
+            part = (one.value - one.bound).xreplace({other: at[other] for other in at if other != name})
+            root = next((root for root in part.atoms(sympy.Pow) if root.exp == sympy.S.Half and root.free_symbols), None)
+            part = part if root is None or not decide.is_short(part ** 2) else sympy.expand(part * part.xreplace({root: -root}))
+            part = sympy.expand(sympy.fraction(sympy.together(part))[0])
+            slope = part.diff(name)
+            end = None if slope.free_symbols or slope == 0 else sympy.expand(name - part / slope)
+            yield name, end if end is not None and end.is_real else None
+
+
+def _solves(equation, variable, real, root, at, is_quick):
+    """Whether a solution is one at a point drawn for the names, and real there where `real`: None where the
+    equation has no value there as far as the decimals tell, as where it divides by x + b − b and x is 10⁻⁸⁴."""
+    try:
+        return (not real or AtPoint(decide.WORKINGS[0], at).value(root)[1]) and comes_to_zero(
+            equation, variable, root, names=at, is_quick=is_quick)
+    except NoValue:
+        return None
+
+
+def _meets(one, worked):
+    """Whether a statement holds at a point drawn for the names, or None where that is not told."""
+    if one.relation == decide.UNSAID:
+        return None
+    try:
+        value, real = worked.value(one.value)
+        bound = decide.near(one.bound, worked.digits)
+        if decide.is_nothing(value - bound, worked.digits, worked.size(one.value) + abs(bound)):
+            return None
+        return one.relation == decide.NE or real and (value > bound) == (one.relation in (decide.GE, decide.GT))
+    except (Undecided, NoValue):
+        return None
 
 
 def _asked(ask, over_reals=False):
@@ -653,20 +914,80 @@ def verdict(equation, variable, over_reals):
     return _asked(ask, over_reals)
 
 
-def every(equation, variable, real):
+def every(equation, variable, real, theirs=None):
     """Every solution of an equation as typed, each once and written plainly, over the real numbers
-    where `real`, and the remarks that say what they ask of other names; or None where a candidate is
-    not decided. Declined where the method does not have them all, NeedsReal where it is to be asked
-    over the real numbers."""
+    where `real`, and what they ask of other names, as coding.result takes it (`_sentence`); or None where a
+    candidate is not decided. Declined where the method does not have them all, NeedsReal where it is to be
+    asked over the real numbers. `theirs` is as `_with_names` says."""
     names = sorted(equation.free_symbols - {variable}, key=lambda name: name.name)
     if names:
-        return _with_names(equation, variable, real, names)
+        return _with_names(equation, variable, real, names, theirs)
     roots = _of_numbers(equation, variable, real, every=True)
-    return None if roots is None else (_plainly(_each_once(roots)), set())
+    return None if roots is None else (_plainly(_each_once(roots)), ())
 
 
 def solutions(equation, variable):
-    """Every solution of an equation as typed and what is said beside them (remarks.py), REAL_ONLY where
-    they are the real ones alone; or (None, None) where the method does not show that it has them all."""
+    """Every solution of an equation as typed, what they ask of other names, and whether they are the real
+    ones alone; or None where the method does not show that it has them all."""
     shown, real = _asked(lambda real: every(equation, variable, real))
-    return (None, None) if shown is None else (shown[0], shown[1] | ({REAL_ONLY} if real else set()))
+    return None if shown is None else (*shown, real)
+
+
+def _multiplied_out(root):
+    """A root as it is read, multiplied out, with each root of 1 in it by its parts, as e^(2πi/3) is
+    −1/2 + √3·i/2: two that are the same are then alike more often than not."""
+    parted = inner.constant(root).replace(lambda part: isinstance(part, sympy.exp) and part.is_number,
+                                          lambda part: part.rewrite(sympy.cos))
+    return sympy.expand(parted)
+
+
+def _are_the_same(ones, others):
+    """Whether as many expressions in names are the same numbers whatever the names are, in some order: they are
+    where the sums of them are the same, and of their squares, and so on up to as many as there are, as those give
+    the polynomial they are the roots of. So the three of b·∛a are the three of ∛(a·b³)."""
+    def is_nothing(value):
+        numbers = {}
+        for term in sympy.Add.make_args(rows.reduced(sympy.expand(value))):
+            number, thing = term.as_independent(*term.free_symbols, as_Add=False)
+            numbers[thing] = numbers.get(thing, 0) + number
+        return all(decide.is_zero(number) for number in numbers.values())
+    most = max(len(sympy.Add.make_args(one)) for one in (*ones, *others))
+    if sympy.binomial(most + len(ones) - 1, most - 1) > limits.MOST_MATCHED or not all(map(decide.is_short, (*ones, *others))):
+        return False
+    apart = (sympy.Add(*(one ** power for one in ones), *(-one ** power for one in others))
+             for power in range(1, len(ones) + 1))
+    return all(is_nothing(value) or is_nothing(sympy.fraction(sympy.together(rows.reduced(sympy.expand(value))))[0])
+               for value in apart)
+
+
+def _by_factors(those):
+    """Solutions with each square root of names in them by its factors, as √(a·c²) is c·√a or less that: where they
+    are the same ones with the root taken as less itself, they are with either. So sin(±√(a·c²)) are sin(±c·√a)."""
+    under = {part for one in those for part in one.atoms(sympy.Pow) if part.free_symbols and part.exp.is_Rational and part.exp.q == 2}
+    for part in sorted(filter(decide.is_short, under), key=str):
+        if {_multiplied_out(one.xreplace({part: -part})) for one in those} == set(those):
+            named = {name: sympy.Dummy(positive=True) for name in part.free_symbols}
+            plain = part.func(sympy.factor(part.base).xreplace(named), part.exp).xreplace({name: one for one, name in named.items()})
+            those = [_multiplied_out(one.xreplace({part: plain})) for one in those]
+    return those
+
+
+def asked_of(equation, variable, given, real):
+    """What the solutions a route of solve's gives of an equation with other names ask of them, where the
+    method gives the same ones, written its own way and in its own order, over the same numbers; and otherwise
+    None. They are asked of the values at which those given have one, as the method's own may not."""
+    try:
+        theirs = [need for root in given for need in _needs(inner.constant(root))]
+        shown, was_real = _asked(lambda real: every(equation, variable, real, theirs), real)
+        if shown is None or was_real != real or len(shown[0]) != len(given):
+            return None
+        ours, given = (_by_factors([_multiplied_out(root) for root in those]) for those in (shown[0], given))
+        left = list(ours)
+        for root in given:
+            same = next((other for other in left if root == other or decide.is_zero(root - other)), None)
+            if same is None:
+                return shown[1] if _are_the_same(ours, given) else None
+            left.remove(same)
+        return shown[1]
+    except (WrongRow, rows.Declined):
+        return None

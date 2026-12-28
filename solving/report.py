@@ -12,7 +12,7 @@ from .values import names
 # each bridge asked the reply, the processor's seconds, the verdict and why the
 # method declines, FINDS where it does not.
 Asked = namedtuple("Asked", "kind question replies seconds verdicts declines")
-COLUMNS = ("asked", "refused", "", "right", "false", "never", "others", "seconds", "median", "over 5 s")
+COLUMNS = ("asked", "refused", "", "right", "false", "narrow", "never", "others", "seconds", "median", "over 5 s")
 # How many lines of one list are printed.
 MOST = 60
 # The modules of the bridge that are solve's method, which ADR 0012 has stay
@@ -39,7 +39,8 @@ def _row(what, rows, at):
     refused = sum(one.kind == "refused" for one in verdicts)
     return (what, len(rows), refused, "%d%%" % round(100 * refused / max(1, len(rows))),
             sum(one.kind == "right" for one in verdicts), sum(one.kind == "false" for one in verdicts),
-            sum(one.never for one in verdicts), sum("others-are-not-listed" in one.replies[at] for one in rows),
+            sum(bool(one.narrow) for one in verdicts), sum(one.never for one in verdicts),
+            sum("others-are-not-listed" in one.replies[at] for one in rows),
             "%.1f" % sum(seconds), "%.2f" % seconds[len(seconds) // 2], sum(second > 5 for second in seconds))
 
 
@@ -126,6 +127,14 @@ def false(rows, at):
             yield "  %s: %s\n      %s\n      %s" % (one.kind, one.question, _short(one.replies[at]), verdict.why[0])
 
 
+def narrow(rows, at):
+    """Each answer that says it holds at fewer values of the names than it does, with one that it leaves out."""
+    for one in rows:
+        if one.verdicts[at].narrow:
+            yield "  %s: %s\n      %s\n      holds at %s" % (
+                one.kind, one.question, _short(one.replies[at]), one.verdicts[at].narrow)
+
+
 def _short(line, most=200):
     return line if len(line) <= most else line[:most] + " …"
 
@@ -160,6 +169,9 @@ def figures(rows, trees):
         yield from method(rows, at)
         found = list(false(rows, at))
         yield "false answers: %d" % len(found)
+        yield from found[:MOST]
+        found = list(narrow(rows, at))
+        yield "answers that say they hold at fewer values than they do: %d" % len(found)
         yield from found[:MOST]
     if len(trees) > 1:
         yield ""
@@ -201,7 +213,7 @@ def lines(root):
 
 def over(counts, held):
     """What to say of each figure that is not the one held for it, and whether
-    any is past it: more equations refused, false or declined than before, or
+    any is past it: more equations refused, false, narrow or declined than before, or
     more lines in the method."""
     said = ["%s: %d, and solving/held.txt holds %d%s" % (
         name, count, held[name], "" if count > held[name] else ": put the lower figure there")

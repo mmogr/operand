@@ -116,6 +116,7 @@ list. These are the steps, those of issue #457, and nothing else is one:
 | #459 | "no solution" is said only where it is proved |
 | #466 | equations of numbers alone |
 | #470 | equations with other names |
+| #473 | an answer says what its solutions ask of the other names |
 | #467 | what an answer leaves out is a set of remarks |
 | none yet | the routes the method replaces are removed |
 | #463 | one test of whether a number is 0, and of which sign |
@@ -142,32 +143,30 @@ A route goes once its own tests pass with the method in its place, and both give
 the same replies, or the same answers written another way, to equations drawn
 from the class the route takes.
 
-**`radicals.read` and `powers.read` stay after #470, and go after the step that
-shows what a solution asks of the names (#473).** Neither waits for a sentence
-that says a range. Read once #470 had the method answer equations with other
-names: of the saved equations with other names the two routes answer 297, and
-the method was put in their place for each.
+**`radicals.read` and `powers.read` stay after #473, and only the writing of
+an answer is left between them and their end.** Read once the method said what
+its solutions ask of the names (#473): of the saved equations with other names
+the two routes answer 297, and the method was put in their place for each.
 
 | the method, in the place of | `radicals.read` | `powers.read` |
 | --- | --- | --- |
-| the same reply, or the same answer written another way | 14 | 43 |
-| the same solutions, in another order or another writing | 11 | 180 |
-| the same solutions, and something else said beside them | 4 | 3 |
-| refused | 6 | 36 |
+| the same reply, or the same answer written another way | 21 | 58 |
+| the same solutions, in another order or another writing | 14 | 197 |
+| refused | 0 | 7 |
 
 - What it writes otherwise is the row of a whole power's to mend: it writes the
   n roots of what has a name in it as the root the app reads, the real one of an
   odd index, times e^(2πik/n) and in SymPy's order, where `powers.py` writes
   them as `binomials.py` does with the plain one first, and it gives `x² = a²`
-  as ±√(a²).
-- Of the 42 it refuses, 35 are a name that it divided by, which may be 0
-  where the solutions have values: `B = m/h²` for h, `a/√x = b`,
-  `a·(x + b)² = 0`. The routes answer these as the names are in general, and say
-  that a value that makes the equation divide by 0 is none, or nothing. The
-  method refuses them until an answer can show what it asks, which is #473: so
-  that step comes before the routes go.
-- The other 7 are a power multiplied out, which is `roots._as_a_power`'s and goes
-  with it.
+  as ±√(a²), and the h of `A = πr√(r² + h²)` as ±√(A²/(π²r²) − r²).
+- The 7 it refuses are a power multiplied out, as `(x + a)⁶ = b(x + a)³`, which
+  is `roots._as_a_power`'s and goes with it. Before #473 it refused 42: the
+  other 35 divide by a name that may be 0 where the solutions have values, as
+  `B = m/h²` for h does, and are now answered with that name not to be 0.
+- Where it gives the same solutions as a route, what they ask is said already in
+  place of the route's remark, so an answer changes only in its writing as the
+  routes go. Of the 290 one says less, as its writing has no value at m = 0:
+  `w = √(k/m − (b/(2m))²)` for b. Where it declines, the route's remark stays.
 
 `powers.read` also gives the first of roots too long to list and says that there
 are others, which the method has no row for: it declines past 200 candidates.
@@ -190,6 +189,8 @@ by a search that knows no structure, and holds each reply to them:
   "no solution" where there is one, or a reply whose every solution holds at
   no numbers tried for the other names;
 - **never**: a solution that is one of several and holds at no numbers tried;
+- **narrow**: an answer whose statements of the other names leave out values at
+  which its solutions are all there are and each is one;
 - **others**: a reply that says there are others, which hides one left out,
   so how often it is said is counted;
 - **refused**: any other sentence, and a request stopped at 10 s of the
@@ -198,7 +199,10 @@ by a search that knows no structure, and holds each reply to them:
 A solution said to be none where the equation divides by 0, or needs a square
 root to be negative, is excused for that alone: where the judge finds that the
 equation does not divide by 0 there, and that no root of an even index taken as
-minus itself would make it one, the reply is false.
+minus itself would make it one, the reply is false. What an answer says of the other
+names in statements is held to both ways, at values on the edge of each statement
+and to each side of it too: where all are met the solutions listed are to be all
+there are and each is to be one, and the reply is false where that is not so.
 
 Solve's own method is also asked by itself, for every solution of each equation,
 and why it declines is counted, in its own words. A share refused can fall with
@@ -336,3 +340,14 @@ mended by something other than a row or a rewrite: then the rows are not where
 the work is. A step that makes the method is no miss, and neither counts nor
 comes between two that do. `solving/mended.txt` is that reading, and
 `make measure-solve` says how many the last ones are.
+
+**That count is reached with #473: the last three are `other`.** They are what
+is shown of a value with names at every real value of them and the odd root of
+what has a name in it, both of #470, and what brings a statement of the names to
+its shortest, of #473. All three are about what is said of the other names, or
+shown of a value that has them, and none is about finding x. What was read: the
+rows and the rewrites still answer what is answered, and of 1,213 equations
+asked with single rules of the statements taken away no answer went wrong, and
+at most a few were refused or said by the names alone. So the method stays, and
+`decide.py` does not grow by another rule for one kind. If a further kind needs
+one, that is the time to put a general way of deciding inequalities in its place.

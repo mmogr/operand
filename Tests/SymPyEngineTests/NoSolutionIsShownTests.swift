@@ -63,6 +63,11 @@ struct NoSolutionIsShownTests {
         #expect(three.check == .numeric)
     }
 
+    /// What is said of the names, from its encoded form.
+    private static func condition(_ encoded: String) throws -> EngineResult.Condition {
+        try EngineResult.Condition.decode(in: Array(encoded.utf8), at: 0).condition
+    }
+
     @Test func anEquationWithOtherNamesThatNoRouteAnswersHasItsSolutionsGiven() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         let power = #"["pow",["constant","e"],"x"]"#
@@ -71,22 +76,29 @@ struct NoSolutionIsShownTests {
             try Self.solve(#"["eq","A",["mul","P",["pow",["constant","e"],["mul","r","x"]]]]"#), for: Self.owner
         ).result
         let formula = try Self.structure(#"["eq","x",["div",["ln",["div","A","P"]],"r"]]"#)
-        #expect(growth == EngineResult(EngineResult.Form(formula), check: .symbolic, remark: [.realSolutionsOnly]))
-        // √(eˣ + a) = b has no solution where b is below 0.
+        #expect(
+            growth
+                == EngineResult(
+                    EngineResult.Form(formula), check: .symbolic, remark: [.realSolutionsOnly],
+                    onlyWhere: try Self.condition(#"[["gt",["div","A","P"],0]]"#)))
+        // √(eˣ + a) = b has no solution where b is below 0, nor a real one where b² is not past a.
         let root = try await queue.submit(
             try Self.solve(#"["eq",["sqrt",["add",\#(power),"a"]],"b"]"#), for: Self.owner
         ).result
-        #expect(root.remark == [.realSolutionsOnly, .notWhereARootIsNegative])
+        #expect(root.remark == [.realSolutionsOnly])
+        let above = #"["gt",["add",["mul",-1,"a"],["pow","b",2]],0]"#
+        #expect(root.onlyWhere == (try Self.condition(#"[["ge","b",0],\#(above)]"#)))
         // eˣ = −a² − 1 has no real solution whatever a is.
         await #expect(throws: EngineError.failed(.noRealSolution)) {
             let equation = #"["eq",\#(power),["add",["mul",-1,["pow","a",2]],-1]]"#
             return try await queue.submit(try Self.solve(equation), for: Self.owner).result
         }
         // 0 has a value where b is 0, and there every number solves e^(b·x) = 1.
-        await #expect(throws: EngineError.failed(.cannotSolve)) {
-            let equation = #"["eq",["pow",["constant","e"],["mul","b","x"]],1]"#
-            return try await queue.submit(try Self.solve(equation), for: Self.owner).result
-        }
+        let every = try await queue.submit(
+            try Self.solve(#"["eq",["pow",["constant","e"],["mul","b","x"]],1]"#), for: Self.owner
+        ).result
+        #expect(every.forms.first?.expression == (try Self.structure(#"["eq","x",0]"#)))
+        #expect(every.onlyWhere == (try Self.condition(#"[["ne","b",0]]"#)))
     }
 
     @Test func noSolutionIsNotSaidOfAnEquationThatHasOne() async throws {
