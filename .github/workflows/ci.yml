@@ -172,8 +172,8 @@ jobs:
       - uses: ./.github/actions/toolchain
       - name: Look for code nothing uses
         run: make unused
-  selftest:
-    name: Self-test
+  selftest-1:
+    name: Self-test 1
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -181,8 +181,30 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/toolchain
-      - name: Plant a violation for each check
-        run: make selftest
+      - name: Plant a violation for each check, part 1 of 3
+        run: make selftest-1
+  selftest-2:
+    name: Self-test 2
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - name: Plant a violation for each check, part 2 of 3
+        run: make selftest-2
+  selftest-3:
+    name: Self-test 3
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - name: Plant a violation for each check, part 3 of 3
+        run: make selftest-3
   # Without `if: always()` this job is skipped when a job it needs fails, and
   # a skipped job counts as passing where it is a required check.
   ci-success:
@@ -202,7 +224,9 @@ jobs:
       - test-ui
       - test-ui-graph
       - unused
-      - selftest
+      - selftest-1
+      - selftest-2
+      - selftest-3
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
