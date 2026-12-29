@@ -55,6 +55,29 @@ struct OperationExampleTests {
         }
     }
 
+    @Test func simplifyingJoinsNoOddRootWithAPowerThatWouldBeReadOtherwise() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let (third, sixth, above) = (#"["root","a",3]"#, #"["root","a",6]"#, #"["add",["pow","a",2],1]"#)
+        // SymPy has √a for the first, which the line is not where a is below 0, and a^(2/3) for the fourth.
+        let lines = [
+            (#"["mul",\#(third),\#(sixth)]"#, #"["mul",\#(sixth),\#(third)]"#),
+            (#"["pow",["sqrt","a"],["div",2,3]]"#, #"["pow",["sqrt","a"],["div",2,3]]"#),
+            (#"["div",["sqrt","a"],\#(third)]"#, #"["div",["sqrt","a"],\#(third)]"#),
+            (#"["mul",["sqrt","a"],\#(sixth)]"#, #"["pow",\#(sixth),4]"#),
+            (#"["add",["mul",\#(third),\#(sixth)],"a","a"]"#, #"["add",["mul",\#(sixth),\#(third)],["mul",2,"a"]]"#),
+            // Each of these reads the same once its powers are joined, and is as it was.
+            (#"["mul",["sqrt","a"],["sqrt","a"]]"#, #""a""#), (#"["mul",\#(third),\#(third),\#(third)]"#, #""a""#),
+            (#"["mul",\#(third),["root","a",5]]"#, #"["pow","a",["div",8,15]]"#),
+            (#"["root",["sqrt","a"],3]"#, sixth),
+            (#"["mul",["root",\#(above),3],["root",\#(above),6]]"#, #"["sqrt",\#(above)]"#),
+        ]
+        for (line, simplified) in lines {
+            let request = EngineRequest(operation: .simplify, expression: try Self.structure(line), arguments: [])
+            let result = try await queue.submit(request, for: Self.owner).result
+            #expect(result.forms.first?.expression == (try Self.structure(simplified)), "\(line)")
+        }
+    }
+
     @Test func aRootWithAFractionTakenAwayIsDrawnWithTheMinusBeforeTheFraction() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         let line = try Self.structure(#"["eq",["add",["mul",2,"x"],["mul",3,"y"]],1]"#)

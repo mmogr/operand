@@ -2,6 +2,7 @@
 terms of a sum and the factors of a product as its printer orders them,
 never by hash. A quotient is a `div`, a square root a `sqrt`, a root of
 index n a `root`, and a float a `decimal` of the digits SymPy prints for it.
+A power that is held as it stands (`Held`) is written as it stands.
 Any whole number (build.WHOLE_NUMBER) is the constant `whole-number`.
 
 What the form has no place for, or what passes its bounds, is refused with
@@ -29,6 +30,13 @@ class Written:
 
     def __init__(self, structure):
         self.structure = structure
+
+
+class Held(sympy.Function):
+    """A power to a fraction, what it is of and the fraction, that is written as it stands: SymPy joins it
+    with no other power, nor with a power under it, as simplify asks of one that the app would read
+    otherwise once it was joined (operations.py)."""
+    nargs = 2
 
 
 def write(value):
@@ -90,12 +98,9 @@ def _compound(value, depth):
             return ["div", _write(over, depth + 1), _write(under, depth + 1)]
         if isinstance(value, sympy.Mul):
             return ["mul"] + each(_factors(value))
-        base, exponent = value.args
-        if exponent == sympy.S.Half:
-            return ["sqrt", _write(base, depth + 1)]
-        if isinstance(exponent, sympy.Rational) and exponent.p == 1:
-            return ["root", _write(base, depth + 1), int(exponent.q)]
-        return ["pow"] + each(value.args)
+        return _power(*value.args, depth)
+    if isinstance(value, Held):
+        return _power(*value.args, depth)
     if isinstance(value, sympy.Abs):
         return ["abs"] + each(value.args)
     if isinstance(value, sympy.factorial):
@@ -110,6 +115,15 @@ def _compound(value, depth):
             and value.func.__name__ not in coding.HEADS:
         return [value.func.__name__] + each(value.args)
     return _held(value, depth)
+
+
+def _power(base, exponent, depth):
+    """A power: a square root, a root of index n, or the base and what it is to."""
+    if exponent == sympy.S.Half:
+        return ["sqrt", _write(base, depth + 1)]
+    if isinstance(exponent, sympy.Rational) and exponent.p == 1:
+        return ["root", _write(base, depth + 1), int(exponent.q)]
+    return ["pow", _write(base, depth + 1), _write(exponent, depth + 1)]
 
 
 def _factors(product):
