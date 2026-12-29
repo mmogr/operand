@@ -65,6 +65,32 @@ class NumericTests(unittest.TestCase):
         self.assertFalse(check.numerically_zero(sympy.zoo, check.Points(check.SEED)))
 
 
+class SidesTests(unittest.TestCase):
+    def test_two_that_are_the_same_where_their_names_are_above_0_alone_are_not_the_same_on_each_side(self):
+        a, b, c, d = sympy.symbols("a b c d")
+        for one, other in ((sympy.sqrt(X ** 2), X), (a, sympy.sqrt(a ** 2)), (sympy.sqrt(X * a), sympy.sqrt(X) * sympy.sqrt(a)),
+                           (sympy.sqrt(a ** 2) + b + c + d + X, a + b + c + d + X), (abs(X - 5), 5 - X)):
+            with self.subTest((one, other)):
+                self.assertFalse(check.same_on_each_side(one, other, X, check.Points(check.SEED)))
+                self.assertTrue(check.same_on_each_side(one, one + 0, X, check.Points(check.SEED)))
+
+    def test_a_point_where_the_line_is_not_real_or_the_slope_has_no_value_is_passed_over(self):
+        points = check.Points(check.SEED)
+        self.assertTrue(check.same_on_each_side(sympy.sqrt(X ** 2) / sympy.sqrt(X), sympy.sqrt(X), X, points))
+        self.assertTrue(check.same_on_each_side(sympy.zoo * X, sympy.sqrt(X), X, points))
+
+    def test_two_with_one_value_at_each_number_are_tried_at_no_point(self):
+        state = check.Points(check.SEED).state
+        points = check.Points(state)
+        self.assertTrue(check.same_on_each_side(sympy.tan(X) ** 2 + 1, 1 / sympy.cos(X) ** 2, X, points))
+        self.assertEqual(points.state, state)
+
+    def test_every_choice_of_sides_is_tried_of_four_names_and_each_alone_of_more(self):
+        self.assertEqual(len(set(check._sides(4))), 16)
+        five = check._sides(5)
+        self.assertEqual((len(set(five)), {sum(each) for each in five}), (12, {5, 3, -5, -3}))
+
+
 class ReplyTests(unittest.TestCase):
     def setUp(self):
         # These are of what a route's own check refuses. Solve's method would answer in the refusal's place.

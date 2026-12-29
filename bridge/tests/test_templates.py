@@ -2,12 +2,16 @@
 innermost first: what each gives, and the key each says when it gives no
 value, so a template SymPy could not do is never given as an answer."""
 
+import json
 import unittest
+
+import sympy
 
 import bridge
 from bridge import check, coding
 from bridge.tests import patch
 from bridge.tests.test_coding import request
+from bridge.tests.test_operations import Draws, value
 
 INFINITY = '["constant","infinity"]'
 
@@ -52,6 +56,50 @@ class IntegralTests(unittest.TestCase):
         self.assertEqual(reply('["integral",["mul","x",["exp","x"]],"x"]', "integrate", '"x"'), antiderivative)
         with patch.attribute(check.Checks, "zero", lambda *_: False):
             self.assertEqual(reply('["integral",["mul","x",["exp","x"]],"x"]'), coding.failure("check-failed"))
+
+    def test_each_integral_of_an_integral_is_worked_out(self):
+        # SymPy makes one integral of the two, with the limits of both.
+        for structure, gives in (
+                ('["integral",["integral",["mul","x","y"],"x"],"y"]', '["div",["mul",["pow","x",2],["pow","y",2]],4]'),
+                ('["integral",["integral","x","x"],"x"]', '["div",["pow","x",3],6]'),
+                ('["integral",["integral",["cos","x"],"x"],"x"]', '["mul",-1,["cos","x"]]'),
+                ('["integral",["integral",["root","x",3],"x"],"x"]', '["div",["mul",9,["pow","x",["div",7,3]]],28]'),
+                ('["integral",["integral",["mul","x","y"],"x"],"y",0,1]', '["div",["pow","x",2],4]'),
+                ('["integral",["integral",["root","x",3],"x"],"y",0,1]', '["div",["mul",3,["pow","x",["div",4,3]]],4]'),
+                ('["integral",["integral",["mul","x","y"],"x",0,1],"y"]', '["div",["pow","y",2],4]'),
+                ('["derivative",["integral",["integral",["mul","x","y"],"x"],"y"],"y"]',
+                 '["div",["mul",["pow","x",2],"y"],2]')):
+            with self.subTest(structure):
+                self.assertEqual(reply(structure), exact(gives, checked="symbolically"))
+        self.assertEqual(reply('["integral",["integral",["mul","x","y"],"x",0,1],"y",0,1]'), exact('["div",1,4]'))
+        self.assertEqual(reply('["integral",["integral","x","x",0,-3],"x",0,2]'), exact("9"))
+        self.assertEqual(reply('["integral",["integral",["pow","x","x"],"x"],"y"]'), coding.failure("no-antiderivative"))
+        inner = '["integral",["integral",["mul","x","y","z"],"x"],"y"]'
+        self.assertEqual(reply(inner, "integrate", '"z"'),
+                         exact('["div",["mul",["pow","x",2],["pow","y",2],["pow","z",2]],8]', checked="symbolically"))
+        # By the variable of the outer one, integrate works out the two, and goes no further.
+        self.assertEqual(reply('["integral",["integral",["mul","x","y"],"x"],"y"]', "integrate", '"y"'),
+                         exact('["div",["mul",["pow","x",2],["pow","y",2]],4]', checked="symbolically"))
+
+    def test_integrals_of_integrals_drawn_at_random_have_the_powers_and_the_numbers_worked_out_by_hand(self):
+        draw = Draws(1510)
+        for _ in range(60):
+            times, powers = draw.choice(range(1, 6)), {name: draw.choice(range(4)) for name in "xy"}
+            structure = ["mul", times, *(["pow", name, power] for name, power in powers.items())]
+            truth = sympy.Integer(times)
+            for _ in range(draw.choice((2, 2, 3))):
+                name, end = draw.choice("xy"), draw.choice((None, None, 1, 2, -3))
+                structure = ["integral", structure, name] + ([] if end is None else [0, end])
+                powers[name] += 1
+                truth /= powers[name]
+                if end is not None:
+                    truth, powers[name] = truth * end ** powers[name], 0
+            answer = json.loads(reply(json.dumps(structure, separators=(",", ":"))))
+            for x, y in ((2, 3), (-2, 3), (-1, -2)):
+                with self.subTest(structure, x=x, y=y):
+                    found = value(answer["forms"][0]["expression"], {"x": x, "y": y})
+                    wanted = float(truth * x ** powers["x"] * y ** powers["y"])
+                    self.assertAlmostEqual(abs(found - wanted) / max(1, abs(wanted)), 0, 9)
 
     def test_approximate_works_out_in_decimals_what_cannot_be_done_exactly_but_not_what_diverges(self):
         self.assertEqual(reply('["integral",["pow","x","x"],"x",0,1]', "approximate", "10"),
