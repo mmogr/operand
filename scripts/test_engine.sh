@@ -20,8 +20,9 @@
 # that does not fold, the one `ordinary` names, where the others run in a
 # closed iPhone Duo. It is a leg of `make ci` beside those, and takes no test
 # from them: each of its tests runs in both. They are the ones that go by the
-# size of the screen or by where the system puts the bars, which are across the
-# top and the bottom there and down one side of a closed iPhone Duo, and the one
+# size of the screen, by where the system puts the bars, which are across the
+# top and the bottom there and down one side of a closed iPhone Duo, or by how it
+# shows a sheet, which at half its height it draws smaller there, and the one
 # that turns a phone that does not fold, which skips itself in an iPhone Duo.
 # The app's build phase copies in what `make app-engine`
 # installed, and fails on a bundle scripts/check_engine_bundle.sh refuses.
@@ -85,9 +86,9 @@ first="TouchTests"
 second="LicencesTouchTests ToolsTouchTests"
 # The simulator `ui-ordinary` runs in, and its tests, each by its class and its
 # name: the keypad's tabs, the edited line kept in view, the bubble of tools,
-# the largest size of text, the bar's menu while a title is typed, a line
-# plotted, the graph in the keypad's place, a slider, and the phone turned. In a
-# simulator of an iPhone 17e on iOS 27.0 the nine took 138 s. A test that is
+# the largest size of text, the bar's menu while a title is typed, Variables, a
+# line plotted, the graph in the keypad's place, a slider, and the phone turned.
+# In a simulator of an iPhone 17 on iOS 27.0 the ten took 176 s. A test that is
 # renamed is renamed here too, as xcodebuild runs nothing for a name no test has
 # and says nothing of it; the self-test fails on such a name.
 ordinary="iPhone 17"
@@ -96,6 +97,7 @@ some="TouchTests/testEachTabShowsItsKeysAndKeepsTheLine
 	ToolsTouchTests/testTheBubbleIsBeneathTheFirstLineAndGoesWithItsLineAsTheLinesScroll
 	ToolsTouchTests/testAtTheLargestTextSizeEveryToolIsReached
 	TitleTouchTests/testTheBarsMenuOpensWhileATitleIsTyped
+	TouchTests/testATapOnANameInVariablesShowsTheLineThatDefinesIt
 	GraphTouchTests/testPlotPlotsALine
 	GraphTouchTests/testATabChosenWhileTheGraphHasTheKeypadsPlaceBringsTheKeypadBack
 	GraphTouchTests/testADragOfASliderIsOneStepToUndo

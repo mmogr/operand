@@ -5,6 +5,14 @@ import XCTest
 extension TouchTestCase {
     /// What the audit reports that is no fault, by what VoiceOver reads of the element or
     /// how that begins, or by `nil` where the audit names no element.
+    ///
+    /// One more is not in the list. The audit says that words may be cut off, at every
+    /// text size, where they are only drawn smaller than they are laid out. On an
+    /// ordinary iPhone the system draws a sheet at half its height about 4% smaller,
+    /// and there it said so of a section's heading in Variables, which wraps and grows
+    /// with the text. On a closed iPhone Duo such a sheet is drawn at its own size. So
+    /// a sheet is audited at its full height, where it is drawn at its own size on both
+    /// and words that are cut off are still told of.
     private static let known: [(type: XCUIAccessibilityAuditType, label: String?)] = [
         // Both are read, and take no touch.
         (.hitRegion, "Worked out, the same as the line"), (.hitRegion, "Legend, "),

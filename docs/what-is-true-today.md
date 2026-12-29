@@ -2128,7 +2128,9 @@ the engine's queue over a scripted engine.
   panel that lists each section's names and values, by section, a name
   whose definition failed with its sentence; a tap on a name scrolls the
   worksheet to the line that defines it. VoiceOver reads each row as one button, the
-  name and its value or why it has none.
+  name and its value or why it has none. A section's heading wraps and grows with the
+  text. `make test-ui`, and `make test-ui-ordinary` in an iPhone that does not fold,
+  have the system's accessibility audit look at the panel at its full height.
   <!-- test: AppUITests.theNamesTypedAreListedWithTheirValuesAndATapSendsTheirLine -->
   <!-- test: AppUITests.theVariablesButtonIsAListLabelledVariables -->
   <!-- test: AppUITests.aSectionWithNoTitleIsHeadedAsUntitled -->

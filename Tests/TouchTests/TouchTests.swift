@@ -255,11 +255,16 @@ import XCTest
         let line = screen.line(holding: "x")
         XCTAssertFalse(line.exists && lines.frame.contains(line.frame), "The line is in view to begin with")
         screen.press("Variables")
-        screen.expect(screen.key("variable x"), "the panel lists x")
+        let name = screen.key("variable x")
+        screen.expect(name, "the panel lists x")
+        // To its full height, which `known` says why.
+        let half = name.frame.midY
+        screen.app.swipeUp()
+        XCTAssertLessThan(name.frame.midY, half - 100, "The panel is not at its full height")
         audit(screen, "Variables")
         // Between its name and its value.
-        screen.key("variable x").tap()
-        XCTAssertTrue(screen.key("variable x").waitForNonExistence(timeout: Screen.patience), "The panel is open")
+        name.tap()
+        XCTAssertTrue(name.waitForNonExistence(timeout: Screen.patience), "The panel is open")
         XCTAssertTrue(line.waitForExistence(timeout: 5) && lines.frame.contains(line.frame), "The line is not shown")
     }
 }
