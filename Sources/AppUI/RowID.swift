@@ -20,4 +20,12 @@ struct RowID: Hashable {
         guard let section = worksheet.sections.first(where: { $0.lines.contains { $0.id == line } }) else { return nil }
         self.init(section: section.id, line: line)
     }
+
+    /// The rows of the lines the list has, in order: those of each section of
+    /// `worksheet` that is not folded away.
+    static func shown(of worksheet: Worksheet, _ folding: Folding) -> [RowID] {
+        worksheet.sections.filter { !folding.isFolded($0.id) }.flatMap { section in
+            section.lines.map { RowID(section: section.id, line: $0.id) }
+        }
+    }
 }
