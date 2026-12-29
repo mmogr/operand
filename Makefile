@@ -192,12 +192,17 @@ check-version:
 	@scripts/check_version.sh
 
 # For a compiler warning in a library target, which Package.swift makes an
-# error. The test targets compile in `make test`.
+# error, and for one the compiler makes no error of whatever it is told, such
+# as a main-actor value of a view read off that actor, which
+# scripts/build_warnings.sh fails the build for. The test targets compile in
+# `make test`.
 build:
-	swift build
+	scripts/build_warnings.sh swift build
 
 # For a compiler warning in the app target or SymPyEngine, which
-# App/project.yml makes an error, for an app target that does not build for
+# App/project.yml makes an error, for one in them or in the package as Xcode
+# builds it that the compiler makes no error of (scripts/build_warnings.sh),
+# for an app target that does not build for
 # the simulator, for an app bundle scripts/check_engine_bundle.sh refuses, and
 # for an app without its icon. It installs what the app embeds first, which
 # downloads it on the first run. Its DerivedData is kept under .build, so a copy of the tree
@@ -206,7 +211,7 @@ build:
 # made an app that crashed from a folder that held a build of the tests from
 # an earlier commit, and failed to build the tests the other way round.
 build-app: app-engine
-	xcodebuild build -project App/Operand.xcodeproj -scheme Operand -configuration Debug \
+	scripts/build_warnings.sh xcodebuild build -project App/Operand.xcodeproj -scheme Operand -configuration Debug \
 		-destination 'generic/platform=iOS Simulator' -derivedDataPath .build/xcode-app -quiet
 	@scripts/check_app_icon.sh .build/xcode-app/Build/Products/Debug-iphonesimulator/Operand.app
 
@@ -284,9 +289,10 @@ test-solve: engine-bootstrap
 measure-solve: engine-bootstrap
 	@scripts/measure_solve.sh
 
-# For a test that fails, and for a compiler warning in a test target.
+# For a test that fails, and for a compiler warning in a test target, one the
+# compiler makes no error of too (scripts/build_warnings.sh).
 test:
-	swift test
+	scripts/build_warnings.sh swift test
 
 # For an engine that breaks its contract (TestSupport's EngineContract) with
 # SymPy in the embedded CPython: SymPyEngine's tests, in the app, on an iOS

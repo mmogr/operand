@@ -193,6 +193,7 @@ seen.
 | Formatting | `make fmt-check` |
 | Lint, warnings as errors; workflows | `make lint` |
 | Shell scripts pass shellcheck | `make lint` |
+| The compiler warns of nothing in the package, its tests, the app target or `SymPyEngine`: each is told to make a warning an error, and a warning it makes no error of even so, such as a main-actor value of a view read off that actor, fails the build. The tests of the app's project and the trial are not read for such a one | `scripts/build_warnings.sh`, in `make build`, `make build-app` and `make test`; `scripts/gates_selftest.sh`, in `make selftest` |
 | A module imports only what its row of the module table allows, and only a test target, or the program that writes a fixture, imports `Tests/TestSupport`. `Trial/` is outside the table; `scripts/check_trial.py` holds it apart from the app | `scripts/check_boundaries.sh`, in `make enforce` |
 | Outside `Trial/`, only `SymPyEngine` imports Python or the CPython API; only `Intelligence` imports a model framework | `scripts/check_boundaries.sh`, in `make enforce` |
 | `SymPyEngine` holds only its Swift, its C and its notices. Every C file and module map outside `Trial/` is one the check names, including only what it lists once comments are taken out, so only `shim.h` and `scripts/engine_python.c` include `Python.h`; nothing of `SymPyEngine`'s names `PyRun_` or `Py_CompileString`. `SymPyEngine` is the one module that links Python; the app target only embeds the framework | `scripts/check_boundaries.sh`, in `make enforce` |

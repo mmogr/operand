@@ -3,6 +3,7 @@ import Testing
 
 @testable import Graph
 
+@MainActor
 struct TracedCurvesTests {
     /// One past an edge would make the graph's own element as much larger.
     @Test func theElementOfACurveIsInsideTheGraphWhereverItsPointIs() {

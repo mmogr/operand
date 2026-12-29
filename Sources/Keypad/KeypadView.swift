@@ -35,12 +35,14 @@ public struct KeypadView: View {
         self.send = send
     }
 
-    /// The spec's graphite, behind the keypad and the app.
-    public static let graphite = Color(red: 0x14 / 255, green: 0x16 / 255, blue: 0x1A / 255)
+    /// The spec's graphite, behind the keypad and the app. It, the amber and the
+    /// space between two keys are constants that belong to no actor, so a rule
+    /// that is not a view's, such as `KeyTone` or `KeypadArrangement`, reads them.
+    nonisolated public static let graphite = Color(red: 0x14 / 255, green: 0x16 / 255, blue: 0x1A / 255)
     /// The spec's amber, the one accent: on the key that works a line out,
     /// and the tools for a line.
-    public static let amber = Color(red: 0xFF / 255, green: 0xB5 / 255, blue: 0x47 / 255)
-    static let spacing = 6.0
+    nonisolated public static let amber = Color(red: 0xFF / 255, green: 0xB5 / 255, blue: 0x47 / 255)
+    nonisolated static let spacing = 6.0
     /// How much larger than usual the reader has text, 1 where it is no larger: the
     /// letters on keys grow with the digits, and are never smaller than they are.
     @ScaledMetric(relativeTo: .title3) private var textScale = 1.0

@@ -80,7 +80,7 @@ struct LineTests {
         #expect(line.cursor == line.tree.places.last)
     }
 
-    @Test func theLinesSizeFollowsTheWidthBetweenItsBounds() {
+    @MainActor @Test func theLinesSizeFollowsTheWidthBetweenItsBounds() {
         #expect(WorksheetView.lineSize(width: 200) == 22)
         #expect(WorksheetView.lineSize(width: 350) == 25)
         let closed = WorksheetView.lineSize(width: 382)
