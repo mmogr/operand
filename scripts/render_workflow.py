@@ -30,9 +30,9 @@ ACTION_PATH = os.path.join(".github", "actions", "toolchain", "action.yml")
 # job, a part is reckoned at 17 or 18 minutes, 9 of them before its first test,
 # and each time the simulator cannot end the app at 10 more, so a part that
 # meets that twice at about 38, and at 43 on the slowest machine seen. Test UI
-# Ordinary iPhone has the same 45: its eight tests took 115 s on a Mac, where
-# those of a part took 98 to 185 s, so it is reckoned at 17 to 21 minutes, and
-# one of the eight opens a menu of the system's.
+# Ordinary iPhone has the same 45: its nine tests took 138 s on a Mac, where
+# those of a part took 98 to 185 s, so it is reckoned at 17 to 23 minutes, and
+# one of the nine opens a menu of the system's.
 JOBS = {
     "fmt-check": ("format", "Format", 15, [("Check formatting", "make fmt-check")]),
     "lint": ("lint", "Lint", 20, [("Lint Swift, scripts and workflows", "make lint")]),

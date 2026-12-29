@@ -312,8 +312,11 @@ What that gives in each pose:
 - Nothing interactive sits on the fold. Scrolling content runs across it. With
   no graph on a phone opened in landscape, the gap in the keypad is on the
   fold, so the digits are in one place whether the graph shows or not.
-- The same layout serves an ordinary iPhone (compact width). It is to serve an
-  iPad (regular width) too, later: the app is not built for iPad now.
+- The same layout serves an ordinary iPhone (compact width). It is used upright:
+  the app does not turn as the phone does, where on an iPhone Duo it does, closed
+  and open. A layout for an ordinary iPhone on its side comes later. So does an
+  iPad (regular width), which the same layout is to serve: the app is not built for
+  iPad now.
 
 The pictures are a guide to arrangement and look, not a pixel specification.
 The look: graphite `#14161A` behind, amber `#FFB547` for the selection and

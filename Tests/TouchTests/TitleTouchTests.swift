@@ -18,9 +18,7 @@ import XCTest
         let screen = Screen(worksheet: worksheet, opening: ["1"], ["2"])
         let keyboard = screen.app.keyboards.firstMatch
         let graphHasRoom = screen.graphButton.waitForExistence(timeout: 5)
-        // A bar down one side has Graph over its menu, and one across the top
-        // has the two side by side.
-        let graphStays = graphHasRoom && screen.graphButton.frame.maxY > screen.key(Screen.menu).frame.minY
+        let graphStays = screen.barIsAcrossTheTop
         typeATitle(on: screen, graphStays: graphStays)
         for turn in 1...2 {
             openTheMenu(of: screen, turn: turn, graphStays: graphStays)

@@ -7,6 +7,8 @@ import WorksheetStore
 
 @main
 struct OperandApp: App {
+    /// Has the app stay upright on a phone that does not fold.
+    @UIApplicationDelegateAdaptor(TurningDelegate.self) private var turning
     /// SymPy, run by the bridge in the embedded CPython. It starts loading
     /// once the first frame is up, and nothing on screen waits for it.
     private let engine: HostedEngine

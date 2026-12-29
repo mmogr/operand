@@ -1822,9 +1822,10 @@ the engine's queue over a scripted engine.
   closed phone with something playing, the system puts Variables into the menu
   first, then Graph, marked while the graph shows, and takes them out once there
   is room. The app gives it the order and reads no size. On its side a closed
-  phone has room above the tabs for the menu alone, which then has Undo too. No
-  test covers this: it was seen in a simulator with a Live Activity, with audio
-  playing, with the location in use and on both sides.
+  phone has room above the tabs for the menu alone, which then has Undo too:
+  `make test-ui` finds that Graph has left the bar there. No test covers the rest:
+  it was seen in a simulator with a Live Activity, with audio playing, with the
+  location in use and on both sides.
   While a divider's title is typed Graph is in the menu of a toolbar at the side,
   as the system makes no room for its own keyboard there; `make test-ui` opens
   the menu then. A toolbar across the top, as on an iPhone that does not fold,
@@ -1850,6 +1851,16 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.withNoManagerTheToolbarGoesToTheSession -->
   <!-- test: AppUITests.pastTheMostStepsKeptEachActionStillUndoesOnlyItsOwnStep -->
   <!-- test: AppUITests.twoStepsMadeBeforeOneFollowAreEachRegistered -->
+- An iPhone that does not fold is used upright: the app does not turn as the phone
+  does, nor start on its side. On an iPhone Duo it turns. Before the first frame
+  the app goes by the shape of the screen, which on an iPhone Duo is under one and
+  a half times as long as wide, closed and open, and on any other iPhone over one
+  and three quarters. A phone the system says has a hinge turns the app too,
+  whatever its screen, once the app is in use. `make test-ui-ordinary` turns an
+  iPhone 17 to each side, and `make test-ui` has the app turned on a closed iPhone
+  Duo. No test has an iPhone Duo opened, nor a phone with a hinge and a longer
+  screen.
+  <!-- test: AppUITests.onlyTheScreensOfAnIPhoneDuoAreShapedToFoldEitherWayUp -->
 - Graph shows and hides the graph. In regular
   width it is at the left of the lines and the keypad when the space is wider
   than tall, and above the lines otherwise. At the left it ends where a fold
