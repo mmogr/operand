@@ -71,10 +71,12 @@ and what of it is not built.
 
 ## What it needs
 
-An iPhone with iOS 27.1 or later. It is designed for iPhone Duo, and its automatic
-tests run in a simulator of a closed iPhone Duo, eight of them in one of an iPhone 17
-as well. It is built for iPhone alone for now, iPhone Duo and ordinary iPhones; iPad
-comes after those.
+An iPhone with iOS 27.1 or later. It is designed for iPhone Duo. Its automatic tests
+run in a simulator of a closed iPhone Duo, and nine of them in one of an iPhone 17. An
+ordinary iPhone is used upright: the app does not turn as the phone does. On an
+iPhone Duo it does. It is built for iPhone alone for now, iPhone Duo and ordinary
+iPhones; iPad comes after those.
+<!-- test: AppUITests.onlyTheScreensOfAnIPhoneDuoAreShapedToFoldEitherWayUp -->
 
 To build it you need a Mac with Apple silicon and Xcode 27.1. The first build downloads
 its engine, [SymPy](https://www.sympy.org) and the Python it runs in, and checks them

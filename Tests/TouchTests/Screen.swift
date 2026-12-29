@@ -23,14 +23,15 @@ import XCTest
     /// if `plotted` and otherwise each of `plotting`, with its text at
     /// the size the simulator has or at the largest there is. With `heldUp` the app
     /// is held up for that many seconds from each touch of its lines, as a busy one
-    /// is, and is told only then of what the finger did meanwhile.
+    /// is, and is told only then of what the finger did meanwhile. If it `turns`, it
+    /// asks the system to turn it on its side.
     init(
         worksheet: URL, opening lines: [String]..., plotted: Bool = false, textIsLargest: Bool = false,
-        heldUp: Double? = nil, plotting: Set<String> = []
+        heldUp: Double? = nil, turns: Bool = false, plotting: Set<String> = []
     ) {
         let app = Self.launched(
             on: worksheet, opening: lines, plotted: plotted, textIsLargest: textIsLargest, heldUp: heldUp,
-            plotting: plotting)
+            turns: turns, plotting: plotting)
         self.init(app)
     }
 
@@ -43,7 +44,7 @@ import XCTest
     /// The app as it is started, which may show nothing yet.
     static func launched(
         on worksheet: URL, opening lines: [[String]], plotted: Bool = false, textIsLargest: Bool = false,
-        heldUp: Double? = nil, plotting: Set<String> = []
+        heldUp: Double? = nil, turns: Bool = false, plotting: Set<String> = []
     ) -> XCUIApplication {
         if !lines.isEmpty {
             do {
@@ -58,6 +59,7 @@ import XCTest
         }
         app.launchEnvironment["OPERAND_WORKSHEET_FOLDER"] = worksheet.path(percentEncoded: false)
         if let heldUp { app.launchEnvironment["OPERAND_HELD_UP"] = "\(heldUp)" }
+        if turns { app.launchEnvironment["OPERAND_TURNED"] = "1" }
         app.launch()
         return app
     }
@@ -111,6 +113,14 @@ import XCTest
     }
 
     var graphButton: XCUIElement { app.switches["Graph"].firstMatch }
+
+    /// Whether the system has the bar across the top, as on a phone that does not
+    /// fold, and not down one side, as on a closed iPhone Duo: there Graph is over
+    /// the menu at the bar's end, or in it, and across the top the two are side by
+    /// side.
+    var barIsAcrossTheTop: Bool {
+        graphButton.waitForExistence(timeout: 5) && graphButton.frame.maxY > key(Self.menu).frame.minY
+    }
 
     /// The graph, while it says it draws `curves`, such as "1 curve".
     func graph(_ curves: String) -> XCUIElement { element("label == 'Graph' AND value CONTAINS %@", curves) }
