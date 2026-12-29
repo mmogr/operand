@@ -1385,7 +1385,10 @@ the engine's queue over a scripted engine.
 - The starting window is x from −10 to 10 with 0 in the middle, and a unit of
   y as long as a unit of x. A drag moves the window with the finger, a pinch
   scales it about the place between the fingers, and a double tap shows the
-  starting window. The tests make these moves in code, not by touch.
+  starting window. The tests named here make these moves in code.
+  `make test-ui-graph` makes the pinch, about a marked point away from the
+  graph's middle, and the double tap by touch, in a simulator; of a drag it
+  shows only that the window moves.
   <!-- test: GraphTests.aDragMovesTheWindowWithTheFinger -->
   <!-- test: GraphTests.aPinchZoomsAboutTheFingersAndADoubleTapShowsTheStartingWindow -->
   <!-- test: GraphTests.noGestureMakesAWindowThatIsNotOne -->
