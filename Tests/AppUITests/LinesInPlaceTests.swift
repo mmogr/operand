@@ -51,6 +51,37 @@ struct LinesInPlaceTests {
         #expect(places.rowToStay(from: 90, pixel: 1 / 3)?.row == row(3), "The row is no longer drawn")
     }
 
+    /// Three sections of three lines each, with the rows named drawn.
+    @Test func theListIsMadeAgainOnceNoRowIsLeftFromTheFirstDrawnOn() throws {
+        let line = ["7", "execute"]
+        let session = try WorksheetSessionTests.pressing(
+            line + line + line + ["section divider"] + line + line + line + ["section divider"] + line + line + ["7"])
+        let was = RowID.shown(of: session.history.present, session.folding)
+        #expect(was.count == 9)
+        func isMadeAgain(drawing drawn: Range<Int>, after change: () -> Void) -> Bool {
+            let places = LinesInPlace()
+            for row in drawn { places.place(was[row], at: Double(row) * 50) }
+            change()
+            return places.losesAllDrawn(of: was, leaving: RowID.shown(of: session.history.present, session.folding))
+        }
+        let sections = session.history.present.sections.map(\.id)
+        #expect(!isMadeAgain(drawing: 6..<9) {}, "Nothing changed")
+        #expect(isMadeAgain(drawing: 6..<9) { session.toggle(sections[2]) }, "The rows left are all above")
+        session.toggle(sections[2])
+        #expect(!isMadeAgain(drawing: 5..<9) { session.toggle(sections[2]) }, "A row drawn is left")
+        session.toggle(sections[2])
+        #expect(!isMadeAgain(drawing: 3..<6) { session.toggle(sections[1]) }, "Rows beneath take their place")
+        session.toggle(sections[1])
+        #expect(!isMadeAgain(drawing: 0..<0) { session.clear() }, "No row was drawn")
+        session.undo()
+        #expect(isMadeAgain(drawing: 0..<3) { session.clear() }, "The one row there is new")
+        let one = RowID.shown(of: session.history.present, session.folding)
+        #expect(one.count == 1)
+        let places = LinesInPlace()
+        places.place(one[0], at: 16)
+        #expect(!places.losesAllDrawn(of: one, leaving: was), "An undo of a clear gives back more rows")
+    }
+
     /// It is drawn at the nearest pixel, which is where the list begins.
     @Test func aRowUnderHalfAPixelAboveTheTopIsDrawnWhole() {
         let places = LinesInPlace()

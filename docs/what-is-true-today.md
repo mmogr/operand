@@ -1705,6 +1705,15 @@ the engine's queue over a scripted engine.
   cleared worksheet is saved as any change is, and undo, while the app is open,
   gives back the lines and saves them. VoiceOver has an action on each line that
   deletes it, and one on backspace that empties the line.
+  The line a clear leaves is on screen with its caret, and what is typed on it is
+  seen, however long the worksheet was. A change that leaves fewer lines, and none
+  from the first that was drawn on, has the rows of the list made again: a clear, a
+  redo of one, or a section folded away with only lines above it left. SwiftUI could
+  otherwise draw none of them, whatever was typed. An undo of a clear shows the whole
+  of the edited line, and left lists of 11, 20 and 35 lines 6, 11 and 5 points short of
+  their end, which is room beneath the last line. `make test-ui` opens a worksheet
+  longer than the screen, clears it and types. It looks for nothing on screen before
+  that, as to look has the rows made, and then the line was drawn.
   <!-- test: AppUITests.aHoldOnBackspaceEmptiesTheLineInOneStepAndLeavesIt -->
   <!-- test: AppUITests.aHoldOnAnEmptyLineRemovesItAsATapDoes -->
   <!-- test: AppUITests.backspaceOnAnEmptyLineRemovesItAndTheCaretIsAtTheEndOfTheLineBefore -->
@@ -1714,6 +1723,7 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.theOnlyLineUnderADividerTakesItAndTheKeypadGoesAbove -->
   <!-- test: AppUITests.inPlaceOfANameAHoldEmptiesWhatIsTypedAndNoLineGoes -->
   <!-- test: AppUITests.theWorksheetClearedIsSavedAsOneEmptyLineAndAnUndoSavesItAsItWas -->
+  <!-- test: AppUITests.theListIsMadeAgainOnceNoRowIsLeftFromTheFirstDrawnOn -->
   <!-- test: AppUITests.theMenusLabelIsNoTabs -->
   <!-- test: KeypadTests.aHoldIsNoPressAsTheFingerLiftsAndTheNextTouchIsAPress -->
 - Where a line and its answer do not fit side by side, the answer is on the

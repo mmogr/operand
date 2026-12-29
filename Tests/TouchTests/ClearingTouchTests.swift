@@ -35,4 +35,29 @@ import XCTest
         screen.press(Screen.menu, "Help")
         screen.expect(screen.text("Help"), "Help is in the menu")
     }
+
+    /// To look for something in the app has every row of its list made, and a list
+    /// with its rows made was not left empty. So what is touched is looked for in
+    /// a first run, and the second is touched where it was, with nothing looked for
+    /// until the worksheet is cleared and typed on.
+    func testWhatIsTypedIsSeenOnceAWorksheetLongerThanTheScreenIsCleared() {
+        let screen = Screen(worksheet: worksheet, opening: (1...24).map { "\($0)+1" })
+        var touches = [CGVector]()
+        func note(_ name: String) {
+            screen.expect(screen.key(name), "\(name) is there to be touched")
+            touches.append(CGVector(dx: screen.key(name).frame.midX, dy: screen.key(name).frame.midY))
+        }
+        note(Screen.menu)
+        screen.press(Screen.menu)
+        note("Clear worksheet")
+        screen.press("Clear worksheet")
+        note("Clear")
+        screen.press("Cancel")
+        note("7")
+        let app = Screen.launched(on: worksheet, opening: [])
+        for touch in touches { app.coordinate(withNormalizedOffset: .zero).withOffset(touch).tap() }
+        screen.expect(screen.line("7"), "what is typed once the worksheet is cleared is seen")
+        XCTAssertTrue(screen.line("7").isHittable, "The line is not on screen")
+        XCTAssertFalse(screen.line("24 plus 1").exists, "Clear left the lines")
+    }
 }

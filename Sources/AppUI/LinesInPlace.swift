@@ -56,6 +56,14 @@ import SwiftUI
         var left: Double
     }
 
+    /// Whether a change of the list's rows, `was` until now, to fewer `rows` leaves
+    /// none from the first that is drawn on: all it has left are above what was on
+    /// screen, or new.
+    func losesAllDrawn(of was: [RowID], leaving rows: [RowID]) -> Bool {
+        guard rows.count < was.count, let first = was.firstIndex(where: { tops[$0] != nil }) else { return false }
+        return Set(was[first...]).isDisjoint(with: rows)
+    }
+
     /// The first row that begins at `offset` or beneath it.
     func topRow(from offset: Double) -> RowID? {
         tops.filter { $0.value >= offset }.min { $0.value < $1.value }?.key
@@ -273,6 +281,12 @@ extension EnvironmentValues {
 /// said of saving comes above the list or goes, when the edited line is shown
 /// again as it is for an answer. A list that is made again, as when the phone is
 /// opened with the graph shown, has places of its own.
+///
+/// The rows are made again, with places of their own, once none is left from the
+/// first that is drawn on, as when the worksheet is cleared
+/// (`LinesInPlace.losesAllDrawn(of:leaving:)`). A lazy stack that lost them all could
+/// draw none of the rows it had then, whatever was typed: it had their height, and the
+/// list was where it should be.
 struct KeepsPlaces: ViewModifier {
     let session: Session
     let edited: EditedRow
@@ -289,6 +303,10 @@ struct KeepsPlaces: ViewModifier {
                 session.takingIn = { [places, edited] in places.keep(whileShowing: edited, $0) }
                 takeInSaving()
                 edited.places = places
+            }
+            .id(ObjectIdentifier(places))
+            .onChange(of: RowID.shown(of: session.history.present, session.folding)) { was, rows in
+                if places.losesAllDrawn(of: was, leaving: rows) { places = LinesInPlace() }
             }
     }
 
