@@ -55,6 +55,7 @@ struct OddRootTests {
         let (third, sixth, name) = (Self.third, Self.sixth, #""a""#)
         let (line, stays) = (#"["mul",\#(third),\#(sixth)]"#, #"["mul",\#(sixth),\#(third)]"#)
         let turned = #"["pow",["root",-1,6],2]"#
+        let (cubed, fifth) = (#"["pow",["add","a","b"],["div",3,2]]"#, #"["pow",["add","a","b"],["div",5,2]]"#)
         let asked = [
             (try Self.request("expand", line), stays), (try Self.request("factor", line), stays),
             (try Self.request("differentiate", line, name), #"["div",\#(third),["mul",2,["pow","a",["div",5,6]]]]"#),
@@ -63,6 +64,11 @@ struct OddRootTests {
             (try Self.request("expand", #"["pow",["sqrt","a"],["div",2,3]]"#), #"["pow",\#(sixth),2]"#),
             (try Self.request("simplify", turned), turned), (try Self.request("expand", turned), turned),
             (try Self.request("integrate", third, name), #"["div",["mul",3,["pow","a",["div",4,3]]],4]"#),
+            (
+                // SymPy's own has the line for its slope on one side of 0 alone.
+                try Self.request("integrate", #"["mul","a",["sqrt",["add","a","b"]]]"#, name),
+                #"["add",["div",["mul",-2,"b",\#(cubed)],3],["div",["mul",2,\#(fifth)],5]]"#
+            ),
             (try Self.request("series", #"["root",["add","a",-1],3]"#, name, "1"), #"["add",["div","a",3],-1]"#),
         ]
         for (request, given) in asked {

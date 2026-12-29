@@ -2356,8 +2356,11 @@ the engine's queue over a scripted engine.
   beside such powers is worked as it was, so `∛a·⁶√a + a + a` is `⁶√a·∛a + 2a`. Powers that read the same
   once they are joined are joined: `√a·√a` and `∛a·∛a·∛a` are a, `∛a·⁵√a` is a^(8/15), `∛(√a)` is ⁶√a,
   `∛(a³)` is a, and `∛(a² + 1)·⁶√(a² + 1)`, where nothing is below 0, is √(a² + 1). An antiderivative is
-  given once its derivative, read so, is the line: that of `∛x` is `3x^(4/3)/4`, and that of `∛x·⁶√x`,
-  for which SymPy has the antiderivative of √x, is `2∛x·x^(7/6)/3`. The series of `∛(x − 1)` about 0
+  given once its derivative, read so, is the line, on both sides of 0 for the variable and each other name
+  wherever the line is real: that of `x·√(x + a)` is `2(a + x)^(5/2)/5 − 2a(a + x)^(3/2)/3`, that of `∛x` is
+  `3x^(4/3)/4`, and that of `∛x·⁶√x`,
+  for which SymPy has the antiderivative of √x, is `2∛x·x^(7/6)/3`. An integral of an integral is worked
+  out one at a time, each antiderivative held so: `∫(∫ x·y dx) dy` is `x²y²/4`. The series of `∛(x − 1)` about 0
   starts at −1. A power SymPy makes once the line is built is read as the line is: with 1/3 for b, `a^b`
   is `∛a`, `(−8)^b` is −2 and the bth root of a with 3 for b is `∛a`; the series of `(x + ∛(a²))²` has
   `a^(2/3)` for its `∛(a²)`, which is that as the app reads it and is not as the principal power, and that
@@ -3128,7 +3131,14 @@ power, and is given only once its derivative is the line. Where SymPy's is of an
 asked by itself, and is given where SymPy's is the term times a quotient of polynomials and the sum's
 derivative is shown to be the line exactly, at no points: what that does not reach, as `(∛x·√x + 1)²`, says
 the answer could not be confirmed, though it has an antiderivative, and takes longer to say so than the
-wrong answer took. Substitute reads a power again once a value is in its exponent, but not two that SymPy
+wrong answer took. Of any other line SymPy's
+antiderivative may be right on one side of 0 alone, as the one it has of `√(x + a)/x²`, whose slope is minus
+the line where x is below 0. Where it is not the line's on each side, one is worked out from the root itself,
+and is given if it is the line's: this reaches a line whose every root with the variable in it is of one
+c·xᵏ + d, and where that does not do, as for `1/√(x² − a²)` and `√(x² + a)/x²`, the answer could not be
+confirmed. An antiderivative is held to its line on both sides of 0 only where the line is real: that of
+`⁷√(x + 1)·(x + 1)^(3/2)` is `14(x + 1)^(37/14)/37`, whose slope is not the line where x is below −1 and
+neither is real. Substitute reads a power again once a value is in its exponent, but not two that SymPy
 joined as the line was built: with 1/3 for b, `a^b·a^(b/2)` is √a and with 2/3 `(√a)^b` is ∛a, neither of
 which is the line with the value in it where a is below 0. A series of a line with no power to a fraction
 whose denominator is odd is SymPy's own, which takes a name for a number above 0: that of `(√(c²) + b)²`

@@ -18,10 +18,13 @@ never has one fails. So the same request is checked at the same points
 every time. Of a line with a root past the square root in it, the
 difference at a point is a number written with roots, which SymPy takes long
 to work out and to tell from 0: there the two that are to be equal are each
-worked out in decimals by itself, and compared (`same_at_points`). A root
-given as a decimal (`decimal_root`) is never exactly a
-root, and is substituted back alone: it passes where what is left is within
-TOLERANCE, or is no more than its own last digit accounts for. One of a
+worked out in decimals by itself, and compared (`same_at_points`). An
+antiderivative, which SymPy may find for a variable above 0 alone, is held to
+its line in decimals too, however it passed, on both sides of 0 for the
+variable and each other name (`same_on_each_side`). A root given as a decimal
+(`decimal_root`) is never exactly a root, and is substituted back alone: it
+passes where what is left is within TOLERANCE, or is no more than its own last
+digit accounts for. One of a
 polynomial with rational coefficients is held to no tolerance: a root of the
 polynomial is shown, in fractions, to be within half of one in its last digit.
 
@@ -45,6 +48,13 @@ TOLERANCE = sympy.Rational(1, 10**20)
 DIGITS = 50
 AGREEING = 4
 TRIES = 16
+# What the points an antiderivative is tried at are multiplied by, for some near 0 and some further from it,
+# and the most names of which every choice of sides is tried.
+SCALES = (1, 4, sympy.Rational(1, 4))
+MOST_SIDED = 4
+# The functions that have one value at each number and no edge where it jumps.
+ONE_VALUED = (sympy.exp, sympy.sin, sympy.cos, sympy.tan, sympy.cot, sympy.sinh, sympy.cosh, sympy.tanh, sympy.coth,
+              sympy.erf, sympy.erfi)
 # The generator's state is 64 bits.
 _MASK = (1 << 64) - 1
 
@@ -160,6 +170,57 @@ def same_at_points(one, other, points):
         return False
     finally:
         searches.allow()
+
+
+def same_on_each_side(slope, line, variable, points):
+    """Whether `slope` is `line` wherever that is real: compared as `same_at_points` compares two, at points
+    drawn on both sides of 0 for the variable and each other name, for each choice of sides (`_sides`), with
+    each name near 0 and further from it in turn (SCALES), at AGREEING points or for TRIES draws. SymPy joins
+    and splits roots by rules that hold of what is above 0, so what it finds can have the line for its slope
+    on one side alone: for √(x + a)/x² it finds −√(a/x + 1)/√x − sinh⁻¹(√a/√x)/√a, whose slope is minus the
+    line where x is below 0. A point where the line is not real, or where either has no finite value, is
+    passed over. Two with one value at each number and no edge (`_is_one_valued`) are not asked: such are the
+    same everywhere where they are on one side."""
+    if _is_one_valued(slope) and _is_one_valued(line):
+        return True
+    names = sorted(slope.free_symbols | line.free_symbols | {variable}, key=lambda name: (name != variable, name.name))
+    searches.refuse()
+    try:
+        for sides in _sides(len(names)):
+            agreed = 0
+            for number in range(TRIES):
+                at = {name: sympy.N(side * abs(points.draw()) * SCALES[number // len(SCALES) ** place % len(SCALES)], DIGITS)
+                      for place, (name, side) in enumerate(zip(names, sides))}
+                wanted = sympy.N(line, DIGITS, subs=at)
+                if not wanted.is_number or not wanted.is_finite or abs(sympy.im(wanted)) > TOLERANCE:
+                    continue
+                found = sympy.N(slope, DIGITS, subs=at)
+                if not found.is_number or not found.is_finite:
+                    continue
+                if abs(wanted - found) > TOLERANCE * max(1, abs(wanted)):
+                    return False
+                agreed += 1
+                if agreed == AGREEING:
+                    break
+        return True
+    finally:
+        searches.allow()
+
+
+def _sides(count):
+    """The sides of 0 that `count` names are put on together: every choice up to MOST_SIDED names, and past
+    that all on one side, and each alone on the other."""
+    if count <= MOST_SIDED:
+        return [tuple(-1 if choice >> place & 1 else 1 for place in range(count)) for choice in range(2 ** count)]
+    return [tuple(side if index == alone else -side for index in range(count))
+            for side in (1, -1) for alone in range(-1, count)]
+
+
+def _is_one_valued(value):
+    """Whether `value` is made of its names by sums, products, whole powers, powers of e and ONE_VALUED alone:
+    nothing in it has another value past an edge, as a root, a logarithm and an absolute value have."""
+    return all(part.is_Atom or part.is_Add or part.is_Mul or isinstance(part, ONE_VALUED)
+               or part.is_Pow and part.exp.is_Integer for part in sympy.preorder_traversal(value))
 
 
 def is_zero(value):
@@ -355,25 +416,27 @@ class Checks:
 
     def antiderivative(self, found, integrand, variable, over=None):
         """`found`, once its derivative by `variable` is found to be
-        `integrand`. One SymPy hands back undone says no-antiderivative.
-        `over`, where there is one, as of a line with an odd root in it,
-        gives of their difference what is 0 exactly where it is: SymPy,
-        to which an odd root is a function it knows nothing of, is not
-        asked to simplify that difference, which took it a minute of
+        `integrand`, and to be so on both sides of 0 for each name wherever
+        that is real (`same_on_each_side`). One SymPy hands back undone says
+        no-antiderivative. `over`, where there is one, as of a line with an
+        odd root in it, gives of their difference what is 0 exactly where it
+        is: SymPy, to which an odd root is a function it knows nothing of, is
+        not asked to simplify that difference, which took it a minute of
         (2x − 3)^(4/9) − √(1 − x)·√x. Where `over` does not show it, the
         derivative and the integrand are each worked out at points by
         itself (`same_at_points`)."""
         if found.has(sympy.Integral):
             raise Failed("no-antiderivative")
-        slope = sympy.diff(found, variable)
+        slope, before = sympy.diff(found, variable), len(self.passed)
         if over is None:
-            if not self.zero(slope - integrand):
-                raise Failed("check-failed")
-            return found
-        is_exact = over(slope - integrand) == 0
-        if not is_exact and not same_at_points(slope, integrand, self.points):
+            is_one = self.zero(slope - integrand)
+        else:
+            is_exact = over(slope - integrand) == 0
+            is_one = is_exact or same_at_points(slope, integrand, self.points)
+            self.passed.append("symbolically" if is_exact else "numerically")
+        if not is_one or not same_on_each_side(slope, integrand, variable, self.points):
+            del self.passed[before:]
             raise Failed("check-failed")
-        self.passed.append("symbolically" if is_exact else "numerically")
         return found
 
     def how(self):

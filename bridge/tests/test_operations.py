@@ -62,8 +62,8 @@ def value(part, at):
                 return complex((-1) ** int(exponent.p) * abs(base) ** float(exponent))
         return base ** float(exponent)
     values = [value(each, at) for each in parts]
-    if head in ("exp", "abs"):
-        return complex(sympy.N(sympy.E)) ** values[0] if head == "exp" else complex(abs(values[0]))
+    if head in ("exp", "abs", "ln"):
+        return complex(sympy.N({"exp": sympy.exp, "abs": sympy.Abs, "ln": sympy.log}[head](values[0])))
     if head == "div":
         return values[0] / values[1]
     return sum(values) if head == "add" else complex(sympy.prod(values))
@@ -493,6 +493,43 @@ class ReadingTests(unittest.TestCase):
                     found = slope(reply["forms"][0]["expression"], at, "a")
                     self.assertAlmostEqual(abs(found - value(line, at)) / max(1, abs(found)), 0, 5)
         self.assertGreater(answered, 20)
+
+    def test_an_antiderivative_that_has_the_line_for_its_slope_on_one_side_of_0_alone_is_not_given(self):
+        # SymPy's own is −√(a/x + 1)/√x − sinh⁻¹(√a/√x)/√a, whose slope is minus the line where x is below 0.
+        line = ["mul", ["pow", "x", -2], ["pow", ["add", "x", "a"], ["decimal", 5, 1]]]
+        with patch.attribute(templates, "_by_its_root", lambda *_: None):
+            self.assertEqual(asked("integrate", line, '"x"'), {"version": 5, "failed": "check-failed"})
+        found = self.given("integrate", line, '"x"')
+        for a, x in ((1, -0.5), (2, -1), (5, -1), (2, 3), (-1, 3)):
+            with self.subTest(a=a, x=x):
+                self.assertAlmostEqual(abs(slope(found, {"a": a, "x": x}, "x") - value(line, {"a": a, "x": x})), 0, 5)
+        under = ["add", "a", "b"]
+        self.assertEqual(self.given("integrate", ["mul", "a", ["sqrt", under]], '"a"'),
+                         ["add", ["div", ["mul", -2, "b", ["pow", under, ["div", 3, 2]]], 3],
+                          ["div", ["mul", 2, ["pow", under, ["div", 5, 2]]], 5]])
+        # What is right on both sides is given as it was, though its value has an i on one of them, or is no real number.
+        for line, gives in ((["div", 1, "x"], ["ln", "x"]), (["sqrt", "x"], ["div", ["mul", 2, ["pow", "x", ["div", 3, 2]]], 3])):
+            with self.subTest(line):
+                self.assertEqual(asked("integrate", line, '"x"'), {"version": 5, "checked": "symbolically", "forms": [
+                    {"expression": gives, "approximate": False}]})
+
+    def test_antiderivatives_drawn_at_random_with_a_root_and_a_name_have_their_lines_for_slopes_on_both_sides_of_0(self):
+        draw, answered = Draws(1510), 0
+        for _ in range(24):
+            under = draw.choice([["add", "x", "a"], ["add", ["mul", 2, "x"], "a"], ["add", ["mul", "a", "x"], 1],
+                                 ["add", ["mul", "a", "x"], "a"], ["add", ["pow", "x", 2], "a"], ["mul", "a", "x"]])
+            line = ["mul", ["pow", "x", draw.choice([-3, -2, -1, 1, 2])],
+                    ["pow", under, ["div", draw.choice([-3, -1, 1, 3]), 2]]]
+            line = draw.choice([line, ["add", line, ["pow", "x", 2]]])
+            reply = asked("integrate", line, '"x"')
+            answered += "failed" not in reply
+            for at in ({"a": a, "x": x} for a in (0.7, -0.7, 2.3, -2.3) for x in (0.37, -0.37, 1.9, -1.9)):
+                there = value(line, at)
+                if "failed" not in reply and abs(there.imag) <= 1e-12 * abs(there):
+                    with self.subTest(line, at=at):
+                        found = slope(reply["forms"][0]["expression"], at, "x")
+                        self.assertAlmostEqual(abs(found - there) / max(1, abs(there)), 0, 4)
+        self.assertGreater(answered, 15)
 
     def test_a_series_is_of_the_line_as_it_is_read(self):
         def series(line, order=2):

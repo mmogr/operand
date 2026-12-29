@@ -149,8 +149,10 @@ by its own variable.
   line whose first term is past the order has the series 0. Any other line is
   SymPy's own to take the series of.
 - integrate gives an antiderivative with no constant, and differentiates it
-  and compares before it is given. One SymPy hands back undone says
-  no-antiderivative. SymPy has no rule for an odd root as the app reads one,
+  and compares before it is given, on both sides of 0 for each name. One SymPy
+  hands back undone says no-antiderivative, and one of SymPy's that is not the
+  line's on each side is worked out again from the line's root, where it has
+  one (templates.antiderivative). SymPy has no rule for an odd root as the app reads one,
   so it is asked with each as its own power, of the whole and then term by
   term, and what it finds is held to the line as it is read
   (templates.antiderivative).
@@ -813,7 +815,8 @@ def _is_own_template(operation, expression, arguments):
     if operation == "differentiate" and isinstance(expression, sympy.Derivative):
         return expression.variable_count == ((arguments[0], 1),)
     if operation == "integrate" and isinstance(expression, sympy.Integral):
-        return expression.limits == ((arguments[0],),)
+        # The limits of an integral of an integral are both here, the inner one's first.
+        return expression.limits[-1] == (arguments[0],)
     return False
 
 

@@ -6,9 +6,10 @@ could not do is never given as though it were an answer.
 
 - An integral SymPy hands back undone says no-antiderivative. An
   indefinite integral's antiderivative is differentiated and compared with
-  the integrand (check.py). A definite integral whose value is infinite or
-  undefined, or only bounded, as for sin x from 0 to infinity or 1/(x − 1)
-  from 0 to 2, says does-not-converge.
+  the integrand (check.py), on both sides of 0 for each name. A definite
+  integral whose value is infinite or undefined, or only bounded, as for sin x from 0 to infinity or 1/(x − 1)
+  from 0 to 2, says does-not-converge. Of an integral of an integral each is
+  worked out by itself, the inner one first.
 - A sum or a product whose value is infinite or undefined says
   does-not-converge, as does a sum SymPy leaves undone and finds does not
   converge; any other left undone says could-not-do-this.
@@ -96,7 +97,9 @@ def _no_value(value):
 
 
 def antiderivative(integrand, variable, checks):
-    """An antiderivative of `integrand`, once its derivative is found to be that (check.py). SymPy has no
+    """An antiderivative of `integrand`, once its derivative is found to be that (check.py), on both sides
+    of 0 for each name. Where SymPy's is not, as one it finds for a variable above 0 may not be, that of the
+    line in terms of its one root is tried (`_by_its_root`), and held to the same. SymPy has no
     rule for an odd root as the app reads one (rows.OddRoot). So it is asked with each as its own power,
     which each is where what is under it is above 0, and what it finds is read as the app reads it written:
     that is given once its derivative, so read, is the integrand as it is read, which holds wherever what
@@ -106,7 +109,13 @@ def antiderivative(integrand, variable, checks):
     point is not passed at others."""
     found = sympy.integrate(build.as_powers(integrand), variable)
     if not integrand.has(rows.OddRoot):
-        return checks.antiderivative(found, integrand, variable)
+        try:
+            return checks.antiderivative(found, integrand, variable)
+        except Failed as failed:
+            found = _by_its_root(integrand, variable) if failed.key == "check-failed" else None
+            if found is None:
+                raise
+            return checks.antiderivative(found, integrand, variable)
     try:
         return checks.antiderivative(build.as_read(found), integrand, variable, _over)
     except Failed as failed:
@@ -118,6 +127,36 @@ def antiderivative(integrand, variable, checks):
             raise failed from None
         checks.passed.append("symbolically")
         return found
+
+
+def _by_its_root(integrand, variable):
+    """What may be an antiderivative of a line whose every root with the variable in it is of one c·xᵏ + d.
+    Its terms with no such root are SymPy's to do. In the others, with t for the root, x^(k − 1) dx is
+    n·t^(n − 1) dt/(c·k), and where what is left has x in xᵏ alone they are a quotient of polynomials in t,
+    whose antiderivative is made of whole powers of t and of logarithms, with no root SymPy made of another:
+    its slope is the line on both sides of 0. None where the line is no such one, or SymPy does not do it."""
+    roots = [power for power in integrand.atoms(sympy.Pow) if power.has(variable) and not power.exp.is_Integer]
+    under = roots[0].base if roots else variable
+    if not roots or not under.is_polynomial(variable) \
+            or any(root.base != under or not root.exp.is_Rational for root in roots):
+        return None
+    polynomial = sympy.Poly(under, variable)
+    count, number, rest = polynomial.degree(), polynomial.LC(), polynomial.nth(0)
+    if len(polynomial.terms()) > 1 + (rest != 0):
+        return None
+    index = sympy.ilcm(1, *(root.exp.q for root in roots))
+    # What x to the power k is, above 0 while its root is taken, so that x² is what it is a power of.
+    whole, root = sympy.Dummy(positive=True), sympy.Dummy()
+    line, plain = sympy.S.Zero, sympy.S.Zero
+    for term in sympy.Add.make_args(integrand):
+        line, plain = (line + term, plain) if term.has(*roots) else (line, plain + term)
+    line = line.xreplace({power: root ** (power.exp * index) for power in roots}) * variable ** (1 - count)
+    line = line.subs(variable, whole ** sympy.Rational(1, count)).subs(whole, (root ** index - rest) / number)
+    if not line.is_rational_function(root):
+        return None
+    found = sympy.integrate(sympy.cancel(line * index * root ** (index - 1) / (count * number)), root)
+    found = found.subs(root, under ** sympy.Rational(1, index)) + sympy.integrate(plain, variable)
+    return None if found.has(sympy.Integral, sympy.RootSum) else found
 
 
 def _of_a_term(term, variable, found=None):
@@ -143,13 +182,11 @@ def _over(difference):
 
 
 def _integral(template, checks):
-    if len(template.limits[0]) == 1 and template.function.has(rows.OddRoot):
+    if len(template.limits[0]) == 1:
         return antiderivative(template.function, template.limits[0][0], checks)
     found = template.doit()
     if found.has(sympy.Integral):
         raise Failed("no-antiderivative")
-    if len(template.limits[0]) == 1:
-        return checks.antiderivative(found, template.function, template.limits[0][0])
     if _no_value(found):
         raise Failed("does-not-converge")
     return found
@@ -216,7 +253,18 @@ def _work(template, checks, root):
     failed with is kept as what it came to is, and raised again. What a
     limit, a sum, a product or an integral from one number to another came
     to with SymPy's own powers (build.OWN) is read as the app reads it
-    written, its odd roots as `root` makes one, but where that is None."""
+    written, its odd roots as `root` makes one, but where that is None.
+
+    SymPy makes an integral of an integral into one, with the limits of
+    each, the inner one's first. They are worked out one at a time, so
+    that each antiderivative is held to its own integrand; inside one from
+    one number to another each is, as the whole is there, with SymPy's own
+    powers. Asked for two over one name at once, SymPy does not come to an
+    end where the ends differ, as of x from 0 to −3 and then from 0 to 2."""
+    if isinstance(template, sympy.Integral) and len(template.limits) > 1:
+        *inner, last = template.limits
+        within = _work(template.func(template.function, *inner), checks, root if len(last) == 1 else None)
+        return _work(template.func(within, last), checks, root)
     if template not in checks.worked:
         before = len(checks.passed)
         try:
