@@ -13,7 +13,8 @@ the pinned interpreter in a simulator on a Mac.
 MOST_OPERATIONS = 80
 
 # The roots of a polynomial are written by a formula to this degree, and of any degree where it has two
-# terms. Past it one with fractions for coefficients has its roots isolated, and any other is declined. A
+# terms. Past it one with fractions for coefficients, or those and i times them, has its roots isolated, and any
+# other but one in a power of the letter is declined. A
 # root written by the formula for a cubic is the number of the case above, and its decimals have an
 # imaginary part that is not told from 0 where the root is real.
 MOST_FORMULA_DEGREE = 2
@@ -27,9 +28,9 @@ MOST_DEGREE = 30
 # no solution in 0.03 s.
 MOST_ELIMINATED = 40
 
-# The absolute values taken by cases, each case one sign of each: the four of
-# |x| + |x − 1| + |x − 2| + |x − 3| = 3 make sixteen equations, shown to have no real solution in under 0.01 s.
-MOST_CASES = 4
+# The absolute values taken by cases, each case one sign of each: the five of
+# |x| + |x − 1| + |x − 2| + |x − 3| + |x − 4| = 5 make 32 equations, shown to have no real solution in under 0.03 s.
+MOST_CASES = 5
 
 # The choices of the roots of an equation that are tried at a candidate: ∛x + ∛(x + 1) + ∛(x − 1) = −200 has
 # 27 at each, and a root of it stood in 0.08 s.

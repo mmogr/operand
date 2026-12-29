@@ -122,16 +122,18 @@ class DeclineTests(unittest.TestCase):
     def tearDown(self):
         self.assertEqual(stands.UNFORESEEN, [])
 
-    def test_a_case_that_every_number_solves_is_declined(self):
+    def test_a_case_that_every_number_solves_is_declined_but_where_no_number_is_in_it(self):
+        # What is inside each absolute value is above 0, so the case with it below 0, which every number solves, is none.
         square = add(power(add("x", 3), 2), 1)
         for left, right in ((size(square), times(-1, add(power("x", 2), times(6, "x"), 10))),
                             (add(size(add(times(less("x", 1), add("x", 1)), 3)), power("x", 2), 2), 0),
                             (add(size(add(times("x", less("x", 4)), 5)), power(less("x", 2), 2), 1), 0)):
-            self.assertEqual(shown(left, right, over_reals=True), (None, True))
+            self.assertEqual(shown(left, right, over_reals=True), (stands.NONE, True))
             self.assertEqual(asked(left, right).get("failed"), "no-real-solution", (left, right))
+        self.assertEqual(shown(size("x"), "x", over_reals=True), (None, True))
         turned = add(ln(less(power("x", 2), 1)), times(4, PI, UNIT))
         self.assertEqual(shown(add(ln(less("x", 1)), ln(add("x", 1))), turned), (None, False))
-        self.assertEqual(asked(add(ln(less("x", 1)), ln(add("x", 1))), turned).get("failed"), "no-solution")
+        self.assertEqual(asked(add(ln(less("x", 1)), ln(add("x", 1))), turned).get("failed"), "cannot-solve")
 
     def test_roots_that_are_not_told_apart_are_declined(self):
         product = times(*(add(["acosh", "x"], number) for number in range(1, 21)))
@@ -148,13 +150,14 @@ class DeclineTests(unittest.TestCase):
         self.assertEqual(shown(add(power(tower, 9), tower), power(10, 11))[0], None)
 
     def test_what_the_method_was_not_written_for_is_a_decline_and_is_counted(self):
-        def raises(*_):
+        def raises(*_, **__):
             raise ZeroDivisionError
 
         with patch.attribute(stands, "_of_numbers", raises):
             self.assertEqual(shown(ln("x"), 2), (None, False))
-            self.assertEqual(asked(power(add(ln("x"), 1), 7), 2), {"version": 5, "failed": "no-solution"})
-        self.assertEqual(stands.UNFORESEEN, ["ZeroDivisionError"] * 2)
+            self.assertEqual(asked(power(add(ln("x"), 1), 7), 2), {"version": 5, "failed": "cannot-solve"})
+        # Solve asks it whether there is a solution, and then for each.
+        self.assertEqual(stands.UNFORESEEN, ["ZeroDivisionError"] * 3)
         del stands.UNFORESEEN[:]
         with patch.attribute(stands, "_of_numbers", lambda *_: (_ for _ in ()).throw(KeyboardInterrupt())), \
                 self.assertRaises(KeyboardInterrupt):
@@ -240,6 +243,93 @@ class SolveTests(unittest.TestCase):
                             (root("x", 3), root(add("x", 1), 3))):
             self.assertEqual(self.failure(left, right), "no-solution", (left, right))
         self.assertEqual(self.failure(power(E, "x"), -1), "no-real-solution")
+
+    def test_no_solution_is_said_only_where_something_shows_it(self):
+        # SymPy lists none of any of these, and each has a real one: the first is 0 at 1 and past π at e².
+        log = over(ln("x"), ln(10))
+        for left, right in ((add(power(ln("x"), 5), ln("x")), PI), (add(power(ln("x"), 7), ln("x")), E),
+                            (add(power(log, 5), log), root(2)), (add(power(["asinh", "x"], 5), ["asinh", "x"]), root(2)),
+                            (add(power(ln("x"), 6), times(root(5), ln("x"))), 3)):
+            self.assertNotIn(self.failure(left, right), (None, "no-solution", "no-real-solution"), (left, right))
+
+    def test_an_odd_power_and_itself_is_never_said_to_have_no_solution(self):
+        # Of any odd power, any multiple of itself above 0 and any number, as the sum takes every value: twenty lines
+        # taken from the 840 there are of these.
+        numbers = (PI, E, root(2), root(3), ln(2), over(1, 3), 2, 7)
+        lines = [(add(power(piece, degree), times(number, piece)), times(sign, right))
+                 for piece in (ln("x"), ["asinh", "x"], ln(add("x", 2)), ["sinh", "x"], "x")
+                 for degree in (3, 5, 7) for number in numbers for sign, right in zip((1, -1) * 4, numbers[1:])]
+        self.assertEqual(len(lines), 840)
+        for left, right in lines[::43]:
+            self.assertNotIn(self.failure(left, right), ("no-solution", "no-real-solution"), (left, right))
+
+    def test_the_sign_of_what_the_sides_differ_by_shows_that_there_is_no_solution(self):
+        # An absolute value is never below 0 whatever number it is of, and cosh x is above 0 at each real one.
+        for left, right, said in ((add(power(size("x"), 3), times(PI, size("x"))), -2, "no-solution"),
+                                  (add(size(add("x", 7)), size(less("x", 6))), less(0, ln(2)), "no-solution"),
+                                  (add(size("x"), size(add(times("b", "x"), "c"))), over(-1, 4), "no-solution"),
+                                  (add(power(["cosh", "x"], 3), times(PI, ["cosh", "x"])), -2, "no-real-solution"),
+                                  (size("x"), less(0, ["cosh", "x"]), "no-real-solution")):
+            self.assertEqual(self.failure(left, right), said, (left, right))
+            self.assertNotIn(self.failure(left, 20), ("no-solution", "no-real-solution"), left)
+
+    def test_powers_of_e_to_i_times_a_real_number_are_of_size_1(self):
+        sine, cosine, tangent = (["%s" % name, "x"] for name in ("sin", "cos", "tan"))
+        for left, right in ((["sec", "x"], over(1, 2)), (times(sine, cosine), 1), (times(tangent, cosine), 2),
+                            (add(sine, cosine), 2), (sine, add(times(2, cosine), 3))):
+            self.assertEqual(self.failure(left, right), "no-real-solution", (left, right))
+        # √2 is the most sin x + cos x is, and 1/2 the most sin x · cos x is.
+        for left, right in ((add(sine, cosine), root(2)), (times(sine, cosine), over(1, 2)), (["sec", "x"], 2)):
+            self.assertNotIn(self.failure(left, right), ("no-solution", "no-real-solution"), (left, right))
+
+    def test_an_equation_in_sin_and_cos_with_i_in_its_polynomial_is_shown_to_have_no_solution(self):
+        # As a polynomial in e^(ix) each has i among its coefficients, though it is typed with none.
+        sine, cosine, twice = ["sin", "x"], ["cos", "x"], ["cos", times(2, "x")]
+        for left, right in ((add(power(cosine, 2), sine), 2), (add(twice, sine), 2), (add(sine, ["csc", "x"]), 1),
+                            (add(sine, cosine, times(sine, cosine)), 3), (over(sine, ["tan", "x"]), 2)):
+            self.assertEqual(self.failure(left, right), "no-real-solution", (left, right))
+        # a·cos² x + b·sin x is a + b²/4a at most where that is at a sine, and otherwise the size of b.
+        lines = [(a, b, a + sympy.Rational(b * b, 4 * a) if abs(b) <= 2 * a else sympy.Integer(abs(b)))
+                 for a in range(1, 6) for b in range(-6, 7) if b]
+        for a, b, most in lines[::15]:
+            for way in (1, -1):
+                right = most + way * sympy.Rational(1, 7)
+                said = self.failure(add(times(a, power(cosine, 2)), times(b, sine)), over(int(right.p), int(right.q)))
+                (self.assertEqual if way == 1 else self.assertNotEqual)(said, "no-real-solution", (a, b, right))
+
+    def test_a_function_of_the_inverse_of_another_is_written_with_roots(self):
+        for left, right in ((["cos", ["asin", "x"]], -1), (["sin", ["acos", "x"]], over(-1, 2)),
+                            (["cosh", ["asinh", "x"]], -1)):
+            self.assertEqual(self.failure(left, right), "no-solution", (left, right))
+            self.assertIsNone(self.failure(left, over(3, 2)), left)
+        # At a number on a cut of the inverse too: cos(sin⁻¹ 2) is i√3.
+        self.assertEqual(set(solutions(["cos", ["asin", "x"]], times(UNIT, root(3)))[0]), {2, -2})
+
+    def test_a_function_of_an_inverse_that_is_not_solved_with_roots_is_solved_by_its_row(self):
+        found = asked(["tanh", ["asinh", "x"]], "a")
+        self.assertEqual(len(listed(found)), 1)
+        self.assertIn("only-where", found)
+        for left, right in ((["tanh", ["asinh", power(E, "x")]], over(5, 2)),
+                            (power(["sin", ["atan", root("x", 3)]], 2), ln(3))):
+            self.assertEqual(self.failure(left, right), "no-real-solution", (left, right))
+
+    def test_what_divides_is_never_0_and_neither_is_what_cancels_to_a_number(self):
+        # sec x · cos x is 1 and sec x · cot x is csc x, a number over what is under it.
+        for left in (over(1, ["gamma", "x"]), times(["tan", "x"], ["cot", "x"]), times(["sec", "x"], ["cos", "x"]),
+                     times(["sec", "x"], ["cot", "x"]), times(["tan", "x"], ["csc", "x"]), over(["tan", "x"], ["sin", "x"]),
+                     times(["cos", "x"], ["tan", "x"], ["csc", "x"])):
+            self.assertEqual(self.failure(left), "no-solution", left)
+        self.assertEqual(self.failure(["gamma", "x"], 2), "cannot-solve")
+        # sec x over tan x is csc x, which is 1 only where neither has a value.
+        self.assertEqual(self.failure(over(["sec", "x"], ["tan", "x"]), 1), "no-solution")
+        # tan x · cos x is sin x, and is 0 where that is.
+        self.assertNotIn(self.failure(times(["tan", "x"], ["cos", "x"])), ("no-solution", "no-real-solution"))
+
+    def test_with_names_no_solution_is_said_where_each_candidate_is_none_whatever_they_are(self):
+        # Each is solved by 0 alone but where a is b, or b is 0, and has no value there.
+        for left, right in ((ln(times("a", "x")), ln(times("b", "x"))), (over(times("b", root("x")), "x"), 0)):
+            self.assertEqual(self.failure(left, right), "no-solution", (left, right))
+        self.assertEqual(self.failure(times(add("a", 1), root("x")), less(times(-2, "a"), 2)), "cannot-solve")
 
     def test_an_answer_that_solve_gives_is_as_it_was(self):
         self.assertEqual(asked(["asin", "x"], "a")["forms"][0]["expression"], ["eq", "x", ["sin", "a"]])

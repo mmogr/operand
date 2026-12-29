@@ -60,8 +60,9 @@ by its own variable.
 - Where SymPy lists no solution, and the sides differ at each of those numbers, solve's own method is
   asked (inner.py, stands.py). It reads the equation as typed, as a polynomial or a quotient of two in one
   inner piece, and undoes the piece by its row. Where it finds a solution, as of (ln x + b)⁷ = c, the result
-  is cannot-solve; where it finds a row of its own to be wrong, check-failed; and otherwise no-solution, or
-  no-real-solution over the real numbers, whether the method has shown that or has shown nothing.
+  is cannot-solve; where it finds a row of its own to be wrong, check-failed; where it shows that there is none,
+  or no real one, no-solution or no-real-solution; and where it shows nothing, cannot-solve, as SymPy lists
+  none of (ln x)⁵ + ln x = π, which has one.
 - Where the routes above refuse an equation of numbers (cannot-solve, check-failed or could-not-do-this),
   or end in an exception of SymPy's own that is said as one of those, the method's solutions are given in
   their place, once it shows that each is one and that they are all of them: (ln x + 1)⁷ = 2 gives seven,
@@ -343,9 +344,9 @@ def _by_a_route(checks, equation, variable, typed, difference):
                 return answer(found.roots, multiplied_out, is_whole=found.is_whole)
     if checks.over_reals:
         checks.remark = {REAL_ONLY}
-        found, none = reals.roots(_real_roots(equation), typed, variable), "no-real-solution"
+        found = reals.roots(_real_roots(equation), typed, variable)
     else:
-        found, none = _complex_set(equation, variable), "no-solution"
+        found = _complex_set(equation, variable)
         if (found is sympy.S.EmptySet or isinstance(found, sympy.FiniteSet)) \
                 and reals.may_be_short(equation, variable):
             raise reals.TryReals(raised=False)
@@ -357,23 +358,23 @@ def _by_a_route(checks, equation, variable, typed, difference):
         [root for root in found if _defined(difference.subs(variable, root))
          and not (root.is_number and divides_by_zero(difference, variable, root))])
     if not kept:
-        raise Failed(_said_of_none(typed, variable, checks.over_reals, none)
+        raise Failed(_said_of_none(typed, variable, checks.over_reals)
                      if samples.never_equal(typed, variable) else "cannot-solve")
     return answer(roots.given(checks, difference, variable, kept))
 
 
-def _said_of_none(typed, variable, over_reals, none):
-    """What an equation of which SymPy lists no solution says: cannot-solve where the method finds one
-    (stands.py), check-failed where it finds a row of its own to be wrong, and otherwise `none`, which the
-    method has shown or has not."""
+def _said_of_none(typed, variable, over_reals):
+    """What an equation of which SymPy lists no solution says: that there is none, or no real one, where the
+    method shows that (stands.py), check-failed where it finds a row of its own to be wrong, and otherwise
+    cannot-solve, as SymPy's empty list shows nothing."""
     try:
-        found, _ = stands.verdict(typed, variable, over_reals)
+        found, real = stands.verdict(typed, variable, over_reals)
     except stands.WrongRow as wrong:
         raise Failed("check-failed") from wrong
     except stands.Nowhere as nowhere:
         # A route has the same ones, or runs to the limit of time on the way to them.
         raise Failed("cannot-solve") from nowhere
-    return "cannot-solve" if found == stands.ROOT else none
+    return "cannot-solve" if found != stands.NONE else "no-real-solution" if real else "no-solution"
 
 
 def _said_of(divides, needs_a_sign=False, is_whole=True):

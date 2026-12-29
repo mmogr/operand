@@ -306,6 +306,14 @@ class NamesTests(unittest.TestCase):
         self.assertIs(ln.fits(A - sympy.pi * sympy.I), False)
         self.assertEqual(self.asked(rows.Root(2), 1 - sympy.sqrt(A)), [decide.Asked(A, decide.LE, 1)])
 
+    def test_e_to_i_times_a_real_number_is_never_off_the_circle_of_size_1(self):
+        turned = rows.RECORDS[sympy.exp].row.is_turned_to
+        for value in (0, 2, -HALF, 1 + sympy.I, 2 + sympy.sqrt(3), sympy.I / 2):
+            self.assertIs(turned(sympy.Integer(0) + value), False, value)
+        # Of size 1, or not told from that, and with a name in it nothing is said.
+        for value in (sympy.Integer(-1), (sympy.sqrt(3) + sympy.I) / 2, 1 + sympy.Rational(1, 10 ** 40), A):
+            self.assertIsNone(turned(value), value)
+
     def test_a_value_is_asked_for_as_one_quotient_where_that_shows_it(self):
         self.assertIs(rows.Root(2).fits((-A - 1 / A) / A), False)
 

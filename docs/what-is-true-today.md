@@ -2419,8 +2419,10 @@ the engine's queue over a scripted engine.
   Where it finds a solution, the answer no longer says that there is none: the solutions are given, as
   the next two claims say, or the engine says that it cannot solve the equation, as of
   `(ln x + b)⁷ = c`, which has one at values of b and c. Where it shows that there is none, that is
-  said, as of `ln x + 1 = ln x`, `eˣ = 0`, `ln x = ln(x + 1)` and `sec x = 0`. Where it shows neither,
-  the answer is as it was.
+  said, as of `ln x + 1 = ln x`, `eˣ = 0`, `ln x = ln(x + 1)` and `sec x = 0`, and where it shows that no
+  real number is one, as of `sec x = ½`, that there is no real solution is. The sign of what the two sides
+  differ by can show either, as of `|x|³ + π|x| = −2`. Where nothing does, the engine says that it cannot
+  solve the equation, as of `(ln x)⁵ + ln x = π`, which has a solution near 3.15 that the method does not find.
   <!-- test: SymPyEngineTests.noSolutionIsNotSaidOfAnEquationThatHasOne -->
 - An equation of numbers that no route of solve answers, whose answer could not be checked, or at which
   SymPy itself fails, is given the solutions of that method, where it shows that each is one and that they
@@ -3056,9 +3058,7 @@ wrongly. Of 1,490 drawn at random from the class
 with numbers alone and 35 % of those with other names, and five have a wrong
 answer. √(x^(2/3)) = 2 gives 8 and leaves out −8, and (ln(b·tanh⁻¹x + ln 2))³ + k·ln(b·tanh⁻¹x + ln 2) = −8
 gives three values of b, of which one is none at some k. (eˣ − 2)/((x + q)/p)^(−1/2) = 0 gives −x for q, where it
-divides by 0. "No
-solution" is still said on SymPy's empty list where the engine's own method shows neither a solution
-nor that there is none: (sinh⁻¹ x)⁶ − (sinh⁻¹ x)⁵ = 1 + i says so, and has solutions.
+divides by 0.
 
 An equation whose real roots are families says it cannot be solved when
 it holds another name, as sin(ax) = 0, or an absolute value, as
@@ -3081,7 +3081,8 @@ the engine cannot tell is real at every real x, as |√x| = 2 and
 of real points finds and the solver does not
 list. a·x = b gives only b/a, with no word that a must not be 0, where b/a has no
 value; and a/x = 0 says there is no solution, though at a = 0 every number but 0
-is one; and so does a·√x = −3a, though at a = 0 every number from 0 up is one. What an answer says of the names is said of real ones: x = a² is
+is one; and so does ln(ax) = ln(bx), though where a is b every number at which it has a value is one. a·√x = −3a,
+which has a solution only where a is 0, says that it cannot be solved. What an answer says of the names is said of real ones: x = a² is
 no solution of √x = a at some a that are not real either, as −1 + i and −i, and the
 words do not say so. √x + √(x + a) = b, with x under two different roots,
 says that it cannot be solved. An equation with x in a denominator and other

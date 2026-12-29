@@ -19,8 +19,10 @@ the sides differ, and what is told from 0 in one is decide.py's to say. It is no
 is a root, which the rows are: it is what shows a row to be wrong.
 
 `verdict` says NONE where every solution is among the candidates and none is a root, and ROOT where one
-is a root. With other names in the equation it says NONE where the method ends with no candidate at all,
-and ROOT where one is a root at a point drawn for the names: the equation of numbers there has a solution.
+is a root. With other names in the equation it says NONE where each candidate, if there is any, is none
+whatever they are, and ROOT where one is a root at a point drawn for the names: the equation of numbers there
+has a solution. It says NONE too where the sides are shown never to be equal by the sign of what they differ
+by, at any number or at a real one (`_by_sign`).
 `solutions` gives every solution, and of an equation with other names what they ask of the names too
 (`_with_names`), which `asked_of` gives of the solutions that a route of solve's found.
 """
@@ -448,10 +450,13 @@ def _drawn(names, rounds=1):
 
 
 def _of_names(equation, variable, real, names):
-    """The same of an equation with other names in it."""
+    """The same of an equation with other names in it: NONE where each candidate is shown to be none whatever
+    they are, as 0 is of ln(ax) = ln(bx), which has no value there."""
     method = inner.Method(variable, real, sympy.oo)
     try:
-        if next(method.solutions(equation), None) is None and not method.reading.asks:
+        if all(inner.LEFT_OUT not in candidate.path and _asked_on_the_way(
+                equation, variable, real, candidate, [], candidate.value, ()) is None
+               for candidate in method.solutions(equation)) and not method.reading.asks:
             return NONE
     except rows.Declined:
         pass
@@ -962,7 +967,27 @@ def verdict(equation, variable, over_reals):
             return _of_names(equation, variable, real, names)
         found = _of_numbers(equation, variable, real)
         return None if found is None else ROOT if found else NONE
-    return _asked(ask, over_reals)
+    found, was_real = _asked(ask, over_reals)
+    if found is None or found == NONE and was_real:
+        shown, of_the_real = _by_sign(equation, variable)
+        return (NONE, of_the_real) if shown else (found, was_real)
+    return found, was_real
+
+
+def _by_sign(equation, variable):
+    """Whether no number solves an equation, whatever real numbers its other names are, by the sign of what its
+    sides differ by (decide.asks), and whether that is of the real ones alone. An absolute value is that of
+    a real number, whatever it is of, so |x|³ + π|x| + 2 is above 0 at every number; x² + 2 is at each real one."""
+    def ask(real):
+        apart = inner.constant(equation.lhs) - inner.constant(equation.rhs)
+        if not real:
+            apart = apart.xreplace({size: sympy.Abs(sympy.Dummy()) for size in apart.atoms(sympy.Abs) if size.has(variable)})
+        if not apart.has(variable) and decide.asks(apart, decide.NE) == []:
+            return True
+        if not real:
+            raise rows.NeedsReal
+        return decide.asks(apart, decide.NE) == []
+    return _asked(ask)
 
 
 def every(equation, variable, real, theirs=None, is_in_one=False):
@@ -983,7 +1008,13 @@ def solutions(equation, variable, is_in_one=False):
     alone, and whether there are others; or None where the method does not show that it has them all. Where `is_in_one`
     they are asked for over the complex numbers alone, of an equation with its variable in one root or power."""
     shown, real = _asked(lambda real: None if real and is_in_one else every(equation, variable, real, None, is_in_one))
-    return None if shown is None else (*shown[:2], real, shown[2])
+    if not is_in_one and (shown is None or not shown[0] and real):
+        is_none, of_the_real = _by_sign(equation, variable)
+        if is_none:
+            return [], (), of_the_real, False
+    if shown is None:
+        return None
+    return *shown[:2], real, shown[2]
 
 
 def _multiplied_out(root):
