@@ -2319,6 +2319,16 @@ the engine's queue over a scripted engine.
   <!-- test: SymPyEngineTests.everyExampleOfTheTableGivesItsResultThroughTheRealEngine -->
   <!-- test: SymPyEngineTests.anEquationWithSeveralRootsGivesThemAllAsAListAndOneWithNoneSaysSo -->
   <!-- test: SymPyEngineTests.anOddRootOfANameIsItsRealRoot -->
+- Simplify gives what SymPy simplifies a line to only where that is equal to the line as the app reads its
+  roots, at every real value of its names at which the line has a value. The app reads an odd root of a
+  number below 0 as the real one, and SymPy joins the powers of one thing by rules that hold of principal
+  roots alone. So `∛a·⁶√a`, which is √a to SymPy and is not where a is below 0, stays as it is, as do
+  `(√a)^(2/3)` and `√a/∛a`; `√a·⁶√a`, whose a^(2/3) would be read as the square of the real root, is
+  `(⁶√a)⁴`; and what is beside such powers is simplified as it was, so `∛a·⁶√a + a + a` is `⁶√a·∛a + 2a`.
+  Powers that read the same once they are joined are joined as before: `√a·√a` and `∛a·∛a·∛a` are a,
+  `∛a·⁵√a` is a^(8/15), `∛(√a)` is ⁶√a, and `∛(a² + 1)·⁶√(a² + 1)`, where nothing is below 0, is
+  √(a² + 1). A line of numbers alone, and one with no root but a square root, is simplified as it was.
+  <!-- test: SymPyEngineTests.simplifyingJoinsNoOddRootWithAPowerThatWouldBeReadOtherwise -->
 - An equation true wherever it has a value names the numbers at which, as
   typed, it has none: Solve for x on `x/x = 1` says "Every number except
   x = 0.", and on `(x² − 1)/(x² − 1) = 1` every number except x = −1 and
@@ -3064,9 +3074,24 @@ keeps an odd root of a name apart from every other power, and refuses the equati
 it is to be written, would not be read as it was found: x² = ∛a is refused, as SymPy writes the square
 root of ∛a as ⁶√a, and so are sinh(x − a)⁶ = b, whose solutions hold the square of ⁶√b, which it writes
 as ∛b, and eˣ = √a·⁶√a, whose a^(2/3) would be read as the square of the real root. A route of solve is
-not held to that: x/√a = ⁶√a gives a^(2/3), which is no solution where a is below 0. Where a line is
-only simplified the two readings are not held apart: ∛a·⁶√a is given as √a, which it is not where a is
-below 0.
+not held to that: x/√a = ⁶√a gives a^(2/3), which is no solution where a is below 0. Simplifying a line
+is held to it, and leaves more as it was typed than it must. What SymPy joins a line to is shown to be
+equal to it only by taking each name, and each sum under a root, above 0 and below it in turn, for up to
+four of them: so `∛a·⁵√a·b·c·d·f`, which is a^(8/15)·b·c·d·f at every a, stays as it is, though
+`∛a·⁵√a·b·c` is joined. Nor is a sum shown never to be below 0 unless SymPy shows it:
+`∛(a² + a + 1)·⁶√(a² + a + 1)` stays as it is, though it is √(a² + a + 1) at every a. Where the reading
+cannot be made, as of a line with ∞ typed in it, or with the derivative of a function that has no rule,
+the line is given as it was typed, and nothing of it is simplified: `∛a·⁶√a·∞` stays. A matrix is read
+whole: where one entry is not what SymPy joins it to, every odd root in the matrix is left apart. An
+equation and a list are simplified as SymPy has them, and so is a line of numbers alone: `(⁶√(−1))²` gives
+∛(−1), which the app reads as −1, and it is (1 + √3·i)/2. So is a line with an integral, a sum, a product
+or a limit that SymPy dropped before it was worked out, as it does 0 times one. Expand, factor,
+differentiate, substitute and the other forms of a result read a line as SymPy builds it still:
+expanding `∛a·⁶√a` gives √a. A line with a root other than a square root, or a power to what is no
+whole number, is built a second time as it was typed, which empties SymPy's cache, and the request after
+it starts without the cache, whatever it asks. Of 5,500 lines drawn to be all roots and powers of names,
+one whose answer is SymPy's took about 8 thousandths of a second on a Mac where it took 3 to 4, and one
+whose answer is another about 23; a line with no root but a square root takes what it did by itself.
 Where a route of solve lists only the
 real solutions, or the numbers an equation leaves out, that alone is said, and not that the
 equation divides by another name or needs a square root to be negative:
@@ -3153,7 +3178,7 @@ those of x⁷ = √2: x⁵ + √2·x + 1 = 0 says the engine cannot solve it, an
 alone, and say so. A divisor that is 0 written another
 way, with another name in it, is not seen to be 0: (x − a)/(a·(ln 4 − 2·ln 2)) = 0
 gives `x = a`, and says only that a value that makes it divide by 0 is no solution.
-An odd root of a name is its real root only in solve and in a
+An odd root of a name is its real root only in solve, in simplify and in a
 limit at a target on the real line or at an infinity: elsewhere SymPy's
 principal root stands, so −8 put in
 place of x in ∛x gives 2∛(−1), not −2, as the real root of a name has no

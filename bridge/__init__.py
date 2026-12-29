@@ -108,8 +108,9 @@ def _worked(operation, expression, arguments, checks):
     out in no time from the answer with a in it, and takes a second with
     100000 in place."""
     held = operation == "approximate"
+    # Solve is given the expression as typed as well, and simplify the structure, which it builds so itself.
     forms = operations.work(operation, build.build(expression, held), [build.build(argument) for argument in arguments],
-                            checks, build.as_typed(expression) if operation == "solve" else None)
+                            checks, build.as_typed(expression) if operation == "solve" else expression)
     if operation == "substitute":
         # Once the operation has taken its arguments for a name and an expression.
         try:

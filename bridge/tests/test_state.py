@@ -77,7 +77,7 @@ class StateTests(unittest.TestCase):
         self.assertTrue(parameters.distribute)
 
     def test_a_request_that_raises_inside_sympy_is_put_back_by_the_bridge(self):
-        def raises(_, value):
+        def raises(_, value, __):
             sympy.Integer.planted = 3
             raise ValueError("half done")
         with patch.entry(operations.OPERATIONS, "simplify", raises):
@@ -89,7 +89,7 @@ class StateTests(unittest.TestCase):
         name = "sympy.physics.optics"
         self.assertNotIn(name, sys.modules, "loaded before the request that is to load it")
 
-        def loads(_, value):
+        def loads(_, value, __):
             import sympy.physics.optics  # noqa: F401 - the request loads it
             return value
         with patch.entry(operations.OPERATIONS, "simplify", loads):
