@@ -1,6 +1,7 @@
 #!/bin/sh
 # Runs the app's tests on an iOS simulator, an iPhone of the newest runtime
-# installed. With `ui` it runs TouchTests, which touch the app from outside
+# installed, or the one OPERAND_SIMULATOR names, by its name or its identifier.
+# It says which. With `ui` it runs TouchTests, which touch the app from outside
 # it, but for those of the graph, which run with `ui-graph`: one job for both
 # would be near its limit of time. Nor does it run those that take the README's
 # pictures, which scripts/readme_pictures.sh alone does. With `engine` it runs every other test target of the app's scheme, so one
@@ -14,6 +15,13 @@
 # within its time when that came twice. The first two parts run the classes
 # named for them here, and the third every other class of `ui`, so a class that
 # is added runs there with nothing to list.
+#
+# `ui-ordinary` runs the tests named for it here in a simulator of an iPhone
+# that does not fold, the one `ordinary` names, where the others run in a
+# closed iPhone Duo. It is a leg of `make ci` beside those, and takes no test
+# from them: each of its tests runs in both. They are the ones that go by the
+# size of the screen or by where the system puts the bars, which are across the
+# top and the bottom there and down one side of a closed iPhone Duo.
 # The app's build phase copies in what `make app-engine`
 # installed, and fails on a bundle scripts/check_engine_bundle.sh refuses.
 # It builds in a folder no other build uses; `build-app` in the Makefile says
@@ -58,6 +66,9 @@
 # the system's own, on a file every checkout on this Mac opens: this script
 # and what it starts hold it, and it goes when they do, so a run that is
 # killed leaves none. A run that is told to stop stops its xcodebuild too.
+# Runs in two simulators hold a lock each and do not wait for each other. Two
+# such from one checkout would build in one folder at once, and nothing here
+# stops that.
 set -eu
 
 leg=${1:-}
@@ -71,26 +82,57 @@ watch=$(cd "$(dirname "$0")" && pwd)/touch_watch.py
 # the longest by far, and in which the app most often could not be ended.
 first="TouchTests"
 second="LicencesTouchTests ToolsTouchTests"
+# The simulator `ui-ordinary` runs in, and its tests, each by its class and its
+# name: the keypad's tabs, the edited line kept in view, the bubble of tools,
+# the largest size of text, the bar's menu while a title is typed, a line
+# plotted, the graph in the keypad's place, and a slider. In a simulator of an
+# iPhone 17e on iOS 27.0 the eight took 115 s. A test that is renamed is
+# renamed here too, as xcodebuild runs nothing for a name no test has and says
+# nothing of it; the self-test fails on such a name.
+ordinary="iPhone 17"
+some="TouchTests/testEachTabShowsItsKeysAndKeepsTheLine
+	TouchTests/testTheEditedLineIsShownWhenAKeyIsPressedAndWhenTheLinesHaveLessRoom
+	ToolsTouchTests/testTheBubbleIsBeneathTheFirstLineAndGoesWithItsLineAsTheLinesScroll
+	ToolsTouchTests/testAtTheLargestTextSizeEveryToolIsReached
+	TitleTouchTests/testTheBarsMenuOpensWhileATitleIsTyped
+	GraphTouchTests/testPlotPlotsALine
+	GraphTouchTests/testATabChosenWhileTheGraphHasTheKeypadsPlaceBringsTheKeypadBack
+	GraphTouchTests/testADragOfASliderIsOneStepToUndo"
+wanted=${OPERAND_SIMULATOR:-}
 case "$leg" in
 engine) set -- -skip-testing:TouchTests ;;
 ui | ui-3) set -- -only-testing:TouchTests -skip-testing:TouchTests/GraphTouchTests \
 	-skip-testing:TouchTests/ReadmePictureTests ;;
-ui-1 | ui-2) set -- ;;
+ui-1 | ui-2 | ui-ordinary) set -- ;;
 ui-graph) set -- -only-testing:TouchTests/GraphTouchTests ;;
-*) echo "usage: scripts/test_engine.sh engine|ui|ui-1|ui-2|ui-3|ui-graph" >&2; exit 64 ;;
+*) echo "usage: scripts/test_engine.sh engine|ui|ui-1|ui-2|ui-3|ui-graph|ui-ordinary" >&2; exit 64 ;;
 esac
 case "$leg" in
 ui-1) for class in $first; do set -- "$@" "-only-testing:TouchTests/$class"; done ;;
 ui-2) for class in $second; do set -- "$@" "-only-testing:TouchTests/$class"; done ;;
 ui-3) for class in $first $second; do set -- "$@" "-skip-testing:TouchTests/$class"; done ;;
+ui-ordinary)
+	for one in $some; do set -- "$@" "-only-testing:TouchTests/$one"; done
+	wanted=${wanted:-$ordinary}
+	;;
 esac
 
-device=$(xcrun simctl list devices available -j | xcrun python3 -I -c '
+# The simulator, as its identifier and then what it is: the one wanted, of the
+# newest runtime that has one of that name, or with none wanted the first
+# iPhone of the newest runtime.
+found=$(xcrun simctl list devices available -j | xcrun python3 -I -c '
 import json, sys
-found = json.load(sys.stdin)["devices"]
-print(next((one["udid"] for runtime in sorted(found, reverse=True) if ".iOS-" in runtime
-            for one in found[runtime] if one["name"].startswith("iPhone")), ""))')
+found, wanted = json.load(sys.stdin)["devices"], sys.argv[1]
+print(next(("%s %s of %s" % (one["udid"], one["name"], runtime.rsplit(".", 1)[-1])
+            for runtime in sorted(found, reverse=True) if ".iOS-" in runtime for one in found[runtime]
+            if (wanted in (one["name"], one["udid"]) if wanted else one["name"].startswith("iPhone"))), ""))' "$wanted")
+device=${found%% *}
+if [ -z "$device" ] && [ -n "$wanted" ]; then
+	echo "test_engine: no simulator that is installed has the name or the identifier $wanted" >&2
+	exit 1
+fi
 [ -n "$device" ] || { echo "test_engine: no iPhone simulator is installed, and the engine's tests run in one" >&2; exit 1; }
+echo "test_engine: the simulator is ${found#* }, $device"
 lock="$(getconf DARWIN_USER_TEMP_DIR)operand-test-engine-$device.lock"
 exec 9<> "$lock"
 # hold [try]: locks the file open as 9, which every program

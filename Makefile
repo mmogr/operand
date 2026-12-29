@@ -329,6 +329,17 @@ readme-pictures: app-engine
 test-ui-graph: app-engine
 	scripts/test_engine.sh ui-graph
 
+# For a touch that does not do in an iPhone that does not fold what it does in
+# a closed iPhone Duo: the tests of touch scripts/test_engine.sh names for it,
+# which go by the size of the screen or by where the system puts the bars, in a
+# simulator of an iPhone 17. The legs above run them in the Duo too, and this
+# one takes the place of none. OPERAND_SIMULATOR names another simulator, for
+# this leg or any of those, as in
+#   OPERAND_SIMULATOR='iPhone 18 Pro Max' make test-ui-ordinary
+.PHONY: test-ui-ordinary
+test-ui-ordinary: app-engine
+	scripts/test_engine.sh ui-ordinary
+
 # For Swift in the package, its tests or the app that nothing uses. It builds
 # both afresh, for the index periphery reads, so it installs what the app
 # embeds first.
@@ -373,4 +384,4 @@ selftest:
 selftest-1 selftest-2 selftest-3:
 	@$(MAKE) --no-print-directory selftest PART=$(@:selftest-%=%)/3
 
-ci: toolchain fmt-check lint enforce build build-app build-trial test test-bridge test-solve test-engine test-ui-1 test-ui-2 test-ui-3 test-ui-graph unused selftest-1 selftest-2 selftest-3
+ci: toolchain fmt-check lint enforce build build-app build-trial test test-bridge test-solve test-engine test-ui-1 test-ui-2 test-ui-3 test-ui-graph test-ui-ordinary unused selftest-1 selftest-2 selftest-3

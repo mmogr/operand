@@ -15,7 +15,10 @@
 # and one of the app that none of `make test-engine`, `make test-ui` and `make
 # test-ui-graph` runs, or more than one, or that none of the legs of `make ci`
 # does, or more than one, or a leg that names a class of tests that is not
-# there. The script runs as it is, in folders
+# there; and for one that runs in another simulator than the one it is told,
+# or in one that is not installed, and for a `make ci` without its one leg in
+# an iPhone that does not fold, or whose leg there names a test that is not
+# there, or none. The script runs as it is, in folders
 # that stand for checkouts, with an xcodebuild and a list of simulators that
 # are made up, so nothing is built and no simulator is started. The made-up
 # xcodebuild notes when it starts and ends, and stays until it is let go.
@@ -24,10 +27,15 @@ set -eu
 selftest=test_engine_selftest
 root=$(cd "$(dirname "$0")/.." && pwd)
 scratch=$(mktemp -d)
-# No simulator has this name, so the lock is this self-test's own.
+# No simulator has this name, so the lock is this self-test's own. `ordinary`
+# and `older` are the two made-up simulators named iPhone 17.
 device="selftest-$$"
+ordinary="$device-17"
+older="$device-17-older"
 lock="$(getconf DARWIN_USER_TEMP_DIR)operand-test-engine-$device.lock"
-trap 'touch "$scratch/go"; rm -rf "$scratch" "$lock"' EXIT
+trap 'touch "$scratch/go"; rm -rf "$scratch" "$lock" "${lock%.lock}-17.lock" "${lock%.lock}-17-older.lock"' EXIT
+# A simulator named where this is run is not the self-test's.
+unset OPERAND_SIMULATOR
 mkdir -p "$scratch/bin" "$scratch/first/.build" "$scratch/second/.build" "$scratch/third/.build" "$scratch/legs"
 log="$scratch/log"
 : > "$log"
@@ -39,7 +47,12 @@ case "\$1" in
 simctl)
 	[ "\$2" != spawn ] || { echo "0000-00-00 11:05:49.000 planted drag \$3"; exit; }
 	[ "\$2" = list ] || { echo "\$2" >> "$scratch/simctl"; [ "\$2" != install ] || [ ! -e "$scratch/no-room" ]; exit; }
-	echo '{"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-27-1": [{"udid": "$device", "name": "iPhone"}]}}' ;;
+	# As ADR 0007 read on GitHub's machine, the newest runtime has an iPhone
+	# Duo alone and the one before it an iPhone 17. Here an iPad is listed
+	# before that one, and an older runtime has an iPhone 17 too.
+	echo '{"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-27-0": [{"udid": "$older", "name": "iPhone 17"}],
+		"com.apple.CoreSimulator.SimRuntime.iOS-27-2": [{"udid": "$device-pad", "name": "iPad (A16)"}, {"udid": "$ordinary", "name": "iPhone 17"}],
+		"com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4": [{"udid": "$device", "name": "iPhone Duo"}]}}' ;;
 xcresulttool)
 	case "\$2 \$4" in
 	"get summary") [ ! -e "$scratch/failures" ] || { cat "$scratch/failures"; exit; } ;;
@@ -150,6 +163,10 @@ wait "$first" || status=1
 wait "$second" || status=1
 [ "$(tr '\n' ' ' < "$log")" = 'first starts first ends second starts second ends ' ] || status=1
 verdict "$status" "the second run starts once the first has ended, and both pass"
+status=0
+grep -Eq "id=$device -quiet\$" "$scratch/first.asked" && grep -Eq "id=$device\$" "$scratch/second.asked" &&
+	grep -Fqx "test_engine: the simulator is iPhone Duo of iOS-27-2-iPhone19-4, $device" "$scratch/second.out" || status=1
+verdict "$status" "with no simulator named, a run is in the first iPhone of the newest runtime, and says so"
 
 status=0
 [ "$(tr '\n' ' ' < "$scratch/simctl")" = 'build-for-testing boot bootstatus install launch terminate test-without-building shutdown ' ] || status=1
@@ -255,7 +272,11 @@ verdict "$status" "a tear-down that a failure stops is refused"
 # gives it: the tests of `make test-ui` are three of them, in parts. A run for
 # each says what it asks of xcodebuild. Only a leg whose name begins with
 # `test` is asked after, as make runs some of the recipe of `lint` to say it.
+# A leg that runs in another simulator than the first iPhone of the newest
+# runtime is `beside` the others: it takes no test from them, so each test is
+# still to run in one of them.
 set --
+beside=
 status=0
 for target in $(sed -n 's/^ci: //p' "$root/Makefile" | tr ' ' '\n' | grep '^test'); do
 	words=$(leg "$target")
@@ -263,10 +284,14 @@ for target in $(sed -n 's/^ci: //p' "$root/Makefile" | tr ' ' '\n' | grep '^test
 	mkdir -p "$scratch/legs/$target/.build"
 	start "legs/$target" "$words"
 	wait "$started" || status=1
-	set -- "$@" "$scratch/$target.asked"
+	if grep -Eq "id=$device( -quiet)?\$" "$scratch/$target.asked"; then
+		set -- "$@" "$scratch/$target.asked"
+	else
+		beside="$beside $scratch/$target.asked"
+	fi
 done
 [ $# != 0 ] && once "$root/App/Operand.xcodeproj" "$root/Tests/TouchTests" "$@" || status=1
-verdict "$status" "each test of the app runs in one of the $# legs of make ci that run them, and the pictures' in none"
+verdict "$status" "each test of the app runs in one of the $# legs of make ci that run them in the first iPhone of the newest runtime, and the pictures' in none"
 status=0
 for left in "$@"; do
 	# The runs are words, split here.
@@ -276,7 +301,8 @@ for left in "$@"; do
 done
 verdict "$status" "a leg left off make ci is refused, whichever it is"
 status=1
-once "$root/App/Operand.xcodeproj" "$root/Tests/TouchTests" "$@" "$1" || status=0
+# With no leg there, which is refused above, there is none to run twice.
+once "$root/App/Operand.xcodeproj" "$root/Tests/TouchTests" "$@" "${1:-}" || status=0
 grep -q " runs in 2 of the $(($# + 1))\$" "$scratch/once.out" || status=1
 verdict "$status" "a test that two legs run is refused"
 printf '@MainActor final class PlantedTouchTests: TouchTestCase {\n    func testPlanted() {}\n}\n' > "$scratch/touch/Planted.swift"
@@ -298,6 +324,88 @@ verdict "$status" "a class of tests that runs in two legs is refused"
 status=1
 grep -Fqx 'TouchTests/ReadmePictureTests is to run in readme_pictures.sh alone' "$scratch/once.out" && status=0
 verdict "$status" "the tests that take the pictures are refused in make test-ui"
+
+# some <folder> <run>...: passes when there is one run, in the simulator
+# `ordinary`, and it names tests of touch one by one, each a test the folder
+# has. A run that names none would run every test, and for a name that no test
+# has xcodebuild runs nothing and says nothing of it.
+some() {
+	folder=$1
+	shift
+	xcrun python3 -I -c '
+import glob, re, sys
+folder, ordinary, *runs = sys.argv[1:]
+have, wrong = set(), []
+for path in glob.glob(folder + "/*.swift"):
+    owner = None
+    for line in open(path):
+        if found := re.search(r"^[^/]*?\b(?:class|extension) (\w+)", line): owner = found[1]
+        if found := re.search(r"^\s*(?:@\w+ )*func (test\w+)\(", line): have.add("TouchTests/%s/%s" % (owner, found[1]))
+if len(runs) != 1: wrong.append("%d legs of make ci run beside the others, and not one" % len(runs))
+for run in runs:
+    words = open(run).read().split()
+    only = [word.split(":", 1)[1] for word in words if word.startswith("-only-testing:")]
+    if "Simulator,id=" + ordinary not in words: wrong.append("a run beside the others is not in the iPhone 17 of the newest runtime that has one")
+    if not only: wrong.append("a run beside the others names no test, and would run every one")
+    wrong += ["%s is named in a run, and no test has that name" % name for name in only if name not in have]
+print("\n".join(dict.fromkeys(wrong)))
+sys.exit(bool(wrong))' "$folder" "$ordinary" "$@" > "$scratch/once.out" 2>&1
+}
+# The runs beside the others are words, split here and below. Where there is
+# none, sed is given nothing to read, as it would wait for some.
+status=0
+# shellcheck disable=SC2086
+some "$root/Tests/TouchTests" $beside || status=1
+verdict "$status" "one more leg of make ci runs tests of touch in the iPhone 17 of the newest runtime that has one, and each test it names is there"
+status=1
+some "$root/Tests/TouchTests" || status=0
+grep -Fqx '0 legs of make ci run beside the others, and not one' "$scratch/once.out" || status=1
+verdict "$status" "a make ci without that leg is refused"
+# shellcheck disable=SC2086
+sed 's|^|-only-testing:TouchTests/GraphTouchTests/testPlanted |' $beside < /dev/null > "$scratch/planted.asked"
+status=1
+some "$root/Tests/TouchTests" "$scratch/planted.asked" || status=0
+grep -Fqx 'TouchTests/GraphTouchTests/testPlanted is named in a run, and no test has that name' "$scratch/once.out" || status=1
+[ "$(grep -c . "$scratch/once.out")" = 1 ] || status=1
+verdict "$status" "a test that leg names and no class has is refused"
+# shellcheck disable=SC2086
+sed 's|-only-testing:[^ ]* ||g' $beside < /dev/null > "$scratch/planted.asked"
+status=1
+some "$root/Tests/TouchTests" "$scratch/planted.asked" || status=0
+grep -Fqx 'a run beside the others names no test, and would run every one' "$scratch/once.out" || status=1
+[ "$(grep -c . "$scratch/once.out")" = 1 ] || status=1
+verdict "$status" "so is that leg with no test named"
+# shellcheck disable=SC2086
+sed "s|id=$ordinary|id=$older|" $beside < /dev/null > "$scratch/planted.asked"
+status=1
+some "$root/Tests/TouchTests" "$scratch/planted.asked" || status=0
+grep -Fqx 'a run beside the others is not in the iPhone 17 of the newest runtime that has one' "$scratch/once.out" || status=1
+[ "$(grep -c . "$scratch/once.out")" = 1 ] || status=1
+verdict "$status" "and so is that leg in an iPhone 17 of an older runtime"
+
+# in_simulator <named> <leg> <passes or fails>: runs the leg with that
+# simulator named, and leaves in `status` whether it ended so.
+in_simulator() {
+	: > "$log"
+	export OPERAND_SIMULATOR="$1"
+	start first "$2"
+	unset OPERAND_SIMULATOR
+	ended=passes
+	wait "$started" || ended=fails
+	status=0
+	[ "$ended" = "$3" ] || status=1
+}
+in_simulator "iPhone 17" "$touch" passes
+grep -Eq "id=$ordinary\$" "$scratch/first.asked" &&
+	grep -Fqx "test_engine: the simulator is iPhone 17 of iOS-27-2, $ordinary" "$scratch/first.out" || status=1
+verdict "$status" "a run is in the simulator OPERAND_SIMULATOR names, of the newest runtime that has one of that name, and says so"
+in_simulator "$older" "$engine" passes
+grep -Eq "id=$older -quiet\$" "$scratch/first.asked" || status=1
+verdict "$status" "and in the one it gives the identifier of, whichever its runtime"
+in_simulator "iPhone 0" "$touch" fails
+grep -Fqx 'test_engine: no simulator that is installed has the name or the identifier iPhone 0' "$scratch/first.out" || status=1
+! grep -Fq 'first starts' "$log" || status=1
+verdict "$status" "a simulator that is not installed fails the run, which names it and tests nothing"
 
 for signal in TERM KILL; do
 	rm -f "$scratch/go"

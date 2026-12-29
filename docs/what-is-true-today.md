@@ -1827,7 +1827,9 @@ the engine's queue over a scripted engine.
   playing, with the location in use and on both sides.
   While a divider's title is typed Graph is in the menu of a toolbar at the side,
   as the system makes no room for its own keyboard there; `make test-ui` opens
-  the menu then. Where the keyboard leaves no height for all of the menu, it
+  the menu then. A toolbar across the top, as on an iPhone that does not fold,
+  keeps Graph then, and `make test-ui-ordinary` opens the menu there.
+  Where the keyboard leaves no height for all of the menu, it
   scrolls to Clear worksheet, Help and Licences.
   The menu is called More, which is the system's name for it, and the tab More is
   read aloud as More functions.

@@ -29,7 +29,10 @@ ACTION_PATH = os.path.join(".github", "actions", "toolchain", "action.yml")
 # minutes that the one job of all of them had. By the logs of 23 runs of that
 # job, a part is reckoned at 17 or 18 minutes, 9 of them before its first test,
 # and each time the simulator cannot end the app at 10 more, so a part that
-# meets that twice at about 38, and at 43 on the slowest machine seen.
+# meets that twice at about 38, and at 43 on the slowest machine seen. Test UI
+# Ordinary iPhone has the same 45: its eight tests took 115 s on a Mac, where
+# those of a part took 98 to 185 s, so it is reckoned at 17 to 21 minutes, and
+# one of the eight opens a menu of the system's.
 JOBS = {
     "fmt-check": ("format", "Format", 15, [("Check formatting", "make fmt-check")]),
     "lint": ("lint", "Lint", 20, [("Lint Swift, scripts and workflows", "make lint")]),
@@ -45,6 +48,7 @@ JOBS = {
     "test-ui-2": ("test-ui-2", "Test UI 2", 45, [("Run the tests of touch in the app but those of the graph, part 2 of 3", "make test-ui-2")]),
     "test-ui-3": ("test-ui-3", "Test UI 3", 45, [("Run the tests of touch in the app but those of the graph, part 3 of 3", "make test-ui-3")]),
     "test-ui-graph": ("test-ui-graph", "Test UI Graph", 35, [("Run the tests of touch of the graph in the app", "make test-ui-graph")]),
+    "test-ui-ordinary": ("test-ui-ordinary", "Test UI Ordinary iPhone", 45, [("Run some tests of touch in the app in an iPhone that does not fold", "make test-ui-ordinary")]),
     "unused": ("unused", "Unused Code", 20, [("Look for code nothing uses", "make unused")]),
     "selftest-1": ("selftest-1", "Self-test 1", 30, [("Plant a violation for each check, part 1 of 3", "make selftest-1")]),
     "selftest-2": ("selftest-2", "Self-test 2", 30, [("Plant a violation for each check, part 2 of 3", "make selftest-2")]),
