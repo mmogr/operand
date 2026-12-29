@@ -472,3 +472,34 @@ jobs:
           xcrun simctl list runtimes
           xcrun simctl list devices available
 ```
+
+## Amendment, 2026-12-29: the app is for iPhone alone for now
+
+The context says the same layout serves an ordinary iPhone and an iPad, so CI
+needs simulators of both. The app is now for iPhone alone, iPhone Duo and
+ordinary iPhones, and iPad is left until it is as it should be on those. The
+deployment target, the Xcode and the runner are as they were.
+
+- The app's spec sets `TARGETED_DEVICE_FAMILY` to `1`, where it was `1,2`, so
+  the built app's `UIDeviceFamily` holds 1 alone.
+  `scripts/check_app_device_family.sh`, in `make build-app`, fails on a built
+  app that holds anything else.
+- Items 3 and 4 of the kill criterion are read of an iPhone and of the iPhone
+  Duo. That no iPad boots at or above the deployment target no longer brings
+  the decision back.
+- Why now: Xcode's check of a built app asks one that is for iPad, and does
+  not require the full screen, to list all four orientations. The app listed
+  none, and a build for a phone warned "All interface orientations must be
+  supported unless the app requires full screen". With the family at `1` the
+  same build from nothing does not: `xcodebuild build -project
+  App/Operand.xcodeproj -scheme Operand -destination 'generic/platform=iOS'
+  CODE_SIGNING_ALLOWED=NO`, with `EXPANDED_CODE_SIGN_IDENTITY=-` and
+  `EXPANDED_CODE_SIGN_IDENTITY_NAME=-` for the script that installs the
+  engine, read once before and once after, on a Mac. No upload was made.
+- This does not say that an iPad cannot run the app. Whether one runs it as
+  it runs an app made for iPhone has not been tried.
+
+It is revisited when the app is taken up for iPad: the family is `1,2` again,
+the app then lists the four orientations for iPad, the check above is changed
+with it, and CI again needs a simulator of an iPad at or above the deployment
+target.

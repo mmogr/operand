@@ -4,8 +4,10 @@ A calculator for iPhone that works the way a Casio ClassPad II does: maths is
 written as maths, in two dimensions, by touching templates and slots, and
 the answer is exact first. It is built for iPhone Duo, whose closed, open and
 half-folded poses each suit a different kind of work, and it runs on any
-iPhone and iPad. It is free and open source, it opens no network connection,
-and it collects nothing.
+iPhone. It is for iPhone alone for now, and for iPad once it is as it should
+be on iPhone Duo and on ordinary iPhones
+([ADR 0007](adr/0007-the-app-builds-with-xcode-27-1-for-ios-27-1.md)). It is
+free and open source, it opens no network connection, and it collects nothing.
 
 This file says what the app is to do. [what-is-true-today.md](what-is-true-today.md)
 says what it does, claim by claim, each with the test that keeps it true. A
@@ -310,8 +312,8 @@ What that gives in each pose:
 - Nothing interactive sits on the fold. Scrolling content runs across it. With
   no graph on a phone opened in landscape, the gap in the keypad is on the
   fold, so the digits are in one place whether the graph shows or not.
-- The same layout serves an ordinary iPhone (compact width) and an iPad
-  (regular width).
+- The same layout serves an ordinary iPhone (compact width). It is to serve an
+  iPad (regular width) too, later: the app is not built for iPad now.
 
 The pictures are a guide to arrangement and look, not a pixel specification.
 The look: graphite `#14161A` behind, amber `#FFB547` for the selection and
