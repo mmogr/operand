@@ -27,11 +27,13 @@ struct VariablesPanelTests {
         #expect(ImageRenderer(content: panel.frame(width: 390, height: 600)).cgImage != nil)
     }
 
-    @Test func aSectionWithNoTitleIsHeadedAsUntitled() {
+    @Test func aSectionWithNoTitleIsHeadedAsUntitledButNotOneAlone() {
         let untitled = SectionNames(section: SectionID(1), title: "", names: [])
         let named = SectionNames(section: SectionID(2), title: "Forces", names: [])
-        #expect(VariablesPanel.heading(untitled) == "Untitled section")
-        #expect(VariablesPanel.heading(named) == "Forces")
+        #expect(VariablesPanel.heading(untitled, isAlone: false) == "Untitled section")
+        #expect(VariablesPanel.heading(untitled, isAlone: true) == nil)
+        #expect(VariablesPanel.heading(named, isAlone: false) == "Forces")
+        #expect(VariablesPanel.heading(named, isAlone: true) == "Forces")
         let empty = VariablesPanel(sections: [untitled]) { _ in }
         #expect(ImageRenderer(content: empty.frame(width: 390, height: 600)).cgImage != nil)
     }

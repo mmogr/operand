@@ -250,13 +250,14 @@ import XCTest
     }
 
     func testATapOnANameInVariablesShowsTheLineThatDefinesIt() {
-        let screen = Screen(worksheet: worksheet, opening: ["x:4"] + (1...10).map(String.init))
+        let screen = Screen(worksheet: worksheet, opening: ["x:4"], (1...10).map(String.init))
         let lines = screen.app.scrollViews.firstMatch
         let line = screen.line(holding: "x")
         XCTAssertFalse(line.exists && lines.frame.contains(line.frame), "The line is in view to begin with")
         screen.press("Variables")
         let name = screen.key("variable x")
         screen.expect(name, "the panel lists x")
+        screen.expect(screen.text("Untitled section"), "a section of two has a heading, which the audit looks at")
         // To its full height, which `known` says why.
         let half = name.frame.midY
         screen.app.swipeUp()

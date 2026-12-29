@@ -1642,8 +1642,6 @@ the engine's queue over a scripted engine.
   curve, its axes and its frame have at least 3 to 1, a curve on another's region
   too. Three things have less: a region's shade, which is as strong as leaves the
   curves on it readable, but for Increase Contrast, a key that is dimmed, and the rules and the grid.
-  What is on the system's glass, as the Variables panel's words, is white, and the
-  glass is the system's to draw.
   <!-- test: AppUITests.wordsCanBeRead -->
   <!-- test: AppUITests.marksCanBeSeen -->
 - With Increase Contrast what is grey is lighter, each key but `EXE` and the
@@ -2128,12 +2126,16 @@ the engine's queue over a scripted engine.
   panel that lists each section's names and values, by section, a name
   whose definition failed with its sentence; a tap on a name scrolls the
   worksheet to the line that defines it. VoiceOver reads each row as one button, the
-  name and its value or why it has none. A section's heading wraps and grows with the
-  text. `make test-ui`, and `make test-ui-ordinary` in an iPhone that does not fold,
-  have the system's accessibility audit look at the panel at its full height.
+  name and its value or why it has none. The panel has the app's background, as an
+  entry of Help over the lines has, so nothing of the keypad shows through it. A
+  section's heading is its title, or that it has none, but the one section of a
+  worksheet has no heading while it has no title. A name, its value and a heading grow
+  with the text, and a heading wraps. `make test-ui`, and `make test-ui-ordinary` in
+  an iPhone that does not fold, have the system's accessibility audit look at the
+  panel at its full height.
   <!-- test: AppUITests.theNamesTypedAreListedWithTheirValuesAndATapSendsTheirLine -->
   <!-- test: AppUITests.theVariablesButtonIsAListLabelledVariables -->
-  <!-- test: AppUITests.aSectionWithNoTitleIsHeadedAsUntitled -->
+  <!-- test: AppUITests.aSectionWithNoTitleIsHeadedAsUntitledButNotOneAlone -->
 - The maths of a line takes a touch above and beneath itself to the edges of its row,
   and its answer nearly so far above, as it may be beneath the maths, and each
   a little past its sides. Neither takes one of the next row's.
