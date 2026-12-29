@@ -253,22 +253,43 @@ class OddRoot(sympy.Function):
     under it is real, and otherwise the principal one. SymPy's power to a fraction is the principal one
     throughout and it joins two of one thing, as √u·⁶√u is u^(2/3), which is right of principal roots
     alone. It joins nothing with this, so all of the method's working is right whatever the names are, and
-    whether an answer can be written is asked once (inner.as_given)."""
+    whether an answer can be written is asked once (inner.as_given). A line is built with it for every
+    other operation too (build.power), which work by its slope, its value and its power in lowest terms."""
     nargs = 2
 
     @classmethod
     def eval(cls, under, index):
-        if under.is_Rational:
-            return -(-under) ** (1 / index) if under < 0 else under ** (1 / index)
-        return None
+        # Of a number it is the number the app reads: the real root of one below 0, and SymPy's own of one
+        # that is not below 0 or is not real. One whose sign is not told stays as it is.
+        if under.is_number and under.is_extended_negative:
+            return -(-under) ** (1 / index)
+        is_own = under.is_number and (under.is_extended_nonnegative or under.is_extended_real is False)
+        return under ** (1 / index) if is_own else None
+
+    def fdiff(self, argindex=1):
+        """Its slope by what is under it, as SymPy has that of a power: itself over the index times that. It
+        is so of the real root and of the principal one."""
+        return self / self.args[0] / self.args[1]
+
+    def _eval_power(self, count):
+        """A whole power of it with the power and the index in their lowest terms, as SymPy has a power to a
+        fraction: (⁹√u)³ is ∛u and (∛u)³ is u, whatever u is."""
+        under, index = self.args
+        shared = sympy.igcd(count, index) if count.is_Integer else 1
+        if shared == index:
+            return under ** (count / index)
+        return OddRoot(under, index / shared) ** (count / shared) if shared > 1 else None
 
     def _eval_is_extended_real(self):
         return True if self.args[0].is_extended_real else None
 
+    def _eval_is_finite(self):
+        return True if self.args[0].is_finite else None
+
     def _eval_evalf(self, prec):
         digits = sympy.core.evalf.prec_to_dps(prec) + 5
         under, index = sympy.N(self.args[0], digits), self.args[1]
-        if not under.is_number:
+        if not under.is_number or under.has(sympy.nan):
             return None
         real, imaginary = under.as_real_imag()
         if real < 0 and decide.is_nothing(imaginary, digits, real):
@@ -276,33 +297,47 @@ class OddRoot(sympy.Function):
         return sympy.N(under ** (1 / index), digits)
 
 
-def odd_root(under, index):
+def odd_root(under, index, turned=False):
     """The root of odd index of what has a name in it, as the app reads one: SymPy's own power where that
     is shown not to be below 0, as the two are then one, less that of −u where u is shown not to be above
-    0, and a number above 0 that SymPy takes out of a root taken out, as 2 is of ∛(8a). An odd root of an
-    odd root is one root, and one of a product of its own powers of what is real is the product of that."""
-    if under == 0:
-        return under
+    0, and what is above 0 that SymPy takes out of a root taken out, as 2 is of ∛(8a). An odd root of an
+    odd root is one root, as is one of a whole power of an odd root of what is real, and one of a product of
+    its own powers of what is real is the product of that. Of what has no name and is no number, as f(2),
+    it stays as it is. Where `turned` it is that of −u, of which the same is not asked again: both are shown
+    of what is 0 at every value, as √(x⁴) − x² is."""
+    if under == 0 or not is_told(under):
+        return under if under == 0 else OddRoot(under, index)
     number, thing = under.as_independent(*under.free_symbols, as_Add=False)
     powers = [factor.args if factor.is_Pow else (factor, sympy.S.One) for factor in sympy.Mul.make_args(thing)]
     if under.free_symbols and number.is_real and all((count / index).is_Integer and decide.is_real_valued(base)
                                                      for base, count in powers):
         return odd_root(number, index) * sympy.Mul(*(base ** (count / index) for base, count in powers))
-    if decide.holds(decide.Asked(under, decide.LE)):
-        return -odd_root(-under, index)
+    if not turned and decide.holds(decide.Asked(under, decide.LE)):
+        return -odd_root(-under, index, True)
     # A function is a name to SymPy here, which looks for the sign of one, and for over 8 s of tanh w, w of 20 operations.
     named = {part: sympy.Dummy() for part in under.atoms(sympy.Function) if part.free_symbols}
     number, rest = (under.xreplace(named) ** sympy.Rational(1, index)).as_independent(
-        *under.free_symbols, *named.values(), as_Add=False)
+        *(name for name in under.free_symbols if not name.is_positive), *named.values(), as_Add=False)
     if number.is_positive and rest.is_Pow and rest.exp == sympy.Rational(1, index):
         under = rest.base.xreplace({name: part for part, name in named.items()})
     else:
         number = sympy.S.One
-    if isinstance(under, OddRoot):
-        under, index = under.args[0], under.args[1] * index
-    if decide.holds(decide.Asked(under, decide.GE)):
-        return number * under ** sympy.Rational(1, index)
-    return number * OddRoot(under, index)
+    root, count = under.as_base_exp()
+    if isinstance(root, OddRoot) and count.is_Integer and (count == 1 or decide.is_real_valued(root.args[0])):
+        return number * odd_root(root.args[0], root.args[1] * index) ** count
+    return number * (under ** sympy.Rational(1, index) if is_never_below_0(under) else OddRoot(under, index))
+
+
+def is_told(under):
+    """Whether anything can be shown of the sign of what is under a root: nothing of a name of which nothing
+    is known, nor of what has no name and is no number, as f(2), either of which may be below 0."""
+    return bool(under.free_symbols) and not (under.is_Symbol and under.is_extended_real is None)
+
+
+def is_never_below_0(under):
+    """Whether what has a name in it is shown to be a real number below 0 at no real value of its names: an
+    odd root of it is then the principal one, SymPy's own power, wherever it has a value."""
+    return is_told(under) and decide.asks(under, decide.LT) is None
 
 
 def reduced(value):

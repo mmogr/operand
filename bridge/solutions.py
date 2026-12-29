@@ -54,7 +54,7 @@ def _decimal(value):
     is shown to be 0. None where it has none to give (operations.decimal_of),
     as where it is rational, where its real and imaginary parts both are and
     where it holds a letter."""
-    built = build.build(value)
+    built = build.build(value, root=None)
     if not isinstance(built, sympy.Expr):
         return None
     decimal = operations.decimal_of(built)
@@ -65,7 +65,7 @@ def _decimal(value):
 
 
 def _without_decimals(value):
-    return write.write(build.build(value)) if _holds_decimal(value) else value
+    return write.write(build.build(value, root=None)) if _holds_decimal(value) else value
 
 
 def _holds_decimal(structure):

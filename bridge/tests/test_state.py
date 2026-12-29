@@ -89,7 +89,7 @@ class StateTests(unittest.TestCase):
         name = "sympy.physics.optics"
         self.assertNotIn(name, sys.modules, "loaded before the request that is to load it")
 
-        def loads(_, value, __):
+        def loads(_, value):
             import sympy.physics.optics  # noqa: F401 - the request loads it
             return value
         with patch.entry(operations.OPERATIONS, "simplify", loads):

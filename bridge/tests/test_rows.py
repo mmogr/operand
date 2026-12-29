@@ -160,6 +160,39 @@ class RowsWithNoEndTests(unittest.TestCase):
         self.assertEqual((rows.reduced(root ** 4), rows.reduced(1 / root), rows.reduced(root ** 3 - a)),
                          (a * root, root ** 2 / a, 0))
 
+    def test_an_odd_root_has_its_slope_its_power_in_lowest_terms_and_the_number_it_is_of_a_number(self):
+        a, x, third = sympy.Symbol("a"), sympy.Symbol("x"), sympy.Rational(1, 3)
+        root, fifth = rows.OddRoot(a, 3), rows.OddRoot(x ** 2 - 1, 5)
+        # The slope SymPy has of a power, which is that of the real root where a is below 0: 1/12 at −8.
+        self.assertEqual(sympy.diff(root, a), root / (3 * a))
+        self.assertEqual(sympy.diff(root, a).subs(a, -8), sympy.Rational(1, 12))
+        self.assertEqual(sympy.diff(fifth, x), 2 * x * fifth / (x ** 2 - 1) / 5)
+        # A whole power of it is in lowest terms, as SymPy has a power to a fraction, and joins with no other.
+        ninth = rows.OddRoot(a, 9)
+        self.assertEqual((root ** 3, root ** 6, root ** -3, ninth ** 3, ninth ** 12),
+                         (a, a ** 2, 1 / a, root, root ** 4))
+        self.assertEqual((root ** 4).args, (root, 4))
+        self.assertEqual((root * root ** 2, root ** 4 / root, sympy.expand((root + 1) ** 3)),
+                         (a, a, a + 3 * root ** 2 + 3 * root + 1))
+        # Of a number it is the number the app reads: the real root below 0, and the principal one off the line.
+        self.assertEqual((rows.OddRoot(sympy.Integer(-8), 3), rows.OddRoot(-sympy.pi, 3), rows.OddRoot(sympy.I, 3)),
+                         (-2, -sympy.pi ** third, sympy.I ** third))
+        self.assertEqual((root.subs(a, -27), root.subs(a, -sympy.sqrt(2))), (-3, -sympy.Integer(2) ** (third / 2)))
+
+    def test_an_odd_root_of_what_is_never_below_0_is_sympys_own_power(self):
+        a, third = sympy.Symbol("a"), sympy.Rational(1, 3)
+        # √a is no real number below 0 whatever a is, and √a − 1 is one where a is under 1.
+        shown = [(sympy.sqrt(a), True), (sympy.sqrt(a) + 1, True), (a ** 2 + a + 1, True), (sympy.I * a, True),
+                 (a, False), (sympy.sqrt(a) - 1, False), (a ** 2 - 1, False), (sympy.sin(a), False)]
+        for under, never in shown:
+            with self.subTest(under):
+                self.assertIs(rows.is_never_below_0(under), never)
+                self.assertEqual(rows.odd_root(under, 3).has(rows.OddRoot), not never)
+        self.assertEqual(rows.odd_root(sympy.sqrt(a), 3), a ** (third / 2))
+        # An odd root of a whole power of an odd root of what is real is that power of one root.
+        self.assertEqual(rows.odd_root(rows.OddRoot(a, 5) ** -4, 3), rows.OddRoot(a, 15) ** -4)
+        self.assertEqual(rows.odd_root(rows.OddRoot(a, 5) ** 12, 3), rows.OddRoot(a, 5) ** 4)
+
     def test_e_to_a_power_is_never_0_and_is_real_only_above_0(self):
         row = rows.RECORDS[sympy.exp].row
         self.assertFalse(row.fits(sympy.S.Zero))

@@ -55,13 +55,13 @@ def _zero(search, point):
     """What is 0 at the point, a SymPy value: a slope is made, and is None if
     it cannot be."""
     if point.zero is not None:
-        return build.build(point.zero)
+        return build.build(point.zero, root=None)
     middle = sympy.Float(point.across, points.WORKING)
     try:
         structure = signed(search.structure, search.variable, (middle - point.reach, middle + point.reach))
     except bounds.Undefined:
         return None
-    slope = sympy.diff(build.build(structure), build.build(search.variable))
+    slope = sympy.diff(build.build(structure, root=None), build.build(search.variable))
     return None if slope.has(sympy.Derivative, sympy.Subs) else slope
 
 
@@ -106,7 +106,7 @@ def _answers(structure, variable):
         checks = check.Checks(check.Points(check.SEED), over_reals=over_reals)
         try:
             ((answer, _),) = operations.work(
-                "solve", build.build(equation), [name], checks, build.as_typed(equation))
+                "solve", build.build(equation, root=None), [name], checks, build.as_typed(equation))
             break
         except reals.TryReals as nothing:
             if nothing.raised:
@@ -125,7 +125,7 @@ def _answers(structure, variable):
     numbers, families = [], []
     for each in answer:
         if isinstance(each, write.Written):
-            member = build.build(each.structure[2])
+            member = build.build(each.structure[2], root=None)
             offset = member.subs(WHOLE_NUMBER, 0)
             families.append((offset, sympy.expand(member.subs(WHOLE_NUMBER, 1) - offset)))
         else:

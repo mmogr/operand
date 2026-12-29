@@ -1,5 +1,7 @@
 """Simplify, partial fractions, series and substitute, past their worked
-examples: what each gives, what each refuses, and the key each says it by."""
+examples: what each gives, what each refuses, and the key each says it by. And
+what every operation makes of a line with an odd root in it, held to the line as
+the app reads it."""
 
 import json
 import unittest
@@ -7,7 +9,7 @@ import unittest
 import sympy
 
 import bridge
-from bridge import build, coding, operations, templates
+from bridge import build, coding, operations, rows, templates
 from bridge.tests import patch
 from bridge.tests.test_coding import request
 
@@ -18,8 +20,13 @@ def exact(structure):
 
 
 def ratio(part):
-    """The fraction a whole number, or one over another, is."""
-    return sympy.Rational(part) if isinstance(part, int) else sympy.Rational(part[1], part[2])
+    """The fraction a structure of whole numbers and decimals is: one, one over another, their sum or product."""
+    if isinstance(part, int):
+        return sympy.Rational(part)
+    if part[0] == "decimal":
+        return sympy.Rational(part[1], 10 ** part[2])
+    numbers = [ratio(each) for each in part[1:]]
+    return numbers[0] / numbers[1] if part[0] == "div" else sum(numbers) if part[0] == "add" else sympy.prod(numbers)
 
 
 class Draws:
@@ -43,6 +50,8 @@ def value(part, at):
     if isinstance(part, (int, str)):
         return complex(at[part] if isinstance(part, str) else part)
     head, parts = part[0], part[1:]
+    if head == "constant":
+        return complex(sympy.N({"i": sympy.I, "pi": sympy.pi, "e": sympy.E}[parts[0]]))
     if head in ("sqrt", "root", "pow"):
         base = value(parts[0], at)
         exponent = sympy.S.Half if head == "sqrt" else ratio(parts[1]) if head == "pow" else 1 / ratio(parts[1])
@@ -53,36 +62,83 @@ def value(part, at):
                 return complex((-1) ** int(exponent.p) * abs(base) ** float(exponent))
         return base ** float(exponent)
     values = [value(each, at) for each in parts]
+    if head in ("exp", "abs"):
+        return complex(sympy.N(sympy.E)) ** values[0] if head == "exp" else complex(abs(values[0]))
     if head == "div":
         return values[0] / values[1]
     return sum(values) if head == "add" else complex(sympy.prod(values))
 
 
+def slope(line, at, name):
+    """The slope of a structure by a name where each name is the number `at` has for it, by a difference of
+    its values (`value`) either side."""
+    step = 1e-6
+    above, below = ({**at, name: at[name] + way * step} for way in (1, -1))
+    return (value(line, above) - value(line, below)) / (2 * step)
+
+
+def put(line, name, replacement):
+    """A structure with another in place of a name."""
+    if isinstance(line, list):
+        return [line[0]] + [put(part, name, replacement) for part in line[1:]]
+    return replacement if line == name else line
+
+
+def asked(operation, line, arguments=""):
+    """The reply to an operation on a structure, read: its forms and all it says beside them. With no
+    operation, the reply to a request for the other forms of the structure."""
+    written = json.dumps(line, separators=(",", ":"))
+    if operation is None:
+        return json.loads(bridge.reply(('{"version":5,"forms":%s}' % written).encode("utf-8")))
+    return json.loads(bridge.reply(request(written, operation, arguments)))
+
+
+def drawn(seed, count):
+    """Products, quotients and powers of odd and even roots of a and b, drawn from a seed."""
+    draw = Draws(seed)
+
+    def power():
+        under = draw.choice(["a", "a", "b", ["mul", "a", "b"], ["pow", "a", 2], ["mul", -8, "a"]])
+        index = 2 + draw.below(6)
+        inner = draw.choice([under, under, ["root", under, 2 + draw.below(4)]])
+        fraction = ["div", draw.choice([n for n in range(1, 9) if n % index]), index]
+        return draw.choice([["root", inner, index], ["sqrt", inner], ["pow", ["root", inner, index], 2 + draw.below(4)],
+                            ["pow", inner, fraction]])
+
+    def product():
+        return ["mul"] + [draw.choice([power(), power(), "a", ["pow", "b", 2], 3]) for _ in range(2 + draw.below(2))]
+    return [draw.choice([product(), ["div", product(), product()], ["pow", product(), ["div", 2, 3]]])
+            for _ in range(count)]
+
+
+# Each name above 0 and below it, in turn and together.
+BOTH_SIDES = [{"a": a, "b": b} for a, b in ((0.37, 1.3), (-0.37, 1.3), (1.9, -1.3), (-1.9, -1.3))]
+
+
 class SimplifyTests(unittest.TestCase):
     def simplified(self, line):
-        reply = json.loads(bridge.reply(request(json.dumps(line, separators=(",", ":")))))
+        reply = asked("simplify", line)
         # What is said of how it was checked is of an integral in it alone.
         self.assertEqual(reply.get("checked"), "symbolically" if "integral" in str(line) else "no", reply)
         return reply["forms"][0]["expression"]
 
     def test_an_odd_root_is_joined_with_no_power_that_would_be_read_otherwise(self):
         third, sixth, half = ["root", "a", 3], ["root", "a", 6], ["sqrt", "a"]
-        # SymPy has √a, ∛a, ⁶√a twice and a^(5/6) for these, none of which is the line where a is below 0.
+        # SymPy has √a, ⁶√a, a^(1/6) and a^(5/6) for these, none of which is the line where a is below 0.
         for line, stays in ((["mul", third, sixth], ["mul", sixth, third]),
-                            (["pow", half, ["div", 2, 3]], ["pow", half, ["div", 2, 3]]),
                             (["sqrt", third], ["sqrt", third]), (["div", half, third], ["div", half, third]),
-                            (["mul", third, half], ["mul", half, third])):
+                            (["mul", third, half], ["mul", third, half])):
             with self.subTest(line):
                 self.assertEqual(self.simplified(line), stays)
-        # What is beside them is simplified as it was, and a whole power of an odd root is taken out.
+        # What is beside them is simplified as it was, and the powers of one odd root are one power.
         self.assertEqual(self.simplified(["add", ["mul", third, sixth], "a", "a"]),
                          ["add", ["mul", sixth, third], ["mul", 2, "a"]])
         beside = ["div", ["add", ["pow", "x", 2], -1], ["add", "x", -1]]
-        self.assertEqual(self.simplified(["mul", third, half, beside]), ["mul", half, ["add", "x", 1], third])
+        self.assertEqual(self.simplified(["mul", third, half, beside]), ["mul", third, half, ["add", "x", 1]])
         self.assertEqual(self.simplified(["mul", third, third, third, third, half]),
-                         ["mul", ["pow", "a", ["div", 3, 2]], third])
+                         ["mul", half, ["pow", "a", ["div", 4, 3]]])
 
-    def test_powers_that_read_the_same_once_joined_are_joined_as_before(self):
+    def test_powers_that_read_the_same_once_joined_are_joined(self):
         third, half = ["root", "a", 3], ["sqrt", "a"]
         for line, joined in ((["mul", half, half], "a"), (["mul", third, third, third], "a"),
                              (["mul", ["pow", "a", ["div", 1, 2]], ["pow", "a", ["div", 3, 2]]], ["pow", "a", 2]),
@@ -90,12 +146,10 @@ class SimplifyTests(unittest.TestCase):
                              (["mul", third, "a"], ["pow", "a", ["div", 4, 3]]),
                              (["div", "a", third], ["pow", "a", ["div", 2, 3]]),
                              (["mul", ["root", "a", 4], ["root", "a", 4]], half),
-                             # ∛(√a) is the principal root where a is below 0, as ⁶√a is.
+                             # ∛(√a) is the principal root where a is below 0, as ⁶√a is: √a is never below 0.
                              (["root", half, 3], ["root", "a", 6]),
-                             # Both of these are below 0 together, and so is the product that SymPy has.
-                             (["mul", ["sqrt", ["root", ["div", "a", 2], 5]], half, ["pow", "a", 4]],
-                              ["div", ["mul", ["pow", 2, ["div", 9, 10]], ["pow", "a", ["div", 23, 5]]], 2]),
-                             (["root", ["pow", "a", 3], 3], ["root", ["pow", "a", 3], 3]),
+                             # The real cube root of a³ is a, and that of a⁶ is a².
+                             (["root", ["pow", "a", 3], 3], "a"), (["root", ["pow", "a", 6], 3], ["pow", "a", 2]),
                              (["mul", third, ["root", "b", 3]], ["mul", third, ["root", "b", 3]])):
             with self.subTest(line):
                 self.assertEqual(self.simplified(line), joined)
@@ -105,27 +159,30 @@ class SimplifyTests(unittest.TestCase):
         # a^(2/3) and ∛a to SymPy, which the app would read as the real powers.
         self.assertEqual(self.simplified(["mul", ["sqrt", "a"], sixth]), ["pow", sixth, 4])
         self.assertEqual(self.simplified(["mul", sixth, sixth]), ["pow", sixth, 2])
+        self.assertEqual(self.simplified(["pow", ["sqrt", "a"], ["div", 2, 3]]), ["pow", sixth, 2])
         self.assertEqual(self.simplified(["div", ["mul", ["root", "a", 3], sixth], ["sqrt", "a"]]),
                          ["div", ["root", "a", 3], ["pow", sixth, 2]])
+        # e^(ln a/3) is the principal root, which SymPy writes ∛a.
+        self.assertEqual(self.simplified(["exp", ["div", ["ln", "a"], 3]]), ["pow", sixth, 2])
 
-    def test_what_is_never_below_0_and_a_line_of_numbers_are_simplified_as_before(self):
-        above = ["add", ["pow", "a", 2], 1]
-        self.assertEqual(self.simplified(["mul", ["root", above, 3], ["root", above, 6]]), ["sqrt", above])
+    def test_what_is_never_below_0_and_a_line_of_numbers_have_powers_of_sympys_own(self):
+        for above in (["add", ["pow", "a", 2], 1], ["add", ["pow", "a", 2], "a", 1]):
+            self.assertEqual(self.simplified(["mul", ["root", above, 3], ["root", above, 6]]), ["sqrt", above])
         self.assertEqual(self.simplified(["mul", ["root", 2, 3], ["root", 2, 6]]), ["sqrt", 2])
         self.assertEqual(self.simplified(["mul", ["root", -8, 3], ["root", 64, 6]]), -4)
 
-    def test_a_sum_under_a_root_is_taken_on_each_side_of_0_as_a_name_is(self):
-        under = ["add", "a", 5]
-        # a + 5 is on neither side of 0 wherever a is on one, and the two odd roots of it are still one power.
-        self.assertEqual(self.simplified(["mul", ["root", under, 3], ["root", under, 5]]),
-                         ["pow", under, ["div", 8, 15]])
-        self.assertEqual(self.simplified(["pow", ["sqrt", under], ["div", 2, 6]]), ["root", under, 6])
-        self.assertEqual(self.simplified(["mul", ["root", under, 3], ["root", under, 6]]),
-                         ["mul", ["root", under, 6], ["root", under, 3]])
-
-    def test_a_function_under_a_root_is_taken_on_each_side_of_0_too_and_a_power_of_a_root_is_in_lowest_terms(self):
+    def test_a_sum_or_a_function_under_an_odd_root_is_read_as_a_name_is(self):
         sine = ["sin", "x"]
-        # (⁹√u)³ is ∛u whatever u is, as SymPy has it: sin x is on both sides of 0, and ln x is not always real.
+        for under in (["add", "a", 5], sine):
+            with self.subTest(under):
+                self.assertEqual(self.simplified(["mul", ["root", under, 3], ["root", under, 5]]),
+                                 ["pow", under, ["div", 8, 15]])
+                self.assertEqual(self.simplified(["mul", ["root", under, 3], ["root", under, 6]]),
+                                 ["mul", ["root", under, 6], ["root", under, 3]])
+        self.assertEqual(self.simplified(["pow", ["sqrt", ["add", "a", 5]], ["div", 2, 6]]),
+                         ["root", ["add", "a", 5], 6])
+        # (⁹√u)³ is ∛u whatever u is, as SymPy has a power: sin x is on both sides of 0, and ln x is not
+        # always real.
         for under in (sine, ["ln", "x"], ["div", "x", ["add", "x", 1]]):
             with self.subTest(under):
                 self.assertEqual(self.simplified(["pow", ["root", under, 9], 3]), ["root", under, 3])
@@ -133,24 +190,14 @@ class SimplifyTests(unittest.TestCase):
         self.assertEqual(self.simplified(["pow", ["root", ["root", sine, 3], 3], 3]), ["root", sine, 3])
         self.assertEqual(self.simplified(["mul", ["pow", sine, ["div", 1, 9]], ["pow", sine, ["div", 2, 9]]]),
                          ["root", sine, 3])
-        self.assertEqual(self.simplified(["mul", ["root", sine, 3], ["root", sine, 5]]), ["pow", sine, ["div", 8, 15]])
-        self.assertEqual(self.simplified(["mul", ["root", sine, 3], ["root", sine, 6]]),
-                         ["mul", ["root", sine, 6], ["root", sine, 3]])
 
-    def test_with_more_names_than_are_taken_in_turn_powers_stay_that_are_not_the_same_as_they_stand(self):
-        # ∛a·⁵√a is a^(8/15) at every a. It is not shown: five names are more than operations.MOST_NAMES.
+    def test_odd_roots_of_one_name_are_joined_however_many_names_are_beside_them(self):
         names = ["mul", ["root", "a", 3], ["root", "a", 5], "b", "c", "d", "f"]
-        self.assertEqual(self.simplified(names), ["mul", "b", "c", "d", "f", ["root", "a", 5], ["root", "a", 3]])
-        self.assertEqual(self.simplified(names[:5]), ["mul", ["pow", "a", ["div", 8, 15]], "b", "c"])
-        # What is the same as it stands needs no name taken in turn.
+        self.assertEqual(self.simplified(names), ["mul", ["pow", "a", ["div", 8, 15]], "b", "c", "d", "f"])
         self.assertEqual(self.simplified(["mul", ["pow", ["root", "a", 9], 3], "b", "c", "d", "f"]),
                          ["mul", ["root", "a", 3], "b", "c", "d", "f"])
 
-    def test_an_answer_that_has_an_odd_root_where_the_line_has_none_is_held_to_the_line_too(self):
-        # e^(ln a/3) is the principal root, which SymPy writes ∛a.
-        self.assertEqual(self.simplified(["exp", ["div", ["ln", "a"], 3]]), ["pow", ["root", "a", 6], 2])
-
-    def test_what_a_limit_an_integral_or_a_derivative_in_a_line_came_to_is_read_and_is_not_worked_out_again(self):
+    def test_what_a_limit_an_integral_or_a_derivative_in_a_line_came_to_is_read_as_the_line_is(self):
         third, sixth = ["root", "a", 3], ["root", "a", 6]
         for line, simplified in ((["limit", ["root", "x", 3], "x", -8], -2),
                                  (["limit", ["div", ["root", "x", 3], "x"], "x", 0], ["constant", "infinity"]),
@@ -159,11 +206,16 @@ class SimplifyTests(unittest.TestCase):
                                  (["add", ["limit", ["root", "x", 3], "x", -8], ["mul", third, sixth]],
                                   ["add", ["mul", sixth, third], -2]),
                                  (["mul", third, sixth, ["integral", ["mul", 2, "x"], "x"]],
-                                  ["mul", sixth, ["pow", "x", 2], third]),
+                                  ["mul", sixth, third, ["pow", "x", 2]]),
                                  (["mul", ["root", "x", 3], ["integral", ["root", "x", 3], "x"]],
-                                  ["div", ["mul", 3, ["pow", "x", ["div", 5, 3]]], 4])):
+                                  ["div", ["mul", 3, ["pow", "x", ["div", 5, 3]]], 4]),
+                                 (["mul", ["derivative", ["f", "x"], "x"], ["root", "x", 3], ["root", "x", 6]],
+                                  ["mul", ["root", "x", 6], ["root", "x", 3], ["derivative", ["f", "x"], "x"]])):
             with self.subTest(line):
                 self.assertEqual(self.simplified(line), simplified)
+        # The integral of ∛x from −8 to 0, which SymPy has as 12 times a root of −1.
+        between = ["mul", third, ["integral", ["root", "x", 3], "x", -8, 0]]
+        self.assertEqual(asked("simplify", between)["forms"][0]["expression"], ["mul", -12, third])
         worked, own = [], templates._worked
 
         def counted(template, checks):
@@ -173,84 +225,393 @@ class SimplifyTests(unittest.TestCase):
             self.simplified(["mul", ["root", "x", 3], ["integral", ["root", "x", 3], "x"]])
         self.assertEqual(len(worked), 1)
 
-    def test_nothing_past_sympys_own_answer_makes_a_refusal_of_a_line(self):
-        line = ["mul", ["root", "a", 3], ["root", "a", 6]]
+    def test_where_sympy_fails_at_a_line_with_an_odd_root_the_result_is_the_line_as_it_is_read(self):
+        third, sixth = ["root", "a", 3], ["root", "a", 6]
 
         def raises(error):
             def raised(*_):
                 raise error
             return raised
-        # Held apart in a way that does not read as the line, as √a does not: the line as it was typed.
-        with patch.attribute(operations, "_apart", lambda _: sympy.sqrt(sympy.Symbol("a"))):
-            self.assertEqual(self.simplified(line), line)
-        # And where the bridge or SymPy raises on the way.
-        for error in (coding.failure, ValueError("half done"), RecursionError()):
-            error = operations.Failed("could-not-do-this") if error is coding.failure else error
-            with self.subTest(error), patch.attribute(operations, "_reads_as", raises(error)):
-                self.assertEqual(self.simplified(line), line)
-        # The derivative of a function with no rule cannot be taken on each side of 0 of its variable.
-        undone = ["mul", ["derivative", ["f", "x"], "x"], ["root", "x", 3], ["root", "x", 6]]
-        self.assertEqual(self.simplified(undone), undone)
-        # The reading declines what has ∞ in it.
-        endless = ["mul", ["root", "a", 3], ["root", "a", 6], ["constant", "infinity"]]
+        for error in (operations.Failed("could-not-do-this"), ValueError("half done"), RecursionError()):
+            for operation in operations.EQUAL:
+                with self.subTest(error, operation=operation), \
+                        patch.entry(operations.OPERATIONS, operation, raises(error)):
+                    self.assertEqual(asked(operation, ["mul", third, sixth, "b"])["forms"][0]["expression"],
+                                     ["mul", third, sixth, "b"])
+                    # A line with no such root says what it said, and so does any other operation.
+                    self.assertIn("failed", asked(operation, ["mul", ["sqrt", "a"], "a"]))
+        with patch.entry(operations.OPERATIONS, "differentiate", raises(ValueError("half done"))):
+            self.assertEqual(asked("differentiate", third, '"a"'), {"version": 5, "failed": "could-not-do-this"})
+        # 0 to a power with a name in it, which SymPy writes with its complex infinity, has no writing.
+        endless = ["mul", third, sixth, ["pow", 0, ["mul", -1, "a"]]]
         self.assertEqual(self.simplified(endless), endless)
+        self.assertEqual(asked("simplify", ["mul", ["sqrt", "a"], endless[3]])["failed"], "not-defined")
+        # A sum that came to what has no writing is not given back as it was typed, unworked.
+        summed = ["mul", ["sum", ["pow", third, "n"], "n", 0, "m"], sixth]
+        self.assertEqual(asked("simplify", summed), {"version": 5, "failed": "could-not-do-this"})
         # A line that was refused is refused as it was.
         self.assertEqual(bridge.reply(request('["div",["root","a",3],0]')), coding.failure("not-defined"))
 
-    def test_a_matrix_is_read_whole_as_one_line_is(self):
+    def test_a_matrix_is_read_entry_by_entry(self):
         third, sixth, fifth = ["root", "a", 3], ["root", "a", 6], ["root", "a", 5]
         joined = ["matrix", [["mul", ["sqrt", "a"], ["sqrt", "a"]], ["mul", third, fifth]]]
         self.assertEqual(self.simplified(joined), ["matrix", ["a", ["pow", "a", ["div", 8, 15]]]])
-        # Where one entry of SymPy's is not the line's, every odd root of the matrix is apart.
         self.assertEqual(self.simplified(joined + [[["mul", third, sixth], 1]]),
-                         ["matrix", ["a", ["mul", fifth, third]], [["mul", sixth, third], 1]])
+                         ["matrix", ["a", ["pow", "a", ["div", 8, 15]]], [["mul", sixth, third], 1]])
 
     def test_lines_drawn_at_random_are_equal_to_what_they_are_simplified_to_on_both_sides_of_0(self):
-        draw = Draws(479)
-
-        def power():
-            under = draw.choice(["a", "a", "b", ["mul", "a", "b"], ["pow", "a", 2], ["mul", -8, "a"]])
-            index = 2 + draw.below(6)
-            inner = draw.choice([under, under, ["root", under, 2 + draw.below(4)]])
-            fraction = ["div", draw.choice([n for n in range(1, 9) if n % index]), index]
-            return draw.choice([["root", inner, index], ["sqrt", inner], ["pow", ["root", inner, index], 2 + draw.below(4)],
-                                ["pow", inner, fraction]])
-
-        def product():
-            return ["mul"] + [draw.choice([power(), power(), "a", ["pow", "b", 2], 3]) for _ in range(2 + draw.below(2))]
-
         changed = 0
-        for _ in range(60):
-            line = draw.choice([product(), ["div", product(), product()], ["pow", product(), ["div", 2, 3]]])
+        for line in drawn(479, 60):
             answer = self.simplified(line)
             changed += answer != line
-            for a, b in ((0.37, 1.3), (-0.37, 1.3), (1.9, -1.3), (-1.9, -1.3)):
-                at = {"a": a, "b": b}
+            for at in BOTH_SIDES:
                 with self.subTest(line, at=at):
                     self.assertAlmostEqual(abs(value(answer, at) / value(line, at) - 1), 0, 9)
         self.assertGreater(changed, 40)
 
-    def test_a_line_with_no_root_but_a_square_root_is_not_built_as_typed(self):
+    def test_no_line_is_built_a_second_time_as_it_was_typed(self):
         def refused(_):
             raise AssertionError("built as typed, which empties SymPy's cache")
         with patch.attribute(build, "as_typed", refused):
-            self.assertEqual(self.simplified(["mul", ["sqrt", "a"], ["sqrt", "a"], ["pow", "x", 2]]),
-                             ["mul", "a", ["pow", "x", 2]])
+            self.assertEqual(self.simplified(["mul", ["root", "a", 3], ["root", "a", 6], ["pow", "x", 2]]),
+                             ["mul", ["root", "a", 6], ["root", "a", 3], ["pow", "x", 2]])
             self.assertEqual(self.simplified(["div", ["add", ["pow", "x", 2], -1], ["add", "x", -1]]), ["add", "x", 1])
 
-    def test_a_root_of_minus_one_and_of_i_is_so_many_half_turns_from_the_numbers_above_0(self):
-        i, sixth = sympy.I, sympy.Rational(1, 6)
-        for number, turns in ((sympy.Integer(2), 0), (sympy.Integer(-2), 1), (i, sympy.S.Half), ((-1) ** sixth, sixth),
-                              (i ** (2 * sixth), sixth), (2 * i ** (2 * sixth) / i, -2 * sixth),
-                              # The principal power of −i is taken from −1/2, and not from 3/2.
-                              (sympy.Pow(-i, 2 * sixth, evaluate=False), -sixth)):
-            with self.subTest(number):
-                # Two turns more or fewer is the same number.
-                self.assertEqual((operations._turns(number) - turns) % 2, 0)
-        self.assertIsNone(operations._turns(1 + i))
+
+class ReadingTests(unittest.TestCase):
+    """Every operation but solve works on a line as the app reads its powers (issue #497)."""
+
+    def given(self, operation, line, arguments=""):
+        reply = asked(operation, line, arguments)
+        self.assertNotIn("failed", reply, line)
+        return reply["forms"][0]["expression"]
+
+    def test_a_power_of_what_has_a_name_in_it_is_built_as_the_app_reads_it(self):
+        a, x, third = sympy.Symbol("a"), sympy.Symbol("x"), sympy.Rational(1, 3)
+        root, square = coding.structure(["root", "a", 3]), coding.structure(["root", ["pow", "a", 2], 3])
+        self.assertEqual(build.build(root), rows.OddRoot(a, 3))
+        self.assertEqual(build.build(coding.structure(["pow", "a", ["div", 4, 6]])), rows.OddRoot(a, 3) ** 2)
+        self.assertEqual(build.build(coding.structure(["mul", ["root", "a", 3], ["root", "a", 6]])),
+                         rows.OddRoot(a, 3) * a ** (third / 2))
+        # The odd roots of one thing in a product are one power of one root, and with its whole powers beside
+        # them once the whole product is known: SymPy joins those with a power of its own where there is one.
+        joined = build.build(coding.structure(["mul", "a", ["root", "a", 3], ["root", "a", 5]]))
+        self.assertEqual((joined, build.joined(joined)), (a * rows.OddRoot(a, 15) ** 8, rows.OddRoot(a, 15) ** 23))
+        self.assertEqual(build.joined(build.build(coding.structure(["div", "a", ["root", "a", 3]]))),
+                         rows.OddRoot(a, 3) ** 2)
+        self.assertEqual(build.joined(build.build(coding.structure(["mul", "a", ["root", "a", 3], ["root", "a", 6]]))),
+                         rows.OddRoot(a, 3) * a ** (7 * third / 2))
+        # With what is shown of it, as it stands, or as SymPy's own power, by what is to work on it.
+        self.assertEqual([build.build(square, root=how) for how in (rows.odd_root, rows.OddRoot, None)],
+                         [(a ** 2) ** third, rows.OddRoot(a ** 2, 3), (a ** 2) ** third])
+        self.assertEqual((build.build(root, root=None), build.as_typed(root).doit()), (a ** third, a ** third))
+        asked_of = ("expand", "substitute", "solve", "eigenvalues")
+        self.assertEqual([operations.root_for(operation) for operation in asked_of],
+                         [rows.odd_root, rows.OddRoot, None, None])
+        # A limit, a sum, a product and an integral from one number to another keep SymPy's own powers.
+        for template in (["limit", ["root", "x", 3], "x", -8], ["sum", ["root", "x", 3], "x", 1, 3],
+                         ["product", ["root", "x", 3], "x", 1, 3], ["integral", ["root", "x", 3], "x", -8, 0]):
+            with self.subTest(template):
+                self.assertEqual(build.build(coding.structure(template)).args[0], x ** third)
+        for template in (["integral", ["root", "x", 3], "x"], ["derivative", ["root", "x", 3], "x"]):
+            with self.subTest(template):
+                self.assertEqual(build.build(coding.structure(template)).args[0], rows.OddRoot(x, 3))
+        # What one came to is read as the app reads it written, and of a number below 0 the root is real.
+        self.assertEqual(build.as_read(a ** third * (-sympy.Integer(1)) ** third), -rows.OddRoot(a, 3))
+        self.assertEqual(build.build(coding.structure(["root", -8, 3])), -2)
+
+    def test_expand_factor_and_the_forms_of_a_result_join_no_odd_root_with_an_even_one(self):
+        third, sixth = ["root", "a", 3], ["root", "a", 6]
+        # SymPy has √a for the first, a^(2/3) for the second and ∛a for the third.
+        for line, stays in ((["mul", third, sixth], ["mul", sixth, third]),
+                            (["mul", ["sqrt", "a"], sixth], ["pow", sixth, 4]),
+                            (["pow", ["sqrt", "a"], ["div", 2, 3]], ["pow", sixth, 2]),
+                            (["mul", third, ["root", "a", 5]], ["pow", "a", ["div", 8, 15]])):
+            for operation in ("expand", "factor"):
+                with self.subTest(line, operation=operation):
+                    self.assertEqual(self.given(operation, line), stays)
+            with self.subTest(line):
+                self.assertEqual([form["expression"] for form in asked(None, line)["forms"]], [stays])
+        self.assertEqual(self.given("expand", ["pow", ["add", third, 1], 3]),
+                         ["add", ["mul", 3, ["pow", "a", ["div", 2, 3]]], ["mul", 3, third], "a", 1])
+        self.assertEqual(self.given("factor", ["add", third, ["pow", third, 4]]), ["mul", third, ["add", "a", 1]])
+
+    def test_a_derivative_is_the_slope_of_the_line_as_it_is_read(self):
+        third, sixth = ["root", "a", 3], ["root", "a", 6]
+        # 1/(2√a) to SymPy, which is the slope of √a.
+        self.assertEqual(self.given("differentiate", ["mul", third, sixth], '"a"'),
+                         ["div", third, ["mul", 2, ["pow", "a", ["div", 5, 6]]]])
+        self.assertEqual(self.given("differentiate", third, '"a"'), ["div", 1, ["mul", 3, ["pow", "a", ["div", 2, 3]]]])
+        self.assertEqual(self.given("differentiate", ["mul", "a", ["root", ["add", ["pow", "a", 2], -1], 3]], '"a"'),
+                         ["add", ["div", ["mul", 2, ["pow", "a", 2]],
+                                  ["mul", 3, ["pow", ["add", ["pow", "a", 2], -1], ["div", 2, 3]]]],
+                          ["root", ["add", ["pow", "a", 2], -1], 3]])
+
+    def test_a_line_of_numbers_alone_is_not_given_as_a_root_the_app_reads_as_another_number(self):
+        # ½ + (√3/2)i, which SymPy holds as the principal cube root of −1, and the app reads ∛(−1) as −1.
+        line = ["pow", ["root", -1, 6], 2]
+        for operation in ("simplify", "expand", "factor"):
+            with self.subTest(operation):
+                self.assertEqual(self.given(operation, line), line)
+        reply = asked(None, line)
+        self.assertEqual(reply["forms"][0]["expression"], line)
+        self.assertTrue(reply["forms"][1]["approximate"])
+        self.assertEqual(self.given("simplify", ["mul", ["root", -8, 6], ["root", -8, 6]]), ["mul", 2, line])
+        # The real root of a number below 0 is the number it is.
+        self.assertEqual(self.given("simplify", ["mul", ["root", -8, 3], ["root", -1, 6]]),
+                         ["mul", -2, ["root", -1, 6]])
+
+    def test_substitute_gives_the_line_with_the_value_put_in(self):
+        third, sixth = ["root", "a", 3], ["root", "a", 6]
+        # 8i to SymPy, which had √a for the line.
+        self.assertEqual(self.given("substitute", ["mul", third, sixth], '"a",-64'), ["mul", -8, ["root", -1, 6]])
+        self.assertEqual(self.given("substitute", third, '"a",-8'), -2)
+        self.assertEqual(self.given("substitute", third, '"a",["mul",-1,["constant","pi"]]'),
+                         ["mul", -1, ["root", ["constant", "pi"], 3]])
+        self.assertEqual(self.given("substitute", third, '"a",["pow","y",3]'), "y")
+        # a² is never below 0, and (√t)² is where t is: what is shown of a name is asked of what is put for it.
+        self.assertEqual(self.given("substitute", ["root", ["pow", "a", 2], 3], '"a",["sqrt","t"]'), ["root", "t", 3])
+        self.assertEqual(self.given("substitute", ["root", ["pow", "a", 2], 3], '"a",["add","t",1]'),
+                         ["root", ["pow", ["add", "t", 1], 2], 3])
+
+    def test_a_value_put_into_an_exponent_or_a_roots_index_is_read_as_the_line_with_it_in(self):
+        third = ["div", 1, 3]
+        # SymPy has the principal power once the value is in: ½ + (√3/2)i for the first where a is −1.
+        for line, arguments, gives in (
+                (["pow", "a", "b"], '"b",["div",1,3]', ["root", "a", 3]),
+                (["pow", -8, "b"], '"b",["div",1,3]', -2),
+                (["add", ["pow", "x", "n"], ["root", "x", 3]], '"n",["div",1,3]', ["mul", 2, ["root", "x", 3]]),
+                (["root", "a", "b"], '"b",3', ["root", "a", 3]),
+                (["pow", "a", ["add", "b", third]], '"b",["div",1,3]', ["pow", "a", ["div", 2, 3]]),
+                (["pow", "a", "b"], '"b",["decimal",2,1]', ["root", "a", 5]),
+                (["pow", ["pow", "a", "b"], "b"], '"b",["div",1,3]', ["root", "a", 9]),
+                (["pow", "a", "b"], '"b",["div",1,2]', ["sqrt", "a"])):
+            with self.subTest(line, arguments=arguments):
+                self.assertEqual(self.given("substitute", line, arguments), gives)
+        draw = Draws(7497)
+        for _ in range(40):
+            base = draw.choice(["a", ["mul", -8, "a"], ["add", "a", 1], ["pow", "a", 2]])
+            exponent = draw.choice(["n", ["div", "n", 3], ["add", "n", third], ["mul", 2, "n"], ["div", 1, "n"]])
+            line = draw.choice([["pow", base, exponent], ["root", base, "n"]])
+            line = draw.choice([line, ["mul", line, ["root", "a", 3]], ["add", line, ["sqrt", "a"]]])
+            replacement = draw.choice([third, ["div", 2, 3], ["div", 1, 5], 3, ["decimal", 2, 1], ["div", 1, 2], 5])
+            answer = self.given("substitute", line, '"n",%s' % json.dumps(replacement, separators=(",", ":")))
+            for at in BOTH_SIDES:
+                with self.subTest(line, replacement=replacement, at=at):
+                    self.assertAlmostEqual(abs(value(answer, at) / value(put(line, "n", replacement), at) - 1), 0, 9)
+
+    def test_an_odd_root_of_what_an_integral_or_a_sum_with_a_name_came_to_is_the_real_root_of_that(self):
+        # −12a, of which nothing is asked while it is an integral not yet worked out.
+        integral = ["integral", ["mul", "a", ["root", "x", 3]], "x", -8, 0]
+        summed = ["sum", ["mul", "a", ["root", ["mul", -1, "n"], 3]], "n", 1, 2]
+        for line, comes_to in ((["root", integral, 3], lambda a: -abs(12 * a) ** (1 / 3) * (1 if a > 0 else -1)),
+                               (["pow", integral, ["div", 2, 3]], lambda a: abs(12 * a) ** (2 / 3)),
+                               (["root", summed, 3], lambda a: -abs(a * (1 + 2 ** (1 / 3))) ** (1 / 3) * (1 if a > 0 else -1))):
+            answer = self.given("simplify", line)
+            for a in (2.0, -2.0, 0.3):
+                with self.subTest(line, a=a):
+                    self.assertAlmostEqual(value(answer, {"a": a}), comes_to(a), 9)
+        self.assertEqual(self.given("simplify", ["root", ["integral", ["root", "x", 3], "x", -8, 0], 3]),
+                         ["mul", -1, ["root", 12, 3]])
+
+    def test_an_odd_root_of_what_is_0_at_every_value_is_worked_on_as_any_other(self):
+        x, a = sympy.Symbol("x"), sympy.Symbol("a")
+        # Both it and what it is taken from 0 are shown never to be above 0: neither is turned twice.
+        self.assertEqual(rows.odd_root(sympy.sqrt(x ** 4) - x ** 2, 3), -(x ** 2 - sympy.sqrt(x ** 4)) ** sympy.Rational(1, 3))
+        nothing = ["root", ["add", ["sqrt", ["pow", "x", 4]], ["mul", -1, ["pow", "x", 2]]], 3]
+        for operation, arguments in (("simplify", ""), ("expand", ""), ("factor", ""), ("differentiate", '"x"')):
+            with self.subTest(operation):
+                self.given(operation, nothing, arguments)
+        self.given("simplify", ["root", ["add", ["pow", "x", 2], ["mul", -1, ["pow", ["abs", "x"], 2]]], 3])
+        self.given("substitute", ["root", ["add", ["abs", "b"], "b"], 15], '"b",["mul",-1,["pow","t",2]]')
+        self.given("substitute", ["root", ["add", ["sqrt", ["pow", "a", 2]], "a"], 3], '"a",["mul",-1,["exp","t"]]')
+        self.assertEqual(rows.odd_root(-a ** 2, 3), -(a ** 2) ** sympy.Rational(1, 3))
+
+    def test_an_odd_root_of_a_number_whose_sign_sympy_does_not_tell_is_the_real_root_once_it_is(self):
+        i = ["constant", "i"]
+        # −2, −64 and −4, written with i: SymPy's own power of each is the principal one.
+        for line, comes_to in ((["root", ["mul", ["pow", ["add", 1, i], 2], i], 3], ["mul", -1, ["root", 2, 3]]),
+                               (["root", ["pow", ["add", 2, ["mul", 2, i]], 4], 3], -4),
+                               (["root", ["pow", ["add", 1, ["mul", -1, i]], 4], 5], ["mul", -1, ["pow", 2, ["div", 2, 5]]])):
+            for operation in ("simplify", "expand"):
+                with self.subTest(line, operation=operation):
+                    self.assertEqual(self.given(operation, line), comes_to)
+        forms = asked(None, ["root", ["mul", ["pow", ["add", 1, i], 2], i], 3])["forms"]
+        self.assertEqual(forms[1]["expression"], ["decimal", -125992104989487316476721060728, 29])
+
+    def test_what_simplify_gives_of_a_line_with_a_root_past_the_square_root_is_held_to_the_line(self):
+        # SymPy has ¹²√(−1)·√a·¹²√(1 − eᵇ) for the first, which the line is not where b is above 0.
+        twelfth = ["root", ["add", ["exp", "b"], -1], 12]
+        self.assertEqual(self.given("simplify", ["mul", ["root", ["root", ["add", ["exp", "b"], -1], 4], 3], ["sqrt", "a"]]),
+                         ["mul", ["sqrt", "a"], twelfth])
+        fourth = ["root", ["add", ["exp", "x"], -1], 4]
+        self.assertEqual(self.given("simplify", ["mul", fourth, ["pow", "x", 2]]), ["mul", ["pow", "x", 2], fourth])
+        # What it gives rightly is given.
+        self.assertEqual(self.given("simplify", ["add", ["pow", ["root", "x", 3], 3], ["pow", ["root", "x", 4], 4]]),
+                         ["mul", 2, "x"])
+        # The product from −3 to m has m + 4 factors: what it is simplified to is that where m is a whole number,
+        # and is not what SymPy has for the product, which cannot be written, at any other.
+        product = ["product", ["mul", "a", ["root", ["mul", "a", "n"], 15]], "n", -3, "m"]
+        self.assertEqual(self.given("simplify", product)[1], ["pow", "a", ["add", "m", 4]])
+
+    def test_an_antiderivative_is_held_to_the_line_as_it_is_read(self):
+        def integrated(line):
+            return asked("integrate", line, '"x"')
+        third, sixth = ["root", "x", 3], ["root", "x", 6]
+        self.assertEqual(integrated(third), {"version": 5, "checked": "symbolically", "forms": [
+            {"expression": ["div", ["mul", 3, ["pow", "x", ["div", 4, 3]]], 4], "approximate": False}]})
+        self.assertEqual(integrated(["mul", "x", ["root", ["add", ["pow", "x", 2], -1], 3]])["checked"], "symbolically")
+        # 2x^(3/2)/3 to SymPy, whose slope is √x and not the line: it is 2x/3 times the term where x is above 0,
+        # and that times the term as it is read is held to the line.
+        self.assertEqual(integrated(["mul", third, sixth]), {"version": 5, "checked": "symbolically", "forms": [
+            {"expression": ["div", ["mul", 2, third, ["pow", "x", ["div", 7, 6]]], 3], "approximate": False}]})
+        self.assertEqual(integrated(["add", ["mul", third, ["sqrt", "x"]], ["sin", "x"]])["forms"][0]["expression"],
+                         ["add", ["div", ["mul", 6, third, ["pow", "x", ["div", 3, 2]]], 11],
+                          ["mul", -1, ["cos", "x"]]])
+        # SymPy's antiderivative of (x^(5/6) + 1)² is no multiple of the term, and is not one of the line.
+        squared = ["pow", ["add", ["mul", third, ["sqrt", "x"]], 1], 2]
+        self.assertEqual(integrated(squared), {"version": 5, "failed": "check-failed"})
+        # What fails of the whole at a point is not passed term by term at other points: SymPy's
+        # antiderivative of the first term is none where a is below 0.
+        halved = ["mul", ["sqrt", ["div", "x", 2]], ["pow", ["add", "x", "a"], ["div", -3, 2]]]
+        for line in (halved, ["add", halved, ["mul", 3, ["root", "x", 5]]]):
+            with self.subTest(line):
+                self.assertEqual(integrated(line), {"version": 5, "failed": "check-failed"})
+        # One whose check at points would have SymPy search for minutes is checked with no search.
+        self.assertEqual(integrated(["add", ["root", ["mul", ["pow", ["mul", -1, "x"], ["div", -1, 3]], "x"], 11],
+                                     ["root", ["add", ["mul", 2, "x"], -3], 3]])["checked"], "numerically")
+
+    def test_antiderivatives_of_products_of_roots_drawn_at_random_have_their_lines_for_slopes(self):
+        draw, answered = Draws(6497), 0
+        for _ in range(24):
+            roots = [["root", "a", 2 + draw.below(6)] for _ in range(1 + draw.below(3))]
+            line = ["mul", *roots, draw.choice(["a", ["pow", "a", 2], "b", ["sqrt", "a"], ["root", "b", 3]])]
+            reply = asked("integrate", line, '"a"')
+            answered += "failed" not in reply
+            for at in BOTH_SIDES if "failed" not in reply else ():
+                with self.subTest(line, at=at):
+                    found = slope(reply["forms"][0]["expression"], at, "a")
+                    self.assertAlmostEqual(abs(found - value(line, at)) / max(1, abs(found)), 0, 5)
+        self.assertGreater(answered, 20)
+
+    def test_a_series_is_of_the_line_as_it_is_read(self):
+        def series(line, order=2):
+            return asked("series", line, '"x",%d' % order)
+        # SymPy has the principal root of −1 for the first term.
+        self.assertEqual(series(["root", ["add", "x", -1], 3])["forms"][0]["expression"],
+                         ["add", ["div", ["pow", "x", 2], 9], ["div", "x", 3], -1])
+        self.assertEqual(series(["root", ["add", "a", "x"], 3], 1)["forms"][0]["expression"],
+                         ["add", ["root", "a", 3], ["div", "x", ["mul", 3, ["pow", "a", ["div", 2, 3]]]]])
+        for line in (["root", "x", 3], ["mul", ["root", "x", 3], ["sin", "x"]], ["root", ["sin", "x"], 3]):
+            with self.subTest(line):
+                self.assertEqual(series(line), {"version": 5, "failed": "no-series"})
+        # About a pole, and under an absolute value: each root is 1 at 0 times a power SymPy has the series of.
+        self.assertEqual(series(["div", 1, ["add", ["root", ["add", "x", 1], 3], -1]], 1)["forms"][0]["expression"],
+                         ["add", ["div", ["mul", -2, "x"], 9], 1, ["div", 3, "x"]])
+        self.assertEqual(series(["abs", ["root", ["add", "x", 1], 3]], 1)["forms"][0]["expression"],
+                         ["add", ["div", "x", 3], 1])
+        # −1 at 0, which SymPy's own power is not: it had no −3 here.
+        self.assertEqual(series(["div", 1, ["add", ["root", ["add", ["pow", "x", 2], -1], 7], 1]])["forms"][0]["expression"],
+                         ["add", ["div", ["mul", -4, ["pow", "x", 2]], 7], -3, ["div", 7, ["pow", "x", 2]]])
+
+    def test_a_series_is_told_by_its_first_term_where_that_is_past_the_order_or_to_a_fraction(self):
+        above, a = sympy.Dummy(positive=True), sympy.Symbol("a")
+        third = sympy.Rational(1, 3)
+        for part, power in ((above ** 2 * (a + above), 2), (sympy.sin(above) ** third / above, -2 * third),
+                            ((above + above ** 2) ** -2, -2), (a * above ** third + above, third), (a ** 2, 0),
+                            (above * rows.OddRoot(a * above ** 2, 3), 5 * third),
+                            # Two terms that may cancel, a cosine and a logarithm are not told.
+                            (above + sympy.sin(above), None), (above * sympy.cos(above), None), (sympy.log(above), None)):
+            with self.subTest(part):
+                self.assertEqual(operations._first_power(part, above), power)
+        root = ["root", ["add", 1, ["mul", -1, "x"]], 13]
+        for line, order, gives in ((["mul", ["pow", "x", 3], root], 2, 0), (["mul", ["pow", "x", 3], root], 3, ["pow", "x", 3]),
+                                   (["mul", ["pow", "x", 3], ["root", ["sin", "x"], 3]], 2, 0),
+                                   # Not shown real on both sides of 0, and past the order on each.
+                                   (["mul", ["pow", "x", 3], ["root", ["add", ["sqrt", ["mul", "a", "x"]], "a"], 13]], 2, 0)):
+            with self.subTest(line, order=order):
+                self.assertEqual(asked("series", line, '"x",%d' % order)["forms"][0]["expression"], gives)
+        # To 7/3, between 2 and 3: what is to be left out of the terms to order 2 is no series of whole powers.
+        for order in (2, 3):
+            with self.subTest(order=order):
+                self.assertEqual(asked("series", ["mul", ["pow", "x", 2], ["root", ["sin", "x"], 3]], '"x",%d' % order)["failed"],
+                                 "no-series")
+
+    def test_a_series_makes_no_other_power_of_a_root_of_a_name_beside_the_variable(self):
+        def near(line, order, at):
+            """How far the series is from the line at a small x, over x to the order."""
+            reply = asked("series", line, '"x",%d' % order)
+            self.assertNotIn("failed", reply, line)
+            return abs(value(reply["forms"][0]["expression"], at) - value(line, at)) / abs(at["x"]) ** order
+        square = ["root", ["pow", "a", 2], 3]
+        # SymPy has a^(2/3) for ∛(a²), which is that as the app reads it, and which the principal one is not.
+        self.assertEqual(asked("series", ["pow", ["add", "x", square], 2], '"x",2')["forms"][0]["expression"],
+                         ["add", ["pow", "a", ["div", 4, 3]], ["mul", 2, ["pow", "a", ["div", 2, 3]], "x"], ["pow", "x", 2]])
+        lines = (["pow", ["add", "x", square], 2], ["div", 1, ["add", "x", square]],
+                 ["root", ["add", "x", ["pow", "a", 2], 1], 3], ["pow", ["add", "x", ["pow", "a", 2], 1], ["div", 2, 3]],
+                 ["root", ["add", "x", ["exp", "a"]], 3], ["root", ["add", ["pow", "a", 2], 1, ["mul", -1, "x"]], 3],
+                 ["root", ["add", "x", "a"], 3], ["mul", ["sqrt", ["add", "a", "x"]], ["root", ["add", "a", "x"], 6]],
+                 ["div", 1, ["add", ["root", ["add", "x", "a"], 3], ["mul", -1, ["root", "a", 3]]]],
+                 ["root", ["add", ["root", ["pow", ["add", "x", -1], 2], 10], -3], 9],
+                 # √(a²) is not a: a square root with no variable in it is not SymPy's to make another of.
+                 ["mul", ["pow", ["add", ["sqrt", ["pow", "a", 2]], "x"], 2], ["root", ["add", "x", 1], 3]])
+        for line in lines:
+            for a in (1.7, -1.7):
+                for x in (1e-3, -1e-3):
+                    with self.subTest(line, a=a, x=x):
+                        self.assertLess(near(line, 2, {"a": a, "x": x}), 1e-1)
+
+    def test_lines_drawn_at_random_are_equal_to_what_each_operation_gives_on_both_sides_of_0(self):
+        for operation, seed in (("expand", 1497), ("factor", 2497)):
+            changed = 0
+            for line in drawn(seed, 40):
+                answer = self.given(operation, line)
+                changed += answer != line
+                for at in BOTH_SIDES:
+                    with self.subTest(line, operation=operation, at=at):
+                        self.assertAlmostEqual(abs(value(answer, at) / value(line, at) - 1), 0, 9)
+            self.assertGreater(changed, 25)
+        for line in drawn(3497, 40):
+            for form in asked(None, line)["forms"]:
+                for at in BOTH_SIDES if not form["approximate"] else ():
+                    with self.subTest(line, form=form, at=at):
+                        self.assertAlmostEqual(abs(value(form["expression"], at) / value(line, at) - 1), 0, 9)
+
+    def test_derivatives_drawn_at_random_are_the_slopes_of_their_lines_on_both_sides_of_0(self):
+        for line in drawn(4497, 40):
+            answer = self.given("differentiate", line, '"a"')
+            for at in BOTH_SIDES:
+                with self.subTest(line, at=at):
+                    found = slope(line, at, "a")
+                    self.assertAlmostEqual(abs(value(answer, at) - found) / max(1, abs(found)), 0, 5)
+
+    def test_lines_drawn_at_random_with_a_value_put_in_are_what_substitute_gives(self):
+        draw = Draws(5497)
+        for line in drawn(5497, 40):
+            replacement = draw.choice([-64, -8, ["div", -1, 2], 8, ["div", 7, 3], ["mul", -1, ["pow", "t", 2]],
+                                       ["pow", "t", 3], ["add", "t", -1], ["sqrt", "t"]])
+            answer = self.given("substitute", line, '"a",%s' % json.dumps(replacement, separators=(",", ":")))
+            for at in ({"t": 0.37, "b": 1.3}, {"t": -0.37, "b": 1.3}, {"t": 1.9, "b": -1.3}, {"t": -1.9, "b": -1.3}):
+                with self.subTest(line, replacement=replacement, at=at):
+                    self.assertAlmostEqual(abs(value(answer, at) / value(put(line, "a", replacement), at) - 1), 0, 9)
 
 
 class PartialFractionsTests(unittest.TestCase):
+    def test_an_odd_root_among_the_coefficients_is_joined_with_no_even_one(self):
+        third, sixth, under = ["root", "a", 3], ["root", "a", 6], ["mul", ["add", "x", -1], ["add", "x", 1]]
+        # With ∛a alone above, the quotient is two, as it was.
+        given = asked("partial-fractions", ["div", ["add", ["mul", 2, "x"], third], under], '"x"')
+        self.assertEqual(given["forms"][0]["expression"],
+                         ["add", ["div", ["add", 2, ["mul", -1, third]], ["add", ["mul", 2, "x"], 2]],
+                          ["div", ["add", third, 2], ["add", ["mul", 2, "x"], -2]]])
+        # With ∛a·⁶√a, which SymPy had as √a, it is the line: what it gives is equal to it where a is below 0.
+        line = ["div", ["add", ["mul", 2, "x"], ["mul", third, sixth]], under]
+        given = asked("partial-fractions", line, '"x"')["forms"][0]["expression"]
+        for at in ({"a": 1.9, "x": 0.37}, {"a": -1.9, "x": 0.37}):
+            self.assertAlmostEqual(abs(value(given, at) / value(line, at) - 1), 0, 9)
+        of_x = ["div", ["root", "x", 3], under]
+        self.assertEqual(asked("partial-fractions", of_x, '"x"'), {"version": 5, "failed": "not-rational"})
+
     def fractions(self, expression, arguments='"x"'):
         return bridge.reply(request(expression, "partial-fractions", arguments))
 

@@ -7,26 +7,31 @@ are worth; limit, sum and product are that and no more, as are
 differentiate on a derivative and integrate on an indefinite integral, each
 by its own variable.
 
-- simplify gives what SymPy simplifies the expression to, where that is equal to the line as the app reads
-  it. The app reads a power to a fraction whose denominator is odd, of a real number below 0, as the real
-  power; SymPy reads it as the principal one, and joins the powers of one thing by rules that hold of
-  principal roots alone: to it ∛a·⁶√a is √a, which the line is not where a is below 0. So a line with a root,
-  or a power to what is no whole number, of what has a name in it is read as solve's own method reads one
-  (inner.constant): each odd root that may be of a number below 0 is apart from every other power
-  (rows.OddRoot). SymPy's answer is given where what it writes, read the same way, is shown to be equal to
-  that at every real value of the names but 0 (`_reads_as`). Where it is not shown, the line as it is read
-  is simplified, in which SymPy joins nothing with an odd root, and is given with its powers joined where
-  that reads the same, and otherwise with each power that would be read otherwise held apart (`_apart`):
-  ∛a·⁶√a stays as it is, and √a·⁶√a, which is a^(2/3) to SymPy and would be read as (∛a)², is (⁶√a)⁴. What
-  is written so is read back and compared before it is given. None of this makes a refusal of a line that
-  had an answer: where what would be written is not shown to read as the line does, or anything on the
-  way fails or raises, as the reading does at ∞, the result is the line as it was typed. The names are read
-  as real numbers. An integral, a sum, a product, a limit or a derivative in the line is what it came to
-  as the line was settled, written, and is not worked out again: so the limit of ∛x at −8 is −2 there too.
-  Where one has no writing, or was not worked out, as SymPy has 0 for 0 times one, the line is simplified
-  as SymPy has it. A matrix is read whole, as one line is: where SymPy's answer to one entry is not shown
-  to be equal, every odd root in the matrix is apart. A line of numbers alone, an equation and a list are
-  simplified as SymPy has them.
+- A line is built once as the app reads it (build.power), and every operation works on that but solve, and
+  eigenvalues, whose roots are found as solve finds them. The
+  app reads a power to a fraction whose denominator is odd, of a real number below 0, as the real power;
+  SymPy reads it as the principal one, and joins the powers of one thing by rules that hold of principal
+  roots alone: to it ∛a·⁶√a is √a, which the line is not where a is below 0. So an odd root of what has a
+  name in it, and is not shown never to be below 0, is a function of its own (rows.OddRoot), which SymPy
+  joins with no other power and which has its own slope, its own value and its power in lowest terms. The
+  names are read as real numbers. What an operation gives is written for the app to read it as what it is
+  (write.py): an odd root as one, and a power of SymPy's own to a fraction whose denominator is odd, of
+  what may be below 0, as the whole power of a root of twice the index: √a·⁶√a, which is a^(2/3) to SymPy
+  and would be read as (∛a)², is (⁶√a)⁴, and the principal cube root of −1 is (⁶√(−1))². That writing
+  is right of a power that is the principal one, as one is that the building made or that SymPy joined of
+  such. So where SymPy makes a power after the line is built that is not that, it is read again before
+  it is written: a power whose exponent a value was put into (`_substitute`), what a limit, a sum, a
+  product or an integral from one number to another came to, which are worked out with SymPy's own
+  powers, each as it was (build.OWN, templates.settle), an antiderivative (templates.antiderivative), and
+  what a series makes of a root (`_on_a_side`).
+- simplify, expand and factor give what SymPy makes of the line so read. Expand and factor work by rules
+  that hold of an odd root as of any name: ∛a·⁶√a stays as it is, and ∛a·⁵√a is a^(8/15). Simplify has
+  rules that do not hold of a root, so what it gives of a line with a root past the square root in it is
+  held to the line at points, and is the line as it is read where the two differ there (`_simplify`).
+  Where SymPy fails at a line with an odd root in it, or gives what cannot be written, the result is the
+  line as it was typed, which is equal to itself: a line that had an answer is not refused for the root.
+  One with an integral, a sum, a product, a limit or a derivative typed in it is refused as it was, as
+  that is not given back unworked.
 - solve finds every root of an equation over the complex numbers; those of a
   polynomial with rational coefficients as roots.py says, those of a quotient
   of two as the roots of one (quotients.py), and those of one with other names in
@@ -121,7 +126,14 @@ by its own variable.
 - substitute puts the replacement in place of the variable wherever it is
   free, so the derivative of x² with 2 in place of x is 4. The replacement
   is an expression; an equation, a list or a matrix in its place says
-  arguments-do-not-fit.
+  arguments-do-not-fit. What is shown of a name is not so of what is put in
+  its place, as a² is never below 0 and (√t)² is: so the line is built with
+  each odd root as it stands (`root_for`), and what is shown of each is asked
+  once the replacement is in. A power whose exponent has the variable in it
+  is read then too, as the line with the value in it would be were it typed:
+  a^b with 1/3 for b is ∛a. Powers with a name in each that SymPy joined as
+  the line was built, as a^b·a^(b/2) and (√a)^b, are read as the one power
+  they were joined to.
 - series gives the series of an expression in the variable about 0, each
   term whose power of the variable is at most the order, without its
   remainder: a sum of terms, each a number or a name other than the
@@ -129,10 +141,19 @@ by its own variable.
   such as 1/x + x/6 + ... for 1/sin x, is given. It is worked out from the
   left of 0 and from the right, and the two must be the same: |x|, √(x²)
   and √x, whose series differ on the two sides, say no-series, as does
-  anything with no series of powers, such as ln x or e^(1/x).
+  anything with no series of powers, such as ln x or e^(1/x). Of a line with
+  a power in it to a fraction whose denominator is odd, SymPy is given on
+  each side only powers it reads as they are meant (`_on_a_side`): ∛x has no
+  series of whole powers, ∛(x − 1) starts at −1, and the a^(2/3) that SymPy
+  makes of the ∛(a²) of (x + ∛(a²))² is written to be read as that. Such a
+  line whose first term is past the order has the series 0. Any other line is
+  SymPy's own to take the series of.
 - integrate gives an antiderivative with no constant, and differentiates it
   and compares before it is given. One SymPy hands back undone says
-  no-antiderivative.
+  no-antiderivative. SymPy has no rule for an odd root as the app reads one,
+  so it is asked with each as its own power, of the whole and then term by
+  term, and what it finds is held to the line as it is read
+  (templates.antiderivative).
 - determinant, inverse, transpose, eigenvalues and row-reduce work on a
   matrix, as matrices.py says.
 - approximate gives a value that is not rational as a decimal of DIGITS
@@ -165,13 +186,13 @@ by its own variable.
 import sympy
 
 from . import (
-    build, coding, decide, decimals, families, gaps, inner, isolate, matrices, parameters, quotients, radicals,
-    reals, roots, rows, samples, stands, state, write)
-from .check import divides_by_zero, simplified_to_zero
+    build, coding, decide, decimals, families, gaps, isolate, matrices, parameters, quotients, radicals, reals, roots,
+    rows, samples, stands, state, write)
+from .check import divides_by_zero, same_at_points, simplified_to_zero
 from .remarks import (
     EVERY_EXCEPT, NOT_WHERE_A_ROOT_IS_NEGATIVE, NOT_WHERE_IT_DIVIDES_BY_ZERO, OTHERS_ARE_NOT_LISTED, REAL_ONLY)
 from .sentences import Failed, key
-from .templates import TEMPLATES, Untold, settle
+from .templates import TEMPLATES, antiderivative, settle
 
 DIGITS = 30
 # What solve says where it refuses an equation: its own method is then asked.
@@ -180,11 +201,12 @@ REFUSED = ("cannot-solve", "check-failed", "could-not-do-this")
 WHERE = {NOT_WHERE_A_ROOT_IS_NEGATIVE, NOT_WHERE_IT_DIVIDES_BY_ZERO}
 # The highest order of a series that is given.
 MAXIMUM_ORDER = 100
-# The names of a line, and the sums under its roots, each of which is taken above 0 and below it in turn,
-# for what is written to be shown to read as the line does (`_reads_as`): four make sixteen askings. And
-# the terms that what is over a difference may come to once it is multiplied out there, past which it is not.
-MOST_NAMES = 4
-MOST_TERMS = 1000
+# The operations whose result is to be equal to the line, so that the line as it was typed is a result of each.
+EQUAL = ("simplify", "expand", "factor")
+# The operations that work on a line with SymPy's own powers, and whose answers are to be read as the app
+# reads them: solve, whose routes make an odd root real themselves, and eigenvalues, whose roots are found
+# and held to their polynomial as solve's are.
+OWN = ("solve", "eigenvalues")
 
 
 def _variable(argument):
@@ -365,7 +387,7 @@ def _said_of(divides, needs_a_sign=False, is_whole=True):
 def _worked(template, checks):
     """A template worked out, though what holds it is left as typed."""
     with sympy.evaluate(True):
-        return settle(template, checks)
+        return settle(template, checks, None)
 
 
 def _complex_set(equation, variable):
@@ -454,233 +476,136 @@ def _every_number(checks, entered, typed, equation, variable):
     return [sympy.Eq(variable, gap, evaluate=False) for gap in found]
 
 
-def _simplify(checks, value, structure):
-    """What SymPy simplifies `value` to, where that is equal to the line as the app reads it, and otherwise
-    the line as it is read, simplified, with the powers SymPy would join left apart, as the docstring above
-    says. `structure` is the line as it was sent.
-
-    The rule of all that is done past SymPy's own answer: it never makes a refusal of a line that had an
-    answer. Where what would be written is not shown to read as the line does, or anything on the way
-    fails or raises, the reply is the line as it was typed, which is always equal to itself.
-
-    The line is built as typed only where it holds a root or a power to what is no whole number, or SymPy's
-    answer has a power that the app reads otherwise: building it so empties SymPy's cache, and the next
-    request starts without it."""
+def _simplify(checks, value):
+    """What SymPy simplifies `value` to, each entry of a matrix by itself. Not every rule of its simplify
+    holds of a root: to it ¹²√(eᵇ − 1) is ¹²√(−1)·¹²√(1 − eᵇ). So of a line with a root past the square root
+    in it, what it gives is held to the line at points drawn for the names (check.same_at_points), and
+    where the two are not found equal there the result is the line as it is read."""
     found = sympy.simplify(value)
-    if not isinstance(value, sympy.Expr) or not (_holds_a_root(structure) or _is_read_otherwise(found)):
+    if isinstance(value, sympy.MatrixBase) and isinstance(found, sympy.MatrixBase) and found.shape == value.shape:
+        return type(found)(*value.shape, [_held_to(checks, *each) for each in zip(found, value)])
+    return _held_to(checks, found, value)
+
+
+def _held_to(checks, found, line):
+    """`found` where it is the line, or the line holds no root past the square root, and otherwise where the
+    two are equal at points; the line where they are not. What has no writing is no result, and is not
+    worked out at points, which can take long of what an integral came to."""
+    if found == line or not isinstance(line, sympy.Expr) or not isinstance(found, sympy.Expr) or not (
+            line.has(rows.OddRoot) or any(power.exp.is_Rational and power.exp.q > 2 for power in line.atoms(sympy.Pow))):
         return found
     try:
-        typed = build.as_typed(structure)
-        if not (_is_read_otherwise(typed) or _is_read_otherwise(found)):
-            return found
-        line = _with_templates_worked(structure, checks)
-        typed = typed if line == structure else build.as_typed(line)
-    except Exception as error:  # noqa: BLE001 - the line is then simplified as it was
-        # What an integral, a sum, a product, a limit or a derivative in it comes to has no writing, or
-        # was never worked out and is not now, as SymPy has 0 for 0 times one.
-        _put_back(error)
+        write.write(found, True)
+    except Failed:
         return found
-    decide.forget()
-    try:
-        return _read_again(found, typed)
-    except Exception as error:  # noqa: BLE001 - whatever stops the reading, the line as typed is its answer
-        _put_back(error)
-        return write.Written(line)
-    finally:
-        decide.forget()
+    return found if same_at_points(found, line, checks.points) else line
 
 
-def _put_back(error):
-    """Puts SymPy's state back where it was SymPy that raised, as it may have left it half done."""
-    if not isinstance(error, (Failed, coding.Refused, rows.Declined, Untold)):
-        state.restore()
-
-
-def _read_again(found, typed):
-    """SymPy's answer `found` to a line, where it reads as the line `typed` does; or the line as it is read,
-    simplified, written with its powers joined where that reads the same, and otherwise with each that
-    would be read otherwise held apart. rows.Declined where the last is not shown to read as the line."""
-    line = inner.constant(typed)
-    if _reads_as(found, _in_lowest_terms(line)):
-        return found
-    # SymPy takes an odd root for a function it knows nothing of, and joins nothing with it. What it
-    # leaves under one is taken again as it would be were it read.
-    line = sympy.simplify(line).replace(rows.OddRoot, rows.odd_root)
-    read = _in_lowest_terms(line)
-    for writing in (found, read.replace(rows.OddRoot, lambda under, index: under ** (1 / index))):
-        if _reads_as(writing, read):
-            return writing
-    apart = _apart(_with_whole_out(line))
-    if not _reads_as(build.as_typed(write.write(apart)), read):
-        raise rows.Declined("what is held apart is not shown to read as the line")
-    return apart
-
-
-def _with_templates_worked(structure, checks):
-    """A structure with each integral, sum, product, limit and derivative in it, the whole of it among them,
-    written as what it came to. Each was worked out as the line was settled, and that is kept
-    (templates.settle), so none is worked out again."""
-    if not isinstance(structure, list) or structure[0] in ("constant", "decimal"):
-        return structure
-    if structure[0] in build.OVER_A_VARIABLE:
-        return write.write(settle(build.build(structure), checks))
-    if structure[0] == "matrix":
-        return ["matrix"] + [[_with_templates_worked(entry, checks) for entry in row] for row in structure[1:]]
-    return [structure[0]] + [_with_templates_worked(child, checks) for child in structure[1:]]
-
-
-def _holds_a_root(structure):
-    """Whether a structure holds a root, or a power to what is no whole number typed as one. A square root
-    alone, with whole powers, comes to no power whose denominator is odd."""
-    if not isinstance(structure, list) or structure[0] in ("constant", "decimal"):
-        return False
-    if structure[0] == "root" or structure[0] == "pow" and not isinstance(structure[2], int):
-        return True
-    rows_of = structure[1:] if structure[0] == "matrix" else [structure[1:]]
-    return any(_holds_a_root(child) for row in rows_of for child in row)
-
-
-def _is_read_otherwise(value):
-    """Whether what is built has a power in it that the app reads otherwise than SymPy does: one to a fraction
-    whose denominator is odd, of what has a name in it."""
-    return any(_is_odd(power) and power.base.free_symbols for power in value.atoms(sympy.Pow))
-
-
-def _in_lowest_terms(value):
-    """A line as it is read with each power of an odd root as rows.reduced has it, and the power and the
-    index in their lowest terms, so that one power of one root has one writing: (⁹√u)³ is ∛u, whatever u
-    is."""
-    def is_shared(part):
-        return part.is_Pow and isinstance(part.base, rows.OddRoot) and part.exp.is_Integer \
-            and sympy.igcd(part.exp, part.base.args[1]) > 1
-
-    def lowered(part):
-        (under, index), shared = part.base.args, sympy.igcd(part.exp, part.base.args[1])
-        return rows.odd_root(under, index / shared) ** (part.exp / shared)
-    return rows.reduced(value).replace(is_shared, lowered)
-
-
-def _reads_as(writing, read):
-    """Whether `writing`, read as the app reads it, is shown to be equal to `read`, a line so read, at every
-    real value of the names but 0. Where the two are not the same as they stand, each name is taken above 0
-    and below it in turn, and so is each sum and each function under a root, as a name of its own: what is
-    equal whatever that is, is equal. There a number times powers of the names is so many half turns from the numbers
-    above 0 (`_turns`): an odd root of it is minus the root of its size where it is below 0, and SymPy's
-    own power wherever else it is. What is left of each is powers of names above 0, which SymPy joins
-    rightly, with numbers. Their difference is brought over one denominator and what is over it is
-    multiplied out, the number of each term written by its size and its turns, so that one number has one
-    writing: the two are equal where nothing is left. An odd root of anything else stays one
-    (rows.odd_root), and is equal only to itself."""
-    given = _in_lowest_terms(inner.constant(writing))
-    if given == read:
-        return True
-    # A sum or a function under a root is taken above 0 and below it as a name is, where it is real
-    # whatever its names are.
-    roots = [power for each in (given, read) for power in each.atoms(sympy.Pow, rows.OddRoot)
-             if isinstance(power, rows.OddRoot) or not power.exp.is_Integer]
-    under = {factor.base if factor.is_Pow and factor.exp.is_Integer else factor
-             for power in roots for factor in sympy.Mul.make_args(power.args[0])}
-    sums = {each: sympy.Dummy() for each in sorted(under, key=str) if decide.is_real_valued(each)
-            and (each.is_Add or each.is_Function and not isinstance(each, rows.OddRoot))}
-    given, read = given.xreplace(sums), read.xreplace(sums)
-    names = sorted(given.free_symbols | read.free_symbols, key=str)
-    if len(names) > MOST_NAMES:
-        return False
-    above = [sympy.Dummy(positive=True) for _ in names]
-
-    def parted(term):
-        # A term as its half turns, its size and what else is in it.
-        number, rest = term.as_independent(*above, as_Add=False)
-        return _turns(number), sympy.Abs(number), rest
-
-    def own(under, index):
-        turns, size, rest = parted(under)
-        if turns is None or not rest.is_positive:
-            return rows.odd_root(under, index)
-        turns, size = 1 - (1 - turns) % 2, (size * rest) ** (1 / index)
-        return -size if turns == 1 else sympy.S.NegativeOne ** (turns / index) * size
-
-    def turned(term):
-        turns, size, rest = parted(term)
-        return term if turns is None else sympy.S.NegativeOne ** turns * size * rest
-
-    for signs in sympy.cartes(*[(-1, 1)] * len(names)):
-        side = {name: sign * letter for name, sign, letter in zip(names, signs, above)}
-        one, other = (_in_lowest_terms(each.xreplace(side).replace(rows.OddRoot, own)) for each in (given, read))
-        if one == other:
-            continue
-        over = sympy.fraction(sympy.together(one - other))[0]
-        if sympy.prod(len(part.args) for part in over.atoms(sympy.Add)) > MOST_TERMS:
-            return False
-        if sympy.Add(*map(turned, sympy.Add.make_args(sympy.expand(over, multinomial=False)))) != 0:
-            return False
-    return True
-
-
-def _turns(number):
-    """How many half turns from the numbers above 0 a number is, where it is made of those, of −1 and of i by
-    products and powers to fractions alone: 0 for 2, 1 for −2, 1/2 for i, the sum of those of the factors of
-    a product, and for a power its base's, from −1 to 1 as the principal power takes it, times the exponent.
-    Two more or fewer is the same number. None for any other number."""
-    if number.is_positive or number.is_negative:
-        return sympy.Integer(bool(number.is_negative))
-    if number.is_Mul:
-        each = [_turns(factor) for factor in number.args]
-        return None if None in each else sum(each)
-    if number.is_Pow and number.exp.is_Rational:
-        base = _turns(number.base)
-        return None if base is None else (1 - (1 - base) % 2) * number.exp
-    return sympy.S.Half if number == sympy.I else None
-
-
-def _apart(part):
-    """A line as it is read, with each power in it that would be read otherwise once it was written held as
-    the app is to read it (write.Held), and nothing else of it made again, so that SymPy joins nothing more.
-    A whole power of an odd root is the power to that fraction, which the app reads as it is: (∛a)² is
-    a^(2/3). A power of SymPy's own to a fraction whose denominator is odd, of what may be below 0, is the
-    principal one, which the app has no one power for: it is the whole power of a root of twice the index,
-    as a^(2/3) is (⁶√a)⁴."""
-    if part.is_Atom:
-        return part
-    root, count = part.args if part.is_Pow and part.exp.is_Integer else (part, sympy.S.One)
-    if isinstance(root, rows.OddRoot):
-        return write.Held(_apart(root.args[0]), abs(count) / root.args[1]) ** sympy.sign(count)
-    if _is_odd(part) and inner.constant(part) != part:
-        return write.Held(_apart(part.base), 1 / (2 * sympy.Integer(part.exp.q))) ** (2 * part.exp.p)
-    return part.func(*map(_apart, part.args))
-
-
-def _with_whole_out(line):
-    """A line as it is read with what is whole taken out of each power of an odd root, above a quotient or
-    under it as the power is: (∛a)⁴ is a·∛a, and 1/(∛a)⁴ is 1/(a·∛a), where rows.reduced has (∛a)²/a²."""
+def _expand(_, value):
+    """`value` multiplied out. SymPy multiplies out a power of a sum to a fraction past 1 as the whole power
+    times the rest, and has no such rule for an odd root as the app reads one: so a power of an odd root of
+    a sum past its index is made that first, as (∛u)⁵ is u·(∛u)² and 1/(∛u)⁴ is 1/(u·∛u)."""
     def is_past(part):
         return part.is_Pow and isinstance(part.base, rows.OddRoot) and part.exp.is_Integer \
-            and abs(part.exp) >= part.base.args[1]
-    return line.replace(is_past, lambda part: rows.reduced(part) if part.exp > 0 else 1 / rows.reduced(1 / part))
+            and part.base.args[0].is_Add and abs(part.exp) > part.base.args[1]
+
+    def parted(part):
+        (under, index), count = part.base.args, abs(part.exp)
+        return (under ** (count // index) * part.base ** (count % index)) ** sympy.sign(part.exp)
+    return sympy.expand(value.replace(is_past, parted) if isinstance(value, sympy.Basic) else value)
+
+
+class Printed(rows.OddRoot):
+    """An odd root that prints as its own power does, and is one in all else (`_factor`)."""
+
+    def _sympystr(self, printer):
+        return printer._print(self.args[0] ** (1 / self.args[1]))
+
+
+def _factor(_, value):
+    """`value` factored. SymPy puts the generators of a polynomial in the order of what each prints as, and
+    draws the points it factors at from its seeded generator in that order: an odd root (rows.OddRoot)
+    prints as no power does. So each prints as its own power while the line is factored, and a line whose
+    odd roots are each one power of SymPy's is factored at the points that power would be:
+    b² + a⁶/²⁰√(ab − 1) + ¹⁶√(−a)·¹³√(a³)·b^(5/6) took 20 s otherwise, and 4 thousandths of one so."""
+    if not isinstance(value, sympy.Basic) or not value.has(rows.OddRoot):
+        return sympy.factor(value)
+    return sympy.factor(value.replace(rows.OddRoot, Printed)).replace(Printed, rows.OddRoot)
+
+
+def _joined(value):
+    """A result with the odd roots of one thing in each product of it joined (build.joined), each item of a
+    list by itself."""
+    if isinstance(value, list):
+        return [_joined(item) for item in value]
+    return build.joined(value) if isinstance(value, sympy.Basic) else value
+
+
+def root_for(operation):
+    """How an odd root of what has a name in it is built for an operation (build.power): as the app reads
+    it, with what is shown of it (rows.odd_root); for substitute as it stands, since what is shown of a
+    name is not so of what is put in its place; and for one of OWN as SymPy's own power."""
+    return None if operation in OWN else rows.OddRoot if operation == "substitute" else rows.odd_root
 
 
 def _integrate(checks, integrand, variable):
-    variable = _variable(variable)
-    return checks.antiderivative(sympy.integrate(integrand, variable), integrand, variable)
+    return antiderivative(integrand, _variable(variable), checks)
 
 
 def _partial_fractions(_, value, variable):
     return sympy.apart(value, _variable(variable))
 
 
+class Raised(sympy.Function):
+    """A power whose exponent has in it the name a value is put for, held unmade while the value is put in
+    (`_substitute`): SymPy would make its own power of it there, the principal one."""
+    nargs = 2
+
+
 def _substitute(_, value, variable, replacement):
+    """`value` with `replacement` for `variable`. What is shown of a name is not so of what is put in its
+    place, so each odd root is made again once that is in (rows.odd_root). A power whose exponent has the
+    variable in it is read then too, as the line with the value in it would be were it typed (build.power):
+    with 1/3 for b, a^b is ∛a, the real root."""
     variable = _variable(variable)
     if not isinstance(replacement, sympy.Expr) or isinstance(replacement, sympy.MatrixBase):
         raise Failed("arguments-do-not-fit")
-    return value.subs(variable, replacement)
+    # Asked once of the line, so that one with nothing to read again costs what it did.
+    parts = value.atoms(sympy.Pow, rows.OddRoot)
+    is_held = any(part.is_Pow and part.exp.has(variable) for part in parts)
+    if is_held:
+        value = value.replace(lambda part: part.is_Pow and part.exp.has(variable), lambda part: Raised(*part.args))
+    put = value.subs(variable, replacement)
+    if not is_held and not any(isinstance(part, rows.OddRoot) for part in parts):
+        return put
+    return put.replace(lambda part: isinstance(part, (Raised, rows.OddRoot)),
+                       lambda part: (build.power if isinstance(part, Raised) else rows.odd_root)(*part.args),
+                       simultaneous=False)
 
 
-def _series(_, value, variable, order):
+def _series(checks, value, variable, order):
     variable = _variable(variable)
     if not isinstance(order, sympy.Integer) or not 1 <= order <= MAXIMUM_ORDER:
         raise Failed("arguments-do-not-fit")
     # SymPy takes a series from the right of 0 unless told otherwise.
-    right, left = (sympy.series(value, variable, 0, int(order) + 1, dir=side).removeO() for side in ("+", "-"))
+    if value.has(rows.OddRoot) or any(_is_odd(power) for power in value.atoms(sympy.Pow)):
+        # By its first term before all of them: SymPy took over a minute over the series of a quotient of five
+        # roots of what is 0 at 0, whose first term is past the order. SymPy is asked for the terms before the
+        # next whole power, so where the first is at that or past it there are none, on either side. One to a
+        # fraction before it is no term of a series of whole powers.
+        above = sympy.Dummy(positive=True)
+        first = _first_power(value.subs(variable, above), above)
+        if first is not None and first >= order + 1:
+            return sympy.S.Zero
+        if first is not None and not first.is_Integer:
+            raise Failed("no-series")
+        # Each side is made ready before the series of either is taken: one with no series says so at once.
+        right, left = (side(int(order)) for side in [_on_a_side(value, variable, sign) for sign in (1, -1)])
+        if right != left and not same_at_points(right, left, checks.points):
+            # Two that differ at a point are not one, and SymPy can take long to simplify their difference.
+            raise Failed("no-series")
+    else:
+        right, left = (sympy.series(value, variable, 0, int(order) + 1, dir=side).removeO() for side in ("+", "-"))
     if sympy.simplify(right - left) != 0:
         raise Failed("no-series")
     kept = []
@@ -691,6 +616,149 @@ def _series(_, value, variable, order):
         if power <= order:
             kept.append(term)
     return sympy.Add(*kept)
+
+
+def _on_a_side(value, variable, sign):
+    """What gives, for an order, the series on one side of 0 of a line with a power in it to a fraction whose
+    denominator is odd: the variable is there `sign` times a number above 0. SymPy takes a name in a series
+    for a number above 0, and so makes a^(2/3) of ∛(a²); it joins the roots of −1 that it takes out of two
+    roots into one that the app reads otherwise; and it has no series of an odd root as the app reads one.
+    So it is given none of those to read:
+
+    - a root, or a power to a fraction, of what is u₀ at 0, where that has a name in it, is that of u₀
+      times the same power of 1 + (u − u₀)/u₀, which is 1 at 0, so that SymPy's own power of it is the one
+      meant, whatever the names are;
+    - an odd root of what is a number at 0 is a power with that number's sign; of what is 0 there, or has
+      no value, one with the sign of the first term of what is under it, or of what that tends to, where
+      either has one; and is otherwise made again with the variable above 0 (rows.odd_root). Where it is
+      still an odd root, as of x·sin(1/x), the line has no series of powers;
+    - but an odd root of what is real at 0 and is not shown to be real just past it, as of i·x − 1, is not
+      the real root there: it stays an odd root, or is the principal power where what is under it is not
+      real at 0 either;
+    - each power to a fraction with no variable in it, of what has a name in it, is a name of its own
+      while the series is taken, and is put back after as it was: but one whose denominator is odd, of
+      what is real and never below 0, of which the real power is the principal one;
+    - and a power of what has a name in it that SymPy makes on the way, as it joins those, is read as the
+      app reads it written (build.power). One of a number is the principal one, as SymPy joins the roots
+      of −1 that it takes out of two roots of numbers below 0."""
+    above = sympy.Dummy(positive=True)
+
+    def is_root(part):
+        return isinstance(part, rows.OddRoot) or part.is_Pow and part.exp.is_Rational and not part.exp.is_Integer
+
+    def near(part):
+        under, count = (part.args[0], 1 / part.args[1]) if isinstance(part, rows.OddRoot) else part.args
+        first = under.subs(above, 0)
+        if first.free_symbols and not first.has(sympy.zoo, sympy.nan, sympy.oo):
+            return (rows.odd_root(first, part.args[1]) if isinstance(part, rows.OddRoot) else first ** count) \
+                * (1 + (under - first) / first) ** count
+        if not isinstance(part, rows.OddRoot):
+            return part
+        if not (first.is_extended_positive or first.is_extended_negative):
+            try:
+                first = under.as_leading_term(above)
+                first = first if first.is_positive or first.is_negative else sympy.limit(first, above, 0, "+")
+            except (NotImplementedError, ValueError, sympy.PoleError):
+                first = sympy.S.Zero
+        if first.is_extended_positive or first.is_extended_negative:
+            return under ** count if first.is_extended_positive else -(-under) ** count
+        return rows.odd_root(*part.args)
+
+    there, roots = value.subs(variable, sign * above), None
+    while roots != []:
+        # Each odd root as it stands, before anything in it is made again.
+        roots = [root for root in there.atoms(rows.OddRoot) if root.has(above)]
+        for root in roots:
+            under, first = root.args[0], root.args[0].subs(above, 0)
+            # About a number above 0 the principal root is the real one, and is so just off the real line.
+            if first.is_positive or _is_real_past_0_as_at_0(under, above):
+                continue
+            if not (under.is_extended_real is False or first.is_number and first.is_extended_real is False):
+                raise Failed("no-series")
+            there = there.xreplace({root: under ** (1 / root.args[1])})
+            break
+        else:
+            roots = []
+    there = there.replace(lambda part: is_root(part) and part.has(above), near, simultaneous=False)
+    if any(root.has(above) for root in there.atoms(rows.OddRoot)):
+        raise Failed("no-series")
+    names = {}
+    there = there.replace(
+        lambda part: part.is_Pow and is_root(part) and not part.has(above) and not part.base.is_number
+        and not (part.exp.q % 2 and decide.is_real_valued(part.base) and rows.is_never_below_0(part.base)),
+        lambda part: names.setdefault(part, sympy.Dummy()), simultaneous=False)
+
+    def series(order):
+        found = sympy.series(there, above, 0, order + 1, dir="+").removeO().replace(
+            lambda part: part.is_Pow and not part.base.is_number, lambda part: build.power(*part.args),
+            simultaneous=False)
+        for power, name in reversed(names.items()):
+            found = found.xreplace({name: power})
+        found = found.subs(above, sign * variable).replace(rows.OddRoot, rows.odd_root, simultaneous=False)
+        if found.has(sympy.zoo, sympy.nan):
+            raise Failed("no-series")
+        return found
+    return series
+
+
+# The functions that are 0 at 0 and have the slope 1 there: one of what is small is as small.
+SMALL_OF_SMALL = (sympy.sin, sympy.tan, sympy.asin, sympy.atan, sympy.sinh, sympy.tanh, sympy.asinh, sympy.atanh)
+
+
+def _first_power(part, above):
+    """The power of `above`, a number above 0, that the first term of a part's series about 0 is to, where
+    that is told with nothing worked out: of a product the sum of its factors', of a power to a fraction, or
+    an odd root, that many times that of what is under it, of a sum its least where one term alone has it,
+    so that nothing cancels it, and of a function that is as small as what it is of, that one's where it is
+    above 0. None for anything else: SymPy's own search for a first term does not end at a sum that is 0 and
+    is not seen to be."""
+    if not part.has(above) or part == above:
+        return sympy.Integer(part == above)
+    if part.is_Add or part.is_Mul:
+        each = [_first_power(item, above) for item in part.args]
+        if None in each:
+            return None
+        return sum(each) if part.is_Mul else min(each) if each.count(min(each)) == 1 else None
+    inner = _first_power(part.args[0], above)
+    if isinstance(part, rows.OddRoot) or part.is_Pow and part.exp.is_Rational:
+        return None if inner is None else inner * (part.exp if part.is_Pow else 1 / part.args[1])
+    return inner if type(part) in SMALL_OF_SMALL and inner is not None and inner > 0 else None
+
+
+def _is_real_past_0_as_at_0(under, above):
+    """Whether what is under an odd root is real just past 0, where `above` is a number above 0, wherever it
+    is real at 0: the root at 0 is then the root there. It is so where what it asks of the names to be real
+    (decide.real_where) is, at 0, what it asks there, each as what is to be above 0 or is not to be 0, but
+    for what is so at 0 with room. Where that is not told, or one of them is not so at 0, it is not shown.
+    A power with no variable in it, of what is real and never below 0, is real, and is a name of its own
+    for the asking: of (a⁻²)^(2/3) that is not otherwise told."""
+    names = {}
+
+    def named(part):
+        if part.is_Atom or not part.free_symbols:
+            return part
+        if not part.has(above) and part.is_Pow and part.exp.is_Rational \
+                and decide.is_real_valued(part.base) and rows.is_never_below_0(part.base):
+            return names.setdefault(part, sympy.Dummy())
+        return part.func(*map(named, part.args))
+
+    def asked_at_0(part):
+        asked = decide.real_where(part)
+        if asked is None or decide.is_unsaid(asked):
+            return None
+        kept = set()
+        for one in asked:
+            at_0 = (one.value - one.bound if one.relation == decide.NE else decide.bounded(one)[0]).subs(above, 0)
+            if at_0.free_symbols:
+                kept.add((-at_0 if one.relation == decide.NE and at_0.could_extract_minus_sign() else at_0,
+                          one.relation == decide.NE))
+            elif not (at_0.is_nonzero if one.relation == decide.NE else at_0.is_positive):
+                return None
+        return kept
+
+    under = named(under)
+    first, asked = under.subs(above, 0), asked_at_0(under)
+    return asked is not None and asked == (set() if first.has(sympy.zoo, sympy.nan, sympy.oo) else asked_at_0(first))
 
 
 def _approximate(_, value, count):
@@ -705,8 +773,8 @@ def _approximate(_, value, count):
 
 OPERATIONS = {
     "simplify": _simplify,
-    "expand": lambda _, value: sympy.expand(value),
-    "factor": lambda _, value: sympy.factor(value),
+    "expand": _expand,
+    "factor": _factor,
     "partial-fractions": _partial_fractions,
     "solve": _solve,
     "differentiate": lambda _, value, variable: sympy.diff(value, _variable(variable)),
@@ -730,7 +798,7 @@ def _settled(operation, expression, checks):
     SymPy cannot work out exactly is left for its decimal to be worked out
     numerically."""
     try:
-        return settle(expression, checks)
+        return settle(expression, checks, root_for(operation))
     except Failed as failed:
         if operation == "approximate" and failed.key in ("no-antiderivative", "could-not-do-this"):
             return expression
@@ -753,35 +821,58 @@ def work(operation, expression, arguments, checks, typed):
     """The forms of the result of `operation`, each a SymPy object and whether
     it is approximate. What it checks, it records in `checks`. `typed` is the
     expression as typed, built with nothing worked out (build.as_typed),
-    which solve checks its roots against, and for simplify the structure
-    it was built from. Solve raises TryReals to be asked again with checks
-    that are `over_reals`, which solve over the real numbers."""
+    which solve checks its roots against, and for any other operation the
+    structure it was built from. Solve raises TryReals to be asked again with
+    checks that are `over_reals`, which solve over the real numbers. Where
+    SymPy fails at a line with an odd root in it, or gives what cannot be
+    written, the result of an operation that is to be equal to the line
+    (EQUAL) is the line as it was typed, unless something in it was to be
+    worked out first."""
     if len(arguments) != ARGUMENTS[operation]:
         raise Failed("arguments-do-not-fit")
     settled = _settled(operation, expression, checks)
-    arguments = [settle(argument, checks) for argument in arguments]
-    found = settled if _is_own_template(operation, expression, arguments) else \
-        OPERATIONS[operation](checks, settled, *arguments, *([typed] if operation in ("solve", "simplify") else []))
-    if operation == "approximate":
-        return [(found, not found.is_Rational)]
-    # A result with a decimal in it, as roots of which one is given as a
-    # decimal are, is approximate, and has no other form.
-    approximate = any(isinstance(item, sympy.Basic) and item.has(sympy.Float)
-                      for item in (found if isinstance(found, list) else [found]))
+    if operation not in OWN:
+        settled = _joined(settled)
+    arguments = [settle(argument, checks, root_for(operation) and rows.odd_root) for argument in arguments]
+    # A line with an integral, a sum, a product, a limit or a derivative typed in it is no answer as it was typed.
+    is_its_own = operation in EQUAL and isinstance(settled, sympy.Basic) and settled.has(rows.OddRoot) \
+        and not expression.has(*TEMPLATES)
+    try:
+        found = settled if _is_own_template(operation, expression, arguments) else \
+            OPERATIONS[operation](checks, settled, *arguments, *([typed] if operation == "solve" else []))
+        if operation == "approximate":
+            return [(found, not found.is_Rational)]
+        if operation not in OWN:
+            found = _joined(found)
+        # A result with a decimal in it, as roots of which one is given as a
+        # decimal are, is approximate, and has no other form.
+        approximate = any(isinstance(item, sympy.Basic) and item.has(sympy.Float)
+                          for item in (found if isinstance(found, list) else [found]))
+        if is_its_own:
+            # What cannot be written is no result either.
+            found = write.Written(write.write(found, True))
+    except Exception as error:  # noqa: BLE001 - of a line with an odd root in it, the line is its own answer
+        if not is_its_own:
+            raise
+        if not isinstance(error, Failed):
+            # SymPy raised partway, and may have left its state half done.
+            state.restore()
+        found, approximate = write.Written(typed), False
     return [(found, approximate)]
 
 
 def forms(value):
     """`value`, exact, then its other forms, each a SymPy object and whether
     it is approximate, as the docstring above says."""
+    value = _joined(value)
     found = [(value, False)]
     if not isinstance(value, sympy.Expr) or isinstance(value, sympy.MatrixBase) or value.has(sympy.Float):
         return found
     decimal = decimal_of(value)
     if decimal is not None:
         found.append((decimal, decimal != 0))
-    expanded = [] if _expands_past_bounds(value) else [sympy.expand(value)]
-    for form in [sympy.factor(value)] + expanded:
+    expanded = [] if _expands_past_bounds(value) else [_expand(None, value)]
+    for form in map(build.joined, [_factor(None, value)] + expanded):
         if all(form != other for other, approximate in found if not approximate):
             found.append((form, False))
     return found

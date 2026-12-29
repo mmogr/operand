@@ -17,8 +17,8 @@ their exact forms and `meets.py` for where it meets another.
 # sides.py does of its numbers: the order of the facts is fixed from here.
 from . import orders  # noqa: I001 - the one import whose place matters
 from . import (
-    binomials, build, check, coding, meets, operations, points, reals, sample, searches, sentences, signs, solutions,
-    solved, state, templates, write)
+    binomials, build, check, coding, decide, meets, operations, points, reals, rows, sample, searches, sentences, signs,
+    solutions, solved, state, templates, write)
 
 
 def reply(data):
@@ -27,6 +27,7 @@ def reply(data):
     operation, data = None, bytes(data)
     orders.fix()
     searches.allow()
+    decide.forget()
     if data.startswith(sample.PREFIX):
         return sample.reply(data)
     if data.startswith(points.PREFIX):
@@ -49,7 +50,7 @@ def reply(data):
             # The other forms of a result's first form: one that cannot be
             # written is left out.
             first, *others = operations.forms(build.build(expression))
-            written = [(write.write(first[0]), first[1])] + [
+            written = [(write.write(first[0], True), first[1])] + [
                 (structure, approximate) for structure, approximate in map(_written, others) if structure is not None]
         else:
             if len(arguments) != operations.ARGUMENTS[operation]:
@@ -58,7 +59,8 @@ def reply(data):
             # Each integral, sum, product and limit inside the expression is
             # worked out here, and one that is a number is put as that
             # number typed: once, whether or not solve is asked twice.
-            expression = templates.placed(expression, checks, operation == "approximate")
+            expression = templates.placed(
+                expression, checks, operation == "approximate", operations.root_for(operation))
             try:
                 forms = _worked(operation, expression, arguments, checks)
             except reals.TryReals as nothing:
@@ -72,7 +74,8 @@ def reply(data):
                 else:
                     checks = checks.over_reals_again()
                 forms = _worked(operation, expression, arguments, checks)
-            written = [(write.write(form), approximate) for form, approximate in forms]
+            read = operation not in operations.OWN
+            written = [(write.write(form, read), approximate) for form, approximate in forms]
         answer = coding.result(written, checks.how(), checks.remark, checks.only_where)
         if len(answer) > coding.MAXIMUM_BYTES:
             raise sentences.Failed("too-large")
@@ -108,8 +111,12 @@ def _worked(operation, expression, arguments, checks):
     out in no time from the answer with a in it, and takes a second with
     100000 in place."""
     held = operation == "approximate"
-    # Solve is given the expression as typed as well, and simplify the structure, which it builds so itself.
-    forms = operations.work(operation, build.build(expression, held), [build.build(argument) for argument in arguments],
+    # How the operation is to have an odd root of what has a name in it, which its arguments have as the app
+    # reads it, or as SymPy's own power for solve. Solve is given the expression as typed as well, and any
+    # other operation the structure.
+    root = operations.root_for(operation)
+    forms = operations.work(operation, build.build(expression, held, root),
+                            [build.build(argument, root=root and rows.odd_root) for argument in arguments],
                             checks, build.as_typed(expression) if operation == "solve" else expression)
     if operation == "substitute":
         # Once the operation has taken its arguments for a name and an expression.
@@ -133,6 +140,6 @@ def _written(form):
     """A form and whether it is approximate, written; or None for a form the
     encoded form has no place for."""
     try:
-        return write.write(form[0]), form[1]
+        return write.write(form[0], True), form[1]
     except sentences.Failed:
         return None, form[1]
