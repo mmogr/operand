@@ -18,8 +18,8 @@ make ci          # everything CI requires
 `make enforce`, `make build`, `make build-app`, `make build-trial`,
 `make test`, `make test-bridge`, `make test-solve`, `make test-engine`,
 `make test-ui-1`, `make test-ui-2`, `make test-ui-3`, `make test-ui-graph`,
-`make unused`, `make selftest-1`, `make selftest-2`, `make selftest-3`. Run it
-before you push.
+`make test-ui-ordinary`, `make unused`, `make selftest-1`, `make selftest-2`,
+`make selftest-3`. Run it before you push.
 CI runs the same legs: a job for each leg after `make toolchain`, and
 `make toolchain` first in each.
 `make selftest` runs every self-test, and `make selftest PART=2/3` the second
@@ -30,6 +30,18 @@ them, so that CI runs them side by side. `scripts/test_engine.sh` names the
 classes of the first two parts, and the third runs every other, so a class
 that is added needs no listing; its self-test fails when a class is in no leg
 of `make ci`, or in two.
+Each of those runs in the first iPhone of the newest runtime installed, which
+is a closed iPhone Duo. `make test-ui-ordinary` runs eight of the tests of
+touch again in a simulator of an iPhone that does not fold, the iPhone 17 of
+the newest runtime that has one: those that go by the size of the screen or by
+where the system puts the bars. `scripts/test_engine.sh` names the eight, and
+its self-test fails when `make ci` has no such leg, or when a name there is no
+test's, as xcodebuild runs nothing for such a name and passes.
+`OPERAND_SIMULATOR` names another simulator for any of these, by its name or
+its identifier, as in `OPERAND_SIMULATOR='iPhone 18 Pro Max' make test-ui-1`,
+and each says which it runs in. xcodebuild refuses a simulator below the
+app's deployment target, so `make test-ui-ordinary` needs an iPhone 17 at iOS
+27.1 or later, which CI's image has.
 `make build-trial` runs `make engine-bootstrap` first, which downloads the
 engine trial's interpreter, SymPy and mpmath the first time, and then
 `make engine-bytecode`, which compiles them in an installed iOS simulator.
@@ -75,8 +87,8 @@ When the app could not be ended in a tear-down, what there is to see of its
 process and what the simulator logged of its end are printed, and the run is
 stopped after one minute, as XCTest says nothing more. All that xcodebuild said is in
 `.build/test-ui.log` or `.build/test-ui-graph.log`, or a part's own.
-A second run of any of them on the same Mac, from any checkout, waits for the
-first, as they share the simulator.
+A second run of any of them in the same simulator, from any checkout on the
+same Mac, waits for the first, as they share it.
 
 `make measure-solve` is not a check. It asks the bridge for equations drawn
 at random from the class [ADR 0012](docs/adr/0012-solve-is-one-method-with-rows.md)
@@ -200,6 +212,7 @@ seen.
 | The app's bundle carries no development tool; no test code by name (`_test*`, `_xxtest*` or `*_test` modules and frameworks, folders named `test`, `tests`, `Tests`, `testing` or `idle_test`, `conftest.py`, `isympy.py`); no `idlelib`, `tkinter`, `ensurepip`, `_remote_debugging`, `_socket` or `_ssl`; and carries the app's own licence and those of CPython, SymPy and mpmath whole, as installed, and each notice of `SymPyEngine/Notices` as fetched. Each licence, package, font and framework in it is in the list the Licences screen shows, at its pinned version (`scripts/carried.py`) | `scripts/check_engine_bundle.sh`, in the app's build; `scripts/check_engine_bundle_selftest.sh`, in `make selftest` |
 | The engine keeps its contract with SymPy in the embedded interpreter | `make test-engine` |
 | In the app, a line reads as it is typed, a drag up or down on it scrolls and one sideways selects, and Plot and a drag to the graph each plot it | `make test-ui`, `make test-ui-graph` |
+| In an iPhone that does not fold, the keypad's tabs, the edited line, the tools of a line, the bar's menu, Plot, the graph in the keypad's place and a slider do at a touch what they do in a closed iPhone Duo | `make test-ui-ordinary` |
 | The app target holds one Swift file, and every file in the folders the package and the app compile is Swift, but the data files the check lists by path | `scripts/check_boundaries.sh`, in `make enforce` |
 | Swift under `Sources`, `App` and `SymPyEngine`, and Python in `bridge/`, use none of the network APIs [ADR 0001](docs/adr/0001-the-app-opens-no-network-connection.md) lists | `scripts/check_no_network.sh`, in `make enforce` |
 | A privacy manifest says that no data is collected and nothing is tracked, and gives only reasons Apple lists for each API ([docs/release.md](docs/release.md)) | `scripts/check_privacy.sh`, in `make enforce` |
