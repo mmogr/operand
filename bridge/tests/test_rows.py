@@ -273,6 +273,9 @@ class NamesTests(unittest.TestCase):
         self.assertIs(ln.fits(A - sympy.pi * sympy.I), False)
         self.assertEqual(self.asked(rows.Root(2), 1 - sympy.sqrt(A)), [decide.Asked(A, decide.LE, 1)])
 
+    def test_a_value_is_asked_for_as_one_quotient_where_that_shows_it(self):
+        self.assertIs(rows.Root(2).fits((-A - 1 / A) / A), False)
+
     def test_a_value_that_is_not_shown_to_be_real_is_undecided(self):
         for value in (sympy.sin(sympy.log(A)), sympy.asin(A) + sympy.log(A)):
             for function in STRIPS:

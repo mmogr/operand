@@ -1,21 +1,20 @@
 """Solve of an equation with its variable under a square root and another name in it:
-that each reply lists every root, and says so where one is none at some values of the
-names."""
+that each reply lists every root, and says exactly at which values of the names it is one."""
 
 import unittest
 
 import sympy
+from sympy.utilities.iterables import cartes
 
-from bridge import check, radicals, stands
+from bridge import stands
 from bridge.tests import patch
-from bridge.tests.test_parameters import LN2, PI, REMARK, UNIT, add, asked, less, listed, over, power, times, typed
+from bridge.tests.test_parameters import LN2, PI, UNIT, add, asked, less, listed, over, power, times, typed
 from bridge.tests.test_polynomials import built
 
 NEGATIVE = ["not-where-a-root-is-negative"]
-EITHER = REMARK + NEGATIVE
 # What each name is, together with every other.
 VALUES = [sympy.Integer(0), sympy.Integer(1), sympy.Integer(-1), sympy.Integer(2), sympy.Integer(-2),
-          sympy.Rational(-7, 3), sympy.I, -sympy.I, 1 - 2 * sympy.I]
+          sympy.Rational(-7, 3), sympy.Rational(3, 5)]
 SMALL = sympy.Rational(1, 10**25)
 
 
@@ -24,93 +23,98 @@ def root(under):
 
 
 SQUARES = root(add(power("a", 2), power("b", 2)))
-# Each side, the variable, the count of its roots and what is said of the names.
+MEETS = {"ge": lambda value: value >= 0, "gt": lambda value: value > 0, "le": lambda value: value <= 0,
+            "ne": lambda value: value != 0}
+# Each side, the variable, the count of its roots and what they ask of the names, each beside 0.
 FORMULAS = (
-    (root("x"), "a", "x", 1, NEGATIVE), (root(add("x", "a")), "b", "x", 1, NEGATIVE),
-    ("T", times(2, PI, root(over("L", "g"))), "L", 1, EITHER),
-    ("T", times(2, PI, root(over("L", "g"))), "g", 1, EITHER),
-    ("v", root(times(2, "g", "h")), "h", 1, NEGATIVE), ("c", SQUARES, "a", 2, NEGATIVE),
-    ("f", over(1, times(2, PI, root(times("L", "C")))), "C", 1, NEGATIVE), ("r", root(over("A", PI)), "A", 1, NEGATIVE),
-    ("v", root(over(times("G", "M"), "r")), "r", 1, EITHER),
-    (root(less(1, over(power("v", 2), power("c", 2)))), "t", "v", 2, EITHER),
-    ("t", over(root("n"), "s"), "n", 1, EITHER), (add(times("a", root("x")), "b"), "c", "x", 1, NEGATIVE),
-    (over("a", root("x")), "b", "x", 1, EITHER), (over(add(root("x"), "a"), less(root("x"), "b")), "c", "x", 1, EITHER),
-    (root(over(less("x", "a"), less("x", "b"))), "c", "x", 1, EITHER),
+    (root("x"), "a", "x", 1, [("ge", "a")]), (root(add("x", "a")), "b", "x", 1, [("ge", "b")]),
+    ("T", times(2, PI, root(over("L", "g"))), "L", 1, [("ge", "T"), ("ne", "g")]),
+    ("T", times(2, PI, root(over("L", "g"))), "g", 1, [("gt", "T"), ("ne", "L")]),
+    ("v", root(times(2, "g", "h")), "h", 1, [("ge", "v")]), ("c", SQUARES, "a", 2, [("ge", "c")]),
+    ("f", over(1, times(2, PI, root(times("L", "C")))), "C", 1, [("gt", "f")]),
+    ("r", root(over("A", PI)), "A", 1, [("ge", "r")]),
+    ("v", root(over(times("G", "M"), "r")), "r", 1, [("gt", "v"), ("ne", "G"), ("ne", "M")]),
+    (root(less(1, over(power("v", 2), power("c", 2)))), "t", "v", 2, [("ge", "t"), ("ne", "c")]),
+    ("t", over(root("n"), "s"), "n", 1, [("ge", times("s", "t")), ("ne", "s")]),
+    (add(times("a", root("x")), "b"), "c", "x", 1, [("ge", over(add(times(-1, "b"), "c"), "a"))]),
+    (over("a", root("x")), "b", "x", 1, [("gt", over("a", "b"))]),
+    (over(add(root("x"), "a"), less(root("x"), "b")), "c", "x", 1,
+     [("le", over(add("a", times("b", "c")), less(1, "c"))), ("ne", add("a", "b"))]),
+    (root(over(less("x", "a"), less("x", "b"))), "c", "x", 1, [("ge", "c"), ("ne", less("a", "b"))]),
+    # What is under the root is past the second degree.
+    ("q", root(add(times(power("p", 2), power("c", 2)), times(power("m", 2), power("c", 4)))), "c", 4, [("ge", "q")]),
+    (root(add(power("x", 3), times("a", "x"))), "b", "x", 3, [("ge", "b")]),
+    (root(add(power("x", 6), times("a", power("x", 3)))), "b", "x", 6, [("ge", "b")]),
     # The square root is written twice, or as a power.
-    (times("a", root("x")), add("b", root("x")), "x", 1, NEGATIVE), (power("x", over(1, 2)), "a", "x", 1, NEGATIVE),
-    (power("x", over(-1, 2)), "a", "x", 1, NEGATIVE),
-    # It is above 0 at every real value of a, and not where a is i.
-    (root("x"), power("a", 2), "x", 1, NEGATIVE), (root(power("x", 2)), power("a", 2), "x", 2, NEGATIVE),
-    # What the root is to be has no name in it: the root holds wherever it has a value.
-    (root(times("a", "x")), 3, "x", 1, None), (root(times("a", "x")), UNIT, "x", 1, None),
-    (root(times("a", "x")), add(1, times(root(2), UNIT)), "x", 1, None), (root(add("x", "a")), 0, "x", 1, None),
-    (root(over("a", "x")), 3, "x", 1, REMARK), (add(root("x"), "a"), add("a", 3), "x", 1, None),
-    (over(root("x"), less(root("x"), "a")), 0, "x", 1, REMARK), (over(1, root(add("x", "a"))), 3, "x", 1, None),
-    # Not of this kind.
-    (root("x"), root("a"), "x", 1, None), (root("x"), ["abs", "a"], "x", 1, None),
-    (times("x", root(less("x", "a"))), 0, "x", 2, None),
-    # What is under the two roots is the same, written two ways.
-    (root(add("x", 1)), root(times("a", "x")), "x", 1, None),
-    (root(add(times(2, "x"), "a")), times(2, root(add(times("b", "x"), "c"))), "x", 1, None),
-    (root(less(power("x", 2), "a")), times(3, root(power("a", 2))), "x", 2, None),
-    (["root", over(less("x", "a"), "b"), 4], ["root", "x", 4], "x", 1, REMARK),
-    (power("x", over(over("a", "a"), 2)), 3, "x", 1, REMARK),
+    (times("a", root("x")), add("b", root("x")), "x", 1, [("ge", over("b", add("a", -1)))]),
+    (power("x", over(1, 2)), "a", "x", 1, [("ge", "a")]), (power("x", over(-1, 2)), "a", "x", 1, [("gt", "a")]),
+    # It is met at every value of a.
+    (root("x"), power("a", 2), "x", 1, []), (root(power("x", 2)), power("a", 2), "x", 2, []),
+    # What the root is to be has no name in it.
+    (root(times("a", "x")), 3, "x", 1, []), (root(times("a", "x")), UNIT, "x", 1, []),
+    (root(times("a", "x")), add(1, times(root(2), UNIT)), "x", 1, []), (root(add("x", "a")), 0, "x", 1, []),
+    (root(over("a", "x")), 3, "x", 1, [("ne", "a")]), (add(root("x"), "a"), add("a", 3), "x", 1, []),
+    (over(root("x"), less(root("x"), "a")), 0, "x", 1, [("ne", "a")]),
+    (over(1, root(add("x", "a"))), 3, "x", 1, []),
+    # The variable is under two roots, or beside one, or under one of another index.
+    (root("x"), root("a"), "x", 1, []), (root("x"), ["abs", "a"], "x", 1, []),
+    (times("x", root(less("x", "a"))), 0, "x", 2, []), (root(add("x", 1)), root(times("a", "x")), "x", 1, []),
+    (root(add(times(2, "x"), "a")), times(2, root(add(times("b", "x"), "c"))), "x", 1, []),
+    (root(less(power("x", 2), "a")), times(3, root(power("a", 2))), "x", 2, []),
+    (["root", over(less("x", "a"), "b"), 4], ["root", "x", 4], "x", 1, [("ne", "b")]),
+    (power("x", over(over("a", "a"), 2)), 3, "x", 1, [("ne", "a")]),
 )
 
 
-def number(part, at, sign=1, variable=None):
-    """The decimal `part` is, as typed, at the numbers `at`, or None where it divides by
-    0, with −√ for √ over `variable` where `sign` is −1. What rounding leaves is dropped
-    part by part, as √(−4 − 10⁻⁴⁰i) is −2i."""
+def number(part, at):
+    """The decimal `part` is, as typed, at the numbers `at`, or None where it divides by 0. What rounding
+    leaves is dropped part by part, as √(−4 − 10⁻⁴⁰i) is −2i."""
     if part in at:
         return at[part]
     if not part.args:
         return sympy.N(part, 40)
     if part.is_Pow and not part.exp.free_symbols and part.exp.doit().is_Rational:
-        base, exponent = number(part.base, at, sign, variable), part.exp.doit()
+        base, exponent = number(part.base, at), part.exp.doit()
         if base is None or base == 0 and exponent < 0:
             return None
-        found = sympy.N(base**exponent, 40, chop=SMALL)
-        return found * sign if exponent.q == 2 and part.base.has(variable) else found
-    values = [number(item, at, sign, variable) for item in part.args]
+        return sympy.N(base**exponent, 40, chop=SMALL)
+    values = [number(item, at) for item in part.args]
     return None if None in values else sympy.N(part.func(*values), 40, chop=SMALL)
 
 
 class ReplyTests(unittest.TestCase):
-    def test_every_root_is_given_and_what_is_said_of_the_names_is_so(self):
-        for left, right, variable, count, remark in FORMULAS:
+    def test_every_root_is_given_and_is_one_exactly_where_that_is_said(self):
+        for left, right, variable, count, said in FORMULAS:
             with self.subTest(left=left, right=right, variable=variable):
-                with patch.routes_alone():
-                    reply = asked(left, right, variable)
+                reply = asked(left, right, variable)
                 self.assertNotIn("failed", reply)
-                self.assertEqual((len(listed(reply)), reply.get("remarks"), reply["checked"]),
-                                 (count, remark, "symbolically"))
+                self.assertEqual((len(listed(reply)), reply.get("only-where", []), reply.get("remarks"), reply["checked"]),
+                                 (count, [[relation, part, 0] for relation, part in said], None, "symbolically"))
                 self.holds(typed(["eq", left, right]), sympy.Symbol(variable),
-                           [built(value) for value in listed(reply)], remark)
+                           [built(value) for value in listed(reply)], said)
 
-    def holds(self, equation, variable, found, remark):
-        """Puts each root back at values of the other names: that it solves the equation
-        or, only where that is said, divides by 0 or solves it with −√ for √ alone; and
-        that each of those is seen where it is said."""
+    def holds(self, equation, variable, found, said):
+        """Puts each root back at values of the other names: that it solves the equation where what is said
+        is met, and where it is not has no value or does not. There are values of both kinds, but of what
+        only values that leave a root with none do not meet."""
         others = sorted(equation.free_symbols - {variable}, key=str)
         difference = equation.lhs - equation.rhs
-        seen, count = set(), len(VALUES)
-        # One set in ten of three names has each value of each with each of another.
-        for place in range(0, count ** len(others), 1 if len(others) < 3 else 10):
-            at = {name: sympy.N(VALUES[place // count**index % count], 40) for index, name in enumerate(others)}
+        said = [(MEETS[relation], built(part)) for relation, part in said]
+        is_met_somewhere = False
+        for values in cartes(VALUES, repeat=len(others)):
+            at = {name: sympy.N(value, 40) for name, value in zip(others, values)}
+            sides = [(meets, number(part, at)) for meets, part in said]
+            is_met = all(side is not None and meets(side) for meets, side in sides)
             for value in found:
-                value = number(value, at, 1, variable)
+                value = number(value, at)
                 if value is None:
                     continue
-                left = number(difference, {**at, variable: value}, 1, variable)
-                if left is None:
-                    seen.add("divides")
-                elif abs(left) > SMALL:
-                    seen.add("negative")
-                    left = number(difference, {**at, variable: value}, -1, variable)
-                    self.assertTrue(left is None or abs(left) < SMALL, (value, at))
-        said = {REMARK[0]: "divides", NEGATIVE[0]: "negative"}
-        self.assertEqual(seen, {said[kind] for kind in remark or []})
+                left = number(difference, {**at, variable: value})
+                solves = left is not None and abs(left) < SMALL
+                # At values that are not said to be left out the equation may divide by 0 in the names alone.
+                self.assertTrue(solves == is_met or left is None and not said, (value, at))
+                is_met_somewhere = is_met_somewhere or solves
+        self.assertTrue(is_met_somewhere)
 
     def test_the_roots_are_written_as_a_book_writes_them(self):
         for left, right, variable, expected in (
@@ -135,18 +139,50 @@ class ReplyTests(unittest.TestCase):
                            (["ln", 6], add(LN2, ["ln", 3])), (["ln", 4], times(2, LN2))):
             left = times(root("x"), add(times("a", one), 1))
             with self.subTest(one):
-                self.assertEqual(asked(left, less(-1, times("a", other))).get("failed"), "no-solution")
+                # It is to be −1, but where both sides are 0, and every number from 0 up is a root there.
+                self.assertEqual(asked(left, less(-1, times("a", other))).get("failed"), "cannot-solve")
                 reply = asked(left, add(1, times("a", other)))
-                self.assertEqual((listed(reply), reply.get("remarks")), ([1], None))
-        # Not shown to be one number, nor to vary.
-        with patch.attribute(radicals.surds, "is_zero", lambda _: False):
-            self.assertIsNone(self.read_told(["sin", over(PI, 7)], ["cos", over(times(5, PI), 14)]))
-        self.assertTrue(self.read_told(["sin", over(PI, 7)], ["cos", over(PI, 7)]).free_symbols)
+                self.assertEqual((listed(reply), [part[0] for part in reply["only-where"]]), ([1], ["ne"]))
+        # With cos π/7 it varies, and at a where both sides are 0 every number from 0 up is a root.
+        reply = asked(times(root("x"), add(times("a", ["sin", over(PI, 7)]), 1)), add(1, times("a", ["cos", over(PI, 7)])))
+        self.assertEqual([one[0] for one in reply["only-where"]], ["ge"])
 
-    @staticmethod
-    def read_told(one, other):
-        a = sympy.Symbol("a")
-        return radicals._told((a * built(one) + 1) / (a * built(other) + 1), [a])
+    def test_a_root_that_is_to_be_below_0_is_one_nowhere_and_is_not_given(self):
+        self.assertEqual(asked(root("x"), less(-1, power("a", 2))).get("failed"), "no-solution")
+        # √x is −a² where a is 0 alone, and −a²/√x is b² nowhere: that is shown of neither, and no root is given.
+        less_square = times(-1, power(less("a", 1), 2))
+        for left, right in ((root("x"), times(-1, power("a", 2))), (root("x"), less_square),
+                            (root("x"), times(-1, power("a", 2), power("b", 2))),
+                            (over(times(-1, power("a", 2)), root("x")), power("b", 2)), (over(less_square, root("x")), 1)):
+            self.assertEqual(asked(left, right).get("failed"), "cannot-solve", (left, right))
+
+        # Nor is a route asked for it, which ran to the limit of time over this one.
+        long = power(add(times(less("b", "m"), "x"), 5), 12)
+        self.assertEqual(asked(root(long), times(-1, power(add("a", 4), 2))).get("failed"), "cannot-solve")
+        # The equation has no value where b is 0, and has no solution where b is not.
+        self.assertEqual(asked(over(times(-1, "b"), root(power(over(add("x", "c"), "b"), 3))), "b").get("failed"), "no-solution")
+
+    def test_solutions_whose_condition_is_not_seen_to_fail_are_left_to_a_route(self):
+        self.assertEqual(len(listed(asked(power(root(add(1, over("x", "a"))), 4), add("c", 1)))), 2)
+
+    def test_what_a_root_is_of_is_what_its_square_is(self):
+        cube, five = power("x", 3), power("x", 5)
+        for left, right, count in ((over(1, root(add(cube, "a"))), 2, 3), (over(1, root(add(five, "a"))), 2, 5),
+                                   (over(1, root(add(cube, times("b", "x")))), 3, 3), (root(add(cube, times("b", "x"))), 3, 3)):
+            reply = asked(left, right)
+            # x³ + a is 1/4 there, and that it is not 0 is said of no name.
+            self.assertEqual((len(listed(reply)), reply.get("only-where")), (count, None), left)
+        # e^((a − 10¹²)²) is a power of eᵃ past any that is factored.
+        self.assertEqual(asked(root(["ln", "x"]), add("a", -10**12)).get("failed"), "cannot-solve")
+
+    def test_what_nothing_writes_is_said_as_a_remark_of_quotients_and_refused_of_others(self):
+        beside = times("a", UNIT)
+        for value in (add(1, beside), add(power("a", 2), power("b", 2), beside)):
+            reply = asked(root("x"), value)
+            self.assertEqual((len(listed(reply)), reply.get("only-where"), reply.get("remarks")), (1, None, NEGATIVE), value)
+        # √x is −1 + ai nowhere, and sin a − 1 is not above 0, and is seen to be 0 nowhere.
+        self.assertEqual(asked(root("x"), add(-1, beside)).get("failed"), "cannot-solve")
+        self.assertEqual(asked(over(2, root(add("x", UNIT))), add(["sin", "a"], -1)).get("failed"), "cannot-solve")
 
     def test_a_term_that_is_0_is_left_out_of_a_root(self):
         nothing = times("a", add(["ln", 4], times(-2, LN2)))
@@ -237,33 +273,6 @@ class ReplyTests(unittest.TestCase):
         # √x is a or −a, and a² is found both ways, one of which holds whatever a is.
         reply = asked(times(less(root("x"), "a"), add(root("x"), "a")), 0)
         self.assertEqual((listed(reply), reply.get("only-where"), reply.get("remarks")), ([power("a", 2)], None, None))
-
-
-class ReadTests(unittest.TestCase):
-    def read(self, left, right):
-        equation = typed(["eq", left, right])
-        with sympy.evaluate(False):
-            difference = sympy.Add(equation.lhs, sympy.Mul(-1, equation.rhs))
-        return radicals.read(difference, sympy.Symbol("x"))
-
-    def test_an_equation_with_no_other_name_or_no_root_is_not_read(self):
-        with patch.attribute(radicals, "_with_letter", None):
-            for left, right in ((root("x"), 3), (times("a", "x"), 3), (["root", "x", 3], "a"), ("x", root("a"))):
-                with self.subTest(left):
-                    self.assertIsNone(self.read(left, right))
-
-    def test_a_root_shown_at_points_alone_is_not_given(self):
-        def at_points(checks, difference, variable, found):
-            checks.passed.append("numerically")
-            return found
-
-        checks = check.Checks(check.Points(check.SEED))
-        checks.passed.append("symbolically")
-        under = self.read(root("x"), "a")
-        with patch.attribute(check.Checks, "root", at_points):
-            self.assertIsNone(under.solutions(checks))
-        self.assertEqual(checks.passed, ["symbolically"])
-        self.assertEqual(list(under.solutions(checks)), [sympy.Symbol("a") ** 2])
 
 
 if __name__ == "__main__":

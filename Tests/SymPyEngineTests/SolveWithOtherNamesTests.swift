@@ -151,13 +151,12 @@ struct SolveWithOtherNamesTests {
 
     @Test func rootsTooLongToListAreSaidToBeLeftOut() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
-        for (line, remark) in [
-            (#"["div","r",12]"#, [.othersLeftOut] as EngineResult.Remark),
-            (#"["div","r","m"]"#, [.othersLeftOut, .notWhereItDividesByZero]),
-        ] {
+        for (line, condition) in [(#"["div","r",12]"#, nil as String?), (#"["div","r","m"]"#, #"[["ne","m",0]]"#)] {
             let equation = #"["eq","A",["mul","P",["pow",["add",1,\#(line)],360]]]"#
             let found = try await Self.roots(equation, for: "r", in: queue)
-            #expect(found.listed.count == 2 && found.remark == remark, "\(line)")
+            #expect(found.listed.count == 2 && found.remark == [.othersLeftOut], "\(line)")
+            let result = try await queue.submit(try Self.solve(equation, for: "r"), for: Self.owner).result
+            #expect(result.onlyWhere == (try condition.map(Self.condition)), "\(line)")
         }
     }
 

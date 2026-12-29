@@ -79,16 +79,22 @@ def forget():
     _SHOWN.clear()
 
 
-def is_small(part, beside=1):
+def size(number):
+    """The size of a decimal, which SymPy takes a hundred times as long to work out of one that is not real."""
+    real, imaginary = number.as_real_imag()
+    return abs(real) if imaginary == 0 else sympy.sqrt(real ** 2 + imaginary ** 2)
+
+
+def is_small(part, beside=sympy.S.One):
     """Whether a decimal is not told from 0, beside another."""
-    return bool(abs(part) <= NEAR * max(1, abs(beside)))
+    return bool(size(part) <= NEAR * max(1, size(beside)))
 
 
-def is_nothing(part, digits, beside=1):
+def is_nothing(part, digits, beside=sympy.S.One):
     """Whether a decimal of a working to `digits` is not told from 0: it is a sum, and is within half the
     digits of the sizes of its terms, added up (`beside`), where the rounding of the working is in their
     last digits. So nothing turns on how large or small the numbers of an equation are."""
-    return bool(abs(part) <= sympy.Float(10) ** -(digits // 2) * abs(beside))
+    return bool(size(part) <= sympy.Float(10) ** -(digits // 2) * size(beside))
 
 
 def is_on(inside, digits, axis, low, high):
@@ -96,7 +102,7 @@ def is_on(inside, digits, axis, low, high):
     from it, and there not strictly between `low` and `high`: on a cut that runs along the axis outside
     them, or beside it."""
     along, across = inside.as_real_imag()[::-1 if axis else 1]
-    edge = sympy.Float(10) ** -(digits // 2) * abs(inside)
+    edge = sympy.Float(10) ** -(digits // 2) * size(inside)
     return is_nothing(across, digits, inside) and not low + edge < along < high - edge
 
 
@@ -130,9 +136,8 @@ def _is_asked_exactly(value):
 
 def _is_zero_in_general(value):
     """Of an expression in names: False where it is not 0 at a point, where only decimals of it are worked
-    out (stands.AtPoint), True where SymPy makes it 0. One past limits.MOST_OPERATIONS is not worked on."""
-    if sympy.count_ops(value) > limits.MOST_OPERATIONS:
-        return None
+    out (stands.AtPoint), and True where SymPy makes it 0, which it is asked of what is short. A decimal is told
+    from 0 beside the sizes of its terms alone, as a/5⁴⁸ and a³⁶⁰·b are near 0 at any point drawn, and are not 0."""
     value = rows.reduced(value)
     if not value.free_symbols:
         return is_zero(value)
@@ -141,7 +146,7 @@ def _is_zero_in_general(value):
     points, names = check.Points(check.SEED), sorted(value.free_symbols, key=lambda name: name.name)
     for _ in range(POINTS):
         found = stands.at_point(value, {name: points.draw() for name in names}, True)
-        if found is not None and not is_small(found[0]) and not is_nothing(found[0], WORKINGS[0], found[1]):
+        if found is not None and not is_nothing(found[0], WORKINGS[0], found[1]):
             return False
     if sympy.count_ops(value) > limits.MOST_SIMPLIFIED:
         return None
@@ -266,7 +271,7 @@ def asks(value, relation, bound=sympy.S.Zero):
         found = _asks(one)
         parts = [part for part in value.atoms(rows.OddRoot, sympy.Pow) if part != value and part.free_symbols
                  and (not part.is_Pow or part.exp.is_Rational and part.exp.q % 2 == 0)
-                 and real_where(part) == []] if found == [one] else []
+                 and real_where(part) == []] if found == [one] and not is_long_to_build(value) else []
         _ASKED[one] = _with_named(one, parts) if parts else found
     return _ASKED[one]
 
@@ -304,7 +309,10 @@ def _asks(one):
     value, relation, bound = one
     if not value.free_symbols:
         return [] if _is_so(value - bound, relation) else None
-    plain = value.replace(lambda part: isinstance(part, sympy.log) and bool(part.free_symbols), _with_powers_out)
+    # (∛(1 − a))³ + a is 1, of which nothing is asked. (∛a)⁵ is left as it is, for an odd power to be taken off it.
+    plain = rows.reduced(value)
+    plain = (value if plain.free_symbols else plain).replace(
+        lambda part: isinstance(part, sympy.log) and bool(part.free_symbols), _with_powers_out)
     if plain != value:
         return asks(plain, relation, bound)
     shown = holds(one)
@@ -313,7 +321,10 @@ def _asks(one):
     if relation != NE and value.is_Add and real_where(value) is None:
         return None
     if not is_short(value):
-        return [one]
+        if relation != NE or bound != 0 or not (value.is_Mul or value.is_Pow and value.exp.is_Rational):
+            return [one]
+        # A product or a power that is not 0 is of what is not, however long it is, and 1/a³⁶⁰ is never 0.
+        return _of_a_product(one) if value.is_Mul else _of_a_power(one, value.base, value.exp)
     if value.is_Mul and bound == 0 and relation != NE:
         turned = _turned_over(value)
         if turned is not None:
@@ -323,7 +334,9 @@ def _asks(one):
     if number.is_real and number != 1:
         turned = MIRRORED.get(relation, relation) if number.is_negative else relation
         return asks(rest, turned, bound / number)
-    if number.is_real is not True and not value.is_Add:
+    # (−1 − √3·i)·⁶√(1/b)/2 is a sum of two terms as it is multiplied out, and is not 0 where ⁶√(1/b) is not.
+    is_a_number_of = relation == NE and bound == 0 and number != 1 and _is_so(number, NE)
+    if number.is_real is not True and (not value.is_Add or is_a_number_of):
         # A real thing times what is not real is real only where it is 0, which is past no bound at 0.
         is_never = bound == 0 and relation in (GT, LT) and real_where(rest) == [] and side(number) == NOT_REAL
         return None if is_never else asks(rest, NE) if relation == NE and bound == 0 else [one]

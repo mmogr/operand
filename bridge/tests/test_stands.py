@@ -20,6 +20,11 @@ def comes_to_zero(left, right, at):
     return stands.comes_to_zero(typed(["eq", left, right]), X, at)
 
 
+def workings(at):
+    """The two workings at a point drawn for the names."""
+    return [stands.AtPoint(digits, at) for digits in decide.WORKINGS]
+
+
 class GuardTests(unittest.TestCase):
     def test_the_equation_is_worked_out_from_the_inside_at_a_candidate(self):
         self.assertTrue(comes_to_zero(add(ln("x"), ln(add("x", 3))), ln(10), sympy.Integer(2)))
@@ -354,12 +359,14 @@ class AnswerTests(unittest.TestCase):
             asked(*equation)
 
     def test_an_answer_that_a_route_gives_is_not_asked_of_the_method(self):
-        def refused(*_):
-            raise AssertionError
+        def refused(_, __, is_in_one=False):
+            # Of an equation with other names it is asked first whether they are one root or power.
+            if not is_in_one:
+                raise AssertionError
 
         with patch.attribute(stands, "solutions", refused):
             self.assertEqual(listed(asked(less(power("x", 2), 4))), [-2, 2])
-            self.assertEqual(asked(root("x"), "a")["forms"][0]["expression"], ["eq", "x", ["pow", "a", 2]])
+            self.assertEqual(listed(asked(add(power("x", 2), times("a", "x")))), [0, times(-1, "a")])
 
 
 def named(left, right=0, variable="x"):
@@ -543,7 +550,7 @@ class NamedTests(unittest.TestCase):
         found, said, _ = named(over(add(times("k", inside), over(1, 3)), add(inside, times(2, ["constant", "pi"]))), "b")
         self.assertEqual((len(found), len(said)), (1, 2))
         # e to the power (a − 10¹²)² is too long to hold a little past the end, so nothing shows that it ever is one.
-        self.assertIsNone(named(root(ln("x")), less("a", 10 ** 12)))
+        self.assertEqual(where(root(ln("x")), less("a", 10 ** 12)), "cannot-solve")
 
     def test_a_solution_that_is_one_only_where_another_is_the_same_number_is_left_out(self):
         # x·|x| = a: √(−a) is one only where a is 0, and is √a there.
@@ -557,9 +564,10 @@ class NamedTests(unittest.TestCase):
         # The two of cosh x² = b − c with the lower sign are ones only where b − c is 1, and are 0 there as the others are.
         found, said, _ = named(["cosh", power("x", 2)], less("b", "c"))
         self.assertEqual((len(found), said), (2, [["ge", add("b", times(-1, "c")), 1]]))
-        # A bound at which a solution has no value is not said to be one of the values, nor what is not to be 0 there.
+        # A bound at which a solution has no value is not said to be one of the values. 1/b has none where b is 0,
+        # and ln a has one there, so that b is not 0 is said.
         self.assertEqual(where(power(add(times("b", e_to("x")), "b"), 2), "b"), [["lt", ["lt", 0, "b"], 1]])
-        self.assertEqual(where(times(less("x", over(1, "b")), less(e_to("x"), "a")), 0), [["gt", "a", 0]])
+        self.assertEqual(where(times(less("x", over(1, "b")), less(e_to("x"), "a")), 0), [["gt", "a", 0], ["ne", "b", 0]])
         # e to a power and e to less that are one name and 1 over it: P has no value where what is under K is 0.
         grown = over("K", add(1, times(over(less("K", "M"), "M"), e_to(times(-1, "r", "t")))))
         self.assertEqual(where("P", grown, "P"), [["ne", "M", 0]])
@@ -569,6 +577,19 @@ class NamedTests(unittest.TestCase):
         # The two of cosh x = 1 are one number, and nothing leaves one of them out where a is another.
         self.assertEqual(named(power(["cosh", "x"], 4), "a")[1], [["ge", "a", 1]])
         self.assertEqual(len(named(power(["cosh", "x"], 4), "a")[0]), 2)
+
+    def test_a_condition_with_a_fifth_power_of_a_cube_root_is_said_as_it_is(self):
+        self.assertEqual(where(power(add(size(power("x", 2)), power("c", 2)), over(3, 5)), "c"),
+                         [["ge", add(power("c", over(5, 3)), times(-1, power("c", 2))), 0]])
+        # (b + 3)^(4/3) + 1 is above 0 at every b.
+        self.assertEqual(where(["sinh", less(2, "x")], power(add("b", 3), over(2, 3))), [])
+
+    def test_a_solution_with_no_value_where_a_divisor_is_0_does_not_show_that_the_names_are_to_be_said(self):
+        # At a = c one of the two of |ax + b| = |cx + d| has no value, and the other is a solution.
+        sides = [size(add(times(one, "x"), other)) for one, other in (("a", "b"), ("c", "d"))]
+        self.assertEqual(where(*sides), "cannot-solve")
+        # Nothing shows what is asked of b and c here, and it is seen that something is.
+        self.assertEqual(where(add(times("b", ["ln", add(["cosh", "x"], -1)]), "c"), 0), ["b", "c"])
 
     def test_the_names_are_given_where_only_a_point_with_a_name_0_shows_that_the_solutions_are_none(self):
         # sinh⁻¹(−c((x + b/c)/x)²) = c − a gives 0 where b is 0, and there the equation has no value. No point drawn
@@ -619,7 +640,7 @@ class NamedTests(unittest.TestCase):
                        {A: sympy.Rational(-8, 3), B: sympy.Rational(-90, 7)}, {A: sympy.Rational(8, 3), B: sympy.Rational(90, 7)}):
                 if all(is_met(one, at) for one in said):
                     for one in found:
-                        self.assertTrue(stands.comes_to_zero(typed(["eq", left, right]), X, one, names=at), (left, right, one))
+                        self.assertTrue(stands.comes_to_zero(typed(["eq", left, right]), X, one, workings=workings(at)), (left, right, one))
         # Of the seven seventh roots of 2 one is real, and the others beside a are never real.
         self.assertEqual(named(power(add(e_to("x"), "a"), 7), 2),
                          ([sympy.log(sympy.root(2, 7) - A)], [["lt", "a", ["root", 2, 7]]], True))
@@ -687,17 +708,17 @@ class NamedTests(unittest.TestCase):
         with patch.attribute(decide, "side", refused), patch.attribute(decide, "is_zero", refused), \
                 patch.attribute(inner.sympy.Expr, "_eval_is_extended_positive_negative", refused):
             for at in ({B: sympy.Rational(-3, 7)}, {B: sympy.Rational(-20, 7)}):
-                self.assertTrue(all(stands.comes_to_zero(equation, X, one, names=at) for one in found))
-            self.assertFalse(stands.comes_to_zero(equation, X, 2 * found[0], names={B: sympy.Rational(-3, 7)}))
+                self.assertTrue(all(stands.comes_to_zero(equation, X, one, workings=workings(at)) for one in found))
+            self.assertFalse(stands.comes_to_zero(equation, X, 2 * found[0], workings=workings({B: sympy.Rational(-3, 7)})))
         # A number as small as e^(-700) is no end of the cut of ln, and 0 is one at which ln has no value.
         logarithm = typed(["eq", ln("x"), "b"])
-        self.assertTrue(stands.comes_to_zero(logarithm, X, sympy.exp(B), names={B: sympy.Integer(-700)}))
+        self.assertTrue(stands.comes_to_zero(logarithm, X, sympy.exp(B), workings=workings({B: sympy.Integer(-700)})))
         with self.assertRaises(stands.NoValue):
-            stands.comes_to_zero(logarithm, X, B - B * sympy.cos(B) ** 2 - B * sympy.sin(B) ** 2, names={B: sympy.Integer(2)})
+            stands.comes_to_zero(logarithm, X, B - B * sympy.cos(B) ** 2 - B * sympy.sin(B) ** 2, workings=workings({B: sympy.Integer(2)}))
         # The solution less 1/2 is e^(−700/9), which 120 digits tell from 0 beside 1/2 and 60 do not: neither is taken.
         with self.assertRaises(stands.Undecided):
             stands.comes_to_zero(typed(["eq", ln(less("x", over(1, 2))), "b"]), X, sympy.exp(B) + sympy.Rational(1, 2),
-                                 names={B: -sympy.Rational(700, 9)})
+                                 workings=workings({B: -sympy.Rational(700, 9)}))
         # The common logarithm is ln over ln 10, and is told from 0 as that is.
         self.assertEqual(len(named(power(times("a", add(["log", "x"], 2)), over(1, 3)), 1)[0]), 1)
         # What is 0 at a solution is told from 0 by no rounding of what it is of: ln 1, its power, and (sinh x + a)³.
@@ -706,7 +727,7 @@ class NamedTests(unittest.TestCase):
         self.assertEqual(len(named(power(add(["sinh", "x"], "a"), 3), 0)[0]), 1)
         # e^(e^(e^1000)) has no decimals that are worked out.
         with self.assertRaises(stands.Undecided):
-            stands.comes_to_zero(equation, X, sympy.exp(sympy.exp(sympy.exp(B))), names={B: sympy.Integer(1000)})
+            stands.comes_to_zero(equation, X, sympy.exp(sympy.exp(sympy.exp(B))), workings=workings({B: sympy.Integer(1000)}))
 
     def test_an_expression_that_is_long_once_multiplied_out_is_not_factored(self):
         long = 3 * A / (B + (A ** 3 - B ** 2 - 1) ** 5) ** 3

@@ -30,7 +30,7 @@ at which nothing the method divided by is 0 (`Method.taken`): a method that cann
 
 import sympy
 
-from . import decide, decimals, isolate, limits, rewrites, rows
+from . import check, decide, decimals, isolate, limits, parameters, powers, rewrites, roots, rows
 from .rows import RECORDS, ROOT, Declined, NeedsReal
 from .sentences import Failed
 
@@ -42,26 +42,45 @@ JOINED = "an odd root of what has a name in it, which SymPy joins with another p
 
 
 class Known:
-    """A mark on the way to a candidate: what a `piece` with a name in its `value` is there."""
+    """A mark on the way to a candidate: what a `piece` is there, where it or its `value` has a name in it."""
 
     def __init__(self, piece, value):
         self.piece, self.value = piece, value
 
-    def put_in(self, part):
-        """A part of the equation as typed with the piece as that value, and a power of a root as its power."""
+    def put_in(self, part, variable):
+        """A part of the equation as typed with the piece as that value, what a root is of as a power of it, or
+        of what the piece is a whole power of (`Method._of_one_power`)."""
+        if self.piece.kind is None:
+            # (3x)⁷ is read as 3⁷x⁷, and (x³)⁵ as x¹⁵. Beside x³, neither a³ nor (x³ − a³)³ is a power of x.
+            powers = {power: (*constant(power.base).as_base_exp(), power.exp) for power in part.atoms(sympy.Pow)}
+            lines = {power: (sympy.cancel(base / self.piece.inside), count * times)
+                     for power, (base, count, times) in powers.items()
+                     if count.is_Integer and times.is_Integer and count * times % self.piece.index == 0}
+            return part.xreplace({power: line ** count * self.value ** (count / self.piece.index)
+                                  for power, (line, count) in lines.items() if not line.has(variable)})
         if self.piece.kind != ROOT:
             return part.xreplace({self.piece.source: self.value})
         # The fraction it is typed to is not worked out in the equation as typed.
         powers = {power: constant(power.exp) for power in part.atoms(sympy.Pow) if power.base == self.piece.source.base}
-        return part.xreplace({power: self.value ** count.p for power, count in powers.items()
-                              if count.is_Rational and count.q == self.piece.index})
+        return part.xreplace({self.piece.source.base: self.value ** self.piece.index,
+                              **{power: self.value ** count.p for power, count in powers.items()
+                                 if count.is_Rational and count.q == self.piece.index}})
+
+
+class Taken:
+    """What the method took not to be 0, an expression in names. On the way to a candidate it is of that one alone:
+    where it is 0, that is none, and nothing else is there in its place."""
+
+    def __init__(self, value):
+        self.value = value
 
 
 class Candidate:
-    """A number that may solve the equation, and the rewrites and marks on its way."""
+    """A number that may solve the equation, the rewrites and marks on its way, and whether it is written as it
+    is to be given."""
 
-    def __init__(self, value, path):
-        self.value, self.path = value, path
+    def __init__(self, value, path, is_written=False):
+        self.value, self.path, self.is_written = value, path, is_written
 
     @property
     def asks(self):
@@ -114,6 +133,30 @@ def as_given(value):
     if rows.reduced(constant(written)) != rows.reduced(value.doit()):
         raise Declined(JOINED)
     return written
+
+
+def _told(value):
+    """`value`, or the number it is shown to be whatever its names are, as (a·sin π/7 + 1)/(a·cos 5π/14 + 1) is 1."""
+    if value.free_symbols and not value.has(rows.OddRoot) and parameters.irrationals(value):
+        for place in ({}, *({name: 1} for name in sorted(value.free_symbols, key=str))):
+            # Where all but one of the names are 0 the number is short.
+            number = value.subs({name: place.get(name, 0) for name in value.free_symbols})
+            if not number.has(*decide.NO_VALUE):
+                return number if decide.is_zero(sympy.expand_log(value - number, factor=True)) else value
+    return value
+
+
+def _under_each(rest, letter, count):
+    """What each power of `letter` in a part is divided by to the same power times `count`, or 1."""
+    terms, found = {}, set()
+    for part in rest.atoms(sympy.Mul):
+        powers = dict(factor.as_base_exp() for factor in part.args)
+        if letter in powers:
+            terms[part] = sympy.S.Zero
+            found.add(sympy.Mul(*(base ** (power / count / -powers[letter]) for base, power in powers.items()
+                                  if power.is_Integer and power % (count * powers[letter]) == 0
+                                  and power / powers[letter] < 0)))
+    return found.pop() if len(found) == 1 and not rest.xreplace(terms).has(letter) else sympy.S.One
 
 
 class Reading:
@@ -211,21 +254,69 @@ class Reading:
 
 class Method:
     """One asking of an equation's solutions: over the real numbers where `real`, and otherwise over the
-    complex ones. It declines past limits.MOST_STEPS, and past `most` in the numbers it comes to, added up."""
+    complex ones. It declines past limits.MOST_STEPS, and past `most` in the numbers it comes to, added up.
+    Where `is_in_one` it takes only an equation with the variable in one square root, or in one whole power of a
+    line. The roots of a whole power are then written, and in order, as powers.py has them, which may be the first
+    alone (`leaves_out`)."""
 
-    def __init__(self, variable, real, most=limits.MOST_WORK):
+    def __init__(self, variable, real, most=limits.MOST_WORK, is_in_one=False):
+        self.is_in_one, self.leaves_out = is_in_one, False
         self.reading, self.variable, self.real = Reading(variable, real), variable, real
         self.steps, self.work, self.most = 0, 0, most
-        # What was taken not to be 0 on the way, as it is not in general, each an expression in names: where
-        # one is 0 the equation is another, and may have solutions that are no candidates.
-        self.taken = []
+        # What was taken not to be 0 on the way, as it is not in general (`Taken`): where one is 0 the equation is
+        # another, and may have solutions that are no candidates.
+        self.taken = ()
 
     def solutions(self, equation):
         """The candidates of an equation as typed."""
         left, right = self.reading.read(equation.lhs), self.reading.read(equation.rhs)
         if self.reading.unknown(right):
             left, right = left - right, sympy.S.Zero
+        if self.is_in_one:
+            pieces = [self.reading.pieces.get(letter) for letter in self.reading.unknown(left)]
+            if len(pieces) != 1 or pieces[0] is None or pieces[0].index != 2:
+                return self._of_one_power(left - right)
         return self.zeros(left, right, ())
+
+    def _of_one_power(self, part):
+        """The candidates at which a part is 0 that is a quotient of polynomials in one whole power of a line, and
+        has the variable nowhere else: where each factor of the upper one says what that power is."""
+        found = [power for power in part.atoms(sympy.Pow) if self._is_a_line(power.base)]
+        count, letter = int(sympy.igcd(0, 0, *(power.exp for power in found))), sympy.Dummy("z")
+        rest = part.xreplace({power: letter ** (power.exp / count) for power in found}) if count > 1 else part
+        if len({power.base for power in found}) != 1 or rest.has(self.variable, *self.reading.pieces) \
+                or part.free_symbols == {self.variable}:
+            raise Declined("the variable in more than one root or power, or no other name")
+        # ((x + c)/b)³⁶ is read as (x + c)³⁶/b³⁶, and is a power of (x + c)/b as it was typed.
+        under = _under_each(rest, letter, count)
+        rest = rest.subs(letter, letter * under ** count) if under != 1 else rest
+        line, upper, factors = found[0].base / under, sympy.fraction(sympy.together(rest))[0], [rest]
+        self.reading.pieces[letter] = Piece(None, line, None, count)
+        degree, times = sympy.degree(upper, letter), sympy.LC(upper, letter)
+        if degree > 1:
+            if not decide.is_short(rest):
+                raise Declined("a quotient in a power that is too long to factor")
+            found = [factor for factor, _ in sympy.factor_list(upper)[1]]
+            factors = sorted((factor for factor in found if factor.has(letter)), key=sympy.count_ops)
+            for times in set(found) - set(factors):
+                self.is_zero(times, True)
+        elif degree and not decide.is_short(times) and times.is_polynomial(*times.free_symbols):
+            # (a + b)¹² is taken out of what multiplies the power, as it was typed. Of degree 0 the power has
+            # cancelled out, and what is left says of no power what it is.
+            factors = [sympy.factor(times) * letter + upper.subs(letter, 0)]
+        for factor in factors:
+            powers_of = sympy.Poly(factor, letter).monoms() if degree > 1 else ()
+            if len(powers_of) > 1 and powers_of[0] != (1,):
+                # Where it is z², as in z³ = a·z, it is the power to twice the index that is found.
+                if len(powers_of) > 2 or powers_of[1] != (0,):
+                    raise Declined("a power that is a root of a polynomial of more than two terms")
+                whole = sympy.Dummy("z")
+                self.reading.pieces[whole] = Piece(None, line, None, count * powers_of[0][0])
+                factor = factor.subs(letter ** powers_of[0][0], whole)
+            yield from self.zeros(factor, sympy.S.Zero, ())
+
+    def _is_a_line(self, part):
+        return part.is_polynomial(self.variable) and sympy.degree(part, self.variable) == 1
 
     def tick(self, value=sympy.S.Zero, times=1):
         self.steps += 1
@@ -240,7 +331,7 @@ class Method:
         if found is None:
             raise Declined("a number is not told from 0")
         if taken and not found and value.free_symbols:
-            self.taken.append(value)
+            self.taken += (Taken(value),)
         return found
 
     def zeros(self, part, value, path):
@@ -261,7 +352,9 @@ class Method:
             still, moving = part.as_independent(*unknown, as_Add=False)
             if self.is_zero(still, True):
                 raise Declined("a factor that is 0")
-            yield from self.zeros(moving, value / still, path)
+            # Nothing solves b·y = 1 where b is 0, and what solves b·y = c there is not told where c may be 0 too.
+            is_own = not value.free_symbols and not self.is_zero(value)
+            yield from self.zeros(moving, value / still, path + (self.taken[-1:] if is_own and still.free_symbols else ()))
         elif part.is_Pow and part.exp.is_Integer:
             yield from self._power(part.base, int(part.exp), value, path)
         elif part.is_Mul and self.is_zero(value):
@@ -281,12 +374,15 @@ class Method:
         if count < 0:
             # 1 over something is never 0.
             if not self.is_zero(value, True):
-                yield from self.zeros(base ** -count, 1 / value, path)
+                yield from self.zeros(base ** -count, 1 / value, path + (self.taken[-1:] if value.free_symbols else ()))
         elif self.is_zero(value):
             yield from self.zeros(base, sympy.S.Zero, path)
         else:
             for root in self._roots_of(value, count, base):
-                yield from self.zeros(base, root, path)
+                if self.is_in_one and self._is_a_line(base) and not self.is_zero(sympy.LC(base, self.variable), True):
+                    yield Candidate(powers.solved_for(base, self.variable, root, count), path, is_written=True)
+                else:
+                    yield from self.zeros(base, root, path)
 
     def _roots_of(self, value, count, base):
         """The `count` numbers whose power is `value`, which is not 0: as xⁿ = c has them written
@@ -294,6 +390,14 @@ class Method:
         limits.MOST_PARTED, one root times each root of 1: the principal one, or of an odd index and what
         has a name in it the one the app reads. On the real line those of a `base` that is real there are
         the real ones, where there are names: the first, and less the first of an even index."""
+        if self.is_in_one and count > 1 and self._is_a_line(base):
+            found = powers.of_a_power(value, count, lambda under, index:
+                                      (rows.odd_root if index % 2 else sympy.root)(under, index))
+            if found is None:
+                raise Declined("a root too long to give")
+            self.leaves_out = self.leaves_out or not found.is_whole
+            yield from found.roots
+            return
         if count > limits.MOST_CANDIDATES:
             raise Declined("too many roots")
         if not value.free_symbols and not value.has(decimals.Isolated) \
@@ -310,8 +414,12 @@ class Method:
     def _through(self, letter, value, path):
         """The candidates at which a piece is `value`: what is inside it is what its row undoes it to."""
         self.tick()
-        piece = self.reading.pieces[letter]
-        path += (Known(piece, value),) if piece.source is not None and value.free_symbols else ()
+        piece, value = self.reading.pieces[letter], _told(value) if self.is_in_one else value
+        if piece.kind is None:
+            yield from self._power(piece.inside, piece.index, value, path + (Known(piece, value),))
+            return
+        is_known = piece.source is not None and (value.free_symbols or piece.source.free_symbols - {self.variable})
+        path += (Known(piece, value),) if is_known else ()
         row = piece.row(self.real)
         if rewrites.is_written(self, piece):
             if self.real and value.free_symbols and self.reading.is_real(piece.source):
@@ -361,7 +469,7 @@ class Method:
         except (Declined, NeedsReal):
             return
         finally:
-            del self.taken[taken:]
+            self.taken = self.taken[:taken]
 
     def quotient(self, difference, path):
         """The candidates at which a quotient of polynomials in pieces is 0: those of its upper part."""
@@ -405,6 +513,18 @@ class Method:
         times = polynomial.all_coeffs()
         if len(polynomial.terms()) == 2:
             yield from self._roots_of(-times[-1] / times[0], degree, letter)
+        elif self.is_in_one and letter == self.variable:
+            # Of what is under the one root, as p²c² + m²c⁴ is: those that such a polynomial alone has.
+            factors = [factor for factor, _ in sympy.factor_list(polynomial.as_expr(), letter)[1]]
+            try:
+                found = roots.of_factors(check.Checks(check.Points(check.SEED)), factors, letter)
+            except ValueError as error:
+                raise Declined("a polynomial that SymPy does not solve, with an absolute value in it") from error
+            if found is None:
+                raise Declined("a polynomial whose roots are not written")
+            self.leaves_out = self.leaves_out or not found.is_whole
+            # They are roots whichever cube root one in them is, so with the one the app reads.
+            yield from map(constant, found.roots)
         elif degree <= limits.MOST_FORMULA_DEGREE:
             under = sympy.sqrt(times[1] ** 2 - 4 * times[0] * times[2])
             yield from ((-times[1] + sign * under) / (2 * times[0]) for sign in (1, -1))

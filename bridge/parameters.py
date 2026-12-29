@@ -79,12 +79,11 @@ class Reading:
     expressions with the variable in each, no two with a root in common and none with
     one twice. There are none where the equation has no root whatever the names are.
     In their place is None where they are not shown, and where the names at some
-    values make every number a root and at others none. `also` are polynomials in the
-    names that are divided by beside it."""
+    values make every number a root and at others none."""
 
-    def __init__(self, difference, variable, names, also=(), factored=None):
-        self.variable, self.names, self.also = variable, names, also
-        numbers = set().union(*map(irrationals, (difference, *also)))
+    def __init__(self, difference, variable, names, factored=None):
+        self.variable, self.names = variable, names
+        numbers = irrationals(difference)
         self.letters = {number: sympy.Dummy() for number in sorted(numbers, key=sympy.default_sort_key)}
         self.gens = [variable] + names + list(self.letters.values())
         # Each number is told from 0, which shows it to have a value.
@@ -107,10 +106,6 @@ class Reading:
 
     def _read(self, over, _, gaps, factored):
         """The factors and the conditions, or None and None where they are not shown."""
-        also = tuple(map(self._divisor, self.also))
-        if None in also:
-            return None, None
-        gaps += also
         if over.is_zero or any(part.total_degree() > MOST_DEGREE for part in (over,) + gaps):
             return None, None
         divided = {factor for gap in gaps for factor, _ in gap.factor_list()[1]}
@@ -148,12 +143,6 @@ class Reading:
             return True
         of = found if isinstance(found, dict) else {}
         return any(self.conditions) and any(self._is_none_somewhere(root, of.get(root)) for root in found)
-
-    def divided_by_at_a_root(self):
-        """The polynomials in the names, one of which is 0 wherever the equation divides
-        by 0 at a root of one of `factors`."""
-        return tuple(sorted({self._with_numbers(part) for part in set().union(*self.conditions)},
-                            key=sympy.default_sort_key))
 
     def _is_none_somewhere(self, root, of):
         # Those of its factor, and of every factor where it is not shown which that is.

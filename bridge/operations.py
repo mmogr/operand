@@ -68,22 +68,16 @@ by its own variable.
   (NOT_WHERE_IT_DIVIDES_BY_ZERO), and it says so too where parameters.py does not
   show that there are none. At other values the root as it is written may have no
   value, as 3/a has none where a is 0, and of that nothing is said.
-- An equation with its variable under one square root and nowhere else, and another
-  name in it, as √x = a or T = 2π√(L/g), is solved as radicals.py says. A root of it
-  is none where the square root would have to be what no square root is, as a is
-  where it is −2, and the result says that such a value is no solution
-  (NOT_WHERE_A_ROOT_IS_NEGATIVE), with the word on one that divides by 0 where there
-  may be one. It says so too of the roots of any other equation with its
-  variable under a root of an even index and another name in it, as √x = eᵃ, unless
-  each is shown to be one wherever the equation has a value there, as a is of
-  √x = √a.
-- An equation with its variable in one power of a·x + b and nowhere else, and another
-  name in it, as A = P(1 + r)⁵, has the roots powers.py writes, in its order: the plain
-  one first. So has the same power multiplied out, or as a factor (roots.py). Where the
-  roots are too long to list, the first is given, or the first two for an even power,
-  and the result says that there are others (OTHERS_ARE_NOT_LISTED), and with it, where
-  the equation divides by 0 at one for some values of the names, that such a value is
-  no solution. Nothing is said beside it of a square root.
+- An equation with another name in it and its variable in one square root, as T = 2π√(L/g), or
+  in one whole power of a·x + b, as A = P(1 + r)⁵, and nowhere else, is asked of the method before
+  any route (stands.solutions, `is_in_one`). The roots of the power are as powers.py writes them, the
+  plain one first. Where they are too long to list, the first is given if it is not too long itself, or
+  the first two for an even power, and the result says that there are others (OTHERS_ARE_NOT_LISTED). So it is of the same power
+  multiplied out, or as a factor, which is roots.py's.
+- A root that a route gives of an equation with its variable under a root of an even index and another
+  name in it, as of z = ln(x + √(x² + 1)), may be none where a square root would have to be what none is. The
+  result says so (NOT_WHERE_A_ROOT_IS_NEGATIVE), unless each root is shown to be one wherever the
+  equation has a value there (radicals.py), as a is of √x = √a.
 - That the real roots alone are listed, and which numbers an equation leaves out, are
   said with nothing of the other names.
 - When SymPy gives no finite list of roots over the complex numbers, or one
@@ -151,7 +145,7 @@ by its own variable.
 import sympy
 
 from . import (
-    coding, decimals, families, gaps, isolate, matrices, parameters, powers, quotients, radicals, reals, roots,
+    coding, decimals, families, gaps, isolate, matrices, parameters, quotients, radicals, reals, roots,
     samples, stands, state)
 from .check import divides_by_zero, simplified_to_zero
 from .remarks import (
@@ -195,8 +189,10 @@ def _solve(checks, equation, variable, typed):
         raise Failed("cannot-solve")
     passed = len(checks.passed)
     try:
-        found = _by_a_route(checks, equation, variable, typed, difference)
-        _say_where(checks, typed, variable, found)
+        found = None if checks.over_reals else _by_the_method(checks, typed, variable, passed, is_in_one=True)
+        if found is None:
+            found = _by_a_route(checks, equation, variable, typed, difference)
+            _say_where(checks, typed, variable, found)
         return found
     except reals.TryReals:
         raise
@@ -212,26 +208,36 @@ def _solve(checks, equation, variable, typed):
         return found
 
 
-def _by_the_method(checks, typed, variable, passed):
-    """The solutions of an equation that the routes refuse, as solve's method shows them (stands.py):
-    every one, each a root, with what is said beside them, and "no solution" where it shows that. None
-    where it does not show them all."""
+def _by_the_method(checks, typed, variable, passed, is_in_one=False):
+    """The solutions of an equation that the routes refuse, or of one with other names and its variable
+    `is_in_one` root or power, as solve's method shows them (stands.py): every one, each a root, with what is
+    said beside them, and "no solution" where it shows that. None where it does not show them all."""
+    if is_in_one and typed.free_symbols == {variable}:
+        return None
     try:
-        shown = stands.solutions(typed, variable)
+        shown = stands.solutions(typed, variable, is_in_one)
     except stands.WrongRow as wrong:
         raise Failed("check-failed") from wrong
+    except stands.Nowhere as nowhere:
+        # A route has the same ones, or runs to the limit of time on the way to them.
+        raise Failed("cannot-solve") from nowhere
     if shown is None:
         return None
-    found, only_where, real = shown
+    found, only_where, real, leaves_out = shown
     remark, kept = checks.remark, checks.passed[passed:]
     del checks.passed[passed:]
     if not found:
         raise Failed("no-real-solution" if real else "no-solution")
-    checks.remark, checks.only_where = {REAL_ONLY} if real else frozenset(), only_where
+    checks.remark = {REAL_ONLY} if real else {OTHERS_ARE_NOT_LISTED} if leaves_out else frozenset()
+    checks.only_where = only_where or ()
+    if only_where is None:
+        checks.remark |= _said_of(
+            any(power.exp.is_negative and power.base.free_symbols for power in typed.atoms(sympy.Pow)),
+            needs_a_sign=not radicals.is_shown_at_all(typed.lhs - typed.rhs, variable, found))
     try:
         # Eq is not to ask whether its sides are equal: at the solutions of
         # (tanh⁻¹(tanh⁻¹((cosh⁻¹ x)² + 1) + 2))³ = e it took 16 s over that.
-        return [sympy.Eq(variable, root, evaluate=False) for root in roots.shown(checks, found)]
+        return [sympy.Eq(variable, root, evaluate=False) for root in roots.shown(checks, found, is_in_one)]
     except Failed:
         # A decimal that is not shown: the refusal is as it was.
         checks.remark, checks.only_where, checks.passed[passed:] = remark, (), kept
@@ -250,31 +256,18 @@ def _say_where(checks, typed, variable, found):
 
 def _by_a_route(checks, equation, variable, typed, difference):
     """The roots by the first route that takes the equation, as the docstring above says."""
-    power = None if checks.over_reals else powers.read(difference, variable)
-    found = power and power.solutions(checks)
-    if found:
-        checks.remark = _said_of(power.reading.may_be_none(found.roots), is_whole=found.is_whole)
-        return [sympy.Eq(variable, root) for root in found.roots]
     reading = None if checks.over_reals else parameters.read(difference, variable)
     if reading is not None and reading.factors == []:
         raise Failed("no-solution")
 
-    def answer(found, read=reading, needs_a_sign=None, is_whole=True):
+    def answer(found, read=reading, is_whole=True):
         # The roots, or a dictionary of them each with its factor.
         divides = read is not None and read.may_be_none(found)
-        if not checks.over_reals and needs_a_sign is None:
-            needs_a_sign = not radicals.is_shown_at_all(difference, variable, found)
+        needs_a_sign = not checks.over_reals and not radicals.is_shown_at_all(difference, variable, found)
         if divides or needs_a_sign or not is_whole:
             checks.remark = _said_of(divides, needs_a_sign, is_whole)
         return [sympy.Eq(variable, root) for root in found]
 
-    under = None if checks.over_reals else radicals.read(difference, variable)
-    if under is not None and under.is_never() is not None:
-        if under.is_never():
-            raise Failed("no-solution")
-        found = under.solutions(checks)
-        if found is not None:
-            return answer(found, under.inner, under.needs_a_sign)
     if not checks.over_reals and isinstance(equation, sympy.Equality) \
             and isolate.polynomial(difference, variable) is not None:
         # It has a value at every number, and a root at one or more.
@@ -328,6 +321,9 @@ def _said_of_none(typed, variable, over_reals, none):
         found, _ = stands.verdict(typed, variable, over_reals)
     except stands.WrongRow as wrong:
         raise Failed("check-failed") from wrong
+    except stands.Nowhere as nowhere:
+        # A route has the same ones, or runs to the limit of time on the way to them.
+        raise Failed("cannot-solve") from nowhere
     return "cannot-solve" if found == stands.ROOT else none
 
 

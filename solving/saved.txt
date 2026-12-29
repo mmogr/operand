@@ -122,14 +122,14 @@ none	sin(x) = ⅈ ; x	! no-real-solution
 	tan(x) = 1 ; x	x = π/4 + ℤ*π ; symbolically ; any-whole-number
 none	tan(x) = ⅈ ; x	! no-solution
 	x^12 = a/b ; x	x = root(a/b, 12), x = -root(a/b, 12), x = (-sqrt(3)*root(a/b, 12))/2 + (-ⅈ*root(a/b, 12))/2, x = (-sqrt(3)*root(a/b, 12))/2 + ⅈ*root(a/b, 12)/2, x = (-root(a/b, 12))/2 + (-sqrt(3)*ⅈ*root(a/b, 12))/2, x = (-root(a/b, 12))/2 + sqrt(3)*ⅈ*root(a/b, 12)/2, x = -ⅈ*root(a/b, 12), x = ⅈ*root(a/b, 12), x = root(a/b, 12)/2 + (-sqrt(3)*ⅈ*root(a/b, 12))/2, x = root(a/b, 12)/2 + sqrt(3)*ⅈ*root(a/b, 12)/2, x = sqrt(3)*root(a/b, 12)/2 + (-ⅈ*root(a/b, 12))/2, x = sqrt(3)*root(a/b, 12)/2 + ⅈ*root(a/b, 12)/2 ; symbolically
-	x^3 = -2^a ; x	x = root(-2^a, 3), x = (-root(-2^a, 3))/2 + (-sqrt(3)*ⅈ*root(-2^a, 3))/2, x = (-root(-2^a, 3))/2 + sqrt(3)*ⅈ*root(-2^a, 3)/2 ; symbolically
+	x^3 = -2^a ; x	x = -root(2^a, 3), x = root(2^a, 3)/2 + sqrt(3)*ⅈ*root(2^a, 3)/2, x = root(2^a, 3)/2 + (-sqrt(3)*ⅈ*root(2^a, 3))/2 ; symbolically
 	x^3 = -ℯ^2 ; x	x = -exp(2/3), x = exp(2/3)/2 + (-sqrt(3)*ⅈ*exp(2/3))/2, x = exp(2/3)/2 + sqrt(3)*ⅈ*exp(2/3)/2 ; symbolically
-	x^4 = -2^a ; x	x = -root(-2^a, 4), x = root(-2^a, 4), x = -ⅈ*root(-2^a, 4), x = ⅈ*root(-2^a, 4) ; symbolically
+	x^4 = -2^a ; x	x = root(-2^a, 4), x = -root(-2^a, 4), x = -ⅈ*root(-2^a, 4), x = ⅈ*root(-2^a, 4) ; symbolically
 	x^4 = -ℯ^2 ; x	x = (-sqrt(2)*exp(1/2))/2 + (-sqrt(2)*ⅈ*exp(1/2))/2, x = (-sqrt(2)*exp(1/2))/2 + sqrt(2)*ⅈ*exp(1/2)/2, x = sqrt(2)*exp(1/2)/2 + (-sqrt(2)*ⅈ*exp(1/2))/2, x = sqrt(2)*exp(1/2)/2 + sqrt(2)*ⅈ*exp(1/2)/2 ; symbolically
 	x^5/π = -1 ; x	x = -root(π, 5), x = (-sqrt(5)*root(π, 5))/4 + root(π, 5)/4 + (-ⅈ*root(π, 5)*sqrt(sqrt(5) + 5))/(2*sqrt(2)), x = (-sqrt(5)*root(π, 5))/4 + root(π, 5)/4 + ⅈ*root(π, 5)*sqrt(sqrt(5) + 5)/(2*sqrt(2)), x = root(π, 5)/4 + sqrt(5)*root(π, 5)/4 + (-ⅈ*root(π, 5)*sqrt(5 - sqrt(5)))/(2*sqrt(2)), x = root(π, 5)/4 + sqrt(5)*root(π, 5)/4 + ⅈ*root(π, 5)*sqrt(5 - sqrt(5))/(2*sqrt(2)) ; symbolically
 	(1/x)^5 = a ; x	x = root(1/a, 5), x = (-sqrt(5)*root(1/a, 5))/4 + (-root(1/a, 5))/4 + (-ⅈ*sqrt(5 - sqrt(5))*root(1/a, 5))/(2*sqrt(2)), x = (-sqrt(5)*root(1/a, 5))/4 + (-root(1/a, 5))/4 + ⅈ*sqrt(5 - sqrt(5))*root(1/a, 5)/(2*sqrt(2)), x = (-root(1/a, 5))/4 + sqrt(5)*root(1/a, 5)/4 + (-ⅈ*sqrt(sqrt(5) + 5)*root(1/a, 5))/(2*sqrt(2)), x = (-root(1/a, 5))/4 + sqrt(5)*root(1/a, 5)/4 + ⅈ*sqrt(sqrt(5) + 5)*root(1/a, 5)/(2*sqrt(2)) ; symbolically
 	(ℯ^x)^5 = a ; x	x = ln(root(a, 5)) ; symbolically ; real-solutions-only ; only where a > 0
-	(ⅈ*x)^6 = a ; x	x = ⅈ*root(a, 6), x = -ⅈ*root(a, 6), x = sqrt(3)*root(a, 6)/2 + (-ⅈ*root(a, 6))/2, x = (-sqrt(3)*root(a, 6))/2 + (-ⅈ*root(a, 6))/2, x = sqrt(3)*root(a, 6)/2 + ⅈ*root(a, 6)/2, x = (-sqrt(3)*root(a, 6))/2 + ⅈ*root(a, 6)/2 ; symbolically
+	(ⅈ*x)^6 = a ; x	x = root(-a, 6), x = -root(-a, 6), x = (-root(-a, 6))/2 + (-sqrt(3)*ⅈ*root(-a, 6))/2, x = (-root(-a, 6))/2 + sqrt(3)*ⅈ*root(-a, 6)/2, x = root(-a, 6)/2 + (-sqrt(3)*ⅈ*root(-a, 6))/2, x = root(-a, 6)/2 + sqrt(3)*ⅈ*root(-a, 6)/2 ; symbolically
 none	0/ln(x) = 1 ; x	! no-solution
 	1/a = x - c ; x	x = c + 1/a ; symbolically
 none	1/ln(x) = 0 ; x	! no-solution
@@ -150,7 +150,7 @@ none	2^(a*x) = 0 ; x	! no-solution
 	S = k*ln(W) ; W	W = exp(S/k) ; numerically
 	V = π*d^3/6 ; d	d = root(6, 3)*root(V, 3)/root(π, 3), d = (-root(6, 3)*root(V, 3))/(2*root(π, 3)) + (-root(2, 3)*3^(5/6)*ⅈ*root(V, 3))/(2*root(π, 3)), d = (-root(6, 3)*root(V, 3))/(2*root(π, 3)) + root(2, 3)*3^(5/6)*ⅈ*root(V, 3)/(2*root(π, 3)) ; symbolically
 	a*x + b = c ; x	x = (-b + c)/a ; symbolically
-	a*x^3 = b*x ; x	x = 0, x = -sqrt(b/a), x = sqrt(b/a) ; symbolically
+	a*x^3 = b*x ; x	x = 0, x = -sqrt(b/a), x = sqrt(b/a) ; symbolically ; only where a ≠ 0
 none	a/ln(x) = 0 ; x	! no-solution
 	a/ln(x) = b ; x	x = exp(a/b) ; symbolically ; only where a ≠ 0
 	a/x^6 = 1/b ; x	x = root(a*b, 6), x = -root(a*b, 6), x = (-root(a*b, 6))/2 + (-sqrt(3)*ⅈ*root(a*b, 6))/2, x = (-root(a*b, 6))/2 + sqrt(3)*ⅈ*root(a*b, 6)/2, x = root(a*b, 6)/2 + (-sqrt(3)*ⅈ*root(a*b, 6))/2, x = root(a*b, 6)/2 + sqrt(3)*ⅈ*root(a*b, 6)/2 ; symbolically ; only where a ≠ 0 and b ≠ 0
@@ -346,7 +346,7 @@ none	1/x + 1/x = 0 ; x	! no-solution
 	Y = F*l/(A*d) ; F	F = A*Y*d/l ; symbolically ; only where A ≠ 0 and d ≠ 0
 none	a*x = a*x + 1 ; x	! no-solution
 	a*x/(a*x) = 1 ; x	! cannot-solve
-	a*x^3 = b*x^2 ; x	x = 0, x = b/a ; symbolically
+	a*x^3 = b*x^2 ; x	x = 0, x = b/a ; symbolically ; only where a ≠ 0
 none	a/(x + b) = 0 ; x	! no-solution
 none	a/sqrt(x) = 0 ; x	! no-solution
 	a/sqrt(x) = 3 ; x	x = a^2/9 ; symbolically ; only where a > 0
@@ -408,7 +408,7 @@ none	sqrt(x)/x = 0 ; x	! no-solution
 	sqrt(x)^7 = ⅈ ; x	x ≈ -0.623489801858733530525004884004 + 0.781831482468029808708444526674*ⅈ, x ≈ 0.222520933956314404288902564497 - 0.974927912181823607018131682994*ⅈ, x ≈ 0.900968867902419126236102319507 + 0.433883739117558120475768332848*ⅈ ; numerically
 	sqrt(x^2) = 2 ; x	x = -2, x = 2 ; symbolically
 	sqrt(x^2) = 3 ; x	x = -3, x = 3 ; symbolically
-	sqrt(x^2) = a ; x	x = -a, x = a ; symbolically ; only where a ≥ 0
+	sqrt(x^2) = a ; x	x = a, x = -a ; symbolically ; only where a ≥ 0
 none	tan(x)^2 = -1 ; x	! no-real-solution
 	tan(x)^3 = -2 ; x	x = π - atan(root(2, 3)) + ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 	tanh(a*x) = b ; x	x = ln(sqrt((b + 1)/(1 - b)))/a ; symbolically ; real-solutions-only ; only where -1 < b < 1
@@ -441,13 +441,13 @@ none	x^2 = x^2 + 1 ; x	! no-solution
 	x^2 = π^2*a^2 ; x	x = π*a, x = -π*a ; symbolically
 	x^2*ln(x) = 0 ; x	x = 1 ; symbolically
 	x^3 + a*x = 0 ; x	x = 0, x = -sqrt(-a), x = sqrt(-a) ; symbolically
-	x^3 = -abs(a) ; x	x = (-root(abs(a), 3))/exp(2*ⅈ*π/3), x = -exp(2*ⅈ*π/3)*root(abs(a), 3), x = -root(abs(a), 3) ; symbolically
+	x^3 = -abs(a) ; x	x = -root(abs(a), 3), x = root(abs(a), 3)/2 + sqrt(3)*ⅈ*root(abs(a), 3)/2, x = root(abs(a), 3)/2 + (-sqrt(3)*ⅈ*root(abs(a), 3))/2 ; symbolically
 	x^3 = 2*a^3*b ; x	x = root(2, 3)*a*root(b, 3), x = (-root(2, 3)*a*root(b, 3))/2 + (-root(2, 3)*sqrt(3)*ⅈ*a*root(b, 3))/2, x = (-root(2, 3)*a*root(b, 3))/2 + root(2, 3)*sqrt(3)*ⅈ*a*root(b, 3)/2 ; symbolically
 	x^3 = a^2/b^4 ; x	x = root(a^2/b^4, 3), x = (-root(a^2/b^4, 3))/2 + (-sqrt(3)*ⅈ*root(a^2/b^4, 3))/2, x = (-root(a^2/b^4, 3))/2 + sqrt(3)*ⅈ*root(a^2/b^4, 3)/2 ; symbolically
 	x^3 = a^4*b^2 ; x	x = root(a^4*b^2, 3), x = (-root(a^4*b^2, 3))/2 + (-sqrt(3)*ⅈ*root(a^4*b^2, 3))/2, x = (-root(a^4*b^2, 3))/2 + sqrt(3)*ⅈ*root(a^4*b^2, 3)/2 ; symbolically
 	x^3 = π^2*a^2 ; x	x = π^(2/3)*root(a^2, 3), x = (-π^(2/3)*root(a^2, 3))/2 + (-sqrt(3)*ⅈ*π^(2/3)*root(a^2, 3))/2, x = (-π^(2/3)*root(a^2, 3))/2 + sqrt(3)*ⅈ*π^(2/3)*root(a^2, 3)/2 ; symbolically
 	x^3/a + b = 0 ; x	x = root(-a*b, 3), x = (-root(-a*b, 3))/2 + (-sqrt(3)*ⅈ*root(-a*b, 3))/2, x = (-root(-a*b, 3))/2 + sqrt(3)*ⅈ*root(-a*b, 3)/2 ; symbolically ; only where a ≠ 0
-	x^4 = -abs(a) ; x	x = -root(-1, 4)*root(abs(a), 4), x = root(-1, 4)*root(abs(a), 4), x = -(-1)^(3/4)*root(abs(a), 4), x = (-1)^(3/4)*root(abs(a), 4) ; symbolically
+	x^4 = -abs(a) ; x	x = root(-1, 4)*root(abs(a), 4), x = -root(-1, 4)*root(abs(a), 4), x = -(-1)^(3/4)*root(abs(a), 4), x = (-1)^(3/4)*root(abs(a), 4) ; symbolically
 	x^4 = 2*a^4*b ; x	x = root(2, 4)*a*root(b, 4), x = -root(2, 4)*a*root(b, 4), x = -root(2, 4)*ⅈ*a*root(b, 4), x = root(2, 4)*ⅈ*a*root(b, 4) ; symbolically
 	x^4 = a^2/b^4 ; x	x = sqrt(a)/b, x = (-sqrt(a))/b, x = (-ⅈ*sqrt(a))/b, x = ⅈ*sqrt(a)/b ; symbolically
 	x^4 = a^4*b^2 ; x	x = a*sqrt(b), x = -a*sqrt(b), x = -ⅈ*a*sqrt(b), x = ⅈ*a*sqrt(b) ; symbolically
@@ -533,7 +533,7 @@ none	x^((-2)/3) = 0 ; x	! no-solution
 	x^3 = -sqrt(a) ; x	x = root(-sqrt(a), 3), x = (-root(-sqrt(a), 3))/2 + (-sqrt(3)*ⅈ*root(-sqrt(a), 3))/2, x = (-root(-sqrt(a), 3))/2 + sqrt(3)*ⅈ*root(-sqrt(a), 3)/2 ; symbolically
 	x^3 = -π^3*a^3 ; x	x = -π*a, x = π*a/2 + (-sqrt(3)*ⅈ*π*a)/2, x = π*a/2 + sqrt(3)*ⅈ*π*a/2 ; symbolically
 	x^3*b = (-a)/b ; x	x = root((-a)/b^2, 3), x = (-root((-a)/b^2, 3))/2 + (-sqrt(3)*ⅈ*root((-a)/b^2, 3))/2, x = (-root((-a)/b^2, 3))/2 + sqrt(3)*ⅈ*root((-a)/b^2, 3)/2 ; symbolically
-	x^4 = -sqrt(a) ; x	x = -root(-sqrt(a), 4), x = root(-sqrt(a), 4), x = -ⅈ*root(-sqrt(a), 4), x = ⅈ*root(-sqrt(a), 4) ; symbolically
+	x^4 = -sqrt(a) ; x	x = root(-sqrt(a), 4), x = -root(-sqrt(a), 4), x = -ⅈ*root(-sqrt(a), 4), x = ⅈ*root(-sqrt(a), 4) ; symbolically
 	x^4 = -π^3*a^3 ; x	x = π^(3/4)*root(-a^3, 4), x = -π^(3/4)*root(-a^3, 4), x = -ⅈ*π^(3/4)*root(-a^3, 4), x = ⅈ*π^(3/4)*root(-a^3, 4) ; symbolically
 	x^4*b = (-a)/b ; x	x = root((-a)/b^2, 4), x = -root((-a)/b^2, 4), x = -ⅈ*root((-a)/b^2, 4), x = ⅈ*root((-a)/b^2, 4) ; symbolically
 	y = asinh(x/a) ; x	x = a*sinh(y) ; numerically ; only where a ≠ 0
@@ -557,7 +557,7 @@ none	x^((-2)/3) = 0 ; x	! no-solution
 	(x + a)^5 = a^2 ; x	x = -a + root(a^2, 5), x = -a + (-sqrt(5)*root(a^2, 5))/4 + (-root(a^2, 5))/4 + (-ⅈ*sqrt(5 - sqrt(5))*root(a^2, 5))/(2*sqrt(2)), x = -a + (-sqrt(5)*root(a^2, 5))/4 + (-root(a^2, 5))/4 + ⅈ*sqrt(5 - sqrt(5))*root(a^2, 5)/(2*sqrt(2)), x = -a + (-root(a^2, 5))/4 + sqrt(5)*root(a^2, 5)/4 + (-ⅈ*sqrt(sqrt(5) + 5)*root(a^2, 5))/(2*sqrt(2)), x = -a + (-root(a^2, 5))/4 + sqrt(5)*root(a^2, 5)/4 + ⅈ*sqrt(sqrt(5) + 5)*root(a^2, 5)/(2*sqrt(2)) ; symbolically
 	(x + a)^9/b = c ; x	x = -a + root(b*c, 9), x = -a - root(b*c, 9)*cos(π/9) - ⅈ*root(b*c, 9)*sin(π/9), x = -a - root(b*c, 9)*cos(π/9) + ⅈ*root(b*c, 9)*sin(π/9), x = -a + (-root(b*c, 9))/2 + (-sqrt(3)*ⅈ*root(b*c, 9))/2, x = -a + (-root(b*c, 9))/2 + sqrt(3)*ⅈ*root(b*c, 9)/2, x = -a + root(b*c, 9)*cos(4*π/9) - ⅈ*root(b*c, 9)*sin(4*π/9), x = -a + root(b*c, 9)*cos(4*π/9) + ⅈ*root(b*c, 9)*sin(4*π/9), x = -a + root(b*c, 9)*cos(2*π/9) - ⅈ*root(b*c, 9)*sin(2*π/9), x = -a + root(b*c, 9)*cos(2*π/9) + ⅈ*root(b*c, 9)*sin(2*π/9) ; symbolically ; only where b ≠ 0
 	(x + c)^5 = a^3 ; x	x = -c + root(a^3, 5), x = -c + (-sqrt(5)*root(a^3, 5))/4 + (-root(a^3, 5))/4 + (-ⅈ*sqrt(5 - sqrt(5))*root(a^3, 5))/(2*sqrt(2)), x = -c + (-sqrt(5)*root(a^3, 5))/4 + (-root(a^3, 5))/4 + ⅈ*sqrt(5 - sqrt(5))*root(a^3, 5)/(2*sqrt(2)), x = -c + (-root(a^3, 5))/4 + sqrt(5)*root(a^3, 5)/4 + (-ⅈ*sqrt(sqrt(5) + 5)*root(a^3, 5))/(2*sqrt(2)), x = -c + (-root(a^3, 5))/4 + sqrt(5)*root(a^3, 5)/4 + ⅈ*sqrt(sqrt(5) + 5)*root(a^3, 5)/(2*sqrt(2)) ; symbolically
-	(x + ℯ^a)^3 = b ; x	x = root(b, 3) - exp(a), x = root(b, 3)*(-1 - sqrt(3)*ⅈ)/2 - exp(a), x = root(b, 3)*(-1 + sqrt(3)*ⅈ)/2 - exp(a) ; symbolically
+	(x + ℯ^a)^3 = b ; x	x = root(b, 3) - exp(a), x = (-root(b, 3))/2 + (-sqrt(3)*ⅈ*root(b, 3))/2 - exp(a), x = (-root(b, 3))/2 + sqrt(3)*ⅈ*root(b, 3)/2 - exp(a) ; symbolically
 	(x - a)^2/b = 0 ; x	x = a ; symbolically ; only where b ≠ 0
 	(x/a + 1)^2 = b ; x	x = a*sqrt(b) - a, x = -a*sqrt(b) - a ; symbolically ; only where a ≠ 0
 	(x/a + 1)^3 = b ; x	x = a*root(b, 3) - a, x = (-a*root(b, 3))/2 + (-sqrt(3)*ⅈ*a*root(b, 3))/2 - a, x = (-a*root(b, 3))/2 + sqrt(3)*ⅈ*a*root(b, 3)/2 - a ; symbolically ; only where a ≠ 0
@@ -704,7 +704,7 @@ none	tanh(x) - 1 = 0 ; x	! no-solution
 	x/x*(x + b) = 0 ; x	x = -b ; symbolically ; only where b ≠ 0
 none	x^((-1)/2) = -8 ; x	! no-solution
 none	x^(1/4) + 1 = 0 ; x	! no-solution
-	x^(2*a/a) = 1/b ; x	x = -sqrt(1/b), x = sqrt(1/b) ; symbolically ; only where a ≠ 0
+	x^(2*a/a) = 1/b ; x	x = sqrt(1/b), x = -sqrt(1/b) ; symbolically ; only where a ≠ 0
 	x^(2*x/x) = 1/x ; x	x = 1, x = (-1)/2 + (-sqrt(3)*ⅈ)/2, x = (-1)/2 + sqrt(3)*ⅈ/2 ; symbolically
 	x^(3/2) - x = 4 ; x	x = 4 ; symbolically
 none	x^(3/4) + 1 = 0 ; x	! no-solution
@@ -833,7 +833,7 @@ false	(ln(x) + b)^3 = c ; x	x = exp(-b + root(c, 3)), x = exp(-b + root(c, 3)*(-
 	(ln(x) - π)^3 = ⅈ ; x	x = exp(π + (-sqrt(3))/2)*cos(1/2) + ⅈ*exp(π + (-sqrt(3))/2)*sin(1/2), x = exp(π)*cos(1) - ⅈ*exp(π)*sin(1), x = exp(sqrt(3)/2 + π)*cos(1/2) + ⅈ*exp(sqrt(3)/2 + π)*sin(1/2) ; symbolically
 	(x + 0.5)^7 = 0.2 ; x	x = (-1)/2 + 5^(6/7)/5, x = (-5^(6/7)*cos(π/7))/5 + (-1)/2 + (-5^(6/7)*ⅈ*sin(π/7))/5, x = (-5^(6/7)*cos(π/7))/5 + (-1)/2 + 5^(6/7)*ⅈ*sin(π/7)/5, x = (-1)/2 + (-5^(6/7)*cos(3*π/7))/5 + (-5^(6/7)*ⅈ*sin(3*π/7))/5, x = (-1)/2 + (-5^(6/7)*cos(3*π/7))/5 + 5^(6/7)*ⅈ*sin(3*π/7)/5, x = (-1)/2 + 5^(6/7)*cos(2*π/7)/5 + (-5^(6/7)*ⅈ*sin(2*π/7))/5, x = (-1)/2 + 5^(6/7)*cos(2*π/7)/5 + 5^(6/7)*ⅈ*sin(2*π/7)/5 ; symbolically
 	(x + 1)^3*x/x = 1 ; x	x = (-3)/2 + (-sqrt(3)*ⅈ)/2, x = (-3)/2 + sqrt(3)*ⅈ/2 ; symbolically
-	(x + 1)^5 = ln(a) ; x	x = root(ln(a), 5)/exp(4*ⅈ*π/5) - 1, x = root(ln(a), 5)/exp(2*ⅈ*π/5) - 1, x = exp(2*ⅈ*π/5)*root(ln(a), 5) - 1, x = exp(4*ⅈ*π/5)*root(ln(a), 5) - 1, x = root(ln(a), 5) - 1 ; symbolically
+	(x + 1)^5 = ln(a) ; x	x = root(ln(a), 5) - 1, x = (-sqrt(5)*root(ln(a), 5))/4 + (-root(ln(a), 5))/4 + (-ⅈ*sqrt(5 - sqrt(5))*root(ln(a), 5))/(2*sqrt(2)) - 1, x = (-sqrt(5)*root(ln(a), 5))/4 + (-root(ln(a), 5))/4 + ⅈ*sqrt(5 - sqrt(5))*root(ln(a), 5)/(2*sqrt(2)) - 1, x = (-root(ln(a), 5))/4 + sqrt(5)*root(ln(a), 5)/4 + (-ⅈ*sqrt(sqrt(5) + 5)*root(ln(a), 5))/(2*sqrt(2)) - 1, x = (-root(ln(a), 5))/4 + sqrt(5)*root(ln(a), 5)/4 + ⅈ*sqrt(sqrt(5) + 5)*root(ln(a), 5)/(2*sqrt(2)) - 1 ; symbolically
 	(x + 1)^5*x/x = 1 ; x	x = (-5)/4 + (-sqrt(5))/4 + (-ⅈ*sqrt(5 - sqrt(5)))/(2*sqrt(2)), x = (-5)/4 + (-sqrt(5))/4 + ⅈ*sqrt(5 - sqrt(5))/(2*sqrt(2)), x = (-5)/4 + sqrt(5)/4 + (-ⅈ*sqrt(sqrt(5) + 5))/(2*sqrt(2)), x = (-5)/4 + sqrt(5)/4 + ⅈ*sqrt(sqrt(5) + 5)/(2*sqrt(2)) ; symbolically
 	(x + 1)^5/x = a/x ; x	x = root(a, 5) - 1, x = (-sqrt(5)*root(a, 5))/4 + (-root(a, 5))/4 + (-ⅈ*root(a, 5)*sqrt(5 - sqrt(5)))/(2*sqrt(2)) - 1, x = (-sqrt(5)*root(a, 5))/4 + (-root(a, 5))/4 + ⅈ*root(a, 5)*sqrt(5 - sqrt(5))/(2*sqrt(2)) - 1, x = (-root(a, 5))/4 + sqrt(5)*root(a, 5)/4 + (-ⅈ*root(a, 5)*sqrt(sqrt(5) + 5))/(2*sqrt(2)) - 1, x = (-root(a, 5))/4 + sqrt(5)*root(a, 5)/4 + ⅈ*root(a, 5)*sqrt(sqrt(5) + 5)/(2*sqrt(2)) - 1 ; symbolically ; not-where-it-divides-by-zero
 	(x + a)^(1/n) = b ; x	! cannot-solve
@@ -849,7 +849,7 @@ false	(ln(x) + b)^3 = c ; x	x = exp(-b + root(c, 3)), x = exp(-b + root(c, 3)*(-
 	(x + b)^5 = 2*a/a ; x	x = -b + root(2, 5), x = -b + (-root(2, 5)*sqrt(5))/4 + (-root(2, 5))/4 + (-root(2, 5)*ⅈ*sqrt(5 - sqrt(5)))/(2*sqrt(2)), x = -b + (-root(2, 5)*sqrt(5))/4 + (-root(2, 5))/4 + root(2, 5)*ⅈ*sqrt(5 - sqrt(5))/(2*sqrt(2)), x = -b + (-root(2, 5))/4 + root(2, 5)*sqrt(5)/4 + (-root(2, 5)*ⅈ*sqrt(sqrt(5) + 5))/(2*sqrt(2)), x = -b + (-root(2, 5))/4 + root(2, 5)*sqrt(5)/4 + root(2, 5)*ⅈ*sqrt(sqrt(5) + 5)/(2*sqrt(2)) ; symbolically ; only where a ≠ 0
 	(x + b)^6 = a^2/a ; x	x = root(a, 6) - b, x = -root(a, 6) - b, x = (-root(a, 6))/2 + (-sqrt(3)*ⅈ*root(a, 6))/2 - b, x = (-root(a, 6))/2 + sqrt(3)*ⅈ*root(a, 6)/2 - b, x = root(a, 6)/2 + (-sqrt(3)*ⅈ*root(a, 6))/2 - b, x = root(a, 6)/2 + sqrt(3)*ⅈ*root(a, 6)/2 - b ; symbolically ; only where a ≠ 0
 	(x + c)^3 = 2*a^2 ; x	x = -c + root(2, 3)*root(a^2, 3), x = -c + (-root(2, 3)*root(a^2, 3))/2 + (-root(2, 3)*sqrt(3)*ⅈ*root(a^2, 3))/2, x = -c + (-root(2, 3)*root(a^2, 3))/2 + root(2, 3)*sqrt(3)*ⅈ*root(a^2, 3)/2 ; symbolically
-	(x*a/a + 1)^5 = 2 ; x	x = -1 + root(2, 5), x = -1 + (-root(2, 5)*sqrt(5))/4 + (-root(2, 5))/4 + (-root(2, 5)*ⅈ*sqrt(5 - sqrt(5)))/(2*sqrt(2)), x = -1 + (-root(2, 5)*sqrt(5))/4 + (-root(2, 5))/4 + root(2, 5)*ⅈ*sqrt(5 - sqrt(5))/(2*sqrt(2)), x = -1 + (-root(2, 5))/4 + root(2, 5)*sqrt(5)/4 + (-root(2, 5)*ⅈ*sqrt(sqrt(5) + 5))/(2*sqrt(2)), x = -1 + (-root(2, 5))/4 + root(2, 5)*sqrt(5)/4 + root(2, 5)*ⅈ*sqrt(sqrt(5) + 5)/(2*sqrt(2)) ; symbolically ; only where a ≠ 0
+	(x*a/a + 1)^5 = 2 ; x	x = -1 + root(2, 5), x = -1 + root(2, 5)*(-sqrt(5) - 1)/4 + (-root(2, 5)*ⅈ*sqrt(5 - sqrt(5)))/(2*sqrt(2)), x = -1 + root(2, 5)*(-sqrt(5) - 1)/4 + root(2, 5)*ⅈ*sqrt(5 - sqrt(5))/(2*sqrt(2)), x = -1 + root(2, 5)*(-1 + sqrt(5))/4 + (-root(2, 5)*ⅈ*sqrt(sqrt(5) + 5))/(2*sqrt(2)), x = -1 + root(2, 5)*(-1 + sqrt(5))/4 + root(2, 5)*ⅈ*sqrt(sqrt(5) + 5)/(2*sqrt(2)) ; symbolically ; only where a ≠ 0
 	(x*a/a + 1)^5 = b ; x	x = root(b, 5) - 1, x = (-sqrt(5)*root(b, 5))/4 + (-root(b, 5))/4 + (-ⅈ*root(b, 5)*sqrt(5 - sqrt(5)))/(2*sqrt(2)) - 1, x = (-sqrt(5)*root(b, 5))/4 + (-root(b, 5))/4 + ⅈ*root(b, 5)*sqrt(5 - sqrt(5))/(2*sqrt(2)) - 1, x = (-root(b, 5))/4 + sqrt(5)*root(b, 5)/4 + (-ⅈ*root(b, 5)*sqrt(sqrt(5) + 5))/(2*sqrt(2)) - 1, x = (-root(b, 5))/4 + sqrt(5)*root(b, 5)/4 + ⅈ*root(b, 5)*sqrt(sqrt(5) + 5)/(2*sqrt(2)) - 1 ; symbolically ; only where a ≠ 0
 	(x/(x - a))^2 = 2 ; x	x = a*(2 - sqrt(2)), x = a*(sqrt(2) + 2) ; symbolically ; only where a ≠ 0
 	(x/3 + 1)^3 = 1/2 ; x	x = -3 + 3*2^(2/3)/2, x = -3 + (-3*2^(2/3))/4 + (-3*2^(2/3)*sqrt(3)*ⅈ)/4, x = -3 + (-3*2^(2/3))/4 + 3*2^(2/3)*sqrt(3)*ⅈ/4 ; symbolically
@@ -1024,7 +1024,7 @@ none	(exp(x) - 1)/x = 0 ; x	! no-real-solution
 	(sin(x) + 1)^2 = 0 ; x	x = 3*π/2 + 2*ℤ*π ; symbolically ; any-whole-number
 	(sin(x) + b)^7 = c ; x	! cannot-solve
 	(tan(x) + 1)^7 = 2 ; x	x = -atan(1 - root(2, 7)) + ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
-	(x + 1)^4 = sin(a) ; x	x = -sqrt(-sqrt(sin(a))) - 1, x = sqrt(-sqrt(sin(a))) - 1, x = -root(sin(a), 4) - 1, x = root(sin(a), 4) - 1 ; symbolically
+	(x + 1)^4 = sin(a) ; x	x = root(sin(a), 4) - 1, x = -root(sin(a), 4) - 1, x = -ⅈ*root(sin(a), 4) - 1, x = ⅈ*root(sin(a), 4) - 1 ; symbolically
 	(x + a)^6 = -1*0.3 ; x	x = -a + (-10^(5/6)*3^(2/3))/20 + (-10^(5/6)*root(3, 6)*ⅈ)/20, x = -a + (-10^(5/6)*3^(2/3))/20 + 10^(5/6)*root(3, 6)*ⅈ/20, x = -a + (-10^(5/6)*root(3, 6)*ⅈ)/10, x = -a + 10^(5/6)*root(3, 6)*ⅈ/10, x = -a + 10^(5/6)*3^(2/3)/20 + (-10^(5/6)*root(3, 6)*ⅈ)/20, x = -a + 10^(5/6)*3^(2/3)/20 + 10^(5/6)*root(3, 6)*ⅈ/20 ; symbolically
 	(x + c)^2 = -a^2*b ; x	x = a*sqrt(-b) - c, x = -a*sqrt(-b) - c ; symbolically
 	(x + c)^4 = -a^2*b ; x	x = -c + root(-a^2*b, 4), x = -c - root(-a^2*b, 4), x = -c - ⅈ*root(-a^2*b, 4), x = -c + ⅈ*root(-a^2*b, 4) ; symbolically
@@ -1125,8 +1125,8 @@ none	(ln(x) + π*ⅈ)^2 = 1 ; x	! no-solution
 	(sinh(x) + 1)^7 = 2 ; x	x = -asinh(1 - root(2, 7)) ; symbolically ; real-solutions-only
 	(sqrt(x) + 1)^3 = 2 ; x	x = (-1 + root(2, 3))^2 ; symbolically
 none	(sqrt(x) + 1)^5 = 0 ; x	! no-solution
-	(sqrt(x) + b)^5 = c ; x	x = (-b + root(c, 5))^2, x = (-b*exp(4*ⅈ*π/5) + root(c, 5))^2/exp((-2*ⅈ*π)/5), x = (-b*exp(2*ⅈ*π/5) + root(c, 5))^2/exp(4*ⅈ*π/5), x = (-b + root(c, 5)*exp(2*ⅈ*π/5))^2, x = (-b + root(c, 5)*exp(4*ⅈ*π/5))^2 ; symbolically ; only where b and c
-	(sqrt(x) + b)^7 = 2 ; x	x = (-b + root(2, 7))^2, x = (-b - root(2, 7)*cos(π/7) + root(2, 7)*ⅈ*sin(π/7))^2, x = (-b + root(2, 7)*cos(2*π/7) - root(2, 7)*ⅈ*sin(2*π/7))^2, x = (-b + root(2, 7)*cos(2*π/7) + root(2, 7)*ⅈ*sin(2*π/7))^2, x = (-b - root(2, 7)*cos(3*π/7) + root(2, 7)*ⅈ*sin(3*π/7))^2, x = (b + root(2, 7)*cos(π/7) + root(2, 7)*ⅈ*sin(π/7))^2, x = (b + root(2, 7)*cos(3*π/7) + root(2, 7)*ⅈ*sin(3*π/7))^2 ; symbolically ; only where b + root(2, 7)*cos(π/7) ≤ 0
+	(sqrt(x) + b)^5 = c ; x	x = (b - root(c, 5))^2, x = (b*exp(4*ⅈ*π/5) - root(c, 5))^2/exp((-2*ⅈ*π)/5), x = (b*exp(2*ⅈ*π/5) - root(c, 5))^2/exp(4*ⅈ*π/5), x = (b - root(c, 5)*exp(2*ⅈ*π/5))^2, x = (b - root(c, 5)*exp(4*ⅈ*π/5))^2 ; symbolically ; only where b and c
+	(sqrt(x) + b)^7 = 2 ; x	x = (b - root(2, 7))^2, x = (b + root(2, 7)*cos(π/7) - root(2, 7)*ⅈ*sin(π/7))^2, x = (b + root(2, 7)*cos(π/7) + root(2, 7)*ⅈ*sin(π/7))^2, x = (b - root(2, 7)*cos(2*π/7) - root(2, 7)*ⅈ*sin(2*π/7))^2, x = (b - root(2, 7)*cos(2*π/7) + root(2, 7)*ⅈ*sin(2*π/7))^2, x = (b + root(2, 7)*cos(3*π/7) - root(2, 7)*ⅈ*sin(3*π/7))^2, x = (b + root(2, 7)*cos(3*π/7) + root(2, 7)*ⅈ*sin(3*π/7))^2 ; symbolically ; only where b + root(2, 7)*cos(π/7) ≤ 0
 none	(sqrt(x) + ⅈ)^2 = 0 ; x	! no-solution
 	(sqrt(x) - 1)/x = 2 ; x	x ≈ -0.375000000000000000000000000000 - 0.330718913883073823812701969205*ⅈ, x ≈ -0.375000000000000000000000000000 + 0.330718913883073823812701969205*ⅈ ; numerically
 	(sqrt(x) - 1)^3 = 1 ; x	x ≈ 4, x ≈ -0.500000000000000000000000000000 - 0.866025403784438646763723170753*ⅈ, x ≈ -0.500000000000000000000000000000 + 0.866025403784438646763723170753*ⅈ ; numerically
@@ -1144,7 +1144,7 @@ none	(x + a)/(x + a) = 2 ; x	! no-solution
 	(x + c)^5 = 2*a^5*b ; x	x = root(2, 5)*a*root(b, 5) - c, x = (-root(2, 5)*sqrt(5)*a*root(b, 5))/4 + (-root(2, 5)*a*root(b, 5))/4 + (-root(2, 5)*ⅈ*a*root(b, 5)*sqrt(5 - sqrt(5)))/(2*sqrt(2)) - c, x = (-root(2, 5)*sqrt(5)*a*root(b, 5))/4 + (-root(2, 5)*a*root(b, 5))/4 + root(2, 5)*ⅈ*a*root(b, 5)*sqrt(5 - sqrt(5))/(2*sqrt(2)) - c, x = (-root(2, 5)*a*root(b, 5))/4 + root(2, 5)*sqrt(5)*a*root(b, 5)/4 + (-root(2, 5)*ⅈ*a*root(b, 5)*sqrt(sqrt(5) + 5))/(2*sqrt(2)) - c, x = (-root(2, 5)*a*root(b, 5))/4 + root(2, 5)*sqrt(5)*a*root(b, 5)/4 + root(2, 5)*ⅈ*a*root(b, 5)*sqrt(sqrt(5) + 5)/(2*sqrt(2)) - c ; symbolically
 	(x + c)^5 = a^2/b^4 ; x	x = -c + root(a^2/b^4, 5), x = -c + (-sqrt(5)*root(a^2/b^4, 5))/4 + (-root(a^2/b^4, 5))/4 + (-ⅈ*root(a^2/b^4, 5)*sqrt(5 - sqrt(5)))/(2*sqrt(2)), x = -c + (-sqrt(5)*root(a^2/b^4, 5))/4 + (-root(a^2/b^4, 5))/4 + ⅈ*root(a^2/b^4, 5)*sqrt(5 - sqrt(5))/(2*sqrt(2)), x = -c + (-root(a^2/b^4, 5))/4 + sqrt(5)*root(a^2/b^4, 5)/4 + (-ⅈ*root(a^2/b^4, 5)*sqrt(sqrt(5) + 5))/(2*sqrt(2)), x = -c + (-root(a^2/b^4, 5))/4 + sqrt(5)*root(a^2/b^4, 5)/4 + ⅈ*root(a^2/b^4, 5)*sqrt(sqrt(5) + 5)/(2*sqrt(2)) ; symbolically
 	(x + ln(4))/a = 3*x ; x	x = 2*ln(2)/(3*a - 1) ; symbolically ; only where a ≠ 0
-	(x + sqrt(a))^4 = b ; x	x = -sqrt(a) - root(b, 4), x = -sqrt(a) + root(b, 4), x = -sqrt(a) - sqrt(-sqrt(b)), x = -sqrt(a) + sqrt(-sqrt(b)) ; symbolically
+	(x + sqrt(a))^4 = b ; x	x = -sqrt(a) + root(b, 4), x = -sqrt(a) - root(b, 4), x = -sqrt(a) - ⅈ*root(b, 4), x = -sqrt(a) + ⅈ*root(b, 4) ; symbolically
 	(x + ⅈ)^2 = sqrt(2) ; x	x = -root(2, 4) - ⅈ, x = root(2, 4) - ⅈ ; symbolically
 	(x - 3)/(3*x)/π = 0 ; x	x = 3 ; symbolically
 	(x - sqrt(b))/a = 0 ; x	x = sqrt(b) ; symbolically ; only where a ≠ 0
@@ -1192,7 +1192,7 @@ none	abs(x) = abs(x) + 1 ; x	! no-solution
 	atan(x)/(x - a) = 0 ; x	x = 0 ; symbolically ; only where a ≠ 0
 	atan(x)/(x - a) = b ; x	! cannot-solve
 	c = a*(1 + ln(x))^5 ; x	! cannot-solve
-	c = sqrt(a^2 + b^2) ; a	a = -sqrt(-(b - c)*(b + c)), a = sqrt(-(b - c)*(b + c)) ; symbolically ; only where c ≥ 0
+	c = sqrt(a^2 + b^2) ; a	a = sqrt(-b^2 + c^2), a = -sqrt(-b^2 + c^2) ; symbolically ; only where c ≥ 0
 none	cosh(asinh(x)) = -1 ; x	! no-solution
 none	exp(x) = exp(x + 1) ; x	! no-solution
 none	exp(x) = exp(x) + 1 ; x	! no-solution
@@ -1222,7 +1222,7 @@ none	sin(x) = sin(x) + a ; x	! no-solution
 	sin(x)*cos(x) = 0/a ; x	! cannot-solve
 	sin(x)*cos(x) = 1/4 ; x	x = π/12 + ℤ*π, x = 5*π/12 + ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 none	sinh(x)/cosh(x) = 1 ; x	! no-solution
-	sqrt((x + a)^2) = b ; x	x = -a - b, x = -a + b ; symbolically ; only where b ≥ 0
+	sqrt((x + a)^2) = b ; x	x = -a + b, x = -a - b ; symbolically ; only where b ≥ 0
 	sqrt((x + b)^7) = a ; x	x = -b + root(a^2, 7), x = -b - root(a^2, 7)*cos(π/7) - ⅈ*root(a^2, 7)*sin(π/7), x = -b - root(a^2, 7)*cos(π/7) + ⅈ*root(a^2, 7)*sin(π/7), x = -b - root(a^2, 7)*cos(3*π/7) - ⅈ*root(a^2, 7)*sin(3*π/7), x = -b - root(a^2, 7)*cos(3*π/7) + ⅈ*root(a^2, 7)*sin(3*π/7), x = -b + root(a^2, 7)*cos(2*π/7) - ⅈ*root(a^2, 7)*sin(2*π/7), x = -b + root(a^2, 7)*cos(2*π/7) + ⅈ*root(a^2, 7)*sin(2*π/7) ; symbolically ; only where a ≥ 0
 	sqrt(ln(x) + 5) = 3 ; x	x = exp(4) ; symbolically
 	sqrt(x + 1)*x^2 = 3 ; x	x ≈ 1.39264678170264081176487959488, x ≈ -1.50000000000000000000000000000 - 0.866025403784438646763723170753*ⅈ, x ≈ -1.50000000000000000000000000000 + 0.866025403784438646763723170753*ⅈ ; numerically
@@ -1230,7 +1230,7 @@ none	sinh(x)/cosh(x) = 1 ; x	! no-solution
 none	sqrt(x + 5) + 3 = 0 ; x	! no-solution
 	sqrt(x)*(x - 1) = 0 ; x	x = 0, x = 1 ; symbolically
 none	sqrt(x)/sqrt(x) = 2 ; x	! no-solution
-	sqrt(x^2 + a^2) = b ; x	x = -sqrt(-(a - b)*(a + b)), x = sqrt(-(a - b)*(a + b)) ; symbolically ; only where b ≥ 0
+	sqrt(x^2 + a^2) = b ; x	x = sqrt(-a^2 + b^2), x = -sqrt(-a^2 + b^2) ; symbolically ; only where b ≥ 0
 none	sqrt(x^2 + a^2) = x ; x	! no-solution
 	sqrt(x^2 - 3) = ⅈ*x ; x	x = sqrt(6)/2 ; symbolically
 	tanh(x)*coth(x) = 2 ; x	! cannot-solve
@@ -1250,9 +1250,9 @@ none	sqrt(x^2 + a^2) = x ; x	! no-solution
 	x^4 + a*x^2 + b = 0 ; x	x = (-sqrt(-a - sqrt(a^2 - 4*b)))/sqrt(2), x = sqrt(-a - sqrt(a^2 - 4*b))/sqrt(2), x = (-sqrt(-a + sqrt(a^2 - 4*b)))/sqrt(2), x = sqrt(-a + sqrt(a^2 - 4*b))/sqrt(2) ; symbolically
 	x^4/a + b*x + 1 = 0 ; x	! could-not-do-this
 	x^6 + a*x^3 + b = 0 ; x	x = root(-a - sqrt(a^2 - 4*b), 3)/root(2, 3), x = root(-a + sqrt(a^2 - 4*b), 3)/root(2, 3), x = (-root(-a - sqrt(a^2 - 4*b), 3))/(2*root(2, 3)) + (-sqrt(3)*ⅈ*root(-a - sqrt(a^2 - 4*b), 3))/(2*root(2, 3)), x = (-root(-a - sqrt(a^2 - 4*b), 3))/(2*root(2, 3)) + sqrt(3)*ⅈ*root(-a - sqrt(a^2 - 4*b), 3)/(2*root(2, 3)), x = (-root(-a + sqrt(a^2 - 4*b), 3))/(2*root(2, 3)) + (-sqrt(3)*ⅈ*root(-a + sqrt(a^2 - 4*b), 3))/(2*root(2, 3)), x = (-root(-a + sqrt(a^2 - 4*b), 3))/(2*root(2, 3)) + sqrt(3)*ⅈ*root(-a + sqrt(a^2 - 4*b), 3)/(2*root(2, 3)) ; symbolically
-	y = (a + sqrt(x))^2 ; x	x = (-a + sqrt(y))^2, x = (a + sqrt(y))^2 ; symbolically ; only where a and y
+	y = (a + sqrt(x))^2 ; x	x = (a - sqrt(y))^2, x = (a + sqrt(y))^2 ; symbolically ; only where a and y
 	y = a*(ln(x) + b)^3 ; x	x = exp(-b + (-1 - sqrt(3)*ⅈ)*root(b^3 + (-a*b^3 + y)/a, 3)/2), x = exp(-b + (-1 + sqrt(3)*ⅈ)*root(b^3 + (-a*b^3 + y)/a, 3)/2), x = exp(-b + root(b^3 + (-a*b^3 + y)/a, 3)) ; numerically ; only where a and b and y
-	y = ln(sqrt(x) + a) ; x	x = (-a + exp(y))^2 ; symbolically ; only where -a + exp(y) ≥ 0
+	y = ln(sqrt(x) + a) ; x	x = (a - exp(y))^2 ; symbolically ; only where -a + exp(y) ≥ 0
 	((b + π)*3*x)^-1 = a ; x	x = 1/(3*a*(b + π)) ; symbolically
 	((x - 3)*1)^-1 = 2*x ; x	x = 3/2 + (-sqrt(11))/2, x = 3/2 + sqrt(11)/2 ; symbolically
 	(-asin(x) - 2)^3 = 3 ; x	x = -sin((-root(3, 3))/2 + 2 + 3^(5/6)*ⅈ/2), x = sin(-2 + root(3, 3)/2 + 3^(5/6)*ⅈ/2) ; symbolically
@@ -1353,7 +1353,7 @@ none	(atan(2*x) - ⅈ)^2 = π ; x	! no-solution
 	(atan(x/a) + b)^3 = c ; x	x = -a*tan(b - root(c, 3)), x = -a*tan(b + (-root(c, 3))/exp(2*ⅈ*π/3)), x = -a*tan(b - root(c, 3)*exp(2*ⅈ*π/3)) ; symbolically ; only where a and b and c
 	(atan(x/a) + b)^5 = 2 ; x	x = -a*tan(b - root(2, 5)), x = -a*tan(b + root(2, 5)/4 + root(2, 5)*sqrt(5)/4 + (-2^(7/10)*ⅈ*sqrt(5 - sqrt(5)))/4), x = -a*tan(b + root(2, 5)/4 + root(2, 5)*sqrt(5)/4 + 2^(7/10)*ⅈ*sqrt(5 - sqrt(5))/4), x = -a*tan(b + (-root(2, 5)*sqrt(5))/4 + root(2, 5)/4 + (-2^(7/10)*ⅈ*sqrt(sqrt(5) + 5))/4), x = -a*tan(b + (-root(2, 5)*sqrt(5))/4 + root(2, 5)/4 + 2^(7/10)*ⅈ*sqrt(sqrt(5) + 5)/4) ; symbolically ; only where a and b
 	(atan(x/a) + b)^5 = b ; x	x = a*tan(root(b, 5) - b), x = a*tan(root(b, 5)/exp(4*ⅈ*π/5) - b), x = a*tan(root(b, 5)/exp(2*ⅈ*π/5) - b), x = a*tan(root(b, 5)*exp(2*ⅈ*π/5) - b), x = a*tan(root(b, 5)*exp(4*ⅈ*π/5) - b) ; symbolically ; only where a and b
-	(c - 2)/x/(x + x) = 3 ; x	x = (-sqrt(6)*sqrt(c - 2))/6, x = sqrt(6)*sqrt(c - 2)/6 ; symbolically ; only where c ≠ 2
+	(c - 2)/x/(x + x) = 3 ; x	x = sqrt(6)*sqrt(c - 2)/6, x = (-sqrt(6)*sqrt(c - 2))/6 ; symbolically ; only where c ≠ 2
 none	(cos(2*x) + 2)^6 = -3 ; x	! no-real-solution
 none-slow	(cos(π*x) - 1)^6 = -1 ; x	! no-real-solution
 false	(ln(x + a) + b)^4 = c ; x	x = -a + exp(-b - root(c, 4)), x = -a + exp(-b + root(c, 4)), x = -a + exp(-b - sqrt(-sqrt(c))), x = -a + exp(-b + sqrt(-sqrt(c))) ; numerically
@@ -1492,9 +1492,9 @@ none	sqrt(x^2 + 3) = x - 1 ; x	! no-solution
 	tanh(x) - coth(x) = 0 ; x	! cannot-solve
 none	tanh(x) = tanh(x) + 1 ; x	! no-solution
 	th = asin(n*sin(a)/m) ; a	! cannot-solve
-	v = sqrt(u^2 + 2*a*s) ; u	u = -sqrt(-2*a*s + v^2), u = sqrt(-2*a*s + v^2) ; symbolically ; only where v ≥ 0
+	v = sqrt(u^2 + 2*a*s) ; u	u = sqrt(-2*a*s + v^2), u = -sqrt(-2*a*s + v^2) ; symbolically ; only where v ≥ 0
 	w*x^2/2 - r*x + m = 0 ; x	x = r/w + (-sqrt(-2*m*w + r^2))/w, x = r/w + sqrt(-2*m*w + r^2)/w ; symbolically
-	x + 1/(a*x) = ⅈ/a - ⅈ ; x	x = -ⅈ, x = ⅈ/a ; symbolically
+	x + 1/(a*x) = ⅈ/a - ⅈ ; x	x = -ⅈ, x = ⅈ/a ; symbolically ; only where a ≠ 0
 	x + 4*sqrt(x) + ⅈ = 0 ; x	x = (-4 + sqrt(16 - 4*ⅈ))^2/4 ; symbolically
 none	x + 5*sqrt(x) + 2 = 0 ; x	! no-solution
 	x*(a - b) = a^2 - b^2 ; x	x = (a^2 - b^2)/(a - b) ; symbolically
@@ -1509,7 +1509,7 @@ none	x + 5*sqrt(x) + 2 = 0 ; x	! no-solution
 	x^2 + 2*a*x + a^2 = b ; x	x = -a - sqrt(b), x = -a + sqrt(b) ; symbolically
 	x^2*k = (a + b + c)^3 ; x	x = sqrt((a + b + c)^3/k), x = -sqrt((a + b + c)^3/k) ; symbolically
 	x^2/(x - 3) = sqrt(2) ; x	x = sqrt(2)/2 + (-sqrt(2)*ⅈ*sqrt(-1 + 6*sqrt(2)))/2, x = sqrt(2)/2 + sqrt(2)*ⅈ*sqrt(-1 + 6*sqrt(2))/2 ; symbolically
-	x^2/a^2 + y^2/b^2 = 1 ; a	a = b*x*sqrt((-1)/(-b^2 + y^2)), a = -b*x*sqrt((-1)/(-b^2 + y^2)) ; symbolically ; only where x ≠ 0 and b ≠ 0
+	x^2/a^2 + y^2/b^2 = 1 ; a	a = b*x*sqrt(1/(b^2 - y^2)), a = -b*x*sqrt(1/(b^2 - y^2)) ; symbolically ; only where x ≠ 0 and b ≠ 0
 	x^2/a^2 + y^2/b^2 = 1 ; x	x = a*sqrt(b^2 - y^2)/b, x = (-a*sqrt(b^2 - y^2))/b ; symbolically ; only where a ≠ 0
 	x^3 + 3*x^2 + 3*x = 0 ; x	x = 0, x = (-3)/2 + (-sqrt(3)*ⅈ)/2, x = (-3)/2 + sqrt(3)*ⅈ/2 ; symbolically
 	x^3 + a*x^2 + b*x = 0 ; x	x = 0, x = (-a)/2 + (-sqrt(a^2 - 4*b))/2, x = (-a)/2 + sqrt(a^2 - 4*b)/2 ; symbolically
@@ -1517,7 +1517,7 @@ none	x + 5*sqrt(x) + 2 = 0 ; x	! no-solution
 	x^3/b + a^2*x + c = 0 ; x	! could-not-do-this
 	y = R*(1/m^2 - 1/n^2) ; m	m = n*sqrt(R/(R + n^2*y)), m = -n*sqrt(R/(R + n^2*y)) ; symbolically ; only where n ≠ 0 and R ≠ 0
 	y = a*ln(b*x + c) + d ; x	x = (-c*exp((d - y)/a) + 1)/(b*exp((d - y)/a)) ; numerically
-	y = sqrt(a - sqrt(x)) ; x	x = (a - y^2)^2 ; symbolically ; only where y ≥ 0 and a - y^2 ≥ 0
+	y = sqrt(a - sqrt(x)) ; x	x = (-a + y^2)^2 ; symbolically ; only where y ≥ 0 and a - y^2 ≥ 0
 false	(-asinh(x) - π)^7 = -1 ; x	x = sinh(1 - π) ; symbolically
 	(-atan(-x) + ⅈ)^8 = -5 ; x	x ≈ -0.782980327583802375379911825532 - 1.29461753873717470020471871765*ⅈ, x ≈ -0.494884939704324831841620669492 + 0.161312166798023055604874478347*ⅈ, x ≈ -0.0876296854886772062392272756568 - 1.06611156813636206042904539183*ⅈ, x ≈ -0.0223725420611598283986999906127 - 0.983127720264723985914976345638*ⅈ, x ≈ 0.0223725420611598283986999906127 - 0.983127720264723985914976345638*ⅈ, x ≈ 0.0876296854886772062392272756568 - 1.06611156813636206042904539183*ⅈ, x ≈ 0.494884939704324831841620669492 + 0.161312166798023055604874478347*ⅈ, x ≈ 0.782980327583802375379911825532 - 1.29461753873717470020471871765*ⅈ ; numerically
 none	(-atan(x^2))^5 = ln(2) ; x	! no-real-solution
@@ -1575,7 +1575,7 @@ none	(3*x - x)/(3*x*2*a) = 0 ; x	! no-solution
 	(3*x/(a + x))^2 = a - 2 ; x	x = (-3*a*sqrt(a - 2))/(a - 11) + (-a*(a - 2))/(a - 11), x = 3*a*sqrt(a - 2)/(a - 11) + (-a*(a - 2))/(a - 11) ; symbolically ; only where a ≠ 0
 	(a + b + c + x)^5/x = 1 ; x	! cannot-solve
 	(a - x)*(c - 1) = x - 2 ; x	x = (a*c - a + 2)/c ; symbolically
-	(a*x - 1)*(x - ⅈ)/a = 0 ; x	x = ⅈ, x = 1/a ; symbolically
+	(a*x - 1)*(x - ⅈ)/a = 0 ; x	x = ⅈ, x = 1/a ; symbolically ; only where a ≠ 0
 	(acos(x/2) - π)^10 = 10 ; x	x ≈ -0.613679673327767584519210498571, x ≈ -3.34321411826120870334242964768 - 1.14135688687004114440383385852*ⅈ, x ≈ -3.34321411826120870334242964768 + 1.14135688687004114440383385852*ⅈ, x ≈ -1.34993226641529571696851998996 - 1.37808306687207927940144446778*ⅈ, x ≈ -1.34993226641529571696851998996 + 1.37808306687207927940144446778*ⅈ ; numerically
 	(acos(x/a) - b)^10 = -1 ; x	x = a*cos(b - ⅈ), x = a*cos(b + ⅈ), x = a*cos(-b + sqrt(5 - sqrt(5))/(2*sqrt(2)) + ⅈ/4 + sqrt(5)*ⅈ/4), x = a*cos(b + (-sqrt(5 - sqrt(5)))/(2*sqrt(2)) + ⅈ/4 + sqrt(5)*ⅈ/4), x = a*cos(b + sqrt(5 - sqrt(5))/(2*sqrt(2)) + ⅈ/4 + sqrt(5)*ⅈ/4), x = a*cos(b + sqrt(5 - sqrt(5))/(2*sqrt(2)) + (-sqrt(5)*ⅈ)/4 + (-ⅈ)/4), x = a*cos(b + (-sqrt(sqrt(5) + 5))/(2*sqrt(2)) + (-ⅈ)/4 + sqrt(5)*ⅈ/4), x = a*cos(b + (-sqrt(sqrt(5) + 5))/(2*sqrt(2)) + (-sqrt(5)*ⅈ)/4 + ⅈ/4), x = a*cos(b + sqrt(sqrt(5) + 5)/(2*sqrt(2)) + (-ⅈ)/4 + sqrt(5)*ⅈ/4), x = a*cos(b + sqrt(sqrt(5) + 5)/(2*sqrt(2)) + (-sqrt(5)*ⅈ)/4 + ⅈ/4) ; symbolically ; only where a and b
 	(asin(x) + 1)^(1/2) = 1 ; x	x = 0 ; symbolically
@@ -1619,9 +1619,9 @@ none	(cosh(x + 1) + 2)^2 = 1 ; x	! no-real-solution
 	1/w = R*(1/n^2 - 1/m^2) ; R	R = m^2*n^2/(w*(m^2 - n^2)) ; symbolically ; only where n ≠ 0 and m ≠ 0
 	1/w = R*(1/n^2 - 1/m^2) ; m	m = n*sqrt(R*w/(R*w - n^2)), m = -n*sqrt(R*w/(R*w - n^2)) ; symbolically ; only where w ≠ 0 and n ≠ 0 and R ≠ 0
 	1/w = R*(1/n^2 - 1/m^2) ; w	w = m^2*n^2/(R*(m - n)*(m + n)) ; symbolically ; only where n ≠ 0 and m ≠ 0
-	A = π*r*sqrt(r^2 + h^2) ; h	h = (-sqrt(-(-A + π*r^2)*(A + π*r^2)))/(π*r), h = sqrt(-(-A + π*r^2)*(A + π*r^2))/(π*r) ; symbolically ; only where A/r ≥ 0
+	A = π*r*sqrt(r^2 + h^2) ; h	h = sqrt(A^2 - π^2*r^4)/(π*r), h = (-sqrt(A^2 - π^2*r^4))/(π*r) ; symbolically ; only where A/r ≥ 0
 	A = π*r*sqrt(r^2 + h^2) ; r	! cannot-solve
-	L = l*sqrt(1 - v^2/c^2) ; v	v = (-c*sqrt((-L + l)*(L + l)))/l, v = c*sqrt((-L + l)*(L + l))/l ; symbolically ; only where L/l ≥ 0 and c ≠ 0
+	L = l*sqrt(1 - v^2/c^2) ; v	v = c*sqrt(-L^2 + l^2)/l, v = (-c*sqrt(-L^2 + l^2))/l ; symbolically ; only where L/l ≥ 0 and c ≠ 0
 	N = M*(1/2)^3*(1 + q)^7 ; q	q = 2^(3/7)*root(N/M, 7) - 1, q = -2^(3/7)*root(N/M, 7)*cos(π/7) - 2^(3/7)*ⅈ*root(N/M, 7)*sin(π/7) - 1, q = -2^(3/7)*root(N/M, 7)*cos(π/7) + 2^(3/7)*ⅈ*root(N/M, 7)*sin(π/7) - 1, q = -2^(3/7)*root(N/M, 7)*cos(3*π/7) - 2^(3/7)*ⅈ*root(N/M, 7)*sin(3*π/7) - 1, q = -2^(3/7)*root(N/M, 7)*cos(3*π/7) + 2^(3/7)*ⅈ*root(N/M, 7)*sin(3*π/7) - 1, q = 2^(3/7)*root(N/M, 7)*cos(2*π/7) - 2^(3/7)*ⅈ*root(N/M, 7)*sin(2*π/7) - 1, q = 2^(3/7)*root(N/M, 7)*cos(2*π/7) + 2^(3/7)*ⅈ*root(N/M, 7)*sin(2*π/7) - 1 ; symbolically
 	Q = π*(d/2)^4*p/(8*n*L) ; d	d = 2*2^(3/4)*root(L*Q*n/p, 4)/root(π, 4), d = (-2*2^(3/4)*root(L*Q*n/p, 4))/root(π, 4), d = (-2*2^(3/4)*ⅈ*root(L*Q*n/p, 4))/root(π, 4), d = 2*2^(3/4)*ⅈ*root(L*Q*n/p, 4)/root(π, 4) ; symbolically ; only where L ≠ 0 and n ≠ 0
 	R = (n - m)^2/(n + m)^2 ; n	n = (-2*sqrt(R)*m)/(R - 1) + (-m*(R + 1))/(R - 1), n = 2*sqrt(R)*m/(R - 1) + (-m*(R + 1))/(R - 1) ; symbolically ; only where m + sqrt(R*m^2) ≠ 0 and m - sqrt(R*m^2) ≠ 0
@@ -1633,7 +1633,7 @@ none	(cosh(x + 1) + 2)^2 = 1 ; x	! no-real-solution
 	S = a*(1 - r^3)/(1 - r) ; r	r = (-1)/2 + (-sqrt(-a*(-4*S + 3*a)))/(2*a), r = (-1)/2 + sqrt(-a*(-4*S + 3*a))/(2*a) ; symbolically ; not-where-it-divides-by-zero
 	T = 2*π*sqrt(a^3/(G*M)) ; M	M = 4*π^2*a^3/(G*T^2) ; symbolically ; only where T > 0 and a ≠ 0
 	T = 2*π*sqrt(a^3/(G*M)) ; a	a = root(2, 3)*root(G*M*T^2, 3)/(2*π^(2/3)), a = (-root(2, 3)*root(G*M*T^2, 3))/(4*π^(2/3)) + (-root(2, 3)*sqrt(3)*ⅈ*root(G*M*T^2, 3))/(4*π^(2/3)), a = (-root(2, 3)*root(G*M*T^2, 3))/(4*π^(2/3)) + root(2, 3)*sqrt(3)*ⅈ*root(G*M*T^2, 3)/(4*π^(2/3)) ; symbolically ; only where T ≥ 0 and G ≠ 0 and M ≠ 0
-	Z = sqrt(R^2 + (w*L)^2) ; L	L = (-sqrt(-(R - Z)*(R + Z)))/w, L = sqrt(-(R - Z)*(R + Z))/w ; symbolically ; only where Z ≥ 0
+	Z = sqrt(R^2 + (w*L)^2) ; L	L = sqrt(-R^2 + Z^2)/w, L = (-sqrt(-R^2 + Z^2))/w ; symbolically ; only where Z ≥ 0
 	Z = ⅈ*w*L/(1 - w^2*L*C) ; C	C = (-ⅈ*L*w + Z)/(L*Z*w^2) ; symbolically
 	Z = ⅈ*w*L/(1 - w^2*L*C) ; L	L = Z/(w*(C*Z*w + ⅈ)) ; symbolically
 	Z = ⅈ*w*L/(1 - w^2*L*C) ; Z	Z = (-ⅈ*L*w)/(C*L*w^2 - 1) ; symbolically
@@ -1715,7 +1715,7 @@ none	x^(3/2) = (x + 1)^(3/2) ; x	! no-solution
 	z^2 = r^2 + (w*L - x)^2 ; x	x = L*w + sqrt(-r^2 + z^2), x = L*w - sqrt(-r^2 + z^2) ; symbolically
 	ⅈ*x + 4 + x = 1/(x - 2) ; x	x = (-root(130, 4)*cos(atan(7/9)/2))/2 + (-root(130, 4)*sin(atan(7/9)/2))/2 + ⅈ*(-root(130, 4)*sin(atan(7/9)/2) + 2 + root(130, 4)*cos(atan(7/9)/2))/2, x = root(130, 4)*sin(atan(7/9)/2)/2 + root(130, 4)*cos(atan(7/9)/2)/2 + ⅈ*(-root(130, 4)*cos(atan(7/9)/2) + root(130, 4)*sin(atan(7/9)/2) + 2)/2 ; symbolically
 	ⅈ*x/(a - 2) + a = x + b ; x	x = (a - 2)*(a - b)/(a - 2 - ⅈ) ; symbolically ; only where a ≠ 2
-	((a - 1)*2*x)^-2 = ln(2) ; x	x = 1/((2*a - 2)*sqrt(ln(2))), x = (-1)/((2*a - 2)*sqrt(ln(2))) ; symbolically
+	((a - 1)*2*x)^-2 = ln(2) ; x	x = 1/(2*(a - 1)*sqrt(ln(2))), x = (-1)/(2*(a - 1)*sqrt(ln(2))) ; symbolically
 	((x - a)^-1)^2 = sqrt(8) ; x	x = a + root(2, 4)/2, x = a + (-root(2, 4))/2 ; symbolically
 	(2*asinh(2*x) - π)^7 = ℯ ; x	x ≈ 2.11183289009393284441120461155, x ≈ 0.608279680832394965313575674168 - 0.198767945265258908350815492725*ⅈ, x ≈ 0.608279680832394965313575674168 + 0.198767945265258908350815492725*ⅈ, x ≈ 0.844899174051027199412430117684 - 0.595450008184072555349681937572*ⅈ, x ≈ 0.844899174051027199412430117684 + 0.595450008184072555349681937572*ⅈ, x ≈ 1.51819628131622774799182421068 - 0.766761880158233351159524591586*ⅈ, x ≈ 1.51819628131622774799182421068 + 0.766761880158233351159524591586*ⅈ ; numerically
 	(3*acos(1/x) - ⅈ)^12 = ⅈ ; x	x ≈ 0.826956407254193105017700652374 + 0.0600084961955644848604404943929*ⅈ, x ≈ 0.887399511951216528832980481575 + 0.117783242018591632450944237435*ⅈ, x ≈ 0.971526286951703207200648809429 + 0.119973411508648132133978142249*ⅈ, x ≈ 1.00094316656056616829213974900 + 0.000124269518187754091208956568786*ⅈ, x ≈ 1.01832641180966704448482997774 + 0.0144096285411780461572013110970*ⅈ, x ≈ 1.02327485368099848961674769685 + 0.0660457405727145392820999767339*ⅈ ; numerically
@@ -1761,7 +1761,7 @@ none	sqrt(x)/sqrt(x + 1) = -1 ; x	! no-solution
 	ⅈ - (a - x) = (b + 2)^-1 ; x	x = a - ⅈ + 1/(b + 2) ; symbolically
 	((a + b)*x + c)^7/x^7 = d ; x	! cannot-solve
 	((a*x + b)/(c - d))^3 = f ; x	x = (-b + root(f, 3)*(c - d))/a, x = (-b)/a + (-root(f, 3)*(c - d))/(2*a) + (-sqrt(3)*ⅈ*root(f, 3)*(c - d))/(2*a), x = (-b)/a + (-root(f, 3)*(c - d))/(2*a) + sqrt(3)*ⅈ*root(f, 3)*(c - d)/(2*a) ; symbolically ; only where c - d ≠ 0
-	(1 - x)^5 = a + (x - 1)^5 ; x	x = (-2^(4/5)*root(a, 5))/2 + 1, x = 2^(4/5)*root(a, 5)/8 + 2^(4/5)*sqrt(5)*root(a, 5)/8 + 2^(4/5)*ⅈ*root(a, 5)*sqrt(5 - sqrt(5))/(4*sqrt(2)) + 1, x = 2^(4/5)*root(a, 5)/8 + 2^(4/5)*sqrt(5)*root(a, 5)/8 + (-2^(4/5)*ⅈ*root(a, 5)*sqrt(5 - sqrt(5)))/(4*sqrt(2)) + 1, x = (-2^(4/5)*sqrt(5)*root(a, 5))/8 + 2^(4/5)*root(a, 5)/8 + 2^(4/5)*ⅈ*root(a, 5)*sqrt(sqrt(5) + 5)/(4*sqrt(2)) + 1, x = (-2^(4/5)*sqrt(5)*root(a, 5))/8 + 2^(4/5)*root(a, 5)/8 + (-2^(4/5)*ⅈ*root(a, 5)*sqrt(sqrt(5) + 5))/(4*sqrt(2)) + 1 ; symbolically
+	(1 - x)^5 = a + (x - 1)^5 ; x	x = 2^(4/5)*root(-a, 5)/2 + 1, x = (-2^(4/5)*sqrt(5)*root(-a, 5))/8 + (-2^(4/5)*root(-a, 5))/8 + (-2^(4/5)*ⅈ*root(-a, 5)*sqrt(5 - sqrt(5)))/(4*sqrt(2)) + 1, x = (-2^(4/5)*sqrt(5)*root(-a, 5))/8 + (-2^(4/5)*root(-a, 5))/8 + 2^(4/5)*ⅈ*root(-a, 5)*sqrt(5 - sqrt(5))/(4*sqrt(2)) + 1, x = (-2^(4/5)*root(-a, 5))/8 + 2^(4/5)*sqrt(5)*root(-a, 5)/8 + (-2^(4/5)*ⅈ*root(-a, 5)*sqrt(sqrt(5) + 5))/(4*sqrt(2)) + 1, x = (-2^(4/5)*root(-a, 5))/8 + 2^(4/5)*sqrt(5)*root(-a, 5)/8 + 2^(4/5)*ⅈ*root(-a, 5)*sqrt(sqrt(5) + 5)/(4*sqrt(2)) + 1 ; symbolically
 	(2*x + 3)*(ⅈ*x - b)/b = 0 ; x	x = (-3)/2, x = -ⅈ*b ; symbolically ; only where b ≠ 0
 	(2*x + ⅈ)*(b*x - a)/b = 1 ; x	x = (2*a - ⅈ*b)/(4*b) + (-sqrt(4*a^2 + 4*ⅈ*a*b + 7*b^2))/(4*b), x = (2*a - ⅈ*b)/(4*b) + sqrt(4*a^2 + 4*ⅈ*a*b + 7*b^2)/(4*b) ; symbolically
 	(2*x + ⅈ)/(x - 3) = a + b ; x	x = (3*a + 3*b + ⅈ)/(a + b - 2) ; symbolically
@@ -1832,7 +1832,7 @@ none	1/ln(x) - 1/ln(x + 1) = 0 ; x	! no-solution
 	M = P*r/(1 - 1/(1 + r)^3) ; M	M = P*r*(r + 1)^3/((r + 1)^3 - 1) ; symbolically ; only where r + 1 ≠ 0
 	M = P*r/(1 - 1/(1 + r)^3) ; P	P = M*((r + 1)^3 - 1)/(r*(r + 1)^3) ; symbolically
 	M = P*r/(1 - 1/(1 + r)^3) ; r	! cannot-solve
-	P*(1 + r)^5 = Q*(1 + r)^5 ; r	r = -1 ; symbolically
+	P*(1 + r)^5 = Q*(1 + r)^5 ; r	r = -1 ; symbolically ; only where P - Q ≠ 0
 	Z = R + ⅈ*w*L + 1/(ⅈ*w*C) ; C	C = 1/(w*(L*w - ⅈ*R + ⅈ*Z)) ; symbolically
 	Z = R + ⅈ*w*L + 1/(ⅈ*w*C) ; L	L = (-ⅈ*(C*w*(-R + Z) + ⅈ))/(C*w^2) ; symbolically
 	Z = R + ⅈ*w*L + 1/(ⅈ*w*C) ; R	R = -ⅈ*L*w + Z + ⅈ/(C*w) ; symbolically
@@ -1883,13 +1883,13 @@ none	sqrt(x + a) = sqrt(x + b) ; x	! no-solution
 	sqrt(x + a) = sqrt(x) + 1 ; x	x = (a^2 - 2*a + 1)/4 ; symbolically ; only where a
 none	sqrt(x - 3) - sqrt(x) = 3 ; x	! no-solution
 none	sqrt(x) + sqrt(x + 1) = 0 ; x	! no-solution
-	sqrt(x)^2 + b*sqrt(x) = c ; x	x = (-b + sqrt(b^2 + 4*c))^2/4, x = (b + sqrt(b^2 + 4*c))^2/4 ; symbolically ; only where b and c
+	sqrt(x)^2 + b*sqrt(x) = c ; x	x = (b - sqrt(b^2 + 4*c))^2/4, x = (b + sqrt(b^2 + 4*c))^2/4 ; symbolically ; only where b and c
 	sqrt(x)^5 + b*sqrt(x) = c ; x	! cannot-solve
 	sqrt(x)^5 - sqrt(2)*x = 1 ; x	! cannot-solve
 	sqrt(x^2 + 1)/(x + ⅈ) = 0 ; x	x = ⅈ ; symbolically
 	sqrt(x^2 - 1)/(x - 1) = 0 ; x	x = -1 ; symbolically
 	sqrt(x^2) = sqrt(3*x - 1) ; x	x = 3/2 + (-sqrt(5))/2, x = sqrt(5)/2 + 3/2 ; symbolically
-	u = (v + w)/(1 + v*w/c^2) ; c	c = sqrt((-u*v*w)/(u - v - w)), c = -sqrt((-u*v*w)/(u - v - w)) ; symbolically ; only where u and v and w
+	u = (v + w)/(1 + v*w/c^2) ; c	c = sqrt(u*v*w/(-u + v + w)), c = -sqrt(u*v*w/(-u + v + w)) ; symbolically ; only where u and v and w
 	u = (v + w)/(1 + v*w/c^2) ; u	u = c^2*(v + w)/(c^2 + v*w) ; symbolically ; only where c ≠ 0
 	u = (v + w)/(1 + v*w/c^2) ; v	v = (-c^2*(u - w))/(-c^2 + u*w) ; symbolically ; only where -c + w ≠ 0 and c + w ≠ 0 and c ≠ 0
 	v = m*s/(k*(1 + i/c) + s) ; c	c = (-i*k*v)/(k*v - m*s + s*v) ; symbolically ; only where i and k and m and s and v
@@ -1898,11 +1898,11 @@ none	sqrt(x) + sqrt(x + 1) = 0 ; x	! no-solution
 	v = m*s/(k*(1 + i/c) + s) ; m	m = v*(c*s + k*(c + i))/(c*s) ; symbolically ; only where c*k + c*s + i*k ≠ 0
 	v = m*s/(k*(1 + i/c) + s) ; s	s = (-k*v*(c + i))/(c*(-m + v)) ; symbolically ; only where k ≠ 0 and m ≠ 0 and c + i ≠ 0
 	v = m*s/(k*(1 + i/c) + s) ; v	v = c*m*s/(c*s + k*(c + i)) ; symbolically ; only where c ≠ 0
-	x + 1/(a*x) = ⅈ*(1/a - 1) ; x	x = -ⅈ, x = ⅈ/a ; symbolically
+	x + 1/(a*x) = ⅈ*(1/a - 1) ; x	x = -ⅈ, x = ⅈ/a ; symbolically ; only where a ≠ 0
 	x/(x + π)*(x + x) = x - 1 ; x	x = (-1)/2 + π/2 + (-ⅈ*sqrt(-π^2 - 1 + 6*π))/2, x = (-1)/2 + π/2 + ⅈ*sqrt(-π^2 - 1 + 6*π)/2 ; symbolically
 	x/(x - x) = sqrt(3)*a + ⅈ ; x	! not-defined
 	x^(3/2) + sqrt(x) + 2 = 0 ; x	x ≈ -1.50000000000000000000000000000 - 1.32287565553229529525080787682*ⅈ, x ≈ -1.50000000000000000000000000000 + 1.32287565553229529525080787682*ⅈ ; numerically
-	x^2 + 1/a = ⅈ*x*(1/a - 1) ; x	x = -ⅈ, x = ⅈ/a ; symbolically
+	x^2 + 1/a = ⅈ*x*(1/a - 1) ; x	x = -ⅈ, x = ⅈ/a ; symbolically ; only where a ≠ 0
 	x^2 - (a + b)*x + a*b = c ; x	x = a/2 + b/2 + (-sqrt(a^2 - 2*a*b + b^2 + 4*c))/2, x = a/2 + b/2 + sqrt(a^2 - 2*a*b + b^2 + 4*c)/2 ; symbolically
 	x^2 = (a + b + c + d)^3/k ; x	x = sqrt((a + b + c + d)^3/k), x = -sqrt((a + b + c + d)^3/k) ; symbolically
 	x^4 - a^4 = b*(x^2 - a^2) ; x	x = a, x = -a, x = sqrt(-a^2 + b), x = -sqrt(-a^2 + b) ; symbolically
@@ -1931,7 +1931,7 @@ none	(atan(sqrt(x)) + 3)^2 = -7 ; x	! no-solution
 none	(sqrt(ln(x)) + ⅈ)^7 = 1000 ; x	! no-solution
 	(x + x + sqrt(6)*a)^-1 = 3 ; x	x = (-sqrt(6)*a)/2 + 1/6 ; symbolically
 	(x - 1)*(sin(π*x) - 1) = 0 ; x	x = 1, x = 1/2 + 2*ℤ ; symbolically ; any-whole-number
-	a/(x + 1)^5 = b/(x + 1)^10 ; x	x = root(b/a, 5) - 1, x = (-sqrt(5)*root(b/a, 5))/4 + (-root(b/a, 5))/4 + (-ⅈ*root(b/a, 5)*sqrt(5 - sqrt(5)))/(2*sqrt(2)) - 1, x = (-sqrt(5)*root(b/a, 5))/4 + (-root(b/a, 5))/4 + ⅈ*root(b/a, 5)*sqrt(5 - sqrt(5))/(2*sqrt(2)) - 1, x = (-root(b/a, 5))/4 + sqrt(5)*root(b/a, 5)/4 + (-ⅈ*root(b/a, 5)*sqrt(sqrt(5) + 5))/(2*sqrt(2)) - 1, x = (-root(b/a, 5))/4 + sqrt(5)*root(b/a, 5)/4 + ⅈ*root(b/a, 5)*sqrt(sqrt(5) + 5)/(2*sqrt(2)) - 1 ; symbolically ; not-where-it-divides-by-zero
+	a/(x + 1)^5 = b/(x + 1)^10 ; x	x = root(b/a, 5) - 1, x = (-sqrt(5)*root(b/a, 5))/4 + (-root(b/a, 5))/4 + (-ⅈ*root(b/a, 5)*sqrt(5 - sqrt(5)))/(2*sqrt(2)) - 1, x = (-sqrt(5)*root(b/a, 5))/4 + (-root(b/a, 5))/4 + ⅈ*root(b/a, 5)*sqrt(5 - sqrt(5))/(2*sqrt(2)) - 1, x = (-root(b/a, 5))/4 + sqrt(5)*root(b/a, 5)/4 + (-ⅈ*root(b/a, 5)*sqrt(sqrt(5) + 5))/(2*sqrt(2)) - 1, x = (-root(b/a, 5))/4 + sqrt(5)*root(b/a, 5)/4 + ⅈ*root(b/a, 5)*sqrt(sqrt(5) + 5)/(2*sqrt(2)) - 1 ; symbolically ; only where b ≠ 0
 none	acos(sqrt(x + 1) + 3) = 10 ; x	! no-solution
 	acos(x) = 3.14159265358979 ; x	x = cos(314159265358979/100000000000000) ; symbolically
 none	acosh(x) + 1/acosh(x) = -5 ; x	! no-solution
@@ -2038,13 +2038,13 @@ none	sqrt(x) + sqrt(5 - 2*x) = 0 ; x	! no-solution
 none	sqrt(x) = sqrt(2) - sqrt(3) ; x	! no-solution
 	sqrt(x^2 - 9) = sqrt(x - 3) ; x	x = -2, x = 3 ; symbolically
 	tan(2*x)^2 - 3*tan(2*x) = 6 ; x	x = atan(3/2 + sqrt(33)/2)/2 + ℤ*π/2, x = atan(3/2 + (-sqrt(33))/2)/2 + π/2 + ℤ*π/2 ; symbolically ; any-whole-number ; real-solutions-only
-	w = sqrt(k/m - (b/(2*m))^2) ; b	b = -2*sqrt(-m*(-k + m*w^2)), b = 2*sqrt(-m*(-k + m*w^2)) ; symbolically ; only where w ≥ 0 and m ≠ 0
+	w = sqrt(k/m - (b/(2*m))^2) ; b	b = 2*sqrt(-m*(-k + m*w^2)), b = -2*sqrt(-m*(-k + m*w^2)) ; symbolically ; only where w ≥ 0 and m ≠ 0
 	x - 1 - 3*b - (x + 1)/a = c ; x	x = (3*a*b + a*c + a + 1)/(a - 1) ; symbolically ; only where a ≠ 0
 	x*(b + ln(2)) = (2*b + 1)/1 ; x	x = (2*b + 1)/(b + ln(2)) ; symbolically
 	x*a^(1/(1/x) - x + 1) = 1/b ; x	x = 1/(a*b) ; symbolically
 	x/x + (x - 2) = x + (x + x) ; x	x = (-1)/2 ; symbolically
 	x/x*(x + x)/(x - x) = x + x ; x	! not-defined
-	x^2 + (1 - 1/a)*x - 1/a = 0 ; x	x = -1, x = 1/a ; symbolically
+	x^2 + (1 - 1/a)*x - 1/a = 0 ; x	x = -1, x = 1/a ; symbolically ; only where a ≠ 0
 	x^2 + a*x = b^2 + c^2 - d^2 ; x	x = (-a)/2 + (-sqrt(a^2 + 4*b^2 + 4*c^2 - 4*d^2))/2, x = (-a)/2 + sqrt(a^2 + 4*b^2 + 4*c^2 - 4*d^2)/2 ; symbolically
 	x^2 - ⅈ*x - ⅈ*x/a - 1/a = 0 ; x	x = ⅈ, x = ⅈ/a ; symbolically ; not-where-it-divides-by-zero
 	x^2/a + ⅈ*x/a + x*ⅈ + 1 = 0 ; x	x = (-ⅈ*(a + 1))/2 + (-sqrt(-a^2 - 6*a - 1))/2, x = (-ⅈ*(a + 1))/2 + sqrt(-a^2 - 6*a - 1)/2 ; symbolically ; only where a ≠ 0
@@ -2054,7 +2054,7 @@ none	sqrt(x) = sqrt(2) - sqrt(3) ; x	! no-solution
 	y = (a*ℯ^x + b)/(c*ℯ^x + d) ; x	x = ln((-b + d*y)/(a - c*y)) ; symbolically ; real-solutions-only ; only where (-b + d*y)/(a - c*y) > 0 and a*d - b*c ≠ 0
 	ℯ*b/(b - x) + a/(a + a) = 3 ; x	x = (-2*ℯ*b)/5 + b ; symbolically ; only where b ≠ 0 and a ≠ 0
 	ⅈ/(a - x) = (x - 2)*(a + a) ; x	x = a/2 + 1 + (-sqrt(a*(a^3 - 4*a^2 + 4*a - 2*ⅈ)))/(2*a), x = a/2 + 1 + sqrt(a*(a^3 - 4*a^2 + 4*a - 2*ⅈ))/(2*a) ; symbolically
-	ⅈ/(x + a)/(x + a) = sqrt(2) ; x	x = -a + (-2^(3/4)*sqrt(ⅈ))/2, x = -a + 2^(3/4)*sqrt(ⅈ)/2 ; symbolically
+	ⅈ/(x + a)/(x + a) = sqrt(2) ; x	x = -a + root(2, 4)/2 + root(2, 4)*ⅈ/2, x = -a + (-root(2, 4))/2 + (-root(2, 4)*ⅈ)/2 ; symbolically
 	ⅈ/a + (x + x - (x - x)) = ⅈ ; x	x = ⅈ/2 + (-ⅈ)/(2*a) ; symbolically
 none	(1 + ln(x))/(1 - ln(x)) = -1 ; x	! no-solution
 	(3*asinh(2*x - 3) + 2)^5 = π ; x	x ≈ 1.37494390789690645646840126214, x ≈ 0.925849251458787656638208913490 - 0.188964109573018067641757796075*ⅈ, x ≈ 0.925849251458787656638208913490 + 0.188964109573018067641757796075*ⅈ, x ≈ 1.24039644047567865270889912972 - 0.222730919230328763046720358841*ⅈ, x ≈ 1.24039644047567865270889912972 + 0.222730919230328763046720358841*ⅈ ; numerically
@@ -2148,7 +2148,7 @@ none	1/sqrt(x) - 1/sqrt(x + 1) = 0 ; x	! no-solution
 	H = R/(R + ⅈ*w*L + 1/(ⅈ*w*C)) ; C	C = H/(w*(H*L*w - ⅈ*H*R + ⅈ*R)) ; symbolically ; only where R ≠ 0 and H ≠ 0
 	H = R/(R + ⅈ*w*L + 1/(ⅈ*w*C)) ; H	H = C*R*w/(C*w*(ⅈ*L*w + R) - ⅈ) ; symbolically ; only where C ≠ 0 and w ≠ 0
 	H = R/(R + ⅈ*w*L + 1/(ⅈ*w*C)) ; L	L = (ⅈ*C*H*R*w - ⅈ*C*R*w + H)/(C*H*w^2) ; symbolically ; only where R ≠ 0
-	H = R/(R + ⅈ*w*L + 1/(ⅈ*w*C)) ; R	R = (-ⅈ*H*(C*L*w^2 - 1))/(C*w*(H - 1)) ; symbolically ; only where C and L and w
+	H = R/(R + ⅈ*w*L + 1/(ⅈ*w*C)) ; R	R = (-ⅈ*H*(C*L*w^2 - 1))/(C*w*(H - 1)) ; symbolically ; only where C*L*w^2 ≠ 1
 	H = R/(R + ⅈ*w*L + 1/(ⅈ*w*C)) ; w	w = ⅈ*R*(H - 1)/(2*H*L) + (-sqrt(-C*(C*H^2*R^2 - 2*C*H*R^2 + C*R^2 - 4*H^2*L)))/(2*C*H*L), w = ⅈ*R*(H - 1)/(2*H*L) + sqrt(-C*(C*H^2*R^2 - 2*C*H*R^2 + C*R^2 - 4*H^2*L))/(2*C*H*L) ; symbolically ; only where C and H and L and R
 	a*b + (a + 2*x)*(b + 2*x) = c ; x	x = (-a)/4 + (-b)/4 + (-sqrt(a^2 - 6*a*b + b^2 + 4*c))/4, x = (-a)/4 + (-b)/4 + sqrt(a^2 - 6*a*b + b^2 + 4*c)/4 ; symbolically
 	a*sqrt(x) + b = c*sqrt(x) + d ; x	x = (b - d)^2/(a - c)^2 ; symbolically ; only where (-b + d)/(a - c) ≥ 0
@@ -2236,7 +2236,7 @@ none	(a/1 - a)/(4/x + x) = (x + x)*x ; x	! no-solution
 	(asin(2*x - 3) + sqrt(2))^8 = 1 ; x	x = sin(1 - sqrt(2))/2 + 3/2, x = 3/2 + (-sin(sqrt(2) + ⅈ))/2, x = 3/2 + (-sin(sqrt(2) - ⅈ))/2, x = 3/2 + (-sin(sqrt(2)/2 + sqrt(2)*ⅈ/2))/2, x = 3/2 + (-sin(sqrt(2)/2 + (-sqrt(2)*ⅈ)/2))/2 ; symbolically
 	(b + x)*5*(x - 3)/(x - 3) = 2*a ; x	x = 2*a/5 - b ; symbolically ; only where 2*a/5 - b ≠ 3
 	(b*x + 3)*((a + 1)*x - ⅈ)/x = a ; x	x = (-2*a + ⅈ*b - 3)/(2*b*(a + 1)) + (-sqrt(4*a^2 + 8*ⅈ*a*b + 12*a - b^2 + 6*ⅈ*b + 9))/(2*b*(a + 1)), x = (-2*a + ⅈ*b - 3)/(2*b*(a + 1)) + sqrt(4*a^2 + 8*ⅈ*a*b + 12*a - b^2 + 6*ⅈ*b + 9)/(2*b*(a + 1)) ; symbolically
-	(b*x + a)*((a + 1)*x - 3)/b = 0 ; x	x = (-a)/b, x = 3/(a + 1) ; symbolically
+	(b*x + a)*((a + 1)*x - 3)/b = 0 ; x	x = (-a)/b, x = 3/(a + 1) ; symbolically ; only where b ≠ 0
 	(c - 2)/(b + 3) + (x + 3) = c/x ; x	x = (-3*b - c - 7)/(2*b + 6) + (-sqrt(4*b^2*c + 9*b^2 + 30*b*c + 42*b + c^2 + 50*c + 49))/(2*b + 6), x = (-3*b - c - 7)/(2*b + 6) + sqrt(4*b^2*c + 9*b^2 + 30*b*c + 42*b + c^2 + 50*c + 49)/(2*b + 6) ; symbolically ; only where b and c
 	(c - b)/(3*b + 2) + (x - 2) = 1 ; x	x = (b - c)/(3*b + 2) + 3 ; symbolically
 	(ln(4) - 2*ln(2))*x^2/a + x = b ; x	x = b ; symbolically ; only where a ≠ 0
@@ -2278,7 +2278,7 @@ none	a - 1 + (x + x) + ln(4) = x + x ; x	! no-solution
 false	asinh(x)^6 - asinh(x)^5 = 1 + ⅈ ; x	! no-solution
 	atan(1/x)^5 + 4*atan(1/x)^2 = 2 ; x	x ≈ -1.07962908990399423119393778141, x ≈ -0.121361627191911432485748251679, x ≈ 1.23466962451080697231119848886, x ≈ 0.107631322754009553196175625879 - 1.00007004678871242432325745229*ⅈ, x ≈ 0.107631322754009553196175625879 + 1.00007004678871242432325745229*ⅈ ; numerically
 	c*(x - 2)/(c + x - 3*c) = x + a ; x	x = (-a)/2 + 3*c/2 + (-sqrt(a^2 + 2*a*c + 9*c^2 - 8*c))/2, x = (-a)/2 + 3*c/2 + sqrt(a^2 + 2*a*c + 9*c^2 - 8*c)/2 ; symbolically ; only where a and c
-	d = sqrt((x - a)^2 + (y - b)^2) ; x	x = a - sqrt(-(-b - d + y)*(-b + d + y)), x = a + sqrt(-(-b - d + y)*(-b + d + y)) ; symbolically ; only where d ≥ 0
+	d = sqrt((x - a)^2 + (y - b)^2) ; x	x = a + sqrt(d^2 - (-b + y)^2), x = a - sqrt(d^2 - (-b + y)^2) ; symbolically ; only where d ≥ 0
 	ln(x - a) + ln(x + a) = 2*ln(b) ; x	x = -sqrt(a^2 + b^2), x = sqrt(a^2 + b^2) ; symbolically ; only where a and b
 false	log(x/2)^5 - 2*log(x/2)^4 = 1/2 ; x	! no-solution
 none	root(x + 1, 3) - root(x, 3) = 0 ; x	! no-solution
@@ -2335,7 +2335,7 @@ none	sqrt(x - 5) - sqrt(x - 6) = -4*ⅈ ; x	! no-solution
 none	(acosh(1/x) + sqrt(2))^-2 = ln(2) ; x	! no-solution
 	(b - 2)/(b + x) + 2*a = ⅈ*(a - 3) ; x	x = (-a*b*(2 - ⅈ) - b*(1 + 3*ⅈ) + 2)/(a*(2 - ⅈ) + 3*ⅈ) ; symbolically ; only where b ≠ 2
 	(b - a)/(x - x)/(x*3*x) = ln(2)*a ; x	! not-defined
-	(b*x + b)*(b*x - 2)/(b*x + 1) = 0 ; x	x = -1, x = 2/b ; symbolically ; only where b ≠ 1
+	(b*x + b)*(b*x - 2)/(b*x + 1) = 0 ; x	x = -1, x = 2/b ; symbolically ; only where b ≠ 1 and b ≠ 0
 	(ln(2) - 3)/(a + x + sqrt(6)) = 4 ; x	x = -a - sqrt(6) + (-3)/4 + ln(2)/4 ; symbolically
 	(ln(4) - 2*ln(2))*x^2/a + x/a = b ; x	x = a*b ; symbolically ; only where a ≠ 0
 	(log(x/2) + 1)*(log(2*x) - 2) = 0 ; x	x = 1/5, x = 50 ; symbolically
@@ -2347,7 +2347,7 @@ none	(acosh(1/x) + sqrt(2))^-2 = ln(2) ; x	! no-solution
 	(p + a*n^2/V^2)*(V - n*b) = n*R*T ; p	p = R*T*n/(V - b*n) + (-a*n^2)/V^2 ; symbolically
 	(sin(1)^2 + cos(1)^2 - 1)*a/x = 0 ; x	x = 0 ; symbolically ; every-number-except
 none-slow	(sin(x/2) + 3)*(sin(π*x) + 3) = 0 ; x	! no-real-solution
-	(x + 1)^2 = ((a + b + c)^3 + d)/k ; x	x = sqrt((a^3 + 3*a^2*b + 3*a^2*c + 3*a*b^2 + 6*a*b*c + 3*a*c^2 + b^3 + 3*b^2*c + 3*b*c^2 + c^3 + d)/k) - 1, x = -sqrt((a^3 + 3*a^2*b + 3*a^2*c + 3*a*b^2 + 6*a*b*c + 3*a*c^2 + b^3 + 3*b^2*c + 3*b*c^2 + c^3 + d)/k) - 1 ; symbolically
+	(x + 1)^2 = ((a + b + c)^3 + d)/k ; x	x = sqrt((d + (a + b + c)^3)/k) - 1, x = -sqrt((d + (a + b + c)^3)/k) - 1 ; symbolically
 	(x + 1)^5/(x + 1)^2 = a/(x + 1)^2 ; x	x = root(a, 5) - 1, x = (-sqrt(5)*root(a, 5))/4 + (-root(a, 5))/4 + (-ⅈ*root(a, 5)*sqrt(5 - sqrt(5)))/(2*sqrt(2)) - 1, x = (-sqrt(5)*root(a, 5))/4 + (-root(a, 5))/4 + ⅈ*root(a, 5)*sqrt(5 - sqrt(5))/(2*sqrt(2)) - 1, x = (-root(a, 5))/4 + sqrt(5)*root(a, 5)/4 + (-ⅈ*root(a, 5)*sqrt(sqrt(5) + 5))/(2*sqrt(2)) - 1, x = (-root(a, 5))/4 + sqrt(5)*root(a, 5)/4 + ⅈ*root(a, 5)*sqrt(sqrt(5) + 5)/(2*sqrt(2)) - 1 ; symbolically ; not-where-it-divides-by-zero
 	(x + 1)^7 = ln(6) - ln(2) - ln(3) ; x	x = -1 ; symbolically ; real-solutions-only
 	(x + 2)*(x - 2)/(x - 3)^2 = x - x ; x	x = -2, x = 2 ; symbolically
@@ -2369,9 +2369,9 @@ none	(x - x)/ln(2)*(x + x)/(a - 1) = 2 ; x	! no-solution
 	3*x/(x + ln(2)) - (x + 1 + b) = 3 ; x	x = (-b)/2 + (-sqrt(b^2 - 2*b*ln(2) + 2*b - 14*ln(2) + ln(2)^2 + 1))/2 + (-1)/2 + (-ln(2))/2, x = (-b)/2 + sqrt(b^2 - 2*b*ln(2) + 2*b - 14*ln(2) + ln(2)^2 + 1)/2 + (-1)/2 + (-ln(2))/2 ; symbolically
 	5*(2*x + 1)/(x - 2 - (a - x)) = 2 ; x	x = (-a)/3 + (-3)/2 ; symbolically ; only where a ≠ -3
 	5/x/((x - 1)*(b + x)) = x/(a + c) ; x	! cannot-solve
-	Z = sqrt(R^2 + (w*L - 1/(w*C))^2) ; C	C = L/(L^2*w^2 + R^2 - Z^2) + (-sqrt(-(R - Z)*(R + Z)))/(w*(L^2*w^2 + R^2 - Z^2)), C = L/(L^2*w^2 + R^2 - Z^2) + sqrt(-(R - Z)*(R + Z))/(w*(L^2*w^2 + R^2 - Z^2)) ; symbolically ; only where Z ≥ 0
-	Z = sqrt(R^2 + (w*L - 1/(w*C))^2) ; R	R = (-sqrt(-(C*L*w^2 - C*Z*w - 1)*(C*L*w^2 + C*Z*w - 1)))/(C*w), R = sqrt(-(C*L*w^2 - C*Z*w - 1)*(C*L*w^2 + C*Z*w - 1))/(C*w) ; symbolically ; only where Z ≥ 0
-	Z = sqrt(R^2 + (w*L - 1/(w*C))^2) ; w	w = (-sqrt(2)*sqrt((-R^2)/L^2 + Z^2/L^2 + 2/(C*L) + (-sqrt(C^4*R^4 - 2*C^4*R^2*Z^2 + C^4*Z^4 - 4*C^3*L*R^2 + 4*C^3*L*Z^2))/(C^2*L^2)))/2, w = sqrt(2)*sqrt((-R^2)/L^2 + Z^2/L^2 + 2/(C*L) + (-sqrt(C^4*R^4 - 2*C^4*R^2*Z^2 + C^4*Z^4 - 4*C^3*L*R^2 + 4*C^3*L*Z^2))/(C^2*L^2))/2, w = (-sqrt(2)*sqrt((-R^2)/L^2 + Z^2/L^2 + 2/(C*L) + sqrt(C^4*R^4 - 2*C^4*R^2*Z^2 + C^4*Z^4 - 4*C^3*L*R^2 + 4*C^3*L*Z^2)/(C^2*L^2)))/2, w = sqrt(2)*sqrt((-R^2)/L^2 + Z^2/L^2 + 2/(C*L) + sqrt(C^4*R^4 - 2*C^4*R^2*Z^2 + C^4*Z^4 - 4*C^3*L*R^2 + 4*C^3*L*Z^2)/(C^2*L^2))/2 ; symbolically ; only where C and L and R and Z
+	Z = sqrt(R^2 + (w*L - 1/(w*C))^2) ; C	C = (-1)/(w*(-L*w + sqrt(-R^2 + Z^2))), C = 1/(w*(L*w + sqrt(-R^2 + Z^2))) ; symbolically ; only where Z ≥ 0
+	Z = sqrt(R^2 + (w*L - 1/(w*C))^2) ; R	R = sqrt(C^2*Z^2*w^2 - (C*L*w^2 - 1)^2)/(C*w), R = (-sqrt(C^2*Z^2*w^2 - (C*L*w^2 - 1)^2))/(C*w) ; symbolically ; only where Z ≥ 0
+	Z = sqrt(R^2 + (w*L - 1/(w*C))^2) ; w	w = (-C*sqrt(-(R - Z)*(R + Z)) + sqrt(-C*(C*R^2 - C*Z^2 - 4*L)))/(2*C*L), w = (C*sqrt(-(R - Z)*(R + Z)) - sqrt(-C*(C*R^2 - C*Z^2 - 4*L)))/(2*C*L), w = (-C*sqrt(-(R - Z)*(R + Z)) - sqrt(-C*(C*R^2 - C*Z^2 - 4*L)))/(2*C*L), w = (C*sqrt(-(R - Z)*(R + Z)) + sqrt(-C*(C*R^2 - C*Z^2 - 4*L)))/(2*C*L) ; symbolically ; only where C and L and R and Z
 	a - 3 + x + (x - 3)/(2*x) = x - 5 ; x	x = 3/(2*a + 5) ; symbolically
 	acosh(3*x)^2 + 3*acosh(3*x)^1 = 1 ; x	x = cosh(3/2 + (-sqrt(13))/2)/3 ; symbolically
 	asinh(-x)^2 + 2*asinh(-x)^1 = 1/3 ; x	x = sinh(1 + (-2*sqrt(3))/3), x = sinh(1 + 2*sqrt(3)/3) ; symbolically
@@ -2487,13 +2487,13 @@ none	(atan(x/2) + ⅈ)/(atan(x/2) + 2) = -5 ; x	! no-solution
 none	(sqrt(x^2) - ⅈ)/(sqrt(x^2) - ⅈ) = -2 ; x	! no-solution
 	(x + x)^-1 + (sqrt(8) + 2*x) = a - x ; x	x = a/6 + (-sqrt((a - 2*sqrt(2))^2 - 6))/6 + (-sqrt(2))/3, x = a/6 + sqrt((a - 2*sqrt(2))^2 - 6)/6 + (-sqrt(2))/3 ; symbolically
 	(x - 3)^-2/(x + 4 + (x + 1)) = a + 1 ; x	! cannot-solve
-	2/b + (sin(1)*x + sqrt(2))^3 = ln(4) ; x	x = root((2*b*ln(2) - 2)/b, 3)/sin(1) + (-sqrt(2))/sin(1), x = (-root((2*b*ln(2) - 2)/b, 3))/(2*sin(1)) + (-sqrt(3)*ⅈ*root((2*b*ln(2) - 2)/b, 3))/(2*sin(1)) + (-sqrt(2))/sin(1), x = (-root((2*b*ln(2) - 2)/b, 3))/(2*sin(1)) + sqrt(3)*ⅈ*root((2*b*ln(2) - 2)/b, 3)/(2*sin(1)) + (-sqrt(2))/sin(1) ; symbolically
+	2/b + (sin(1)*x + sqrt(2))^3 = ln(4) ; x	x = root((b*ln(4) - 2)/b, 3)/sin(1) + (-sqrt(2))/sin(1), x = (-root((b*ln(4) - 2)/b, 3))/(2*sin(1)) + (-sqrt(3)*ⅈ*root((b*ln(4) - 2)/b, 3))/(2*sin(1)) + (-sqrt(2))/sin(1), x = (-root((b*ln(4) - 2)/b, 3))/(2*sin(1)) + sqrt(3)*ⅈ*root((b*ln(4) - 2)/b, 3)/(2*sin(1)) + (-sqrt(2))/sin(1) ; symbolically
 none	exp(x)*(2 + sin(x)^2 + cos(x)^2) = 0 ; x	! no-solution
 false	log(1 - x)^5 - 3*log(1 - x)^4 = 1000 ; x	! no-solution
 none-slow	tanh(3*x - 1)^2 + tanh(3*x - 1) = -1 ; x	! no-real-solution
-	((2*a + sqrt(6))/(x - a))^2 = sqrt(3) ; x	x = a + (-sqrt(6)*sqrt(2*sqrt(3)*a^2 + 6*sqrt(2)*a + 3*sqrt(3)))/3, x = a + sqrt(6)*sqrt(2*sqrt(3)*a^2 + 6*sqrt(2)*a + 3*sqrt(3))/3 ; symbolically ; only where a ≠ (-sqrt(6))/2
-	((a - b)*x + b)*((b + 2)*x - ⅈ)/x = 0 ; x	x = ⅈ/(b + 2), x = (-b)/(a - b) ; symbolically ; only where b ≠ 0
-	((b + 2)*x + 2)*((a + 1)*x - b)/x = 0 ; x	x = b/(a + 1), x = (-2)/(b + 2) ; symbolically ; only where b ≠ 0
+	((2*a + sqrt(6))/(x - a))^2 = sqrt(3) ; x	x = a + 3^(3/4)*(2*a + sqrt(6))/3, x = a + (-3^(3/4)*(2*a + sqrt(6)))/3 ; symbolically ; only where a ≠ (-sqrt(6))/2
+	((a - b)*x + b)*((b + 2)*x - ⅈ)/x = 0 ; x	x = ⅈ/(b + 2), x = (-b)/(a - b) ; symbolically ; only where b ≠ 0 and a - b ≠ 0
+	((b + 2)*x + 2)*((a + 1)*x - b)/x = 0 ; x	x = b/(a + 1), x = (-2)/(b + 2) ; symbolically ; only where b ≠ 0 and a + 1 ≠ 0
 	((b + 2)*x + 3)*((b + 2)*x - ⅈ)/b = 0 ; x	x = ⅈ/(b + 2), x = (-3)/(b + 2) ; symbolically ; only where b ≠ 0
 	((b + 2)*x + a)*(2*x - b)/(x - b) = 1 ; x	x = (-2*a + b^2 + 2*b + 1)/(4*b + 8) + (-sqrt(4*a^2 + 4*a*b^2 + 8*a*b - 4*a + b^4 + 4*b^3 - 2*b^2 - 12*b + 1))/(4*b + 8), x = (-2*a + b^2 + 2*b + 1)/(4*b + 8) + sqrt(4*a^2 + 4*a*b^2 + 8*a*b - 4*a + b^4 + 4*b^3 - 2*b^2 - 12*b + 1)/(4*b + 8) ; symbolically ; only where a and b
 	((ln(x^2 + 1) + 1)^7 - 2)*(x - 1) = 0 ; x	x = -sqrt(-1 + exp(-1 + root(2, 7))), x = sqrt(-1 + exp(-1 + root(2, 7))), x = 1 ; symbolically ; real-solutions-only
@@ -2523,7 +2523,7 @@ none	(a - a)*(ⅈ*x + sqrt(8))/(x/x) = x + x ; x	! no-solution
 	(ln(2)*x + 3)*(3*x - a)/(b*x + 1) = a ; x	x = (a*b + a*ln(2) - 9)/(6*ln(2)) + (-sqrt(a^2*b^2 + 2*a^2*b*ln(2) + a^2*ln(2)^2 - 18*a*b + 30*a*ln(2) + 81))/(6*ln(2)), x = (a*b + a*ln(2) - 9)/(6*ln(2)) + sqrt(a^2*b^2 + 2*a^2*b*ln(2) + a^2*ln(2)^2 - 18*a*b + 30*a*ln(2) + 81)/(6*ln(2)) ; symbolically ; not-where-it-divides-by-zero
 	(ln(x) + 1)^7 = ln(6) - ln(2) - ln(3) ; x	x = exp(-1) ; symbolically
 	(ln(x^2) - 3/2)*(asin(1/x) + 1/2) = 0 ; x	x = -exp(3/4), x = (-1)/sin(1/2), x = exp(3/4) ; symbolically
-	(sqrt(2)*x + b)*((a - b)*x - a)/x = 0 ; x	x = (-sqrt(2)*b)/2, x = a/(a - b) ; symbolically ; only where b ≠ 0 and a ≠ 0
+	(sqrt(2)*x + b)*((a - b)*x - a)/x = 0 ; x	x = (-sqrt(2)*b)/2, x = a/(a - b) ; symbolically ; only where b ≠ 0 and a ≠ 0 and a - b ≠ 0
 none	(x + b + a)*(3*b)/b = x + x + (a + x) ; x	! no-solution
 	(x + x)/(x - 2) + x/ln(2) = sqrt(8)^2 ; x	x = 1 + 3*ln(2) - ⅈ*sqrt(-1 + 9*ln(2))*sqrt(1 - ln(2)), x = 1 + 3*ln(2) + ⅈ*sqrt(-1 + 9*ln(2))*sqrt(1 - ln(2)) ; symbolically
 	(x - 1)/(x + a) = 2*(b - a)^3*(c - 1) ; x	x = (-2*a^4*c + 2*a^4 + 6*a^3*b*c - 6*a^3*b - 6*a^2*b^2*c + 6*a^2*b^2 + 2*a*b^3*c - 2*a*b^3 + 1)/(2*a^3*c - 2*a^3 - 6*a^2*b*c + 6*a^2*b + 6*a*b^2*c - 6*a*b^2 - 2*b^3*c + 2*b^3 + 1) ; symbolically ; only where a + 1 ≠ 0
@@ -2539,7 +2539,7 @@ none	(x + b + a)*(3*b)/b = x + x + (a + x) ; x	! no-solution
 	a/(ln(2)*a)/(a + b + (x - 3)) = b + a ; x	x = (-a^2*ln(2) - 2*a*b*ln(2) + 3*a*ln(2) - b^2*ln(2) + 3*b*ln(2) + 1)/((a + b)*ln(2)) ; symbolically ; only where a ≠ 0
 	a/(x + x) + (3*x + 1)*5 = 4 + sqrt(8) ; x	x = (-sqrt(-30*a - 4*sqrt(2) + 9))/30 + (-1)/30 + sqrt(2)/15, x = sqrt(-30*a - 4*sqrt(2) + 9)/30 + (-1)/30 + sqrt(2)/15 ; symbolically ; only where a ≠ 0
 	a/(x - a)/(ln(4)*a + x) = x + (x - x) ; x	! cannot-solve
-	k/x^2 = (a + b + c)^3 + (d + f + g)^3 ; x	x = sqrt(k/((a + b + c + d + f + g)*(a^2 + 2*a*b + 2*a*c - a*d - a*f - a*g + b^2 + 2*b*c - b*d - b*f - b*g + c^2 - c*d - c*f - c*g + d^2 + 2*d*f + 2*d*g + f^2 + 2*f*g + g^2))), x = -sqrt(k/((a + b + c + d + f + g)*(a^2 + 2*a*b + 2*a*c - a*d - a*f - a*g + b^2 + 2*b*c - b*d - b*f - b*g + c^2 - c*d - c*f - c*g + d^2 + 2*d*f + 2*d*g + f^2 + 2*f*g + g^2))) ; symbolically ; only where k ≠ 0
+	k/x^2 = (a + b + c)^3 + (d + f + g)^3 ; x	x = sqrt(k/((a + b + c)^3 + (d + f + g)^3)), x = -sqrt(k/((a + b + c)^3 + (d + f + g)^3)) ; symbolically ; only where k ≠ 0
 	log(x^2 + 1)^4 - log(x^2 + 1)^2 = 1/2 ; x	! cannot-solve
 	m*g*(h + x) + m*v^2/2 = k*x^2/2 + f*x ; x	x = (-f + g*m)/k + (-sqrt(f^2 - 2*f*g*m + g^2*m^2 + 2*g*h*k*m + k*m*v^2))/k, x = (-f + g*m)/k + sqrt(f^2 - 2*f*g*m + g^2*m^2 + 2*g*h*k*m + k*m*v^2)/k ; symbolically
 none	root(2*x - 4, 4) + sqrt(2*x - 4) = -ⅈ ; x	! no-solution
@@ -2573,7 +2573,7 @@ none	((x - x - 4)/(x - 2 - x))^2 = (x - x)/x ; x	! no-solution
 	(asin(x/2) + 1/2)*(atan(1 - x) - ⅈ) = 0 ; x	x = -2*sin(1/2), x = 1 - ⅈ*tanh(1) ; symbolically
 	(b - 1)*(b - x) + (x - a - (a - x)) = 2 ; x	x = (-2*a + b^2 - b - 2)/(b - 3) ; symbolically
 	(b - 1)/x*(x + (c - 2)) = a + (3*x + 1) ; x	x = (-a)/6 + b/6 + (-sqrt(a^2 - 2*a*b + 4*a + b^2 + 12*b*c - 28*b - 12*c + 28))/6 + (-1)/3, x = (-a)/6 + b/6 + sqrt(a^2 - 2*a*b + 4*a + b^2 + 12*b*c - 28*b - 12*c + 28)/6 + (-1)/3 ; symbolically ; only where a and b and c
-	(b*x + (a - b))*(ln(2)*x - b)/(a*x) = 0 ; x	x = (-a + b)/b, x = b/ln(2) ; symbolically ; only where a ≠ 0 and -a + b ≠ 0
+	(b*x + (a - b))*(ln(2)*x - b)/(a*x) = 0 ; x	x = (-a + b)/b, x = b/ln(2) ; symbolically ; only where a ≠ 0 and b ≠ 0 and -a + b ≠ 0
 	(ln(2)*x + a)*(3*x - (b + 2))/(a*x) = 1 ; x	x = (-2*a + b*ln(2) + 2*ln(2))/(6*ln(2)) + (-sqrt(4*a^2 + 8*a*b*ln(2) + 16*a*ln(2) + b^2*ln(2)^2 + 4*b*ln(2)^2 + 4*ln(2)^2))/(6*ln(2)), x = (-2*a + b*ln(2) + 2*ln(2))/(6*ln(2)) + sqrt(4*a^2 + 8*a*b*ln(2) + 16*a*ln(2) + b^2*ln(2)^2 + 4*b*ln(2)^2 + 4*ln(2)^2)/(6*ln(2)) ; symbolically ; only where a and b
 false	(sin(1)^2 + cos(1)^2 - 1)*x^2/a + x = b ; x	x = (-a)/(-2 + 2*cos(1)^2 + 2*sin(1)^2) + (-sqrt(a*(a - 4*b + 4*b*cos(1)^2 + 4*b*sin(1)^2)))/(-2 + 2*cos(1)^2 + 2*sin(1)^2), x = (-a)/(-2 + 2*cos(1)^2 + 2*sin(1)^2) + sqrt(a*(a - 4*b + 4*b*cos(1)^2 + 4*b*sin(1)^2))/(-2 + 2*cos(1)^2 + 2*sin(1)^2) ; symbolically ; not-where-it-divides-by-zero
 	(sqrt(2)*sqrt(3) - sqrt(6))*x^2 + x = 1 ; x	x = 1 ; symbolically
@@ -2640,7 +2640,7 @@ none	sqrt(3*x - 1) - sqrt(3*x - 1) = -sqrt(3) ; x	! no-solution
 	(b + 4)/5/(a + x - 3*b) = ⅈ*b + (2*x + 3) ; x	x = (-a)/2 + (-b*(-6 + ⅈ))/4 + (-sqrt(5)*sqrt(20*a^2 - 20*a*b*(6 + ⅈ) - 60*a + 5*b^2*(35 + 12*ⅈ) + 2*b*(94 + 15*ⅈ) + 77))/20 + (-3)/4, x = (-a)/2 + (-b*(-6 + ⅈ))/4 + sqrt(5)*sqrt(20*a^2 - 20*a*b*(6 + ⅈ) - 60*a + 5*b^2*(35 + 12*ⅈ) + 2*b*(94 + 15*ⅈ) + 77)/20 + (-3)/4 ; symbolically ; only where a and b
 	(b*x + sqrt(2))*(ln(2)*x - 2)/(x - b) = 1 ; x	x = (-sqrt(-b*(b - 2*sqrt(2))*ln(16) + (2*b - ln(2^sqrt(2)) + 1)^2))/(2*b*ln(2)) + (2*b - sqrt(2)*ln(2) + 1)/(2*b*ln(2)), x = sqrt(-b*(b - 2*sqrt(2))*ln(16) + (2*b - ln(2^sqrt(2)) + 1)^2)/(2*b*ln(2)) + (2*b - sqrt(2)*ln(2) + 1)/(2*b*ln(2)) ; symbolically ; not-where-it-divides-by-zero
 	(ln(2)*x + (b + 2))*((a - b)*x - a)/b = a ; x	x = (-a*b - 2*a + a*ln(2) + b^2 + 2*b - sqrt(a*(a - b)*(b + 1)*ln(256) + (a*b - a*ln(2) + 2*a - b^2 - 2*b)^2))/(2*(a - b)*ln(2)), x = (-a*b - 2*a + a*ln(2) + b^2 + 2*b + sqrt(a*(a - b)*(b + 1)*ln(256) + (a*b - a*ln(2) + 2*a - b^2 - 2*b)^2))/(2*(a - b)*ln(2)) ; symbolically ; only where b ≠ 0
-	(ln(2)*x + 3)*((a + 1)*x - b)/(a + 1) = 0 ; x	x = (-3)/ln(2), x = b/(a + 1) ; symbolically
+	(ln(2)*x + 3)*((a + 1)*x - b)/(a + 1) = 0 ; x	x = (-3)/ln(2), x = b/(a + 1) ; symbolically ; only where a + 1 ≠ 0
 	(ln(2)*x + a)*((b + 2)*x - a)/(x - a) = ⅈ ; x	x = (-a*b - 2*a + a*ln(2) + ⅈ)/(2*(b + 2)*ln(2)) + (-sqrt(a^2*b^2 + 2*a^2*b*ln(2) + 4*a^2*b + a^2*ln(2)^2 + 4*a^2*ln(2) + 4*a^2 - 4*ⅈ*a*b*ln(2) - 2*ⅈ*a*b - 6*ⅈ*a*ln(2) - 4*ⅈ*a - 1))/(2*(b + 2)*ln(2)), x = (-a*b - 2*a + a*ln(2) + ⅈ)/(2*(b + 2)*ln(2)) + sqrt(a^2*b^2 + 2*a^2*b*ln(2) + 4*a^2*b + a^2*ln(2)^2 + 4*a^2*ln(2) + 4*a^2 - 4*ⅈ*a*b*ln(2) - 2*ⅈ*a*b - 6*ⅈ*a*ln(2) - 4*ⅈ*a - 1)/(2*(b + 2)*ln(2)) ; symbolically ; only where a and b
 	(m + M)*x^2 - 2*m*v*x + m*v^2 - M*u^2 = 0 ; x	x = m*v/(M + m) + (-sqrt(M*(M*u^2 + m*u^2 - m*v^2)))/(M + m), x = m*v/(M + m) + sqrt(M*(M*u^2 + m*u^2 - m*v^2))/(M + m) ; symbolically
 	(x + 2 + (a - x))*(a + 1 + a) = a - 1 + x ; x	x = -a + (a + 2)*(2*a + 1) + 1 ; symbolically
@@ -2687,7 +2687,7 @@ none	sqrt(-x) + sqrt(5 - 2*x) + sqrt(x - 4) = 0 ; x	! no-solution
 	sqrt(x^2 + 1)^4 + 2*sqrt(x^2 + 1)^2 = 1000 ; x	x = -sqrt(-2 + sqrt(1001)), x = sqrt(-2 + sqrt(1001)), x = -ⅈ*sqrt(2 + sqrt(1001)), x = ⅈ*sqrt(2 + sqrt(1001)) ; symbolically
 	((1 - a)*x^2 - 2*x + 1)/((a + 3)*x - 2) = 0 ; x	x = (-sqrt(a))/(a - 1) + (-1)/(a - 1), x = sqrt(a)/(a - 1) + (-1)/(a - 1) ; symbolically ; only where -2 + (sqrt(a) + 1)*(a + 3)/(1 - a) ≠ 0 and (1 - sqrt(a))*(a + 3)/(1 - a) - 2 ≠ 0
 	((a + 1)*x + ⅈ)*(3*x - (b + 2))/(a + 1) = 1 ; x	x = (a*b + 2*a + b - sqrt(12*(a + 1)*(a + ⅈ*b + 1 + 2*ⅈ) + (-a*b - 2*a - b - 2 + 3*ⅈ)^2) + 2 - 3*ⅈ)/(6*a + 6), x = (a*b + 2*a + b + sqrt(12*(a + 1)*(a + ⅈ*b + 1 + 2*ⅈ) + (-a*b - 2*a - b - 2 + 3*ⅈ)^2) + 2 - 3*ⅈ)/(6*a + 6) ; symbolically
-	((a - b)*x + 2)*((b + 2)*x - b)/(x - a) = 0 ; x	x = b/(b + 2), x = (-2)/(a - b) ; symbolically ; only where a^2 - a*b + 2 ≠ 0 and a*b + 2*a - b ≠ 0
+	((a - b)*x + 2)*((b + 2)*x - b)/(x - a) = 0 ; x	x = b/(b + 2), x = (-2)/(a - b) ; symbolically ; only where a^2 - a*b + 2 ≠ 0 and a*b + 2*a - b ≠ 0 and b + 2 ≠ 0
 	((a - b)*x + sqrt(2))*(b*x - sqrt(2))/a = 1 ; x	x = (-sqrt(2)*sqrt(a*(2*a*b + a - 2*b^2)))/(2*b*(a - b)) + sqrt(2)*(a - 2*b)/(2*b*(a - b)), x = sqrt(2)*sqrt(a*(2*a*b + a - 2*b^2))/(2*b*(a - b)) + sqrt(2)*(a - 2*b)/(2*b*(a - b)) ; symbolically ; only where a ≠ 0
 	((a - b)*x + ⅈ)*(ⅈ*x - (a - b))/(x - a) = 1 ; x	x = (-ⅈ*(a^2 - 2*a*b + b^2 + 2))/(2*a - 2*b) + (-ⅈ*sqrt(a^4 - 4*a^3*b + 6*a^2*b^2 - 4*ⅈ*a^2 - 4*a*b^3 + 4*ⅈ*a*b + b^4 + 4))/(2*a - 2*b), x = (-ⅈ*(a^2 - 2*a*b + b^2 + 2))/(2*a - 2*b) + ⅈ*sqrt(a^4 - 4*a^3*b + 6*a^2*b^2 - 4*ⅈ*a^2 - 4*a*b^3 + 4*ⅈ*a*b + b^4 + 4)/(2*a - 2*b) ; symbolically ; not-where-it-divides-by-zero
 	(2*x + (b + 2))*((a - b)*x - b)/(x - a) = a ; x	x = (-a*b - a + b^2 + 4*b)/(4*a - 4*b) + (-sqrt(-8*a^3 + a^2*b^2 + 10*a^2*b + a^2 - 2*a*b^3 - 2*a*b^2 + 8*a*b + b^4))/(4*a - 4*b), x = (-a*b - a + b^2 + 4*b)/(4*a - 4*b) + sqrt(-8*a^3 + a^2*b^2 + 10*a^2*b + a^2 - 2*a*b^3 - 2*a*b^2 + 8*a*b + b^4)/(4*a - 4*b) ; symbolically ; not-where-it-divides-by-zero
@@ -2726,10 +2726,10 @@ none	(x - x)*(x + a)/(ln(4)*a/(x + x)) = sqrt(8) ; x	! no-solution
 	atanh(x^2 + 1)^3 + 4*atanh(x^2 + 1)^1 = 1/3 ; x	x ≈ -0.957602197149077233168799074934*ⅈ, x ≈ 0.957602197149077233168799074934*ⅈ ; numerically
 	b/(c - 1)/((a + x)/(x - 1))/(b - a)^3 = 2*b ; x	x = (-2*a^4*c + 2*a^4 + 6*a^3*b*c - 6*a^3*b - 6*a^2*b^2*c + 6*a^2*b^2 + 2*a*b^3*c - 2*a*b^3 + 1)/(2*a^3*c - 2*a^3 - 6*a^2*b*c + 6*a^2*b + 6*a*b^2*c - 6*a*b^2 - 2*b^3*c + 2*b^3 + 1) ; symbolically ; only where a and b and c
 	b/x/(ⅈ + (b - a)) = sqrt(2)*a + 4 - (b - 3) ; x	x = b/(-sqrt(2)*a^2 + a*b + sqrt(2)*a*b - 7*a + sqrt(2)*ⅈ*a - b^2 + 7*b - ⅈ*b + 7*ⅈ) ; symbolically ; only where b ≠ 0
-	s^2*x^2 = (a - b)^2 + (c - d)^2 + (f - g)^2 ; x	x = sqrt(a^2 - 2*a*b + b^2 + c^2 - 2*c*d + d^2 + f^2 - 2*f*g + g^2)/s, x = (-sqrt(a^2 - 2*a*b + b^2 + c^2 - 2*c*d + d^2 + f^2 - 2*f*g + g^2))/s ; symbolically
+	s^2*x^2 = (a - b)^2 + (c - d)^2 + (f - g)^2 ; x	x = sqrt((a - b)^2 + (c - d)^2 + (f - g)^2)/s, x = (-sqrt((a - b)^2 + (c - d)^2 + (f - g)^2))/s ; symbolically
 	((2*x + 3)/(a - x) - (2*a + (x + 2)))^-2 = 3 ; x	x = (-a)/2 + (-sqrt(72*a^2 - 12*sqrt(3)*a + 72*a + (3*a - sqrt(3) + 12)^2 - 108))/6 - 2 + sqrt(3)/6, x = (-a)/2 + sqrt(72*a^2 - 12*sqrt(3)*a + 72*a + (3*a - sqrt(3) + 12)^2 - 108)/6 - 2 + sqrt(3)/6, x = (-a)/2 + sqrt(72*a^2 + 12*sqrt(3)*a + 72*a + (3*a + sqrt(3) + 12)^2 - 108)/6 - 2 + (-sqrt(3))/6, x = (-3*a - sqrt(72*a^2 + 12*sqrt(3)*a + 72*a + (3*a + sqrt(3) + 12)^2 - 108) - 12 - sqrt(3))/6 ; symbolically ; only where a
 	((x + 2)^-1 + (x + 1)/(x - c))*(b - 1)/x = 2 ; x	! cannot-solve
-	(a - x)^-2/(sqrt(6) + (3*a + ln(4))) = a + a ; x	x = a + sqrt(2)*sqrt(1/(a*(3*a + 2*ln(2) + sqrt(6))))/2, x = a + (-sqrt(2)*sqrt(1/(a*(3*a + 2*ln(2) + sqrt(6)))))/2 ; symbolically
+	(a - x)^-2/(sqrt(6) + (3*a + ln(4))) = a + a ; x	x = a + sqrt(2)*sqrt(1/(a*(3*a + ln(4) + sqrt(6))))/2, x = a + (-sqrt(2)*sqrt(1/(a*(3*a + ln(4) + sqrt(6)))))/2 ; symbolically
 	(atan(2*x - 3) + 3)/(atan(2*x - 3) - ⅈ) = -2 ; x	x = 3/2 + (-tan(1 + (-2*ⅈ)/3))/2 ; symbolically
 	(sqrt(2*x) + sqrt(2))*(atanh(1 - x) + 1) = 0 ; x	x = tanh(1) + 1 ; symbolically
 	(sqrt(x + 1) + ⅈ)*(atanh(x^2 + 1) - 3/2) = 0 ; x	x = -sqrt(-1 + tanh(3/2)), x = sqrt(-1 + tanh(3/2)) ; symbolically
@@ -2737,7 +2737,7 @@ none	(x - x + a)/2^-2 - (x + 5) = b - b - (x + c) ; x	! no-solution
 	(x - x + cos(1)*x)/(1 + (a - 2)) = (x + a)/x ; x	x = (-sqrt((a - 1)*(a + 4*a*cos(1) - 1)))/(2*cos(1)) + (a - 1)/(2*cos(1)), x = sqrt((a - 1)*(a + 4*a*cos(1) - 1))/(2*cos(1)) + (a - 1)/(2*cos(1)) ; symbolically ; only where a ≠ 1 and a ≠ 0
 	2^2/(x + cos(1) - x) = (x + sqrt(6))*(x - a) ; x	x = a/2 + (-sqrt(4*sqrt(6)*a*cos(1) + (a - sqrt(6))^2*cos(1) + 16))/(2*sqrt(cos(1))) + (-sqrt(6))/2, x = a/2 + sqrt(4*sqrt(6)*a*cos(1) + (a - sqrt(6))^2*cos(1) + 16)/(2*sqrt(cos(1))) + (-sqrt(6))/2 ; symbolically
 	b - x - 1 - (3*x + 4)^-1 = 2*b + 1 - (c - b) ; x	x = -b + c/2 + (-sqrt(36*b^2 - 36*b*c + 24*b + 9*c^2 - 12*c - 8))/6 + (-5)/3, x = -b + c/2 + sqrt(36*b^2 - 36*b*c + 24*b + 9*c^2 - 12*c - 8)/6 + (-5)/3 ; symbolically
-	((a + 1)*x + ⅈ)*(ln(2)*x - (a + 1))/(a*x) = 0 ; x	x = (-ⅈ)/(a + 1), x = (a + 1)/ln(2) ; symbolically ; only where a ≠ 0
+	((a + 1)*x + ⅈ)*(ln(2)*x - (a + 1))/(a*x) = 0 ; x	x = (-ⅈ)/(a + 1), x = (a + 1)/ln(2) ; symbolically ; only where a ≠ 0 and a + 1 ≠ 0
 	((a - b)*x + b)*((a + 1)*x - b)/(b*x + 1) = ⅈ ; x	x = (-b*(b + 1 - ⅈ))/(2*(a + 1)*(a - b)) + (-sqrt(4*a^2*b^2 + 4*ⅈ*a^2 - 4*a*b^3 + 4*a*b^2 - 4*ⅈ*a*b + 4*ⅈ*a + b^4 - 2*b^3*(1 + ⅈ) - 2*ⅈ*b^2 - 4*ⅈ*b))/(2*a^2 - 2*a*b + 2*a - 2*b), x = (-b*(b + 1 - ⅈ))/(2*(a + 1)*(a - b)) + sqrt(4*a^2*b^2 + 4*ⅈ*a^2 - 4*a*b^3 + 4*a*b^2 - 4*ⅈ*a*b + 4*ⅈ*a + b^4 - 2*b^3*(1 + ⅈ) - 2*ⅈ*b^2 - 4*ⅈ*b)/(2*a^2 - 2*a*b + 2*a - 2*b) ; symbolically ; not-where-it-divides-by-zero
 	((b + 2)*x + (a - b))*(a*x - ⅈ)/(b*x + 1) = a ; x	x = (-a^2 + 2*a*b + ⅈ*b + 2*ⅈ)/(2*a*(b + 2)) + (-sqrt(a^4 - 4*a^3*b + 4*a^2*b^2 + 2*a^2*b*(2 + ⅈ) + 4*a^2*(2 + ⅈ) - b^2 - 4*b - 4))/(2*a*(b + 2)), x = (-a^2 + 2*a*b + ⅈ*b + 2*ⅈ)/(2*a*(b + 2)) + sqrt(a^4 - 4*a^3*b + 4*a^2*b^2 + 2*a^2*b*(2 + ⅈ) + 4*a^2*(2 + ⅈ) - b^2 - 4*b - 4)/(2*a*(b + 2)) ; symbolically ; not-where-it-divides-by-zero
 	((b + 2)*x + b)*(a*x - sqrt(2))/(b*x + 1) = ⅈ ; x	x = (-sqrt(4*a*(b + 2)*(sqrt(2)*b + ⅈ) + (-a*b + sqrt(2)*b + ⅈ*b + 2*sqrt(2))^2))/(2*a*(b + 2)) + (-a*b + sqrt(2)*b + ⅈ*b + 2*sqrt(2))/(2*a*(b + 2)), x = sqrt(4*a*(b + 2)*(sqrt(2)*b + ⅈ) + (-a*b + sqrt(2)*b + ⅈ*b + 2*sqrt(2))^2)/(2*a*(b + 2)) + (-a*b + sqrt(2)*b + ⅈ*b + 2*sqrt(2))/(2*a*(b + 2)) ; symbolically ; only where a and b
@@ -2769,7 +2769,7 @@ none	3*x - (x + 1) + (a + 2)/(a - 1) = x + (x - 1) ; x	! no-solution
 	asinh(x^2 + 1)^6 - asinh(x^2 + 1)^1 = sqrt(2) ; x	! cannot-solve
 	atanh(x^2)^2 + atanh(x^2)^3 + atanh(x^2) = -5 ; x	x ≈ -1.55387404956922727674124513483 - 0.00184324769512978125590724507435*ⅈ, x ≈ -1.55387404956922727674124513483 + 0.00184324769512978125590724507435*ⅈ, x ≈ -0.977037471670781022389497424987*ⅈ, x ≈ 0.977037471670781022389497424987*ⅈ, x ≈ 1.55387404956922727674124513483 - 0.00184324769512978125590724507435*ⅈ, x ≈ 1.55387404956922727674124513483 + 0.00184324769512978125590724507435*ⅈ ; numerically
 	m*(x - a)^2 + n*(x - b)^2 + p*(x - c)^2 = r^2 ; x	x = (a*m + b*n + c*p - sqrt(-(m + n + p)*(a^2*m + b^2*n + c^2*p - r^2) + (a*m + b*n + c*p)^2))/(m + n + p), x = (a*m + b*n + c*p + sqrt(-(m + n + p)*(a^2*m + b^2*n + c^2*p - r^2) + (a*m + b*n + c*p)^2))/(m + n + p) ; symbolically
-	m*u^2 + M*w^2 = m*(u - M*x/m)^2 + M*(w + x)^2 ; x	x = 0, x = 2*m*(u - w)/(M + m) ; symbolically ; only where m ≠ 0 and M ≠ 0
+	m*u^2 + M*w^2 = m*(u - M*x/m)^2 + M*(w + x)^2 ; x	x = 0, x = 2*m*(u - w)/(M + m) ; symbolically ; only where m ≠ 0 and M ≠ 0 and M + m ≠ 0
 	x - 3 + (x + 3) + (x + x)/(x - 2) = x/(x - 3) ; x	x = 0, x = 9/4 + (-sqrt(17))/4, x = sqrt(17)/4 + 9/4 ; symbolically
 	x*2*a/(x - 2 + (a - 1))/(5 - (a - x)) = a + x ; x	! cannot-solve
 	x^2/(a*sqrt(2)) - x*(1/sqrt(2) + 1/a) + 1 = 0 ; x	x = sqrt(2), x = a ; symbolically ; only where a ≠ 0
@@ -2804,7 +2804,7 @@ none	(b + x)/(sqrt(6)*x)*(x - x)/x = b - 1 - (b + a) ; x	! no-solution
 	b + (a + x) + x*(3*x + sqrt(6)) = (a - x)/ln(2) ; x	x = (-sqrt((-a*ln(2) + a - b*ln(2))*ln(4096) + (1 + ln(2^(1 + sqrt(6))))^2))/(6*ln(2)) + (-ln(2^(1 + sqrt(6))) - 1)/(6*ln(2)), x = sqrt((-a*ln(2) + a - b*ln(2))*ln(4096) + (1 + ln(2^(1 + sqrt(6))))^2)/(6*ln(2)) + (-ln(2^(1 + sqrt(6))) - 1)/(6*ln(2)) ; symbolically
 none	ln(4)*a + π - (x - 1) + (a + x) = sqrt(2)*a + 1 ; x	! no-solution
 	m*g*h + m*v^2/2 = k*x^2/2 + m*g*(h - x*s) + f*x ; x	x = (-f + g*m*s)/k + (-sqrt(f^2 - 2*f*g*m*s + g^2*m^2*s^2 + k*m*v^2))/k, x = (-f + g*m*s)/k + sqrt(f^2 - 2*f*g*m*s + g^2*m^2*s^2 + k*m*v^2)/k ; symbolically
-	p + d*g*h + d*v^2/2 = q + d*g*k + d*(v*A/x)^2/2 ; x	x = -A*v*sqrt(d/(2*d*g*h - 2*d*g*k + d*v^2 + 2*p - 2*q)), x = A*v*sqrt(d/(2*d*g*h - 2*d*g*k + d*v^2 + 2*p - 2*q)) ; symbolically ; only where d ≠ 0 and A ≠ 0 and v ≠ 0
+	p + d*g*h + d*v^2/2 = q + d*g*k + d*(v*A/x)^2/2 ; x	x = A*v*sqrt(d/(2*d*g*h - 2*d*g*k + d*v^2 + 2*p - 2*q)), x = -A*v*sqrt(d/(2*d*g*h - 2*d*g*k + d*v^2 + 2*p - 2*q)) ; symbolically ; only where A ≠ 0 and v ≠ 0 and d ≠ 0
 	(2*a + 3)/sqrt(6) + (a - 1)^-2 = x - a - (b - x) ; x	x = a/2 + b/2 + sqrt(6)*(2*a + 3)/12 + 1/(2*(a - 1)^2) ; symbolically
 none	(acosh(x^2 + 1) + sqrt(2))*(asin(x + 1) + 3) = 0 ; x	! no-solution
 	(atanh(x + 1) + sqrt(2))/(sqrt(x^2 + 1) - 1) = 0 ; x	x = -1 - tanh(sqrt(2)) ; symbolically
@@ -2822,13 +2822,13 @@ none	(a + x)*(b - b)/((x - b)/(3*x + 3) - 1) = 3*a + 1 ; x	! no-solution
 	(x + a)*(2*b + sqrt(3)) + (x + ⅈ)/(a - 1) = x + b ; x	x = (-2*a^2*b - sqrt(3)*a^2 + 3*a*b + sqrt(3)*a - b - ⅈ)/(2*a*b - a + sqrt(3)*a - 2*b - sqrt(3) + 2) ; symbolically ; only where a ≠ 1
 	(x + x)/x*(x + x)/1/(5/(x + x)/(3*x + 2)) = x - 2 ; x	x = (-root(189*sqrt(870) + 5656, 3))/(18*2^(2/3)) + (-2)/9 + (-462*2^(2/3))/(216*root(189*sqrt(870) + 5656, 3)), x = (-2)/9 + 462*2^(2/3)/(432*root(189*sqrt(870) + 5656, 3)) + root(189*sqrt(870) + 5656, 3)/(36*2^(2/3)) + ⅈ*(-72*sqrt(3)*(189*sqrt(870) + 5656)^(2/3) + 5544*root(2, 3)*sqrt(3))/(2592*2^(2/3)*root(189*sqrt(870) + 5656, 3)), x = (-2)/9 + 462*2^(2/3)/(432*root(189*sqrt(870) + 5656, 3)) + root(189*sqrt(870) + 5656, 3)/(36*2^(2/3)) + ⅈ*(-5544*root(2, 3)*sqrt(3) + 72*sqrt(3)*(189*sqrt(870) + 5656)^(2/3))/(2592*2^(2/3)*root(189*sqrt(870) + 5656, 3)) ; symbolically
 	(x - a)^2 + (y - b)^2 = 4*((x - c)^2 + (y - d)^2) ; x	x = (-a + 4*c)/3 + (-sqrt(4*a^2 - 8*a*c + 3*b^2 - 6*b*y + 4*c^2 - 12*d^2 + 24*d*y - 9*y^2))/3, x = (-a + 4*c)/3 + sqrt(4*a^2 - 8*a*c + 3*b^2 - 6*b*y + 4*c^2 - 12*d^2 + 24*d*y - 9*y^2)/3 ; symbolically
-	(x - a)^2/b^2 + (y - c)^2/d^2 + (z - f)^2/g^2 = 1 ; x	x = a + b*sqrt(-c^2*g^2 + 2*c*g^2*y - d^2*f^2 + 2*d^2*f*z + d^2*g^2 - d^2*z^2 - g^2*y^2)/(d*g), x = a + (-b*sqrt(-c^2*g^2 + 2*c*g^2*y - d^2*f^2 + 2*d^2*f*z + d^2*g^2 - d^2*z^2 - g^2*y^2))/(d*g) ; symbolically ; only where b ≠ 0
+	(x - a)^2/b^2 + (y - c)^2/d^2 + (z - f)^2/g^2 = 1 ; x	x = a + b*sqrt(d^2*g^2 - d^2*(-f + z)^2 - g^2*(-c + y)^2)/(d*g), x = a + (-b*sqrt(d^2*g^2 - d^2*(-f + z)^2 - g^2*(-c + y)^2))/(d*g) ; symbolically ; only where b ≠ 0
 	(x - b)/x + (x - 2)/(x - 3) - (1 + x + x) = a + 1 ; x	! cannot-solve
 	(x - x + (b - 1))/(2*b + (x + 2)) + (x - x)/x = 4 ; x	x = (-7*b)/4 + (-9)/4 ; symbolically ; only where b ≠ 1 and b ≠ (-9)/7
 	(x - x - (x + ⅈ))/(ⅈ*b/sqrt(8)) = x - x + (x - b) ; x	x = (b^2 - 2*sqrt(2))/(b - 2*sqrt(2)*ⅈ) ; symbolically ; only where b ≠ 0
 	(x - x)*(3*b + ln(2)) + (x + (a + x)) = x/(x - b) ; x	x = (-a)/4 + b/2 + (-sqrt(a^2 + 4*a*b - 2*a + 4*b^2 + 4*b + 1))/4 + 1/4, x = (-a)/4 + b/2 + sqrt(a^2 + 4*a*b - 2*a + 4*b^2 + 4*b + 1)/4 + 1/4 ; symbolically ; only where a and b
 	(x - x)/(x - x)/(x + a) + 2*3*x = a + x + (x - x) ; x	! not-defined
-	c^2*(t - s)^2 = (x - a)^2 + (y - b)^2 + (z - d)^2 ; t	t = s + sqrt(a^2 - 2*a*x + b^2 - 2*b*y + d^2 - 2*d*z + x^2 + y^2 + z^2)/c, t = s + (-sqrt(a^2 - 2*a*x + b^2 - 2*b*y + d^2 - 2*d*z + x^2 + y^2 + z^2))/c ; symbolically
+	c^2*(t - s)^2 = (x - a)^2 + (y - b)^2 + (z - d)^2 ; t	t = s + sqrt((-a + x)^2 + (-b + y)^2 + (-d + z)^2)/c, t = s + (-sqrt((-a + x)^2 + (-b + y)^2 + (-d + z)^2))/c ; symbolically
 	x^3 - (1 + sqrt(2)/a)*x^2 + (sqrt(2)/a + 1)*x = 1 ; x	x = 1, x = (-sqrt(2)*sqrt(1 - 2*a^2) + sqrt(2))/(2*a), x = (sqrt(2)*sqrt(1 - 2*a^2) + sqrt(2))/(2*a) ; symbolically ; not-where-it-divides-by-zero
 	ⅈ/(x - x)/((x - a)/(sqrt(6)*x)) = (x - 2)/(x - x) ; x	! not-defined
 	(b + sqrt(3))*(x - 2)/x^2 = (x + x)/(3*b + sin(1)) ; x	! cannot-solve
@@ -2855,7 +2855,7 @@ none	(a + x)*(b - b)/((x - b)/(3*x + 3) - 1) = 3*a + 1 ; x	! no-solution
 	x - b + (c + a) + (b + x)/(b - 1) = (a - x)/(x - x) ; x	! not-defined
 	(a/a)^-2 + (a - 1 + (a + x))/(3*x) = x + x + (a + x) ; x	x = (-a)/6 + (-sqrt(9*a^2 + 48*a - 20))/18 + 2/9, x = (-a)/6 + sqrt(9*a^2 + 48*a - 20)/18 + 2/9 ; symbolically ; only where a ≠ 0 and a ≠ 1/2
 	(sqrt(2)*a + cos(1))*(3*x + 3) + (x + x - 1) = a - 3 ; x	x = (-3*sqrt(2)*a + a - 2 - 3*cos(1))/(3*sqrt(2)*a + 3*cos(1) + 2) ; symbolically
-	(x + x)/(x + x)/(a + sqrt(2)) = (2*x + root(2, 3))^3 ; x	x = root(1/(8*a + 8*sqrt(2)), 3) + (-root(2, 3)*a - 2^(5/6))/(2*a + 2*sqrt(2)), x = (-root(1/(8*a + 8*sqrt(2)), 3))/2 + (-sqrt(3)*ⅈ*root(1/(8*a + 8*sqrt(2)), 3))/2 + (-root(2, 3)*a - 2^(5/6))/(2*a + 2*sqrt(2)), x = (-root(1/(8*a + 8*sqrt(2)), 3))/2 + sqrt(3)*ⅈ*root(1/(8*a + 8*sqrt(2)), 3)/2 + (-root(2, 3)*a - 2^(5/6))/(2*a + 2*sqrt(2)) ; symbolically ; only where a
+	(x + x)/(x + x)/(a + sqrt(2)) = (2*x + root(2, 3))^3 ; x	x = root(1/(a + sqrt(2)), 3)/2 + (-root(2, 3))/2, x = (-root(1/(a + sqrt(2)), 3))/4 + (-sqrt(3)*ⅈ*root(1/(a + sqrt(2)), 3))/4 + (-root(2, 3))/2, x = (-root(1/(a + sqrt(2)), 3))/4 + sqrt(3)*ⅈ*root(1/(a + sqrt(2)), 3)/4 + (-root(2, 3))/2 ; symbolically ; only where a
 	(x + x)^-1 - (x + (x - 1)) = 2*a + sqrt(2) + (x + a) ; x	x = (-a)/2 + (-sqrt((3*a - 1 + sqrt(2))^2 + 6))/6 + (-sqrt(2))/6 + 1/6, x = (-a)/2 + sqrt((3*a - 1 + sqrt(2))^2 + 6)/6 + (-sqrt(2))/6 + 1/6 ; symbolically
 	(x - 2 + (b + b))/(3*x + (b - x)) = sin(1)*b + 2 + b ; x	x = (-b^2 - b^2*sin(1) - 2)/(2*b*sin(1) + 2*b + 3) ; symbolically ; only where b ≠ 4/3
 	x^6 + 6*x^5 + 15*x^4 + 20*x^3 + 15*x^2 + 6*x + a = 0 ; x	x = root(1 - a, 6) - 1, x = -root(1 - a, 6) - 1, x = (-root(1 - a, 6))/2 + (-sqrt(3)*ⅈ*root(1 - a, 6))/2 - 1, x = (-root(1 - a, 6))/2 + sqrt(3)*ⅈ*root(1 - a, 6)/2 - 1, x = root(1 - a, 6)/2 + (-sqrt(3)*ⅈ*root(1 - a, 6))/2 - 1, x = root(1 - a, 6)/2 + sqrt(3)*ⅈ*root(1 - a, 6)/2 - 1 ; symbolically
@@ -2889,7 +2889,7 @@ none	(a + x)*(b - b)/((x - b)/(3*x + 3) - 1) = 3*a + 1 ; x	! no-solution
 	(x/4 + (b - 2 - 2))*(c/(c + 2) + (x - b)*x) = (x - a)^3 ; x	! could-not-do-this
 	3*x/(a - 1)*(x - 3) - (2*a + 1 + (3*a + 2) + a) = 3*x*x ; x	x = (-3)/(2*a - 4) + (-sqrt(-8*a^3 + 20*a^2 - 4*a + 1))/(4 - 2*a), x = (-3)/(2*a - 4) + sqrt(-8*a^3 + 20*a^2 - 4*a + 1)/(4 - 2*a) ; symbolically ; only where a ≠ 1
 	b + (b + 4) + (3*x - 2) + (3*a + 2 - (a + 3) - a/a) = 1 ; x	x = (-2*a)/3 + (-2*b)/3 + 1/3 ; symbolically ; only where a ≠ 0
-	x/(x + 3)*1*(2*a + 4)/(2*(a - 1) + (x - x)) = x - x + x ; x	x = 0, x = (5 - 2*a)/(a - 1) ; symbolically ; only where a + 2 ≠ 0
+	x/(x + 3)*1*(2*a + 4)/(2*(a - 1) + (x - x)) = x - x + x ; x	x = 0, x = (5 - 2*a)/(a - 1) ; symbolically ; only where a ≠ 1 and a + 2 ≠ 0
 	x^3 - (a + b + c)*x^2 + (a*b + b*c + c*a)*x - a*b*c = d ; x	! could-not-do-this
 none	(b/(b + b))^-2/(3^3*(a + x + (x + x))) = x - x - (a - a) ; x	! no-solution
 	(x/(3*a + 4) - (a - x)/3)/((2*x + 3)/3/2^-1) = x/(a - 1) ; x	x = (3*a^2 - 14*a - 31)/(24*a + 32) + (-sqrt(-135*a^4 - 324*a^3 + 138*a^2 + 1124*a + 961))/(24*a + 32), x = (3*a^2 - 14*a - 31)/(24*a + 32) + sqrt(-135*a^4 - 324*a^3 + 138*a^2 + 1124*a + 961)/(24*a + 32) ; symbolically ; only where a ≠ 1
@@ -2913,7 +2913,7 @@ none	(a - a)*(x - 1)*(x + a)*(b - 3)/((x + a)/(3*c)/c) = b + c ; x	! no-solution
 	(c + (c + a))/((3*x + 2)/(x - 3)) + (2*x + (x + x)) = b - b ; x	x = (-a)/24 + (-c)/12 + (-sqrt(a^2 + 4*a*c + 160*a + 4*c^2 + 320*c + 64))/24 + (-1)/3, x = (-a)/24 + (-c)/12 + sqrt(a^2 + 4*a*c + 160*a + 4*c^2 + 320*c + 64)/24 + (-1)/3 ; symbolically ; only where a + 2*c ≠ 0
 	(c + 5)*(c - a)/(b - 2 - (c + c) - (x - 2 + x)) = (x - c)/c ; x	x = b/4 + (-sqrt(8*a*c^2 + 40*a*c + b^2 - 8*b*c - 8*c^3 - 24*c^2))/4, x = b/4 + sqrt(8*a*c^2 + 40*a*c + b^2 - 8*b*c - 8*c^3 - 24*c^2)/4 ; symbolically ; only where a and b and c
 	(x + 2 + (2*a + 3))*(a + x) + (x + x)/(2*a)*(x - a)*x = 2*x ; x	! could-not-do-this
-	(x - x)/(x + a)*(x + 2)*(x - x) + (3 + x)^-2 = (2*a + 1)^-2 ; x	x = -2*a - 4, x = 2*a - 2 ; symbolically ; only where a + 4 ≠ 0 and a ≠ 2/3 and a ≠ (-1)/2
+	(x - x)/(x + a)*(x + 2)*(x - x) + (3 + x)^-2 = (2*a + 1)^-2 ; x	x = 2*a - 2, x = -2*a - 4 ; symbolically ; only where a ≠ 2/3 and a ≠ (-1)/2 and a + 4 ≠ 0
 	a + x + a - x + (x - 1 + 5)/(a - x + (3*x + 3)) = a + a + 2 ; x	x = (-2*a)/3 + (-2)/3 ; symbolically ; only where a ≠ 5
 	m*g*h + m*v^2/2 + k*(x - l)^2/2 + J*w^2/2 = m*g*y + m*u^2/2 ; x	x = l + sqrt((-J*w^2 - 2*g*h*m + 2*g*m*y + m*u^2 - m*v^2)/k), x = l - sqrt((-J*w^2 - 2*g*h*m + 2*g*m*y + m*u^2 - m*v^2)/k) ; symbolically
 	m*n*x^4 - (m*(c + p) + n*(c + k))*x^2 + k*p + k*c + p*c = 0 ; x	! could-not-do-this
@@ -2963,4 +2963,4 @@ none	(x - 1)/sqrt(2)/((x - 1)/(sqrt(2)*x)) = 3*x/(sin(1)*a + sqrt(6)) ; x	! no-s
 	(x + x + (a - x))/(3*x + 3 - (x - 3))*(b - 3 + (x - a) + (x + a)) = x - 2 + (c + a) ; x	x = (-a*b + 9*a + 6*c - 12)/(b - 2*c - 5) ; symbolically ; only where b ≠ 9 and a ≠ 3
 	x^4 + x^2 + a*b + c*d + f*g + h*k + l*m + n*o + p*q + a*c + b*d + f*h + g*k + l*n + m*o = 0 ; x	x = (-sqrt(-sqrt(-4*a*b - 4*a*c - 4*b*d - 4*c*d - 4*f*g - 4*f*h - 4*g*k - 4*h*k - 4*l*m - 4*l*n - 4*m*o - 4*n*o - 4*p*q + 1) - 1))/sqrt(2), x = sqrt(-sqrt(-4*a*b - 4*a*c - 4*b*d - 4*c*d - 4*f*g - 4*f*h - 4*g*k - 4*h*k - 4*l*m - 4*l*n - 4*m*o - 4*n*o - 4*p*q + 1) - 1)/sqrt(2), x = (-sqrt(sqrt(-4*a*b - 4*a*c - 4*b*d - 4*c*d - 4*f*g - 4*f*h - 4*g*k - 4*h*k - 4*l*m - 4*l*n - 4*m*o - 4*n*o - 4*p*q + 1) - 1))/sqrt(2), x = sqrt(sqrt(-4*a*b - 4*a*c - 4*b*d - 4*c*d - 4*f*g - 4*f*h - 4*g*k - 4*h*k - 4*l*m - 4*l*n - 4*m*o - 4*n*o - 4*p*q + 1) - 1)/sqrt(2) ; symbolically
 	(x^4 + x^2 + a*b + c*d + f*g + h*k + l*m + n*o + p*q + a*c + b*d + f*h + g*k + l*n + m*o)/x = 0 ; x	x = (-sqrt(-sqrt(-4*a*b - 4*a*c - 4*b*d - 4*c*d - 4*f*g - 4*f*h - 4*g*k - 4*h*k - 4*l*m - 4*l*n - 4*m*o - 4*n*o - 4*p*q + 1) - 1))/sqrt(2), x = sqrt(-sqrt(-4*a*b - 4*a*c - 4*b*d - 4*c*d - 4*f*g - 4*f*h - 4*g*k - 4*h*k - 4*l*m - 4*l*n - 4*m*o - 4*n*o - 4*p*q + 1) - 1)/sqrt(2), x = (-sqrt(sqrt(-4*a*b - 4*a*c - 4*b*d - 4*c*d - 4*f*g - 4*f*h - 4*g*k - 4*h*k - 4*l*m - 4*l*n - 4*m*o - 4*n*o - 4*p*q + 1) - 1))/sqrt(2), x = sqrt(sqrt(-4*a*b - 4*a*c - 4*b*d - 4*c*d - 4*f*g - 4*f*h - 4*g*k - 4*h*k - 4*l*m - 4*l*n - 4*m*o - 4*n*o - 4*p*q + 1) - 1)/sqrt(2) ; symbolically ; not-where-it-divides-by-zero
-	k/x^2 = 2*a^2*b^2 + 2*b^2*c^2 + 2*c^2*a^2 - a^4 - b^4 - c^4 + 2*d^2*f^2 + 2*f^2*g^2 - d^4 - f^4 ; x	x = sqrt((-k)/(a^4 - 2*a^2*b^2 - 2*a^2*c^2 + b^4 - 2*b^2*c^2 + c^4 + d^4 - 2*d^2*f^2 + f^4 - 2*f^2*g^2)), x = -sqrt((-k)/(a^4 - 2*a^2*b^2 - 2*a^2*c^2 + b^4 - 2*b^2*c^2 + c^4 + d^4 - 2*d^2*f^2 + f^4 - 2*f^2*g^2)) ; symbolically ; only where k ≠ 0
+	k/x^2 = 2*a^2*b^2 + 2*b^2*c^2 + 2*c^2*a^2 - a^4 - b^4 - c^4 + 2*d^2*f^2 + 2*f^2*g^2 - d^4 - f^4 ; x	x = sqrt(k/(-a^4 + 2*a^2*b^2 + 2*a^2*c^2 - b^4 + 2*b^2*c^2 - c^4 - d^4 + 2*d^2*f^2 - f^4 + 2*f^2*g^2)), x = -sqrt(k/(-a^4 + 2*a^2*b^2 + 2*a^2*c^2 - b^4 + 2*b^2*c^2 - c^4 - d^4 + 2*d^2*f^2 - f^4 + 2*f^2*g^2)) ; symbolically ; only where k ≠ 0

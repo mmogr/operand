@@ -118,7 +118,8 @@ list. These are the steps, those of issue #457, and nothing else is one:
 | #470 | equations with other names |
 | #473 | an answer says what its solutions ask of the other names |
 | #467 | what an answer leaves out is a set of remarks |
-| none yet | the routes the method replaces are removed |
+| #486 | the method answers one root or one power beside other names, and the two routes of those go |
+| none yet | the other routes the method replaces are removed |
 | #463 | one test of whether a number is 0, and of which sign |
 | none yet | `sin`, `cos` and `tan` of what holds the variable, with other names |
 
@@ -130,46 +131,58 @@ own, as `other`.
 ### The routes it replaces
 
 A method beside the routes is one more route. So the decision is accepted once
-these are gone from `bridge/`, and not before:
+all of these are gone from `bridge/`, and not before:
 
 | route | goes in the step that |
 | --- | --- |
-| `radicals.read`, x under one root beside other names | puts the method ahead of the routes where the equation is in one piece, once what is said beside an answer is a set of remarks |
-| `powers.read`, a power of a·x + b beside other names | is the same step |
-| `reals._by_cases`, absolute values taken by their signs | follows it, and has the row of the absolute value and its rewrite do this over the real numbers |
+| `radicals.read`, x under one root beside other names | is gone since #486 |
+| `powers.read`, a power of a·x + b beside other names | is gone since #486 |
+| `reals._by_cases`, absolute values taken by their signs | has the row of the absolute value and its rewrite do this over the real numbers |
 | `roots._as_a_power`, c·(x + b)ⁿ + d multiplied out, asked for in seven places of `roots.py` | is that one too, and makes it one rewrite, made once |
 
 A route goes once its own tests pass with the method in its place, and both give
 the same replies, or the same answers written another way, to equations drawn
 from the class the route takes.
 
-**`radicals.read` and `powers.read` stay after #473, and only the writing of
-an answer is left between them and their end.** Read once the method said what
-its solutions ask of the names (#473): of the saved equations with other names
-the two routes answer 297, and the method was put in their place for each.
+**`radicals.read` and `powers.read` went with #486.** An equation with other
+names whose variable is in one square root, or in one whole power of a·x + b, is
+asked of the method first (`inner.Method`, `is_in_one`), before any route.
 
-| the method, in the place of | `radicals.read` | `powers.read` |
-| --- | --- | --- |
-| the same reply, or the same answer written another way | 21 | 58 |
-| the same solutions, in another order or another writing | 14 | 197 |
-| refused | 0 | 7 |
+- What the two routes had of their own was how a root is written, and that stays,
+  in `powers.py`, and is the row of a whole power's: the n roots with the plain
+  one first, `x² = a²` as a and −a. It is given them as well by the polynomial that
+  is a power multiplied out, which is `roots._as_a_power`'s and goes with it.
+- The first of roots too long to list is given still, or the first two of an even
+  index, and the answer says that there are others: `powers.of_a_power` says when it
+  leaves some out.
+- Of what is under the one root, as in `E = √(p²c² + m²c⁴)` for c, the method takes
+  the roots that `roots.of_factors` writes of such a polynomial alone.
+- `radicals.py` keeps whether a root that another route gives is one at every
+  value of the names, and goes with the last of those.
+- A root that is seen to be one at none of the values tried is not given, by the
+  method or by a route after it, as (a − 1)⁴ of `√x = −(a − 1)²`, which is one where
+  a is 1 alone. The routes gave it, and said that a value that needs a square root to
+  be negative is no solution.
+- The method says "no solution" where it is shown at every value of the names, so not of
+  `(a + 1)√x = −2a − 2`, as every number from 0 up solves it where a is −1. That was
+  answered with "no solution" by `radicals.read`, and is refused.
 
-- What it writes otherwise is the row of a whole power's to mend: it writes the
-  n roots of what has a name in it as the root the app reads, the real one of an
-  odd index, times e^(2πik/n) and in SymPy's order, where `powers.py` writes
-  them as `binomials.py` does with the plain one first, and it gives `x² = a²`
-  as ±√(a²), and the h of `A = πr√(r² + h²)` as ±√(A²/(π²r²) − r²).
-- The 7 it refuses are a power multiplied out, as `(x + a)⁶ = b(x + a)³`, which
-  is `roots._as_a_power`'s and goes with it. Before #473 it refused 42: the
-  other 35 divide by a name that may be 0 where the solutions have values, as
-  `B = m/h²` for h does, and are now answered with that name not to be 0.
-- Where it gives the same solutions as a route, what they ask is said already in
-  place of the route's remark, so an answer changes only in its writing as the
-  routes go. Of the 290 one says less, as its writing has no value at m = 0:
-  `w = √(k/m − (b/(2m))²)` for b. Where it declines, the route's remark stays.
+**What `is_in_one` is.** The method asked first, for one class of equations, while
+other routes remain. It differs from the method asked last in these:
 
-`powers.read` also gives the first of roots too long to list and says that there
-are others, which the method has no row for: it declines past 200 candidates.
+1. the gate: which equations it takes, over the complex numbers alone;
+2. a root of a power of a line is written by `powers.solved_for`, and what a root or power
+   is to be is written as a number where it is one whatever its names are;
+3. the roots of such a power are those of `powers.of_a_power`, some of which may be
+   left out, and up to 200 of them;
+4. a polynomial under the root has the roots that `roots.of_factors` writes;
+5. a root is factored where that is no longer, may be as long as `powers.py` has it, and
+   stays in the order it was found in;
+6. where what every root asks has no writing and is met wherever it was tried, as of
+   `√x = 1 + ai`, a remark says so in place of a refusal.
+
+It goes with the last route: by then each of the six is the method's for every
+equation, or is gone.
 
 ### How it is measured
 

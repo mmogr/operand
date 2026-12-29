@@ -21,3 +21,4 @@
 470	an odd root of what has a name in it: apart from the powers SymPy joins, and given only where it is read as it was found	other
 473	what the solutions ask of the other names is said beside them, or the names it turns on	step
 473	what brings a statement of the other names to its shortest: a table of what undoes a function in a bound, and the end of a range as one of its values	other
+486	one root or one power of a line beside other names is the method's, and the two routes of those are removed	step
