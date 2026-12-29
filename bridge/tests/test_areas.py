@@ -1,5 +1,5 @@
-"""An integral from one number to another with another name in it is held to
-that integral worked out in numbers, on both sides of 0 for the name: the
+"""An integral from one number to another is held to that integral worked out
+in numbers, on both sides of 0 for each other name in it: the
 rule the numbers are worked out by, what it tells nothing of, and what a
 request then gives."""
 
@@ -259,13 +259,34 @@ class DefiniteTests(unittest.TestCase):
         self.assertEqual(reply(["integral", inner, "y"])["checked"], "no")
         self.assertEqual(reply(["eq", ["integral", ["div", 1, ["add", "x", "a"]], "x", 0, 1], 1], "solve", '"a"')["checked"], "symbolically")
 
-    def test_what_is_not_told_says_it_was_not_checked_and_what_has_no_name_is_asked_nothing(self):
+    def test_what_is_not_told_says_it_was_not_checked(self):
         # Where a is between −1 and 0 the line has a pole.
         self.assertEqual(reply(["integral", ["div", 1, ["add", "x", "a"]], "x", 0, 1])["checked"], "no")
-        with patch.attribute(templates, "_held", None):
-            self.assertEqual(reply(["integral", ["sqrt", "x"], "x", 0, 1]), {"version": 5, "checked": "no", "forms": [
-                {"expression": ["div", 2, 3], "approximate": False}]})
         self.assertEqual(reply(["integral", ["pow", "x", "a"], "x", 0, 1]), {"version": 5, "failed": "could-not-do-this"})
+
+    def test_one_with_no_name_is_the_lines_or_is_not_given(self):
+        over = ["div", ["ln", "x"], ["add", "x", 5]]
+        # By Gauss's rule on parts that halve towards 0.
+        for line, wanted in ((over, 0.2931103179), (["add", over, ["exp", ["mul", -1, "x"]]], 1.286372371)):
+            answer = reply(["integral", line, "x", 0, 5])
+            with self.subTest(line):
+                self.assertEqual(answer["checked"], "no")
+                self.assertAlmostEqual(complex(build.build(answer["forms"][0]["expression"])), wanted, 8)
+        with patch.attribute(templates, "_others", lambda *_: iter(())):
+            self.assertEqual(reply(["integral", over, "x", 0, 5]), {"version": 5, "failed": "check-failed"})
+
+    def test_one_with_no_name_that_is_right_or_not_told_is_given_as_it_was(self):
+        infinity = ["constant", "infinity"]
+        for line, low, high, wanted in (
+                (["sqrt", "x"], 0, 1, ["div", 2, 3]), (["ln", "x"], 0, 1, -1), (["root", "x", 3], -8, 0, -12),
+                (["div", 1, ["sqrt", "x"]], 0, 1, 2), (["div", ["sin", "x"], "x"], 0, infinity, ["div", ["constant", "pi"], 2]),
+                (["sqrt", "x"], -1, 0, ["div", ["mul", 2, ["constant", "i"]], 3])):
+            with self.subTest(line):
+                self.assertEqual(reply(["integral", line, "x", low, high]), {
+                    "version": 5, "checked": "no", "forms": [{"expression": wanted, "approximate": False}]})
+        # What it is beside says how the whole was checked, as it did.
+        both = ["add", ["integral", ["sqrt", "x"], "x", 0, 1], ["integral", "x", "x"]]
+        self.assertEqual(reply(both)["checked"], "symbolically")
 
     def test_an_integral_inside_another_is_held_where_the_outer_one_runs(self):
         # Right for y from 0 to 1 as SymPy has it, and not from −1 to 1, where it gave 0.89.

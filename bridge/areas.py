@@ -1,7 +1,10 @@
-"""Holds what an integral from one number to another comes to, where it has
-another name in it, to the integral worked out in numbers. SymPy takes such a
-name for a number above 0: for √(x² + a²) from 0 to 1 it gives what is minus
-the integral where a is below 0.
+"""Holds what an integral from one number to another comes to to the integral
+worked out in numbers. SymPy takes another name in it for a number above 0: for
+√(x² + a²) from 0 to 1 it gives what is minus the integral where a is below 0.
+And with no other name in it it can take a logarithm past its cut as it puts
+the ends in: for ln x/(x + 5) from 0 to 5 it gives a number with an imaginary
+part, which the integral of a line that is real has not. One with no name is
+held to the one integral it is of.
 
 The names are given numbers on both sides of 0, for each choice of sides
 (check.sides). Each name is on each of four scales, from a hundredth of the

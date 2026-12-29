@@ -7,8 +7,8 @@ could not do is never given as though it were an answer.
 - An integral SymPy hands back undone says no-antiderivative. An
   indefinite integral's antiderivative is differentiated and compared with
   the integrand (check.py), on both sides of 0 for each name. A definite
-  integral with another name in it is held to that integral worked out in
-  numbers, on both sides of 0 too (areas.py), and says check-failed where
+  integral is held to that integral worked out in numbers, on both sides of
+  0 too for each other name in it (areas.py), and says check-failed where
   nothing found is it. One whose value is infinite or undefined, or only
   bounded, as for sin x from 0 to infinity or 1/(x − 1) from 0 to 2, says
   does-not-converge. Of an integral of an integral each is
@@ -192,21 +192,25 @@ def _integral(template, checks):
         raise Failed("no-antiderivative")
     if _no_value(found):
         raise Failed("does-not-converge")
-    return _held(found, template, checks) if template.free_symbols else found
+    return _held(found, template, checks)
 
 
 def _held(found, template, checks):
-    """`found`, what SymPy gives for an integral from one number to another with another name in it, where it
-    is that integral worked out in numbers for each side of 0 the names can be on (areas.py), and where that
-    is not told; or, where it is not, what may be (`_others`), one that is held in the same way before one that is
-    not told at some point; or Failed. That it was checked is recorded where a name in it stands free: one that an
-    outer template runs over is no name in the answer, and nothing holds what that template comes to. That it was
-    not is recorded wherever it stands, as the whole is checked no further than each part of it."""
+    """`found`, what SymPy gives for an integral from one number to another, where it is that integral worked out
+    in numbers (areas.py), for each side of 0 the names in it can be on, and where that is not told; or, where it
+    is not, what may be (`_others`), one that is held in the same way before one that is not told at some point; or
+    Failed. That it was checked is recorded where a name in it stands free: one that an outer template runs over is
+    no name in the answer, and nothing holds what that template comes to. That it was not is recorded wherever it
+    stands, as the whole is checked no further than each part of it. Of one with no name neither is: it is held to
+    the one integral it is of, so as not to be given where that is another number, and says as it did that it was
+    not checked, as no exact working shows it."""
     if areas.is_so_for_all(found, template):
         return found
     borne = areas.bears_out(found, template, checks.ranges)
     if borne == areas.WRONG:
         borne, found = _mended(_others(found, template, checks), template, checks)
+    if not template.free_symbols:
+        return found
     if borne != areas.HELD:
         checks.passed.append("no")
     elif not template.free_symbols <= checks.ranges.keys():
