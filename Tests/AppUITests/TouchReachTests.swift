@@ -3,6 +3,7 @@ import Testing
 @testable import AppUI
 
 /// Where a line's maths and its answer take a touch, past what is drawn.
+@MainActor
 struct TouchReachTests {
     /// A row has as much above what is in it and beneath as the reach, so a touch
     /// is never the next row's. An answer beneath its line starts no nearer than the

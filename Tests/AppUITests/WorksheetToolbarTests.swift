@@ -6,6 +6,7 @@ import Testing
 
 /// The Variables button reads as a list of names and values, and VoiceOver
 /// reads it as Variables.
+@MainActor
 struct WorksheetToolbarTests {
     @Test func theVariablesButtonIsAListLabelledVariables() {
         #expect(WorksheetToolbar.variables == "Variables")

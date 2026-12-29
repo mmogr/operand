@@ -1,7 +1,8 @@
 #!/bin/sh
 # For a `make` check that passes the violation it exists to refuse: a flag
 # dropped from a command, a folder dropped from a check's reach, a build
-# setting that no longer makes a warning an error. `make ci` on a clean tree
+# setting that no longer makes a warning an error, a build no longer run
+# through scripts/build_warnings.sh. `make ci` on a clean tree
 # passes either way, so only a planted violation shows it. The plants run on
 # the fixture scripts/selftest_fixture.sh builds.
 set -eu
@@ -61,5 +62,31 @@ plant test 'Test planted\(\) recorded an issue at Planted\.swift' Tests/Expressi
 @Test func planted() {
     Issue.record("planted")
 }'
+
+# What the compiler makes no error of, though it is told to make every warning
+# one: a view's own value, which is the main actor's, read where no actor is.
+# scripts/build_warnings.sh fails each build for it.
+offactor='struct Planted: View {
+    static let space = 6.0
+    var body: some View { Color.clear }
+}
+
+enum PlantedRule {
+    static var twice: Double { Planted.space * 2 }
+}'
+refused="warning: main actor-isolated static property 'space' can not be referenced from a nonisolated context"
+plant build "build_warnings: .*Planted\\.swift.*$refused" Sources/ExpressionCore/Planted.swift "import SwiftUI
+
+$offactor"
+plant build-app "build_warnings: .*OperandApp\\.swift.*$refused" App/Operand/OperandApp.swift "
+$offactor"
+plant test "build_warnings: .*Planted\\.swift.*$refused" Tests/ExpressionCoreTests/Planted.swift "import SwiftUI
+
+$offactor"
+# A build made again compiles only what has changed, and would pass a file it
+# has warned of once. The first build here fails; the one judged is the second.
+printf 'import SwiftUI\n\n%s\n' "$offactor" > "$fixture/Sources/ExpressionCore/Planted.swift"
+make -C "$fixture" -s build > /dev/null 2>&1 || true
+judge build "build_warnings: .*Planted\\.swift.*$refused" "Sources/ExpressionCore/Planted.swift, in a build made again"
 
 finish

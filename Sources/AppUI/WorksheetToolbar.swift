@@ -104,8 +104,10 @@ struct WorksheetToolbar: ToolbarContent {
     }
 
     /// Whether the system has the bar down one side of a space with these
-    /// `insets`, as on a phone folded shut: that side alone is inset.
-    static func isAtTheSide(_ insets: EdgeInsets) -> Bool {
+    /// `insets`, as on a phone folded shut: that side alone is inset. It reads
+    /// nothing but them, so it is of no actor, and SwiftUI may ask it as it
+    /// measures, off the main one.
+    nonisolated static func isAtTheSide(_ insets: EdgeInsets) -> Bool {
         (insets.leading > 0) != (insets.trailing > 0)
     }
 }

@@ -20,7 +20,9 @@ import SwiftUI
 /// Where no such view is found it does nothing: answers are taken in as they
 /// come, and SwiftUI scrolls to the edited line.
 @MainActor final class LinesInPlace {
-    static let space = "lines"
+    /// The name of the space the rows are measured in: a constant of no actor,
+    /// as SwiftUI may measure a row off the main one.
+    nonisolated static let space = "lines"
     /// How far a finger moves before the system takes it for a drag, in points.
     static let slack = 10.0
     /// The top of each row that is drawn, in points from the top of what the list scrolls.
