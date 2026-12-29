@@ -35,4 +35,32 @@ import XCTest
     func lift(_ line: XCUIElement, to target: XCUIElement) {
         line.press(forDuration: 3, thenDragTo: target, withVelocity: .default, thenHoldForDuration: 3)
     }
+
+    /// Drops `thing` on `target` as `lift` does, where no drag of the test has come
+    /// through yet, and waits for the drop to bring `outcome`. A drag that brings
+    /// nothing is made again, four times in all, so a drop the app does not take
+    /// fails with `step` after the last. A later drag of a test has only `lift`.
+    ///
+    /// iOS runs a drag in a process of its own, `druid`, which it starts at the first
+    /// touch of something that can be dragged, and which stays. When `thing` moves,
+    /// UIKit gives `druid` 2.2 s to answer and then cancels the drag, and the app is
+    /// told of none. So the drags made before `druid` is ready are lost, however long
+    /// the finger holds the target, and no test can see whether it is. On GitHub's
+    /// machine it once took 20 s.
+    func firstDrop(
+        of thing: XCUIElement, on target: XCUIElement, brings outcome: XCUIElement, _ step: String,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let most = 4
+        for drag in 1...most {
+            lift(thing, to: target)
+            // The wait looks for the first time only after a second.
+            if outcome.exists || outcome.waitForExistence(timeout: drag == most ? Screen.patience : 5) {
+                // In words that scripts/touch_watch.py passes on to the log.
+                if drag > 1 { print("A touch was waited for: \(step), at drag \(drag)") }
+                return
+            }
+        }
+        XCTFail("It did not happen in \(most) drags that \(step)", file: file, line: line)
+    }
 }
