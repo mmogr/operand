@@ -203,8 +203,9 @@ build:
 # App/project.yml makes an error, for one in them or in the package as Xcode
 # builds it that the compiler makes no error of (scripts/build_warnings.sh),
 # for an app target that does not build for
-# the simulator, for an app bundle scripts/check_engine_bundle.sh refuses, and
-# for an app without its icon. It installs what the app embeds first, which
+# the simulator, for an app bundle scripts/check_engine_bundle.sh refuses,
+# for an app without its icon, and for one that is not for iPhone alone. It
+# installs what the app embeds first, which
 # downloads it on the first run. Its DerivedData is kept under .build, so a copy of the tree
 # builds in a folder of its own, and apart from that of `make test-engine`.
 # The app built with its tests has some of the package as frameworks. Xcode
@@ -214,6 +215,7 @@ build-app: app-engine
 	scripts/build_warnings.sh xcodebuild build -project App/Operand.xcodeproj -scheme Operand -configuration Debug \
 		-destination 'generic/platform=iOS Simulator' -derivedDataPath .build/xcode-app -quiet
 	@scripts/check_app_icon.sh .build/xcode-app/Build/Products/Debug-iphonesimulator/Operand.app
+	@scripts/check_app_device_family.sh .build/xcode-app/Build/Products/Debug-iphonesimulator/Operand.app
 
 # For an engine trial that does not build for the simulator, in Release as its
 # readings are taken, with the interpreter, SymPy and mpmath python.lock pins.

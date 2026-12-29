@@ -71,8 +71,9 @@ and what of it is not built.
 
 ## What it needs
 
-An iPhone or iPad with iOS 27.1 or later. It is designed for iPhone Duo. Its automatic
-tests run in a simulator of a closed iPhone Duo, and it has not been tried on an iPad.
+An iPhone with iOS 27.1 or later. It is designed for iPhone Duo, and its automatic
+tests run in a simulator of a closed iPhone Duo. It is built for iPhone alone for now,
+iPhone Duo and ordinary iPhones; iPad comes after those.
 
 To build it you need a Mac with Apple silicon and Xcode 27.1. The first build downloads
 its engine, [SymPy](https://www.sympy.org) and the Python it runs in, and checks them
