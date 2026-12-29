@@ -2375,6 +2375,23 @@ the engine's queue over a scripted engine.
   <!-- test: SymPyEngineTests.simplifyingJoinsNoOddRootWithAPowerThatWouldBeReadOtherwise -->
   <!-- test: SymPyEngineTests.everyOperationWorksOnALineAsTheAppReadsItsRoots -->
   <!-- test: SymPyEngineTests.aPowerSymPyMakesOnceTheLineIsBuiltIsReadAsTheLineIs -->
+- An integral from one number to another with another name in it is held to that integral worked out in
+  numbers, wherever the line is real from the one end to the other. Each name is tried on both sides of 0, on four
+  scales from about a hundredth of the size of the ends to sixteen times it, and where something in the line of the
+  first or the second degree in the variable is 0 at a place, as at a pole, or turns there, with that place between
+  the ends. SymPy takes a name for a number above 0, and gives minus the integral of `1/√(x² + a²)` where a is
+  below 0: from 0 to 1 it is `sinh⁻¹(1/|a|)`. Where what SymPy gives is not the integral at a point, three others are
+  held to the same points: its real part, with each logarithm of the size of what it is of; what SymPy finds for
+  each term with |a| for a, where the term is the same for −a; and what an antiderivative that has the line for its
+  slope on both sides comes to between the ends. Where none is the integral, as of `√(x² + a)` from 1 to 3, the line
+  says "The answer could not be confirmed, so it is not shown." An answer so held says that it was checked at
+  points. Where the numbers do not settle at one, as those of `1/(1 − a·x)²` from 0 to 1 do not where a is past 1 and
+  the line has a pole between the ends, what SymPy gives stands and says that it was not checked, and so does a line
+  with such an integral and others that were checked, but for what Solve and Integrate check for themselves. One such
+  as `a/3`, that of `a·x²` from 0 to 1, is not so held: where neither end is an infinity, nothing in the line or an
+  end is divided by, and none of them nor the answer has a root, a logarithm or an absolute value in it, what is so
+  for names above 0 is so for all.
+  <!-- test: SymPyEngineTests.aDefiniteIntegralWithAnotherNameIsTheLinesWhateverTheNamesSign -->
 - An equation true wherever it has a value names the numbers at which, as
   typed, it has none: Solve for x on `x/x = 1` says "Every number except
   x = 0.", and on `(x² − 1)/(x² − 1) = 1` every number except x = −1 and
@@ -3220,7 +3237,13 @@ each is still taken for 0. The integral of `x^asin(10⁻²⁰⁰⁰)` is not don
 in 25 s, and the sum of `e^(−Γ(−3 − 10⁻¹⁰⁰⁰)·n)` takes 10 s to say the
 engine could not do it. An integral SymPy
 gives in pieces says the engine could not do it, and ∫₀^∞ e^(−ax) dx gives
-the wrong reason. A limit, from one side, from both or towards an infinity,
+the wrong reason. What holds an integral with another name in it to its line is no proof:
+an answer that is wrong only in a stretch of the name's values that no number tried is in is given as checked, and
+so is one whose line has a pole between the ends for some of them, at a place that is not where something of the
+first or the second degree is 0. A point is passed over where the line is too large or too small for a double, as a
+normal curve is far from its middle. A name at which the answer divides by 0, as that of `ln(x + a)` from −1 to 1 has
+ln 0 where a is 1, is not said to be left out. Past four names, not every choice of sides of 0 is tried. An answer that
+SymPy gives in more than 4,000 parts is not held, and says that it was not checked. A limit, from one side, from both or towards an infinity,
 says the engine could not do it, though it has one, when its body nears it
 more slowly than the power 3/16 of the distance and cannot be worked out
 far nearer the target, as 1 + ⁹√(x − 2) at 2 and sin(1/x)/ln x at 0

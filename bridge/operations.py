@@ -888,8 +888,13 @@ def work(operation, expression, arguments, checks, typed):
     is_its_own = operation in EQUAL and isinstance(settled, sympy.Basic) and settled.has(rows.OddRoot) \
         and not expression.has(*TEMPLATES)
     try:
-        found = settled if _is_own_template(operation, expression, arguments) else \
-            OPERATIONS[operation](checks, settled, *arguments, *([typed] if operation == "solve" else []))
+        if not _is_own_template(operation, expression, arguments):
+            found = OPERATIONS[operation](checks, settled, *arguments, *([typed] if operation == "solve" else []))
+        else:
+            found = settled
+            if operation == "integrate":
+                # The antiderivative worked out last is the operation's own, and so is how it was checked.
+                checks.passed.append(checks.passed[-1])
         if operation == "approximate":
             return [(found, not found.is_Rational)]
         if operation not in OWN:

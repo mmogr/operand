@@ -136,4 +136,27 @@ struct OddRootTests {
         let result = try await queue.submit(try Self.request("expand", nothing), for: Self.owner).result
         #expect(result.forms.count == 1)
     }
+
+    /// SymPy takes a name for a number above 0, and has sinh⁻¹(1/a) for the
+    /// first, which is minus the integral where a is below 0.
+    @Test func aDefiniteIntegralWithAnotherNameIsTheLinesWhateverTheNamesSign() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let one = #"["div",1,["sqrt",["add",["pow","x",2],["pow","a",2]]]]"#
+        let held = EngineResult(.init(try Self.structure(#"["asinh",["div",1,["abs","a"]]]"#)), check: .numeric)
+        // The line has a pole between the ends where a is from −1 to 0, so this is said not to be checked.
+        let pole = #"["div",1,["pow",["add","x","a"],2]]"#
+        let over = EngineResult(
+            .init(try Self.structure(#"["div",1,["mul","a",["add","a",1]]]"#)), check: .unchecked)
+        for (line, given) in [(one, held), (pole, over)] {
+            let request = try Self.request("simplify", #"["integral",\#(line),"x",0,1]"#)
+            let result = try await queue.submit(request, for: Self.owner).result
+            #expect(result.forms.first == given.forms.first && result.check == given.check, "\(line)")
+        }
+        // SymPy's has sinh⁻¹(3/√a), which is not of the line where a is from −1 to 0.
+        let root = #"["sqrt",["add",["pow","x",2],"a"]]"#
+        let line = try Self.request("simplify", #"["integral",\#(root),"x",1,3]"#)
+        await #expect(throws: EngineError.failed(.checkFailed)) {
+            try await queue.submit(line, for: Self.owner).result
+        }
+    }
 }
