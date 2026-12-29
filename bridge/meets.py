@@ -120,7 +120,7 @@ class Meeting(points.Search):
         if key not in self._simplified:
             # As it is if SymPy raises.
             self._simplified[key] = False
-            value = build.build(difference)
+            value = build.build(difference, root=None)
             if sign:
                 # √(x²) is x or −x once SymPy knows the sign of x.
                 value = value.subs(build.build(self.variable), sign * sympy.Dummy(positive=True))

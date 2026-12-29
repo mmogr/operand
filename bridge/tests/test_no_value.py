@@ -341,7 +341,7 @@ class NoValueTests(unittest.TestCase):
         # built a second time for the operation.
         built = []
 
-        def failing(structure, held=False):
+        def failing(structure, held=False, root=None):
             built.append(structure)
             raise RecursionError
         with patch.attribute(build, "build", failing):

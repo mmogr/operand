@@ -30,7 +30,7 @@ at which nothing the method divided by is 0 (`Method.taken`): a method that cann
 
 import sympy
 
-from . import check, decide, decimals, isolate, limits, parameters, powers, rewrites, roots, rows
+from . import build, check, decide, decimals, isolate, limits, parameters, powers, rewrites, roots, rows
 from .rows import RECORDS, ROOT, Declined, NeedsReal
 from .sentences import Failed
 
@@ -104,20 +104,13 @@ class Piece:
 
 
 def constant(part):
-    """What a part with no variable in it is worth, as the app reads it: an odd root of a number below 0
-    is the real one, as build.py makes it, and one of what has a name in it is an `OddRoot` (rows.py),
-    which SymPy joins with no other power."""
+    """What a part with no variable in it is worth, as the app reads it, by the rule a line is built by
+    (build.power): an odd root of a number below 0 is the real one, and one of what has a name in it is an
+    `OddRoot` (rows.py), which SymPy joins with no other power."""
     if part.is_Atom:
         return part
     made = [constant(item) for item in part.args]
-    if part.is_Pow:
-        base, exponent = made
-        if exponent.is_Rational and exponent.q % 2 == 1 and exponent.q > 1:
-            if base.free_symbols:
-                return rows.odd_root(base, exponent.q) ** exponent.p
-            if base.is_number and base.is_extended_negative:
-                return (-1 if exponent.p % 2 else 1) * (-base) ** exponent
-    found = part.func(*made)
+    found = build.power(*made) if part.is_Pow else part.func(*made)
     if found.has(*decide.NO_VALUE):
         raise Declined("a part with no value")
     return found

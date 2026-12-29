@@ -5,7 +5,11 @@ str reaches a SymPy call that would read it as an expression. A function
 named in FUNCTIONS is SymPy's; any other is an undefined function of that
 name. A root of odd index of a negative real number is the real root, so ∛(−8)
 and (−8)^(1/3) are −2, as solve's root of x³ = −8 is; a root of even index of
-a negative number is SymPy's principal root, so √(−4) is 2i. A decimal is
+a negative number is SymPy's principal root, so √(−4) is 2i. A power to a
+fraction whose denominator is odd, of what has a name in it, is the power of
+its odd root as the app reads one (`power`, rows.OddRoot), which SymPy joins
+with no other power: a line is built once as the app reads it, and every
+operation works on that but solve and eigenvalues (operations.OWN). A decimal is
 built as the exact rational it writes, never as a float,
 and an angle in degrees as its number times π/180, as Degree.swift's
 `inRadians` writes it. The constant `whole-number` is a symbol of its own
@@ -31,7 +35,7 @@ power is above 0.
 
 import sympy
 
-from . import decimals, eliminate, signs, sizes
+from . import decimals, eliminate, rows, signs, sizes
 from .coding import Name, Refused
 from .sentences import Failed
 
@@ -65,6 +69,8 @@ FUNCTIONS = {
 
 
 INFINITIES = (sympy.oo, -sympy.oo)
+# What is built held back, to be worked out before its operation runs (templates.py).
+TEMPLATES = (sympy.Derivative, sympy.Integral, sympy.Sum, sympy.Product, sympy.Limit)
 
 
 def _limits(variable, lower, upper):
@@ -91,9 +97,79 @@ def _from(side):
     return limit
 
 
-def _real(base, exponent, held=False):
-    """base to the power exponent, and for a negative real base and a
-    rational exponent whose denominator is odd, the real power. A matrix's
+def power(base, exponent, raised=sympy.Pow, root=rows.odd_root):
+    """base to the power exponent as the app reads it: the one place that says how, which every reading of a
+    power goes by. A power to a fraction p/q whose denominator is odd, of a real number below 0, is the real
+    power: (−1)^p times the power of the number above 0. Of what is no number, as what has a name in it is,
+    which may be a number below 0, it is the pth power of its odd root, which SymPy joins with no other
+    power: as `root` makes that, rows.odd_root unless another is given, or SymPy's own power where `root`
+    is None. So it is of a number of which SymPy does not tell whether it is below 0, as of (1 + i)²·i,
+    which is −2: the root stays one until that is told. An odd root of what holds an integral, a sum, a
+    product, a limit or a derivative not yet worked out stays as it is, and nothing is asked of it until
+    that is (templates.settle). Any other power is SymPy's, the principal one, as `raised` makes it."""
+    if isinstance(exponent, sympy.Rational) and exponent.q % 2 == 1 and exponent.q > 1:
+        below = _is_below_0(base) if base.is_number else None
+        if below:
+            # The sign by whether p is odd: Python's -1 to a negative power is a float.
+            return (-1 if exponent.p % 2 else 1) * raised(-base, exponent)
+        if root is not None and below is None:
+            return (rows.OddRoot if base.has(*TEMPLATES) else root)(base, exponent.q) ** exponent.p
+    return raised(base, exponent)
+
+
+def as_read(value, root=rows.odd_root):
+    """A SymPy object with each power in it as the app reads it once it is written (`power`), the innermost
+    first, each read with what is under it as it is then, and its odd root as `root` makes one."""
+    return value.replace(lambda part: part.is_Pow, lambda part: power(*part.args, root=root), simultaneous=False)
+
+
+def is_real_power(base):
+    """Whether the app may read a power of `base` to a fraction whose denominator is odd as the real power,
+    and so otherwise than SymPy's own, the principal one: where it is a number that is not shown not to be
+    below 0, or is not shown never to be one whatever its names are (rows.is_never_below_0)."""
+    return _is_below_0(base) is not False if base.is_number else not rows.is_never_below_0(base)
+
+
+def _join(product, whole=False):
+    """A product with the odd roots of one thing in it made one power of one root, as SymPy has the powers of
+    one thing: ∛u·⁵√u is (¹⁵√u)⁸, whatever u is. Where `whole`, the whole powers of that thing beside them
+    are of the same power, as u·∛u is (∛u)⁴."""
+    roots = [factor.base if factor.is_Pow else factor for factor in product.args] if product.is_Mul else ()
+    if not any(isinstance(root, rows.OddRoot) for root in roots):
+        return product
+    powers = [factor.as_base_exp() for factor in product.args]
+    unders = [base.args[0] for base, count in powers if isinstance(base, rows.OddRoot) and count.is_Integer]
+    counts, rest = dict.fromkeys(unders, sympy.S.Zero), []
+    for factor, (base, count) in zip(product.args, powers):
+        if isinstance(base, rows.OddRoot) and count.is_Integer:
+            counts[base.args[0]] += count / base.args[1]
+        elif whole and base in counts and count.is_Integer:
+            counts[base] += count
+        else:
+            rest.append(factor)
+    return sympy.Mul(*rest, *(under ** count if count.is_Integer else rows.OddRoot(under, count.q) ** count.p
+                              for under, count in counts.items()))
+
+
+def joined(value):
+    """A value with the odd roots of one thing in each product in it, and the whole powers of that thing beside
+    them, made one power of one root (`_join`). A product is joined as it is built, but for the whole powers,
+    which SymPy joins with a power of its own where there is one: what an operation is given, and what it
+    makes of it, is joined whole."""
+    if not value.has(rows.OddRoot):
+        return value
+    return value.replace(lambda part: part.is_Mul, lambda part: _join(part, True), simultaneous=False)
+
+
+def as_powers(value):
+    """A value with each odd root in it SymPy's own power, which it is where what is under it is not below 0."""
+    if not value.has(rows.OddRoot):
+        return value
+    return value.replace(rows.OddRoot, lambda under, index: under ** sympy.Rational(1, index))
+
+
+def _real(base, exponent, held=False, root=rows.odd_root):
+    """base to the power exponent as the app reads it (`power`). A matrix's
     power is worked out, as a sum or a product of matrices is, a negative one
     from the inverse eliminate.py gives. A power of numbers that would take
     long to make (sizes.py) is refused before SymPy is given it, or where
@@ -102,12 +178,7 @@ def _real(base, exponent, held=False):
         if isinstance(exponent, sympy.Integer) and exponent < 0 and base.is_square:
             return eliminate.inverse(base) ** -exponent
         return base ** exponent
-    if isinstance(exponent, sympy.Rational) and exponent.q % 2 == 1 and exponent.q > 1 \
-            and base.is_number and _is_below_0(base):
-        # The sign by whether p is odd: Python's -1 to a negative power is a
-        # float.
-        return (-1 if exponent.p % 2 else 1) * _raised(-base, exponent, held)
-    return _raised(base, exponent, held)
+    return power(base, exponent, lambda under, count: _raised(under, count, held), root)
 
 
 def _is_below_0(base):
@@ -171,8 +242,8 @@ def _raised(base, exponent, held):
 
 HEADS = {
     "add": _summed,
-    "mul": lambda *factors: sympy.Mul(*factors),
-    "div": lambda over, under: sympy.Mul(over, sympy.Pow(under, -1)),
+    "mul": lambda *factors: _join(sympy.Mul(*factors)),
+    "div": lambda over, under: _join(sympy.Mul(over, sympy.Pow(under, -1))),
     "pow": lambda base, exponent: _real(base, exponent),
     "sqrt": sympy.sqrt,
     "root": lambda radicand, index: _real(radicand, sympy.Pow(index, -1)),
@@ -197,9 +268,9 @@ HEADS = {
 # makes each with that looked at first.
 LARGE = {
     "pow": _real,
-    "root": lambda radicand, index, held: _real(radicand, sympy.Pow(index, -1), held),
-    "factorial": sizes.factorial,
-    "gamma": sizes.gamma,
+    "root": lambda radicand, index, held, root: _real(radicand, sympy.Pow(index, -1), held, root),
+    "factorial": lambda number, held, _: sizes.factorial(number, held),
+    "gamma": lambda number, held, _: sizes.gamma(number, held),
 }
 
 # The heads that may hold a number that is held (sizes.py): what makes a
@@ -214,18 +285,27 @@ OF_A_HELD = {"ln": None, "log": 10}
 OVER_A_VARIABLE = ("integral", "sum", "product", "limit", "limit-left", "limit-right", "derivative")
 
 
+# The heads that are worked out with each power in them SymPy's own, as each makes an odd root real by a
+# rule of its own (sides.py), or works with whole numbers: a limit, a sum, a product and, with four
+# children, an integral from one number to another.
+OWN = {"limit": 3, "limit-left": 3, "limit-right": 3, "sum": 4, "product": 4, "integral": 4}
+
+
 def as_typed(structure):
     """The SymPy object a structure is, with nothing worked out as it is
-    built, so x/x is still a quotient whose value at 0 is undefined."""
+    built, so x/x is still a quotient whose value at 0 is undefined. Each
+    power in it is SymPy's own, as it was typed."""
     with sympy.evaluate(False):
-        return build(structure)
+        return build(structure, root=None)
 
 
-def build(structure, held=False):
+def build(structure, held=False, root=rows.odd_root):
     """The SymPy object a structure read by coding.structure is. A power or
     a factorial of numbers that would take long to make is refused
     (sizes.py), or where `held`, as for Approximate, is held as it is
-    written, a number that only arithmetic is done with."""
+    written, a number that only arithmetic is done with. A power of what has
+    a name in it is read as the app reads it (`power`), its odd root as `root`
+    makes one; where that is None, and inside one of OWN, it is SymPy's own."""
     if isinstance(structure, Name):
         return sympy.Symbol(str(structure))
     if isinstance(structure, int):
@@ -236,18 +316,19 @@ def build(structure, held=False):
     if head == "decimal":
         return sympy.Rational(children[0], 10 ** children[1])
     if head == "matrix":
-        return sympy.ImmutableMatrix([[build(entry, held) for entry in row] for row in children])
+        return sympy.ImmutableMatrix([[build(entry, held, root) for entry in row] for row in children])
     if head == "define":
         raise Refused("a definition is not something to work out")
     if head in ("lt", "gt", "le", "ge"):
         raise Refused("no operation takes an inequality")
-    built = [build(child, held) for child in children]
+    root = None if len(children) == OWN.get(head) else root
+    built = [build(child, held, root) for child in children]
     if head in OF_A_HELD and isinstance(built[0], sizes.Kept):
         return _logarithm(built[0], OF_A_HELD[head])
     if head not in MAY_HOLD and any(sizes.holds(part) for part in built):
         raise sizes.TooLarge()
     if head in LARGE:
-        return _with_a_value(LARGE[head](*built, held), built)
+        return _with_a_value(LARGE[head](*built, held, root), built)
     if head in HEADS:
         if head in OVER_A_VARIABLE and not isinstance(built[1], sympy.Symbol):
             raise Refused("a variable that is not a name")

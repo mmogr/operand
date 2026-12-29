@@ -35,6 +35,15 @@ own sentence, and an infinity that is not real is no value: 0 times the
 sum of i·n does not converge. One whose value has a name in it stays as
 it is.
 
+A limit, a sum, a product and an integral from one number to another are
+built with SymPy's own powers (build.OWN) and worked out as they were: a
+limit makes an odd root real on each side by a rule of its own (sides.py).
+What one comes to is then read as the app reads it written (build.as_read),
+for the line it stands in, which is built so: but in solve's equation,
+whose powers are SymPy's own throughout. A derivative and an integral with
+no ends are of the line as the app reads it, and an antiderivative of an odd
+root is held to that (`antiderivative`).
+
 Each is worked out once for a request, what it failed with as much as
 what it came to (`Checks.worked`), and in the order SymPy works them out
 in. Solve is the one exception, for a template that was not put as a
@@ -53,12 +62,11 @@ request is answered as it was.
 
 import sympy
 
-from . import build, sides, state, write
-from .build import OneSided
+from . import build, rows, sides, state, write
+from .build import TEMPLATES, OneSided
 from .coding import Name, Refused
 from .sentences import Failed
 
-TEMPLATES = (sympy.Derivative, sympy.Integral, sympy.Sum, sympy.Product, sympy.Limit)
 # The heads that have a value, each with the fewest children it has when
 # it does, and the sentences that say one has none.
 VALUED = {"integral": 4, "sum": 4, "product": 4, "limit": 3, "limit-left": 3, "limit-right": 3}
@@ -87,7 +95,56 @@ def _no_value(value):
         or bool(value.is_number) and value.has(*_NO_VALUE)
 
 
+def antiderivative(integrand, variable, checks):
+    """An antiderivative of `integrand`, once its derivative is found to be that (check.py). SymPy has no
+    rule for an odd root as the app reads one (rows.OddRoot). So it is asked with each as its own power,
+    which each is where what is under it is above 0, and what it finds is read as the app reads it written:
+    that is given once its derivative, so read, is the integrand as it is read, which holds wherever what
+    is under a root is, above 0 or below it. Where it is not, as SymPy joined an odd root with an even one
+    on the way, each term is asked by itself (`_of_a_term`), and the sum of those is given only where its
+    derivative is shown to be the integrand exactly (`_over`), at no points: what failed of the whole at a
+    point is not passed at others."""
+    found = sympy.integrate(build.as_powers(integrand), variable)
+    if not integrand.has(rows.OddRoot):
+        return checks.antiderivative(found, integrand, variable)
+    try:
+        return checks.antiderivative(build.as_read(found), integrand, variable, _over)
+    except Failed as failed:
+        terms = sympy.Add.make_args(integrand)
+        if failed.key != "check-failed":
+            raise
+        found = sympy.Add(*(_of_a_term(term, variable, found if len(terms) == 1 else None) for term in terms))
+        if found.has(sympy.Integral) or _over(sympy.diff(found, variable) - integrand) != 0:
+            raise failed from None
+        checks.passed.append("symbolically")
+        return found
+
+
+def _of_a_term(term, variable, found=None):
+    """What may be an antiderivative of one term with an odd root in it. Where SymPy's antiderivative of the
+    term with each odd root as its own power, `found` where it is known, is the term times a quotient of
+    polynomials in the variable, as (2x/3)·√x is of ∛x·⁶√x, it is that quotient times the term as it is
+    read: the two are one where the variable is above 0, and what is given is held to the line by its
+    derivative."""
+    powers = build.as_powers(term)
+    found = sympy.integrate(powers, variable) if found is None else found
+    if found.has(sympy.Integral):
+        return found
+    times = sympy.simplify(found / powers)
+    return times * term if times.is_rational_function(variable) else build.as_read(found)
+
+
+def _over(difference):
+    """What is over a difference once it is one quotient, multiplied out, with each power of an odd root in
+    it under the root's index (rows.reduced): it is 0 where the difference is. SymPy, to which an odd root
+    is a function it knows nothing of, does not see in a sum that (∛x)⁴ is x·∛x."""
+    over = sympy.fraction(sympy.together(build.joined(difference)))[0]
+    return sympy.expand(rows.reduced(sympy.expand(over)))
+
+
 def _integral(template, checks):
+    if len(template.limits[0]) == 1 and template.function.has(rows.OddRoot):
+        return antiderivative(template.function, template.limits[0][0], checks)
     found = template.doit()
     if found.has(sympy.Integral):
         raise Failed("no-antiderivative")
@@ -154,9 +211,12 @@ class _Left(Exception):
     """A template inside an expression could not be worked out."""
 
 
-def _work(template, checks):
+def _work(template, checks, root):
     """What a template comes to, worked out once for each request: what it
-    failed with is kept as what it came to is, and raised again."""
+    failed with is kept as what it came to is, and raised again. What a
+    limit, a sum, a product or an integral from one number to another came
+    to with SymPy's own powers (build.OWN) is read as the app reads it
+    written, its odd roots as `root` makes one, but where that is None."""
     if template not in checks.worked:
         before = len(checks.passed)
         try:
@@ -169,7 +229,9 @@ def _work(template, checks):
     found = checks.worked[template]
     if isinstance(found, _Raised):
         raise found.error
-    return found
+    is_own = isinstance(template, (sympy.Limit, sympy.Sum, sympy.Product)) \
+        or isinstance(template, sympy.Integral) and len(template.limits[0]) == 3
+    return build.as_read(found, root) if is_own and root is not None and isinstance(found, sympy.Basic) else found
 
 
 def _worked(template, checks):
@@ -182,7 +244,7 @@ def _worked(template, checks):
     return template.doit()
 
 
-def placed(structure, checks, held=False):
+def placed(structure, checks, held=False, root=rows.odd_root):
     """`structure` with each integral, sum, product and limit inside it
     that comes to a number written as that number, typed, so that what is
     made of it is what is made of the number typed (build.py): 0 times one
@@ -206,9 +268,9 @@ def placed(structure, checks, held=False):
     if not _holds(structure):
         return structure
     try:
-        settle(build.build(structure, held), checks)
+        settle(build.build(structure, held, root), checks, root)
         without = []
-        written = _written_in(structure, checks, without)
+        written = _written_in(structure, checks, without, root)
     except Failed as failed:
         if failed.key in NO_VALUE:
             raise
@@ -263,7 +325,7 @@ def _holds(structure):
     return structure[0] in VALUED or any(_holds(child) for row in rows for child in row)
 
 
-def _written_in(structure, checks, without):
+def _written_in(structure, checks, without, root):
     """`structure` with each template inside it written as what it comes
     to. One with no value is left, and what says so is put in `without`:
     it is the request's sentence only if every other can be worked out,
@@ -276,7 +338,7 @@ def _written_in(structure, checks, without):
     for holder, place in _inside(whole, 0, True):
         made = holder[place]
         try:
-            holder[place] = _typed(settle(build.build(made), checks), made)
+            holder[place] = _typed(settle(build.build(made, root=root), checks, root), made)
         except Failed as failed:
             if failed.key not in NO_VALUE:
                 raise _Left from None
@@ -329,10 +391,14 @@ def _typed(found, made):
         return made
 
 
-def settle(value, checks):
+def settle(value, checks, root=rows.odd_root):
     """`value` with each template in it worked out, innermost first, each
     antiderivative checked and recorded in `checks`; or Failed with the key
-    of the sentence that says why one is not."""
-    if not isinstance(value, sympy.Basic):
+    of the sentence that says why one is not. `root` is how the line was
+    built (build.power): None where each power in `value` is SymPy's own,
+    as solve's equation is built. An odd root of what held a template is
+    made again of what that came to, of which nothing was asked before."""
+    if not isinstance(value, sympy.Basic) or not value.has(*TEMPLATES):
         return value
-    return value.replace(lambda part: isinstance(part, TEMPLATES), lambda part: _work(part, checks))
+    worked = value.replace(lambda part: isinstance(part, TEMPLATES), lambda part: _work(part, checks, root))
+    return worked.replace(rows.OddRoot, root, simultaneous=False) if root and worked.has(rows.OddRoot) else worked

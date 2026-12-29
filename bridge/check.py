@@ -15,7 +15,11 @@ tell its value is not zero, or where that value's magnitude is more than
 TOLERANCE, and passes once neither holds at AGREEING points. A point where it
 has no finite value is passed over, for at most TRIES draws; a difference that
 never has one fails. So the same request is checked at the same points
-every time. A root given as a decimal (`decimal_root`) is never exactly a
+every time. Of a line with a root past the square root in it, the
+difference at a point is a number written with roots, which SymPy takes long
+to work out and to tell from 0: there the two that are to be equal are each
+worked out in decimals by itself, and compared (`same_at_points`). A root
+given as a decimal (`decimal_root`) is never exactly a
 root, and is substituted back alone: it passes where what is left is within
 TOLERANCE, or is no more than its own last digit accounts for. One of a
 polynomial with rational coefficients is held to no tolerance: a root of the
@@ -32,7 +36,7 @@ that are not to tell it from 0, and is not simplified. It is recorded as
 
 import sympy
 
-from . import decimals, isolate, surds
+from . import decimals, isolate, searches, surds
 from .sentences import Failed
 
 # The seed each request's points are drawn from.
@@ -120,6 +124,42 @@ def numerically_zero(value, points):
         if agreed == AGREEING or not names:
             return True
     return False
+
+
+def same_at_points(one, other, points):
+    """Whether two expressions are one number at the points drawn for their names, each worked out by
+    itself in decimals of DIGITS significant digits, the point's among them: within TOLERANCE of each
+    other, by the size of the first where that is past 1, at AGREEING points. A point where either has no
+    finite value is passed over, for at most TRIES draws, and two that never have one are not the same.
+    Neither is made an exact number at a point, nor their difference worked out as one, as
+    `numerically_zero` does: of lines with a root past the square root in them that is a number written
+    with roots, of which SymPy takes seconds to say whether it is real, and searches for the polynomial it
+    is a root of when it is asked whether it is 0, for minutes where a root is under a root. That search is
+    refused meanwhile (searches.py), for where SymPy has no decimals of a part but by the exact number.
+    What says how many factors a rising factorial has, as the name a product goes up to does in what SymPy
+    works it out to, is a whole number: of any other the two need not be one."""
+    names = sorted(one.free_symbols | other.free_symbols, key=lambda name: name.name)
+    whole = {name for each in (one, other) for part in each.atoms(sympy.RisingFactorial)
+             for name in part.args[1].free_symbols}
+    agreed = 0
+    searches.refuse()
+    try:
+        for _ in range(TRIES):
+            # The point in decimals too: SymPy puts a fraction as it is into a part it has no decimals of.
+            drawn = {name: points.draw() for name in names}
+            at = {name: sympy.N(point, DIGITS) for name, point in drawn.items() if name not in whole}
+            counts = {name: sympy.Integer(round(point)) for name, point in drawn.items() if name in whole}
+            first, second = (sympy.N(each.xreplace(counts), DIGITS, subs=at) for each in (one, other))
+            if all(found.is_number and not found.has(sympy.nan, sympy.zoo, sympy.oo, -sympy.oo)
+                   for found in (first, second)):
+                if abs(first - second) > TOLERANCE * max(1, abs(first)):
+                    return False
+                agreed += 1
+                if agreed == AGREEING or not names:
+                    return True
+        return False
+    finally:
+        searches.allow()
 
 
 def is_zero(value):
@@ -313,13 +353,27 @@ class Checks:
             raise Failed("check-failed")
         return found
 
-    def antiderivative(self, found, integrand, variable):
+    def antiderivative(self, found, integrand, variable, over=None):
         """`found`, once its derivative by `variable` is found to be
-        `integrand`. One SymPy hands back undone says no-antiderivative."""
+        `integrand`. One SymPy hands back undone says no-antiderivative.
+        `over`, where there is one, as of a line with an odd root in it,
+        gives of their difference what is 0 exactly where it is: SymPy,
+        to which an odd root is a function it knows nothing of, is not
+        asked to simplify that difference, which took it a minute of
+        (2x − 3)^(4/9) − √(1 − x)·√x. Where `over` does not show it, the
+        derivative and the integrand are each worked out at points by
+        itself (`same_at_points`)."""
         if found.has(sympy.Integral):
             raise Failed("no-antiderivative")
-        if not self.zero(sympy.diff(found, variable) - integrand):
+        slope = sympy.diff(found, variable)
+        if over is None:
+            if not self.zero(slope - integrand):
+                raise Failed("check-failed")
+            return found
+        is_exact = over(slope - integrand) == 0
+        if not is_exact and not same_at_points(slope, integrand, self.points):
             raise Failed("check-failed")
+        self.passed.append("symbolically" if is_exact else "numerically")
         return found
 
     def how(self):

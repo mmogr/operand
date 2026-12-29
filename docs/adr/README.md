@@ -19,3 +19,4 @@ when a file of this folder is not listed here by its own title.
 - [ADR 0010: SymPy asks its facts in one order, so a request has one reply](0010-sympy-asks-its-facts-in-one-order.md)
 - [ADR 0011: SymPy makes no power or factorial that takes long to make](0011-sympy-makes-no-power-or-factorial-that-takes-long-to-make.md)
 - [ADR 0012: Solve is one method with rows, and how often it refuses is measured](0012-solve-is-one-method-with-rows.md)
+- [ADR 0013: A line is built once as the app reads its powers](0013-a-line-is-built-once-as-the-app-reads-its-powers.md)

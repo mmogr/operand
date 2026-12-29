@@ -7,7 +7,7 @@ import unittest
 import sympy
 
 import bridge
-from bridge import build, coding, write
+from bridge import build, coding, rows, write
 
 X, Y = sympy.Symbol("x"), sympy.Symbol("y")
 INFINITY = ["constant", "infinity"]
@@ -44,6 +44,39 @@ class WriteTests(unittest.TestCase):
                 self.assertEqual(write.write(value), structure)
                 self.assertEqual(build.build(coding.structure(structure)), value)
         self.assertEqual(write.write(sympy.Float("-0.5", 3) * X), ["mul", ["decimal", -500, 3], "x"])
+
+    def test_a_power_is_written_for_the_app_to_read_it_as_what_it_is_where_that_is_asked(self):
+        a, third, sixth = sympy.Symbol("a"), sympy.Rational(1, 3), ["root", "a", 6]
+        root, principal = rows.OddRoot(a, 3), a ** (2 * third)
+        # An odd root as the app reads one is a root, and its whole power the power to that fraction.
+        for read in (False, True):
+            with self.subTest(read=read):
+                self.assertEqual(write.write(root, read), ["root", "a", 3])
+                self.assertEqual(write.write(root ** 2, read), ["pow", "a", ["div", 2, 3]])
+                self.assertEqual(write.write(1 / root ** 4, read), ["div", 1, ["pow", "a", ["div", 4, 3]]])
+                self.assertEqual(write.write(sympy.sqrt(root), read), ["sqrt", ["root", "a", 3]])
+        # SymPy's own power is the principal one, which the app would read as the real one: as it stands
+        # for solve, whose answers are to be read so, and otherwise a whole power of a root of twice the index.
+        self.assertEqual(write.write(principal), ["pow", "a", ["div", 2, 3]])
+        self.assertEqual(write.write(principal, True), ["pow", sixth, 4])
+        self.assertEqual(write.write(1 / principal, True), ["div", 1, ["pow", sixth, 4]])
+        self.assertEqual(write.write(sympy.Pow(-1, third)), ["root", -1, 3])
+        self.assertEqual(write.write(sympy.Pow(-1, third), True), ["pow", ["root", -1, 6], 2])
+        # And whatever SymPy joins as a quotient is written: ⁶√a·x over y/⁶√a has a^(1/3) above.
+        x, y = X, Y
+        joined = sympy.Mul(a ** (third / 2) * x, 1 / (y / a ** (third / 2)), evaluate=False)
+        self.assertEqual(write.write(joined, True), ["div", ["mul", ["pow", sixth, 2], "x"], "y"])
+        # What is never a real number below 0 is read as it is.
+        for value, structure in (((a ** 2 + 1) ** third, ["root", ["add", ["pow", "a", 2], 1], 3]),
+                                 (sympy.Integer(2) ** third, ["root", 2, 3]),
+                                 (sympy.I ** third, ["root", ["constant", "i"], 3]),
+                                 (sympy.sqrt(a) ** third, sixth), (a ** (3 * third / 2), ["sqrt", "a"])):
+            with self.subTest(value):
+                self.assertEqual(write.write(value, True), structure)
+        # A sum with odd roots in it has the order it would have were each SymPy's own power.
+        self.assertEqual(write.write(3 * root ** 2 + 3 * root + a + 1, True),
+                         write.write(3 * a ** (2 * third) + 3 * a ** third + a + 1))
+        self.assertEqual(write.write(root * a ** (third / 2) * x, True), ["mul", sixth, ["root", "a", 3], "x"])
 
     def test_what_a_line_works_out_has_it_whole(self):
         for operation in ("simplify", "expand", "factor"):
