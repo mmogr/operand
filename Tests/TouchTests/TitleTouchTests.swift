@@ -80,4 +80,82 @@ import XCTest
         }
         XCTAssertTrue(screen.app.keyboards.firstMatch.exists, "The menu ended the title")
     }
+
+    /// How large the letters of `words`, all a title says, are drawn, 1 at full
+    /// size: how wide what is white in the title's row is beside how wide the words
+    /// are in the font of a headline. The row's height does not say it, as the field
+    /// keeps that while it is typed in, whatever its letters. The arrow, the caret
+    /// and the rule are not white.
+    private func size(of words: String, in title: XCUIElement, textIsLargest: Bool) throws -> Double {
+        let picture = title.screenshot().image
+        let image = try XCTUnwrap(picture.cgImage, "The title has no picture")
+        var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        let context = CGContext(
+            data: &pixels, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        try XCTUnwrap(context).draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let white = stride(from: 0, to: pixels.count, by: 4).filter { pixels[$0..<$0 + 3].allSatisfy { $0 > 180 } }
+            .map { $0 / 4 % image.width }
+        let (first, last) = (try XCTUnwrap(white.min(), "The title has no letter"), white.max() ?? 0)
+        let largest = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge)
+        let font = UIFont.preferredFont(forTextStyle: .headline, compatibleWith: textIsLargest ? largest : nil)
+        let full = (words as NSString).size(withAttributes: [.font: font]).width
+        return Double(last - first + 1) / picture.scale / full
+    }
+
+    /// Types `fits`, which has room in the row, and `more`, with which it has none,
+    /// and opens the worksheet again. The title is the last, which is in sight over
+    /// the system's keyboard. A letter begins and ends a little inside its width.
+    private func holdTheSizeOfATitle(_ fits: String, more: String, textIsLargest: Bool) throws -> Screen {
+        let screen = Screen(worksheet: worksheet, opening: ["1"], ["2"], textIsLargest: textIsLargest)
+        let titles = screen.app.textFields.matching(NSPredicate(format: "label == 'Section title'"))
+        let title = titles.matching(NSPredicate(format: "value == %@", fits)).firstMatch
+        func expectFullSize(_ when: String, line: UInt = #line) throws {
+            XCTAssertEqual(
+                try size(of: fits, in: title, textIsLargest: textIsLargest), 0.985, accuracy: 0.025,
+                "A title that fits is not at its full size \(when)", line: line)
+        }
+        // Past the arrow, which has more of the row in larger text.
+        titles.element(boundBy: titles.count - 1).place(across: 0.3).tap()
+        screen.expect(screen.app.keyboards.firstMatch, "a tap on a title brings up the system's keyboard")
+        screen.app.typeText(fits)
+        screen.expect(title, "the title is typed")
+        try expectFullSize("as it is typed")
+        screen.app.typeText(more)
+        let longer = titles.matching(NSPredicate(format: "value == %@", fits + more)).firstMatch
+        screen.expect(longer, "more of the title is typed")
+        XCTAssertLessThan(
+            try size(of: fits + more, in: longer, textIsLargest: textIsLargest), 0.95,
+            "A title wider than its row is not smaller")
+        screen.app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: more.count))
+        screen.expect(title, "what does not fit is deleted")
+        try expectFullSize("once what did not fit is deleted")
+        screen.endTyping()
+        screen.expect(screen.key("execute"), "the keypad comes back once the title is typed")
+        try expectFullSize("once it is typed")
+        let file = worksheet.appending(path: "Worksheet.json")
+        let isSaved = NSPredicate { _, _ in
+            (try? String(contentsOf: file, encoding: .utf8))?.contains("\"\(fits)\"") == true
+        }
+        let saved = XCTWaiter.wait(
+            for: [XCTNSPredicateExpectation(predicate: isSaved, object: nil)], timeout: Screen.patience)
+        XCTAssertEqual(saved, .completed, "The title was not saved")
+        screen.app.terminate()
+        let again = Screen(Screen.launched(on: worksheet, opening: [], textIsLargest: textIsLargest))
+        again.expect(title, "the title is there as the worksheet opens")
+        try expectFullSize("as the worksheet opens")
+        return again
+    }
+
+    func testATitleThatFitsItsRowIsAtItsFullSize() throws {
+        let title = "Loan repayments"
+        let screen = try holdTheSizeOfATitle(title, more: " over thirty years at two rates", textIsLargest: false)
+        let field = screen.app.textFields.matching(NSPredicate(format: "value == %@", title)).firstMatch
+        field.place(across: 0.75).tap()
+        screen.expect(screen.text("1 line folded"), "a tap beside a title folds its section")
+    }
+
+    func testATitleThatFitsItsRowIsAtItsFullSizeInTheLargestText() throws {
+        _ = try holdTheSizeOfATitle("Loans", more: " over thirty years", textIsLargest: true)
+    }
 }
