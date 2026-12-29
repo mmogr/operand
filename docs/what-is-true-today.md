@@ -2361,8 +2361,10 @@ the engine's queue over a scripted engine.
   `3x^(4/3)/4`, and that of `∛x·⁶√x`,
   for which SymPy has the antiderivative of √x, is `2∛x·x^(7/6)/3`. An integral of an integral is worked
   out one at a time, each antiderivative held so: `∫(∫ x·y dx) dy` is `x²y²/4`. The series of `∛(x − 1)` about 0
-  starts at −1. A power SymPy makes once the line is built is read as the line is: with 1/3 for b, `a^b`
-  is `∛a`, `(−8)^b` is −2 and the bth root of a with 3 for b is `∛a`; the series of `(x + ∛(a²))²` has
+  starts at −1, that of `(√(a²) + x)²` has `2x·√(a²)` and not 2ax, and that of `x·√(a(x − 1))` starts at
+  `√(−a)·x`: each is the line's whether a is above 0 or below it. A power SymPy makes once the line is built
+  is read as the line is: with 1/3 for b, `a^b` is `∛a`, `(−8)^b` is −2 and the bth root of a with 3 for b
+  is `∛a`; the series of `(x + ∛(a²))²` has
   `a^(2/3)` for its `∛(a²)`, which is that as the app reads it and is not as the principal power, and that
   of `1/(∛(x + 1) − 1)` is `3/x + 1 − 2x/9`; the cube root
   of the integral of `∛x` from −8 to 0, which is −12, is `−∛12`; and `∛((1 + i)²·i)`, of whose −2 SymPy
@@ -3141,10 +3143,17 @@ confirmed. An antiderivative is held to its line on both sides of 0 only where t
 neither is real. Substitute reads a power again once a value is in its exponent, but not two that SymPy
 joined as the line was built: with 1/3 for b, `a^b·a^(b/2)` is √a and with 2/3 `(√a)^b` is ∛a, neither of
 which is the line with the value in it where a is below 0. A series of a line with no power to a fraction
-whose denominator is odd is SymPy's own, which takes a name for a number above 0: that of `(√(c²) + b)²`
-in b has 2bc for its second term. What Simplify would make of a line with a root past the square root,
-where it is not the line at a point, is not given, and the line as it is read is: `∛(⁴√(eᵇ − 1))·√a` comes
-back with its two roots joined and no more. Where what is under an odd root is 0 at every value and SymPy
+whose denominator is odd, and no root or absolute value of another name, is SymPy's own. One with an even
+root of what may be below 0 at 0 and has an i in it beside the variable, as `√(a + i·x)`, says there is no
+series, though it has one where a is above 0, and so does one with an absolute value of what is not real
+beside 0, as `|a + i·x|`. Two powers with a name in their exponent are joined as SymPy joins them: `1/(a^b +
+x)²` has `1/a^(2b)` for its first term, which with 1/6 for b is 1/∛a, and not the line where a is below 0. A
+series such as that of `√(b + √a·x)`, where the i is hidden in √a, holds on one side of 0 only where a and b
+are below 0. A series of an inverse function about what is i times a number past 1, as of `tan⁻¹(√(−a) + x)`
+where a is above 1, is that of one side of 0. What Simplify would make of a line with a root past the square
+root, where it is not the line at a point, is not given, and the line as it is read is: `∛(⁴√(eᵇ − 1))·√a`
+comes back with its two roots joined and no more. Where what is under an odd root is 0 at every value and
+SymPy
 does not make it 0, as in `∛(√(x⁴) − x²)`, it stays under the root. A limit, a sum, a product and an
 integral from one number to another are worked out as SymPy builds their powers, each as it was: the limit
 of `∛x·⁶√x` at −8 is still that of √x, 2√2·i, the integral of it from −1 to 0 is 2i/3, and the sum of

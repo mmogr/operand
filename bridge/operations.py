@@ -142,8 +142,10 @@ by its own variable.
   left of 0 and from the right, and the two must be the same: |x|, √(x²)
   and √x, whose series differ on the two sides, say no-series, as does
   anything with no series of powers, such as ln x or e^(1/x). Of a line with
-  a power in it to a fraction whose denominator is odd, SymPy is given on
-  each side only powers it reads as they are meant (`_on_a_side`): ∛x has no
+  a power in it to a fraction whose denominator is odd, or with a root or an
+  absolute value of another name, SymPy is given on each side only powers it
+  reads as they are meant (`_on_a_side`): (√(c²) + x)² has 2x·√(c²) in it and
+  not 2cx, and √(a(x − 1)) starts at √(−a). ∛x has no
   series of whole powers, ∛(x − 1) starts at −1, and the a^(2/3) that SymPy
   makes of the ∛(a²) of (x + ∛(a²))² is written to be read as that. Such a
   line whose first term is past the order has the series 0. Any other line is
@@ -590,7 +592,8 @@ def _series(checks, value, variable, order):
     if not isinstance(order, sympy.Integer) or not 1 <= order <= MAXIMUM_ORDER:
         raise Failed("arguments-do-not-fit")
     # SymPy takes a series from the right of 0 unless told otherwise.
-    if value.has(rows.OddRoot) or any(_is_odd(power) for power in value.atoms(sympy.Pow)):
+    if value.has(rows.OddRoot) or any(_is_odd(part) or _is_of_a_name(part, variable)
+                                      for part in value.atoms(sympy.Pow, sympy.Abs)):
         # By its first term before all of them: SymPy took over a minute over the series of a quotient of five
         # roots of what is 0 at 0, whose first term is past the order. SymPy is asked for the terms before the
         # next whole power, so where the first is at that or past it there are none, on either side. One to a
@@ -602,7 +605,11 @@ def _series(checks, value, variable, order):
         if first is not None and not first.is_Integer:
             raise Failed("no-series")
         # Each side is made ready before the series of either is taken: one with no series says so at once.
-        right, left = (side(int(order)) for side in [_on_a_side(value, variable, sign) for sign in (1, -1)])
+        (line, right), (other, left) = (_on_a_side(value, variable, sign) for sign in (1, -1))
+        right = right(int(order))
+        # A line that is one about 0 has one series there: SymPy could take ten times as long as over that to
+        # work out the other side's, which it writes otherwise, and to show that the two are the same.
+        left = right if line == other and _is_one_about_0(line, variable) else left(int(order))
         if right != left and not same_at_points(right, left, checks.points):
             # Two that differ at a point are not one, and SymPy can take long to simplify their difference.
             raise Failed("no-series")
@@ -620,16 +627,44 @@ def _series(checks, value, variable, order):
     return sympy.Add(*kept)
 
 
+def _is_of_a_name(part, variable):
+    """Whether a part is a root, or an absolute value, of what has a name in it other than `variable`: which
+    of its values it has turns on whether that name is above 0 or below it."""
+    is_one = isinstance(part, sympy.Abs) or part.is_Pow and part.exp.is_Rational and not part.exp.is_Integer
+    return is_one and part.args[0].free_symbols - {variable} != set()
+
+
+def _is_one_about_0(line, variable):
+    """Whether a line is, by what it is made of, a quotient of two power series about 0, so that it has the
+    same series on each side: of sums, products and whole powers of such, a power to a fraction of one that
+    is a number above 0 at 0, and e to one, or a sine or the like of one, that has a value at 0."""
+    if not line.has(variable) or line == variable:
+        return True
+    if not all(_is_one_about_0(part, variable) for part in line.args):
+        return False
+    if line.is_Add or line.is_Mul or line.is_Pow and line.exp.is_Integer:
+        return True
+    if line.is_Pow:
+        return bool(line.exp.is_Rational and line.base.subs(variable, 0).is_positive)
+    return isinstance(line, (sympy.exp, sympy.sin, sympy.cos, sympy.sinh, sympy.cosh)) \
+        and not line.args[0].subs(variable, 0).has(sympy.zoo, sympy.nan, sympy.oo, sympy.AccumBounds)
+
+
 def _on_a_side(value, variable, sign):
-    """What gives, for an order, the series on one side of 0 of a line with a power in it to a fraction whose
-    denominator is odd: the variable is there `sign` times a number above 0. SymPy takes a name in a series
-    for a number above 0, and so makes a^(2/3) of ∛(a²); it joins the roots of −1 that it takes out of two
-    roots into one that the app reads otherwise; and it has no series of an odd root as the app reads one.
-    So it is given none of those to read:
+    """The line in the variable as SymPy is given it on one side of 0, and what gives, for an order, its
+    series there: of a line with a power in it to a fraction whose denominator is odd, or with a root or an
+    absolute value of another name (`_is_of_a_name`): the variable is there `sign` times a number above 0.
+    SymPy takes a name in a series for a number above 0, and so makes a^(2/3) of ∛(a²), a of √(a²) and of
+    |a|, and i·√a·√(1 − x) of √(a(x − 1)); it joins the roots of −1 that it takes out of two roots into one
+    that the app reads otherwise; and it has no series of an odd root as the app reads one. So it is given
+    none of those to read:
 
     - a root, or a power to a fraction, of what is u₀ at 0, where that has a name in it, is that of u₀
       times the same power of 1 + (u − u₀)/u₀, which is 1 at 0, so that SymPy's own power of it is the one
-      meant, whatever the names are;
+      meant, whatever the names are. But an even root of what is real at 0, may be below 0 there and has an
+      i in it past 0, as of a + i·x, has another value on each side of 0 where a is below 0, and no series;
+    - an absolute value of what is u₀ at 0, and not 0 there, is |u₀| times u/u₀, which is 1 at 0, where
+      that is shown to be real just past 0. Where it is not, as of |a + i·x|, no series is given;
     - an odd root of what is a number at 0 is a power with that number's sign; of what is 0 there, or has
       no value, one with the sign of the first term of what is under it, or of what that tends to, where
       either has one; and is otherwise made again with the variable above 0 (rows.odd_root). Where it is
@@ -637,9 +672,9 @@ def _on_a_side(value, variable, sign):
     - but an odd root of what is real at 0 and is not shown to be real just past it, as of i·x − 1, is not
       the real root there: it stays an odd root, or is the principal power where what is under it is not
       real at 0 either;
-    - each power to a fraction with no variable in it, of what has a name in it, is a name of its own
-      while the series is taken, and is put back after as it was: but one whose denominator is odd, of
-      what is real and never below 0, of which the real power is the principal one;
+    - each power to a fraction, and each absolute value, with no variable in it, of what has a name in it, is
+      a name of its own while the series is taken, and is put back after as it was: but one whose
+      denominator is odd, of what is real and never below 0, of which the real power is the principal one;
     - and a power of what has a name in it that SymPy makes on the way, as it joins those, is read as the
       app reads it written (build.power). One of a number is the principal one, as SymPy joins the roots
       of −1 that it takes out of two roots of numbers below 0."""
@@ -649,9 +684,19 @@ def _on_a_side(value, variable, sign):
         return isinstance(part, rows.OddRoot) or part.is_Pow and part.exp.is_Rational and not part.exp.is_Integer
 
     def near(part):
+        if isinstance(part, sympy.Abs):
+            under, first = part.args[0], part.args[0].subs(above, 0)
+            is_told = first != 0 and not first.has(sympy.zoo, sympy.nan, sympy.oo)
+            ratio = under / first if is_told else under
+            if not decide.is_real_valued(ratio) and not _is_real_past_0_as_at_0(ratio, above):
+                raise Failed("no-series")
+            return abs(first) * ratio if is_told else part
         under, count = (part.args[0], 1 / part.args[1]) if isinstance(part, rows.OddRoot) else part.args
         first = under.subs(above, 0)
         if first.free_symbols and not first.has(sympy.zoo, sympy.nan, sympy.oo):
+            if part.is_Pow and under.has(sympy.I) and decide.is_real_valued(first) \
+                    and not rows.is_never_below_0(first) and not decide.is_real_valued(under):
+                raise Failed("no-series")
             return (rows.odd_root(first, part.args[1]) if isinstance(part, rows.OddRoot) else first ** count) \
                 * (1 + (under - first) / first) ** count
         if not isinstance(part, rows.OddRoot):
@@ -681,12 +726,14 @@ def _on_a_side(value, variable, sign):
             break
         else:
             roots = []
-    there = there.replace(lambda part: is_root(part) and part.has(above), near, simultaneous=False)
+    there = there.replace(lambda part: part.has(above) and (is_root(part) or _is_of_a_name(part, above)), near,
+                          simultaneous=False)
     if any(root.has(above) for root in there.atoms(rows.OddRoot)):
         raise Failed("no-series")
-    names = {}
+    line, names = there.xreplace({above: sign * variable}), {}
     there = there.replace(
-        lambda part: part.is_Pow and is_root(part) and not part.has(above) and not part.base.is_number
+        lambda part: isinstance(part, sympy.Abs) and not part.has(above) and part.free_symbols
+        or part.is_Pow and is_root(part) and not part.has(above) and not part.base.is_number
         and not (part.exp.q % 2 and decide.is_real_valued(part.base) and rows.is_never_below_0(part.base)),
         lambda part: names.setdefault(part, sympy.Dummy()), simultaneous=False)
 
@@ -700,7 +747,7 @@ def _on_a_side(value, variable, sign):
         if found.has(sympy.zoo, sympy.nan):
             raise Failed("no-series")
         return found
-    return series
+    return line, series
 
 
 # The functions that are 0 at 0 and have the slope 1 there: one of what is small is as small.
