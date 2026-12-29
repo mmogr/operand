@@ -6,6 +6,14 @@
 # pictures, which scripts/readme_pictures.sh alone does. With `engine` it runs every other test target of the app's scheme, so one
 # added there is run: SymPyEngine's, the engine's contract against SymPy in the
 # embedded CPython, in the app.
+#
+# `ui-1`, `ui-2` and `ui-3` are the tests of `ui` in three parts, each a leg of
+# `make ci` and a job of its own there, side by side. Where the simulator
+# cannot end the app, which is told of below, the tests of that job go on in
+# another run some ten minutes later, and one job for all of them did not end
+# within its time when that came twice. The first two parts run the classes
+# named for them here, and the third every other class of `ui`, so a class that
+# is added runs there with nothing to list.
 # The app's build phase copies in what `make app-engine`
 # installed, and fails on a bundle scripts/check_engine_bundle.sh refuses.
 # It builds in a folder no other build uses; `build-app` in the Makefile says
@@ -56,12 +64,25 @@ leg=${1:-}
 stall=${OPERAND_STALL_SECONDS:-300}
 most=3
 watch=$(cd "$(dirname "$0")" && pwd)/touch_watch.py
+# The classes of the first and the second part of `ui`. By the times of nine
+# runs on GitHub's machine the tests of each part take seven to nine minutes,
+# and no other way to divide the classes has a shorter longest part. Each part
+# has one or two of the five tests that open a menu of the system's, which are
+# the longest by far, and in which the app most often could not be ended.
+first="TouchTests"
+second="LicencesTouchTests ToolsTouchTests"
 case "$leg" in
 engine) set -- -skip-testing:TouchTests ;;
-ui) set -- -only-testing:TouchTests -skip-testing:TouchTests/GraphTouchTests \
+ui | ui-3) set -- -only-testing:TouchTests -skip-testing:TouchTests/GraphTouchTests \
 	-skip-testing:TouchTests/ReadmePictureTests ;;
+ui-1 | ui-2) set -- ;;
 ui-graph) set -- -only-testing:TouchTests/GraphTouchTests ;;
-*) echo "usage: scripts/test_engine.sh engine|ui|ui-graph" >&2; exit 64 ;;
+*) echo "usage: scripts/test_engine.sh engine|ui|ui-1|ui-2|ui-3|ui-graph" >&2; exit 64 ;;
+esac
+case "$leg" in
+ui-1) for class in $first; do set -- "$@" "-only-testing:TouchTests/$class"; done ;;
+ui-2) for class in $second; do set -- "$@" "-only-testing:TouchTests/$class"; done ;;
+ui-3) for class in $first $second; do set -- "$@" "-skip-testing:TouchTests/$class"; done ;;
 esac
 
 device=$(xcrun simctl list devices available -j | xcrun python3 -I -c '

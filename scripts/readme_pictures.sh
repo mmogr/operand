@@ -2,8 +2,8 @@
 # Takes the pictures README.md shows, docs/pictures, of the app itself:
 # TouchTests/ReadmePictureTests types what is in them, in a closed iPhone Duo
 # simulator of its own, made here and deleted at the end, with the clock at 9:41.
-# No other run has those tests, as `make test-ui` is near its limit of time on
-# GitHub's machine, so what they type is worked out again only by this.
+# No other run has those tests, as the tests of touch take long on GitHub's
+# machine, so what they type is worked out again only by this.
 set -eu
 
 cd "$(dirname "$0")/.."

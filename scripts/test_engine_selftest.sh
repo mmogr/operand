@@ -13,7 +13,9 @@
 # stalled, stops one that is slow and still takes steps, or builds in the
 # folder that `make build-app` builds in; and for a test of touch that opens the test runner in place of the app,
 # and one of the app that none of `make test-engine`, `make test-ui` and `make
-# test-ui-graph` runs, or more than one. The script runs as it is, in folders
+# test-ui-graph` runs, or more than one, or that none of the legs of `make ci`
+# does, or more than one, or a leg that names a class of tests that is not
+# there. The script runs as it is, in folders
 # that stand for checkouts, with an xcodebuild and a list of simulators that
 # are made up, so nothing is built and no simulator is started. The made-up
 # xcodebuild notes when it starts and ends, and stays until it is let go.
@@ -26,7 +28,7 @@ scratch=$(mktemp -d)
 device="selftest-$$"
 lock="$(getconf DARWIN_USER_TEMP_DIR)operand-test-engine-$device.lock"
 trap 'touch "$scratch/go"; rm -rf "$scratch" "$lock"' EXIT
-mkdir -p "$scratch/bin" "$scratch/first/.build" "$scratch/second/.build" "$scratch/third/.build"
+mkdir -p "$scratch/bin" "$scratch/first/.build" "$scratch/second/.build" "$scratch/third/.build" "$scratch/legs"
 log="$scratch/log"
 : > "$log"
 failed=0
@@ -159,17 +161,24 @@ grep -Fqx '    9.5 s planted()' "$scratch/second.out" && grep -Fqx '        2.5 
 	grep -Fqx '        0.2 s Tap' "$scratch/second.out" || status=1
 verdict "$status" "it gives how long each test of touch took, and its longest steps"
 
-# once <project> <folder>: passes when each test target of the Xcode project
-# runs in one of the three runs above and in no other, by what each asked of
-# xcodebuild and whether the scheme runs the target at all. The tests of touch
+# once <project> <folder> [<run>...]: passes when each test target of the Xcode
+# project runs in one of the runs and in no other, by what each asked of
+# xcodebuild and whether the scheme runs the target at all. The runs are the
+# three above where none is given. The tests of touch
 # are taken class by class, from the Swift of the folder. ReadmePictureTests is to
-# run in none of the three, and in scripts/readme_pictures.sh. One in a class
-# that others are made from is refused, as each of those would run it. So is
+# run in none of them, and in scripts/readme_pictures.sh. One in a class
+# that others are made from is refused, as each of those would run it. So is a
+# class that a run names and the folder has no test in, as the run would pass
+# with none of its tests. So is
 # `XCUIApplication()`, which opens the test runner and not the app
 # (`Screen.operand`). And so is a tear-down that a failure stops, after which
 # XCTest does not go on.
 once() {
-	plutil -convert json -o "$scratch/project.json" "$1/project.pbxproj"
+	project=$1
+	folder=$2
+	shift 2
+	[ $# != 0 ] || set -- "$scratch/first.asked" "$scratch/second.asked" "$scratch/third.asked"
+	plutil -convert json -o "$scratch/project.json" "$project/project.pbxproj"
 	xcrun python3 -I -c '
 import glob, json, re, sys, xml.etree.ElementTree as xml
 project, scheme, folder, script, *runs = sys.argv[1:]
@@ -204,10 +213,14 @@ for target, name in sorted(units):
     count = sum(runs_in(run, target, name) for run in runs)
     if name in pictures:
         if count or name not in taken: wrong.append("%s is to run in readme_pictures.sh alone" % name)
-    elif count != 1: wrong.append("%s runs in %d of the three" % (name, count))
-print("\n".join(wrong))
-sys.exit(bool(wrong) or not targets or not tested)' "$scratch/project.json" "$1/xcshareddata/xcschemes/Operand.xcscheme" \
-		"$2" "$root/scripts/readme_pictures.sh" "$scratch/first.asked" "$scratch/second.asked" "$scratch/third.asked" > "$scratch/once.out" 2>&1
+    elif count != 1: wrong.append("%s runs in %d of the %d" % (name, count, len(runs)))
+known = targets | {name for _, name in units}
+for run in runs:
+    for name in sorted((named(run, "-only-testing:") | named(run, "-skip-testing:")) - known):
+        if name.count("/") < 2: wrong.append("%s is named in a run, and no test is in it" % name)
+print("\n".join(dict.fromkeys(wrong)))
+sys.exit(bool(wrong) or not targets or not tested)' "$scratch/project.json" "$project/xcshareddata/xcschemes/Operand.xcscheme" \
+		"$folder" "$root/scripts/readme_pictures.sh" "$@" > "$scratch/once.out" 2>&1
 }
 start third "$graph"
 status=0
@@ -218,7 +231,7 @@ cp -R "$root/App/Operand.xcodeproj" "$scratch/planted.xcodeproj"
 sed -i '' '/TestableReference/,/>/s/skipped = "NO"/skipped = "YES"/' "$scratch/planted.xcodeproj/xcshareddata/xcschemes/Operand.xcscheme"
 status=1
 once "$scratch/planted.xcodeproj" "$root/Tests/TouchTests" || status=0
-grep -Fq 'SymPyEngineTests runs in 0 of the three' "$scratch/once.out" || status=1
+grep -Fq 'SymPyEngineTests runs in 0 of the 3' "$scratch/once.out" || status=1
 verdict "$status" "a test target the scheme skips is refused"
 cp -R "$root/Tests/TouchTests" "$scratch/touch"
 printf 'extension TouchTestCase {\n    func testPlanted() {}\n}\n' > "$scratch/touch/Planted.swift"
@@ -238,11 +251,49 @@ once "$root/App/Operand.xcodeproj" "$scratch/touch" || status=0
 grep -Fqx 'Planted.swift:3 stops at a failure in a tear-down, and XCTest with it' "$scratch/once.out" || status=1
 [ "$(grep -c . "$scratch/once.out")" = 1 ] || status=1
 verdict "$status" "a tear-down that a failure stops is refused"
+# The legs of `make ci` that run the script, read from its line, each as make
+# gives it: the tests of `make test-ui` are three of them, in parts. A run for
+# each says what it asks of xcodebuild. Only a leg whose name begins with
+# `test` is asked after, as make runs some of the recipe of `lint` to say it.
+set --
+status=0
+for target in $(sed -n 's/^ci: //p' "$root/Makefile" | tr ' ' '\n' | grep '^test'); do
+	words=$(leg "$target")
+	[ -n "$words" ] || continue
+	mkdir -p "$scratch/legs/$target/.build"
+	start "legs/$target" "$words"
+	wait "$started" || status=1
+	set -- "$@" "$scratch/$target.asked"
+done
+[ $# != 0 ] && once "$root/App/Operand.xcodeproj" "$root/Tests/TouchTests" "$@" || status=1
+verdict "$status" "each test of the app runs in one of the $# legs of make ci that run them, and the pictures' in none"
+status=0
+for left in "$@"; do
+	# The runs are words, split here.
+	# shellcheck disable=SC2046
+	! once "$root/App/Operand.xcodeproj" "$root/Tests/TouchTests" $(printf '%s\n' "$@" | grep -Fvx "$left") || status=1
+	grep -q " runs in 0 of the $(($# - 1))\$" "$scratch/once.out" || status=1
+done
+verdict "$status" "a leg left off make ci is refused, whichever it is"
+status=1
+once "$root/App/Operand.xcodeproj" "$root/Tests/TouchTests" "$@" "$1" || status=0
+grep -q " runs in 2 of the $(($# + 1))\$" "$scratch/once.out" || status=1
+verdict "$status" "a test that two legs run is refused"
+printf '@MainActor final class PlantedTouchTests: TouchTestCase {\n    func testPlanted() {}\n}\n' > "$scratch/touch/Planted.swift"
+status=0
+once "$root/App/Operand.xcodeproj" "$scratch/touch" "$@" && once "$root/App/Operand.xcodeproj" "$scratch/touch" || status=1
+verdict "$status" "a class of tests that is added runs in one leg, and in make test-ui, with nothing to list"
+echo '-only-testing:TouchTests/PlantedTouchTests' > "$scratch/planted.asked"
+status=1
+once "$root/App/Operand.xcodeproj" "$root/Tests/TouchTests" "$@" "$scratch/planted.asked" || status=0
+grep -Fqx 'TouchTests/PlantedTouchTests is named in a run, and no test is in it' "$scratch/once.out" || status=1
+[ "$(grep -c . "$scratch/once.out")" = 1 ] || status=1
+verdict "$status" "a leg that names a class no test is in is refused"
 sed 's/ -skip-testing:[^ ]*//g' "$scratch/second.asked" > "$scratch/both.asked"
 mv "$scratch/both.asked" "$scratch/second.asked"
 status=1
 once "$root/App/Operand.xcodeproj" "$root/Tests/TouchTests" || status=0
-grep -Fqx 'TouchTests/GraphTouchTests runs in 2 of the three' "$scratch/once.out" || status=1
+grep -Fqx 'TouchTests/GraphTouchTests runs in 2 of the 3' "$scratch/once.out" || status=1
 verdict "$status" "a class of tests that runs in two legs is refused"
 status=1
 grep -Fqx 'TouchTests/ReadmePictureTests is to run in readme_pictures.sh alone' "$scratch/once.out" && status=0
