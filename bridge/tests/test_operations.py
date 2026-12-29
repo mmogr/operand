@@ -574,12 +574,12 @@ class ReadingTests(unittest.TestCase):
                 self.assertEqual(asked("series", ["mul", ["pow", "x", 2], ["root", ["sin", "x"], 3]], '"x",%d' % order)["failed"],
                                  "no-series")
 
+    def near(self, line, order, at):
+        """How far the series is from the line at a small x, over x to the order."""
+        found = self.given("series", line, '"x",%d' % order)
+        return abs(value(found, at) - value(line, at)) / abs(at["x"]) ** order
+
     def test_a_series_makes_no_other_power_of_a_root_of_a_name_beside_the_variable(self):
-        def near(line, order, at):
-            """How far the series is from the line at a small x, over x to the order."""
-            reply = asked("series", line, '"x",%d' % order)
-            self.assertNotIn("failed", reply, line)
-            return abs(value(reply["forms"][0]["expression"], at) - value(line, at)) / abs(at["x"]) ** order
         square = ["root", ["pow", "a", 2], 3]
         # SymPy has a^(2/3) for ∛(a²), which is that as the app reads it, and which the principal one is not.
         self.assertEqual(asked("series", ["pow", ["add", "x", square], 2], '"x",2')["forms"][0]["expression"],
@@ -596,7 +596,80 @@ class ReadingTests(unittest.TestCase):
             for a in (1.7, -1.7):
                 for x in (1e-3, -1e-3):
                     with self.subTest(line, a=a, x=x):
-                        self.assertLess(near(line, 2, {"a": a, "x": x}), 1e-1)
+                        self.assertLess(self.near(line, 2, {"a": a, "x": x}), 1e-1)
+
+    def test_a_series_is_of_the_line_where_the_sign_of_another_name_decides_a_root(self):
+        square, less = ["sqrt", ["pow", "a", 2]], ["mul", "a", ["add", "x", -1]]
+        # SymPy has 2ax for the second term of the first, and i·√a·x for the first of the second.
+        self.assertEqual(self.given("series", ["pow", ["add", square, "x"], 2], '"x",2'),
+                         ["add", ["pow", "a", 2], ["pow", "x", 2], ["mul", 2, "x", square]])
+        root = ["sqrt", ["mul", -1, "a"]]
+        self.assertEqual(self.given("series", ["mul", "x", ["sqrt", less]], '"x",2'),
+                         ["add", ["div", ["mul", -1, ["pow", "x", 2], root], 2], ["mul", "x", root]])
+        for line in (["pow", ["add", square, "x"], 2], ["mul", "x", ["sqrt", less]], ["div", 1, ["add", ["abs", "a"], "x"]],
+                     ["pow", ["add", ["abs", "a"], "x"], 3], ["sqrt", ["pow", ["add", "x", "a"], 2]], ["root", less, 4],
+                     ["div", 1, ["sqrt", less]], ["mul", ["sqrt", "a"], ["sqrt", less]],
+                     ["sqrt", ["mul", ["pow", "x", 4], less]], ["pow", ["add", ["root", ["pow", "a", 4], 4], "x"], 2],
+                     ["exp", ["mul", "x", ["sqrt", ["pow", "a", 2]]]], ["abs", ["add", "x", "a"]],
+                     ["div", ["abs", ["add", ["sin", "x"], "a"]], ["add", ["abs", "a"], "x"]],
+                     ["sqrt", ["add", ["exp", "x"], "a"]],
+                     ["abs", ["sqrt", ["add", "x", "a"]]], ["abs", ["sqrt", ["add", ["mul", "a", "x"], 1]]],
+                     ["abs", ["pow", ["add", ["pow", "x", 2], ["pow", "a", 2]], ["div", -1, 2]]]):
+            for a in (1.7, -1.7):
+                for x in (1e-3, -1e-3):
+                    with self.subTest(line, a=a, x=x):
+                        self.assertLess(self.near(line, 2, {"a": a, "x": x}), 1e-1)
+        # Near −1, whose root is i, a number with i·x added has a root near i on one side of 0 and near −i on the
+        # other. And SymPy takes what is under an absolute value for real, which a + i·x is not.
+        for line in (["sqrt", ["add", "a", ["mul", ["constant", "i"], "x"]]],
+                     ["sqrt", ["add", ["mul", -1, ["pow", "a", 2]], ["mul", ["constant", "i"], "x"]]],
+                     ["abs", ["add", "a", ["mul", ["constant", "i"], "x"]]]):
+            with self.subTest(line):
+                self.assertEqual(asked("series", line, '"x",2'), {"version": 5, "failed": "no-series"})
+
+    def test_series_drawn_at_random_with_a_name_under_an_even_root_are_near_their_lines_on_both_sides_of_0(self):
+        draw = Draws(1509)
+
+        def root(under):
+            return draw.choice([["sqrt", under], ["root", under, 4], ["pow", under, ["div", draw.choice([-1, 3]), 2]]])
+        for _ in range(24):
+            beside = draw.choice([["sqrt", ["pow", "a", 2]], ["sqrt", ["mul", "a", "b"]], ["abs", "b"], root("a"),
+                                  ["sqrt", ["div", "a", "b"]]])
+            under = draw.choice([["mul", "a", ["add", "x", -1]], ["add", "x", "a"], ["add", ["mul", "a", "x"], "b"],
+                                 ["mul", "a", ["add", "x", "b"]], ["pow", ["add", "x", "b"], 2]])
+            line = draw.choice([["pow", ["add", beside, "x"], draw.choice([2, 3, -1])], ["mul", beside, root(under)],
+                                ["add", root(under), ["mul", beside, "x"]], ["div", root(under), ["add", beside, "x"]]])
+            for at in BOTH_SIDES:
+                for x in (1e-4, -1e-4):
+                    with self.subTest(line, at=at, x=x):
+                        self.assertLess(self.near(line, 2, {**at, "x": x}), 1e-1)
+
+    def test_a_line_that_is_one_about_0_has_its_series_taken_on_one_side(self):
+        x, a = sympy.symbols("x a")
+        one = sympy.sqrt(1 + (sympy.exp(x) - 1) / a)
+        for line in (one, a / x + one, sympy.sin(x) / one ** 3, sympy.exp(one), sympy.sqrt(a)):
+            with self.subTest(line):
+                self.assertTrue(operations._is_one_about_0(line, x))
+        for line in (sympy.sqrt(x), abs(x), sympy.sqrt(x - 1), sympy.ln(1 + x), sympy.exp(1 / x), one + sympy.sqrt(x ** 2),
+                     sympy.sqrt(a + x), a ** x, sympy.atan(x)):
+            with self.subTest(line):
+                self.assertFalse(operations._is_one_about_0(line, x))
+        # √(x²) is x on one side and −x on the other: what is made ready for each is not one line.
+        self.assertEqual(asked("series", ["add", ["sqrt", ["add", "a", 1]], ["sqrt", ["pow", "x", 2]]], '"x",2'),
+                         {"version": 5, "failed": "no-series"})
+        taken = []
+        with patch.attribute(sympy, "series", lambda *given, _series=sympy.series, **how:
+                             taken.append(given) or _series(*given, **how)):
+            self.given("series", ["sqrt", ["add", ["exp", "x"], "a"]], '"x",4')
+        self.assertEqual(len(taken), 1)
+
+    def test_a_line_with_no_name_under_a_root_is_sympys_own_to_take_the_series_of(self):
+        def refuse(*_):
+            raise AssertionError("made ready")
+        with patch.attribute(operations, "_on_a_side", refuse):
+            for line in (["sqrt", ["add", "x", 1]], ["exp", ["mul", "a", "x"]], ["mul", "a", ["root", ["add", 2, "x"], 4]]):
+                with self.subTest(line):
+                    self.assertNotIn("failed", asked("series", line, '"x",2'))
 
     def test_lines_drawn_at_random_are_equal_to_what_each_operation_gives_on_both_sides_of_0(self):
         for operation, seed in (("expand", 1497), ("factor", 2497)):

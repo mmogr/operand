@@ -55,6 +55,7 @@ struct OddRootTests {
         let (third, sixth, name) = (Self.third, Self.sixth, #""a""#)
         let (line, stays) = (#"["mul",\#(third),\#(sixth)]"#, #"["mul",\#(sixth),\#(third)]"#)
         let turned = #"["pow",["root",-1,6],2]"#
+        let root = #"["sqrt",["mul",-1,"b"]]"#
         let (cubed, fifth) = (#"["pow",["add","a","b"],["div",3,2]]"#, #"["pow",["add","a","b"],["div",5,2]]"#)
         let asked = [
             (try Self.request("expand", line), stays), (try Self.request("factor", line), stays),
@@ -70,6 +71,15 @@ struct OddRootTests {
                 #"["add",["div",["mul",-2,"b",\#(cubed)],3],["div",["mul",2,\#(fifth)],5]]"#
             ),
             (try Self.request("series", #"["root",["add","a",-1],3]"#, name, "1"), #"["add",["div","a",3],-1]"#),
+            (
+                // √(b²) is b to SymPy, and √(b(a − 1)) is i·√b·√(1 − a), which is so where b is above 0 alone.
+                try Self.request("series", #"["pow",["add",["sqrt",["pow","b",2]],"a"],2]"#, name, "2"),
+                #"["add",["pow","a",2],["mul",2,"a",["sqrt",["pow","b",2]]],["pow","b",2]]"#
+            ),
+            (
+                try Self.request("series", #"["sqrt",["mul","b",["add","a",-1]]]"#, name, "1"),
+                #"["add",["div",["mul",-1,"a",\#(root)],2],\#(root)]"#
+            ),
         ]
         for (request, given) in asked {
             let result = try await queue.submit(request, for: Self.owner).result
