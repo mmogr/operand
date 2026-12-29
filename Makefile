@@ -297,11 +297,20 @@ test-engine: app-engine
 	scripts/test_engine.sh engine
 
 # For a touch that does not do in the app what it should: TouchTests, in the
-# same build and simulator. Those of the graph are a leg of their own, so
-# neither job is near its limit of time.
+# same build and simulator, but those of the graph, which `make test-ui-graph`
+# runs.
 .PHONY: test-ui
 test-ui: app-engine
 	scripts/test_engine.sh ui
+
+# The legs of `make ci` that run the tests of `make test-ui`, in three parts,
+# so CI runs them side by side, and a simulator that cannot end the app, after
+# which the tests of a job go on some ten minutes later, costs one part its
+# time and not all of them. scripts/test_engine.sh says which classes are in
+# which part: one that is added is in the third, with nothing to list.
+.PHONY: test-ui-1 test-ui-2 test-ui-3
+test-ui-1 test-ui-2 test-ui-3: app-engine
+	scripts/test_engine.sh $(@:test-%=%)
 
 # Takes the pictures the README shows again, of the app in a simulator of its own.
 .PHONY: readme-pictures
@@ -356,4 +365,4 @@ selftest:
 selftest-1 selftest-2 selftest-3:
 	@$(MAKE) --no-print-directory selftest PART=$(@:selftest-%=%)/3
 
-ci: toolchain fmt-check lint enforce build build-app build-trial test test-bridge test-solve test-engine test-ui test-ui-graph unused selftest-1 selftest-2 selftest-3
+ci: toolchain fmt-check lint enforce build build-app build-trial test test-bridge test-solve test-engine test-ui-1 test-ui-2 test-ui-3 test-ui-graph unused selftest-1 selftest-2 selftest-3

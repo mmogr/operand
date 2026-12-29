@@ -139,8 +139,8 @@ jobs:
       - uses: ./.github/actions/toolchain
       - name: Run the engine contract on SymPy, in the app
         run: make test-engine
-  test-ui:
-    name: Test UI
+  test-ui-1:
+    name: Test UI 1
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
@@ -148,8 +148,30 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/toolchain
-      - name: Run the tests of touch in the app but those of the graph
-        run: make test-ui
+      - name: Run the tests of touch in the app but those of the graph, part 1 of 3
+        run: make test-ui-1
+  test-ui-2:
+    name: Test UI 2
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - name: Run the tests of touch in the app but those of the graph, part 2 of 3
+        run: make test-ui-2
+  test-ui-3:
+    name: Test UI 3
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - name: Run the tests of touch in the app but those of the graph, part 3 of 3
+        run: make test-ui-3
   test-ui-graph:
     name: Test UI Graph
     runs-on: xcode-27
@@ -221,7 +243,9 @@ jobs:
       - test-bridge
       - test-solve
       - test-engine
-      - test-ui
+      - test-ui-1
+      - test-ui-2
+      - test-ui-3
       - test-ui-graph
       - unused
       - selftest-1

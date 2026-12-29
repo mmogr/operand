@@ -22,10 +22,14 @@ CI_PATH = os.path.join(".github", "workflows", "ci.yml")
 ACTION_PATH = os.path.join(".github", "actions", "toolchain", "action.yml")
 
 # Each leg's job: its id, its name, its timeout in minutes, and its steps
-# after the checkout and the toolchain action, as (name, command). Those of the
-# two touch jobs are what two tries of their tests need when the first stalls
-# (scripts/test_engine.sh), by the longest each part took in 72 runs that passed:
-# 40 and 34 minutes, rounded up.
+# after the checkout and the toolchain action, as (name, command). That of Test
+# UI Graph is what two tries of its tests need when the first stalls
+# (scripts/test_engine.sh), by the longest it took in 72 runs that passed: 34
+# minutes, rounded up. The three parts of the other tests of touch keep the 45
+# minutes that the one job of all of them had. By the logs of 23 runs of that
+# job, a part is reckoned at 17 or 18 minutes, 9 of them before its first test,
+# and each time the simulator cannot end the app at 10 more, so a part that
+# meets that twice at about 38, and at 43 on the slowest machine seen.
 JOBS = {
     "fmt-check": ("format", "Format", 15, [("Check formatting", "make fmt-check")]),
     "lint": ("lint", "Lint", 20, [("Lint Swift, scripts and workflows", "make lint")]),
@@ -37,7 +41,9 @@ JOBS = {
     "test-bridge": ("test-bridge", "Test Bridge", 20, [("Run the bridge tests on the pinned interpreter", "make test-bridge")]),
     "test-solve": ("test-solve", "Test Solve", 20, [("Hold how often solve refuses and answers wrongly", "make test-solve")]),
     "test-engine": ("test-engine", "Test Engine", 30, [("Run the engine contract on SymPy, in the app", "make test-engine")]),
-    "test-ui": ("test-ui", "Test UI", 45, [("Run the tests of touch in the app but those of the graph", "make test-ui")]),
+    "test-ui-1": ("test-ui-1", "Test UI 1", 45, [("Run the tests of touch in the app but those of the graph, part 1 of 3", "make test-ui-1")]),
+    "test-ui-2": ("test-ui-2", "Test UI 2", 45, [("Run the tests of touch in the app but those of the graph, part 2 of 3", "make test-ui-2")]),
+    "test-ui-3": ("test-ui-3", "Test UI 3", 45, [("Run the tests of touch in the app but those of the graph, part 3 of 3", "make test-ui-3")]),
     "test-ui-graph": ("test-ui-graph", "Test UI Graph", 35, [("Run the tests of touch of the graph in the app", "make test-ui-graph")]),
     "unused": ("unused", "Unused Code", 20, [("Look for code nothing uses", "make unused")]),
     "selftest-1": ("selftest-1", "Self-test 1", 30, [("Plant a violation for each check, part 1 of 3", "make selftest-1")]),

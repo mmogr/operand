@@ -17,12 +17,19 @@ make ci          # everything CI requires
 `make ci` runs, in order: `make toolchain`, `make fmt-check`, `make lint`,
 `make enforce`, `make build`, `make build-app`, `make build-trial`,
 `make test`, `make test-bridge`, `make test-solve`, `make test-engine`,
-`make test-ui`, `make test-ui-graph`, `make unused`, `make selftest-1`,
-`make selftest-2`, `make selftest-3`. Run it before you push.
+`make test-ui-1`, `make test-ui-2`, `make test-ui-3`, `make test-ui-graph`,
+`make unused`, `make selftest-1`, `make selftest-2`, `make selftest-3`. Run it
+before you push.
 CI runs the same legs: a job for each leg after `make toolchain`, and
 `make toolchain` first in each.
 `make selftest` runs every self-test, and `make selftest PART=2/3` the second
 of three parts of them; the last three legs are those three parts.
+`make test-ui` runs the tests of touch but those of the graph in one run, and
+`make test-ui-1`, `make test-ui-2` and `make test-ui-3` are three parts of
+them, so that CI runs them side by side. `scripts/test_engine.sh` names the
+classes of the first two parts, and the third runs every other, so a class
+that is added needs no listing; its self-test fails when a class is in no leg
+of `make ci`, or in two.
 `make build-trial` runs `make engine-bootstrap` first, which downloads the
 engine trial's interpreter, SymPy and mpmath the first time, and then
 `make engine-bytecode`, which compiles them in an installed iOS simulator.
@@ -49,7 +56,8 @@ from outside it, but for `GraphTouchTests`, which `make test-ui-graph` runs, and
 pictures again. Run that by hand when the look of the app changes.
 Each prints how long its tests took. A test of touch that fails is printed
 with the step that did not happen, and what was on screen is in
-`.build/test-ui.xcresult` or `.build/test-ui-graph.xcresult`.
+`.build/test-ui.xcresult` or `.build/test-ui-graph.xcresult`, or for a part
+in `.build/test-ui-1.xcresult` and so on.
 For the tests of touch the app is installed in the simulator before the first
 test, and each test opens it by its identifier.
 When each of these tests begins and ends is printed as it does. A run in which
@@ -66,7 +74,7 @@ failed, or whose app crashed, is not run again, and no run goes on after one.
 When the app could not be ended in a tear-down, what there is to see of its
 process and what the simulator logged of its end are printed, and the run is
 stopped after one minute, as XCTest says nothing more. All that xcodebuild said is in
-`.build/test-ui.log` or `.build/test-ui-graph.log`.
+`.build/test-ui.log` or `.build/test-ui-graph.log`, or a part's own.
 A second run of any of them on the same Mac, from any checkout, waits for the
 first, as they share the simulator.
 
