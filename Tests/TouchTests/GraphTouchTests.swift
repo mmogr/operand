@@ -11,6 +11,30 @@ import XCTest
         screen.expect(screen.graph("1 curve"), "Plot opens the graph with the line's curve")
     }
 
+    /// Two lines leave the graph more than the keypad had, down to the same foot, and
+    /// are where they were once it is closed.
+    func testTheGraphHasTheRoomFewLinesLeave() {
+        let screen = Screen(worksheet: worksheet, opening: ["a:1", "x+a"], plotting: ["x+a"])
+        screen.expectAnswers(2)
+        let line = screen.line(holding: "a is defined as")
+        let (keypad, before) = (screen.key("7").frame, line.frame)
+        screen.graphButton.tap()
+        screen.expect(screen.slider("a"), "the graph is open with its slider")
+        settle(line)
+        XCTAssertLessThan(line.frame.minY, before.minY - 40, "The lines left the graph no room")
+        XCTAssertLessThan(screen.graph("x from").frame.minY, keypad.minY - 54 * 2, "The graph is no taller")
+        screen.graphButton.tap()
+        screen.expect(screen.key("7"), "the keypad is back")
+        settle(line)
+        XCTAssertEqual(line.frame.minY, before.minY, accuracy: 1, "The lines are not back over the keypad")
+    }
+
+    /// Waits until `element` is twice in one place.
+    private func settle(_ element: XCUIElement) {
+        var last = CGRect.null
+        for _ in 0..<20 where last != element.frame { last = element.frame }
+    }
+
     /// Seven curves are more than fit beneath the graph of a closed phone.
     func testADragAlongTheLegendBringsItsLastCurveIntoView() {
         let screen = Screen(

@@ -38,7 +38,12 @@ public final class Session {
     @ObservationIgnored var retitling: (section: SectionID, gesture: Gesture)?
     @ObservationIgnored var gestures = 0
     /// The drag of a slider under way (`SessionSliders.swift`).
-    @ObservationIgnored var sliding: Sliding?
+    @ObservationIgnored var sliding: Sliding? {
+        didSet { if (sliding != nil) != isSliding { isSliding.toggle() } }
+    }
+    /// Whether one is under way, for the views to go by: it is told of twice a drag,
+    /// and `sliding` changes with each value.
+    private(set) var isSliding = false
     /// What the lines go on showing while a slider moves.
     public internal(set) var held = HeldAnswers()
     /// The curves of the plotted lines, sampled through the queue the lines

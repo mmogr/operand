@@ -43,8 +43,8 @@ enum ScreenLayout: Hashable {
     /// is not edited.
     var keepsGraphForEditing: Bool { self != .linesOverGraph }
 
-    /// The height the keypad takes of a space `width` by `height` points, or
-    /// the graph in its place; the lines have the rest. Its rows of keys and
+    /// The height the keypad takes of a space `width` by `height` points, which is
+    /// the least a graph in its place has; the lines have the rest. Its rows of keys and
     /// the room for one more share a part of the height, and that room is the
     /// lines' too. With the graph above the lines a keypad of six rows takes
     /// less, so there is room for both; one of four rows is as tall as it needs
@@ -57,6 +57,13 @@ enum ScreenLayout: Hashable {
         }
         let keys = arrangement.height(sharing: height * (self == .graphOverLines ? 0.47 : 0.62))
         return arrangement == .wide ? min(keys, arrangement.height) : keys
+    }
+
+    /// The height of a graph in the place of a keypad `keypad` points tall, in a space
+    /// `height` tall whose lines need `lines` points: what they leave, and no less
+    /// than the keypad has. It goes by nothing a slider or a curve changes.
+    static func graphHeight(over keypad: Double, needing lines: Double, in height: Double) -> Double {
+        max(keypad, height - lines)
     }
 
     /// Where the lines and the keypad start across a space `width` points wide,

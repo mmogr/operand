@@ -94,7 +94,8 @@ public struct WorksheetView: View {
                 let fold = Fold.across(space)
                 WorksheetPanes(
                     layout: layout, size: space.size, fold: fold,
-                    covered: isTitleTyped ? max(0, untyped - space.size.height) : 0
+                    covered: isTitleTyped ? max(0, untyped - space.size.height) : 0,
+                    needed: layout.showsKeypad ? 0 : edited.all.needed
                 ) {
                     lines(size: size, layout: layout)
                 } keypad: {
@@ -180,6 +181,7 @@ public struct WorksheetView: View {
                             }
                         }
                         .padding(.vertical)
+                        .modifier(ContentHeight(session: session, room: edited.all))
                         .modifier(KeepsPlaces(session: session, edited: edited))
                     }
                     .onChange(of: revealed) { _, line in
@@ -193,6 +195,7 @@ public struct WorksheetView: View {
                     .modifier(KeepsItsLines(edited: edited, worksheet: session.history.present))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .besides(in: edited.all)
                 .overlay(alignment: .top) { LoadingNotice(session: session) }
                 .dropDestination(for: LiftedPoint.self) { points, _ -> Bool in
                     revealed = session.drop(points)
@@ -208,6 +211,7 @@ public struct WorksheetView: View {
             }
             .coordinateSpace(.named(BesideLine.Space.lines))
         }
+        .coordinateSpace(.named(LinesRoom.space))
         .modifier(SaysAnswers(session: session))
     }
 
