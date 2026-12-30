@@ -97,7 +97,7 @@ extension NodeKind {
     var spacingClass: SpacingClass {
         switch self {
         case .digit, .decimalPoint, .name, .constant, .fraction, .root, .absoluteValue, .brackets, .derivative,
-            .matrix:
+            .matrix, .system:
             .ordinary
         // A name set upright is TeX's `\sin`, and one letter, as f, is a letter.
         case .function(let name, _): name.functionStyle == .upright ? .largeOperator : .ordinary

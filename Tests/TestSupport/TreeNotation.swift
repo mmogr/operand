@@ -9,7 +9,7 @@ import ExpressionCore
 ///
 ///     @frac(x+1;2)   @pow(x;2)   @sqrt(x)   @root(3;x)   @abs(x)   @br(x)
 ///     @int(x;x)   @int(0;1;x;x)   @sum(k;1;n;k)   @prod(k;1;n;k)
-///     @lim(x;0;x)   @diff(x;x)   @mat2x2(a;b;c;d)
+///     @lim(x;0;x)   @diff(x;x)   @mat2x2(a;b;c;d)   @sys(x+y=3;x<y;)
 ///
 /// Any other name after `@` is a function, as `@sin(x)`. A `|` marks a
 /// cursor, as in `@frac(1|;2)`. Identities come from one source in reading
@@ -164,6 +164,7 @@ public struct TreeNotation {
         {
             return .matrix(cells)
         }
+        if word == "sys", let rows = SystemRows(slots) { return .system(rows) }
         guard let name = Name(word), slots.count == 1, !Self.templates.keys.contains(where: { $0.dropLast() == word })
         else { throw NotationError(text: String(text), position: position) }
         return .function(name, argument: slots[0])

@@ -146,8 +146,10 @@ public enum LineError: Error, Hashable, Sendable {
     case parameterIsVariable(Name, function: Name)
     /// The line an operation made says an inequality, which none takes.
     case takesNoInequality
+    /// The line an operation made says a system, which none takes yet.
+    case takesNoSystem
     /// What is to go in place of a name reads, but is an equation, an
-    /// inequality, a definition, a list, a tuple or a matrix.
+    /// inequality, a definition, a list, a tuple, a system or a matrix.
     case notAnExpression
     /// With the names replaced by their values the line would be larger
     /// than a structure may be.
@@ -187,6 +189,7 @@ public enum LineError: Error, Hashable, Sendable {
             "The definition of \(function.text) has a derivative or an indefinite integral by \(parameter.text), "
                 + "so nothing else can go in place of \(parameter.text)."
         case .takesNoInequality: "This operation takes no inequality."
+        case .takesNoSystem: "This operation takes no system."
         case .notAnExpression: "Only an expression can go in place of a name."
         case .tooLarge: "This is too large to work out once its names are given their values."
         }

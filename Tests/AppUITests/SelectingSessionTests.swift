@@ -64,4 +64,28 @@ struct SelectingSessionTests {
         try SessionTests.selectAll(equation)
         #expect(equation.noOffers == nil && !equation.offers.isEmpty)
     }
+
+    /// `1 < x ≤ 3` is not drawn as a region, so it has no badge at all; and a
+    /// system, which no key types, neither, nor the edits a matrix has, though its
+    /// rows are slots as a matrix's cells are.
+    @Test func aChainAndASystemHaveNoBadgeAndSayWhy() throws {
+        let chain = try SessionTests.typed(["1", "is less than", "x", "is less than or equal to", "3"])
+        try SessionTests.selectAll(chain)
+        #expect(try chain.editor.tree.read().chain != nil && chain.lines[0].state == .asTyped)
+        #expect(chain.offers.isEmpty && !chain.offersPlot)
+        #expect(chain.noOffers == "No operation takes an inequality.")
+        let worksheet = Worksheet()
+        let rows = try SessionTests.structure(#"["system",["eq",["add","x","y"],3],["lt","x",1]]"#)
+        let held = try worksheet.applying(
+            .insertLine(
+                try ExpressionTree(writing: rows, ids: IdentitySource()), origin: nil,
+                section: worksheet.sections[0].id,
+                index: 0))
+        let system = Session(Opening(held), engine: ScriptedEngine(script: [:]), saving: UnsavedWorksheet())
+        let line = system.lines[0]
+        system.tap(line.id, at: Cursor(slot: .slot(.row(1), template: line.expression.root.nodes[0].id), offset: 1))
+        #expect(system.editor.matrixEdits.isEmpty && line.state == .asTyped)
+        try SessionTests.selectAll(system)
+        #expect(system.offers.isEmpty && !system.offersPlot && system.noOffers == "No operation takes a system.")
+    }
 }

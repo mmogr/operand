@@ -112,6 +112,18 @@ struct Speaker {
                 .matrix, String(rows.count), String(rows.first?.count ?? 0), spokenRows.joined(separator: ", ")))
     }
 
+    /// A system by how many rows it has and then each of them, as `rows` says
+    /// them, by its place among them. Each row is a sentence of its own, so a
+    /// chain in one is not heard to run on into the next. The rows are said to
+    /// be equations where none has an inequality's sign.
+    func system(_ rows: [Spoken], areEquations: Bool) -> Spoken {
+        let spokenRows = rows.enumerated().map {
+            language.text(.systemRow, String($0.offset + 1), String(rows.count), $0.element.text)
+        }
+        let count = language.text(areEquations ? .systemOfEquations : .systemOfRows, String(rows.count))
+        return Spoken(text: ([count] + spokenRows).joined(separator: ". "))
+    }
+
     /// Parts joined by "comma".
     func list(_ parts: [Spoken]) -> Spoken {
         Spoken(

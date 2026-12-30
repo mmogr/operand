@@ -146,6 +146,22 @@ So one drawing stands for two trees there, and what tells them apart is beside
 the maths and not in it. Which lines those are is said once, by the tree
 (`ExpressionTree.definableFunction`), for the worksheet and for the layout.
 
+Since acceptance, issue #585 added the kind `system` to version 1 in the same
+way, with two to ten rows, `row.0` on, and the head `system` to version 1 of the
+structure's form: its rows, in order, all hold together. `list` stays what a
+solution set is, any of its items, and `tuple` stays a point. A row holds one
+relation and is no expression, so a brace is a whole line, and a row blank or
+half typed is held as any slot is.
+
+It has a line or a row with two of `<`, `≤`, `>` and `≥` that point the same way
+read, where it was refused. That is no new kind, as the tree holds the signs
+typed, and no new head: `1 < x ≤ 3` is `["le",["lt",1,"x"],3]`, one inequality
+with another as its left side, which a result's condition was already written as
+(ADR 0002). An inequality is a side nowhere else, so the form has one meaning. It
+is kept the way round it was typed; a condition has the least side first. No line
+that read before reads as anything else, and no pin of the tree's fixture
+changed.
+
 Since acceptance, issue #342 has an answer's fraction drawn with its minus
 before it: −(2x/3) for `["div",["mul",-2,"x"],3]`, which reads back as −1
 times 2x/3, the same value and another structure. What is typed reads as

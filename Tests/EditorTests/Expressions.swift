@@ -51,6 +51,7 @@ final class Expressions {
             .limit(variable: trees.name("x"), target: trees.name("a"), body: trees.name("x")),
             .derivative(variable: trees.name("x"), body: trees.name("y")),
             .matrix(MatrixCells([[trees.name("a"), trees.name("b")], [trees.name("c"), Slot()]])!),
+            .system(SystemRows([trees.name("a"), Slot()])!),
         ]
         return try ExpressionTree(root: Slot((atoms + names + templates).map(trees.node) + functions))
     }

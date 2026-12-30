@@ -110,17 +110,42 @@ final class TreeWriter {
     /// A part already written as an operand.
     func operand(_ index: Int) throws(WritingRefusal) -> [Node] { try operands[index].get() }
 
-    /// The line's row: an equation, an inequality or a definition may
-    /// stand here.
+    /// The line's row: an equation, an inequality, a chain, a definition or a
+    /// system may stand here.
     func line() throws(WritingRefusal) -> [Node] {
-        guard case .operation(let head, _) = parts[0] else { return try row(0) }
-        if head == .define {
+        switch parts[0] {
+        case .operation(.define, _):
             return try defined(children[0][0]) + [try node(.defines)] + (try row(children[0][1]))
-        }
-        guard let sign = head == .equation ? .equals : head.comparison.map(NodeKind.comparison) else {
+        case .operation(.system, _):
+            var rows: [Slot] = []
+            for part in children[0] {
+                guard let row = try relation(part) else { throw .rowWithoutARelation }
+                rows.append(Slot(row))
+            }
+            guard let system = SystemRows(rows) else { throw .tooLarge }
+            return [try node(.system(system))]
+        default:
+            if let relation = try relation(0) { return relation }
             return try row(0)
         }
-        return try row(children[0][0]) + [try node(sign)] + (try row(children[0][1]))
+    }
+
+    /// A part as a row with its signs in it: an equation, an inequality or a
+    /// chain. `nil` for anything else.
+    private func relation(_ index: Int) throws(WritingRefusal) -> [Node]? {
+        let sign: NodeKind
+        switch parts[index] {
+        case .operation(.equation, _): sign = .equals
+        case .operation(let head, _):
+            guard let comparison = head.comparison else { return nil }
+            sign = .comparison(comparison)
+        default: return nil
+        }
+        let (left, right) = (children[index][0], children[index][1])
+        guard let chain = parts[index].chain else { return try row(left) + [try node(sign)] + (try row(right)) }
+        let first = children[left]
+        return try row(first[0]) + [try node(.comparison(chain.signs[0]))] + (try row(first[1])) + [try node(sign)]
+            + (try row(right))
     }
 
     /// A part as a row: a sum's terms joined by `+` and `−`, or a term.

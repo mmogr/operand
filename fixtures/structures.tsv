@@ -114,3 +114,7 @@ less than	{"version":1,"expression":["lt","y",["add","x",1]]}
 greater than	{"version":1,"expression":["gt","y",["add","x",1]]}
 less than or equal to	{"version":1,"expression":["le","y",["add","x",1]]}
 greater than or equal to	{"version":1,"expression":["ge","y",["add","x",1]]}
+a chain	{"version":1,"expression":["le",["lt",0,"x"],3]}
+a chain that points the other way	{"version":1,"expression":["gt",["ge",3,"x"],1]}
+a system	{"version":1,"expression":["system",["eq",["add","x","y"],3],["eq",["add","x",["mul",-1,"y"]],1]]}
+a system of an equation, an inequality and a chain	{"version":1,"expression":["system",["eq","y",["add","x",1]],["gt","y",0],["le",["lt",0,"x"],3]]}

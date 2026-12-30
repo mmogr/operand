@@ -31,6 +31,8 @@
 {"name":"the head list, with 3 children","expression":["list","x",2,"y"]},
 {"name":"the head tuple, with 2 children","expression":["tuple","x",1]},
 {"name":"the head tuple, with 3 children","expression":["tuple","x",2,"y"]},
+{"name":"the head system, with 2 children","expression":["system",["eq","x","y"],["le",["lt",0,"x"],3]]},
+{"name":"the head system, with 3 children","expression":["system",["eq","x","y"],["gt","x",1],["le",["lt",0,"x"],3]]},
 {"name":"the head integral, with 2 children","expression":["integral","x","x"]},
 {"name":"the head integral, with 4 children","expression":["integral","x","x",0,1]},
 {"name":"the head sum, with 4 children","expression":["sum","k","k",1,"n"]},
@@ -39,6 +41,7 @@
 {"name":"the head limit-left, with 3 children","expression":["limit-left",["div",["sin","x"],"x"],"x",0]},
 {"name":"the head limit-right, with 3 children","expression":["limit-right",["div",["sin","x"],"x"],"x",0]},
 {"name":"the head derivative, with 2 children","expression":["derivative",["pow","x",2],"x"]},
+{"name":"a chain","expression":["gt",["ge",3,"x"],1]},
 {"name":"a function","expression":["sin","x"]},
 {"name":"a function of two arguments","expression":["besselj",0,"x"]},
 {"name":"a matrix","expression":["matrix",[1,"a"],[0,"b"]]}
@@ -120,6 +123,7 @@
 {"name":"a chain with not equal in it","refused":{"version":5,"forms":[{"expression":1,"approximate":false}],"checked":"symbolically","only-where":[["le",["ne","a",0],1]]}},
 {"name":"not equal to a relation","refused":{"version":5,"forms":[{"expression":1,"approximate":false}],"checked":"symbolically","only-where":[["ne","a",["lt","b",0]]]}},
 {"name":"a list in a side","refused":{"version":5,"forms":[{"expression":1,"approximate":false}],"checked":"symbolically","only-where":[["gt",["list","a","b"],0]]}},
+{"name":"a system in a side","refused":{"version":5,"forms":[{"expression":1,"approximate":false}],"checked":"symbolically","only-where":[["gt",["system",["eq","a",1],["eq","b",2]],0]]}},
 {"name":"a relation inside a side","refused":{"version":5,"forms":[{"expression":1,"approximate":false}],"checked":"symbolically","only-where":[["gt",["add",1,["gt","a",0]],0]]}},
 {"name":"a matrix in a side","refused":{"version":5,"forms":[{"expression":1,"approximate":false}],"checked":"symbolically","only-where":[["gt",["determinant",["matrix",["a"]]],0]]}},
 {"name":"any whole number","refused":{"version":5,"forms":[{"expression":1,"approximate":false}],"checked":"symbolically","only-where":[["gt",["mul","a",["constant","whole-number"]],0]]}}

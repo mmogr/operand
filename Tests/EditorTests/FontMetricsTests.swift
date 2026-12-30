@@ -9,7 +9,7 @@ struct FontMetricsTests {
     @Test func everyGlyphTheLayoutSetsIsInTheTables() throws {
         let font = try #require(MathFont.stixTwo)
         let layout = MathLayout.Layout(try Expressions.everything(), metrics: font.metrics)
-        var asked: [(Character, GlyphStyle)] = [("√", .upright), ("(", .upright), (")", .upright), ("|", .upright)]
+        var asked: [(Character, GlyphStyle)] = "√()|{".map { ($0, .upright) }
         for piece in layout.pieces {
             if case .text(let text, let style) = piece.kind { asked += text.map { ($0, style) } }
         }

@@ -86,7 +86,8 @@ extension Structure {
         case .whole(let number), .decimal(let number, _): return number.isNegative
         case .name, .constant, .function: return false
         case .operation(let head, _):
-            return head.comparison != nil || [.add, .mul, .equation, .define, .list, .factorial].contains(head)
+            return head.comparison != nil
+                || [.add, .mul, .equation, .define, .list, .system, .factorial].contains(head)
         case .matrix: return false
         }
     }

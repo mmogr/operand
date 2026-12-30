@@ -121,6 +121,11 @@ extension Speaker {
             return limit(speak(variable), speak(sided?.approached ?? target), speak(body), from: sided?.side)
         case .derivative(let variable, let body): return derivative(speak(variable), speak(body))
         case .matrix(let cells): return matrix(cells.rows.map { $0.map(speak) })
+        case .system(let system):
+            let signs = system.rows.flatMap(\.nodes)
+            return self.system(
+                system.rows.map(speak),
+                areEquations: !signs.contains { if case .comparison = $0.kind { true } else { false } })
         }
     }
 }
@@ -137,7 +142,8 @@ extension NodeKind {
 }
 
 extension SlotRole {
-    // The slot's name, a cell's with its row and column counted from 1. One
+    // The slot's name, a cell's with its row and column counted from 1,
+    // and a row's with its place. One
     // case per role, with no `default`, so a new role is named before this
     // compiles; the lint counts each case as a branch.
     // swiftlint:disable:next cyclomatic_complexity
@@ -158,6 +164,7 @@ extension SlotRole {
         case .target: language.text(.target)
         case .body: language.text(.body)
         case .cell(let row, let column): language.text(.cell, String(row + 1), String(column + 1))
+        case .row(let row): language.text(.row, String(row + 1))
         }
     }
 }

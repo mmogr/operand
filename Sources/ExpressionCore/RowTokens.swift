@@ -35,7 +35,8 @@ struct RowToken {
     /// A number is the longest run of digits and decimal points, the same
     /// run `ExpressionTree.operand(before:)` takes, with at most one point
     /// and a digit on at least one side of it. A whole part of two or more
-    /// digits that starts with 0 is refused (`leadingZero`).
+    /// digits that starts with 0 is refused (`leadingZero`), and so is a
+    /// system, which is the whole of a line and never one thing in a row.
     static func tokens(of row: [Node], in slot: SlotReference) throws(ReadingRefusal) -> [RowToken] {
         var tokens: [RowToken] = []
         var index = 0
@@ -68,6 +69,9 @@ struct RowToken {
                 index = end
                 continue
             }
+            if case .system = row[index].kind {
+                throw ReadingRefusal(.systemNotWhole, Selection(slot: slot, range: index..<index + 1))
+            }
             tokens.append(RowToken(kind: kind(of: row[index]), range: index..<index + 1))
             index += 1
         }
@@ -92,7 +96,7 @@ struct RowToken {
         case .degree: .degree
         case .comma: .comma
         case .digit, .decimalPoint, .fraction, .power, .root, .function, .absoluteValue, .brackets, .integral, .sum,
-            .product, .limit, .derivative, .matrix:
+            .product, .limit, .derivative, .matrix, .system:
             .template(node)
         }
     }

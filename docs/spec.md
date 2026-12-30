@@ -181,8 +181,12 @@ and the [log of the engine trial](adr/log-0003.md).
   parameter in its own definition, and a template's variable in its body, is
   a value there, and is refused before brackets where a function is spelt
   the same.
-- `<`, `>`, `≤` and `≥` make a line an inequality, one to a line. It is shown
+- `<`, `>`, `≤` and `≥` make a line an inequality, with one of them, or two that
+  point the same way, as `1 < x ≤ 3`. It is shown
   as typed with no answer, and no operation takes one.
+- A brace holds two to ten equations or inequalities that are to hold together, a
+  row to each, and is a line of its own. It is shown as typed with no answer. No
+  key types it yet.
 - A change to a line recalculates the lines that depend on it. A line whose
   inputs failed says which input, and shows no stale value.
 - Undo and redo cover every change, and a slider drag is one step.

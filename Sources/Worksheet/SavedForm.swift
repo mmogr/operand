@@ -5,7 +5,7 @@ import ExpressionCore
 /// white space and the keys in the order below. It is the one form a
 /// worksheet is stored in.
 ///
-///     {"version":8,"next":9,"sections":[S,...]}
+///     {"version":9,"next":9,"sections":[S,...]}
 ///     S: {"id":1,"title":"Forces","lines":[L,...]}
 ///     L: {"id":2,"tree":T}
 ///        {"id":3,"tree":T,"plot":0,"range":"-10:10","origin":O,"answer":A}
@@ -74,21 +74,28 @@ import ExpressionCore
 /// a kind of remark (`EngineResult.Remark.Kind`). After it,
 /// a change to this form, or to the structure's form inside it, is a new
 /// version. The reader goes on reading every earlier one. A worksheet is
-/// written in version 8, 7, 6 or 5 when it holds what that adds, and otherwise in
-/// version 4. Version 8 adds `only-where`, and version 7 the sets of remarks that no earlier one has a name
+/// written in version 9, 8, 7, 6 or 5 when it holds what that adds, and otherwise in
+/// version 4. Version 9 adds a system, and a line that is a chain, in a line's
+/// tree. The tree holds a chain in nodes that version 6 has, so a file of version 6
+/// to 8 may hold one, kept by its app as a line that does not read: it is opened,
+/// and the line reads. Version 8 adds `only-where`, and version 7 the sets of
+/// remarks that no earlier one has a name
 /// for, and writes them all by their kinds. Version 6 adds the signs of an inequality in a line's tree,
 /// version 5 `point`, version 4 `range` and version 3 `plot`, which no
 /// earlier version has. Version 2 says how an answer was checked, as
 /// `EngineResult.Check`'s raw value writes it; version 1 said only whether,
 /// with `true` or `false`, and every check was then symbolic, so it is read
 /// as that. `fixtures/worksheet-version-1.json`, `-2.json`, `-3.json`,
-/// `-4.json`, `-5.json`, `-6.json`, `-7.json` and `-8.json` are a worksheet of each
-/// version, which `SavedFormTests` reads, and
+/// `-4.json`, `-5.json`, `-6.json`, `-7.json`, `-8.json` and `-9.json` are a worksheet of each
+/// version, which `SavedFormTests`, `SavedConditionTests` and `SavedSystemTests` read, and
 /// `fixtures/worksheet-version-4-remarks.json` is one with every remark that has
 /// a name, which `SavedRemarkTests` does.
 public enum SavedForm {
     /// The latest version, which this reader reads up to.
-    public static let version = 8
+    public static let version = 9
+    /// The version a worksheet with an answer that says where it holds is written
+    /// in, where no line is a chain or holds a system.
+    static let versionWithNoSystem = 8
     /// The version a worksheet with a remark that has no name is written in, where
     /// no answer in it says where it holds.
     static let versionWithNoCondition = 7

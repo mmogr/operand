@@ -100,6 +100,7 @@ extension Delimiter {
         case .bar: "|"
         case .openSquare: "["
         case .closeSquare: "]"
+        case .openBrace: "{"
         }
     }
 }

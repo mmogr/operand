@@ -85,9 +85,8 @@ public enum ReadingRule: String, CaseIterable, Sendable {
     /// function's name is the head: `sin(x)` is `["sin","x"]`.
     case function
     /// Round brackets holding commas are a tuple of two or more items, each
-    /// an expression or an equation with one `=`: a list of equations is a
-    /// tuple of them, as the engine takes a system and gives back a
-    /// solution. Nothing else in a row can mean that. The head is `tuple`;
+    /// an expression or an equation with one `=`. Equations in
+    /// brackets stay a tuple, and are no system. The head is `tuple`;
     /// `list` in `fixtures/trial.json` is how an operation's arguments are
     /// passed, never a typed row.
     case tuple
@@ -96,6 +95,14 @@ public enum ReadingRule: String, CaseIterable, Sendable {
     /// One `<`, `>`, `≤` or `≥` in the line's own row, with something on each
     /// side.
     case inequality
+    /// Two of `<`, `>`, `≤` and `≥` in one row that point the same way, with
+    /// something on each side of each, as `0 < x ≤ 3`: both hold, and it is kept
+    /// as typed (`Chain`).
+    case chain
+    /// A system, which is the whole of a line: each of its rows, from the top
+    /// down, is an equation, an inequality or a chain, and all of them hold.
+    /// The head is `system`.
+    case system
     /// One `:=` in the line's own row: on its left a name, or a name and
     /// its parameters, in brackets after it or as a function template.
     case definition

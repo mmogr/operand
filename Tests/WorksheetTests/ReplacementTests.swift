@@ -70,6 +70,7 @@ struct ReplacementTests {
         for expression in [
             #"["eq","x",2]"#, #"["lt","x",2]"#, #"["gt","x",2]"#, #"["le","x",2]"#, #"["ge","x",2]"#,
             #"["define","a",2]"#, #"["matrix",[1,2]]"#, #"["tuple",1,2]"#,
+            #"["lt",["lt",1,"x"],2]"#, #"["system",["eq","x",2],["eq","y",3]]"#,
         ] {
             #expect(throws: LineError.notAnExpression, "\(expression)") {
                 try Replacement.read(try Typed.tree(expression))

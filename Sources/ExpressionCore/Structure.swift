@@ -43,7 +43,9 @@ public enum Head: String, Hashable, Sendable, CaseIterable {
     case degrees
     /// A left side and a right side.
     case equation = "eq"
-    /// A left side and a right side: the left is less than the right.
+    /// A left side and a right side: the left is less than the right. The left
+    /// side of an inequality may be another that points the same way, and the
+    /// two are then a chain (`Chain`).
     case less = "lt"
     /// As above, with the left greater.
     case greater = "gt"
@@ -58,6 +60,10 @@ public enum Head: String, Hashable, Sendable, CaseIterable {
     case list
     /// Two or more items.
     case tuple
+    /// Two or more equations, inequalities and chains that all hold at once:
+    /// a system. A `list` is of things any of which may hold, as the answers
+    /// of an equation are.
+    case system
     /// An integrand and a variable, then a lower and an upper limit if the
     /// integral is definite.
     case integral
@@ -79,7 +85,7 @@ public enum Head: String, Hashable, Sendable, CaseIterable {
     /// The counts of children the head takes.
     var arities: ClosedRange<Int> {
         switch self {
-        case .add, .mul, .list, .tuple: 2...Int.max
+        case .add, .mul, .list, .tuple, .system: 2...Int.max
         case .div, .pow, .root, .equation, .less, .greater, .lessOrEqual, .greaterOrEqual, .define, .derivative: 2...2
         case .sqrt, .abs, .factorial, .degrees: 1...1
         case .integral: 2...4

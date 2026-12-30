@@ -93,6 +93,33 @@ struct StructureGenerator {
         }
     }
 
+    /// An equation, an inequality or a chain: what a row of a system holds, and,
+    /// but for the equation, what a line of no other kind does.
+    mutating func relation(depth: Int = 3) -> Structure {
+        let signs = Bool.random(using: &random) ? [Head.less, .lessOrEqual] : [.greater, .greaterOrEqual]
+        let first = expression(depth: depth)
+        switch Int.random(in: 0..<3, using: &random) {
+        case 0: return .operation(.equation, [first, expression(depth: depth)])
+        case 1: return .operation(pick(signs), [first, expression(depth: depth)])
+        default: return chain(first, pick(signs), expression(depth: depth), pick(signs), expression(depth: depth))
+        }
+    }
+
+    private func chain(
+        _ first: Structure, _ sign: Head, _ middle: Structure, _ next: Head, _ last: Structure
+    ) -> Structure {
+        .operation(next, [.operation(sign, [first, middle]), last])
+    }
+
+    /// A system of two to ten rows.
+    mutating func system() -> Structure {
+        .operation(
+            .system,
+            (0..<Int.random(in: SystemRows.minimum...SystemRows.maximum, using: &random)).map { _ in
+                relation(depth: 2)
+            })
+    }
+
     // One case per head; the lint counts each case as a branch.
     // swiftlint:disable:next cyclomatic_complexity
     mutating func expression(depth: Int) -> Structure {

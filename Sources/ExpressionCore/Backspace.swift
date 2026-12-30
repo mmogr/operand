@@ -23,13 +23,25 @@ extension ExpressionTree {
         }
         guard let around = slot(place.slot)?.nodes else { throw .noSuchPlace }
         let held = slots.flatMap(\.slot.nodes)
-        // A matrix's cells joined in a row would read as something else, so
-        // one that holds anything is stepped out of, not unwrapped.
-        if case .matrix = node(at: place)?.kind, !held.isEmpty {
+        // A matrix's cells, or a system's rows, joined in a row would read as
+        // something else, so one that holds anything is stepped out of, not
+        // unwrapped.
+        if node(at: place)?.kind.isOfCells == true, !held.isEmpty {
             return Edited(tree: self, cursor: Cursor(slot: place.slot, offset: place.offset), effect: .moved)
         }
         let tree = try replacing(
             place.slot, with: Slot(around.replacingRun(place.offset..<place.offset + 1, with: held)))
         return Edited(tree: tree, cursor: Cursor(slot: place.slot, offset: place.offset))
+    }
+}
+
+extension NodeKind {
+    /// Whether its slots are cells or rows, as many as are typed: a matrix or a
+    /// system.
+    fileprivate var isOfCells: Bool {
+        switch self {
+        case .matrix, .system: true
+        default: false
+        }
     }
 }

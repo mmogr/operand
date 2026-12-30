@@ -19,20 +19,26 @@ public enum StructureCases {
                     return ("the head \(head.rawValue), with \(count)", .operation(head, children))
                 }
             } + [
+                ("a chain", .operation(.greater, [.operation(.greaterOrEqual, [whole("3"), name("x")]), whole("1")])),
                 ("a function", .function(Name("sin")!, [name("x")])),
                 ("a function of two arguments", .function(Name("besselj")!, [whole("0"), name("x")])),
                 ("a matrix", .matrix([[whole("1"), name("a")], [whole("0"), name("b")]])),
             ]
     }
 
-    /// The children of each case of `head`, one list for each count of
-    /// children it takes.
+    // The children of each case of `head`, one list for each count of children
+    // it takes. One case per head; the lint counts each case as a branch.
+    // swiftlint:disable:next cyclomatic_complexity
     private static func children(of head: Head) -> [[Structure]] {
         let (variable, counter, bound) = (name("x"), name("k"), name("n"))
         switch head {
         case .add, .mul, .list, .tuple: return [[variable, whole("1")], [variable, whole("2"), name("y")]]
         case .div, .pow, .root: return [[variable, whole("3")]]
         case .equation, .less, .greater, .lessOrEqual, .greaterOrEqual: return [[variable, whole("2")]]
+        case .system:
+            let equation = Structure.operation(.equation, [variable, name("y")])
+            let chain = Structure.operation(.lessOrEqual, [.operation(.less, [whole("0"), variable]), whole("3")])
+            return [[equation, chain], [equation, .operation(.greater, [variable, whole("1")]), chain]]
         case .define: return [[.function(Name("f")!, [variable]), .operation(.pow, [variable, whole("2")])]]
         case .sqrt, .abs, .factorial: return [[variable]]
         case .degrees: return [[whole("30")]]

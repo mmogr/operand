@@ -90,6 +90,7 @@ struct TreeBoundsTests {
         case .matrix:
             let largest = MatrixSize(rows: MatrixCells.maximumRows, columns: MatrixCells.maximumColumns)!
             roles = MatrixCells(empty: largest).slots.map(\.role)
+        case .system: roles = (0..<SystemRows.maximum).map(SlotRole.row)
         }
         let payload: NodeParts.Payload =
             switch tag {
@@ -105,8 +106,11 @@ struct TreeBoundsTests {
         let envelope = ExpressionTree(unchecked: Slot()).encoded.count
         var longest = 0
         var widest = KindTag.digit
-        // A matrix counts a node for each cell as well as its own.
-        func weight(_ tag: KindTag) throws -> Int { tag == .matrix ? 1 + (try Self.largest(tag)).slots.count : 1 }
+        // A matrix counts a node for each cell as well as its own, and a system
+        // for each row.
+        func weight(_ tag: KindTag) throws -> Int {
+            [.matrix, .system].contains(tag) ? 1 + (try Self.largest(tag)).slots.count : 1
+        }
         for tag in KindTag.allCases {
             let one = ExpressionTree(unchecked: Slot([Node(id: NodeID(NodeID.maximum), kind: try Self.largest(tag))]))
             let size = (one.encoded.count - envelope + 1) / (try weight(tag))

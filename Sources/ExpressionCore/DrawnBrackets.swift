@@ -11,7 +11,7 @@ extension Slot {
         case .name, .constant, .brackets, .absoluteValue, .function, .matrix: return true
         case .digit, .decimalPoint, .plus, .minus, .times, .divide, .equals, .defines, .comparison, .factorial, .degree,
             .comma,
-            .fraction, .power, .root, .integral, .sum, .product, .limit, .derivative:
+            .fraction, .power, .root, .integral, .sum, .product, .limit, .derivative, .system:
             return false
         }
     }

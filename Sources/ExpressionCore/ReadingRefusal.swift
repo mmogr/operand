@@ -86,8 +86,17 @@ public struct ReadingRefusal: Error, Hashable, Sendable {
         /// A relation, as `=`, `:=` or `<`, inside a template's slot, or one
         /// other than `=` in a tuple.
         case relationInsideASlot
-        /// More than one relation in the line, as `1 < x < 3`.
+        /// More than one relation in the line or in a row of a system, but for
+        /// two that make a chain: `x = y = 3`, `1 < x > 0`, `0 < x = 3`. The one
+        /// that is too many is the second, or the third after a chain.
         case moreThanOneRelation
+        /// A row of a system with no `=` and no inequality's sign.
+        case rowWithoutARelation
+        /// A `:=` in a row of a system: no row defines a name.
+        case definitionInARow
+        /// A system in a template's slot, in a row of another, or beside
+        /// anything in a row: it is the whole of a line.
+        case systemNotWhole
         /// What stands left of `:=` is not a name, or a name with its
         /// parameters.
         case definitionLeftSide

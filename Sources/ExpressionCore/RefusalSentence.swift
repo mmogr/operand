@@ -35,7 +35,11 @@ extension ReadingRefusal.Reason {
             "This power's base starts with a number straight after another, so it reads as one number."
         case .mixedNumber: "A number straight before this fraction reads as a mixed number. Put + or × between them."
         case .relationInsideASlot: "A sign such as = or < cannot go inside a template."
-        case .moreThanOneRelation: "A line holds one =, :=, <, >, ≤ or ≥ at most."
+        case .moreThanOneRelation:
+            "A line or a row holds one sign such as = or <, or two of <, ≤, > and ≥ that point the same way."
+        case .rowWithoutARelation: "Each row of a system needs a sign such as = or <."
+        case .definitionInARow: "A row of a system defines no name. Put the definition on a line above the system."
+        case .systemNotWhole: "A system is a line of its own, so nothing goes beside its brace or around it."
         case .definitionLeftSide: "A definition starts with a name, or a name and its parameters, as f(x)."
         case .commaOutsideAnArgumentList: "A comma goes only between the items in brackets or a function's arguments."
         case .variableNotAName: "This variable must be one name."

@@ -13,6 +13,7 @@ struct FreeNamesTests {
     @Test func eachNameComesOnceInTheOrderItFirstAppears() throws {
         #expect(try free(#"["add",["mul","y","x"],"y",["pow","z","x"]]"#) == ["y", "x", "z"])
         #expect(try free(#"["eq",["sin","t"],["matrix",["a","b"]]]"#) == ["t", "a", "b"])
+        #expect(try free(#"["system",["eq","y","x"],["le",["lt",0,"z"],"y"]]"#) == ["y", "x", "z"])
     }
 
     @Test func aFunctionsNameAndAConstantAreNotNames() throws {

@@ -38,7 +38,7 @@ extension NodeKind {
         switch self {
         case .plus, .minus, .times, .divide, .equals, .defines, .comparison, .comma: true
         case .digit, .decimalPoint, .name, .constant, .factorial, .degree, .fraction, .power, .root, .function,
-            .absoluteValue, .brackets, .integral, .sum, .product, .limit, .derivative, .matrix:
+            .absoluteValue, .brackets, .integral, .sum, .product, .limit, .derivative, .matrix, .system:
             false
         }
     }

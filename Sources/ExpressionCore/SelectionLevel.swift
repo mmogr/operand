@@ -27,6 +27,7 @@ extension SlotRole {
         case .lowerLimit: "lower limit"
         case .upperLimit: "upper limit"
         case .cell: "entry"
+        case .row: "row"
         default: key
         }
     }
@@ -63,6 +64,7 @@ extension NodeKind {
         case .limit: "limit"
         case .derivative: "derivative"
         case .matrix: "matrix"
+        case .system: "system"
         }
     }
 }

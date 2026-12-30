@@ -50,6 +50,9 @@ struct ExpressionTreeTests {
         ("greater than", "y>x"),
         ("less than or equal to", "y≤x"),
         ("greater than or equal to", "y≥x"),
+        ("a chain", "0<x≤3"),
+        ("a system", "@sys(x+y=3;x-y=1)"),
+        ("a system with a blank row and a chain", "@sys(;0<x≤3;)"),
     ]
 
     /// The fingerprint of each case's bytes. Until the app's first release,
@@ -98,6 +101,9 @@ struct ExpressionTreeTests {
         "greater than": 0x1F0D_4B20_3FDF_06C2,
         "less than or equal to": 0x798B_433C_335E_EAFC,
         "greater than or equal to": 0xC6A6_6D09_B845_E52B,
+        "a chain": 0xFDBF_E2C0_0FF8_DDB2,
+        "a system": 0xC7A6_8396_8E0B_AD21,
+        "a system with a blank row and a chain": 0x43A2_D0A8_54FC_BC97,
     ]
 
     @Test func everyCaseOfTheFixtureReadsAsItsTree() throws {

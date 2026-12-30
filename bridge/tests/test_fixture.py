@@ -52,7 +52,7 @@ class FixtureTests(unittest.TestCase):
                     known = head in coding.HEADS or head in build.FUNCTIONS or head in ("constant", "decimal",
                                                                                          "matrix")
                     self.assertTrue(known, "a head the bridge does not build: %s" % head)
-                if isinstance(structure, list) and structure[0] in ("define", "lt", "gt", "le", "ge"):
+                if isinstance(structure, list) and structure[0] in ("define", "lt", "gt", "le", "ge", "system"):
                     with self.assertRaises(coding.Refused):
                         build.build(structure)
                 else:

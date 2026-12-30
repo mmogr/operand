@@ -30,7 +30,7 @@ extension Plot {
         else { throw .notAHeight }
         let others = names.filter { !axes.contains($0) }
         guard others.isEmpty else { throw .withoutValues(others, over: axes[0]) }
-        let isGreater = head.comparison == .greater || head.comparison == .greaterOrEqual
+        let isGreater = head.comparison?.pointsUp == false
         let (one, other) = isGreater ? (sides[1], sides[0]) : (sides[0], sides[1])
         let less = Structure.operation(.mul, [.whole(WholeNumber(digits: "1", isNegative: true)!), other])
         return CurvePlane(expression: .operation(.add, [one, less]), comparison: head.comparison)
