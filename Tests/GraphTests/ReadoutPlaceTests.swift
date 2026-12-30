@@ -98,4 +98,58 @@ struct ReadoutPlaceTests {
         let tapped = ReadoutPlace.frame(of: size, finger: nil, point: point, in: pane)
         #expect(tapped == CGRect(x: 160, y: 15, width: 150, height: 115))
     }
+
+    /// What is said of a marked point: `tall` if there is the room, or else `low`, of
+    /// which it scrolls what does not fit.
+    private static func card(tall: CGSize, low: CGSize) -> (CGSize) -> CGSize {
+        { room in
+            if tall.width <= room.width, tall.height <= room.height { return tall }
+            return CGSize(width: min(low.width, room.width), height: min(low.height, room.height))
+        }
+    }
+
+    /// In the graph of an iPhone SE beneath many lines, that with four sliders, and one
+    /// in the largest text, wherever the point is.
+    @Test func theCardOfAMarkedPointIsNeverOnIt() {
+        let small = Self.card(tall: CGSize(width: 160, height: 112), low: CGSize(width: 130, height: 76))
+        let large = Self.card(tall: CGSize(width: 500, height: 300), low: CGSize(width: 330, height: 220))
+        let panes = [(361, 234), (361, 146), (382, 540)].map { CGSize(width: $0.0, height: $0.1) }
+        for pane in panes {
+            for card in [small, large] {
+                for across in stride(from: 0, through: pane.width, by: 19) {
+                    for down in stride(from: 0, through: pane.height, by: 13) {
+                        let point = CGPoint(x: across, y: down)
+                        let frame = ReadoutPlace.Spot(finger: nil, point: point, pane: pane).frame(of: card)
+                        #expect(ReadoutPlace.distance(from: frame, to: point) > 17.9, "\(point) in \(pane)")
+                        #expect(CGRect(origin: .zero, size: pane).contains(frame), "\(point) in \(pane)")
+                    }
+                }
+            }
+        }
+    }
+
+    /// As at the root 2 of x² − 4 there: the tall one has room above neither, and the
+    /// low one is clear of the point, the other root and the lowest point.
+    @Test func theCardOfAMarkedPointIsLowerWhereThatHidesNoOther() {
+        let card = Self.card(tall: CGSize(width: 160, height: 112), low: CGSize(width: 130, height: 76))
+        let pane = CGSize(width: 361, height: 234)
+        let (root, others) = (CGPoint(x: 216, y: 117), [CGPoint(x: 144, y: 117), CGPoint(x: 180, y: 189)])
+        let frame = ReadoutPlace.Spot(finger: nil, point: root, pane: pane, others: others).frame(of: card)
+        #expect(frame.height == 76 && frame.maxY <= root.y - 18)
+        // With the room for it the tall one is there.
+        let high = CGSize(width: 361, height: 400)
+        let tall = ReadoutPlace.Spot(finger: nil, point: CGPoint(x: 216, y: 200), pane: high).frame(of: card)
+        #expect(tall.height == 112 && tall.maxY == 182)
+    }
+
+    /// In a graph with no place clear of them all it is over another point, with all of
+    /// its words in view.
+    @Test func theCardOfAMarkedPointDoesNotScrollToSpareAnother() {
+        let card = Self.card(tall: CGSize(width: 160, height: 112), low: CGSize(width: 143, height: 77))
+        let (root, others) = (CGPoint(x: 220, y: 70), [CGPoint(x: 146, y: 70), CGPoint(x: 183, y: 135)])
+        let frame = ReadoutPlace.Spot(
+            finger: nil, point: root, pane: CGSize(width: 366, height: 141), others: others
+        ).frame(of: card)
+        #expect(frame.size == CGSize(width: 143, height: 77) && ReadoutPlace.distance(from: frame, to: root) > 17.9)
+    }
 }

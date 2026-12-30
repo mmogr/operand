@@ -1538,10 +1538,16 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.aTurnShowsTheDecimalAndTheNextTheExactFormAgain -->
   <!-- test: AppUITests.aCoordinateFoundAsADecimalIsAlwaysApproximate -->
   <!-- test: AppUITests.aPlaceOnTwoCurvesSaysWhatItIsOfEach -->
-- The label is in the graph, clear of its dot, and over as few other dots as can
-  be. It leaves an edge of the graph clear, to tap to close it, and scrolls when
-  it is too large for the rest. It stays the same one when its point is shown to
-  be at another's place.
+- The label is in the graph, never over its dot, and over as few other dots as can
+  be. Where it would be over its own or another it is lower, as wherever it is too
+  tall for the graph: Add to worksheet is then a plus beside the coordinates, in
+  place of a row of its own. Where it would be over its own even so, it has the room
+  above that, beneath it or at one side, and scrolls there. It leaves an edge of the
+  graph clear, to tap to close it, and scrolls when it is too large for the rest. It
+  stays the same one when its point is shown to be at another's place.
+  <!-- test: GraphTests.theCardOfAMarkedPointIsNeverOnIt -->
+  <!-- test: GraphTests.theCardOfAMarkedPointIsLowerWhereThatHidesNoOther -->
+  <!-- test: GraphTests.theCardOfAMarkedPointDoesNotScrollToSpareAnother -->
   <!-- test: GraphTests.itIsWhereItHidesTheFewestOtherPoints -->
   <!-- test: GraphTests.oneThatWouldFillTheViewLeavesAnEdgeOfItClear -->
   <!-- test: GraphTests.placesShownLaterToBeOneJoinAndTheOneSelectedStaysSelected -->
@@ -2124,7 +2130,7 @@ the engine's queue over a scripted engine.
   nothing. `make test-ui-graph` makes the drop by touch, in a simulator.
   <!-- test: AppUITests.aLineDroppedOnTheGraphIsPlottedAsPlotDoesAndOnlyWhilePlotIsOffered -->
 - The label of a marked point has the button Add to worksheet, a plus beside its
-  coordinates in the largest text sizes, which puts the
+  coordinates in the largest text sizes and where the graph is too short, which puts the
   point in a line of its own straight below its curve's, with each coordinate
   exact where the engine has that. The label held is lifted, and a drop of it
   on the lines does the same. The line is one step to undo, its section is
