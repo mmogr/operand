@@ -219,10 +219,12 @@ class PowerTests(unittest.TestCase):
 
     def test_a_power_that_cancels_out_is_never_what_the_rest_is(self):
         far, line = power(over("x", "a"), 40), power(over("x", "c"), 32)
-        for left in (over(far, add(far, "b")), over(line, add(line, -1)), over(power("x", 2), add(power("x", 2), power("a", 31)))):
+        for left in (over(far, add(far, power("b", 2), 1)), over(line, add(line, -1)), over(power("x", 2), add(power("x", 2), 1))):
             self.assertEqual(asked(left, 1).get("failed"), "no-solution", left)
-        # Where a is 0 every x solves it.
-        self.assertEqual(asked(over(power("x", -2), add(power("x", -2), power("a", 2))), 1).get("failed"), "cannot-solve")
+        # Where a is 0, or b, every x but 0 solves it.
+        for left in (over(far, add(far, "b")), over(power("x", 2), add(power("x", 2), power("a", 31))),
+                     over(power("x", -2), add(power("x", -2), power("a", 2)))):
+            self.assertEqual(asked(left, 1).get("failed"), "cannot-solve", left)
 
     def test_a_long_power_has_all_that_a_short_one_has(self):
         def not_0(value):
@@ -269,8 +271,9 @@ class PowerTests(unittest.TestCase):
             with self.subTest((upper, under)):
                 reply = asked(over(upper, under), 0)
                 self.assertEqual((roots(reply, "x"), reply.get("only-where")), ([0], [["ne", name, 0]]))
-        # It is 1 nowhere, and 2 at two numbers.
-        self.assertEqual(asked(over(square, less(square, power("a", 2))), 1).get("failed"), "no-solution")
+        # It is 1 nowhere but where a is 0, as every number but 0 solves it there, and 2 at two numbers.
+        self.assertEqual(asked(over(square, less(square, power("a", 2))), 1).get("failed"), "cannot-solve")
+        self.assertEqual(asked(over(square, less(square, add(power("a", 2), 1))), 1).get("failed"), "no-solution")
         self.assertEqual(asked(over(square, less(square, power("a", 2))), 2).get("only-where"), [["ne", "a", 0]])
 
     def test_a_power_of_no_line_is_solved_where_it_holds_a_root_of_what_may_be_0(self):

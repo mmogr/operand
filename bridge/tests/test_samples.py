@@ -119,9 +119,11 @@ class SampleTests(unittest.TestCase):
             (X, MORE), ('["abs","x"]', "-1"), (root(X), "-2"), (power(E, X), "0"), (over("1", X), "0"),
             (power(E, times("-1", power(X, "2"))), "0"), (over("1", '["sin","x"]'), "0"),
             (over("1", '["cosh","x"]'), "0"), (over("1", add(power(E, X), "1")), "0"), ('["tanh","x"]', "1"),
-            ('["tanh",%s]' % times("10", X), "1"), (times("0", X), "1"), ('"a"', '"b"'),
+            ('["tanh",%s]' % times("10", X), "1"), (times("0", X), "1"), ('"a"', add('"a"', "1")),
             (add(power(E, times("100", X)), "1"), power(E, times("100", X))),
         ])
+        # Every number solves it where a is b.
+        self.assert_solve("cannot-solve", [('"a"', '"b"')])
 
 
 if __name__ == "__main__":

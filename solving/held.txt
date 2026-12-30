@@ -7,8 +7,8 @@
 # small: a change that raises it says why in its pull request.
 seed 100
 count 60
-refused 12
+refused 11
 false 0
 narrow 0
-declined 12
-lines 3730
+declined 11
+lines 3811

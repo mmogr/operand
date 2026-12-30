@@ -16,8 +16,8 @@ g(u) = g(v).
   powers of one root. Nothing is added.
 - Roots with the variable outside them, or several: each is taken out by a resultant, which is 0 where
   some choice of each root solves the equation. The step tries each choice (`Roots`).
-- Absolute values, on the real line: each sign of each. The step holds the sign of what is inside
-  (`Case`).
+- Absolute values, on the real line: each sign of each, and one sign between those of a number times
+  one thing, wherever they stand in the pieces. The step holds the sign of what is inside (`Case`).
 - sin, cos and tan and the like as powers of e^(iu), and sinh, cosh and tanh of eᵘ. Nothing is added.
 - What factors is 0 where a factor is.
 
@@ -114,10 +114,10 @@ class Case:
                 continue
             if not real:
                 return None
-            if decide.is_small(value):
-                if not decide.is_zero(at.exact(source)):
-                    return None
-            elif (value > 0) != (sign > 0):
+            side = decide.side(at.exact(source)) if decide.is_small(value) else decide.ABOVE if value > 0 else decide.BELOW
+            if side not in (decide.ABOVE, decide.BELOW, decide.ZERO):
+                return None
+            if side == (decide.BELOW if sign > 0 else decide.ABOVE):
                 return False
         return True
 
@@ -169,24 +169,55 @@ def _with_powers_of_e(method, upper, _letters, _kinds, path):
     return method.zeros(written, sympy.S.Zero, path) if written != upper else None
 
 
-def _by_cases(method, upper, letters, kinds, path):
+def _by_cases(method, upper, letters, _kinds, path):
+    """Each sign of each absolute value among the pieces, wherever else it stands in them: as |x| is x or −x, e^|x| is
+    eˣ or e^(−x)."""
+    return _of_each_sign(method, upper, [letter for letter in letters if method.reading.pieces[letter].kind is sympy.Abs], path)
+
+
+def _by_cases_within(method, upper, letters, _kinds, path):
+    """The same of those that stand inside the pieces alone, as in e^|x| + eˣ, where nothing else takes them."""
+    return _of_each_sign(method, upper, _sizes_within(method.reading, letters), path)
+
+
+def _sizes_within(reading, letters):
+    """The absolute values in the pieces, each once, but for those inside another."""
+    found = {}
+    for letter in letters:
+        if reading.pieces[letter].kind is sympy.Abs:
+            found[letter] = None
+        else:
+            found.update(dict.fromkeys(_sizes_within(reading, sorted(
+                reading.unknown(reading.pieces[letter].inside) - {reading.variable}, key=lambda one: one.dummy_index))))
+    return list(found)
+
+
+def _of_each_sign(method, upper, sizes, path):
     reading = method.reading
-    if sympy.Abs not in kinds:
+    if not sizes:
         return None
     if not method.real:
         raise NeedsReal()
-    sizes = [letter for letter in letters if reading.pieces[letter].kind is sympy.Abs]
     pieces = [reading.pieces[letter] for letter in sizes]
-    if len(sizes) > limits.MOST_CASES or not all(reading.is_real(piece.inside) for piece in pieces):
+    # Those of a number times one thing have one sign between them, as |x/3| and |−2x| have: the first of
+    # each such, and of each piece which first it goes with and whether it is that way round.
+    firsts, ways = [], []
+    for piece in pieces:
+        ratios = [sympy.cancel(piece.inside / first.inside) for first in firsts]
+        same = next((place for place, ratio in enumerate(ratios) if ratio.is_positive or ratio.is_negative), len(firsts))
+        ways.append((same, -1 if same < len(firsts) and ratios[same].is_negative else 1))
+        firsts += [piece] if same == len(firsts) else []
+    if len(firsts) > limits.MOST_CASES or not all(reading.is_real(piece.inside) for piece in pieces):
         raise Declined("absolute values that are too many, or of what is not shown to be real")
     # A sign that what is inside has at no real number makes no case: x² + 1 is never below 0.
     every = [()]
-    for piece in pieces:
-        ways = [sign for sign in (1, -1) if decide.asks(sign * piece.inside, decide.GE) is not None]
-        every = [(*signs, sign) for sign in ways for signs in every]
+    for first in firsts:
+        able = [sign for sign in (1, -1) if decide.asks(sign * first.inside, decide.GE) is not None]
+        every = [(*signs, sign) for sign in able for signs in every]
     cases = []
-    for signs in every:
-        case = upper.xreplace({letter: sign * piece.inside for letter, piece, sign in zip(sizes, pieces, signs)})
+    for chosen in every:
+        signs = [way * chosen[place] for place, way in ways]
+        case = reading.with_signs(upper, {letter: (sign, piece) for letter, piece, sign in zip(sizes, pieces, signs)})
         cases.append((case, Case([(piece.source.args[0], sign) for piece, sign in zip(pieces, signs)])))
     return (found for case, step in cases for found in method.zeros(case, sympy.S.Zero, path + (step,)))
 
@@ -301,4 +332,5 @@ def _each_factor(method, upper, _letters, _kinds, path):
 
 # The rewrites, in the order they are tried. Each is given a polynomial in several pieces, the letters of
 # those and their kinds, and gives the candidates at which it is 0, or None where it is not one for it.
-REWRITES = (_with_powers_of_e, _by_cases, _the_same_twice, _one_power_of_e, _a_product, _without_roots, _each_factor)
+REWRITES = (_with_powers_of_e, _by_cases, _the_same_twice, _one_power_of_e, _a_product, _without_roots, _each_factor,
+            _by_cases_within)

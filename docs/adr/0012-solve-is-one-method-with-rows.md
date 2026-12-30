@@ -61,7 +61,7 @@ other names. An equation of the class is one of these.
 | R(x) = 0 | a polynomial or a quotient |
 | R(g) = 0 | in one piece g = f(u), where u is a polynomial in x, or a piece itself, to a depth of three |
 | S₁ · S₂ = 0 | a product of such equations, or what factors into one |
-| what a rewrite makes one of these | sums of logarithms; powers of one base, or of two; two or three roots, or a root with x beside it; powers of one root; sums of absolute values; sinh, cosh and tanh with a power of e; sin, cos and tan of one u |
+| what a rewrite makes one of these | sums of logarithms; powers of one base, or of two; two or three roots, or a root with x beside it; powers of one root; absolute values, beside other pieces or inside them; sinh, cosh and tanh with a power of e; sin, cos and tan of one u |
 
 The functions f are the roots and powers to a fraction, a power of a number or
 of e, a power to a name, ln and log, the absolute value, sin, cos, tan, cot,
@@ -125,7 +125,8 @@ list. These are the steps, those of issue #457, and nothing else is one:
 | #486 | the method answers one root or one power beside other names, and the two routes of those go |
 | #502 | a polynomial with fractions for coefficients, in the variable itself, has the roots that solve gives of it alone |
 | #474 | a polynomial of numbers, in the variable or in a piece, has all its roots, and a list of SymPy's is given only where it is shown to be whole |
-| none yet | the other routes the method replaces are removed |
+| #500 | over the real numbers the method undoes an absolute value, and the route that took one by its signs goes |
+| none yet | the last route the method replaces is removed |
 | #463 | one test of whether a number is 0, and of which sign |
 | none yet | `sin`, `cos` and `tan` of what holds the variable, with other names |
 
@@ -143,8 +144,8 @@ all of these are gone from `bridge/`, and not before:
 | --- | --- |
 | `radicals.read`, x under one root beside other names | is gone since #486 |
 | `powers.read`, a power of a·x + b beside other names | is gone since #486 |
-| `reals._by_cases`, absolute values taken by their signs | has the row of the absolute value and its rewrite do this over the real numbers |
-| `roots._as_a_power`, c·(x + b)ⁿ + d multiplied out, asked for in seven places of `roots.py` | is that one too, and makes it one rewrite, made once |
+| `reals._by_cases`, absolute values taken by their signs | is gone since #500 |
+| `roots._as_a_power`, c·(x + b)ⁿ + d multiplied out, asked for in seven places of `roots.py` | makes it one rewrite, made once |
 
 A route goes once its own tests pass with the method in its place, and both give
 the same replies, or the same answers written another way, to equations drawn
@@ -172,6 +173,11 @@ asked of the method first (`inner.Method`, `is_in_one`), before any route.
 - The method says "no solution" where it is shown at every value of the names, so not of
   `(a + 1)√x = −2a − 2`, as every number from 0 up solves it where a is −1. That was
   answered with "no solution" by `radicals.read`, and is refused.
+- "No solution" is not said where every number at which the equation has a value solves it at some value of the
+  names: at b = 0 in `|2x| − 2|x| = b`, and where a is b in `x + a = x + b` and `ln(ax) = ln(bx)`. The method notes
+  what it took not to be 0 (`inner.Taken`), and which of those leaves a part of the equation 0 for every number.
+  It is still said where that is 0 at no value, as b² + 1. A name typed as a factor, as in `a·eˣ = 0` and `a/x = 0`,
+  is not noted so: these are said to have none, and wait for answers with cases.
 
 **Since #502 and #474 a polynomial past the second degree has all its roots, in the variable itself and in a
 piece,** and one place writes them (`roots.written_in_full`).
@@ -212,9 +218,8 @@ piece,** and one place writes them (`roots.written_in_full`).
   where the method shows as many solutions, each once, or where there is one and the equation has one at most, as with
   the variable once inside a logarithm (`stands.is_one_to_one`). Otherwise the answer is the method's, as
   `(x − 1)((ln x)⁵ + ln x − 3) = 0` has six solutions where SymPy lists 1. Where the method shows nothing the
-  real solutions are looked for, and where those are not shown to be all of them the equation is refused. That refuses
-  one of 856 drawn or saved equations with absolute values that were answered, which has six different ones, and
-  `sinh|x| + cosh x = 4`, where |x| stands inside one function beside another of x.
+  real solutions are looked for, and where those are not shown to be all of them the equation is refused. That refused
+  two right answers with absolute values until #500, `sinh|x| + cosh x = 4` and a sum of seven.
   A polynomial has as many roots as its degree, and is not asked of the method. The solutions with no end of an
   equation in sin, cos or tan are no list, and are held to a scan of one turn of it, or of a stretch of the line where
   it does not repeat (`families.py`).
@@ -230,6 +235,35 @@ piece,** and one place writes them (`roots.written_in_full`).
 - On the real line sinh, cosh and tanh of what is real are undone to their inverses where they are a number
   (`rows.undone_on_the_line`), and not to the logarithm that their powers of e make: that writes the number twice,
   and an exact solution of a cubic in one was past 50 operations.
+
+**`reals._by_cases` went with #500.** An equation with an absolute value of what holds the variable
+left in it, once the variable is real, is not asked of SymPy's real solver. `reals.py` refuses it, and the
+method is asked as it is of any equation the routes refuse: over the complex numbers first, where an
+absolute value is never below 0 or off the real line, and over the real numbers where its row has no end.
+
+- Where no absolute value can be what it is to be, the reply is of every number: `x/|x| = 0` says
+  "no solution" where it said "no real solution", and `(x − 1)(|x| + 1) = 0` gives 1 and does not say that
+  the real solutions alone are listed.
+- What SymPy finds false as it builds it with the variable real is still said to have no real solution, on
+  that, the scan and the method finding none, as of `|x| = −cosh x`.
+- Up to five absolute values are taken by cases (`limits.MOST_CASES`), as the route took five, and those of a
+  number times one thing have one sign between them. They are taken wherever they stand in the pieces, as
+  the route took them: `e^|x| + eˣ = 6` is e^x + eˣ = 6 and e^(−x) + eˣ = 6. Where they stand inside other pieces
+  alone that is asked last, as most of those come apart by another rewrite.
+- e to whole numbers of logarithms is a product, so `e^(2·ln |x|) + |x| = 6` is a quadratic in |x|, and on the
+  real line ln eᵘ is u where u is real.
+- `|x| = 6.626/10³⁴` has its two solutions, which the route gave, by what tells a small number from 0 since #474, and
+  `|erf x| = ½` has ±0.4769… by the row of erf.
+- On the real line a root of a polynomial in the variable itself that is not real is no candidate. A sum of
+  absolute values whose cases each come to a cubic has a third of the candidates, and neither the 200 allowed
+  nor the work allowed is passed for them.
+- What it asks of other names differs from what the route asked in two classes. Absolute values of a number times
+  one thing have one sign between them: `|2x| = b|x|` gives 0 where b is not 2, and no longer asks that b is not −2,
+  where 0 is the one solution too. And e to a number of logarithms is a product, which is asked not to be where a
+  logarithm has no value: `e^(2 ln x) = b` asks that b is not 0.
+- A single value of a name at which two solutions are one number can be left out, as before: `||x| − b| = 2` holds
+  where b ≥ 2, and with the same four solutions where b is 0. A statement that is so there too is b²(b − 2) ≥ 0, which
+  is harder to read than what it mends. That is left for an answer with cases.
 
 **What `is_in_one` is.** The method asked first, for one class of equations, while
 other routes remain. It differs from the method asked last in these:

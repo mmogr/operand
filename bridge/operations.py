@@ -118,14 +118,14 @@ by its own variable.
   said with nothing of the other names.
 - When SymPy gives no finite list of roots over the complex numbers, or one
   that may be short (`reals.may_be_short`), as for (3/2)ˣ = 9/4, solve is
-  tried over the real numbers (reals.py): |x| = 2, which SymPy does not
-  undo over the complex numbers, gives x = −2, x = 2, and 2ˣ = 8, whose
-  complex roots have no end, x = 3. The result then says that it lists the
+  tried over the real numbers (reals.py): 2ˣ = 8, whose complex roots have
+  no end, gives x = 3. The result then says that it lists the
   real solutions only (REAL_ONLY). An equation with no real root, as
   eˣ = −1, says no-real-solution, never no-solution; one SymPy cannot list,
   or one reals.py cannot be sure of, says cannot-solve. Each
   root is checked against the equation as typed, in its own variable, as
-  any root is.
+  any root is. An absolute value of what holds the variable is no route's: reals.py refuses it, and
+  the method undoes it by its row and its rewrite, so |x| = 2 gives x = −2, x = 2.
 - An equation whose real roots have no end, as sin x = 0, gives them as
   families, each an offset plus a step times any whole number, as x = kπ,
   when SymPy's real solver gives families and families.py can hold each to

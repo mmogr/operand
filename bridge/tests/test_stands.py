@@ -10,6 +10,7 @@ from bridge import (
     build, decide, decimals, inner, limits, operations, reals, rewrites, roots, rows, sentences, stands, state)
 from bridge.tests import patch
 from bridge.tests.test_inner import E, ln, root, shown, size
+from bridge.tests.test_operations import Draws
 from bridge.tests.test_parameters import PI, UNIT, add, asked, less, listed, over, power, times, typed
 
 X = sympy.Symbol("x")
@@ -220,9 +221,14 @@ class WorkTests(unittest.TestCase):
 
 class NamesTests(unittest.TestCase):
     def test_no_solution_is_shown_where_the_method_ends_with_no_candidate(self):
-        for left, right in ((power(E, times("a", "x")), 0), (root(add("x", "a")), root("x")),
-                            (add(ln("x"), "a"), ln("x"))):
+        for left, right in ((power(E, times("a", "x")), 0), (add(ln("x"), power("a", 2), 1), ln("x")),
+                            (add(power(["sin", "x"], 2), power(["cos", "x"], 2)), add(power("a", 2), 2))):
             self.assertEqual(shown(left, right), (stands.NONE, False))
+
+    def test_nothing_is_shown_where_every_number_is_a_solution_at_a_value_of_the_names(self):
+        for left, right in ((root(add("x", "a")), root("x")), (add(ln("x"), "a"), ln("x")), ("a", "b"),
+                            (add(power(["sin", "x"], 2), power(["cos", "x"], 2)), "a")):
+            self.assertIsNone(shown(left, right)[0], (left, right))
 
     def test_a_root_at_a_point_of_the_names_shows_that_there_is_a_solution(self):
         for left, right in ((power(add(ln("x"), "b"), 7), "c"), (power(add(ln(times("a", "x")), 1), 5), 2),
@@ -377,6 +383,83 @@ class SolveTests(unittest.TestCase):
         for number in (1, -1, 2):
             self.assertEqual(self.failure(["erf", "x"], number), "no-real-solution")
 
+    def assert_solved(self, lines):
+        """That each equation has the real solutions beside it, as decimals, and no others are listed."""
+        for left, right, wanted in lines:
+            with self.subTest(left=left, right=right):
+                reply = asked(left, right)
+                self.assertNotIn("failed", reply)
+                found = [sympy.N(build.build(one), 40) for one in listed(reply)]
+                self.assertEqual(len(found), len(wanted), found)
+                for one, number in zip(found, sorted(sympy.N(sympy.sympify(number), 40) for number in wanted)):
+                    self.assertLess(abs(one - number), sympy.Rational(1, 10**20) * abs(number), found)
+
+    def test_a_solution_is_given_however_small_it_is(self):
+        tiny = over(1, power(10, 30))
+        planck = sympy.Rational(6626, 10**37)
+        self.assert_solved((
+            (size("x"), times(["decimal", 6626, 3], power(10, -34)), (planck, -planck)),
+            (size("x"), tiny, (sympy.Rational(1, 10**30), -sympy.Rational(1, 10**30))),
+            (ln(size("x")), -60, (sympy.exp(-60), -sympy.exp(-60))),
+            (over(1, size("x")), power(10, 30), (sympy.Rational(1, 10**30), -sympy.Rational(1, 10**30))),
+            (times("x", size("x")), over(1, power(10, 50)), (sympy.Rational(1, 10**25),)),
+            (size(less(ln(size(less("x", 1))), -3)), 60,
+             (1 - sympy.exp(57), 1 - sympy.exp(-63), 1 + sympy.exp(-63), 1 + sympy.exp(57))),
+            (["sinh", size("x")], tiny, (sympy.asinh(sympy.Rational(1, 10**30)), -sympy.asinh(sympy.Rational(1, 10**30))))))
+        # Two that are as near each other as that are two.
+        found = listed(asked(size(less("x", 1)), tiny))
+        self.assertEqual([build.build(one) - 1 for one in found], [-sympy.Rational(1, 10**30), sympy.Rational(1, 10**30)])
+
+    def test_an_absolute_value_is_taken_by_its_signs_inside_another_function_too(self):
+        power_of = lambda number, inside: power(number, inside)
+        root_two = sympy.sqrt(2)
+        self.assert_solved((
+            (add(power_of(E, size("x")), power_of(E, "x")), 6, (sympy.log(3 - 2 * root_two), sympy.log(3))),
+            (add(power_of(2, size("x")), power_of(2, size(add("x", 1)))), 12, (-3, 2)),
+            (power_of(E, times(2, size("x"))), add(power_of(E, "x"), 2), (sympy.log((sympy.sqrt(5) - 1) / 2), sympy.log(2))),
+            (add(["sinh", size("x")], ["cosh", "x"]), 4, (-sympy.log(4), sympy.log(4))),
+            (add(size(less(power_of(E, "x"), 2)), power_of(E, size("x"))), 4, (sympy.log(root_two - 1), sympy.log(3))),
+            (add(power_of(E, times(2, ln(size("x")))), size("x")), 6, (-2, 2)),
+            (ln(power_of(E, "x")), less(size("x"), 1), (-sympy.Rational(1, 2),)),
+            (less(ln(size(less(power("x", 2), 4))), ln(size(less("x", 2)))), 1, (-sympy.E - 2, sympy.E - 2))))
+        # Seven absolute values of six different things, two of them of a number times x, which have one sign.
+        third = size(over("x", 3))
+        self.assert_solved(((add(times(5, size(times(-2, "x"))), third, times(-1, size(add("x", 2))), times(-1, size(less("x", 4))),
+                                 size(less(1, times(2, "x"))), times(-1, size(less(times(4, "x"), 1))), third), 7,
+                             (-sympy.Rational(3, 2), sympy.Rational(3, 2))),))
+        for left, right in ((add(power_of(E, size("x")), power_of(E, "x")), 1), (add(["cosh", size("x")], ["cosh", "x"]), 1)):
+            self.assertEqual(self.failure(left, right), "no-real-solution", (left, right))
+        # The left side is 2ˣ⁺¹ from 0 up and between 2 and 5/2 or more below it, for each whole number drawn.
+        for whole in range(3, 12):
+            left = add(power_of(2, size("x")), power_of(2, "x"))
+            bound = sympy.Rational(whole)
+            self.assert_solved(((left, whole, (sympy.log(bound / 2, 2), sympy.log((bound - sympy.sqrt(bound**2 - 4)) / 2, 2))),))
+
+    def test_a_case_that_comes_to_a_quadratic_in_a_power_or_a_quartic_is_solved(self):
+        root_of = sympy.sqrt
+        inner_root = root_of(1 + 4 * sympy.pi)
+        self.assert_solved((
+            (size(less(power("x", 4), times(2, power("x", 2)))), root(2),
+             tuple(sign * root_of(1 + root_of(1 + root_of(2))) for sign in (1, -1))),
+            (size(less(power("x", 4), PI)), power("x", 2),
+             tuple(sign * root_of((inner_root + way) / 2) for sign in (1, -1) for way in (1, -1))),
+            (size(less(power("x", 6), power("x", 3))), ln(2),
+             (sympy.cbrt((1 + root_of(1 + 4 * sympy.log(2))) / 2), -sympy.cbrt((root_of(1 + 4 * sympy.log(2)) - 1) / 2)))))
+        reply = asked(add(size(less(power("x", 4), 2)), times(PI, size("x"))), 3)
+        self.assertEqual((len(listed(reply)), reply["checked"]), (2, "numerically"))
+        # x² + x + √2 = x/|x − 1| has two, one each side of 1.
+        reply = asked(add(power("x", 2), "x", root(2)), over("x", size(less("x", 1))))
+        self.assertEqual((len(listed(reply)), reply["checked"]), (2, "symbolically"))
+
+    def test_an_absolute_value_beside_erf_is_undone(self):
+        half = "0.476936276204469873381418353643130559808969749059470644703882695919"
+        self.assert_solved((
+            (size(["erf", "x"]), over(1, 2), (half, "-" + half)), (["erf", size("x")], over(1, 2), (half, "-" + half)),
+            (size(["erf", less("x", 1)]), over(1, 2), ("1-" + half, "1+" + half))))
+        for number in (1, 2):
+            self.assertEqual(self.failure(size(["erf", "x"]), number), "no-real-solution")
+        self.assertEqual(self.failure(size(["erf", "x"]), "a"), "cannot-solve")
+
     def test_a_polynomial_past_its_formulas_shows_that_there_is_no_solution(self):
         ten = lambda count: power(10, times(count, "x"))
         for left, right in ((add(ten(2), times(8, ten(1)), times(PI, ten(-2))), 9),
@@ -457,10 +540,56 @@ class SolveTests(unittest.TestCase):
         self.assertNotIn(self.failure(times(["tan", "x"], ["cos", "x"])), ("no-solution", "no-real-solution"))
 
     def test_with_names_no_solution_is_said_where_each_candidate_is_none_whatever_they_are(self):
-        # Each is solved by 0 alone but where a is b, or b is 0, and has no value there.
-        for left, right in ((ln(times("a", "x")), ln(times("b", "x"))), (over(times("b", root("x")), "x"), 0)):
+        # Each is solved by 0 alone but where a is 0, and has no value there. Where the name is typed as a factor, as in
+        # the last three, every number at which it has a value is a solution where that is 0, which is not said yet.
+        for left, right in ((ln(times("a", "x")), ln(times(2, "a", "x"))), (over(1, times("a", "x")), over(2, times("a", "x"))),
+                            (over(times("b", root("x")), "x"), 0), (times("a", power(E, "x")), 0), (over("a", "x"), 0)):
             self.assertEqual(self.failure(left, right), "no-solution", (left, right))
         self.assertEqual(self.failure(times(add("a", 1), root("x")), less(times(-2, "a"), 2)), "cannot-solve")
+
+    def test_with_names_no_solution_is_not_said_where_the_sides_differ_by_a_name_alone(self):
+        # At b = 0 every number at which both sides have a value is a solution, and at every other b none is.
+        self.assert_differ_by((
+            (less(size(times(2, "x")), times(2, size("x"))), "b"),
+            (less(size(times(-2, "x")), times(over(2, 3), size(times(3, "x")))), power("b", 2)),
+            (less(power(E, size("x")), power(E, size(times(-1, "x")))), "b"),
+            (less(power(E, times(2, ln("x"))), power("x", 2)), "b"),
+            (less(size(less(power("x", 2), 1)), size(less(1, power("x", 2)))), "b"),
+            (less(["sinh", times(2, "x")], times(2, ["sinh", "x"], ["cosh", "x"])), "b"),
+            (over(add(times("b", ln("x")), "b"), add(ln("x"), 1)), times(2, "b")),
+            (less(["tanh", size("x")], ["tanh", size(times(-1, "x"))]), "b"),
+            (less("x", "x"), "b"), (less(ln("x"), ln("x")), "b")))
+        draw = Draws(500)
+
+        def drawn():
+            number, other = 2 + draw.below(4), 1 + draw.below(5)
+            line = add(times(number, "x"), other)
+            one, same = draw.choice((
+                (size(line), times(number, size(add("x", over(other, number))))), (size(line), size(less(0, line))),
+                (power(E, size(line)), power(E, size(less(0, line)))), (ln(power(E, size("x"))), size("x")),
+                (power(line, 2), add(times(number**2, power("x", 2)), times(2 * number * other, "x"), other**2)),
+                (add(power(["cosh", "x"], 2), other), add(power(["sinh", "x"], 2), other + 1))))
+            return less(one, same), draw.choice(("b", power("b", 2), times(number, "b"), less(0, "b")))
+        self.assert_differ_by([drawn() for _ in range(10)])
+        # Nor where they differ by one times what is 0 at no number the equation has a value at: a is b, or is less b, or
+        # b is 0 or 1/3.
+        for left, right in ((ln(times("a", "x")), ln(times("b", "x"))), (add(times("a", power(E, "x")), times("b", power(E, "x"))), 0),
+                            (over(add(times("b", "x"), "b"), add("x", 1)), 0), (over(power("x", 2), times(3, "b", "x")), "x")):
+            self.assertEqual(self.failure(left, right), "cannot-solve", (left, right))
+        # What is left is 0 at no value of the name.
+        for left, right in ((less(size(times(2, "x")), times(2, size("x"))), add(power("b", 2), 1)),
+                            (less(ln("x"), ln("x")), power(E, "b"))):
+            self.assertEqual(self.failure(left, right), "no-solution", (left, right))
+
+    def assert_differ_by(self, equations):
+        name = sympy.Symbol("b")
+        for left, right in equations:
+            self.assertEqual(self.failure(left, right), "cannot-solve", (left, right))
+            equation = typed(["eq", left, right])
+            for value in (0, 1, -2, sympy.Rational(7, 3)):
+                apart = [abs(sympy.N((equation.lhs - equation.rhs).subs({X: at, name: value}), 30))
+                         for at in (sympy.Rational(-17, 5), sympy.Rational(3, 7), sympy.Rational(9, 2))]
+                self.assertEqual([bool(one < 1e-20) for one in apart], [value == 0] * 3, (left, right, value))
 
     def test_an_answer_that_solve_gives_is_as_it_was(self):
         self.assertEqual(asked(["asin", "x"], "a")["forms"][0]["expression"], ["eq", "x", ["sin", "a"]])

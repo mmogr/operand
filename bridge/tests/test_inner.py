@@ -5,7 +5,7 @@ import unittest
 
 import sympy
 
-from bridge import build, check, decimals, inner, limits, parameters, rewrites, rows, stands
+from bridge import build, check, decide, decimals, inner, limits, parameters, rewrites, rows, stands
 from bridge import roots as roots_of
 from bridge.tests import patch
 from bridge.tests.test_parameters import PI, UNIT, add, less, over, power, times, typed
@@ -108,6 +108,10 @@ class ReadingTests(Case):
                           [sympy.log(sympy.nsolve(x**3 + x - sympy.pi, x, 1, prec=50))])
         self.assert_roots(roots(ln(add(power("x", 3), "x", less(0, PI))), 1, real=True),
                           [sympy.nsolve(x**3 + x - sympy.pi - sympy.E, x, 1, prec=50)])
+        # On the real line the two of x³ + x = π + 1 that are not real are no candidates.
+        real = [candidate.value for candidate in inner.Method(x, True).solutions(
+            typed(["eq", ln(add(power("x", 3), "x", less(0, PI))), 0]))]
+        self.assertEqual([decide.side(root) for root in real], [decide.ABOVE])
         self.assertEqual(len(roots(add(power(ln("x"), 3), times(root(2), ln("x"))), 1)), 3)
         # The three of t³ − 3t + ln 2 are real, and one is below 0: they are isolated, as those of a quartic are.
         near = sympy.Poly([1, 0, -3, sympy.log(2)], x).nroots(n=50)
@@ -125,7 +129,7 @@ class ReadingTests(Case):
                 self.assertGreaterEqual(len(roots(left, numbers[(place + 2) % 5])), 2)
 
     def test_a_polynomial_that_factors_with_a_letter_for_each_number_is_its_factors(self):
-        # (t − √2)²(t + π) multiplied out has √2 twice: no isolating tells two that are one apart.
+        # (t − π)²(t + e)(t − 2) multiplied out has π twice: no isolating tells two that are one apart.
         whole = sympy.expand((sympy.Symbol("t") - sympy.pi) ** 2 * (sympy.Symbol("t") + sympy.E) * (sympy.Symbol("t") - 2))
         found = [root for factor in parameters.factors_of_numbers(whole, sympy.Symbol("t"))
                  for root in inner.Method(sympy.Symbol("x"), False).roots(factor.as_expr(), sympy.Symbol("t"))]
@@ -177,10 +181,11 @@ class ReadingTests(Case):
 
     def test_where_the_variable_drops_out_and_a_number_is_left_there_is_no_solution(self):
         for left, right in ((add(ln("x"), 1), ln("x")), (times(0, "x"), 1), (over(ln("x"), ln("x")), 2),
-                            (add(ln("x"), "a"), ln("x"))):
+                            (add(ln("x"), power("a", 2), 1), ln("x"))):
             self.assertEqual(shown(left, right), (stands.NONE, False))
-        # Every number solves it where it has a value, which is not this method's to say.
-        self.assertEqual(shown(ln("x"), ln("x"))[0], None)
+        # Every number solves it where it has a value, which is not this method's to say, or does where a is 0.
+        for left in (ln("x"), add(ln("x"), "a")):
+            self.assertEqual(shown(left, ln("x"))[0], None)
 
     def test_what_is_never_a_value_has_no_solution(self):
         for left, right in ((power(E, "x"), 0), (power(E, times("a", "x")), 0), (power("x", over(-1, 3)), 0),
@@ -206,8 +211,9 @@ class ReadingTests(Case):
             self.assert_roots(found, [back, -back][:count])
             self.assertFalse(any(root.has(sympy.log) for root in found))
         self.assertEqual(roots(["cosh", "x"], 1, real=True), [0])
-        # e to what may not be real is not read there: e^(2·ln x) is 4 at −2 as well.
-        self.assertEqual(shown(power(E, times(2, ln("x"))), 4)[0], None)
+        # e to what may not be real is not read there: e^(ln(x)/2) is no root of x. And e^(2·ln x) is x², which is 4 at −2 as well.
+        self.assertEqual(shown(power(E, times(root(2), ln("x"))), -4)[0], None)
+        self.assert_roots(roots(power(E, times(2, ln("x"))), 4), [2, -2])
 
     def test_a_function_is_added_by_its_record_alone(self):
         coth, sech = (lambda inside: ["coth", inside]), (lambda inside: ["sech", inside])
@@ -259,7 +265,7 @@ class ReadingTests(Case):
 class RewriteTests(Case):
     def test_one_function_of_two_things_is_the_two_things_equal(self):
         for left, right in ((ln("x"), ln(add("x", 1))), (root("x", 3), root(add("x", 1), 3)),
-                            (root(add("x", "a")), root("x")), (["asin", "x"], ["asin", add("x", 1)])):
+                            (root(add("x", power(E, "a"))), root("x")), (["asin", "x"], ["asin", add("x", 1)])):
             self.assertEqual(shown(left, right), (stands.NONE, False))
         # √(x² − 9) and √(x − 3) are both √(−5) at −2.
         self.assert_roots(roots(root(less(power("x", 2), 9)), root(less("x", 3))), [3, -2])

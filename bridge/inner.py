@@ -72,10 +72,11 @@ class Known:
 
 class Taken:
     """What the method took not to be 0, an expression in names. On the way to a candidate it is of that one alone:
-    where it is 0, that is none, and nothing else is there in its place."""
+    where it is 0, that is none, and nothing else is there in its place. `solves_all` where every number solves a
+    part of the equation where it is 0, as of b in x − x = b."""
 
-    def __init__(self, value):
-        self.value = value
+    def __init__(self, value, solves_all=False):
+        self.value, self.solves_all = value, solves_all
 
 
 class Candidate:
@@ -181,7 +182,7 @@ class Reading:
                 raise Declined("a logarithm to a base with the variable or a name in it")
             with sympy.evaluate(False):
                 natural = sympy.log(part.args[0])
-            found = self.letter(sympy.log, self.read(part.args[0]), natural)
+            found = self.function(sympy.log, self.read(part.args[0]), natural)
             return found if len(part.args) == 1 else found / sympy.log(constant(part.args[1]))
         if isinstance(part, sympy.exp):
             return self.e_to(self.read(part.args[0]), part)
@@ -195,6 +196,9 @@ class Reading:
         has it as with roots, as cos(sin⁻¹ u) is √(1 − u²), whose real part is never below 0 (`Method.solutions`)."""
         undone = self.pieces.get(inside)
         if undone is not None and undone.kind is rows.record(kind).undoes:
+            return undone.inside
+        if self.real and kind is sympy.log and undone is not None and undone.kind is sympy.exp and self.is_real(undone.inside):
+            # On the real line ln eᵘ is u where u is real.
             return undone.inside
         if self.by_roots and undone is not None and undone.source is not None and rows.is_ranged(undone.kind) and rows.record(kind).of_e:
             of = sympy.Dummy()
@@ -239,7 +243,37 @@ class Reading:
     def e_to(self, inside, source=None):
         """e to `inside`: a piece, or a number where nothing in `inside` is unknown."""
         inside = sympy.expand(inside)
+        # e^(2·ln u) is u², wherever ln u has a value.
+        logs = {letter: inside.coeff(letter) for letter in self.unknown(inside)
+                if letter in self.pieces and self.pieces[letter].kind is sympy.log}
+        whole = {letter: times for letter, times in logs.items() if times.is_Integer and times != 0}
+        if whole and inside not in whole:
+            rest = inside - sum(times * letter for letter, times in whole.items())
+            if not any(rest.has(letter) for letter in whole):
+                return sympy.Mul(self.e_to(rest), *(self.pieces[letter].inside ** times for letter, times in whole.items()))
         return self.function(sympy.exp, inside, source) if self.unknown(inside) else sympy.exp(inside)
+
+    def with_signs(self, part, signs):
+        """A part with each absolute value of `signs`, a letter's sign and piece, as that sign times what is inside
+        it, and so in what the other pieces are of. As typed each is then of the same."""
+        typed = {piece.source: (sign, piece.source.args[0]) for sign, piece in signs.values() if piece.source is not None}
+
+        def of(letter):
+            if letter in signs:
+                sign, piece = signs[letter]
+                return sign * piece.inside
+            piece = self.pieces.get(letter)
+            inside = piece and piece.inside.xreplace({one: of(one) for one in self.unknown(piece.inside)})
+            if piece is None or inside == piece.inside:
+                return letter
+            source = piece.source
+            if source is not None:
+                with sympy.evaluate(False):
+                    source = source.xreplace({size: sign * under for size, (sign, under) in typed.items()})
+            if piece.kind == ROOT:
+                return self.letter(ROOT, inside, source, piece.index)
+            return (self.e_to(inside, source) if piece.kind is sympy.exp else self.function(piece.kind, inside, source))
+        return part.xreplace({letter: of(letter) for letter in self.unknown(part)})
 
     def letter(self, kind, inside, source, index=None):
         key = (kind, index, inside)
@@ -253,7 +287,8 @@ class Reading:
         return {name for name in part.free_symbols if name == self.variable or name in self.pieces}
 
     def is_real(self, part):
-        """Whether a part is real at every real value of the variable and the names, where it has one."""
+        """Whether a part is real at every real value of the variable and the names, where it has one: by what
+        its pieces are."""
         def of_letter(letter):
             piece = self.pieces.get(letter)
             if piece is None:
@@ -312,6 +347,11 @@ class Method:
             pieces = [self.reading.pieces.get(letter) for letter in self.reading.unknown(left)]
             if len(pieces) != 1 or pieces[0] is None or pieces[0].index != 2:
                 return self._of_one_power(left - right)
+        if left.is_Mul and right == 0 and self.reading.unknown(left):
+            # A name typed as a factor, as in a·eˣ = 0, is not noted as one at which every number is a solution.
+            still, left = left.as_independent(*self.reading.unknown(left), as_Add=False)
+            if self.is_zero(still, True):
+                raise Declined("a factor that is 0")
         return self.zeros(left, right, ())
 
     def _of_one_power(self, part):
@@ -360,14 +400,14 @@ class Method:
         if self.steps > limits.MOST_STEPS or self.work > self.most:
             raise Declined("too many steps")
 
-    def is_zero(self, value, taken=False):
+    def is_zero(self, value, taken=False, solves_all=False):
         """Whether a number is 0, or an expression in names is whatever they are. `taken` where the method
-        goes on as though it is not, which is noted of names."""
+        goes on as though it is not, which is noted of names (`Taken`)."""
         found = decide.is_zero(value)
         if found is None:
             raise Declined("a number is not told from 0")
         if taken and not found and value.free_symbols:
-            self.taken += (Taken(value),)
+            self.taken += (Taken(value, solves_all),)
         return found
 
     def zeros(self, part, value, path):
@@ -386,7 +426,8 @@ class Method:
             yield from self.zeros(moving, value - still, path)
         elif part.is_Mul and part.as_independent(*unknown, as_Add=False)[0] != 1:
             still, moving = part.as_independent(*unknown, as_Add=False)
-            if self.is_zero(still, True):
+            # b·y = −b is solved by every y where b is 0, as b·y = 0 is.
+            if self.is_zero(still, True, self.is_zero(value) or not (value / still).free_symbols):
                 raise Declined("a factor that is 0")
             # Nothing solves b·y = 1 where b is 0, and what solves b·y = c there is not told where c may be 0 too.
             is_own = not value.free_symbols and not self.is_zero(value)
@@ -411,7 +452,7 @@ class Method:
 
     def dropped_out(self, rest):
         """The variable has dropped out and `rest` is to be 0: no number solves that where it is not 0."""
-        if self.is_zero(rest, True):
+        if self.is_zero(rest, True, True):
             raise Declined("every number solves a part")
 
     def _power(self, base, count, value, path):
@@ -564,12 +605,15 @@ class Method:
         # A coefficient that is 0, though it is not written so, is no term: (ln 6 − ln 2 − ln 3)·t² is none.
         polynomial = sympy.Poly.from_dict(
             {power: times for power, times in polynomial.terms() if not self.is_zero(times)}, letter)
-        if polynomial.is_zero or self.is_zero(polynomial.LC(), True):
+        if polynomial.is_zero:
             raise Declined("every number solves a part")
-        if polynomial.LC().free_symbols and not self.is_in_one:
-            # One that is a polynomial of numbers times what has a name in it, which was taken not to be 0, is that one.
-            over = [sympy.cancel(times / polynomial.LC()) for times in polynomial.all_coeffs()]
-            polynomial = polynomial if any(times.free_symbols for times in over) else sympy.Poly(over, letter)
+        times, over = polynomial.LC(), ()
+        if times.free_symbols and not self.is_in_one:
+            # One that is a polynomial of numbers times what has a name in it, which is taken not to be 0, is that one.
+            over = [sympy.cancel(each / times) for each in polynomial.all_coeffs()]
+            over = () if any(each.free_symbols for each in over) else over
+            polynomial = sympy.Poly(over, letter) if over else polynomial
+        self.is_zero(times, True, bool(over))
         degree, zero = polynomial.degree(), polynomial.monoms()[-1][0]
         if degree == 0:
             self.dropped_out(polynomial.as_expr())
@@ -616,7 +660,10 @@ class Method:
         elif not all(each.is_real for each in times):
             yield from self._not_real(times, letter)
         else:
-            yield from self._of_a_polynomial(polynomial, letter)
+            # On the real line a root of a polynomial in the variable itself that is not real is no candidate.
+            is_real = self.real and letter == self.variable
+            yield from (root for root in self._of_a_polynomial(polynomial, letter)
+                        if not (is_real and decide.side(root) == decide.NOT_REAL))
 
     def _of_a_polynomial(self, polynomial, letter):
         """The roots of a polynomial of real numbers past the degree of the formula, in the variable or in a piece:
