@@ -298,6 +298,39 @@ class SolveTests(unittest.TestCase):
         """Whether two solutions, as an answer has them, are one to twenty places."""
         return bool(abs(sympy.N(build.build(one) - build.build(other), 30)) < sympy.Rational(1, 10**20))
 
+    def test_a_polynomial_in_a_root_of_a_line_has_every_solution(self):
+        # SymPy has the variable and its root for two letters, and does not end on these within the limit of time. What each
+        # is to have comes of the polynomial's own roots: z is a value of the root where it is within π over the index of
+        # the positive axis, or where it is real and the index is odd.
+        times_asked = []
+
+        def counted(*_):
+            times_asked.append(1)
+            raise NotImplementedError
+        draw = Draws(581)
+        for _ in range(12):
+            index, moved, by = draw.choice((2, 2, 3, 4)), draw.choice((1, -1, 2)), draw.below(9) - 4
+            degree, line = 4 + draw.below(3), add(times(moved, "x"), by)
+            coefficients = [1] + [0] * degree
+            for place in (1 + draw.below(degree - 1), degree - 1, degree):
+                coefficients[place] = (1 + draw.below(9)) * draw.choice((1, -1))
+            piece = root(line, index)
+            polynomial = add(*(times(number, power(piece, degree - place)) if place < degree else number
+                               for place, number in enumerate(coefficients) if number))
+            other = draw.choice((None, 7, 8))
+            with self.subTest(polynomial=polynomial, other=other):
+                left = polynomial if other is None else times(less("x", other), polynomial)
+                reached = [complex(one) for one in sympy.Poly(coefficients, X).nroots(n=30)
+                           if abs(sympy.arg(one)) < sympy.pi / index or index % 2 == 1 and one.is_real]
+                solutions = [(one ** index - by) / moved for one in reached] + ([] if other is None else [other])
+                with patch.attribute(sympy, "solveset", counted):
+                    found = [complex(sympy.N(build.build(one), 30)) for one in listed(asked(left))]
+                self.assertEqual((len(times_asked), len(found)), (0, len(solutions)))
+                self.assertTrue(all(any(abs(one - each) < 1e-9 * max(1, abs(one)) for each in found) for one in solutions))
+        # Up to a formula's degree they are exact, as they were.
+        for left, right in ((add("x", root("x")), 5), (add(power(root("x"), 3), root("x")), 5)):
+            self.assertEqual(asked(left, right)["checked"], "symbolically", (left, right))
+
     def test_a_product_has_the_solutions_of_each_factor(self):
         # Beside a factor in x SymPy lists the solutions of that one alone, as though they were all.
         squared, log = add(power("x", 2), 1), over(ln("x"), ln(10))

@@ -965,7 +965,7 @@ none	sin(x)/sin(x) = 2 ; x	! no-solution
 none	sqrt(abs(x)) = -2 ; x	! no-solution
 	sqrt(asin(x)) = 1 ; x	x = sin(1) ; symbolically
 none	sqrt(asin(x)) = 2 ; x	! no-solution
-	sqrt(x) + 1/x = 2 ; x	x = 1, x = sqrt(5)/2 + 3/2 ; symbolically
+	sqrt(x) + 1/x = 2 ; x	x = 1, x = (1 + sqrt(5))^2/4 ; symbolically
 	sqrt(x) + 2*x = ⅈ ; x	x = (-1 + sqrt(1 + 8*ⅈ))^2/16 ; symbolically
 	sqrt(x) + ⅈ*x = 0 ; x	x = -1, x = 0 ; symbolically
 	sqrt(x^(2/3)) = 2 ; x	x = -8, x = 8 ; symbolically
@@ -1129,7 +1129,7 @@ none	(sqrt(x) + 1)^5 = 0 ; x	! no-solution
 	(sqrt(x) + b)^7 = 2 ; x	x = (b - root(2, 7))^2, x = (b + root(2, 7)*cos(π/7) - root(2, 7)*ⅈ*sin(π/7))^2, x = (b + root(2, 7)*cos(π/7) + root(2, 7)*ⅈ*sin(π/7))^2, x = (b - root(2, 7)*cos(2*π/7) - root(2, 7)*ⅈ*sin(2*π/7))^2, x = (b - root(2, 7)*cos(2*π/7) + root(2, 7)*ⅈ*sin(2*π/7))^2, x = (b + root(2, 7)*cos(3*π/7) - root(2, 7)*ⅈ*sin(3*π/7))^2, x = (b + root(2, 7)*cos(3*π/7) + root(2, 7)*ⅈ*sin(3*π/7))^2 ; symbolically ; only where b + root(2, 7)*cos(π/7) ≤ 0
 none	(sqrt(x) + ⅈ)^2 = 0 ; x	! no-solution
 	(sqrt(x) - 1)/x = 2 ; x	x ≈ -0.375000000000000000000000000000 - 0.330718913883073823812701969205*ⅈ, x ≈ -0.375000000000000000000000000000 + 0.330718913883073823812701969205*ⅈ ; numerically
-	(sqrt(x) - 1)^3 = 1 ; x	x ≈ 4, x ≈ -0.500000000000000000000000000000 - 0.866025403784438646763723170753*ⅈ, x ≈ -0.500000000000000000000000000000 + 0.866025403784438646763723170753*ⅈ ; numerically
+	(sqrt(x) - 1)^3 = 1 ; x	x = 4, x = (1 - sqrt(3)*ⅈ)^2/4, x = (-1)/2 + sqrt(3)*ⅈ/2 ; symbolically
 	(sqrt(x) - ⅈ)^2 = 0 ; x	x = -1 ; symbolically
 	(sqrt(x) - ⅈ)^2 = 1 ; x	x = 2*ⅈ ; symbolically
 	(sqrt(x) - ⅈ)^3 = 1 ; x	x = 2*ⅈ ; symbolically
@@ -1901,7 +1901,7 @@ none	sqrt(x) + sqrt(x + 1) = 0 ; x	! no-solution
 	x + 1/(a*x) = ⅈ*(1/a - 1) ; x	x = -ⅈ, x = ⅈ/a ; symbolically ; only where a ≠ 0
 	x/(x + π)*(x + x) = x - 1 ; x	x = (-1)/2 + π/2 + (-ⅈ*sqrt(-π^2 - 1 + 6*π))/2, x = (-1)/2 + π/2 + ⅈ*sqrt(-π^2 - 1 + 6*π)/2 ; symbolically
 	x/(x - x) = sqrt(3)*a + ⅈ ; x	! not-defined
-	x^(3/2) + sqrt(x) + 2 = 0 ; x	x ≈ -1.50000000000000000000000000000 - 1.32287565553229529525080787682*ⅈ, x ≈ -1.50000000000000000000000000000 + 1.32287565553229529525080787682*ⅈ ; numerically
+	x^(3/2) + sqrt(x) + 2 = 0 ; x	x = (1 - sqrt(7)*ⅈ)^2/4, x = (1 + sqrt(7)*ⅈ)^2/4 ; symbolically
 	x^2 + 1/a = ⅈ*x*(1/a - 1) ; x	x = -ⅈ, x = ⅈ/a ; symbolically ; only where a ≠ 0
 	x^2 - (a + b)*x + a*b = c ; x	x = a/2 + b/2 + (-sqrt(a^2 - 2*a*b + b^2 + 4*c))/2, x = a/2 + b/2 + sqrt(a^2 - 2*a*b + b^2 + 4*c)/2 ; symbolically
 	x^2 = (a + b + c + d)^3/k ; x	x = sqrt((a + b + c + d)^3/k), x = -sqrt((a + b + c + d)^3/k) ; symbolically

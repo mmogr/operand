@@ -33,6 +33,8 @@ NO_WAY = (NotImplementedError, ValueError, TypeError)
 # the third, and past the second where they are not all fractions: (ln x)⁴ + π·ln x = −9 did not end in 20 s, nor did
 # x³ + 25x² = ∛3, (ln x)³ + 2(ln x)² = i or 2·(tanh⁻¹ x)³ − π·(tanh⁻¹ x)² − 5·tanh⁻¹ x = ln 3, which take 0.3 s and 0.4 s.
 MOST_BY_FORMULA, MOST_OF_FRACTIONS, MOST_OF_NUMBERS = 4, 3, 2
+# The letter of a root of the variable (`_in_one_root`).
+ROOT = sympy.Dummy("z")
 # The functions real wherever they have a value at a real number: those whose record says so (rows.py).
 REAL = tuple(function for function, record in rows.RECORDS.items() if record.real)
 
@@ -111,19 +113,26 @@ def is_past_formulas(equation, variable):
     `roots.written` has them, and of c·(x + b)ⁿ = d the real ones are exact. Nor is a product of numbers alone asked
     of it whose factors are not all in one part, as (x − π)·((sinh⁻¹ x)⁵ − 5) is, which it took a minute of: the
     method has the solutions of each factor. Of a function of an angle it has no list but families without end, which
-    are looked for over the real numbers, as cos(x)⁵ = −1/32 has: what SymPy gives there is held to a scan (`roots`)."""
+    are looked for over the real numbers, as cos(x)⁵ = −1/32 has: what SymPy gives there is held to a scan (`roots`).
+    With roots of one line in it the equation is asked about as it stands and as a polynomial in the root."""
     if not isinstance(equation, sympy.Equality):
         return False
+    above = sympy.fraction(sympy.together(equation.lhs - equation.rhs))[0]
+    return any(_is_past(each, variable, equation.free_symbols != {variable})
+               for each in dict.fromkeys((above, _in_one_root(above, variable))))
+
+
+def _is_past(above, variable, has_names):
+    """Whether a sum is past what `is_past_formulas` has SymPy asked of, in the letters SymPy has for it."""
     try:
-        above = sympy.fraction(sympy.together(equation.lhs - equation.rhs))[0]
         whole = sympy.Poly(above)
     except sympy.PolynomialError:
         return False
-    inside = [part for part in whole.gens if part.has(variable)]
+    inside = [part for part in whole.gens if part.has(variable, ROOT)]
     if not inside or any(isinstance(part, members.WAVES) for part in inside):
         return False
     # A number that is no fraction is a letter of the polynomial too.
-    has_names, is_of_fractions = equation.free_symbols != {variable}, len(whole.gens) == len(inside)
+    is_of_fractions = len(whole.gens) == len(inside)
     most = MOST_BY_FORMULA if has_names else MOST_OF_FRACTIONS if is_of_fractions and not above.has(sympy.I) \
         else MOST_OF_NUMBERS
     # What it factors into is asked with whole numbers for the others, as it took 1 s of (log₁₀ x + b)⁷ = c with them.
@@ -135,10 +144,24 @@ def is_past_formulas(equation, variable):
         return not (part == variable and (has_names or is_of_fractions)) and len(powers) > 2 \
             and max(powers) > most * (sympy.igcd(0, *powers) if has_names else 1)
     factors = [factor.exclude() for factor, _ in (whole.eval(others) if others else whole).factor_list()[1]]
-    if not has_names and len(factors) > 1 and len(inside) > 1 and not above.has(sympy.Abs):
+    if not has_names and len(factors) > 1 and (len(inside) > 1 or ROOT in inside) and not above.has(sympy.Abs):
         return True
     return any(len(factor.gens) == 1 and is_past(factor) for factor in factors) \
         and not (inside == [variable] and is_a_moved_power(above, variable))
+
+
+def _in_one_root(above, variable):
+    """A sum with the variable in roots of one line, as a polynomial in the one root they are all powers of: x² + √x as
+    z⁴ + z. SymPy has x and √x for two letters, and is some 20 s and more over what is then past its formulas."""
+    roots = {part: part.as_base_exp() for part in above.atoms(sympy.Pow) if part.exp.is_Rational and not part.exp.is_Integer}
+    roots.update({part: (part.args[0], 1 / part.args[1]) for part in above.atoms(rows.OddRoot)})
+    lines = {line for line, _ in roots.values() if line.has(variable)}
+    if len(lines) != 1 or not (line := lines.pop()).is_polynomial(variable) or sympy.degree(line, variable) != 1:
+        return above
+    index = sympy.ilcm(1, 1, *(power.q for under, power in roots.values() if under == line))
+    letters = {part: ROOT ** (power * index) for part, (under, power) in roots.items() if under == line}
+    of_root = (ROOT ** index - line.subs(variable, 0)) / line.diff(variable)
+    return sympy.fraction(sympy.together(above.xreplace(letters).subs(variable, of_root)))[0]
 
 
 def _never_zero(factor, variable):
