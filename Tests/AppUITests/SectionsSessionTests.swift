@@ -60,6 +60,22 @@ struct SectionsSessionTests {
         #expect(DividerRow.folded(1) == "1 line folded" && DividerRow.folded(3) == "3 lines folded")
     }
 
+    /// Of a row 300 points wide: a title that fits, whatever is left of the row, one
+    /// that does not, one shorter than the placeholder, and none in larger text,
+    /// where the placeholder is wider than the row.
+    @Test func aFieldHasRoomBesideATitleThatFitsAndTheRowForOneThatDoesNot() {
+        func widths(_ title: Double, placeholder: Double = 126) -> [Double] {
+            let widths = TitleRoom.widths(title: title, placeholder: placeholder, room: 300)
+            return [widths.taken, widths.drawn]
+        }
+        #expect(widths(160) == [160, 176])
+        #expect(widths(300) == [300, 316])
+        #expect(widths(301) == [300, 300])
+        #expect(widths(50) == [126, 126])
+        #expect(widths(150, placeholder: 370) == [300, 300])
+        #expect(widths(370, placeholder: 370) == [300, 300])
+    }
+
     @Test func theWorksheetRendersWithAFoldedSection() throws {
         let session = try Self.divided()
         session.toggle(session.history.present.sections[0].id)
