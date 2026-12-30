@@ -128,7 +128,7 @@ import XCTest
         return Double(last - first + 1) / picture.scale / full
     }
 
-    /// Types `fits`, which has room in the row, and `more`, with which it has none,
+    /// Types `fits`, which has room in the row, and `more`, with which it takes more,
     /// and opens the worksheet again. The title is the last, which is in sight over
     /// the system's keyboard. A letter begins and ends a little inside its width.
     private func holdTheSizeOfATitle(_ fits: String, more: String, textIsLargest: Bool) throws -> Screen {
@@ -146,12 +146,11 @@ import XCTest
         screen.app.typeText(fits)
         screen.expect(title, "the title is typed")
         try expectFullSize("as it is typed")
+        let row = title.frame.height
         screen.app.typeText(more)
         let longer = titles.matching(NSPredicate(format: "value == %@", fits + more)).firstMatch
         screen.expect(longer, "more of the title is typed")
-        XCTAssertLessThan(
-            try size(of: fits + more, in: longer, textIsLargest: textIsLargest), 0.95,
-            "A title wider than its row is not smaller")
+        XCTAssertGreaterThan(longer.frame.height, row * 1.8, "A title wider than its row is not on more rows")
         screen.app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: more.count))
         screen.expect(title, "what does not fit is deleted")
         try expectFullSize("once what did not fit is deleted")
@@ -176,8 +175,37 @@ import XCTest
         let title = "Loan repayments"
         let screen = try holdTheSizeOfATitle(title, more: " over thirty years at two rates", textIsLargest: false)
         let field = screen.app.textFields.matching(NSPredicate(format: "value == %@", title)).firstMatch
-        field.place(across: 0.75).tap()
+        field.place(across: 1).withOffset(CGVector(dx: 40, dy: 0)).tap()
         screen.expect(screen.text("1 line folded"), "a tap beside a title folds its section")
+    }
+
+    /// A title too long for its row, in the largest text: it is on more rows, whose
+    /// letters are as wide as it is typed as once it is, its end is in sight as it is
+    /// typed, and Return in the middle of it ends it and leaves it whole.
+    func testALongTitleInTheLargestTextIsAsItIsTypedOnceItIsTyped() throws {
+        let words = "Loans at two rates"
+        let screen = Screen(worksheet: worksheet, opening: ["1"], ["2"], textIsLargest: true)
+        let (lines, keyboard) = (screen.app.scrollViews.firstMatch, screen.app.keyboards.firstMatch)
+        let titles = screen.app.textFields.matching(NSPredicate(format: "label == 'Section title'"))
+        titles.element(boundBy: titles.count - 1).place(across: 0.3).tap()
+        screen.expect(keyboard, "a tap on a title brings up the system's keyboard")
+        screen.app.typeText(words)
+        let title = titles.matching(NSPredicate(format: "value == %@", words)).firstMatch
+        screen.expect(title, "the title is typed")
+        XCTAssertLessThanOrEqual(title.frame.maxY, lines.frame.maxY, "The end of the title is out of sight")
+        let (typed, height) = (try size(of: words, in: title, textIsLargest: true), title.frame.height)
+        for turn in 1...2 {
+            screen.endTyping()
+            XCTAssertTrue(keyboard.waitForNonExistence(timeout: Screen.patience), "Return left the keyboard up")
+            screen.expect(title, "the title is as it was typed")
+            XCTAssertEqual(title.frame.height, height, accuracy: 2, "The title is on more rows or fewer")
+            XCTAssertEqual(
+                try size(of: words, in: title, textIsLargest: true), typed, accuracy: 0.01,
+                "The letters are another size once the title is typed")
+            guard turn == 1 else { break }
+            title.place(across: 0.3).tap()
+            screen.expect(keyboard, "a tap in the middle of the title brings the keyboard back")
+        }
     }
 
     func testATitleThatFitsItsRowIsAtItsFullSizeInTheLargestText() throws {

@@ -25,7 +25,11 @@ struct DividerRow: View {
             VStack(alignment: .leading, spacing: 0) {
                 TitleRoom {
                     field
-                    Text(title.isEmpty ? Self.untitled : title).font(.headline).hidden()
+                    // The field cuts its own placeholder off where that takes two rows,
+                    // so it is clear, and is there for VoiceOver.
+                    Text(title.isEmpty ? Self.untitled : title).font(.headline).foregroundStyle(Quiet.words)
+                        .padding(.vertical, 0.8)  // About what a field has over its letters and beneath.
+                        .opacity(title.isEmpty ? 1 : 0).allowsHitTesting(false).accessibilityHidden(true)
                     Text(Self.untitled).font(.headline).hidden()
                 }
                 if isFolded, textSize.isAccessibilitySize { folded }
@@ -44,15 +48,15 @@ struct DividerRow: View {
     /// What is in the place of a title there is none of.
     private static let untitled = "Untitled section"
 
-    /// The title, in smaller letters where it is wider than the row.
+    /// The title, on as many rows as it takes. A field of more than one row is given a
+    /// new line by the return key, which ends the title here.
     private var field: some View {
         TextField(
-            "Section title", text: Binding(get: { title }, set: { retitle($0) }),
-            prompt: Text(Self.untitled).foregroundStyle(Quiet.words)
+            "Section title", text: Binding(get: { title }, set: type),
+            prompt: Text(Self.untitled).foregroundStyle(.clear), axis: .vertical
         )
         .font(.headline)
         .textFieldStyle(.plain)
-        .minimumScaleFactor(0.5)
         .focused($isTyped)
         .onChange(of: isTyped) { typing(isTyped) }
         // A row that goes is not told that its field lost the focus, nor one
@@ -62,6 +66,21 @@ struct DividerRow: View {
         .onDisappear { typing(false) }
         .accessibilityLabel(Text("Section title"))
         .accessibilityAddTraits(.isHeader)
+    }
+
+    private func type(_ text: String) {
+        if let title = Self.title(typed: text, over: title) { return retitle(title) }
+        // Once the field is done with the new line, as with a field of one row: before
+        // that the list is laid out for the keypad that comes back with its lines moved.
+        Task { SystemKeyboard.putAway() }
+    }
+
+    /// The title once `text` is in the field in place of `title`: its rows, as of what
+    /// was pasted, as one, or `nil` where all that came is the return key's new line.
+    nonisolated static func title(typed text: String, over title: String) -> String? {
+        let rows = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        if rows.count > 1, rows.joined() == title { return nil }
+        return rows.joined(separator: " ")
     }
 
     private var folded: some View {
@@ -74,18 +93,18 @@ struct DividerRow: View {
     }
 }
 
-/// A field as wide as its title at full size, up to the width there is, and no
-/// narrower than its placeholder, so that a tap beside a short title is not on it.
-/// It is given the field, then its title, or the placeholder where there is none,
-/// and the placeholder, both as text that is not shown.
+/// A field as wide as its title, up to the width there is, and no narrower than its
+/// placeholder, so that a tap beside a short title is not on it, and as tall as the
+/// rows the title takes. It is given the field, then its title, or the placeholder
+/// where there is none, and the placeholder, both as text.
 ///
-/// The widths are those of the text, as the field cannot be asked. It says it needs
-/// no more than its letters take, in the size they have, and it makes them smaller
-/// where it has less than some 14 points beside them. A field given what it asks for
-/// has them smaller each time, down to the least it may.
+/// The widths and the height are those of the text. The field takes all the width it
+/// is given, and is a row taller for a moment as it is given the return key's new
+/// line, which moved every line of a list at its end.
 struct TitleRoom: Layout {
     /// What a field whose title fits has beside its letters, over what is after it:
-    /// no more than the two spaces around the rule, or the margin of the row.
+    /// no more than the two spaces around the rule, or the margin of the row. One just
+    /// as wide as its title has been seen to put the last word on another row.
     static let beside = 16.0
 
     /// How wide the field is in the row, and how wide it is drawn, of a title
@@ -102,13 +121,13 @@ struct TitleRoom: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let widths = widths(in: proposal.width, subviews)
-        let field = subviews[0].sizeThatFits(ProposedViewSize(width: widths.drawn, height: nil))
-        return CGSize(width: widths.taken, height: field.height)
+        let room = ProposedViewSize(width: widths.drawn, height: nil)
+        return CGSize(width: widths.taken, height: subviews[1].sizeThatFits(room).height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let widths = widths(in: proposal.width, subviews)
-        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: widths.drawn, height: bounds.height))
-        for text in subviews.dropFirst() { text.place(at: bounds.origin, proposal: .zero) }
+        let room = ProposedViewSize(width: widths.drawn, height: bounds.height)
+        for subview in subviews { subview.place(at: bounds.origin, proposal: room) }
     }
 }

@@ -2106,12 +2106,15 @@ the engine's queue over a scripted engine.
   of edits to it one step to undo, and a title the worksheet does not allow
   is refused; a tap on the divider folds its section away, showing how many
   lines it holds, or unfolds it, and a key for a line in a folded section
-  unfolds it. A title that fits its row is at its full size, as it is typed and as
-  the worksheet opens, and in the largest text; a wider one is in letters down to
-  half the size. A tap beside a short title folds the section. `make test-ui`
+  unfolds it. A title is at one size, as it is typed and as
+  the worksheet opens, and in the largest text; one wider than its row takes as many
+  rows as it needs, and so does what is in the place of none. Return ends a title, and
+  what is pasted on more than one row is one. A tap beside a short title folds the
+  section. `make test-ui`
   types, opens and taps them. In the largest text how many lines a section holds
   is beneath its title, which is seen in pictures and held by no test.
   <!-- test: AppUITests.aFieldHasRoomBesideATitleThatFitsAndTheRowForOneThatDoesNot -->
+  <!-- test: AppUITests.aTitleIsOneLineOfWhatIsInItsField -->
   <!-- test: AppUITests.theDividerKeyStartsASectionWhereTheNamesStartAfresh -->
   <!-- test: AppUITests.aLineADividerMovesIsDrawnAsItIsTyped -->
   <!-- test: AppUITests.aLineBelowTheOneDividedAtIsDrawnAsItIsTyped -->
