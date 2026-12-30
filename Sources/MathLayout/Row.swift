@@ -61,7 +61,8 @@ enum Row {
     /// The space between a node of class `left` and one of class `right`,
     /// in ems at size 1, from TeX's table (The TeXbook, page 170). A space
     /// the table puts in parentheses is left out in a script. A big operator
-    /// on the left is spaced as ordinary, as its body is its right end.
+    /// on the left is spaced as ordinary, as its body is its right end, and so
+    /// is a function's name, as its brackets are.
     static func space(_ left: SpacingClass, _ right: SpacingClass, style: Style) -> Double {
         let left = left == .largeOperator ? SpacingClass.ordinary : left
         let (space, inScripts) =
@@ -84,6 +85,7 @@ enum Row {
 /// TeX's classes of atom, as far as a row of the tree has them.
 enum SpacingClass: Hashable {
     case ordinary
+    /// TeX's Op: a big operator, and the name a function is written by, as `sin`.
     case largeOperator
     case binary
     case relation
@@ -94,9 +96,13 @@ enum SpacingClass: Hashable {
 extension NodeKind {
     var spacingClass: SpacingClass {
         switch self {
-        case .digit, .decimalPoint, .name, .constant, .fraction, .power, .root, .function, .absoluteValue,
-            .brackets, .derivative, .matrix:
+        case .digit, .decimalPoint, .name, .constant, .fraction, .root, .absoluteValue, .brackets, .derivative,
+            .matrix:
             .ordinary
+        // A name set upright is TeX's `\sin`, and one letter, as f, is a letter.
+        case .function(let name, _): name.functionStyle == .upright ? .largeOperator : .ordinary
+        // `sin(x)²` begins as `sin(x)` does.
+        case .power(let base, _): base.function.map(\.spacingClass) ?? .ordinary
         case .integral, .sum, .product, .limit: .largeOperator
         case .plus, .minus, .times, .divide: .binary
         case .equals, .defines, .comparison: .relation
@@ -104,4 +110,18 @@ extension NodeKind {
         case .comma: .punctuation
         }
     }
+}
+
+extension Slot {
+    /// The one function this holds, if it holds that and nothing else.
+    fileprivate var function: NodeKind? {
+        guard nodes.count == 1, case .function = nodes[0].kind else { return nil }
+        return nodes[0].kind
+    }
+}
+
+extension Name {
+    /// How a function of this name has it set before its brackets: upright, as
+    /// `sin`, and one letter as the letter it is, as f.
+    var functionStyle: GlyphStyle { text.count == 1 ? .italic : .upright }
 }

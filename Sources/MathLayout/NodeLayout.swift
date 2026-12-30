@@ -58,7 +58,7 @@ struct NodeLayout {
         case .power: power(&assembly)
         case .root(let index, _): root(&assembly, indexed: index != nil)
         case .function(let name, _):
-            let width = assembly.text(name.text, name.text.count == 1 ? .italic : .upright, at: 0)
+            let width = assembly.text(name.text, name.functionStyle, at: 0)
             _ = assembly.slot(.argument, extent(.argument), at: width, bracketed: true)
         case .absoluteValue: enclose(&assembly, .bar, .bar)
         case .brackets: enclose(&assembly, .open, .close)
