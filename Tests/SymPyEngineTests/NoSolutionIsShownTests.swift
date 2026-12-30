@@ -63,6 +63,32 @@ struct NoSolutionIsShownTests {
         #expect(three.check == .numeric)
     }
 
+    /// e^(2u) + e^u = 6 with x³ + x for u comes to x³ + x = ln 2, whose real root is written by the formula
+    /// for a cubic. e^(3x) + eˣ = π comes to a cubic in eˣ with π in it, and x is the logarithm of its real
+    /// root, which is long: a decimal.
+    @Test func aCubicAnEquationComesToHasItsRoots() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let cubic = #"["add",["pow","x",3],"x"]"#
+        let exact = try await queue.submit(
+            try Self.solve(
+                #"["eq",["add",["pow",["constant","e"],["mul",2,\#(cubic)]],["pow",["constant","e"],\#(cubic)]],6]"#),
+            for: Self.owner
+        ).result
+        let inner = #"["mul",2,["sqrt",["add",4,["mul",27,["pow",["ln",2],2]]]]]"#
+        let under = #"["root",["add",["mul",6,["sqrt",3],["ln",2]],\#(inner)],3]"#
+        let times = #"["mul",["pow",2,["div",2,3]],["sqrt",3]]"#
+        let less = #"["div",["mul",-1,["pow",2,["div",2,3]],["sqrt",3]],["mul",3,\#(under)]]"#
+        let root = try Self.structure(#"["eq","x",["add",\#(less),["div",\#(under),\#(times)]]]"#)
+        #expect(exact == EngineResult(EngineResult.Form(root), check: .symbolic, remark: [.realSolutionsOnly]))
+        let power = #"["pow",["constant","e"],"x"]"#
+        let decimal = try await queue.submit(
+            try Self.solve(#"["eq",["add",["pow",\#(power),3],\#(power)],["constant","pi"]]"#), for: Self.owner
+        ).result
+        let digits = try Self.structure(#"["eq","x",["decimal",214387780092674803144087440592,30]]"#)
+        #expect(decimal.forms == [EngineResult.Form(digits, isApproximate: true)])
+        #expect(decimal.check == .numeric)
+    }
+
     /// What is said of the names, from its encoded form.
     private static func condition(_ encoded: String) throws -> EngineResult.Condition {
         try EngineResult.Condition.decode(in: Array(encoded.utf8), at: 0).condition

@@ -1225,7 +1225,7 @@ none	sinh(x)/cosh(x) = 1 ; x	! no-solution
 	sqrt((x + a)^2) = b ; x	x = -a + b, x = -a - b ; symbolically ; only where b ≥ 0
 	sqrt((x + b)^7) = a ; x	x = -b + root(a^2, 7), x = -b - root(a^2, 7)*cos(π/7) - ⅈ*root(a^2, 7)*sin(π/7), x = -b - root(a^2, 7)*cos(π/7) + ⅈ*root(a^2, 7)*sin(π/7), x = -b - root(a^2, 7)*cos(3*π/7) - ⅈ*root(a^2, 7)*sin(3*π/7), x = -b - root(a^2, 7)*cos(3*π/7) + ⅈ*root(a^2, 7)*sin(3*π/7), x = -b + root(a^2, 7)*cos(2*π/7) - ⅈ*root(a^2, 7)*sin(2*π/7), x = -b + root(a^2, 7)*cos(2*π/7) + ⅈ*root(a^2, 7)*sin(2*π/7) ; symbolically ; only where a ≥ 0
 	sqrt(ln(x) + 5) = 3 ; x	x = exp(4) ; symbolically
-	sqrt(x + 1)*x^2 = 3 ; x	x ≈ 1.39264678170264081176487959488, x ≈ -1.50000000000000000000000000000 - 0.866025403784438646763723170753*ⅈ, x ≈ -1.50000000000000000000000000000 + 0.866025403784438646763723170753*ⅈ ; numerically
+	sqrt(x + 1)*x^2 = 3 ; x	x = (-15*root(2, 3))/(9*root(43 + 9*sqrt(29), 3)) + 2/3 + root(43 + 9*sqrt(29), 3)/(3*root(2, 3)), x = (-3)/2 + (-sqrt(3)*ⅈ)/2, x = (-3)/2 + sqrt(3)*ⅈ/2 ; symbolically
 	sqrt(x + 4) = x + 4 ; x	x = -4, x = -3 ; symbolically
 none	sqrt(x + 5) + 3 = 0 ; x	! no-solution
 	sqrt(x)*(x - 1) = 0 ; x	x = 0, x = 1 ; symbolically
@@ -1867,7 +1867,7 @@ none	ln(3*x) - ln(3*x + 2) = 0 ; x	! no-solution
 none	ln(sqrt(x)) - ln(x)/2 = 1 ; x	! no-solution
 	ln(x + sqrt(x^2 + 1)) = 1 ; x	x ≈ 1.17520119364380145688238185060 ; numerically
 none	ln(x - 1) - ln(x + 1) = 0 ; x	! no-solution
-	ln(x) + ln(x^3 - 4*x) = 0 ; x	x ≈ 2.05817102727149225032198104758, x ≈ -0.485868271756645678182863875895*ⅈ, x ≈ 0.485868271756645678182863875895*ⅈ ; numerically
+	ln(x) + ln(x^3 - 4*x) = 0 ; x	x = sqrt(2 + sqrt(5)), x = -ⅈ*sqrt(-2 + sqrt(5)), x = ⅈ*sqrt(-2 + sqrt(5)) ; symbolically
 	ln(x)*(cosh(x) - 1/2) = 0 ; x	x = 1 ; symbolically ; real-solutions-only
 	log(x)^5 + 1*log(x)^4 = ⅈ ; x	! cannot-solve
 false	log(x)^9 + 3*log(x)^2 = 2 ; x	x = 1/10 ; symbolically

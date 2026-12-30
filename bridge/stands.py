@@ -350,13 +350,13 @@ def is_root(equation, variable, candidate, real):
     return True
 
 
-def _of_numbers(equation, variable, real, every=False):
+def _of_numbers(equation, variable, real, every=None):
     """The roots the method shows of an equation of numbers, over the real numbers where `real`: the
-    first it comes to, or with `every` each of them, and so none where it shows that there is none. None
-    where a candidate is not decided and no root is given; NeedsReal where it is to be asked over the
-    real numbers."""
+    first it comes to, or each of them where `every` is the method to ask for them, and so none where it shows
+    that there is none. None where a candidate is not decided and no root is given; NeedsReal where it is to be
+    asked over the real numbers."""
     # Whether there is a root at all is asked with no bound on the numbers: "no solution" is said on a decline.
-    method = inner.Method(variable, real, limits.MOST_WORK if every else sympy.oo)
+    method = every or inner.Method(variable, real, sympy.oo)
     left_out, kept, decided = [], [], True
     for count, candidate in enumerate(method.solutions(equation)):
         if count >= limits.MOST_CANDIDATES:
@@ -417,14 +417,17 @@ def plain(root):
     return best
 
 
-def _plainly(found):
+def _plainly(found, own=(), is_as_found=False):
     """The roots each written plainly, where every one is then short enough to be given exactly. Where one
     is not, each is given as a decimal (roots.shown), and only one that may be a fraction, which is given
-    as that, is written: of the 54 s of ln(x³ + 1)⁵ = 2 SymPy took 41 to shorten roots given as decimals."""
+    as that, is written: of the 54 s of ln(x³ + 1)⁵ = 2 SymPy took 41 to shorten roots given as decimals.
+    One of a polynomial's `own` is left as it was written, and is as long as one of a polynomial typed alone,
+    and each is left `is_as_found` where one comes of the formula for a cubic: that another writing of
+    (∛(3x − 9))³·(−2/7) − √2·∛(3x − 9)/2 = 8's one solution is the same number was asked for over 10 s, and not shown."""
     written = {}
     for root in sorted(found, key=sympy.count_ops, reverse=True):
-        written[root] = root if _is_long(root) else plain(root)
-        if not roots.is_short(written[root]):
+        written[root] = root if is_as_found or _is_long(root) or root in own else plain(root)
+        if not (roots.exact(root) if root in own else roots.is_short(written[root])):
             return [written.get(root) or (
                 plain(root) if _may_be_a_fraction(root) and not _is_long(root) else root) for root in found]
     return [written[root] for root in found]
@@ -992,29 +995,33 @@ def _by_sign(equation, variable):
 
 def every(equation, variable, real, theirs=None, is_in_one=False):
     """Every solution of an equation as typed, each once and written plainly, over the real numbers
-    where `real`, what they ask of other names, as coding.result takes it (`_sentence`), and whether there are
-    others that are not given, as of one long power (inner.Method); or None where a
+    where `real`, what they ask of other names, as coding.result takes it (`_sentence`), whether there are
+    others that are not given, as of one long power (inner.Method), and which of them are a polynomial's own
+    roots, written as solve has them of it alone (`Method.own`); or None where a
     candidate is not decided. Declined where the method does not have them all, NeedsReal where it is to be
     asked over the real numbers. `theirs` is as `_with_names` says."""
     names = sorted(equation.free_symbols - {variable}, key=lambda name: name.name)
     if names:
-        return _with_names(equation, variable, real, names, theirs, is_in_one)
-    roots = _of_numbers(equation, variable, real, every=True)
-    return None if roots is None else (_plainly(_each_once(roots)), (), False)
+        return (*_with_names(equation, variable, real, names, theirs, is_in_one), ())
+    method = inner.Method(variable, real, limits.MOST_WORK)
+    roots = _of_numbers(equation, variable, real, method)
+    return None if roots is None else (
+        _plainly(_each_once(roots), method.own, method.is_as_found), (), False, method.own)
 
 
 def solutions(equation, variable, is_in_one=False):
     """Every solution of an equation as typed, what they ask of other names, whether they are the real ones
-    alone, and whether there are others; or None where the method does not show that it has them all. Where `is_in_one`
-    they are asked for over the complex numbers alone, of an equation with its variable in one root or power."""
+    alone, whether there are others, and which are a polynomial's own; or None where the method does not show
+    that it has them all. Where `is_in_one` they are asked for over the complex numbers alone, of an equation
+    with its variable in one root or power."""
     shown, real = _asked(lambda real: None if real and is_in_one else every(equation, variable, real, None, is_in_one))
     if not is_in_one and (shown is None or not shown[0] and real):
         is_none, of_the_real = _by_sign(equation, variable)
         if is_none:
-            return [], (), of_the_real, False
+            return [], (), of_the_real, False, ()
     if shown is None:
         return None
-    return *shown[:2], real, shown[2]
+    return *shown[:2], real, *shown[2:]
 
 
 def _multiplied_out(root):

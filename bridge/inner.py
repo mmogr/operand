@@ -131,6 +131,14 @@ def as_given(value):
     return written
 
 
+def _is_unseen(root):
+    """Whether the decimals of a number have an imaginary part that is not told from 0, as those of a real root
+    that the formula for a cubic writes with roots of numbers that are not real have. Whether it is real is then
+    not asked: x³ − (π/2)x² − 29x = −12 took 2 s over that of its three, and was shown nothing."""
+    near = decide.near(root)
+    return near is None or near.as_real_imag()[1] != 0 and decide.is_small(near.as_real_imag()[1], near)
+
+
 def _told(value):
     """`value`, or the number it is shown to be whatever its names are, as (a·sin π/7 + 1)/(a·cos 5π/14 + 1) is 1."""
     if value.free_symbols and not value.has(rows.OddRoot) and parameters.irrationals(value):
@@ -276,6 +284,12 @@ class Method:
         # What was taken not to be 0 on the way, as it is not in general (`Taken`): where one is 0 the equation is
         # another, and may have solutions that are no candidates.
         self.taken = ()
+        # The roots taken as a formula writes them of a polynomial in the variable itself (`_of_a_polynomial`): an
+        # answer has each as long as one of a polynomial typed alone may be.
+        self.own = set()
+        # Whether a root was taken as SymPy's formula for a cubic writes it of numbers that are not all fractions:
+        # no solution is then written another way, as that is shown by an exact test (`_of_a_polynomial`).
+        self.is_as_found = False
 
     def solutions(self, equation):
         """The candidates of an equation as typed. Where a function of an inverse was written with roots and it is not
@@ -570,22 +584,56 @@ class Method:
         elif degree <= limits.MOST_FORMULA_DEGREE:
             under = sympy.sqrt(times[1] ** 2 - 4 * times[0] * times[2])
             yield from ((-times[1] + sign * under) / (2 * times[0]) for sign in (1, -1))
-        elif degree <= limits.MOST_DEGREE and all(each.is_Rational for each in times):
-            yield from self._isolated(sympy.Poly(polynomial.as_expr(), letter, domain="QQ"))
-        elif (shared := int(sympy.igcd(0, 0, *(power for power, in polynomial.monoms())))) > 1:
+        elif (shared := int(sympy.igcd(0, 0, *(power for power, in polynomial.monoms())))) > 1 \
+                and not (degree <= limits.MOST_DEGREE and all(each.is_Rational for each in times)):
             # One in a power of the letter, as t⁴ − 4it² − 1 is one in t², is solved for that.
             in_power = {(power // shared,): each for (power,), each in polynomial.terms()}
             for root in self.roots(sympy.Poly(in_power, letter).as_expr(), letter):
                 yield from self._roots_of(root, shared, letter)
-        elif degree <= limits.MOST_DEGREE and all(each.is_Rational for one in times for each in one.as_real_imag()):
+        elif degree <= limits.MOST_DEGREE and not all(each.is_real for each in times) \
+                and all(each.is_Rational for one in times for each in one.as_real_imag()):
             # A root of one with i among its coefficients is a root of it times what it is with −i, which has none.
             whole = sympy.Poly(upper, letter, domain="QQ_I")
             other = sympy.Poly.from_list([sympy.conjugate(each) for each in whole.all_coeffs()], letter, domain="QQ_I")
             for root in self._isolated(sympy.Poly((whole * other).as_expr(), letter, domain="QQ")):
                 if decide.is_zero(whole.as_expr().subs(letter, root)) is not False:
                     yield root
-        else:
+        elif polynomial.as_expr().free_symbols != {letter}:
             raise Declined("a polynomial past the second degree whose roots are not isolated")
+        else:
+            yield from self._of_a_polynomial(polynomial, letter)
+
+    def _of_a_polynomial(self, polynomial, letter):
+        """The roots of a polynomial of numbers past the degree of the formula. Of fractions and in the variable
+        itself they are those that solve gives of it typed alone (roots.py), where each is exact and stands its
+        check, and otherwise, as in a piece, they are isolated. Of real numbers that are not all fractions they
+        are SymPy's own of a cubic (limits.MOST_WRITTEN_DEGREE), which nothing isolates: one that is real and is
+        written with roots of numbers that are not is not shown to be real, and is declined once the others are
+        given."""
+        whole = polynomial.as_expr()
+        if all(times.is_Rational for times in polynomial.coeffs()):
+            found = roots.written(whole, letter) if letter == self.variable else None
+            if found is not None and all(map(roots.exact, found)):
+                found = roots.given(check.Checks(check.Points(check.SEED)), whole, letter, found)
+            if found is None or not all(map(roots.exact, found)) or any(root.has(sympy.Float) for root in found):
+                if polynomial.degree() > limits.MOST_DEGREE:
+                    raise Declined("a polynomial past the second degree whose roots are not isolated")
+                yield from self._isolated(sympy.Poly(whole, letter, domain="QQ"))
+                return
+            unseen = False
+        else:
+            is_written = polynomial.degree() <= limits.MOST_WRITTEN_DEGREE and not whole.has(decimals.Isolated) \
+                and all(times.is_real for times in polynomial.coeffs())
+            found = roots.of_polynomial(sympy.Eq(whole, 0, evaluate=False), letter) if is_written else None
+            if not isinstance(found, sympy.FiniteSet):
+                raise Declined("a polynomial past the second degree whose roots are not isolated")
+            self.is_as_found = True
+            # Those whose decimals say what they are come first, so that a root among them is still found.
+            found, unseen = [root for root in found if not _is_unseen(root)], any(map(_is_unseen, found))
+        self.own.update(found if letter == self.variable else ())
+        yield from found
+        if unseen:
+            raise Declined("a root that is real and is written with roots of numbers that are not")
 
     def _isolated(self, polynomial):
         """The roots of a polynomial over the fractions, the real ones first: those of each factor by a

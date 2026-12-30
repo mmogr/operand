@@ -2460,13 +2460,22 @@ the engine's queue over a scripted engine.
   are all: `ln x + ln(x + 3) = ln 10` gives `x = 2`, and `(ln x + 1)⁷ = 2` seven, `x = e^(−1 + ⁷√2)` first
   and the others written as the roots of `x⁷ = 2` are. Where a solution comes of a root of a polynomial
   with no writing, or has more than 20 operations written exactly, each is a decimal, every digit of which
-  is shown, but for a fraction among them: `(ln x)⁹ + ln x = 1` gives nine, and `(∛x − 1)⁵ = 2` three. Where
+  is shown, but for a fraction among them: `(ln x)⁹ + ln x = 1` gives nine, and `(∛x − 1)⁵ = 2` three. A
+  polynomial past the second degree in x itself that the equation comes to, with fractions for coefficients,
+  has the roots solve gives of it typed alone, exact where they are so there, up to 50 operations:
+  `e^(2u) + e^u = 2` with x³ + x − 1 for u gives the real root of `x³ + x = 1` by the formula for a cubic. A
+  cubic whose coefficients are real numbers that are not all fractions has the roots of the formula, in x and in
+  a piece: `e^(2u) + e^u = 6` with x³ + x for u gives the real root of `x³ + x = ln 2` exactly, which typed alone
+  is a decimal, and `e^(3x) + eˣ = π` gives one decimal. Where a root of such a one is real and the formula writes it with roots
+  of numbers that are not, as each of `e^(3x) − 3eˣ + ln 2 = 0` is, the equation stays refused, and so does
+  one that comes to a quartic of such numbers. Where
   the method works on the real line the answer says that only the real solutions are listed, and where it
   shows that there is no solution it says that. A candidate that is not decided leaves the equation refused
   as it was. So does more work than is allowed, which is counted by the
   sizes of the numbers on the way and not by a clock: `(ln x + 1)¹⁰⁰ = 2` is within it and `(ln x + 1)²⁰⁰ = 2`
   is past it.
   <!-- test: SymPyEngineTests.anEquationOfNumbersThatNoRouteAnswersHasItsSolutionsGiven -->
+  <!-- test: SymPyEngineTests.aCubicAnEquationComesToHasItsRoots -->
 - An equation with other names in it that no route of solve answers is given the solutions of that
   method too, as a formula solved for one of its names, and says exactly at which values of the names they
   hold. `A = P(1 + r)ᵗ` gives `t = ln(A/P)/ln(1 + r)`, "Only where A/P > 0 and r + 1 > 0". `A = P·e^(r·t)`

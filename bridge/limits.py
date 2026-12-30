@@ -13,11 +13,24 @@ the pinned interpreter in a simulator on a Mac.
 MOST_OPERATIONS = 80
 
 # The roots of a polynomial are written by a formula to this degree, and of any degree where it has two
-# terms. Past it one with fractions for coefficients, or those and i times them, has its roots isolated, and any
-# other but one in a power of the letter is declined. A
-# root written by the formula for a cubic is the number of the case above, and its decimals have an
-# imaginary part that is not told from 0 where the root is real.
+# terms. Past it, with fractions for coefficients, they are in the variable itself those that solve writes of
+# the polynomial typed alone (roots.py), where each is exact, and otherwise, as in a piece, they are isolated:
+# a root written by the formula for a cubic is the number of the case above, and its decimals have an
+# imaginary part that is not told from 0 where the root is real. Those of one with i times fractions among its
+# coefficients are among the ones of it times its conjugate.
 MOST_FORMULA_DEGREE = 2
+
+# The highest degree at which a polynomial whose coefficients are real numbers that are not all fractions has
+# its roots written, by SymPy's formula for a cubic: nothing isolates the roots of such a one. e^(3x) + eˣ = π
+# is answered in 1.2 s, where it was refused in 0.9 s. A root that is real and is written with roots of numbers
+# that are not, as each of t³ − 3t + ln 2 is, has decimals that do not show it to be real: it is not asked
+# whether it is, which took 2 s of the three of x³ − (π/2)x² − 29x = −12 and showed nothing, and the equation is
+# refused in the time it was. With a coefficient that is not real the formula is not asked:
+# (ln(x³ + x + 1) + 1)⁷ = 2 took 11 s to refuse with it and takes 0.2 s. Nor is the formula for a quartic: of
+# 382 equations that come to a quartic of such numbers, 29 refused before were answered with it, and 10
+# answered or refused in at most 5 s did not end in 10 s, π|x|⁴ + 4|x|³ + 3|x|² + 3|x| = −e² among them, which
+# had no solution in 0.03 s.
+MOST_WRITTEN_DEGREE = 3
 
 # The highest degree whose roots are isolated. The thirteen candidates of (ln x)¹³ + ln x = 1 took 0.2 s,
 # the thirty of (ln x)³⁰ + ln x = 1 took 0.9 s and the sixty of (ln x)⁶⁰ + ln x = 1 took 4.1 s.

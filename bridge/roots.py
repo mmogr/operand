@@ -371,13 +371,15 @@ def given(checks, difference, variable, found, repeated=False):
     return listed
 
 
-def shown(checks, found, is_in_one=False):
+def shown(checks, found, is_in_one=False, own=()):
     """Roots that solve's method has shown to be every solution (stands.py), as `given` lists roots: all
     exact and in order, or each a decimal but for those whose parts are shown to be rational. A decimal
     has only digits that are shown (decimals.py), of a root that is isolated among them. Those of an equation
-    with names and its variable `is_in_one` root or power are as long as powers.py has them, and in its order."""
+    with names and its variable `is_in_one` root or power are as long as powers.py has them, and in its order,
+    and one of a polynomial's `own`, in the variable itself, is as long as it is of the polynomial alone."""
     worked = None
-    if not all(exact(root, powers.MOST_ALONE if is_in_one else MOST_OF_THE_METHOD) for root in found):
+    if not all(exact(root, powers.MOST_ALONE if is_in_one else MAXIMUM_EXACT if root in own else MOST_OF_THE_METHOD)
+               for root in found):
         try:
             worked = [(decimals.decimal(root, DIGITS), root) for root in found]
         except Failed:
