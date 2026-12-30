@@ -25,7 +25,8 @@ struct WorkedExampleView: View {
                         }
                         VStack(alignment: .leading, spacing: pointSize / 2) {
                             ScrollView(.horizontal) { expression(example.expression) }
-                            ScrollView(.horizontal) { answer(example) }
+                            // It scrolls by itself, and is on rows by the width it is given.
+                            answer(example)
                         }
                     }
                 }

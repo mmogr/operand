@@ -9,10 +9,10 @@ struct SavedLines {
     let text: String
 
     /// The lines of each section, in order, each written with digits, `-`, `+`,
-    /// `<`, `*` for ×, `:` for :=, names of one letter, `/` for one over the rest and `^`
-    /// between two numbers for the power, whose base alone has decimals. The last
-    /// of them all is the edited line. With `plotted` each has its curve, and
-    /// otherwise each of `plotting` has.
+    /// `=`, `<`, `*` for ×, `:` for :=, names of one letter, `/` for one over
+    /// the rest and `^` for the power of a number, which can have decimals, or of a
+    /// name to a whole number. The last of them all is the edited line. With `plotted`
+    /// each has its curve, and otherwise each of `plotting` has.
     init(_ sections: [[String]], plotted: Bool = false, plotting: Set<String> = []) {
         var (last, curves) = (0, 0)
         func identity() -> Int {
@@ -35,7 +35,7 @@ struct SavedLines {
     private static func root(of line: some StringProtocol, from first: Int = 1) -> String {
         guard let character = line.first else { return "" }
         let line = String(line)
-        if let power = line.prefixMatch(of: /([0-9.]+)\^([0-9]+)/) {
+        if let power = line.prefixMatch(of: /([0-9.]+|[a-z])\^([0-9]+)/) {
             let (base, exponent) = (power.1, power.2)
             let slots = [("base", base, first + 1), ("exponent", exponent, first + 1 + base.count)]
                 .map { #""\#($0)":[\#(root(of: $1, from: $2))]"# }.joined(separator: ",")
@@ -50,7 +50,8 @@ struct SavedLines {
             return #"{"id":\#(first),"kind":"fraction","numerator":[\#(one)],"denominator":[\#(under)]}"#
         }
         let signs: [Character: String] = [
-            ".": "decimalPoint", "+": "plus", "-": "minus", "*": "times", "<": "less", ":": "defines",
+            ".": "decimalPoint", "+": "plus", "-": "minus", "*": "times", "=": "equals", "<": "less",
+            ":": "defines",
         ]
         let kind =
             if let sign = signs[character] {
