@@ -25,7 +25,8 @@ that makes it true lands. What is not built says so here.
    recalculates when a line above changes. There are no separate modes and
    no grid of apps.
 4. **Exact first.** A result is exact where it can be. A decimal is asked
-   for, and an approximate result is marked ≈.
+   for, or given where there is no exact form, and an approximate result is
+   marked ≈.
 5. **Never wait.** The interface opens at once and never blocks on the
    engine. A calculation that takes time shows that it is working and can be
    cancelled: a small ring that turns where the answer comes, with a stop square in

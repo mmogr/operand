@@ -280,7 +280,10 @@ class DefiniteTests(unittest.TestCase):
                 self.assertEqual(answer["checked"], "no")
                 self.assertAlmostEqual(complex(build.build(answer["forms"][0]["expression"])), wanted, 8)
         with patch.attribute(templates, "_others", lambda *_: iter(())):
-            self.assertEqual(reply(["integral", over, "x", 0, 5]), {"version": 5, "failed": "check-failed"})
+            answer = reply(["integral", over, "x", 0, 5])
+            # What is not the line's is not given, and the decimal of the integral is.
+            self.assertEqual((answer["forms"][0]["approximate"], answer["checked"]), (True, "numerically"))
+            self.assertAlmostEqual(complex(build.build(answer["forms"][0]["expression"])), 0.2931103179, 9)
 
     def test_one_with_no_name_that_is_right_or_not_told_is_given_as_it_was(self):
         infinity = ["constant", "infinity"]

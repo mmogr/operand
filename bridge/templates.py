@@ -4,7 +4,8 @@ which build.py builds held back. Each is worked out, or the request says in
 a sentence why it is not, so an integral, a sum, a product or a limit SymPy
 could not do is never given as though it were an answer.
 
-- An integral SymPy hands back undone says no-antiderivative. An
+- An integral SymPy hands back undone says no-antiderivative. A line of
+  numbers with a definite one in it is then its decimal (undone.py). An
   indefinite integral's antiderivative is differentiated and compared with
   the integrand (check.py), on both sides of 0 for each name, and that of
   a line that is real is given in a real form (real_form.py), where one is
@@ -569,7 +570,7 @@ def placed(structure, checks, held=False, root=rows.odd_root):
     it did. Where `held`, as for Approximate, a power that would take long
     to make is held beside a template as it is anywhere else (sizes.py);
     one inside a template is too large, as it is without this."""
-    if not _holds(structure):
+    if not holds(structure):
         return structure
     try:
         settle(build.build(structure, held, root), checks, root)
@@ -620,13 +621,13 @@ def _is_summed(name, structure, inside=False):
     return any(_is_summed(name, child, inside) for row in rows for child in row)
 
 
-def _holds(structure):
+def holds(structure, heads=VALUED):
     """Whether a structure has in it an integral, a sum, a product or a
-    limit that has a value."""
+    limit that has a value, or one of `heads`."""
     if isinstance(structure, (int, Name)) or structure[0] in ("constant", "decimal"):
         return False
     rows = structure[1:] if structure[0] == "matrix" else [structure[1:]]
-    return structure[0] in VALUED or any(_holds(child) for row in rows for child in row)
+    return structure[0] in heads or any(holds(child, heads) for row in rows for child in row)
 
 
 def _written_in(structure, checks, without, root):

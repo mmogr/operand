@@ -163,9 +163,10 @@ class NoValueTests(unittest.TestCase):
         # One that is the whole of what is asked shows what it comes to.
         self.assertEqual(asked("limit", infinite), exact(INFINITY))
         self.assertEqual(asked("sum", harmonic), coding.failure("does-not-converge"))
-        # One SymPy cannot work out says so when its turn comes, and Approximate still works it out in decimals.
+        # One SymPy cannot work out says so when its turn comes, and a line of it and Approximate are decimals.
         undone = '["add",1,["integral",["pow","x","x"],"x",0,1]]'
-        self.assertEqual(asked("simplify", undone), coding.failure("no-antiderivative"))
+        self.assertEqual(asked("expand", undone), coding.failure("no-antiderivative"))
+        self.assertIn(b'"approximate":true', asked("simplify", undone))
         self.assertIn(b'"approximate":true', asked("approximate", undone, "10"))
         # One SymPy fails at, with a name in it, is left as it was: 0 times the sum of xⁿ is 0.
         powers = '["sum",["pow","x","n"],"n",0,%s]' % INFINITY
@@ -263,7 +264,9 @@ class NoValueTests(unittest.TestCase):
         cannot = coding.failure("no-antiderivative")
         with patch.attribute(templates, "_worked", counted):
             # One that cannot be done is tried once, alone, in an equation and inside another.
-            self.assertEqual(count("simplify", '["add",1,%s]' % first), (1, cannot))
+            tried, reply = count("simplify", '["add",1,%s]' % first)
+            self.assertEqual(tried, 1)
+            self.assertIn(b'"approximate":true', reply)
             self.assertEqual(count("expand", '["mul",2,["add",1,%s]]' % first), (1, cannot))
             self.assertEqual(count("simplify", '["sum",["mul","k",%s],"k",1,3]' % first), (1, cannot))
             self.assertEqual(count("simplify", '["sum",["mul","k",["sum",["mul","j",%s],"j",1,2]],"k",1,3]' % first), (1, cannot))

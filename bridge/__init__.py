@@ -56,26 +56,21 @@ def reply(data):
             if len(arguments) != operations.ARGUMENTS[operation]:
                 # Before a template is worked out for an operation that will not run.
                 raise sentences.Failed("arguments-do-not-fit")
-            # Each integral, sum, product and limit inside the expression is
-            # worked out here, and one that is a number is put as that
-            # number typed: once, whether or not solve is asked twice.
-            expression = templates.placed(
-                expression, checks, operation == "approximate", operations.root_for(operation))
             try:
-                forms = _worked(operation, expression, arguments, checks)
-            except reals.TryReals as nothing:
-                # Built again, as what was built may hold what was put back:
-                # where SymPy's state was, a template that was not put as a
-                # number is worked out again too, and where it was not,
-                # what it came to is kept.
-                if nothing.raised:
-                    state.restore()
-                    checks = check.Checks(check.Points(check.SEED), over_reals=True)
-                else:
-                    checks = checks.over_reals_again()
-                forms = _worked(operation, expression, arguments, checks)
-            read = operation not in operations.OWN
-            written = [(write.write(form, read), approximate) for form, approximate in forms]
+                written, checks = _done(operation, expression, arguments, checks)
+            except coding.Refused:
+                raise
+            except Exception as failed:  # noqa: BLE001 - raised again where the line has no decimal
+                # A line of numbers with an integral that has no exact form is its decimal.
+                found = None
+                if operation == "simplify" and templates.holds(expression, ("integral",)) \
+                        and sentences.key(failed, operation) in operations.NO_EXACT_FORM:
+                    if not isinstance(failed, sentences.Failed):
+                        state.restore()
+                    found = operations.of_no_exact_form(expression, checks)
+                if found is None:
+                    raise
+                written = [(write.write(found, True), not found.is_Rational)]
         answer = coding.result(written, checks.how(), checks.remark, checks.only_where)
         if len(answer) > coding.MAXIMUM_BYTES:
             raise sentences.Failed("too-large")
@@ -95,6 +90,31 @@ def reply(data):
         # SymPy raised partway, and may have left its state half done.
         state.restore()
         return coding.failure(sentences.key(error, operation))
+
+
+def _done(operation, expression, arguments, checks):
+    """The forms of the result of `operation` on structures, written, each with whether it is approximate, and the
+    checks it passed: others than `checks` where solve was asked again."""
+    # Each integral, sum, product and limit inside the expression is
+    # worked out here, and one that is a number is put as that
+    # number typed: once, whether or not solve is asked twice.
+    expression = templates.placed(
+        expression, checks, operation == "approximate", operations.root_for(operation))
+    try:
+        forms = _worked(operation, expression, arguments, checks)
+    except reals.TryReals as nothing:
+        # Built again, as what was built may hold what was put back:
+        # where SymPy's state was, a template that was not put as a
+        # number is worked out again too, and where it was not,
+        # what it came to is kept.
+        if nothing.raised:
+            state.restore()
+            checks = check.Checks(check.Points(check.SEED), over_reals=True)
+        else:
+            checks = checks.over_reals_again()
+        forms = _worked(operation, expression, arguments, checks)
+    read = operation not in operations.OWN
+    return [(write.write(form, read), approximate) for form, approximate in forms], checks
 
 
 def _worked(operation, expression, arguments, checks):
