@@ -1,6 +1,6 @@
 """The checks a result passes before it is given: a root substituted back
 into its equation, an antiderivative differentiated and compared with
-the integrand, and an integral from one number to another with a name in it
+the integrand, and an integral from one number to another
 held to that integral worked out in numbers (areas.py). A result that fails
 says check-failed and is not given.
 

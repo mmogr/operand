@@ -159,4 +159,13 @@ struct OddRootTests {
             try await queue.submit(line, for: Self.owner).result
         }
     }
+
+    @Test func aDefiniteIntegralOfARealLineHasNoImaginaryPart() async throws {
+        let line = #"["div",["ln","x"],["add","x",5]]"#
+        let request = try Self.request("simplify", #"["integral",\#(line),"x",0,5]"#)
+        let result = try await EngineQueue(EngineContractTests.engine).submit(request, for: Self.owner).result
+        let squares = #"["mul",-1,["pow",["ln",5],2]],["div",["mul",-1,["pow",["constant","pi"],2]],12]"#
+        let given = try Self.structure(#"["add",\#(squares),["mul",["ln",5],["ln",10]]]"#)
+        #expect(result.forms.first == .init(given) && result.check == .unchecked)
+    }
 }

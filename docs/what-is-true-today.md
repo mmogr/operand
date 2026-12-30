@@ -2382,8 +2382,8 @@ the engine's queue over a scripted engine.
   <!-- test: SymPyEngineTests.simplifyingJoinsNoOddRootWithAPowerThatWouldBeReadOtherwise -->
   <!-- test: SymPyEngineTests.everyOperationWorksOnALineAsTheAppReadsItsRoots -->
   <!-- test: SymPyEngineTests.aPowerSymPyMakesOnceTheLineIsBuiltIsReadAsTheLineIs -->
-- An integral from one number to another with another name in it is held to that integral worked out in
-  numbers, wherever the line is real from the one end to the other. Each name is tried on both sides of 0, on four
+- An integral from one number to another is held to that integral worked out in
+  numbers, wherever the line is real from the one end to the other. Each other name in it is tried on both sides of 0, on four
   scales from about a hundredth of the size of the ends to sixteen times it, and where something in the line of the
   first or the second degree in the variable is 0 at a place, as at a pole, or turns there, with that place between
   the ends. SymPy takes a name for a number above 0, and gives minus the integral of `1/√(x² + a²)` where a is
@@ -2397,8 +2397,11 @@ the engine's queue over a scripted engine.
   with such an integral and others that were checked, but for what Solve and Integrate check for themselves. One such
   as `a/3`, that of `a·x²` from 0 to 1, is not so held: where neither end is an infinity, nothing in the line or an
   end is divided by, and none of them nor the answer has a root, a logarithm or an absolute value in it, what is so
-  for names above 0 is so for all.
+  for names above 0 is so for all. One with no other name in it is held to the one integral it is of, and says
+  as it did that it was not checked, as nothing exact shows it: SymPy gives that of `ln x/(x + 5)` from 0 to 5 with an
+  imaginary part, which the integral of a line that is real has not, and the answer is its real part.
   <!-- test: SymPyEngineTests.aDefiniteIntegralWithAnotherNameIsTheLinesWhateverTheNamesSign -->
+  <!-- test: SymPyEngineTests.aDefiniteIntegralOfARealLineHasNoImaginaryPart -->
 - An equation true wherever it has a value names the numbers at which, as
   typed, it has none: Solve for x on `x/x = 1` says "Every number except
   x = 0.", and on `(x² − 1)/(x² − 1) = 1` every number except x = −1 and
