@@ -1749,6 +1749,24 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.anAnswerIsBesideItsLineOnlyWhereBothFit -->
   <!-- test: AppUITests.theTwoTakeOneRowOrTwo -->
   <!-- test: AppUITests.whatIsTooWideFadesAtEachEdgeItRunsPast -->
+- Solutions, or the eigenvalues of a matrix, that do not all fit on one row are
+  each on a row of their own, all from one place, so each `x =` is under the last.
+  One too wide by itself scrolls sideways. Above them is how many there are, as
+  "7 solutions", since the last can be out of sight: "3 values" of eigenvalues,
+  "2 families of solutions" where each stands for many, and "listed" after it where
+  the answer says that there are others. The numbers an equation leaves out are
+  still one sentence, with its commas, "and" and full stop. VoiceOver reads all of
+  them as it does on one row, and a tap turns all of them. A row with its solutions
+  taller than the lines' space is shown from its top, so its line and how many
+  solutions there are stay in view. Where the edited line is above them and in view,
+  with the list at its end, it stays in view as they come. `make test-ui` solves
+  x² = 2 at the largest text size and turns it, x⁷ = 2 at the usual size, and
+  x⁷ = n as n is given its value above it.
+  <!-- test: AppUITests.solutionsThatFitAreOnOneRowAndOthersEachOnTheirOwn -->
+  <!-- test: AppUITests.aRowThatHasTheWidthItAskedForFits -->
+  <!-- test: AppUITests.solutionsThatAreRoundedAndTheNumbersLeftOutAreOnRowsToo -->
+  <!-- test: AppUITests.aListOnRowsSaysHowManyItHolds -->
+  <!-- test: AppUITests.aRowTallerThanTheListIsShownFromItsTop -->
 - The line being edited is in a card, a little lighter than the ground, with
   its caption, its curve's mark and its answer, which is amber. Every other
   answer is white, and a sentence in place of an answer, a remark and the check
@@ -2315,7 +2333,7 @@ the engine's queue over a scripted engine.
   the expression, and the answer the table gives, so none waits for the
   engine. Substitute also shows what is put in place of the name, as
   `x = 2`, as the line it makes does. An answer too wide to sit beside its expression is beneath it,
-  and scrolls sideways.
+  and scrolls sideways, or is on rows as in the worksheet.
   Help, Licences, each licence in it and Variables have the system's close button at
   the end of their bar, which VoiceOver reads as Close, and a drag down closes them
   too. `make test-ui` closes each by its button, and Help by a drag.

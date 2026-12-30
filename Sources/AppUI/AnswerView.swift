@@ -9,7 +9,9 @@ import Worksheet
 /// draws a line, a list of maths with a comma after each item but the last,
 /// or a number as text, with ≈ before a form that is approximate, or in
 /// place of = in each solution that is rounded. A form too wide for its space
-/// scrolls sideways.
+/// scrolls sideways, but a list is then on rows, an item to each, with how many
+/// there are above them, as the last can be out of sight; and an item too wide by
+/// itself scrolls.
 /// Below it is where it holds, if that is not wherever it has a value, and then
 /// what the line says beside it, its remark, if it
 /// has one; a remark that leads is above it instead, and the form ends its
@@ -69,14 +71,14 @@ struct AnswerView: View {
             if remark.leads {
                 Text(Self.text(remark, wholeNumber)).font(.callout).foregroundStyle(Quiet.words)
             }
-            SidewaysScroll { _ in
-                // The tap is the whole answer's, and this has the drag that scrolls.
-                Group {
-                    if isAccent { marked(form).foregroundStyle(KeypadView.amber) } else { marked(form) }
+            if Self.count(form) > 1 {
+                ViewThatFits(in: .horizontal) {
+                    inColour(marked(form))
+                    rows(form)
                 }
-                .allowsHitTesting(false)
+            } else {
+                SidewaysScroll { _ in inColour(marked(form)) }
             }
-            .opacity(strength)
             if let condition { ConditionView(condition: condition).padding(.top, pointSize / 8).opacity(strength) }
             if !remark.isEmpty, !remark.leads {
                 Text(Self.text(remark, wholeNumber)).font(.caption).foregroundStyle(Quiet.words)
@@ -91,29 +93,64 @@ struct AnswerView: View {
 
     private var strength: Double { isPassed ? Self.dimmed(isStrong: contrast == .increased) : 1 }
 
-    /// The form, with its marks. Solutions stand on one baseline, as each
-    /// rounded one is drawn in parts.
-    private func marked(_ form: AnswerForm) -> some View {
-        HStack(alignment: Self.marksEach(form) ? .firstTextBaseline : .center, spacing: pointSize / 4) {
-            if Self.mark(form) != nil { approximately }
-            switch form.content {
-            case .maths(let tree): maths(tree)
-            case .list(let trees): list(trees.count) { maths(trees[$0]) }
-            case .solutions(let solutions): list(solutions.count) { solution(solutions[$0]) }
-            case .text(let text): number(text)
+    /// A part of the form in its colour. The tap is the whole answer's, and what
+    /// scrolls has the drag.
+    private func inColour(_ part: some View) -> some View {
+        Group { if isAccent { part.foregroundStyle(KeypadView.amber) } else { part } }
+            .allowsHitTesting(false)
+            .opacity(strength)
+    }
+
+    /// The items of a list, a row to each, beneath how many there are. They start at
+    /// one place, so each `x =` is under the last. A comma would say nothing more
+    /// there, but a list that ends a sentence is still one.
+    private func rows(_ form: AnswerForm) -> some View {
+        let count = Self.count(form)
+        return VStack(alignment: .leading, spacing: pointSize / 3) {
+            if !remark.leads {
+                Text(Self.counted(form, remark)).font(.caption).foregroundStyle(Quiet.words)
             }
-            if remark.leads { Text(".").font(.system(size: pointSize * textScale, design: .serif)) }
+            ForEach(0..<count, id: \.self) { index in
+                SidewaysScroll { _ in
+                    inColour(
+                        HStack(alignment: Self.alignment(form), spacing: pointSize / 4) {
+                            if Self.mark(form) != nil { approximately }
+                            item(index, of: form)
+                            if remark.leads { words(Self.separator(after: index, of: count, remark: remark) ?? ".") }
+                        })
+                }
+            }
         }
     }
 
-    /// `count` items, with what goes between them.
-    private func list(_ count: Int, @ViewBuilder item: @escaping (Int) -> some View) -> some View {
-        ForEach(0..<count, id: \.self) { index in
-            item(index)
-            if let mark = Self.separator(after: index, of: count, remark: remark) {
-                Text(mark).font(.system(size: pointSize * textScale, design: .serif))
+    /// The form, with its marks. Solutions stand on one baseline, as each
+    /// rounded one is drawn in parts.
+    private func marked(_ form: AnswerForm) -> some View {
+        let count = Self.count(form)
+        return HStack(alignment: Self.alignment(form), spacing: pointSize / 4) {
+            if Self.mark(form) != nil { approximately }
+            ForEach(0..<count, id: \.self) { index in
+                item(index, of: form)
+                if let mark = Self.separator(after: index, of: count, remark: remark) { words(mark) }
             }
+            if remark.leads { words(".") }
         }
+    }
+
+    /// The item at `index` of a list, or the whole of any other form.
+    @ViewBuilder
+    private func item(_ index: Int, of form: AnswerForm) -> some View {
+        switch form.content {
+        case .maths(let tree): maths(tree)
+        case .list(let trees): maths(trees[index])
+        case .solutions(let solutions): solution(solutions[index])
+        case .text(let text): number(text)
+        }
+    }
+
+    /// What goes between the items of a list, or ends its sentence.
+    private func words(_ words: String) -> some View {
+        Text(words).font(.system(size: pointSize * textScale, design: .serif))
     }
 
     @ViewBuilder
@@ -152,6 +189,11 @@ struct AnswerView: View {
     /// own mark.
     nonisolated private static func marksEach(_ form: AnswerForm) -> Bool {
         if case .solutions = form.content { true } else { false }
+    }
+
+    /// Solutions of which one is rounded are drawn in parts, on one baseline.
+    nonisolated private static func alignment(_ form: AnswerForm) -> VerticalAlignment {
+        marksEach(form) ? .firstTextBaseline : .center
     }
 
     /// The mark drawn before the form: ≈ when it is approximate, but for

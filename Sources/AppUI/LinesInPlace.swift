@@ -135,6 +135,41 @@ import SwiftUI
         #endif
     }
 
+    /// Whether the row `edited` has is in view in a list at rest at its end with a row
+    /// beneath it. SwiftUI keeps such a list at its end, so an answer that makes a row
+    /// beneath taller, as one of many solutions, would push the edited line out at the
+    /// top, and it is to be shown again.
+    func canLose(_ edited: EditedRow) -> Bool {
+        #if os(iOS)
+            guard let list, let row = edited.height, tops.values.contains(where: { $0 > row.top }), rests(list)
+            else { return false }
+            let insets = list.adjustedContentInset
+            let first = list.contentOffset.y + insets.top
+            return edited.shift(toShowFrom: first, to: first + list.bounds.height - insets.top - insets.bottom) == 0
+        #else
+            return false
+        #endif
+    }
+
+    /// Does `change`, which takes in an answer, for a list that `canLose` the edited line.
+    /// The list is at its end again, or as near it as leaves the whole of the edited
+    /// line's row in view. A lazy stack that was put at its end does not say where a row
+    /// it no longer draws is, so the list is first put where it was.
+    func keepInView(_ edited: EditedRow, _ change: () -> Void) {
+        #if os(iOS)
+            guard let list else { return change() }
+            let was = list.contentOffset.y
+            change()
+            list.window?.layoutIfNeeded()
+            list.contentOffset.y = min(was, list.ends.upperBound)
+            list.window?.layoutIfNeeded()
+            guard let row = edited.height else { return }
+            list.contentOffset.y = max(list.ends.lowerBound, min(row.top, list.ends.upperBound))
+        #else
+            change()
+        #endif
+    }
+
     /// Does `change`, which puts what is said of saving above the list or takes it
     /// away, so that the list's own top is further down the screen or further up.
     /// Every line is then where it was on screen, as far as the list goes, whether
@@ -300,7 +335,7 @@ struct KeepsPlaces: ViewModifier {
                 .background { ListFinder(places: places, edited: edited) }
             #endif
             .onAppear {
-                session.takingIn = { [places, edited] in places.keep(whileShowing: edited, $0) }
+                takeInAnswers()
                 takeInSaving()
                 edited.places = places
             }
@@ -308,6 +343,20 @@ struct KeepsPlaces: ViewModifier {
             .onChange(of: RowID.shown(of: session.history.present, session.folding)) { was, rows in
                 if places.losesAllDrawn(of: was, leaving: rows) { places = LinesInPlace() }
             }
+    }
+
+    /// Has an answer taken in with the lines that were scrolled by hand in their places,
+    /// and otherwise with the edited line in view, if it was, whichever line it is of.
+    private func takeInAnswers() {
+        session.takingIn = { [places, edited, weak session] in
+            if places.canLose(edited), let session,
+                edited.isShownAgain(after: edited.height, in: session.history.present)
+            {
+                places.keepInView(edited, $0)
+            } else {
+                places.keep(whileShowing: edited, $0)
+            }
+        }
     }
 
     /// Has what is said of saving taken in with every line where it is on screen,
