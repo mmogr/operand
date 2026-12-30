@@ -207,3 +207,30 @@ def irrationals(part):
         if not (part.is_Add or part.is_Mul or part.is_Pow and part.exp.is_Integer):
             return {number}
     return {number for item in part.args for number in irrationals(item)}
+
+
+def factors_of_numbers(whole, letter):
+    """The factors with `letter` in them, each once, of a polynomial whose coefficients are numbers, as Polys in it:
+    those that do not factor further over the fractions, and i where it is there, with a letter in the place of each
+    other number: t² − (πi + 1 + i)·t + πi·(1 + i) is (t − πi)(t − 1 − i). √6 is √2·√3 there, each with its letter.
+    What holds with a letter there holds with the number back, so every root is a root of one of them. Two may
+    still have one in common, as nothing is known of the letters."""
+    back = {}
+
+    def letter_for(number):
+        if number.is_Pow and number.base.is_Integer and number.base > 1 and number.exp.is_Rational:
+            return sympy.Mul(*(back.setdefault(sympy.Pow(prime, number.exp), sympy.Dummy()) ** count
+                               for prime, count in sympy.factorint(number.base).items()))
+        return back.setdefault(number, sympy.Dummy())
+    numbers = {number: letter_for(number) for number in sorted(irrationals(whole) - {sympy.I}, key=sympy.default_sort_key)}
+    over = sympy.fraction(sympy.together(whole.xreplace(numbers)))[0]
+    back = {one: number for number, one in back.items()}
+    domain = "QQ_I" if over.has(sympy.I) else "QQ"
+    polynomial = sympy.Poly(over, letter, *back, domain=domain)
+    # One that has no factors with whole numbers for the letters has none with the letters, where its degree stays: that
+    # is asked first, as those of (log₁₀ x)⁶ − (log₁₀ x)⁵/π + 4·ln 2·(log₁₀ x)³ − e + 2i were looked for over 20 s.
+    there = polynomial.eval({one: sympy.prime(30 + 7 * place) for place, one in enumerate(back)}) if back else polynomial
+    is_whole = there.degree() == polynomial.degree(letter) and sum(count for _, count in there.factor_list()[1]) == 1
+    found = [over] if is_whole else [factor.as_expr() for factor, _ in polynomial.factor_list()[1]]
+    return [sympy.Poly(factor.xreplace(back), letter, domain="EX" if factor.has(sympy.I, *back) else "QQ")
+            for factor in found if factor.has(letter)]

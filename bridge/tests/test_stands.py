@@ -7,7 +7,7 @@ import unittest
 import sympy
 
 from bridge import (
-    build, decide, decimals, inner, limits, operations, rewrites, roots, rows, sentences, stands, state)
+    build, decide, decimals, inner, limits, operations, reals, rewrites, roots, rows, sentences, stands, state)
 from bridge.tests import patch
 from bridge.tests.test_inner import E, ln, root, shown, size
 from bridge.tests.test_parameters import PI, UNIT, add, asked, less, listed, over, power, times, typed
@@ -38,9 +38,8 @@ class GuardTests(unittest.TestCase):
         # Not −1, and not told from it: the logarithm's cut is beside it.
         with self.assertRaises(stands.Undecided):
             comes_to_zero(ln("x"), times(UNIT, PI), -1 + sympy.I / 10**70)
-        # i² is −1, which its decimals do not show to be real.
-        with self.assertRaises(stands.Undecided):
-            comes_to_zero(ln(power("x", 2)), times(UNIT, PI), sympy.I)
+        # i² is −1, which its decimals do not show to be real, and it itself does.
+        self.assertTrue(comes_to_zero(ln(power("x", 2)), times(UNIT, PI), sympy.I))
         self.assertTrue(comes_to_zero(ln(power("x", 2)), add(ln(2), times(UNIT, over(PI, 2))), 1 + sympy.I))
         # −1 that is shown to be real is on the cut, where the logarithm is iπ.
         self.assertTrue(comes_to_zero(ln(less(0, power("x", 2))), times(UNIT, PI), sympy.Integer(1)))
@@ -136,8 +135,16 @@ class DeclineTests(unittest.TestCase):
         self.assertEqual(asked(add(ln(less("x", 1)), ln(add("x", 1))), turned).get("failed"), "cannot-solve")
 
     def test_roots_that_are_not_told_apart_are_declined(self):
+        # (t − ln 6)²(t² + 1) multiplied out, with ln 2 + ln 3 for ln 6 in one place, which no factor shows.
+        whole, piece = ln(6), ln("x")
+        self.assertEqual(shown(add(power(piece, 4), times(-2, add(ln(2), ln(3)), power(piece, 3)),
+                                   times(add(1, power(whole, 2)), power(piece, 2)), times(-2, whole, piece),
+                                   power(whole, 2)), 0)[0], None)
+
+    def test_twenty_roots_beside_each_other_are_told_apart(self):
+        # Each is near one of −1, …, −20, and the real part of cosh⁻¹ is never below 0.
         product = times(*(add(["acosh", "x"], number) for number in range(1, 21)))
-        self.assertEqual(shown(add(product, 1), 0)[0], None)
+        self.assertEqual(shown(add(product, 1), 0), (stands.NONE, False))
 
     def test_what_sympy_shows_nothing_of_is_not_asked_of_it(self):
         # SymPy's own test of whether a number is 0 raises on this one, which is tanh 0.
@@ -156,8 +163,7 @@ class DeclineTests(unittest.TestCase):
         with patch.attribute(stands, "_of_numbers", raises):
             self.assertEqual(shown(ln("x"), 2), (None, False))
             self.assertEqual(asked(power(add(ln("x"), 1), 7), 2), {"version": 5, "failed": "cannot-solve"})
-        # Solve asks it whether there is a solution, and then for each.
-        self.assertEqual(stands.UNFORESEEN, ["ZeroDivisionError"] * 3)
+        self.assertEqual(stands.UNFORESEEN, ["ZeroDivisionError"] * 2)
         del stands.UNFORESEEN[:]
         with patch.attribute(stands, "_of_numbers", lambda *_: (_ for _ in ()).throw(KeyboardInterrupt())), \
                 self.assertRaises(KeyboardInterrupt):
@@ -198,7 +204,7 @@ class WorkTests(unittest.TestCase):
         self.assertEqual(len(calls), 50)
 
     def test_the_decimals_of_an_isolated_root_are_worked_out_once(self):
-        solution = solutions(add(power(ln("x"), 5), ln("x")), 1)[0][0]
+        solution = solutions(add(power(ln("x"), 9), ln("x")), 1)[0][0]
         isolated = next(iter(solution.atoms(decimals.Isolated)))
         self.assertIs(decimals._root(isolated, 90), decimals._root(isolated, 90))
 
@@ -247,10 +253,135 @@ class SolveTests(unittest.TestCase):
     def test_no_solution_is_said_only_where_something_shows_it(self):
         # SymPy lists none of any of these, and each has a real one: the first is 0 at 1 and past π at e².
         log = over(ln("x"), ln(10))
-        for left, right in ((add(power(ln("x"), 5), ln("x")), PI), (add(power(ln("x"), 7), ln("x")), E),
-                            (add(power(log, 5), log), root(2)), (add(power(["asinh", "x"], 5), ["asinh", "x"]), root(2)),
-                            (add(power(ln("x"), 6), times(root(5), ln("x"))), 3)):
-            self.assertNotIn(self.failure(left, right), (None, "no-solution", "no-real-solution"), (left, right))
+        for left, right, count in ((add(power(ln("x"), 5), ln("x")), PI, 5), (add(power(ln("x"), 7), ln("x")), E, 7),
+                                   (add(power(log, 5), log), root(2), 5),
+                                   (add(power(["asinh", "x"], 5), ["asinh", "x"]), root(2), 5),
+                                   (add(power(ln("x"), 6), times(root(5), ln("x"))), 3, 6)):
+            self.assertEqual(len(listed(asked(left, right))), count, (left, right))
+
+    def test_a_list_that_lacks_some_of_the_solutions_is_not_given(self):
+        # SymPy gives the two of t² − t + 1, a factor of t⁷ − t² − 1, as though they were the seven.
+        for piece, count in ((ln("x"), 7), (["asin", "x"], 7)):
+            reply = asked(less(power(piece, 7), power(piece, 2)), 1)
+            self.assertEqual((len(listed(reply)), reply["checked"]), (count, "numerically"), piece)
+        reply = asked(less(times("a", power(ln("x"), 7)), times("a", power(ln("x"), 2))), "a")
+        self.assertEqual((len(listed(reply)), len(reply["only-where"])), (7, 1))
+        self.assertEqual(self.failure(less(times("a", power(ln("x"), 7)), times("b", power(ln("x"), 2))), "a"), "cannot-solve")
+        # With its formula for a quartic it does not end on these within the limit of time.
+        for left, right, count in ((less(power(ln("x"), 5), times(2, power(ln("x"), 2))), -1, 5),
+                                   (add(power(ln("x"), 4), times(PI, ln("x"))), -9, 4)):
+            self.assertEqual(len(listed(asked(left, right))), count, (left, right))
+        # Nor on these, past a quadratic and with coefficients that are not all fractions.
+        inverse, log = ["atanh", "x"], over(ln(less(times(2, "x"), 1)), ln(10))
+        for left, right, count in ((less(less(times(2, power(inverse, 3)), times(PI, power(inverse, 2))), times(5, inverse)), ln(3), 3),
+                                   (add(times(root(3), power(log, 12)), times(root(2), power(log, 4))), -2, 12),
+                                   (add(power("x", 3), times(25, power("x", 2))), root(3), 3),
+                                   (add(times(root(5), power("x", 4)), times(-4, power("x", 3)), times(-3, "x")), -4, 4)):
+            self.assertEqual(len(listed(asked(left, right))), count, (left, right))
+        # A power of the variable, or of a piece, and a number multiplied out has exact roots.
+        for piece in ("x", ln("x")):
+            reply = asked(power(add(piece, PI), 5), -2)
+            self.assertEqual((len(listed(reply)), reply["checked"]), (5, "symbolically"), piece)
+        # Of these it lists every one, and of a function of an angle it has families.
+        for left, right in ((add(power(ln("x"), 5), power(ln("x"), 3)), 0), (power(ln("x"), 7), 2)):
+            equation = typed(["eq", left, right])
+            self.assertFalse(reals.is_past_formulas(equation, X), (left, right))
+        self.assertIn("any-whole-number", asked(power(add(["tan", "x"], 1), 7), 2)["remarks"])
+
+    def is_near(self, one, other):
+        """Whether two solutions, as an answer has them, are one to twenty places."""
+        return bool(abs(sympy.N(build.build(one) - build.build(other), 30)) < sympy.Rational(1, 10**20))
+
+    def test_a_product_has_the_solutions_of_each_factor(self):
+        # Beside a factor in x SymPy lists the solutions of that one alone, as though they were all.
+        squared, log = add(power("x", 2), 1), over(ln("x"), ln(10))
+        # How many the factor adds: 0 where the piece has no value there, as ln x has none at 0 and tan⁻¹ x none at i.
+        for piece, degree, factor, more in (
+                (ln("x"), 5, less("x", 1), 1), (ln("x"), 7, "x", 0), (log, 5, squared, 2), (log, 6, less(times(2, "x"), 3), 1),
+                (["asinh", "x"], 7, "x", 1), (["asinh", "x"], 5, less("x", PI), 1), (["atan", "x"], 5, less("x", 1), 1),
+                (["atan", "x"], 7, squared, 0), (["acosh", "x"], 5, times(less("x", 1), less("x", 2)), 2),
+                (ln(add("x", 1)), 5, add("x", 1), 0), (ln(add("x", 1)), 7, "x", 1)):
+            polynomial = less(add(power(piece, degree), piece), 3)
+            with self.subTest(piece=piece, factor=factor):
+                alone, whole = (listed(asked(each)) for each in (polynomial, times(factor, polynomial)))
+                self.assertEqual(len(whole), len(alone) + more)
+                self.assertTrue(all(any(self.is_near(one, other) for other in whole) for one in alone))
+        reply = asked(times("x", power(ln("x"), 7)), add(times("x", power(ln("x"), 2)), "x"))
+        self.assertEqual(len(listed(reply)), 7)
+        # SymPy took a minute of this one.
+        self.assertEqual(len(listed(asked(times(less("x", PI), less(power(["asinh", "x"], 5), 5))))), 6)
+        # Of three factors in one part each is told from 0 at −1, where cosh⁻¹ x is far off it for what x is off −1.
+        half_turn, inverse = times(PI, ["constant", "i"]), ["acosh", "x"]
+        product = times(add(inverse, 1), add(inverse, half_turn), less(inverse, ["constant", "i"]))
+        self.assertEqual(listed(asked(product)), [["cos", 1]])
+        # A hundred roots in each of two factors are past what is worked out.
+        long = times(less(power(add(ln("x"), 1), 100), 2), less(power(less(ln("x"), 1), 100), 2), less("x", 1))
+        self.assertEqual(self.failure(long), "cannot-solve")
+
+    def test_a_list_of_sympys_is_given_where_it_is_shown_to_be_whole(self):
+        found = sympy.solveset
+
+        def short(equation, variable, domain=sympy.S.Complexes):
+            whole = found(equation, variable, domain)
+            return sympy.FiniteSet(*list(whole)[1:]) if isinstance(whole, sympy.FiniteSet) else whole
+        for left, right, count in ((power(ln("x"), 2), 3, 2), (add(root(ln("x")), ln("x")), 6, 1), (power(E, "x"), 5, 1),
+                                   (times(less("x", 2), less(ln("x"), 3)), 0, 2)):
+            self.assertEqual(len(listed(asked(left, right))), count, (left, right))
+            with patch.attribute(sympy, "solveset", short):
+                reply = asked(left, right)
+                self.assertTrue("failed" in reply or len(listed(reply)) == count, (left, right))
+                self.assertNotIn(reply.get("failed"), ("no-solution", "no-real-solution"), (left, right))
+        # Two at the end of a cut, and one that is −8 as well as 8: ∛(x²) is 4 at both.
+        half_turn = times(over(1, 2), PI, ["constant", "i"])
+        self.assertEqual(listed(asked(["asinh", "x"], half_turn)), [["constant", "i"]])
+        self.assertEqual(len(listed(asked(power(less(["asinh", "x"], half_turn), 4), 1))), 2)
+        # On a cut, as x² + 1 is below 0 at each of these: the real cube root is taken there, and ln has π for its angle.
+        squared = add(power("x", 2), 1)
+        for left, right, count in ((root(squared, 3), -2, 2), (ln(squared), add(1, times(2, half_turn)), 2),
+                                   (add(power(root(squared), 4), times(2, power(root(squared), 2))), 1000, 4)):
+            self.assertEqual(len(listed(asked(left, right))), count, (left, right))
+        self.assertEqual(self.failure(ln(squared), less(1, times(2, half_turn))), "no-solution")
+        # ln(eˣ) is real at each real number, and is not x at the others.
+        self.assertEqual(len(listed(asked(["cosh", less(ln(power(E, "x")), 1)], 3))), 2)
+        # And ln|x| wherever it has a value.
+        self.assertEqual(len(listed(asked(size(ln(size(less("x", 3)))), 8))), 4)
+        self.assertEqual(listed(asked(root(power(root("x", 3), 2)), 2)), [-8, 8])
+        # erf is each number between −1 and 1 once on the real line, and 0 at numbers that are not real.
+        self.assertEqual(asked(["erf", "x"], 0)["remarks"], ["real-solutions-only"])
+        # Two of ten, at any value of a from −1 to 1.
+        self.assertEqual(self.failure(power(add(power(ln("x"), 2), "a"), 5), 1), "cannot-solve")
+
+    def test_a_number_at_which_the_equation_has_no_value_as_typed_is_no_solution(self):
+        for function, inverse, end in (("tanh", "atanh", 1), ("tanh", "atanh", -1), ("tan", "atan", ["constant", "i"])):
+            self.assertIn(self.failure([function, [inverse, "x"]], end), ("no-solution", "cannot-solve"), (inverse, end))
+            self.assertEqual(listed(asked([function, [inverse, "x"]], over(1, 2))), [over(1, 2)])
+
+    def test_a_root_near_0_is_given_however_near_it_is(self):
+        tiny = lambda count: over(1, power(10, count))
+        for left, right, count in ((add(power("x", 3), times(root(2), "x")), tiny(25), 3), (add(power("x", 3), times(PI, "x")), tiny(34), 3),
+                                   (add(times(PI, power("x", 3)), "x"), tiny(30), 3), (add(power("x", 4), times(PI, "x")), tiny(30), 4),
+                                   (add(power(["asinh", "x"], 3), times(root(5), ["asinh", "x"])), tiny(25), 3)):
+            found = [sympy.N(build.build(one), 40) for one in listed(asked(left, right))]
+            self.assertEqual(len(found), count)
+            self.assertEqual(sum(bool(abs(one) < sympy.Rational(1, 10**24)) for one in found), 1)
+
+    def test_erf_is_undone_on_the_real_line(self):
+        half = sympy.erfinv(sympy.Rational(1, 2))
+        for left, right, wanted in ((["erf", "x"], over(1, 2), (half,)), (power(["erf", "x"], 2), over(1, 4), (-half, half)),
+                                    (["erf", less(times(2, "x"), 1)], over(1, 2), ((1 + half) / 2,)),
+                                    (times(less("x", 1), less(["erf", "x"], over(1, 2))), 0, (half, 1))):
+            reply = asked(left, right)
+            self.assertEqual(reply["remarks"], ["real-solutions-only"])
+            for one, number in zip(listed(reply), wanted, strict=True):
+                self.assertLess(abs(sympy.N(build.build(one) - number, 30)), sympy.Rational(1, 10**20))
+        for number in (1, -1, 2):
+            self.assertEqual(self.failure(["erf", "x"], number), "no-real-solution")
+
+    def test_a_polynomial_past_its_formulas_shows_that_there_is_no_solution(self):
+        ten = lambda count: power(10, times(count, "x"))
+        for left, right in ((add(ten(2), times(8, ten(1)), times(PI, ten(-2))), 9),
+                            (add(times(7, power(["cosh", "x"], 4)), times(root(3), ["cosh", "x"])), E)):
+            self.assertEqual(self.failure(left, right), "no-real-solution", (left, right))
 
     def test_an_odd_power_and_itself_is_never_said_to_have_no_solution(self):
         # Of any odd power, any multiple of itself above 0 and any number, as the sum takes every value: twenty lines
@@ -373,15 +504,16 @@ class AnswerTests(unittest.TestCase):
                          ("symbolically", False, ["real-solutions-only"]))
         (found,) = map(build.build, listed(reply))
         self.assertLess(abs(sympy.N(found - sympy.nsolve(X**3 + X - sympy.log(2), X, 1, prec=50), 40)), 10**-30)
-        self.assertTrue(roots.MOST_OF_THE_METHOD < sympy.count_ops(found) <= roots.MAXIMUM_EXACT)
+        self.assertLessEqual(sympy.count_ops(found), roots.MAXIMUM_EXACT)
         # The same polynomial of fractions: x³ + x = 1, where e^(2u) + e^u = 2 and u is x³ + x − 1.
         inside = add(power("x", 3), "x", -1)
         reply = asked(add(power(E, times(2, inside)), power(E, inside)), 2)
         self.assertEqual(listed(reply), listed(asked(add(power("x", 3), "x"), 1))[:1])
-        # In a piece the roots of t³ + t = π are SymPy's own, and x is ln of the real one, which is long: a decimal.
+        # In a piece the roots of t³ + t = π are SymPy's own, and x is ln of the real one.
         reply = asked(add(power(E, times(3, "x")), power(E, "x")), PI)
-        self.assertEqual((len(listed(reply)), reply["checked"], reply["forms"][0]["approximate"]), (1, "numerically", True))
-        self.assertEqual(listed(reply)[0], ["decimal", 214387780092674803144087440592, 30])
+        self.assertEqual((reply["checked"], reply["forms"][0]["approximate"]), ("symbolically", False))
+        (found,) = map(build.build, listed(reply))
+        self.assertEqual(str(sympy.N(found, 30)), "0.214387780092674803144087440592")
 
     def test_the_roots_of_a_power_are_written_as_those_of_a_number_are(self):
         found, said = solutions(power(less(root(add("x", 1)), 2), 3), 1)
@@ -397,7 +529,7 @@ class AnswerTests(unittest.TestCase):
     def test_no_solution_is_said_in_place_of_a_refusal_and_the_real_line_is_named(self):
         self.assertEqual(solutions(add(root("x"), root(add("x", 1))), -1), ([], False))
         self.assertEqual(solutions(add(size(less("x", 1)), size(add("x", 1))), 1), ([], True))
-        self.assertEqual(solutions(["sinh", "x"], 3), ([sympy.log(3 + sympy.sqrt(10))], True))
+        self.assertEqual(solutions(["sinh", "x"], 3), ([sympy.asinh(3)], True))
 
     def test_a_candidate_that_is_not_decided_refuses_the_whole(self):
         both = times(less(ln("x"), 1), less(ln("x"), 2))
@@ -423,25 +555,24 @@ class AnswerTests(unittest.TestCase):
             self.assertIsNone(solutions(*equation))
 
     def test_a_list_with_a_solution_that_is_long_to_read_is_of_decimals_and_a_fraction_in_it_is_exact(self):
-        self.assertEqual(roots.is_short(sympy.exp(sympy.root(2, 7) - 1)), True)
-        for left, right in ((power(less(root("x", 3), 1), 5), 2), (power(less("x", 1), over(5, 3)), -2)):
+        # Two of the three that solve (ln x)³ + ln x = 1 are past the length of an exact root, wherever one comes from.
+        for left, right, checked in ((power(less(root("x", 3), 1), 5), 2, "symbolically"),
+                                     (add(power(ln("x"), 3), ln("x")), 1, "numerically"),
+                                     (add(power("x", 3), "x"), ln(2), "numerically")):
             reply = asked(left, right)
-            self.assertEqual((reply["checked"], reply["forms"][0]["approximate"]), ("numerically", True), (left, right))
+            self.assertEqual((reply["checked"], reply["forms"][0]["approximate"]), (checked, checked == "numerically"),
+                             (left, right))
         # 4ˣ is 8 at ln 8/ln 4, which is 3/2.
         two = power(2, "x")
         reply = asked(times(less(power(4, "x"), 8), add(power(two, 5), two, -3)))
         self.assertEqual(listed(reply)[1], ["div", 3, 2])
 
-    def test_a_solution_that_no_decimal_is_shown_of_is_given_exactly_though_it_is_long(self):
-        equation = (less(ln(add("x", UNIT)), ln(less("x", UNIT))), UNIT)
-        # x is cot ½, which SymPy writes with cos² 1 + sin² 1 − 1 times i in it.
-        self.assertEqual(listed(asked(*equation))[0][:2], ["decimal", 183048772171245191926801943897])
-
+    def test_a_solution_that_no_decimal_is_shown_of_and_that_is_not_exact_is_refused(self):
         def refused(*_):
             raise sentences.Failed("could-not-do-this")
 
         with patch.attribute(decimals, "decimal", refused):
-            reply = asked(*equation)
+            reply = asked(less(ln(add("x", UNIT)), ln(less("x", UNIT))), UNIT)
             self.assertEqual((reply["checked"], reply["forms"][0]["approximate"]), ("symbolically", False))
             self.assertEqual(asked(add(power(ln("x"), 9), ln("x")), 1).get("failed"), "cannot-solve")
 

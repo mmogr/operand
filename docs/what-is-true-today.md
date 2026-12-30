@@ -2510,22 +2510,30 @@ the engine's queue over a scripted engine.
   said, as of `ln x + 1 = ln x`, `eˣ = 0`, `ln x = ln(x + 1)` and `sec x = 0`, and where it shows that no
   real number is one, as of `sec x = ½`, that there is no real solution is. The sign of what the two sides
   differ by can show either, as of `|x|³ + π|x| = −2`. Where nothing does, the engine says that it cannot
-  solve the equation, as of `(ln x)⁵ + ln x = π`, which has a solution near 3.15 that the method does not find.
+  solve the equation, and it is never said for no other reason than that SymPy lists none: `(ln x)⁵ + ln x = π`
+  has five solutions, 3.15177… the first of them, and SymPy lists none. Nor is a list
+  that SymPy gives of an equation of numbers taken on its word: it is given where the engine's own method shows as
+  many, or where there can be one alone, and otherwise what the method shows is, or the engine says that it cannot
+  solve the equation. So `(ln x)⁷ − (ln x)² = 1` gives seven solutions, where SymPy lists
+  two, and `(x − 1)((ln x)⁵ + ln x − 3) = 0` six, where it lists 1. A number at which the equation has no
+  value as typed is no solution, so `tanh(tanh⁻¹ x) = 1` has none.
   <!-- test: SymPyEngineTests.noSolutionIsNotSaidOfAnEquationThatHasOne -->
 - An equation of numbers that no route of solve answers, whose answer could not be checked, or at which
   SymPy itself fails, is given the solutions of that method, where it shows that each is one and that they
   are all: `ln x + ln(x + 3) = ln 10` gives `x = 2`, and `(ln x + 1)⁷ = 2` seven, `x = e^(−1 + ⁷√2)` first
   and the others written as the roots of `x⁷ = 2` are. Where a solution comes of a root of a polynomial
-  with no writing, or has more than 20 operations written exactly, each is a decimal, every digit of which
-  is shown, but for a fraction among them: `(ln x)⁹ + ln x = 1` gives nine, and `(∛x − 1)⁵ = 2` three. A
-  polynomial past the second degree in x itself that the equation comes to, with fractions for coefficients,
-  has the roots solve gives of it typed alone, exact where they are so there, up to 50 operations:
-  `e^(2u) + e^u = 2` with x³ + x − 1 for u gives the real root of `x³ + x = 1` by the formula for a cubic. A
-  cubic whose coefficients are real numbers that are not all fractions has the roots of the formula, in x and in
-  a piece: `e^(2u) + e^u = 6` with x³ + x for u gives the real root of `x³ + x = ln 2` exactly, which typed alone
-  is a decimal, and `e^(3x) + eˣ = π` gives one decimal. Where a root of such a one is real and the formula writes it with roots
-  of numbers that are not, as each of `e^(3x) − 3eˣ + ln 2 = 0` is, the equation stays refused, and so does
-  one that comes to a quartic of such numbers. Where
+  with no writing, or has more than 50 operations written exactly, each is a decimal, every digit of which
+  is shown, but for a fraction among them: `(ln x)⁹ + ln x = 1` gives nine. A
+  polynomial past the second degree that the equation comes to, in x itself or in a piece, has all its roots.
+  With fractions for coefficients they are those solve gives of it typed alone, exact where they are so there, up
+  to 50 operations: `e^(2u) + e^u = 2` with x³ + x − 1 for u gives the real root of `x³ + x = 1` by the formula for
+  a cubic, and `e^(3x) + eˣ = 1` gives ln of it. With other real numbers a cubic has the roots of the formula, so
+  `e^(3x) + eˣ = π` has one exact solution; where a root of it is real and the formula writes it with roots of
+  numbers that are not, as each of `e^(3x) − 3eˣ + ln 2 = 0` is, and past the third degree, they are decimals:
+  `(ln x)⁵ + ln x = π` gives five, and `x³ − 3x + ln 2 = 0` three. A polynomial in x² or in another power of a piece
+  is solved for that power, so `x⁶ − √2·x³ = 1` is exact. The coefficients may be numbers that are not real, as they are
+  of `cos 2x + sin x = √5` in e^(ix), which has no real solution. With a root that is one twice and does not
+  show by factoring, it is refused. Where
   the method works on the real line the answer says that only the real solutions are listed, and where it
   shows that there is no solution it says that. A candidate that is not decided leaves the equation refused
   as it was. So does more work than is allowed, which is counted by the
@@ -3151,9 +3159,9 @@ more than about eight units in the last place, which is not proved.
 
 Solve refuses many equations of the kinds it is to answer, and answers some
 wrongly. Of 1,490 drawn at random from the class
-[ADR 0012](adr/0012-solve-is-one-method-with-rows.md) gives, 23 % are refused, 15 % of those
-with numbers alone and 35 % of those with other names, and five have a wrong
-answer. √(x^(2/3)) = 2 gives 8 and leaves out −8, and (ln(b·tanh⁻¹x + ln 2))³ + k·ln(b·tanh⁻¹x + ln 2) = −8
+[ADR 0012](adr/0012-solve-is-one-method-with-rows.md) gives, 23 % were refused at #498, 15 % of those
+with numbers alone and 35 % of those with other names, and five had a wrong
+answer. (ln(b·tanh⁻¹x + ln 2))³ + k·ln(b·tanh⁻¹x + ln 2) = −8
 gives three values of b, of which one is none at some k. (eˣ − 2)/((x + q)/p)^(−1/2) = 0 gives −x for q, where it
 divides by 0.
 

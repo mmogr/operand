@@ -164,7 +164,7 @@ class OrdersTests(unittest.TestCase):
         # One with the name in an exponent is still factored, to take out what is never 0.
         asked = []
         with patch.attribute(sympy, "factor", lambda value, *more, **options: asked.append(value) or own(value, *more, **options)):
-            bridge.reply(request('["eq",["mul","x",["exp","x"]],0]', "solve", '"x"'))
+            bridge.reply(request('["eq",["mul",["add","x","a"],["exp","x"]],0]', "solve", '"x"'))
         self.assertTrue(asked)
 
     def test_a_request_has_one_reply_however_sympy_was_seeded_before_it(self):

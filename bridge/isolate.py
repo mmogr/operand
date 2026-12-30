@@ -36,6 +36,15 @@ digits, up to MOST. The digits given are therefore the root's, rounded once.
 Each root comes with the factor it is a root of and the number near it, from
 which `is_root_to_last_place` shows again, by a proof of its own, that a decimal
 is a root's: check.py asks that of each before it is given.
+
+A polynomial whose coefficients are real numbers that are not all fractions is taken
+by the same discs (`held`). A coefficient is then known as a fraction a and how far
+from it the number may be, e: so |f(z)| is no more than its size with each a in the
+place of the number and the sum of each e·|z|ᵏ, and |c| no less than |a| less e, and
+rᵢ is worked out of those, in fractions, and is no less than it was. As the numbers
+are real, a root's conjugate is still a root. Nothing is said of whether such a
+polynomial factors: where a root is one twice, no two discs are ever apart, so it is
+asked for with fewer digits, and nothing is given.
 """
 
 import sympy
@@ -50,6 +59,8 @@ MOST_DEGREE = 200
 # most they have.
 MORE = 20
 MOST = 3200
+# The same of a polynomial whose coefficients are not all fractions, which may have a root twice.
+MOST_OF_NUMBERS = 200
 # The most steps SymPy takes to them.
 STEPS = 500
 
@@ -111,7 +122,11 @@ def roots(whole, digits):
 def held(factor):
     """The roots of a factor that does not factor further, each held as the one
     root near a number (decimals.Isolated). SymPy's own isolating of the roots
-    that are not real took 2.6 s for t⁸ + 10³⁰·t + 1, and `roots` 0.02 s."""
+    that are not real took 2.6 s for t⁸ + 10³⁰·t + 1, and `roots` 0.02 s. The
+    coefficients may be real numbers that are not all fractions, of a polynomial
+    of any degree and any factors: Failed where its roots are not told apart."""
+    if not factor.domain.is_QQ:
+        return [decimals.Isolated(*near, *factor.all_coeffs()) for near in _near_numbers(factor)]
     return [decimals.Isolated(*near, *factor.all_coeffs()) for _, _, _, (_, near) in roots(factor, HELD)]
 
 
@@ -141,9 +156,29 @@ def _decimals(factor, digits):
     raise Failed("could-not-do-this")
 
 
-def _shown(factor, count, digits):
-    """The decimals, each with the number near the root it comes of, of `count`
-    digits; or None where those do not show them."""
+def _near_numbers(whole):
+    """The number near each root of a polynomial of real numbers, the real ones first, each in a disc
+    that holds one root, off the real axis or with its centre on it."""
+    count = HELD + MORE
+    while count <= MOST_OF_NUMBERS:
+        about = [decimals.decimal(coefficient, count) for coefficient in whole.all_coeffs()]
+        if any(part.as_real_imag()[1] != 0 for part in about):
+            break
+        off = [sympy.S.Zero if part.is_Rational else decimals.last_place(part) for part in about]
+        rounded = sympy.Poly.from_list([sympy.Rational(sympy.sstr(part, full_prec=True)) for part in about],
+                                       whole.gen, domain="QQ")
+        near = _near(rounded, count) if abs(rounded.LC()) > off[0] and rounded.degree() == whole.degree() else None
+        radii = None if near is None else _radii(rounded, near, off)
+        if radii is not None and all(at[1] == 0 or abs(at[1]) > radius and radius * 10**HELD < abs(at[0]) + abs(at[1])
+                                     for at, radius in zip(near, radii)):
+            return sorted(near, key=lambda at: at[1] != 0)
+        count *= 2
+    raise Failed("could-not-do-this")
+
+
+def _near(factor, count):
+    """The parts, as fractions, of a number near each root of a polynomial over the rationals, worked out
+    with `count` digits; or None where SymPy does not come to them."""
     # SymPy's steps settle to so many places after the point, whatever the size
     # of the roots, so it is given the polynomial whose roots are those over a
     # power of 2 none of them is larger than.
@@ -151,11 +186,17 @@ def _shown(factor, count, digits):
     small = sympy.Poly.from_list([coefficient * size**power for coefficient, power in zip(
         factor.all_coeffs(), range(factor.degree(), -1, -1))], factor.gen, domain="QQ")
     try:
-        near = [_plain(number, count, size) for number in small.nroots(n=count, maxsteps=STEPS)]
+        return [_plain(number, count, size) for number in small.nroots(n=count, maxsteps=STEPS)]
     except NoConvergence:
         # SymPy's steps did not settle.
         return None
-    radii = _radii(factor, near)
+
+
+def _shown(factor, count, digits):
+    """The decimals, each with the number near the root it comes of, of `count`
+    digits; or None where those do not show them."""
+    near = _near(factor, count)
+    radii = None if near is None else _radii(factor, near)
     if radii is None:
         return None
     is_even = _is_even_or_odd(factor)
@@ -260,20 +301,26 @@ def _plain(number, count, size):
                  for part, other in zip(parts, reversed(parts)))
 
 
-def _radii(factor, near):
+def _radii(factor, near, off=None):
     """The radius of the disc about each number that holds exactly one root of
-    `factor`, or None where they are not shown to."""
+    `factor`, or None where they are not shown to. `off` is how far each of its
+    coefficients may be from the number it stands for, where one is no fraction."""
     count = len(near)
-    squares = []
+    first = abs(factor.LC()) - (off[0] if off else 0)
+    radii = []
     for place, at in enumerate(near):
-        under = factor.LC() ** 2
+        under = first ** 2
         for other, centre in enumerate(near):
             if other != place:
                 under *= _apart(at, centre)
         if under == 0:
             return None
-        squares.append(count**2 * _size(_value(factor, at)) / under)
-    radii = [_root_above(square) for square in squares]
+        over = _size(_value(factor, at))
+        if off:
+            far = _root_above(_size(at))
+            # The square of a sum is no more than twice the sum of the squares.
+            over = 2 * (over + sum(each * far**power for each, power in zip(reversed(off), range(count + 1))) ** 2)
+        radii.append(_root_above(count**2 * over / under))
     for place, centre in enumerate(near):
         if any((radii[place] + radii[other]) ** 2 >= _apart(centre, near[other]) for other in range(place)):
             return None

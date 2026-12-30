@@ -125,11 +125,16 @@ class StripTests(unittest.TestCase):
                     (undone,) = row.undone(number)
                     self.assertLess(abs(sympy.N(function(undone) - number, 30)), NEAR)
 
+    def test_an_edge_is_told_from_what_is_beside_it_however_near_that_is(self):
+        for beside, is_in in ((sympy.Rational(1, 10**40), False), (sympy.Rational(-1, 10**40), True), (0, True),
+                              (sympy.exp(-300), False), (-sympy.exp(-300), True)):
+            self.assertIs(rows.RECORDS[sympy.log].row.fits(sympy.I * (sympy.pi + beside)), is_in)
+            self.assertIs(rows.RECORDS[sympy.asin].row.fits(HALF + beside), is_in)
+
     def test_a_range_is_not_guessed_where_an_edge_is_not_told_from(self):
-        # Past π by less than the decimals show, and not π.
-        for beside in (sympy.Rational(1, 10**40), sympy.Rational(-1, 10**40)):
-            self.assertIsNone(rows.RECORDS[sympy.log].row.fits(sympy.I * (sympy.pi + beside)))
-            self.assertIsNone(rows.RECORDS[sympy.asin].row.fits(HALF + beside))
+        # Nearer π than any digits that are worked out, and not π.
+        beside = 1 + sympy.exp(-10**5)
+        self.assertIsNone(rows.RECORDS[sympy.log].row.fits(sympy.I * sympy.pi * beside))
 
 
 class RootTests(unittest.TestCase):

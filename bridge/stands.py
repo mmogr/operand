@@ -45,6 +45,8 @@ BESIDE = sympy.Rational(1, 10**9)
 BELOW_0 = rows.RECORDS[sympy.log].cut
 
 NONE, ROOT = "none", "root"
+# The fewest digits told of what a part is off a number, for it to be worked with where it is not that number.
+FEWEST = 8
 LONG = "a sinh, cosh or tanh of what is not shown to be real, and is too long for SymPy to build"
 
 
@@ -59,6 +61,10 @@ class Nowhere(rows.Declined):
 
 class Undecided(Exception):
     """What the equation comes to at a candidate is not shown."""
+
+
+class TooFew(Undecided):
+    """More digits than were worked with are wanted at a candidate."""
 
 
 class NoValue(Exception):
@@ -100,24 +106,35 @@ class At:
     def _is_zero(self, part, found):
         """Whether a part that came to `found` is 0: not where its decimals are told from 0, beside the
         sizes of its terms, and otherwise only where it is shown exactly."""
-        if not self._is_tiny(found, self.size(part)):
-            return False
-        if not self._is(part, sympy.S.Zero):
-            raise Undecided("a part is not told from 0")
-        return True
+        return self._is_tiny(found, self.size(part)) and self._is(part, sympy.S.Zero, found, self.size(part))
 
-    def _is(self, part, number):
-        """Whether a part whose decimals are not told from those of a number is shown to be it."""
-        return decide.is_zero(self.exact(part) - number)
+    def _is(self, part, number, off, beside):
+        """Whether a part is a number, where its decimals, `off` it by so much, are not told from those of it: as
+        1/10⁴⁰ is shown not to be 0, though it is near it beside 1. It is refused where that is not shown, and
+        where it is not that number and too few digits are left to go on with."""
+        found = decide.is_zero(self.exact(part) - number)
+        if found is None:
+            raise Undecided("a part is not told from a number it is near")
+        if not found and decide.size(off) <= sympy.Float(10) ** (FEWEST - self.digits) * decide.size(beside):
+            raise TooFew("a part is not a number it is near, and has too few digits to go on with")
+        return found
 
     def _beside(self, _, __):
         """What a part less an end of its cut is told from 0 beside, for the part to be at that end."""
         return sympy.S.One
 
-    def _off(self, inside, cut):
-        """Refuses a number that is not shown to be real and is on a cut, or not told from it."""
-        if decide.is_on(inside, self.digits, *cut):
+    def _is_along(self, part, axis):
+        """Whether a part is shown to be on the real axis (0) or the imaginary one (1)."""
+        return decide.is_zero((sympy.re if axis else sympy.im)(self.exact(part))) is True
+
+    def _is_on(self, part, inside, cut):
+        """Whether a part that came to `inside`, and is not known to be real, is on a cut. One not told from it that is
+        not shown to be on it is refused."""
+        if not decide.is_on(inside, self.digits, *cut):
+            return False
+        if not self._is_along(part, cut[0]):
             raise Undecided("on a cut, and not shown to be off it")
+        return True
 
     def value(self, part):
         """What a part comes to, and whether that is shown to be real."""
@@ -149,19 +166,41 @@ class At:
         if part.is_Add or part.is_Mul:
             found = [self._worked(item) for item in part.args]
             real = all(shown for _, shown, _ in found)
-            return self.number(part.func(*(value for value, _, _ in found)), real), real, \
-                part.func(*(size for _, _, size in found))
+            size = sum(size for _, _, size in found) if part.is_Add else self._of_a_product(found)
+            return self.number(part.func(*(value for value, _, _ in found)), real), real, size
         if part.is_Pow:
             value, real = self._power(part)
-        elif len(part.args) == 2 and isinstance(part, sympy.log):
+            return value, real, self._spread(value, part.base, self.value(part.exp)[0])
+        if len(part.args) == 2 and isinstance(part, sympy.log):
             with sympy.evaluate(False):
                 quotient = sympy.log(part.args[0]) / sympy.log(part.args[1])
             return self._worked(quotient)
-        elif len(part.args) != 1:
+        if len(part.args) != 1:
             raise Undecided("a part with no decimals")
-        else:
-            value, real = self._function(type(part), part.args[0], *self.value(part.args[0]))
-        return value, real, decide.size(value)
+        value, real = self._function(type(part), part.args[0], *self.value(part.args[0]))
+        # As far off it as what it is of may be is counted in: |u| and tanh u are no further from 0 than u is.
+        step = sympy.Float(10, self.digits) ** -(self.digits // 2)
+        beside = self.number(part.func(self.value(part.args[0])[0] + step * self.size(part.args[0])))
+        return value, real, decide.size(value) + decide.size(self.number(beside - value)) / step
+
+    @staticmethod
+    def _of_a_product(found):
+        """The size of a product: that of each factor times what the others came to, and not times their sizes, as
+        three of cosh⁻¹ x at −1, each far off it for what x is off −1, would be too far off to be told from 0."""
+        sizes, before = [], sympy.S.One
+        after = [sympy.S.One]
+        for value, _, _ in reversed(found[1:]):
+            after.append(after[-1] * decide.size(value))
+        for (value, _, size), others in zip(found, reversed(after)):
+            sizes.append(before * size * others)
+            before *= decide.size(value)
+        return sum(sizes)
+
+    def _spread(self, found, base, exponent):
+        """The size of a power: as far off it as what is raised may be is counted in, as that of a function
+        is, or ln 1 and (ln 1)⁵ would be told from 0 by the rounding of what they are of."""
+        under, _, size = self._worked(base)
+        return decide.size(found) * (1 + abs(exponent) * size / decide.size(under)) if under != 0 else size ** sympy.re(exponent)
 
     def _power(self, part):
         base, real = self.value(part.base)
@@ -175,17 +214,17 @@ class At:
                 if exponent < 0:
                     raise NoValue()
                 return sympy.S.Zero, True
+            if not real and self._is_on(part.base, base, BELOW_0):
+                base, real = sympy.re(base), True
             if real and base < 0 and exponent.q % 2 and not self.is_principal:
                 # The real root, as build.py makes it.
                 return self.number((-((-base) ** sympy.Rational(1, exponent.q))) ** exponent.p, True), True
-            if not real:
-                self._off(base, BELOW_0)
             return self.number(base ** exponent, real and base > 0), bool(real and base > 0)
         power, shown = self.value(part.exp)
         if self._is_zero(part.base, base):
             raise Undecided("0 to a power")
-        if not real:
-            self._off(base, BELOW_0)
+        if not real and self._is_on(part.base, base, BELOW_0):
+            base, real = sympy.re(base), True
         real = bool(real and base > 0 and shown)
         return self.number(sympy.exp(power * sympy.log(base)), real), real
 
@@ -205,19 +244,20 @@ class At:
     def _cut(self, kind, record, typed, inside, real):
         """A function with a cut along an axis, outside two numbers on it. At one of those that the
         number is shown to be, it has the value it has there, or none. On the cut it is given a number
-        only where that is shown to be on the axis, which is so of the real axis alone."""
+        only where that is shown to be on the axis."""
         axis, low, high = record.cut
         along, across = inside.as_real_imag()[::-1 if axis else 1]
         for end in (low, high):
             if end.is_finite and all(self._is_tiny(part, self._beside(typed, end)) for part in (along - end, across)):
-                if axis or not self._is(typed, end):
-                    raise Undecided("not told from the end of a cut")
-                found = kind(end)
+                there = end * sympy.I if axis else end
+                if not self._is(typed, there, along - end, self._beside(typed, end)):
+                    continue
+                found = kind(there)
                 if found.has(*decide.NO_VALUE):
                     raise NoValue()
-                return self.number(found, True), True
-        if not (real and not axis):
-            self._off(inside, record.cut)
+                return self.number(found, not axis), not axis
+        if (axis or not real) and self._is_on(typed, inside, record.cut):
+            return self.number(kind(sympy.I * along if axis else along)), False
         shown = bool(real and (record.real if axis else low < inside < high))
         return self.number(kind(inside), shown), shown
 
@@ -245,6 +285,9 @@ class AtPoint(At):
     def _is(self, *_):
         return True
 
+    def _is_along(self, *_):
+        return False
+
     def _beside(self, typed, end):
         return self.size(typed) + abs(end)
 
@@ -263,23 +306,11 @@ class AtPoint(At):
         if any(abs(self.value(inside)[0]) > limits.MOST_EXPONENT for inside in raised):
             raise Undecided("e to a power too large to work out")
         found, real, size = self._made(part)
-        if part.is_Pow:
-            size = self._spread(found, part.base, self.value(part.exp)[0])
-        elif part.is_Function and len(part.args) == 1:
-            step = sympy.Float(10, self.digits) ** -(self.digits // 2)
-            beside = self.number(part.func(self.value(part.args[0])[0] + step * self.size(part.args[0])))
-            size += decide.size(self.number(beside - found)) / step
         if self._is_tiny(found, size):
             return sympy.S.Zero, True, size
         if not real and self._is_tiny(found.as_real_imag()[1], size):
             found, real = sympy.re(found), True
         return found, real, size
-
-    def _spread(self, found, base, exponent):
-        """The size of a power: as far off it as what is raised may be is counted in, as that of a function
-        is, or ln 1 and (ln 1)⁵ would be told from 0 by the rounding of what they are of."""
-        under, _, size = self._worked(base)
-        return decide.size(found) * (1 + abs(exponent) * size / decide.size(under)) if under != 0 else size ** sympy.re(exponent)
 
     def _function(self, kind, typed, inside, real):
         if kind in rows.RECORDS:
@@ -297,14 +328,14 @@ def at_point(part, at, is_principal=False):
         return None
 
 
-def comes_to_zero(equation, variable, root, first=None, workings=None, is_quick=False):
+def comes_to_zero(equation, variable, root, first=None, workings=None, is_quick=False, counts=decide.WORKINGS):
     """Whether the sides of an equation as typed are equal at a candidate: True where neither of two
-    workings tells their difference from 0, beside the sizes of their terms, False where both do. `workings`
+    workings, of `counts` digits, tells their difference from 0, beside the sizes of their terms, False where both do. `workings`
     are the workings at a point drawn for the names of the equation and of the candidate, where they have any, and there
     the equation has no value only by both workings: 1/2 + e^(−77) is told from 1/2 by the second alone. Where
     `is_quick` the first says False by itself."""
     found = []
-    for place, digits in enumerate(decide.WORKINGS):
+    for place, digits in enumerate(counts):
         if workings is not None:
             at = workings[place]
             at.put(variable, root)
@@ -324,9 +355,10 @@ def comes_to_zero(equation, variable, root, first=None, workings=None, is_quick=
     return found[0]
 
 
-def is_root(equation, variable, candidate, real):
+def is_root(equation, variable, candidate, real, counts=decide.WORKINGS):
     """Whether a candidate that is a number is a root of an equation as typed: True, False where it is
-    shown to be none, and None where it is not decided."""
+    shown to be none, and None where it is not decided. It is asked again with four times the digits of `counts` where
+    they are too few, once."""
     root = candidate.value
     if root.has(*decide.NO_VALUE):
         return False
@@ -335,14 +367,17 @@ def is_root(equation, variable, candidate, real):
             side = decide.side(root)
             if side is None or side == decide.NOT_REAL:
                 return None if side is None else False
-        at = At(variable, root, decide.WORKINGS[0])
+        at = At(variable, root, counts[0])
         at.value(equation.lhs), at.value(equation.rhs)
         kept = [step.keeps(at) for step in candidate.path if step != inner.LEFT_OUT]
         if False in kept or None in kept:
             return False if False in kept else None
-        solves = comes_to_zero(equation, variable, root, at)
+        solves = comes_to_zero(equation, variable, root, at, counts=counts)
     except NoValue:
         return False
+    except TooFew:
+        return is_root(equation, variable, candidate, real, tuple(4 * count for count in counts)) \
+            if counts == decide.WORKINGS else None
     except Undecided:
         return None
     if not solves:
@@ -417,17 +452,16 @@ def plain(root):
     return best
 
 
-def _plainly(found, own=(), is_as_found=False):
+def _plainly(found, is_as_found=False):
     """The roots each written plainly, where every one is then short enough to be given exactly. Where one
     is not, each is given as a decimal (roots.shown), and only one that may be a fraction, which is given
     as that, is written: of the 54 s of ln(x³ + 1)⁵ = 2 SymPy took 41 to shorten roots given as decimals.
-    One of a polynomial's `own` is left as it was written, and is as long as one of a polynomial typed alone,
-    and each is left `is_as_found` where one comes of the formula for a cubic: that another writing of
+    Each is left `is_as_found` where one comes of a formula past the second degree: that another writing of
     (∛(3x − 9))³·(−2/7) − √2·∛(3x − 9)/2 = 8's one solution is the same number was asked for over 10 s, and not shown."""
     written = {}
     for root in sorted(found, key=sympy.count_ops, reverse=True):
-        written[root] = root if is_as_found or _is_long(root) or root in own else plain(root)
-        if not (roots.exact(root) if root in own else roots.is_short(written[root])):
+        written[root] = root if is_as_found or _is_long(root) else plain(root)
+        if not roots.exact(written[root]):
             return [written.get(root) or (
                 plain(root) if _may_be_a_fraction(root) and not _is_long(root) else root) for root in found]
     return [written[root] for root in found]
@@ -439,9 +473,12 @@ def _is_long(root):
 
 
 def _may_be_a_fraction(root):
-    """Whether the decimals of each part of a root are those of a fraction with at most three digits below."""
-    return all(decide.is_small(part - sympy.Rational(part).limit_denominator(999), part)
-               for part in decide.near(root).as_real_imag())
+    """Whether the decimals of each part of a root are those of a fraction with at most three digits below. One
+    near 0 is where it is not told from it: 4.47/10²⁶ is none, and that it is another writing was asked for 20 s."""
+    found = decide.near(root)
+    if decide.is_small(found):
+        return not decimals.is_told_from_0(root)
+    return all(decide.is_small(part - sympy.Rational(part).limit_denominator(999), part) for part in found.as_real_imag())
 
 
 def _drawn(names, rounds=1):
@@ -996,32 +1033,80 @@ def _by_sign(equation, variable):
 def every(equation, variable, real, theirs=None, is_in_one=False):
     """Every solution of an equation as typed, each once and written plainly, over the real numbers
     where `real`, what they ask of other names, as coding.result takes it (`_sentence`), whether there are
-    others that are not given, as of one long power (inner.Method), and which of them are a polynomial's own
-    roots, written as solve has them of it alone (`Method.own`); or None where a
-    candidate is not decided. Declined where the method does not have them all, NeedsReal where it is to be
-    asked over the real numbers. `theirs` is as `_with_names` says."""
+    others that are not given, as of one long power (inner.Method); or None where a candidate is not
+    decided. Declined where the method does not have them all, NeedsReal where it is to be asked over the
+    real numbers. `theirs` is as `_with_names` says."""
     names = sorted(equation.free_symbols - {variable}, key=lambda name: name.name)
     if names:
-        return (*_with_names(equation, variable, real, names, theirs, is_in_one), ())
+        return _with_names(equation, variable, real, names, theirs, is_in_one)
     method = inner.Method(variable, real, limits.MOST_WORK)
     roots = _of_numbers(equation, variable, real, method)
-    return None if roots is None else (
-        _plainly(_each_once(roots), method.own, method.is_as_found), (), False, method.own)
+    return None if roots is None else (_plainly(_each_once(roots), method.is_as_found), (), False)
 
 
 def solutions(equation, variable, is_in_one=False):
     """Every solution of an equation as typed, what they ask of other names, whether they are the real ones
-    alone, whether there are others, and which are a polynomial's own; or None where the method does not show
+    alone, and whether there are others; or None where the method does not show
     that it has them all. Where `is_in_one` they are asked for over the complex numbers alone, of an equation
     with its variable in one root or power."""
     shown, real = _asked(lambda real: None if real and is_in_one else every(equation, variable, real, None, is_in_one))
     if not is_in_one and (shown is None or not shown[0] and real):
         is_none, of_the_real = _by_sign(equation, variable)
         if is_none:
-            return [], (), of_the_real, False, ()
+            return [], (), of_the_real, False
     if shown is None:
         return None
-    return *shown[:2], real, *shown[2:]
+    return *shown[:2], real, shown[2]
+
+
+def is_one_to_one(equation, variable, real):
+    """Whether an equation is solved by one number at most: the variable stands in it once, and each function on the
+    way to it is one that is no value twice, as a logarithm or an inverse, or as erf on the real line where `real`."""
+    held = [side for side in equation.args if side.has(variable)]
+    part = held[0] if len(held) == 1 else None
+    while part is not None and part != variable:
+        inside = [item for item in part.args if item.has(variable)]
+        if len(inside) != 1:
+            return False
+        if part.is_Mul:
+            other = inner.constant(part.func(*(item for item in part.args if item != inside[0])))
+            is_once = decide.is_zero(other) is False
+        elif part.is_Function:
+            is_once = len(part.args) == 1 and (rows.is_ranged(type(part)) or real and isinstance(
+                rows.record(type(part)).on_the_line, rows.Rising))
+        else:
+            is_once = part.is_Add or part.is_Pow and part.exp == -1
+        part = inside[0] if is_once else None
+    return part is not None
+
+
+def has_no_value(equation, variable, root):
+    """Whether an equation of numbers is shown to have no value, as typed, at a number."""
+    if equation.free_symbols != {variable} or root.free_symbols or not equation.atoms(sympy.Function):
+        return False
+    decide.forget()
+    try:
+        at = At(variable, root, decide.WORKINGS[0])
+        at.value(equation.lhs), at.value(equation.rhs)
+        return False
+    except NoValue:
+        return True
+    except (Undecided, rows.Declined, sizes.TooLarge, Failed):
+        return False
+    finally:
+        decide.forget()
+
+
+def has_more_at_a_point(equation, variable, count, real):
+    """Whether an equation with other names is shown to have more solutions than a count at numbers drawn for them."""
+    names = sorted(equation.free_symbols - {variable}, key=lambda name: name.name)
+    with sympy.evaluate(False):
+        there = equation.xreplace(_drawn(names)[0])
+    try:
+        shown, _ = _asked(lambda real: every(there, variable, real), real)
+        return shown is not None and len(shown[0]) > count
+    except (WrongRow, Nowhere):
+        return False
 
 
 def _multiplied_out(root):

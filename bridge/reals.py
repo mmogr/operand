@@ -14,12 +14,15 @@ solved. Nor is one with a root of the variable in it, even or odd: SymPy's
 real solver gives |x|^(2/3) = 4 no root, though ±8 are. Nor is it asked about
 an absolute value, as it gives ||x| - 1| = 2 no root: each case of one is
 solved in turn (`_by_cases`). What comes of it, a list or no root, is let
-stand only when scan.py finds no other root.
+stand only when scan.py finds no other root, which shows only that one is
+short, and a list only where solve's own method shows as many too
+(`operations._in_place_of`).
 """
 
 import sympy
 
-from . import rows, scan
+from . import members, rows, scan
+from .roots import NUMBERS_FOR_NAMES, is_a_moved_power
 from .sentences import Failed
 
 # How SymPy says it has no way to solve an equation, as for |x| = 2 over the
@@ -27,9 +30,13 @@ from .sentences import Failed
 NO_WAY = (NotImplementedError, ValueError, TypeError)
 # The most absolute values an equation may hold: each doubles the cases.
 MOST_SIZES = 5
-# The functions real wherever they have a value at a real number: those whose record says so (rows.py),
-# and erf, which solve's method has no record of.
-REAL = tuple(function for function, record in rows.RECORDS.items() if record.real) + (sympy.erf,)
+# The highest degree of a polynomial in the variable or one function of it that SymPy is asked for the roots of: it has
+# a formula to the fourth whatever the coefficients are. Of one of numbers alone solve's method has them sooner past
+# the third, and past the second where they are not all fractions: (ln x)⁴ + π·ln x = −9 did not end in 20 s, nor did
+# x³ + 25x² = ∛3, (ln x)³ + 2(ln x)² = i or 2·(tanh⁻¹ x)³ − π·(tanh⁻¹ x)² − 5·tanh⁻¹ x = ln 3, which take 0.3 s and 0.4 s.
+MOST_BY_FORMULA, MOST_OF_FRACTIONS, MOST_OF_NUMBERS = 4, 3, 2
+# The functions real wherever they have a value at a real number: those whose record says so (rows.py).
+REAL = tuple(function for function, record in rows.RECORDS.items() if record.real)
 
 
 class TryReals(Exception):
@@ -134,6 +141,46 @@ def may_be_short(equation, variable):
     difference = sympy.factor(difference.rewrite(sympy.exp))
     return any(power.exp.has(variable) for factor in sympy.Mul.make_args(difference)
                if not _never_zero(factor, variable) for power in factor.atoms(sympy.Pow, sympy.exp))
+
+
+def is_past_formulas(equation, variable):
+    """Whether SymPy is not to be asked for the roots of an equation over the complex numbers, as it would list some
+    and leave others out, or not end. Of a polynomial in a function of the variable it has the roots by formula alone,
+    and where those are fewer than its degree it gives what comes of them as if they were all: ln(x)⁷ − ln(x)² = 1 has
+    seven, and it gives the two of ln(x)² − ln x + 1. So it may be of one with a factor of more than two terms, whatever
+    stands beside it, that is past its formulas, in the function or in a power of it, and one of numbers alone is
+    solve's method's sooner, and one in the variable itself where the numbers are not all fractions: of fractions
+    `roots.written` has them, and of c·(x + b)ⁿ = d the real ones are exact. Nor is a product of numbers alone asked
+    of it whose factors are not all in one part, as (x − π)·((sinh⁻¹ x)⁵ − 5) is, which it took a minute of: the
+    method has the solutions of each factor. Of a function of an angle it has no list but families without end, which
+    are looked for over the real numbers, as cos(x)⁵ = −1/32 has: what SymPy gives there is held to a scan (`roots`)."""
+    if not isinstance(equation, sympy.Equality):
+        return False
+    try:
+        above = sympy.fraction(sympy.together(equation.lhs - equation.rhs))[0]
+        whole = sympy.Poly(above)
+    except sympy.PolynomialError:
+        return False
+    inside = [part for part in whole.gens if part.has(variable)]
+    if not inside or any(isinstance(part, members.WAVES) for part in inside):
+        return False
+    # A number that is no fraction is a letter of the polynomial too.
+    has_names, is_of_fractions = equation.free_symbols != {variable}, len(whole.gens) == len(inside)
+    most = MOST_BY_FORMULA if has_names else MOST_OF_FRACTIONS if is_of_fractions and not above.has(sympy.I) \
+        else MOST_OF_NUMBERS
+    # What it factors into is asked with whole numbers for the others, as it took 1 s of (log₁₀ x + b)⁷ = c with them.
+    others = {part: NUMBERS_FOR_NAMES[0](place) for place, part in enumerate(whole.gens) if part not in inside}
+
+    def is_past(factor):
+        part, = factor.gens
+        powers = {power for power, in factor.monoms()}
+        return not (part == variable and (has_names or is_of_fractions)) and len(powers) > 2 \
+            and max(powers) > most * (sympy.igcd(0, *powers) if has_names else 1)
+    factors = [factor.exclude() for factor, _ in (whole.eval(others) if others else whole).factor_list()[1]]
+    if not has_names and len(factors) > 1 and len(inside) > 1 and not above.has(sympy.Abs):
+        return True
+    return any(len(factor.gens) == 1 and is_past(factor) for factor in factors) \
+        and not (inside == [variable] and is_a_moved_power(above, variable))
 
 
 def _never_zero(factor, variable):

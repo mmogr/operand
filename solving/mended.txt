@@ -27,3 +27,14 @@
 474	functions of an angle beside each other are powers of e on the real line too, one of the inverse of another is written with roots or else solved by its row, and a quotient of them is cancelled as one of powers of e before it is solved	rewrite
 474	"no solution" said on SymPy's empty list where the method shows nothing: refused, but where the sign of what the sides differ by shows that there is none	other
 502	a polynomial past the second degree has in the variable itself the roots that solve gives of it typed alone, where its coefficients are fractions, and a cubic of other real numbers those of the formula	step
+474	a polynomial of numbers past the second degree has all its roots, in the variable and in a piece, by a formula or isolated, and an exact solution has one greatest length	step
+474	SymPy is not asked for the roots of a polynomial in a piece past its formulas, of which it gives some as though they were all, or past a cubic of fractions or a quadratic of other numbers, where it may not end, and the method is asked	other
+474	sinh, cosh and tanh of what is real are undone to their inverses on the real line where they are a number, and not by powers of e	row
+474	how small a number is says nothing of whether it is 0 or of its sign: that is asked of its own digits	other
+474	erf on the real line	row
+474	a list of SymPy's of an equation of numbers is given only where the method shows as many or there can be one alone, and the method's is given in its place, and SymPy is not asked of a product whose factors are in several parts of the equation	step
+474	a list with other names in the equation is refused where it has more at numbers drawn for them	other
+474	a root of what is another piece, as √(ln x) beside ln x, makes one power of the two	rewrite
+474	a polynomial with i among its coefficients is taken as its factors over the fractions and i	other
+474	a function with a cut, or a root or power, has its value at a number that is on the cut once that is shown, and not only where it was known to be real	other
+474	a logarithm of what is never below 0 at a real number is real wherever it has a value, as ln(eˣ) and ln|x| are	other

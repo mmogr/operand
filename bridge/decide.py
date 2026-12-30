@@ -117,6 +117,10 @@ def is_zero(value):
         return None
     if not is_small(found):
         return False
+    # How small a number is says nothing of whether it is 0: 6.626/10³⁴ is told from it by its own digits, where they
+    # are the same worked out to twice as many. Those of what is 0 are what a working rounds to, and are not.
+    if found != 0 and is_nothing(decimals.worked(value, 2 * DIGITS) - found, DIGITS, found) and decimals.is_told_from_0(value):
+        return False
     try:
         return True if _is_asked_exactly(value) and check.is_small_and_zero(value) else None
     except NotImplementedError:
@@ -164,11 +168,16 @@ def side(number):
         # Decimals with no imaginary part at all are of a number that is real by what it is made of.
         if not is_small(imaginary, found):
             return NOT_REAL
-        if number.is_real is not True and is_zero(sympy.im(number)) is not True:
-            return None
+        if number.is_real is not True:
+            is_real = is_zero(sympy.im(number))
+            if not is_real:
+                return None if is_real is None else NOT_REAL
     if not is_small(real):
         return ABOVE if real > 0 else BELOW
-    return ZERO if is_zero(number) else None
+    is_0 = is_zero(number)
+    if is_0 is not False:
+        return ZERO if is_0 else None
+    return {1: ABOVE, -1: BELOW}.get(decimals.sign(number)[0])
 
 
 class Asked(tuple):

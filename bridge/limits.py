@@ -13,23 +13,19 @@ the pinned interpreter in a simulator on a Mac.
 MOST_OPERATIONS = 80
 
 # The roots of a polynomial are written by a formula to this degree, and of any degree where it has two
-# terms. Past it, with fractions for coefficients, they are in the variable itself those that solve writes of
-# the polynomial typed alone (roots.py), where each is exact, and otherwise, as in a piece, they are isolated:
-# a root written by the formula for a cubic is the number of the case above, and its decimals have an
-# imaginary part that is not told from 0 where the root is real. Those of one with i times fractions among its
-# coefficients are among the ones of it times its conjugate.
+# terms. Past it, with fractions for coefficients, they are those that solve writes of the polynomial typed alone
+# (roots.py), where each is exact, and otherwise they are isolated: a root written by the formula for a cubic is
+# the number of the case above, and its decimals have an imaginary part that is not told from 0 where it is real.
+# Those of one whose coefficients are not all real are among the ones of it times its conjugate.
 MOST_FORMULA_DEGREE = 2
 
 # The highest degree at which a polynomial whose coefficients are real numbers that are not all fractions has
-# its roots written, by SymPy's formula for a cubic: nothing isolates the roots of such a one. e^(3x) + eˣ = π
-# is answered in 1.2 s, where it was refused in 0.9 s. A root that is real and is written with roots of numbers
-# that are not, as each of t³ − 3t + ln 2 is, has decimals that do not show it to be real: it is not asked
-# whether it is, which took 2 s of the three of x³ − (π/2)x² − 29x = −12 and showed nothing, and the equation is
-# refused in the time it was. With a coefficient that is not real the formula is not asked:
-# (ln(x³ + x + 1) + 1)⁷ = 2 took 11 s to refuse with it and takes 0.2 s. Nor is the formula for a quartic: of
-# 382 equations that come to a quartic of such numbers, 29 refused before were answered with it, and 10
-# answered or refused in at most 5 s did not end in 10 s, π|x|⁴ + 4|x|³ + 3|x|² + 3|x| = −e² among them, which
-# had no solution in 0.03 s.
+# its roots written, by SymPy's formula for a cubic, and past it they are isolated. A root that is real and is
+# written with roots of numbers that are not, as each of t³ − 3t + ln 2 is, has decimals that do not show it to be
+# real: it is not asked whether it is, which took 2 s of the three of x³ − (π/2)x² − 29x = −12 and showed nothing,
+# and they are isolated too. So is one with a coefficient that is not real: (ln(x³ + x + 1) + 1)⁷ = 2, which is
+# too much work, took 11 s to refuse with the formula and takes 3 s. Nor is the formula for a quartic asked: of 382
+# equations that come to a quartic of such numbers 10 answered or refused in at most 5 s did not end in 10 s with it.
 MOST_WRITTEN_DEGREE = 3
 
 # The highest degree whose roots are isolated. The thirteen candidates of (ln x)¹³ + ln x = 1 took 0.2 s,
@@ -62,7 +58,8 @@ MOST_PARTED = 7
 
 # What undoes a function is written as SymPy makes it of a number of at most this many operations, and is left
 # as it is of a longer one. To make e to −√(−1 − tan(2 − cos w)), w a tenth root of −2, which has 31, SymPy
-# took 6 s, as it looks for a multiple of πi in it.
+# took 6 s, as it looks for a multiple of πi in it. So is it of one with an isolated root in it: SymPy took 2 s over
+# each of the ten of √3·(log x)¹⁰ − π(log x)⁶ = 1.
 MOST_BUILT = 25
 
 # The steps of the recursion in one asking. The 200 candidates of (ln x + 1)²⁰⁰ = 2 take 801.

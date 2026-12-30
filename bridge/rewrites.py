@@ -12,7 +12,8 @@ g(u) = g(v).
 - A sum of logarithms, each times a fraction: e to each side, a product of powers. It adds where the
   angles of what is under the logarithms are off by a whole number of turns, and the step works that
   number out (`Logs`).
-- Powers of one root, the indices all even or all odd: whole powers of one root. Nothing is added.
+- Powers of one root, the indices all even or all odd, and of what it is the root of, as √(ln x) and ln x: whole
+  powers of one root. Nothing is added.
 - Roots with the variable outside them, or several: each is taken out by a resultant, which is 0 where
   some choice of each root solves the equation. The step tries each choice (`Roots`).
 - Absolute values, on the real line: each sign of each. The step holds the sign of what is inside
@@ -253,18 +254,24 @@ def _a_product(method, upper, letters, kinds, path):
 
 def _without_roots(method, upper, letters, kinds, path):
     reading, variable = method.reading, method.reading.variable
-    if kinds != {ROOT}:
+    under = [letter for letter in letters if reading.pieces[letter].kind != ROOT]
+    if ROOT not in kinds or len(under) > 1:
         return None
+    letters = [letter for letter in letters if letter not in under]
     pieces = [reading.pieces[letter] for letter in letters]
     inside, parities = pieces[0].inside, {piece.index % 2 for piece in pieces}
+    if under and inside != under[0]:
+        return None
     if all(piece.inside == inside for piece in pieces) and len(parities) == 1 \
             and (inside == variable or not upper.has(variable)):
         # Each is a whole power of the root whose index is the least they all divide.
         index = sympy.ilcm(1, 1, *(piece.index for piece in pieces))
         one = reading.letter(ROOT, inside, None, int(index))
         powers = {letter: one ** int(index / piece.index) for letter, piece in zip(letters, pieces)}
-        powers[variable] = one ** int(index)
+        powers[inside if under else variable] = one ** int(index)
         return method.zeros(upper.xreplace(powers), sympy.S.Zero, path)
+    if under:
+        return None
     size, out = sympy.Poly(upper, variable, *letters).total_degree(), upper
     for piece in pieces:
         size *= piece.index

@@ -6,6 +6,7 @@ import unittest
 import sympy
 
 from bridge import decimals, isolate
+from bridge.sentences import Failed
 from bridge.tests import patch
 from bridge.tests.test_bounds import Chance
 
@@ -67,6 +68,29 @@ class HeldTests(unittest.TestCase):
         self.assertEqual(str(decimals.worked(sympy.exp(real), 30)), "2.28028529204794564633242980070")
         # A quadratic with one for a coefficient is a polynomial.
         self.assertEqual(sympy.Poly(X**2 - 2 * real * X + 1, X).degree(), 2)
+
+    def test_the_roots_of_a_polynomial_of_real_numbers_are_each_in_a_disc_of_its_own(self):
+        chance = Chance(474)
+        numbers = (sympy.pi, sympy.E, sympy.sqrt(2), sympy.log(2), 1 / sympy.pi, sympy.root(5, 3), sympy.Rational(2, 7))
+        for _ in range(12):
+            whole = sympy.Poly([chance.choice([-1, 1]) * chance.choice(numbers) * chance.randint(1, 9)
+                                for _ in range(chance.randint(4, 8))], X, domain="EX")
+            held = isolate.held(whole)
+            self.assertEqual(len(set(held)), whole.degree(), whole)
+            # On the real line as many as Sturm's count of a polynomial of fractions too near it for one to be lost.
+            near = sympy.Poly([sympy.Rational(str(sympy.N(times, 60))) for times in whole.all_coeffs()], X)
+            self.assertEqual([root.is_real for root in held].count(True), near.count_roots(), whole)
+            for root in held:
+                self.assertLess(abs(whole.as_expr().subs(X, decimals.worked(root, 80)).evalf(60)), sympy.Rational(1, 10**45))
+
+    def test_a_root_that_is_one_twice_is_not_told_apart(self):
+        whole = sympy.Poly(sympy.expand((X - sympy.pi) ** 2 * (X ** 2 + X + sympy.E)), X, domain="EX")
+        with self.assertRaises(Failed):
+            isolate.held(whole)
+        # So near each other that they are told apart by 100 digits alone.
+        near = sympy.Poly(sympy.expand((X - sympy.pi) * (X - sympy.pi - sympy.Rational(1, 10**30)) * (X ** 2 + X + sympy.E)),
+                          X, domain="EX")
+        self.assertEqual([root.is_real for root in isolate.held(near)].count(True), 2)
 
 
 class RootTests(unittest.TestCase):

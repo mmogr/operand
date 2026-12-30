@@ -61,19 +61,26 @@ by its own variable.
   asked (inner.py, stands.py). It reads the equation as typed, as a polynomial or a quotient of two in one
   inner piece, and undoes the piece by its row. Where it finds a solution, as of (ln x + b)⁷ = c, the result
   is cannot-solve; where it finds a row of its own to be wrong, check-failed; where it shows that there is none,
-  or no real one, no-solution or no-real-solution; and where it shows nothing, cannot-solve, as SymPy lists
-  none of (ln x)⁵ + ln x = π, which has one.
+  or no real one, no-solution or no-real-solution; and where it shows nothing, cannot-solve, as SymPy's
+  empty list shows nothing. Nor is SymPy asked where it would list some and leave others out
+  (`reals.is_past_formulas`), as two of the seven of (ln x)⁷ − (ln x)² = 1, or 1 alone of the six of
+  (x − 1)((ln x)⁵ + ln x − 3) = 0.
+- A list SymPy gives of an equation of numbers that is no polynomial in the variable is given only where it is
+  shown to be all of them (`_in_place_of`): where the method shows as many, or the equation has one at most. Otherwise
+  the method's are given. Of one with other names a list the method does not have is refused where the equation has
+  more solutions than it at numbers drawn for the names (stands.has_more_at_a_point). A root at which the equation has no
+  value as typed is none, as 1 of tanh(tanh⁻¹ x) = 1.
 - Where the routes above refuse an equation of numbers (cannot-solve, check-failed or could-not-do-this),
   or end in an exception of SymPy's own that is said as one of those, the method's solutions are given in
   their place, once it shows that each is one and that they are all of them: (ln x + 1)⁷ = 2 gives seven,
   written as the roots of x⁷ = 2 are, and ln x + ln(x + 3) = ln 10 gives 2. `roots.shown` lists them: exact
   and in order, or each a decimal whose digits are shown where one is long to read or comes of a root with
-  no writing, as the nine of (ln x)⁹ + ln x = 1 do. A root of a polynomial past the second degree that the
-  equation comes to in its variable, with fractions for coefficients, is as solve gives it of that polynomial
-  alone, and as long; and one of a cubic of other real numbers is as SymPy's formula has it, to the same length:
-  that of x³ + x = ln 2 for e^(2u) + e^u = 6, u being x³ + x, which typed alone is a decimal. Past
-  limits.MOST_WORK the refusal stands. The result says REAL_ONLY where the method worked on the real line,
-  and no-solution or no-real-solution where that is what it shows. An equation that is true wherever it has a value, or divides by a number
+  no writing, as the nine of (ln x)⁹ + ln x = 1 do. A polynomial past the second degree that the equation
+  comes to, in its variable or in a piece, has all its roots: with fractions for coefficients those that solve
+  gives of it typed alone, as long as there, and with other real numbers those of the formula for a cubic, or
+  isolated, as the five of (ln x)⁵ + ln x = π are. Past limits.MOST_WORK the refusal stands.
+  The result says REAL_ONLY where the method worked on the real line, and no-solution or no-real-solution
+  where that is what it shows. An equation that is true wherever it has a value, or divides by a number
   that is 0 or is not told from it, is not asked of it.
 - One with another name in it is given the method's solutions in the same place. The names are read as real
   numbers, and the result says exactly where it holds (`checks.only_where`, which coding.result writes): at
@@ -248,6 +255,9 @@ def _solve(checks, equation, variable, typed):
         if found is None:
             found = _by_a_route(checks, equation, variable, typed, difference)
             _say_where(checks, typed, variable, found)
+            if any(isinstance(each, sympy.Equality) and stands.has_no_value(typed, variable, each.rhs) for each in found):
+                # As 1 has none in tanh(tanh⁻¹ x) = 1, which SymPy reads as x = 1.
+                raise Failed("cannot-solve")
         return found
     except reals.TryReals:
         raise
@@ -269,16 +279,24 @@ def _by_the_method(checks, typed, variable, passed, is_in_one=False):
     said beside them, and "no solution" where it shows that. None where it does not show them all."""
     if is_in_one and typed.free_symbols == {variable}:
         return None
+    shown = _shown(typed, variable, is_in_one)
+    return None if shown is None else _as_shown(checks, shown, typed, variable, passed, is_in_one)
+
+
+def _shown(typed, variable, is_in_one=False):
+    """What solve's method shows of an equation (stands.solutions)."""
     try:
-        shown = stands.solutions(typed, variable, is_in_one)
+        return stands.solutions(typed, variable, is_in_one)
     except stands.WrongRow as wrong:
         raise Failed("check-failed") from wrong
     except stands.Nowhere as nowhere:
         # A route has the same ones, or runs to the limit of time on the way to them.
         raise Failed("cannot-solve") from nowhere
-    if shown is None:
-        return None
-    found, only_where, real, leaves_out, own = shown
+
+
+def _as_shown(checks, shown, typed, variable, passed, is_in_one=False):
+    """What `stands.solutions` shows, as solve gives it, or None where a decimal of it is not shown."""
+    found, only_where, real, leaves_out = shown
     remark, kept = checks.remark, checks.passed[passed:]
     del checks.passed[passed:]
     if not found:
@@ -292,7 +310,7 @@ def _by_the_method(checks, typed, variable, passed, is_in_one=False):
     try:
         # Eq is not to ask whether its sides are equal: at the solutions of
         # (tanh⁻¹(tanh⁻¹((cosh⁻¹ x)² + 1) + 2))³ = e it took 16 s over that.
-        return [sympy.Eq(variable, root, evaluate=False) for root in roots.shown(checks, found, is_in_one, own)]
+        return [sympy.Eq(variable, root, evaluate=False) for root in roots.shown(checks, found, is_in_one)]
     except Failed:
         # A decimal that is not shown: the refusal is as it was.
         checks.remark, checks.only_where, checks.passed[passed:] = remark, (), kept
@@ -301,10 +319,13 @@ def _by_the_method(checks, typed, variable, passed, is_in_one=False):
 
 def _say_where(checks, typed, variable, found):
     """Has the roots of an equation with other names, as a route gives them, say exactly where they hold, in
-    place of what says why they may not, where the method gives the same ones (stands.asked_of)."""
+    place of what says why they may not, where the method gives the same ones (stands.asked_of). Where it does not
+    they are refused if at numbers drawn for the names the equation has more than they are."""
     if typed.free_symbols == {variable} or checks.remark - WHERE - {REAL_ONLY}:
         return
     only_where = stands.asked_of(typed, variable, [each.rhs for each in found], REAL_ONLY in checks.remark)
+    if only_where is None and stands.has_more_at_a_point(typed, variable, len(found), REAL_ONLY in checks.remark):
+        raise Failed("cannot-solve")
     if only_where is not None:
         checks.remark, checks.only_where = checks.remark - WHERE, only_where
 
@@ -351,6 +372,9 @@ def _by_a_route(checks, equation, variable, typed, difference):
         checks.remark = {REAL_ONLY}
         found = reals.roots(_real_roots(equation), typed, variable)
     else:
+        if reals.is_past_formulas(equation, variable):
+            # The method is asked in its place.
+            raise Failed("cannot-solve")
         found = _complex_set(equation, variable)
         if (found is sympy.S.EmptySet or isinstance(found, sympy.FiniteSet)) \
                 and reals.may_be_short(equation, variable):
@@ -365,7 +389,28 @@ def _by_a_route(checks, equation, variable, typed, difference):
     if not kept:
         raise Failed(_said_of_none(typed, variable, checks.over_reals)
                      if samples.never_equal(typed, variable) else "cannot-solve")
+    # A polynomial that SymPy is asked of has as many roots by its formula as its degree.
+    if typed.free_symbols == {variable} and not difference.is_polynomial(variable):
+        instead = _in_place_of(checks, kept, typed, variable)
+        if instead is not None:
+            return instead
     return answer(roots.given(checks, difference, variable, kept))
+
+
+def _in_place_of(checks, listed, typed, variable):
+    """What is given in place of the solutions SymPy lists of an equation of numbers, or None where they are given,
+    which is where they are shown to be all of them: solve's method shows as many, each once, or the equation has no
+    more than one (stands.is_one_to_one). Where the method has others, or shows that there are none, it is what
+    the method says. Where it shows nothing the real ones are looked for, and where those are not shown to be all of them
+    either there is no answer."""
+    shown, over_reals = _shown(typed, variable), checks.over_reals
+    if shown is not None and len(shown[0]) == len(listed) and (over_reals or not shown[2]) \
+            or len(listed) == 1 and stands.is_one_to_one(typed, variable, over_reals):
+        return None
+    found = None if shown is None else _as_shown(checks, shown, typed, variable, len(checks.passed))
+    if found is None:
+        raise Failed("cannot-solve") if over_reals else reals.TryReals(raised=False)
+    return found
 
 
 def _said_of_none(typed, variable, over_reals):
