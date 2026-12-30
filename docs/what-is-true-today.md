@@ -293,6 +293,19 @@ in the README, that names a test that does not exist or a check that
   body.
   <!-- test: MathLayoutTests.eachConstructHasTheFramesWorkedOutForIt -->
   <!-- test: MathLayoutTests.aRowsNodesRunLeftToRightWithoutOverlapping -->
+- The name of a function longer than a letter, as `sin`, has the thin space TeX
+  gives an operator after what it multiplies, a letter, a digit, a closing
+  bracket, a power or another function, and in an exponent too, so `a·sin(x)`
+  is not drawn as `asin(x)`. After a sign it has that sign's space, but the
+  thin one after a minus that negates, as in TeX. It has none where it is
+  first in its row or in brackets, and none before its own brackets. Its square
+  is spaced as it is, and the caret and a touch go by the space.
+  <!-- test: MathLayoutTests.aFunctionHasAThinSpaceAfterWhatItMultiplies -->
+  <!-- test: MathLayoutTests.theSpaceIsKeptInAnExponent -->
+  <!-- test: MathLayoutTests.aFunctionHasOnlyTheSpaceOfASignBeforeIt -->
+  <!-- test: MathLayoutTests.aFunctionFirstInItsRowOrBracketsHasNoSpace -->
+  <!-- test: MathLayoutTests.nothingElseOfAFunctionIsSpaced -->
+  <!-- test: MathLayoutTests.theCaretAndATouchGoByTheSpace -->
 - A fraction centres its numerator and denominator over a rule on the
   axis; an exponent is raised and smaller; a root grows with its radicand
   and carries its index; a sum and a product carry their limits above and
