@@ -7,7 +7,7 @@ import unittest
 import sympy
 
 from bridge import (
-    decide, decimals, inner, limits, operations, rewrites, roots, rows, sentences, stands, state)
+    build, decide, decimals, inner, limits, operations, rewrites, roots, rows, sentences, stands, state)
 from bridge.tests import patch
 from bridge.tests.test_inner import E, ln, root, shown, size
 from bridge.tests.test_parameters import PI, UNIT, add, asked, less, listed, over, power, times, typed
@@ -363,6 +363,25 @@ class AnswerTests(unittest.TestCase):
         self.assertEqual((len(nine), reply["checked"], reply["forms"][0]["approximate"]), (9, "numerically", True))
         # e to the real root of t⁹ + t = 1, as mpmath has it by itself.
         self.assertEqual(nine[0], ["decimal", 228028529204794564633242980070, 29])
+
+    def test_a_root_of_a_polynomial_in_the_variable_is_as_exact_as_of_the_polynomial_alone(self):
+        # e^(2u) + e^u = 6 where u is x³ + x, which is ln 2: the real root of x³ + x = ln 2, written by the formula
+        # for a cubic, and past the length of a solution that is the method's own.
+        inside = add(power("x", 3), "x")
+        reply = asked(add(power(E, times(2, inside)), power(E, inside)), 6)
+        self.assertEqual((reply["checked"], reply["forms"][0]["approximate"], reply.get("remarks")),
+                         ("symbolically", False, ["real-solutions-only"]))
+        (found,) = map(build.build, listed(reply))
+        self.assertLess(abs(sympy.N(found - sympy.nsolve(X**3 + X - sympy.log(2), X, 1, prec=50), 40)), 10**-30)
+        self.assertTrue(roots.MOST_OF_THE_METHOD < sympy.count_ops(found) <= roots.MAXIMUM_EXACT)
+        # The same polynomial of fractions: x³ + x = 1, where e^(2u) + e^u = 2 and u is x³ + x − 1.
+        inside = add(power("x", 3), "x", -1)
+        reply = asked(add(power(E, times(2, inside)), power(E, inside)), 2)
+        self.assertEqual(listed(reply), listed(asked(add(power("x", 3), "x"), 1))[:1])
+        # In a piece the roots of t³ + t = π are SymPy's own, and x is ln of the real one, which is long: a decimal.
+        reply = asked(add(power(E, times(3, "x")), power(E, "x")), PI)
+        self.assertEqual((len(listed(reply)), reply["checked"], reply["forms"][0]["approximate"]), (1, "numerically", True))
+        self.assertEqual(listed(reply)[0], ["decimal", 214387780092674803144087440592, 30])
 
     def test_the_roots_of_a_power_are_written_as_those_of_a_number_are(self):
         found, said = solutions(power(less(root(add("x", 1)), 2), 3), 1)

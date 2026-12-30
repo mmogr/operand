@@ -26,3 +26,4 @@
 474	e to i times a real number is a number of size 1: any other is none of it on the real line	row
 474	functions of an angle beside each other are powers of e on the real line too, one of the inverse of another is written with roots or else solved by its row, and a quotient of them is cancelled as one of powers of e before it is solved	rewrite
 474	"no solution" said on SymPy's empty list where the method shows nothing: refused, but where the sign of what the sides differ by shows that there is none	other
+502	a polynomial past the second degree has in the variable itself the roots that solve gives of it typed alone, where its coefficients are fractions, and a cubic of other real numbers those of the formula	step

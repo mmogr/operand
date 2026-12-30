@@ -5,7 +5,8 @@ import unittest
 
 import sympy
 
-from bridge import build, inner, limits, rewrites, rows, stands
+from bridge import build, check, decimals, inner, limits, rewrites, rows, stands
+from bridge import roots as roots_of
 from bridge.tests import patch
 from bridge.tests.test_parameters import PI, UNIT, add, less, over, power, times, typed
 
@@ -80,11 +81,48 @@ class ReadingTests(Case):
         for power_of, middle, count in ((2, root(2), 4), (3, less(0, PI), 6)):
             found = roots(add(power(ln("x"), 2 * power_of), times(middle, power(ln("x"), power_of))), 1)
             self.assertEqual(len(found), count)
-        self.assertEqual(shown(add(power(ln("x"), 3), times(root(2), ln("x"))), 1), (None, False))
+        self.assertEqual(shown(add(power(ln("x"), 5), times(root(2), ln("x"))), 1), (None, False))
 
     def test_a_function_with_no_record_is_a_piece_that_nothing_undoes(self):
         self.assertEqual(shown(over(1, ["gamma", "x"]), 0), (stands.NONE, False))
         self.assertEqual(shown(["gamma", "x"], 2), (None, False))
+
+    def test_a_polynomial_in_the_variable_itself_has_its_roots_as_they_are_written_of_it_alone(self):
+        x = sympy.Symbol("x")
+
+        def candidates(inside, real=False):
+            method = inner.Method(x, real)
+            return [candidate.value for candidate in method.solutions(typed(["eq", ln(inside), 0]))], method.own
+        # x³ + x = 1 is written by the formula for a cubic, and so it is under a logarithm.
+        cubic = x**3 + x - 1
+        found, own = candidates(add(power("x", 3), "x"))
+        self.assertEqual(found, roots_of.given(check.Checks(check.Points(check.SEED)), cubic, x, roots_of.written(cubic, x)))
+        self.assertEqual(own, set(found))
+        # The three of x³ − 3x + 1 are real, and the formula writes them with roots of numbers that are not: they are isolated.
+        found, own = candidates(add(power("x", 3), times(-3, "x"), 2))
+        self.assertEqual([type(root) for root in found], [decimals.Isolated] * 3)
+        self.assertEqual(own, set())
+        # With a number that is no fraction they are SymPy's own, and the one of them that is real is a root.
+        found, own = candidates(add(power("x", 3), "x", less(1, PI)), real=True)
+        self.assertEqual(len(found), 3)
+        self.assertEqual(own, set(found))
+        self.assert_roots(roots(ln(add(power("x", 3), "x", less(0, PI))), 1, real=True),
+                          [sympy.nsolve(x**3 + x - sympy.pi - sympy.E, x, 1, prec=50)])
+
+    def test_a_cubic_in_a_piece_is_not_declined_for_coefficients_that_are_no_fractions(self):
+        x, power_of_e = sympy.Symbol("x"), power(E, "x")
+        found = roots(add(power(power_of_e, 3), power_of_e), PI, real=True)
+        self.assert_roots(found, [sympy.log(sympy.nsolve(x**3 + x - sympy.pi, x, 1, prec=50))])
+        self.assertEqual(len(roots(add(power(ln("x"), 3), times(root(2), ln("x"))), 1)), 3)
+        # The three of t³ − 3t + ln 2 are real and are written with roots of numbers that are not: none is decided.
+        self.assertEqual(shown(add(power(power_of_e, 3), times(-3, power_of_e), ln(2)), 0, over_reals=True), (None, True))
+        # Past the third degree, with a coefficient that is √2·i, and with another name, it is declined as it was.
+        for left, right in ((add(power(ln("x"), 4), times(root(2), ln("x"))), 1),
+                            (add(power(ln("x"), 3), times(root(2), ["constant", "i"], ln("x"))), 1),
+                            (add(power(ln("x"), 3), times("a", ln("x"))), 1)):
+            with self.assertRaises(rows.Declined) as declined:
+                list(inner.Method(x, False).solutions(typed(["eq", left, right])))
+            self.assertEqual(str(declined.exception), "a polynomial past the second degree whose roots are not isolated")
 
     def test_a_piece_is_undone_only_to_what_its_function_is_somewhere(self):
         # sin⁻¹ x is never −√2 − 1, which is below −π/2.
@@ -172,9 +210,9 @@ class ReadingTests(Case):
         self.assertEqual(len(roots(add(power(inside, 3), times(7, inside)), 30, real=True)), 2)
 
     def test_what_the_method_has_no_way_with_is_declined(self):
-        cubic = add(times(3, ln(less(["decimal", 25, 1], "x"))), ln(add(times(7, "x"), root(3))))
+        quartic = add(times(3, ln(less(["decimal", 25, 1], "x"))), ln(add(times(7, "x"), root(3))))
         for left, right in ((times("x", power(E, "x")), 1), (power("x", "x"), 2), (["gamma", "x"], 2),
-                            (cubic, ln(root(3))), (power(add(ln("x"), 1), limits.MOST_CANDIDATES + 1), 2)):
+                            (quartic, ln(root(3))), (power(add(ln("x"), 1), limits.MOST_CANDIDATES + 1), 2)):
             self.assertEqual(shown(left, right)[0], None)
 
 

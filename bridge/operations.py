@@ -68,9 +68,12 @@ by its own variable.
   their place, once it shows that each is one and that they are all of them: (ln x + 1)⁷ = 2 gives seven,
   written as the roots of x⁷ = 2 are, and ln x + ln(x + 3) = ln 10 gives 2. `roots.shown` lists them: exact
   and in order, or each a decimal whose digits are shown where one is long to read or comes of a root with
-  no writing, as the nine of (ln x)⁹ + ln x = 1 do. Past limits.MOST_WORK the refusal stands.
-  The result says REAL_ONLY where the method worked on the real line, and no-solution or no-real-solution
-  where that is what it shows. An equation that is true wherever it has a value, or divides by a number
+  no writing, as the nine of (ln x)⁹ + ln x = 1 do. A root of a polynomial past the second degree that the
+  equation comes to in its variable, with fractions for coefficients, is as solve gives it of that polynomial
+  alone, and as long; and one of a cubic of other real numbers is as SymPy's formula has it, to the same length:
+  that of x³ + x = ln 2 for e^(2u) + e^u = 6, u being x³ + x, which typed alone is a decimal. Past
+  limits.MOST_WORK the refusal stands. The result says REAL_ONLY where the method worked on the real line,
+  and no-solution or no-real-solution where that is what it shows. An equation that is true wherever it has a value, or divides by a number
   that is 0 or is not told from it, is not asked of it.
 - One with another name in it is given the method's solutions in the same place. The names are read as real
   numbers, and the result says exactly where it holds (`checks.only_where`, which coding.result writes): at
@@ -275,7 +278,7 @@ def _by_the_method(checks, typed, variable, passed, is_in_one=False):
         raise Failed("cannot-solve") from nowhere
     if shown is None:
         return None
-    found, only_where, real, leaves_out = shown
+    found, only_where, real, leaves_out, own = shown
     remark, kept = checks.remark, checks.passed[passed:]
     del checks.passed[passed:]
     if not found:
@@ -289,7 +292,7 @@ def _by_the_method(checks, typed, variable, passed, is_in_one=False):
     try:
         # Eq is not to ask whether its sides are equal: at the solutions of
         # (tanh⁻¹(tanh⁻¹((cosh⁻¹ x)² + 1) + 2))³ = e it took 16 s over that.
-        return [sympy.Eq(variable, root, evaluate=False) for root in roots.shown(checks, found, is_in_one)]
+        return [sympy.Eq(variable, root, evaluate=False) for root in roots.shown(checks, found, is_in_one, own)]
     except Failed:
         # A decimal that is not shown: the refusal is as it was.
         checks.remark, checks.only_where, checks.passed[passed:] = remark, (), kept

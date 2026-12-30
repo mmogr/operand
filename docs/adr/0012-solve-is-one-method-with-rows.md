@@ -78,9 +78,12 @@ family of them with a name in it yet.
 - pieces joined by a rule that holds only for some x, as `ln(x²)` with `ln x`;
 - solutions without end round what is not shown to be real, as those of
   `sin(√x) = 0`;
-- a polynomial in a piece past the second degree whose coefficients are not
-  fractions, or fractions and i times them, but for one of two terms, and one
-  that is a quadratic in a power of the piece;
+- a polynomial in a piece past the third degree whose coefficients are not
+  fractions, or fractions and i times them, or past the second with another
+  name in them or any other number that is not real, and a cubic whose
+  coefficients are not fractions where a root that is real is written with roots
+  of numbers that are not; but one of two terms is answered, and one in a power
+  of the piece is solved for that power;
 - a number that no working shows to be 0 or not, at the edge of a range or on
   a cut;
 - the gamma function, erf, a Bessel function or a factorial of x, but where the
@@ -122,6 +125,7 @@ list. These are the steps, those of issue #457, and nothing else is one:
 | #473 | an answer says what its solutions ask of the other names |
 | #467 | what an answer leaves out is a set of remarks |
 | #486 | the method answers one root or one power beside other names, and the two routes of those go |
+| #502 | a polynomial with fractions for coefficients, in the variable itself, has the roots that solve gives of it alone |
 | none yet | the other routes the method replaces are removed |
 | #463 | one test of whether a number is 0, and of which sign |
 | none yet | `sin`, `cos` and `tan` of what holds the variable, with other names |
@@ -170,6 +174,27 @@ asked of the method first (`inner.Method`, `is_in_one`), before any route.
   `(a + 1)√x = −2a − 2`, as every number from 0 up solves it where a is −1. That was
   answered with "no solution" by `radicals.read`, and is refused.
 
+**Since #502 a polynomial past the second degree with fractions for coefficients, in the variable itself,
+has the roots that solve gives of it typed alone,** and one place writes them (`roots.py`).
+
+- They are those `roots.written` has, where each is
+  exact and stands its check. An answer has each as long as the polynomial alone has it, 50 operations, where
+  a solution of the method's own has 20, and leaves it as it is written there. Otherwise they are isolated,
+  as they are in a piece.
+- With real numbers that are not all fractions for coefficients, a cubic has SymPy's formula, in the variable
+  and in a piece: `e^(3x) + eˣ = π` has one solution. Its roots are those that solve gives of the cubic
+  typed alone, and not always as it writes them there: `x³ + x = ln 2` is given in decimals, and
+  `e^(2u) + e^u = 6` with x³ + x for u exactly. A root that is real and that the formula writes with
+  roots of numbers that are not is not shown to be real, and the equation stays refused, as
+  `x³ − 3x + ln 2 = 0` is typed alone.
+- With other names in its coefficients it is declined as it was, but where the equation `is_in_one`. To
+  ask `roots.of_factors` of every one in the variable answers `e^(x³ − ax² + bx − ab) = 1`, and changes what
+  nine saved answers of other routes say beside the same solutions, and has two saved equations take over
+  1 s that took under 0.1 s: that is left for the step that ends `is_in_one`.
+- The formula for a quartic of such numbers is not asked, nor one with a coefficient that is not real, as
+  `limits.py` says with the figures: SymPy does not end on some of them, and an equation refused at once,
+  or shown to have no solution, would run past the limit of time.
+
 **What `is_in_one` is.** The method asked first, for one class of equations, while
 other routes remain. It differs from the method asked last in these:
 
@@ -178,7 +203,8 @@ other routes remain. It differs from the method asked last in these:
    is to be is written as a number where it is one whatever its names are;
 3. the roots of such a power are those of `powers.of_a_power`, some of which may be
    left out, and up to 200 of them;
-4. a polynomial under the root has the roots that `roots.of_factors` writes;
+4. a polynomial under the root has the roots that `roots.of_factors` writes (one with fractions for
+   coefficients past the second degree has those it has alone in every equation since #502);
 5. a root is factored where that is no longer, may be as long as `powers.py` has it, and
    stays in the order it was found in;
 6. where what every root asks has no writing and is met wherever it was tried, as of
