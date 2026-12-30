@@ -5,7 +5,9 @@ import SwiftUI
 /// The worksheet's toolbar: Graph, Variables, Undo and a menu. Variables,
 /// drawn as a list, sends `showVariables`, which opens the Variables panel.
 /// Undo sends `undo`, and its menu, on a long press, holds Undo again and Redo,
-/// which sends `redo`. The menu at the end is the system's own. It holds what is
+/// which sends `redo`. With nothing to undo it is dim and VoiceOver says so, but
+/// while there is a step to redo its menu still opens. The menu at the end is the
+/// system's own. It holds Redo, as nothing says that Undo has a menu, then what is
 /// wanted least, Clear worksheet, which sends `clear`, Help, which sends
 /// `showHelp` and opens Help, and Licences, which sends `showLicences` and opens
 /// that screen, and before them what the system finds no room for in the bar:
@@ -38,6 +40,8 @@ struct WorksheetToolbar: ToolbarContent {
     /// The Variables button's icon: a list beside its marks, as the panel
     /// lists names and their values, rather than a sign of the keypad's.
     static let variablesIcon = "list.bullet.rectangle"
+    /// What VoiceOver reads for Undo with nothing to undo and a step to redo.
+    static let nothingToUndo = "Undo, nothing to undo"
     private static let graph = "Graph"
     private static let graphIcon = "chart.xyaxis.line"
 
@@ -82,21 +86,36 @@ struct WorksheetToolbar: ToolbarContent {
     }
 
     /// In the toolbar's menu this is a menu and no longer undoes at a tap, so
-    /// Undo is in it too.
+    /// Undo is in it too. A menu that is disabled does not open, so with a step to
+    /// redo and none to undo it is only drawn and read as one that is: the system's
+    /// bar takes no colour of a label's and no value for VoiceOver, but a tint and a
+    /// label.
     private var undoing: some View {
-        Menu("Undo", systemImage: "arrow.uturn.backward") {
+        let isSpent = Self.isSpent(canUndo: canUndo, canRedo: canRedo)
+        return Menu("Undo", systemImage: "arrow.uturn.backward") {
             Button("Undo", systemImage: "arrow.uturn.backward", action: undo)
                 .disabled(!canUndo)
-            Button("Redo", systemImage: "arrow.uturn.forward", action: redo)
-                .disabled(!canRedo)
+            // Which the tint of a spent Undo would dim too.
+            redoing.tint(.white)
         } primaryAction: {
-            undo()
+            if canUndo { undo() }
         }
         .disabled(!canUndo && !canRedo)
+        .tint(isSpent ? .white.opacity(0.25) : nil)
+        .accessibilityLabel(Text(isSpent ? Self.nothingToUndo : "Undo"))
+    }
+
+    /// Whether Undo has nothing to undo but is not disabled, as its menu has Redo.
+    static func isSpent(canUndo: Bool, canRedo: Bool) -> Bool { !canUndo && canRedo }
+
+    private var redoing: some View {
+        Button("Redo", systemImage: "arrow.uturn.forward", action: redo)
+            .disabled(!canRedo)
     }
 
     /// What the menu always holds.
     @ViewBuilder private var rest: some View {
+        Section { redoing }
         Button("Clear worksheet", systemImage: "trash", role: .destructive, action: clear)
             .disabled(!canClear)
         Button(HelpScreen.title, systemImage: "questionmark.circle", action: showHelp)

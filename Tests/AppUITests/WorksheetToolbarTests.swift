@@ -19,6 +19,15 @@ struct WorksheetToolbarTests {
         #expect(!KeypadTab.allCases.map(\.name).contains(WorksheetToolbar.menu))
     }
 
+    /// With neither the system draws and reads it as disabled.
+    @Test func undoIsDrawnAsDisabledWhereItsMenuHasRedoAlone() {
+        #expect(WorksheetToolbar.isSpent(canUndo: false, canRedo: true))
+        #expect(!WorksheetToolbar.isSpent(canUndo: true, canRedo: true))
+        #expect(!WorksheetToolbar.isSpent(canUndo: true, canRedo: false))
+        #expect(!WorksheetToolbar.isSpent(canUndo: false, canRedo: false))
+        #expect(WorksheetToolbar.nothingToUndo == "Undo, nothing to undo")
+    }
+
     @Test func theBarIsAtTheSideWhereThatSideAloneIsInset() {
         func isAtTheSide(_ leading: Double, _ trailing: Double) -> Bool {
             WorksheetToolbar.isAtTheSide(EdgeInsets(top: 24, leading: leading, bottom: 34, trailing: trailing))

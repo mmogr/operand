@@ -1842,8 +1842,8 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.theLinesStayWhereTheyAreWhileATitleIsTypedAndAsTheKeypadComesBack -->
   <!-- test: AppUITests.theRoomTheKeypadGaveUpIsLeftEmptyBeneathTheLinesWhileATitleIsTyped -->
   <!-- test: AppUITests.aKeyATapOnALineOrAScreenOfAnotherWidthShowsTheEditedLineOnceATitleIsTyped -->
-- The toolbar holds Graph, Variables, Undo and a menu with Clear worksheet, Help
-  and Licences, and the system's tab bar the keypad's five tabs.
+- The toolbar holds Graph, Variables, Undo and a menu with Redo, Clear worksheet,
+  Help and Licences, and the system's tab bar the keypad's five tabs.
   Where a toolbar at the side has no room above the tabs for all four, as on a
   closed phone with something playing, the system puts Variables into the menu
   first, then Graph, marked while the graph shows, and takes them out once there
@@ -1857,7 +1857,7 @@ the engine's queue over a scripted engine.
   the menu then. A toolbar across the top, as on an iPhone that does not fold,
   keeps Graph then, and `make test-ui-ordinary` opens the menu there.
   Where the keyboard leaves no height for all of the menu, it
-  scrolls to Clear worksheet, Help and Licences.
+  scrolls to what is at its end.
   The menu is called More, which is the system's name for it, and the tab More is
   read aloud as More functions.
   <!-- test: AppUITests.theBarIsAtTheSideWhereThatSideAloneIsInset -->
@@ -1869,6 +1869,12 @@ the engine's queue over a scripted engine.
   at a time; Undo and Redo go through it, so the two stay together, and an
   action it holds for a step the history let go undoes no other step, past
   200 steps as before them.
+  With nothing to undo Undo is dim and a tap on it does nothing. If there is a step
+  to redo its menu still opens, and in the bar it is read as "Undo, nothing to undo"; if
+  there is none the system reads it as dimmed. Redo in the menu is dim, and read so, with
+  nothing to redo. `make test-ui` undoes the only step there is, and then finds Redo
+  in both menus and uses it.
+  <!-- test: AppUITests.undoIsDrawnAsDisabledWhereItsMenuHasRedoAlone -->
   <!-- test: AppUITests.undoAndRedoGoThroughTheHistoryAndTheKeypadFollows -->
   <!-- test: AppUITests.theWorksheetRendersWithItsToolbar -->
   <!-- test: AppUITests.theSystemsUndoAndRedoGoThroughTheHistoryStepByStep -->
