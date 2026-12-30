@@ -299,6 +299,10 @@ def divides_by_zero(difference, variable, root):
     return False
 
 
+# How an integral in pieces is checked: numerically, of the piece that holds for all but single values of the names.
+OF_A_PIECE = "of a piece"
+
+
 class Checks:
     """The checks one request's result passes, and the points a check that
     falls back on numbers draws from."""
@@ -316,6 +320,12 @@ class Checks:
         # the checks their working passed.
         self.worked = {}
         self.of_templates = []
+        # Whether every integral in pieces is held to numbers, and is of a line with no pole at any value of its
+        # names (templates._held): the condition of one that is not, as that of 1/xⁿ from 0 to 1, which has a value
+        # where n is below 1 alone, is not all there is.
+        self.is_told_in_pieces = True
+        # Whether what was held of those, the piece for all but single values, is what the result is made of.
+        self.is_of_the_piece = False
         # What each name an outer template runs over is between (areas.ranges_in).
         self.ranges = {}
 
@@ -449,6 +459,7 @@ class Checks:
         nothing at some point, where the operation has no check of its own of what it gives, as a solution put
         back into its equation is."""
         has_own = any(self.passed.count(way) > self.of_templates.count(way) for way in self.passed)
-        if not self.passed or "no" in self.passed and not has_own:
+        not_told = {"no"} if self.is_of_the_piece else {"no", OF_A_PIECE}
+        if not self.passed or not_told & set(self.passed) and not has_own:
             return "no"
-        return "numerically" if "numerically" in self.passed else "symbolically"
+        return "numerically" if {"numerically", OF_A_PIECE} & set(self.passed) else "symbolically"

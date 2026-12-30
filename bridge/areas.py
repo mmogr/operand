@@ -30,7 +30,7 @@ a pole at a place that is not read off the line.
 
 import sympy
 
-from . import build, check, sample, searches, write
+from . import build, check, pieces, sample, searches, write
 from .sentences import Failed
 
 # What an answer is found to be: the integral at each point; not it at one; the integral at each point where the
@@ -183,6 +183,33 @@ def bears_out(found, template, ranges):
         return UNTOLD
     finally:
         searches.allow()
+
+
+def is_without_poles(template):
+    """Whether what each power with a name in its exponent is of is shown not to be 0 from one end to the other,
+    whatever real numbers the names are: at some exponents the line has a pole where it is 0, and the integral no
+    value. No numbers tried would show it, as those of xⁿ⁻ᵐ from 1 to t."""
+    (variable, low, high), = template.limits
+    return all(_is_never_0(power.base, variable, low, high) for power in template.function.atoms(sympy.Pow)
+               if power.base.has(variable) and power.exp.free_symbols - {variable})
+
+
+def _is_never_0(base, variable, low, high):
+    """Whether `base` is shown not to be 0 at any number from `low` to `high`: it is on one side of 0 everywhere; or it
+    is of the first degree in the variable, and on one side at both ends; or it is a polynomial of numbers with no
+    root between two ends that are fractions."""
+    if not (low.is_finite is not False and high.is_finite is not False):
+        return False
+    if pieces.sign(base) is not None:
+        return True
+    if not base.is_polynomial(variable):
+        return False
+    polynomial = sympy.Poly(base, variable)
+    if polynomial.degree() == 1:
+        sides = {pieces.sign(sympy.expand(base.subs(variable, end))) for end in (low, high)}
+        return len(sides) == 1 and None not in sides
+    return all(number.is_Rational for number in (low, high, *polynomial.coeffs())) \
+        and polynomial.count_roots(*sorted((low, high))) == 0
 
 
 def is_so_for_all(found, template):

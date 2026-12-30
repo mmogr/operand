@@ -194,8 +194,8 @@ by its own variable.
 import sympy
 
 from . import (
-    build, coding, decide, decimals, families, gaps, isolate, matrices, parameters, quotients, radicals, reals, roots,
-    rows, samples, stands, state, write)
+    build, coding, decide, decimals, families, gaps, isolate, matrices, parameters, pieces, quotients, radicals, reals,
+    roots, rows, samples, stands, state, write)
 from .check import divides_by_zero, same_at_points, simplified_to_zero
 from .remarks import (
     EVERY_EXCEPT, NOT_WHERE_A_ROOT_IS_NEGATIVE, NOT_WHERE_IT_DIVIDES_BY_ZERO, OTHERS_ARE_NOT_LISTED, REAL_ONLY)
@@ -893,7 +893,9 @@ def work(operation, expression, arguments, checks, typed):
         and not expression.has(*TEMPLATES)
     try:
         if not _is_own_template(operation, expression, arguments):
-            found = OPERATIONS[operation](checks, settled, *arguments, *([typed] if operation == "solve" else []))
+            found = _of_the_piece(checks, operation, settled, expression)
+            if found is None:
+                found = OPERATIONS[operation](checks, settled, *arguments, *([typed] if operation == "solve" else []))
         else:
             found = settled
             if operation == "integrate":
@@ -902,7 +904,7 @@ def work(operation, expression, arguments, checks, typed):
         if operation == "approximate":
             return [(found, not found.is_Rational)]
         if operation not in OWN:
-            found = _joined(found)
+            found = _joined(_out_of_pieces(checks, operation, found, expression, arguments))
         # A result with a decimal in it, as roots of which one is given as a
         # decimal are, is approximate, and has no other form.
         approximate = any(isinstance(item, sympy.Basic) and item.has(sympy.Float)
@@ -918,6 +920,43 @@ def work(operation, expression, arguments, checks, typed):
             state.restore()
         found, approximate = write.Written(typed), False
     return [(found, approximate)]
+
+
+def _of_the_piece(checks, operation, settled, expression):
+    """What an operation that is to be equal to the line gives of a line in pieces, asked of the piece that holds
+    for all but single values of the names, with those left out as the condition the result holds under (pieces.py):
+    so what it gives is held to the piece as any other is to its line. None for a line in no pieces, or with no such
+    piece. It is asked of the piece and not of the pieces first, as SymPy's simplify of 1 + ∫ sin(ax)·sin(bx) dx
+    from 1 to 2 then took 35 s and not one."""
+    if operation not in EQUAL or not isinstance(settled, sympy.Expr) or not settled.has(sympy.Piecewise) \
+            or not checks.is_told_in_pieces or (whole := pieces.main(settled)) is None:
+        return None
+    found = OPERATIONS[operation](checks, _joined(whole[0]))
+    only_where = pieces.where(found, whole[1], _run_over(expression))
+    if only_where is None:
+        return None
+    checks.only_where, checks.is_of_the_piece = only_where, True
+    return found
+
+
+def _out_of_pieces(checks, operation, found, expression, arguments):
+    """`found`, what an operation gives, or, where that is in pieces, the piece that holds for all but single
+    values of the names, with those left out as the condition the result holds under. Where there is no such piece,
+    or the operation was asked of one already (`_of_the_piece`), `found` is as it was, which has no writing."""
+    if not isinstance(found, sympy.Expr) or not found.has(sympy.Piecewise) or operation in EQUAL \
+            or (whole := pieces.main(found)) is None:
+        return found
+    only_where = pieces.where(*whole, _run_over(expression) | set(arguments if operation == "integrate" else ()))
+    if only_where is None or not checks.is_told_in_pieces:
+        raise Failed("could-not-do-this")
+    checks.only_where, checks.is_of_the_piece = only_where, True
+    return whole[0]
+
+
+def _run_over(expression):
+    """The names the templates in an expression run over."""
+    return {name for each in expression.atoms(sympy.Integral, sympy.Sum, sympy.Product) for name, *_ in each.limits} \
+        | {each.args[1] for each in expression.atoms(sympy.Limit)}
 
 
 def forms(value):

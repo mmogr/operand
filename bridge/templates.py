@@ -66,7 +66,7 @@ request is answered as it was.
 
 import sympy
 
-from . import areas, build, check, rows, sides, state, write
+from . import areas, build, check, pieces, rows, sides, state, write
 from .build import TEMPLATES, OneSided
 from .coding import Name, Refused
 from .sentences import Failed
@@ -204,18 +204,28 @@ def _held(found, template, checks):
     stands, as the whole is checked no further than each part of it. Of one with no name neither is: it is held to
     the one integral it is of, so as not to be given where that is another number, and says as it did that it was
     not checked, as no exact working shows it."""
-    if areas.is_so_for_all(found, template):
+    whole = pieces.main(found)
+    if areas.is_so_for_all(whole[0] if whole else found, template):
         return found
-    borne = areas.bears_out(found, template, checks.ranges)
+    borne = _borne(found, template, checks)
     if borne == areas.WRONG:
         borne, found = _mended(_others(found, template, checks), template, checks)
+    is_in_pieces = found.has(sympy.Piecewise)
+    if is_in_pieces and not (borne == areas.HELD and areas.is_without_poles(template)):
+        checks.is_told_in_pieces = False
     if not template.free_symbols:
         return found
     if borne != areas.HELD:
         checks.passed.append("no")
     elif not template.free_symbols <= checks.ranges.keys():
-        checks.passed.append("numerically")
+        checks.passed.append(check.OF_A_PIECE if is_in_pieces else "numerically")
     return found
+
+
+def _borne(found, template, checks):
+    """What areas.bears_out says of `found`, or, where it is in pieces, of the piece that is given."""
+    whole = pieces.main(found)
+    return areas.bears_out(whole[0] if whole else found, template, checks.ranges)
 
 
 def _mended(others, template, checks):
@@ -225,7 +235,7 @@ def _mended(others, template, checks):
     for other in others:
         if other.has(sympy.Integral) or _no_value(other):
             continue
-        borne = areas.bears_out(other, template, checks.ranges)
+        borne = _borne(other, template, checks)
         if borne == areas.HELD:
             return borne, other
         if borne == areas.PARTLY and partly is None:

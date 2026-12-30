@@ -7,7 +7,11 @@ import ExpressionCore
 /// above it in the section already does, which makes it an error on its own
 /// line while the first stands. The name's value is the line's answer, for
 /// the lines below it, or what it is defined as when that asks nothing: one
-/// name or constant, a matrix, an equation, a list or a tuple. A use above
+/// name or constant, a matrix, an equation, a list or a tuple. It is what it
+/// is defined as too when the answer says where it holds, as that of
+/// `F := ∫ e^(ax) dx` does (`EngineResult.onlyWhere`): the answer alone would
+/// lose that, and `a·F` would be e^(ax) where a is 0. So the engine is asked
+/// with the integral in it, and says where that holds or refuses. A use above
 /// the definition, and a name no line defines, is left as a name. A name
 /// whose definition does not read, as `x := 3 +` part way through being
 /// typed, is refused below it until the line reads or another defines it, as
@@ -202,6 +206,8 @@ struct Scope {
         case .answered(.number(let number), _): .value(Substitution.Value(number.structure))
         case .asTyped: asked.map { .value(Substitution.Value($0)) } ?? .failed
         case .answered(.result, _) where state.isApproximate: .rounded
+        case .answered(.result(let result), _) where result.onlyWhere != nil:
+            asked.map { .value(Substitution.Value($0)) } ?? .failed
         case .answered(.result(let result), _): .value(Substitution.Value(result.forms[0].expression))
         case .answered(.divisionByZero, _), .answered(.tooLarge, _), .answered(.failed, _), .refused, .stopped, .empty:
             .failed

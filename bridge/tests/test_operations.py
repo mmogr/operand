@@ -43,6 +43,13 @@ class Draws:
         return items[self.below(len(items))]
 
 
+def names(part):
+    """The names in a structure."""
+    if isinstance(part, list) and part[0] != "constant":
+        return set().union(*map(names, part[1:]))
+    return {part} if isinstance(part, str) else set()
+
+
 def value(part, at):
     """The value of a structure as the app reads it, where each name is the number `at` has for it, by
     Python's own complex numbers and none of the bridge: a power to a fraction whose denominator is odd, of a
@@ -54,6 +61,8 @@ def value(part, at):
         return complex(sympy.N({"i": sympy.I, "pi": sympy.pi, "e": sympy.E}[parts[0]]))
     if head in ("sqrt", "root", "pow"):
         base = value(parts[0], at)
+        if head == "pow" and set(at) & names(parts[1]):
+            return base ** value(parts[1], at)
         exponent = sympy.S.Half if head == "sqrt" else ratio(parts[1]) if head == "pow" else 1 / ratio(parts[1])
         if abs(base.imag) <= 1e-12 * abs(base):
             # A number that is real but for rounding is real, and is on the upper side of the cut.
@@ -62,7 +71,8 @@ def value(part, at):
                 return complex((-1) ** int(exponent.p) * abs(base) ** float(exponent))
         return base ** float(exponent)
     values = [value(each, at) for each in parts]
-    functions = {"exp": sympy.exp, "abs": sympy.Abs, "ln": sympy.log, "asinh": sympy.asinh}
+    functions = {"exp": sympy.exp, "abs": sympy.Abs, "ln": sympy.log, "asinh": sympy.asinh,
+                 "sin": sympy.sin, "cos": sympy.cos}
     if head in functions:
         return complex(sympy.N(functions[head](values[0])))
     if head == "div":
