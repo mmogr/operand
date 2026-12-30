@@ -1888,9 +1888,11 @@ the engine's queue over a scripted engine.
   bar or its menu, and a line dropped on it or on the graph: the title is kept as
   it was typed, that keyboard goes, and the graph and the keypad have the room
   they have at any other time. `make test-ui` chooses Graph from the menu.
+  Lines at the end of their list stay there in every frame as the keypad comes back.
   With the graph in the keypad's place it stays as it is, with its foot beneath the
-  system's keyboard, and so do the lines above it: `make test-ui` types the first
-  title and the last of a worksheet of four lines there.
+  system's keyboard, and so do the lines above it. `make test-ui` types the first
+  title and the last of a worksheet of four lines both ways, and reads where each is
+  before, as it is typed and after Return.
   Two things do move: a title less than 20 points from the top of the list
   goes down to 20, and opened upright, where the system's keyboard is taller
   than the keypad, lines at the foot of the list are higher by the difference
