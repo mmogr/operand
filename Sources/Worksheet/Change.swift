@@ -10,7 +10,8 @@ public enum Change: Hashable, Sendable {
     /// A new line straight below the line `below`, holding the coordinates of
     /// a point marked on the graph as a pair (`PointLine.swift`).
     case insertPoint(across: EngineResult.Form, height: EngineResult.Form, below: LineID)
-    /// The line's expression replaced, as each edit to it is made. A line
+    /// The line's expression replaced, as each edit to it is made, and what
+    /// its sign means settled with it (`DefiningSign.swift`). A line
     /// that is emptied keeps nothing of a point of the graph.
     case editLine(LineID, ExpressionTree)
     /// The line taken away with its answer, its curve and its slider. The
@@ -89,7 +90,8 @@ extension Worksheet {
         case .editLine(let id, let expression):
             let (section, index) = try lineIndex(id)
             if expression.root.nodes.isEmpty { sections[section].lines[index].point = nil }
-            sections[section].lines[index].expression = expression
+            let line = sections[section].lines[index]
+            sections[section].lines[index].expression = settlingSign(of: expression, for: line, in: section)
         case .removeLine, .clear: try applyRemoval(change)
         case .moveLine(let id, let section, let index): try move(id, to: section, at: index)
         case .insertSection, .retitleSection, .removeSection, .divideSection: try applyToSection(change)

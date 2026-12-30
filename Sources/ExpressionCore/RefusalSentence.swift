@@ -36,7 +36,7 @@ extension ReadingRefusal.Reason {
         case .mixedNumber: "A number straight before this fraction reads as a mixed number. Put + or × between them."
         case .relationInsideASlot: "A sign such as = or < cannot go inside a template."
         case .moreThanOneRelation: "A line holds one =, :=, <, >, ≤ or ≥ at most."
-        case .definitionLeftSide: "Only a name, or a name with its parameters, can stand left of :=."
+        case .definitionLeftSide: "A definition starts with a name, or a name and its parameters, as f(x)."
         case .commaOutsideAnArgumentList: "A comma goes only between the items in brackets or a function's arguments."
         case .variableNotAName: "This variable must be one name."
         case .functionNameIsAHead: "This name is kept for the app's own use, so it cannot name a function."

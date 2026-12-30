@@ -131,6 +131,13 @@ public enum LineError: Error, Hashable, Sendable {
     /// line above it defines, as a line an operation made does once the
     /// definition is deleted.
     case functionNotDefined(Name)
+    /// The line starts as `f(x) = 4` or `f(x) < 4`, and no line of its section
+    /// defines the function. Its `=` was settled while another did, so it is an
+    /// equation until the sign is typed again (`DefiningSign.swift`).
+    case notDefinedAbove(Name, isEquation: Bool)
+    /// The line starts as `f(x) = 4` or `f(x) < 4`, and a line below it defines
+    /// the function.
+    case definedOnALineBelow(Name)
     /// The line gives a value to the first name, a parameter of the function
     /// named second, whose definition has a derivative or an indefinite
     /// integral by it. Its own name changes nothing, and is not refused.
@@ -168,6 +175,10 @@ public enum LineError: Error, Hashable, Sendable {
             "The name \(name.text) depends on \(later.text), which is defined only below \(name.text)."
         case .functionIsBuiltIn(let name): "The name \(name.text) is a function already, so it cannot be defined."
         case .functionNotDefined(let name): "No line above this one in its section defines the function \(name.text)."
+        case .notDefinedAbove(let name, let isEquation):
+            "No line above defines \(name.text)."
+                + (isEquation ? " To define it here, delete the = and type it again." : "")
+        case .definedOnALineBelow(let name): "\(name.text) is defined on a line below this one."
         case .parameterIsVariable(let parameter, let function):
             "The definition of \(function.text) has a derivative or an indefinite integral by \(parameter.text), "
                 + "so nothing else can go in place of \(parameter.text)."

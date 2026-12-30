@@ -9,6 +9,9 @@
 /// `read()` gives them, by the rules of `ReadingRule`. A row like `1 +`, part way
 /// through being typed, is a tree like any other. So an operator is one node
 /// whatever it joins, and each node in a row is one thing that was typed.
+/// One sign is held by what it means and not by its key: `=` typed after
+/// `f(x)` is `defines` where the worksheet settled that it defines f
+/// (`Worksheet/DefiningSign.swift`).
 ///
 /// The top of the tree is itself a slot, so an empty line is an empty slot.
 /// `docs/adr/0008-an-expression-is-held-as-it-was-typed.md` records why

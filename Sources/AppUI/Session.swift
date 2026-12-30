@@ -303,11 +303,13 @@ public final class Session {
         follow()
     }
 
-    /// Takes the editor's line into the worksheet, if it changed; what is
+    /// Takes the editor's line into the worksheet, if it changed, and the sign
+    /// the worksheet settled back into the editor; what is
     /// typed to go in place of a name is no line of it.
     func commit() {
         guard replacing == nil, history.present.line(editing)?.expression != editor.tree else { return }
         apply(.editLine(editing, editor.tree))
+        if let line = history.present.line(editing) { editor.take(settled: line.expression) }
     }
 
     /// Applies `change` as part of `gesture`, if one is given; any other

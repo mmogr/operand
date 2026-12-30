@@ -58,8 +58,9 @@ struct Scope {
     }
 
     /// The line's state, worked out with the names defined above it. A
-    /// name the line defines is kept for the lines below.
-    mutating func work(_ line: Line) -> LineState {
+    /// name the line defines is kept for the lines below, `rest`, which are
+    /// read only to say that one of them defines what this line does not find.
+    mutating func work(_ line: Line, above rest: ArraySlice<Line>) -> LineState {
         reading = nil
         guard !line.expression.root.nodes.isEmpty else { return .empty }
         let structure: Structure
@@ -67,8 +68,7 @@ struct Scope {
             structure = try line.expression.read(with: meanings)
         } catch {
             if line.origin == nil, let name = line.expression.nameDefined { unread.insert(name) }
-            return .refused(
-                unmet(by: error, in: line.expression).map(LineError.definitionRefused) ?? .unreadable(error))
+            return .refused(reason(for: error, in: line, above: rest))
         }
         guard line.origin == nil, case .operation(.define, let parts) = structure else {
             return answer(structure, line).state
@@ -89,6 +89,19 @@ struct Scope {
         definitions[name] = Definition(given: given, reach: reach)
         if case .value(let value) = given { values[name] = value }
         return state
+    }
+
+    /// Why `line` is refused, where the reading refuses it: for a function
+    /// that it starts with and no line above defines, as `f(x) = 4`, where f
+    /// is defined or how it could be.
+    private func reason(for refusal: ReadingRefusal, in line: Line, above rest: ArraySlice<Line>) -> LineError {
+        if let name = unmet(by: refusal, in: line.expression) { return .definitionRefused(name) }
+        guard line.origin == nil, refusal.reason == .nameBeforeBrackets,
+            refusal.place == Selection(slot: .root, range: 1..<2), let name = line.expression.functionHead
+        else { return .unreadable(refusal) }
+        if rest.contains(where: { $0.defines(name) }) { return .definedOnALineBelow(name) }
+        let isEquation = line.expression.firstRelation.map { line.expression.root.nodes[$0].kind } == .equals
+        return .notDefinedAbove(name, isEquation: isEquation)
     }
 
     /// The name before brackets that `refusal` finds no definition of, when

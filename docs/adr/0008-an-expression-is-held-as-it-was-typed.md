@@ -133,6 +133,14 @@ and `greaterOrEqual` to version 1 in the same way, with a case each in the tree
 fixture, and the heads `lt`, `gt`, `le` and `ge` to version 1 of the structure's
 form, with a case each in its fixture. No pin changed.
 
+Since acceptance, issue #575 has one sign held by what it means, and not by
+the key that typed it. `=` after `f(x)` is held as `defines` where no other line
+of the section defines f, and as `equals` where one does. The worksheet settles
+it as the sign, or what stands left of it, is edited, and it is kept in the tree
+from then on. Reading is still a function of the line's tree and the names
+defined above it, and no rule of it changed: were the reading to choose, a line
+would change its meaning as another line was deleted or moved.
+
 Since acceptance, issue #342 has an answer's fraction drawn with its minus
 before it: −(2x/3) for `["div",["mul",-2,"x"],3]`, which reads back as −1
 times 2x/3, the same value and another structure. What is typed reads as
