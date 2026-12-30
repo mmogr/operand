@@ -1,6 +1,7 @@
 import ExpressionCore
 import SwiftUI
 import Testing
+import Worksheet
 
 @testable import AppUI
 
@@ -25,6 +26,20 @@ struct ToolsBubbleTests {
         #expect(!Self.tools(session).contains { $0.kind == .delete })
         try #require(tools.last).action()
         #expect(session.editor.tree.root.nodes.isEmpty)
+    }
+
+    /// Solve for an equation, but Plot for `y = …`, as for any function of x, and
+    /// Approximate for a number.
+    @Test func theLikeliestToolComesFirst() throws {
+        for (keys, first) in [
+            (["x", "power", "2", "next slot", "equals", "4"], "Solve for x"), (["y", "equals", "2", "x"], "Plot"),
+            (["2", "x"], "Plot"), (["1", "plus", "1"], "Approximate"),
+        ] {
+            let session = try SessionTests.typed(keys)
+            try SessionTests.selectAll(session)
+            #expect(Self.tools(session).first?.text == first)
+            #expect(session.offersPlot == (first != "Approximate"))
+        }
     }
 
     @Test func aSlotsSuggestionsComeByThemselvesAndAMatrixsEditsWhenAskedForWithTheWholeLineLast() throws {
@@ -89,6 +104,37 @@ struct ToolsBubbleTests {
         // more room above.
         #expect(Self.place(rowAt: 0, tall: 280)?.top == 256 && Self.place(rowAt: 40, tall: 255)?.top == 0)
         #expect(Self.place(rowAt: 0, room: 30)?.top == 0)
+    }
+
+    /// The lines on the bubble's side make way for all of it. Where the line before
+    /// the row would then be cut off at the top, the bubble is beneath if it can be.
+    @Test func theLinesOnTheBubblesSideGiveWayAndTheLineBeforeItIsInViewWhereItCanBe() {
+        func place(rowAt row: Double, after before: Double, room: Double = 300) -> BubblePlace? {
+            BubblePlace(
+                beside: CGSize(width: 300, height: 40), after: before, in: -row...room - row, folds: [], height: 44)
+        }
+        #expect(place(rowAt: 100, after: 52).map { [$0.down, $0.givenWay] } == [-48, -48])
+        #expect(place(rowAt: 100, after: 53).map { [$0.down, $0.givenWay] } == [44, 48])
+        #expect(place(rowAt: 100, after: 53, room: 180).map { [$0.down, $0.givenWay] } == [-48, -48])
+        // Beneath, with room for less than two bubbles more, the lines there stay in view.
+        #expect(place(rowAt: 0, after: 0, room: 176).map { [$0.down, $0.givenWay] } == [44, 48])
+        #expect(place(rowAt: 0, after: 0, room: 175).map { [$0.down, $0.givenWay] } == [44, 0])
+        // Over the row there is nothing to make way for.
+        #expect(place(rowAt: 20, after: 53, room: 80)?.givenWay == 0)
+    }
+
+    /// Which lines are above the edited one, and that a section beneath it is beneath
+    /// it with its divider.
+    @Test func theLinesAboveTheEditedOneAreThoseBeforeItInEverySection() throws {
+        let session = try SessionTests.typed(["1", "execute", "2", "execute", "section divider", "3", "execute", "4"])
+        try #require(session.lines.count == 4 && session.history.present.sections.count == 2)
+        let (first, second) = (session.history.present.sections[0], session.history.present.sections[1])
+        let ids = session.lines.map(\.id)
+        func above(_ line: LineID) -> [Set<LineID>?] {
+            [first, second].map { session.history.present.linesAbove(line, in: $0) }
+        }
+        #expect(above(ids[3]) == [Set(ids[0...1]), [ids[2]]])
+        #expect(above(ids[1]) == [[ids[0]], nil])
     }
 
     /// Of the row in the test above that has more room above it, 255 points tall

@@ -31,6 +31,9 @@ import Worksheet
     private(set) var isScrolledByHand = false
     /// Where the rows of the list are, by which the list can be put at once.
     @ObservationIgnored weak var places: LinesInPlace?
+    /// How far the lines beside the row have moved for the bubble of tools, up if it
+    /// is less than nothing (`BubblePlace.givenWay`).
+    var givenWay = 0.0
     /// The section whose title is being typed.
     private var titled: SectionID?
     /// The section whose title was typed last, until the edited line is to be
@@ -39,6 +42,13 @@ import Worksheet
 
     init(height: Height? = nil, room: Double = 0) {
         (self.height, self.room) = (height, room)
+    }
+
+    /// How tall the line before the row is, with a divider between the two, and 0
+    /// where there is none or none is drawn.
+    var heightBefore: Double {
+        guard let height, let top = places?.tops.values.filter({ $0 < height.top }).max() else { return 0 }
+        return height.top - top
     }
 
     /// Where in the list the row of `line` is put: its top at the list's if it

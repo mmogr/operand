@@ -40,7 +40,9 @@ import XCTest
         return frame
     }
 
-    func testTheButtonSelectsTheLineAndAToolAddsItsLineAndTheLinesStay() {
+    /// The lines above the edited one go up for the bubble, which is over none of
+    /// them, and come back as it goes; that line and its answer do not move.
+    func testTheButtonSelectsTheLineAndAToolAddsItsLineAndTheLineStays() {
         let screen = Screen(worksheet: worksheet, opening: ["11", "12-x", "x*3-9"])
         screen.expectAnswers(3)
         let (first, second, line) = (screen.line("11"), screen.line("12 minus x"), screen.line("x times 3 minus 9"))
@@ -62,12 +64,16 @@ import XCTest
         screen.expect(screen.selected("path line"), "the button selects the whole line")
         XCTAssertFalse(button.exists, "The button is there with the line selected")
         expectBeside(line, "badge Plot", isAbove: true, in: screen)
-        XCTAssertEqual(places(), before, "The lines moved as the bubble came")
+        XCTAssertEqual(places()[2...3], before[2...3], "The line moved as the bubble came")
+        for above in [first, second] {
+            // A place is a sum of thirds of a point.
+            XCTAssertLessThan(above.frame.maxY, screen.key("badge Plot").frame.minY + 0.5, "The bubble is over a line")
+            screen.expectTouch(on: above, "A line above the bubble takes no touch")
+        }
         audit(screen, "a line's tools")
-        // On a line the bubble does not cover.
-        first.tap()
+        second.tap()
         XCTAssertFalse(screen.key("badge Plot").exists, "A tap on another line left the bubble")
-        XCTAssertEqual(places()[0...2], before[0...2], "The lines moved as the bubble went")
+        XCTAssertEqual(places()[0...2], before[0...2], "The lines are not back once the bubble went")
         line.tap()
         button.tap()
         screen.press("badge Factor")
@@ -76,6 +82,33 @@ import XCTest
         screen.expect(screen.line("7"), "a key takes the place of the line selected")
         XCTAssertFalse(screen.key("badge Plot").exists, "A key left the bubble")
         screen.expect(button, "the button is back once nothing is selected")
+    }
+
+    /// A definition of nothing is refused, and its tools are its path and Delete. A
+    /// tap where the line above it then is edits that line.
+    func testATapOnTheLineAboveADefinitionOfNothingIsNotATool() {
+        let screen = Screen(worksheet: worksheet, opening: ["11", "12-x"])
+        screen.expectAnswers(2)
+        screen.press("execute", "y", "defined as", Screen.tools)
+        screen.expect(screen.key("Delete"), "a definition of nothing has its tools")
+        let above = screen.line("12 minus x")
+        screen.expectTouch(on: above, "The bubble is over the line above")
+        above.tap()
+        XCTAssertTrue(screen.key("Delete").waitForNonExistence(timeout: Screen.patience), "The tools are still there")
+        screen.press("7")
+        screen.expect(screen.line(holding: "7"), "the line touched is the one the keys edit")
+    }
+
+    /// Every tool is in the menu the dots at the bubble's end open.
+    func testAToolPastTheEndOfTheBubbleIsInItsMenu() {
+        let screen = Screen(worksheet: worksheet, opening: ["12-x"])
+        screen.expectAnswers(1)
+        screen.press(Screen.tools, "all tools")
+        for tool in ["Plot", "Differentiate by x", "line", "Delete"] {
+            screen.expect(screen.app.buttons[tool].firstMatch, "\(tool) is in the menu")
+        }
+        screen.app.buttons["Substitute for x"].firstMatch.tap()
+        screen.expect(screen.key("Cancel"), "a tool of the menu does what it does in the bubble")
     }
 
     /// The first line has no room above it. Scrolled off the screen, it takes its
@@ -129,8 +162,8 @@ import XCTest
         screen.expect(screen.selected("path matrix"), "the last of them selects the whole line")
     }
 
-    /// Every tool can be reached: those that do not fit scroll, and Delete does not.
-    /// No line is under them.
+    /// Every tool can be reached: those that do not fit scroll, short of the dots that
+    /// open their menu, and Delete does not. No line is under them.
     func testAtTheLargestTextSizeEveryToolIsReached() {
         let screen = Screen(worksheet: worksheet, opening: ["1-x", "3-x"], textIsLargest: true)
         screen.expectAnswers(2)
@@ -141,7 +174,7 @@ import XCTest
         let (line, bubble) = (screen.line("3 minus x"), screen.key("badge Plot").frame)
         let start = line.place(across: 0).withOffset(CGVector(dx: 30, dy: bubble.midY - line.frame.midY))
         for _ in 0..<20 where !end.isHittable {
-            start.withOffset(CGVector(dx: 200, dy: 0)).drag(to: start, speed: 600)
+            start.withOffset(CGVector(dx: 120, dy: 0)).drag(to: start, speed: 600)
         }
         screen.expectTouch(on: end, "The end of the tools is not reached")
         screen.expectTouch(on: screen.key("Delete"), "Delete scrolled away")

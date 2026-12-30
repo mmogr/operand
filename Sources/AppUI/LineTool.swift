@@ -27,7 +27,8 @@ struct LineTool: Identifiable {
 }
 
 /// What the bubble beside the edited line holds. With a selection it is Plot
-/// when the whole line can be plotted, the operations, or why there are none,
+/// when the whole line can be plotted, the operations, or why there are none, the
+/// likeliest first, so Plot is after Solve for an equation that is not `y = …`,
 /// the path of the selection, and Delete when the whole of the line is
 /// selected. With none it is the edits of the matrix the cursor is in and the
 /// whole line, once the button at the line's end has asked for them, and the
@@ -58,17 +59,19 @@ extension Session {
     private func selectionTools(
         plot: @escaping () -> Void, showExample: @escaping (HelpEntry) -> Void
     ) -> [LineTool] {
-        var tools: [LineTool] = []
-        if offersPlot {
-            let name = HelpEntry.plot.name
-            tools.append(
-                LineTool(kind: .action, id: "badge \(name)", text: name, hold: { showExample(.plot) }, action: plot))
-        }
-        tools += offers.map { offer in
+        var tools = offers.map { offer in
             let example = HelpEntry.all.first { $0.id == offer.operation.rawValue }
             return LineTool(
                 kind: .action, id: "badge \(offer.badge)", text: offer.badge, hold: { example.map(showExample) },
                 action: { self.run(offer) })
+        }
+        if offersPlot {
+            let name = HelpEntry.plot.name
+            // An equation is likelier to be solved, but for `y = …`, which is a function.
+            let isSolvedFirst = if case .plane = history.present.line(editing)?.curve { true } else { false }
+            tools.insert(
+                LineTool(kind: .action, id: "badge \(name)", text: name, hold: { showExample(.plot) }, action: plot),
+                at: isSolvedFirst ? tools.count : 0)
         }
         if let noOffers { tools.append(LineTool(kind: .reason, id: "no operation", text: noOffers)) }
         tools += editor.path.map { level in

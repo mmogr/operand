@@ -17,13 +17,18 @@ public struct Offer: Hashable, Sendable {
 
 extension OperationTable {
     /// The operations that apply to `level`, as badges. They come in the
-    /// table's order, and an operation that takes a variable comes once for
-    /// each name free in the level's meaning, in the order the names first
-    /// appear in it (`freeNames`). A level with no meaning is offered none.
+    /// table's order, but for one that is for a number alone, Approximate, which
+    /// comes first there, as it is the likeliest to be wanted. An operation that
+    /// takes a variable comes once for each name free in the level's meaning, in
+    /// the order the names first appear in it (`freeNames`). A level with no
+    /// meaning is offered none.
     public static func offers(for level: SelectionLevel) -> [Offer] {
         guard let meaning = level.meaning else { return [] }
         let names = meaning.freeNames
-        return operations.filter { $0.target.holds(meaning, freeNames: names) }.flatMap { offers(of: $0, names: names) }
+        let applying = operations.filter { $0.target.holds(meaning, freeNames: names) }
+        let likeliest: [Operation.Target] = meaning.holdsMatrix ? [] : [.closedExpression]
+        return (applying.filter { likeliest.contains($0.target) } + applying.filter { !likeliest.contains($0.target) })
+            .flatMap { offers(of: $0, names: names) }
     }
 
     /// What is said of `level` in place of badges, or `nil` when there is
@@ -71,6 +76,18 @@ extension Operation.Target {
         case .operation, .function:
             return self == .expression || self == .compoundExpression
                 || (self == .closedExpression && freeNames.isEmpty)
+        }
+    }
+}
+
+extension Structure {
+    /// Whether it is a matrix or has one in it, so that it may not come to a
+    /// number, though no name is free in it.
+    fileprivate var holdsMatrix: Bool {
+        switch self {
+        case .matrix: true
+        case .operation(_, let parts), .function(_, let parts): parts.contains(where: \.holdsMatrix)
+        case .whole, .decimal, .name, .constant: false
         }
     }
 }

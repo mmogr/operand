@@ -29,3 +29,13 @@ struct RowID: Hashable {
         }
     }
 }
+
+extension Worksheet {
+    /// The lines of `section` above `line`, or `nil` where the whole section is
+    /// beneath it, with its divider.
+    func linesAbove(_ line: LineID, in section: Section) -> Set<LineID>? {
+        let own = sections.prefix { $0.id != section.id }
+        if own.contains(where: { $0.lines.contains { $0.id == line } }) { return nil }
+        return Set(section.lines.prefix { $0.id != line }.map(\.id))
+    }
+}

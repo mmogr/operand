@@ -56,9 +56,12 @@ that makes it true lands. What is not built says so here.
 - The bubble is above the line being edited where there is room, and beneath it
   where there is not. It covers neither that line, but for the answer of one
   that leaves no room beside it, nor a key, nor the
-  fold, moves with the line as the lines scroll, and moves no line as it comes
-  or goes. The keys act over the selection while it is there, and a tap
-  elsewhere puts it away with the selection. Tools that do not fit scroll sideways. VoiceOver reads it
+  fold, moves with the line as the lines scroll, and leaves that line where it is
+  as it comes or goes. The lines on its side make way for it while it is there, so
+  the line before can be read where the screen has the room. The keys act over the
+  selection while it is there, and a tap
+  elsewhere puts it away with the selection. The likeliest tools come first, and
+  where they do not all fit, a menu in the bubble has every one. VoiceOver reads it
   straight after the line.
 - A template inserted over a selection wraps it: with `x + 1` selected, the
   fraction key makes it the numerator.
