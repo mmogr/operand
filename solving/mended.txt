@@ -38,3 +38,6 @@
 474	a polynomial with i among its coefficients is taken as its factors over the fractions and i	other
 474	a function with a cut, or a root or power, has its value at a number that is on the cut once that is shown, and not only where it was known to be real	other
 474	a logarithm of what is never below 0 at a real number is real wherever it has a value, as ln(eˣ) and ln|x| are	other
+500	over the real numbers an absolute value is undone by the method's row and its rewrite, and the route that took one by its signs is removed	step
+500	an absolute value inside another function is taken by its signs, wherever it stands, and e to whole numbers of logarithms is a product	rewrite
+500	"no solution" said where the variable drops out and names are left that may be 0, as every number solves the equation where they are: refused, but where they are 0 at no value	other

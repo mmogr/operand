@@ -2535,12 +2535,23 @@ the engine's queue over a scripted engine.
   solutions are listed. There may be complex ones." beneath the roots, and
   VoiceOver reads it after them: `|x| = 2` gives `x = −2, x = 2`, and
   `2ˣ = 8` gives `x = 3`. Each root is checked against the equation as typed,
-  and a scan of real points finds no other. An absolute value is solved case
-  by case, so `||x| − 1| = 2` gives `x = −3, x = 3`. So is one whose list over the
-  complex numbers may be short, as x is in an exponent: `(3/2)ˣ = 9/4` gives
-  `x = 2` and says the same.
+  and a scan of real points finds no other. An absolute value of what holds x is
+  undone by the engine's own method, as what is inside it or less that, so
+  `||x| − 1| = 2` gives `x = −3, x = 3`; up to five are each taken both ways, wherever they stand, so
+  `e^|x| + eˣ = 6` gives `x = ln(3 − 2√2), x = ln 3`. Of more the answer says it cannot be solved, unless they
+  come apart, or no sum of them can be what it is to be. Where no absolute value
+  can be what it is to be, as none is below 0, the answer is of every number:
+  `(|x| − 1)⁷ = −2` has no solution, and `(x − 1)(|x| + 1) = 0` gives `x = 1` and does
+  not say that only the real solutions are listed. `|x³ − ln 2| = x + 8` gives the
+  real root of each of its two cubics by the formula, `|x⁴ − 2| + π|x| = 3` its two in decimals, and
+  `|erf x| = ½` its two, `x ≈ 0.476936…` and less that. A solution is given however small it is:
+  `|x| = 6.626·10⁻³⁴` has two. An
+  equation whose list over the
+  complex numbers may be short, as x is in an exponent, is solved over the real
+  numbers too: `(3/2)ˣ = 9/4` gives `x = 2` and says the same.
   `eˣ = −1` says there is no real solution.
   <!-- test: SymPyEngineTests.anEquationWithNoFiniteListOverTheComplexNumbersGivesItsRealRootsAndSaysSo -->
+  <!-- test: SymPyEngineTests.anAbsoluteValueIsUndoneWhereverItStandsAndHoweverSmallItIs -->
   <!-- test: AppUITests.aListOfTheRealSolutionsOnlySaysSoOnScreenAndToVoiceOver -->
   <!-- test: WorksheetTests.aResultKeepsItsRemarkAsItsOtherFormsAreTakenInAndInTheSavedForm -->
 - An answer of solve that the engine's own method finds, or finds the same solutions as, says at which
@@ -2611,7 +2622,8 @@ the engine's queue over a scripted engine.
   `y = tanh(ax + b)` its solution where −1 < y < 1. The names are read as real numbers. At values of them at
   which every solution listed has a value and what is said holds, the solutions listed are all there are, or
   all the real ones where the answer says that only those are listed, and each is one; and where what is said
-  does not hold that is not so. A solution that has no value at some values of the names, as ln(A/P)/ln(1 + r)
+  does not hold that is not so, but at single values at which two of the solutions are one number, as the known
+  limits below say. A solution that has no value at some values of the names, as ln(A/P)/ln(1 + r)
   has none where r is 0, says nothing of those. What is said is worked out from the way each solution was
   found, by rules that are so at every real value, and never from values that were tried. Of two bounds of
   one thing one statement is made, as −1 < y < 1, and one that follows from another is not said. What holds
@@ -3248,7 +3260,13 @@ the engine cannot tell is real at every real x, as |√x| = 2 and
 of real points finds and the solver does not
 list. a·x = b gives only b/a, with no word that a must not be 0, where b/a has no
 value; and a/x = 0 says there is no solution, though at a = 0 every number but 0
-is one; and so does ln(ax) = ln(bx), though where a is b every number at which it has a value is one. a·√x = −3a,
+is one. That is where a name is typed as a factor. Of others that every number at which they have a value
+solves at some value of the names, as x + a = x + b, ln(ax) = ln(bx), sin² x + cos² x = a and |2x| − 2|x| = b, it says
+that it cannot solve them. In a product that is left out: (|2x| − 2|x| + b)(x − 1) = 0 gives x = 1 and does
+not say that b is not to be 0.
+What an answer says of the names can leave out a single value of one at which two of its solutions are the
+same number: `||x| − b| = 2` gives ±(b − 2) and ±(b + 2), "Only where b ≥ 2", and where b is 0 those are −2 and 2,
+which solve it too. What is said there is too little and never false. a·√x = −3a,
 which has a solution only where a is 0, says that it cannot be solved. What an answer says of the names is said of real ones: x = a² is
 no solution of √x = a at some a that are not real either, as −1 + i and −i, and the
 words do not say so. √x + √(x + a) = b, with x under two different roots,

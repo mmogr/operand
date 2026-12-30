@@ -1,7 +1,6 @@
 """Solves an equation over the real numbers, as solve does when SymPy gives
-no finite list of roots over the complex numbers: |x| = 2, which SymPy does
-not undo over the complex numbers, gives -2 and 2, and 2ˣ = 8, whose complex
-roots have no end, 3.
+no finite list of roots over the complex numbers: 2ˣ = 8, whose complex
+roots have no end, gives 3.
 
 SymPy's real solver takes every part of an equation as real. Where one is
 not, it can miss a real root and not say so: of |√x| = 2 it gives 4 alone,
@@ -12,11 +11,12 @@ another name, i, a logarithm of what may be negative, or a power of what may
 not be positive to an exponent with the variable in it, as (−2)ˣ, is not
 solved. Nor is one with a root of the variable in it, even or odd: SymPy's
 real solver gives |x|^(2/3) = 4 no root, though ±8 are. Nor is it asked about
-an absolute value, as it gives ||x| - 1| = 2 no root: each case of one is
-solved in turn (`_by_cases`). What comes of it, a list or no root, is let
-stand only when scan.py finds no other root, which shows only that one is
-short, and a list only where solve's own method shows as many too
-(`operations._in_place_of`).
+an absolute value of what holds the variable, as it gives ||x| − 1| = 2 no
+root: that is undone by its row and its rewrite, by solve's own method
+(rows.py, rewrites.py), which is asked where this refuses. What comes of it, a
+list or no root, is let stand only when scan.py finds no other root, which shows
+only that one is short, and a list only where solve's own method shows as many
+too (`operations._in_place_of`).
 """
 
 import sympy
@@ -28,8 +28,6 @@ from .sentences import Failed
 # How SymPy says it has no way to solve an equation, as for |x| = 2 over the
 # complex numbers.
 NO_WAY = (NotImplementedError, ValueError, TypeError)
-# The most absolute values an equation may hold: each doubles the cases.
-MOST_SIZES = 5
 # The highest degree of a polynomial in the variable or one function of it that SymPy is asked for the roots of: it has
 # a formula to the fourth whatever the coefficients are. Of one of numbers alone solve's method has them sooner past
 # the third, and past the second where they are not all fractions: (ln x)⁴ + π·ln x = −9 did not end in 20 s, nor did
@@ -53,67 +51,27 @@ def roots(equation, typed, variable):
     """The set of real roots of `equation`, solved for a variable SymPy takes
     as real, which no root holds. `typed` is the equation as typed, its
     templates worked out, whose parts are the ones asked about: SymPy may
-    have worked √x·√x out as x. A set with no end, of an equation with no
-    absolute value, is handed back as SymPy gave it, unchecked, for
-    families.py to hold to its own checks."""
+    have worked √x·√x out as x. A set with no end is handed back as SymPy
+    gave it, unchecked, for families.py to hold to its own checks."""
     if not _real(typed.lhs, variable) or not _real(typed.rhs, variable):
         raise Failed("cannot-solve")
     real = sympy.Dummy(real=True)
     equation = equation.subs(variable, real)
+    # SymPy decides some as they are built, once the variable is real: one it finds false has no real root.
+    # One it finds true is not listed, and one with an absolute value left in it is the method's.
+    if equation is sympy.S.true or equation is not sympy.S.false and any(
+            size.has(real) for size in equation.atoms(sympy.Abs)):
+        raise Failed("cannot-solve")
     try:
-        found = _by_cases(equation, real)
+        found = sympy.solveset(equation, real, sympy.S.Reals)
     except NO_WAY as error:
         # Said as cannot-solve, once SymPy's state is put back.
         raise NotImplementedError from error
-    if isinstance(found, sympy.Set):
+    if found is not sympy.S.EmptySet and not isinstance(found, sympy.FiniteSet):
         return found
-    if found is None or scan.missed(typed, variable, found):
+    if scan.missed(typed, variable, found):
         raise Failed("cannot-solve")
     return sympy.FiniteSet(*map(_plainer, found))
-
-
-def _by_cases(equation, real):
-    """The real roots of `equation`; where SymPy gives no finite list of
-    them, the set it gives, or None for an equation with an absolute value.
-    An absolute value is what is in it or the negative of that, so
-    the equation is solved with each taken as each, and a root is one of
-    those at which the equation holds as it stands. SymPy's own way with
-    ||x| - 1| = 2 is to say that it has no root."""
-    # SymPy decides some as they are built, once the variable is real.
-    if equation in (sympy.S.true, sympy.S.false):
-        return None if equation is sympy.S.true else []
-    sizes = sorted((part for part in equation.atoms(sympy.Abs) if part.has(real)), key=sympy.default_sort_key)
-    if len(sizes) > MOST_SIZES:
-        return None
-    found = set()
-    for number in range(2 ** len(sizes)):
-        signs = {size: -1 if number >> index & 1 else 1 for index, size in enumerate(sizes)}
-        case = _without_sizes(equation, signs)
-        if case is sympy.S.false:
-            continue
-        roots_of_it = sympy.S.Reals if case is sympy.S.true else sympy.solveset(case, real, sympy.S.Reals)
-        if roots_of_it is not sympy.S.EmptySet and not isinstance(roots_of_it, sympy.FiniteSet):
-            return None if sizes else roots_of_it
-        found.update(roots_of_it)
-    return [root for root in found if not sizes or _holds(equation.subs(real, root))]
-
-
-def _without_sizes(part, signs):
-    """`part` with each absolute value in `signs` what is in it, times its
-    sign."""
-    if part in signs:
-        return signs[part] * _without_sizes(part.args[0], signs)
-    return part.func(*(_without_sizes(item, signs) for item in part.args)) if part.args else part
-
-
-def _holds(equation):
-    """Whether an equation of numbers holds, to 30 digits."""
-    if not isinstance(equation, sympy.Equality):
-        return equation is sympy.S.true
-    left, right = (sympy.N(side, 50) for side in equation.args)
-    if not (left.is_finite and right.is_finite):
-        return False
-    return bool(abs(left - right) <= sympy.Rational(1, 10**30) * (1 + abs(left) + abs(right)))
 
 
 def may_be_short(equation, variable):

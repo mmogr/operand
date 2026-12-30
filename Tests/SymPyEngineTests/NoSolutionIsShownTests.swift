@@ -92,6 +92,46 @@ struct NoSolutionIsShownTests {
         #expect(decimal.check == .numeric)
     }
 
+    @Test func anAbsoluteValueIsUndoneWhereverItStandsAndHoweverSmallItIs() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let size = #"["abs","x"]"#
+        for (equation, solutions) in [
+            (
+                #"["eq",["add",["pow",["constant","e"],\#(size)],["pow",["constant","e"],"x"]],6]"#,
+                #"["list",["eq","x",["ln",["add",3,["mul",-2,["sqrt",2]]]]],["eq","x",["ln",3]]]"#
+            ),
+            (
+                #"["eq",\#(size),["div",1,["pow",10,30]]]"#,
+                #"["list",["eq","x",["div",-1,1000000000000000000000000000000]],"#
+                    + #"["eq","x",["div",1,1000000000000000000000000000000]]]"#
+            ),
+            (
+                #"["eq",["abs",["erf","x"]],["div",1,2]]"#,
+                #"["list",["eq","x",["decimal",-476936276204469873381418353643,30]],"#
+                    + #"["eq","x",["decimal",476936276204469873381418353643,30]]]"#
+            ),
+        ] {
+            let found = try await queue.submit(try Self.solve(equation), for: Self.owner).result
+            let isApproximate = found.check == .numeric
+            #expect(found.forms == [EngineResult.Form(try Self.structure(solutions), isApproximate: isApproximate)])
+            #expect(found.remark == [.realSolutionsOnly])
+        }
+    }
+
+    @Test func noSolutionIsNotSaidWhereTheSidesDifferByANameAlone() async throws {
+        // Every number solves |2x| − 2|x| = b and x − x = b where b is 0. Of b² + 1 no value is.
+        let queue = EngineQueue(EngineContractTests.engine)
+        let sizes = #"["add",["abs",["mul",2,"x"]],["mul",-2,["abs","x"]]]"#
+        for (equation, sentence) in [
+            (#"["eq",\#(sizes),"b"]"#, Sentence.cannotSolve), (#"["eq",["add","x",["mul",-1,"x"]],"b"]"#, .cannotSolve),
+            (#"["eq",\#(sizes),["add",["pow","b",2],1]]"#, .noSolution),
+        ] {
+            await #expect(throws: EngineError.failed(sentence), "\(equation)") {
+                try await queue.submit(try Self.solve(equation), for: Self.owner).result
+            }
+        }
+    }
+
     /// What is said of the names, from its encoded form.
     private static func condition(_ encoded: String) throws -> EngineResult.Condition {
         try EngineResult.Condition.decode(in: Array(encoded.utf8), at: 0).condition

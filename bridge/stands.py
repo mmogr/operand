@@ -491,12 +491,14 @@ def _drawn(names, rounds=1):
 
 def _of_names(equation, variable, real, names):
     """The same of an equation with other names in it: NONE where each candidate is shown to be none whatever
-    they are, as 0 is of ln(ax) = ln(bx), which has no value there."""
+    they are, as 0 is of ln(ax) = ln(2ax), which has no value there. It is not where every number solves the
+    equation at some of them, as at b = 0 in |2x| − 2|x| = b, but for a name typed as a factor, as in a·eˣ = 0."""
     method = inner.Method(variable, real, sympy.oo)
     try:
         if all(inner.LEFT_OUT not in candidate.path and _asked_on_the_way(
                 equation, variable, real, candidate, [], candidate.value, ()) is None
-               for candidate in method.solutions(equation)) and not method.reading.asks:
+               for candidate in method.solutions(equation)) and not method.reading.asks \
+                and not any(one.solves_all and _not_0(one.value, _needs(equation)) for one in method.taken):
             return NONE
     except rows.Declined:
         pass

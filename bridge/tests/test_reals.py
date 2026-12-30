@@ -95,9 +95,9 @@ class RealsTests(unittest.TestCase):
 
     def test_each_root_is_checked_against_the_equation_as_typed(self):
         self.held([
-            # As typed, neither has a value at 2, nor the second at 0.
+            # As typed, neither has a value at 2, nor the second at 0, and nothing else makes it 0, real or not.
             ('["eq",["div",["mul",["abs","x"],["add","x",-2]],["add","x",-2]],2]', real("-2")),
-            ('["eq",["div",["pow","x",2],["abs","x"]],0]', coding.failure("no-real-solution")),
+            ('["eq",["div",["pow","x",2],["abs","x"]],0]', coding.failure("no-solution")),
         ])
         found = sympy.solveset
 
@@ -109,18 +109,78 @@ class RealsTests(unittest.TestCase):
     def test_a_list_sympy_leaves_a_real_root_out_of_cannot_be_solved(self):
         found = sympy.solveset
         for equation, short in (
-                ('["eq",["abs","x"],2]', [2]), ('["eq",["abs","x"],2]', []), ('["eq",["pow",2,"x"],8]', []),
-                ('["eq",["abs","x"],["div",1,3]]', []),
+                ('["eq",["pow",2,"x"],8]', []), ('["eq",["pow",["div",1,2],"x"],8]', []),
+                ('["eq",["pow",["constant","e"],["pow","x",2]],["constant","e"]]', [1]),
                 # The two sides touch and do not cross, at a point off the grid.
-                ('["eq",["abs",["add",["mul",3,"x"],-1]],0]', []),
-                ('["eq",["pow",["add",["mul",3,["abs","x"]],-1],2],0]', [sympy.Rational(1, 3)])):
+                ('["eq",["pow",["add",["mul",3,["pow",2,"x"]],-1],2],0]', [])):
             def left_out(asked, variable, domain):
                 return sympy.FiniteSet(*short) if domain is sympy.S.Reals else found(asked, variable, domain)
             with self.subTest(equation=equation, short=short), patch.attribute(sympy, "solveset", left_out), \
                     patch.routes_alone():
                 self.assertEqual(solve(equation), coding.failure("cannot-solve"))
 
-    def test_an_absolute_value_inside_another_is_solved_case_by_case(self):
+    def test_an_absolute_value_is_the_methods_and_sympys_real_solver_is_not_asked_of_one(self):
+        found = sympy.solveset
+
+        def unasked(asked, variable, domain):
+            self.assertFalse(domain is sympy.S.Reals and asked.has(sympy.Abs), asked)
+            return found(asked, variable, domain)
+        with patch.attribute(sympy, "solveset", unasked):
+            self.held([
+                ('["eq",["abs","x"],2]', real("-2", "2")), ('["eq",["abs","x"],["div",1,3]]', real('["div",-1,3]', '["div",1,3]')),
+                ('["eq",["abs",["add",["mul",3,"x"],-1]],0]', real('["div",1,3]')),
+                ('["eq",["pow",["add",["mul",3,["abs","x"]],-1],2],0]', real('["div",-1,3]', '["div",1,3]')),
+                ('["eq",["abs",["add",["abs","x"],-1]],2]', real("-3", "3")),
+                ('["eq",["add",["abs","x"],["abs",["add","x",-1]]],3]', real("-1", "2")),
+            ])
+        # With the method left out, the route over the real numbers refuses each.
+        with patch.routes_alone():
+            for equation in ('["eq",["abs","x"],2]', '["eq",["abs",["add",["abs","x"],-1]],2]'):
+                self.assertEqual(solve(equation), coding.failure("cannot-solve"))
+        # One that SymPy takes the absolute value out of as it builds it, the variable being real, is the real solver's.
+        with patch.routes_alone():
+            self.assertEqual(solve('["eq",["pow",2,["abs",["pow","x",2]]],16]'), real("-2", "2"))
+
+    def test_where_no_absolute_value_is_what_it_is_to_be_the_answer_is_of_every_number(self):
+        # An absolute value is never below 0 or off the real line, whatever is inside it.
+        self.held([
+            ('["eq",["pow",["add",["abs","x"],-1],7],-2]', coding.failure("no-solution")),
+            ('["eq",["div","x",["abs","x"]],0]', coding.failure("no-solution")),
+        ])
+        reply = solve('["eq",["mul",["add","x",-1],["add",["abs","x"],1]],0]')
+        self.assertEqual(reply, b'{"version":5,"forms":[{"expression":["eq","x",1],"approximate":false}],'
+                                b'"checked":"symbolically"}')
+
+    def test_what_the_real_solver_takes_for_real_the_method_does_too(self):
+        # ln |u| is real wherever it has a value, so its absolute value is undone on the real line.
+        inside = '["ln",["abs",["add","x",-2]]]'
+        self.held([('["eq",["abs",%s],1]' % inside, real(
+            '["add",2,["mul",-1,["constant","e"]]]', '["add",2,["div",-1,["constant","e"]]]',
+            '["add",["exp",-1],2]', '["add",2,["constant","e"]]'))])
+        self.assertEqual(solve('["eq",["abs",["add",["ln",["add",["pow","x",2],1]],-1]],2]').count(b'"eq"'), 2)
+        # ln x is not real below 0, where |ln x − 1| = 4 has solutions too.
+        self.assertEqual(solve('["eq",["abs",["add",["ln","x"],-1]],4]'), coding.failure("cannot-solve"))
+
+    def test_an_absolute_value_that_is_to_be_0_is_of_what_comes_to_0(self):
+        # What is inside comes to 0 only as far as its decimals go, and its size is no more told from 0 than that.
+        self.held([
+            ('["eq",["abs",["add",["pow","x",2],-15]],0]', real('["mul",-1,["sqrt",15]]', '["sqrt",15]')),
+            ('["eq",["abs",["add",["abs",["add",["pow","x",2],-44]],-3]],0]', real(
+                '["mul",-1,["sqrt",47]]', '["mul",-1,["sqrt",41]]', '["sqrt",41]', '["sqrt",47]')),
+        ])
+        reply = solve('["eq",["abs",["add",["ln",["abs",["add",["pow","x",3],-3]]],["div",3,10]]],0]')
+        self.assertEqual(reply.count(b'"eq"'), 2)
+
+    def test_absolute_values_of_a_number_times_one_thing_have_one_sign_between_them(self):
+        def size(of):
+            return '["abs",%s]' % of
+        six = ",".join(map(size, ('["add",7,["mul",-1,"x"]]', '["div","x",-51]', '["add","x",-19]', '["div","x",-42]', '"x"',
+                                  '["div","x",-5]')))
+        self.held([('["eq",["add",%s],40]' % six, real('["div",-49980,11579]', '["div",235620,11579]')),
+                   ('["eq",["add",%s],["div",31,4]]' % six, coding.failure("no-real-solution")),
+                   ('["eq",["add",["abs","x"],["abs",["mul",-2,"x"]]],6]', real("-2", "2"))])
+
+    def test_an_absolute_value_inside_another_is_undone_by_its_row(self):
         def size(of):
             return '["abs",%s]' % of
 
@@ -140,9 +200,11 @@ class RealsTests(unittest.TestCase):
         )])
         reply = solve('["eq",["abs",["add",["abs",["add",["ln",["abs",["add","x",-1]]],6]],-1]],2]')
         self.assertEqual(reply.count(b'"eq"'), 4)
-        # More absolute values than the cases are taken of.
-        many = ",".join(size('["add","x",%d]' % number) for number in range(6))
-        self.assertEqual(solve('["eq",["add",%s],30]' % many), coding.failure("cannot-solve"))
+        # Five beside each other are each taken by its two signs, and more than the cases are taken of are not.
+        five, six = (",".join(size('["add","x",%d]' % -number) for number in range(count)) for count in (5, 6))
+        self.held([('["eq",["add",%s],20]' % five, real("-2", "6")),
+                   ('["eq",["add",%s],5]' % five, coding.failure("no-real-solution")),
+                   ('["eq",["add",%s],30]' % six, coding.failure("cannot-solve"))])
 
     def test_the_logarithm_to_10_is_looked_for_as_that(self):
         self.held([('["eq",["log",["abs","x"]],2]', real("-100", "100"))])
