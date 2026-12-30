@@ -22,3 +22,7 @@
 473	what the solutions ask of the other names is said beside them, or the names it turns on	step
 473	what brings a statement of the other names to its shortest: a table of what undoes a function in a bound, and the end of a range as one of its values	other
 486	one root or one power of a line beside other names is the method's, and the two routes of those are removed	step
+474	a polynomial with i among its coefficients, as one in sin and cos is one in e^(ix), has its roots: those of it times its conjugate, less each that is shown to be none of it	other
+474	e to i times a real number is a number of size 1: any other is none of it on the real line	row
+474	functions of an angle beside each other are powers of e on the real line too, one of the inverse of another is written with roots or else solved by its row, and a quotient of them is cancelled as one of powers of e before it is solved	rewrite
+474	"no solution" said on SymPy's empty list where the method shows nothing: refused, but where the sign of what the sides differ by shows that there is none	other

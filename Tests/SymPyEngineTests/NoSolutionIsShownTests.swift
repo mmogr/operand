@@ -109,6 +109,11 @@ struct NoSolutionIsShownTests {
             let equation = #"["eq",["pow",["add",\#(logarithm),"b"],7],"c"]"#
             return try await queue.submit(try Self.solve(equation), for: Self.owner).result
         }
+        // SymPy lists no solution of (ln x)⁵ + ln x = π, and 3.15 is near one.
+        await #expect(throws: EngineError.failed(.cannotSolve)) {
+            let equation = #"["eq",["add",["pow",\#(logarithm),5],\#(logarithm)],["constant","pi"]]"#
+            return try await queue.submit(try Self.solve(equation), for: Self.owner).result
+        }
         for equation in [
             #"["eq",["add",\#(logarithm),1],\#(logarithm)]"#,
             #"["eq",["pow",["constant","e"],"x"],0]"#,

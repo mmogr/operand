@@ -27,7 +27,7 @@ rewrite is added as an entry.
 import sympy
 
 from . import decide, limits
-from .rows import RECORDS, ROOT, Declined, NeedsReal, is_ranged
+from .rows import RECORDS, ROOT, Declined, NeedsReal, is_ranged, record
 
 class Logs:
     """Of Σ nᵢ·ln uᵢ + rest = 0, rewritten as a product of powers: at a candidate the sum is a whole
@@ -124,15 +124,15 @@ class Case:
 def is_written(method, piece):
     """Whether a piece is written with powers of e: one whose record says how, but for one with a row of
     its own on the real line, there."""
-    record = RECORDS.get(piece.kind)
-    return record is not None and record.of_e is not None and not (method.real and record.on_the_line)
+    known = record(piece.kind)
+    return known.of_e is not None and not (method.real and known.on_the_line)
 
 
 def as_powers_of_e(reading, letter):
     """A piece written with e to what is inside it, or to i times that, as its record says."""
     piece = reading.pieces[letter]
-    record = RECORDS[piece.kind]
-    return record.of_e(reading.e_to((sympy.I if record.turned else 1) * piece.inside, piece.source))
+    known = RECORDS[piece.kind]
+    return known.of_e(reading.e_to((sympy.I if known.turned else 1) * piece.inside, piece.source))
 
 
 def rewritten(method, upper, path):
@@ -155,11 +155,17 @@ def rewritten(method, upper, path):
     raise declined or Declined("pieces of several kinds")
 
 
-def _with_powers_of_e(method, upper, letters, _, path):
-    reading = method.reading
-    written = {letter: as_powers_of_e(reading, letter) for letter in letters
-               if is_written(method, reading.pieces[letter])}
-    return method.zeros(upper.xreplace(written), sympy.S.Zero, path) if written else None
+def by_powers_of_e(method, part):
+    """A part of several pieces with each that has a writing with powers of e written so, sin and cos on the real
+    line too: with others beside them they are not undone by their row there."""
+    pieces = method.reading.pieces
+    return part.xreplace({letter: as_powers_of_e(method.reading, letter) for letter in part.free_symbols
+                          if letter in pieces and record(pieces[letter].kind).of_e is not None})
+
+
+def _with_powers_of_e(method, upper, _letters, _kinds, path):
+    written = by_powers_of_e(method, upper)
+    return method.zeros(written, sympy.S.Zero, path) if written != upper else None
 
 
 def _by_cases(method, upper, letters, kinds, path):
@@ -172,9 +178,13 @@ def _by_cases(method, upper, letters, kinds, path):
     pieces = [reading.pieces[letter] for letter in sizes]
     if len(sizes) > limits.MOST_CASES or not all(reading.is_real(piece.inside) for piece in pieces):
         raise Declined("absolute values that are too many, or of what is not shown to be real")
+    # A sign that what is inside has at no real number makes no case: x² + 1 is never below 0.
+    every = [()]
+    for piece in pieces:
+        ways = [sign for sign in (1, -1) if decide.asks(sign * piece.inside, decide.GE) is not None]
+        every = [(*signs, sign) for sign in ways for signs in every]
     cases = []
-    for number in range(2 ** len(sizes)):
-        signs = [-1 if number >> place & 1 else 1 for place in range(len(sizes))]
+    for signs in every:
         case = upper.xreplace({letter: sign * piece.inside for letter, piece, sign in zip(sizes, pieces, signs)})
         cases.append((case, Case([(piece.source.args[0], sign) for piece, sign in zip(pieces, signs)])))
     return (found for case, step in cases for found in method.zeros(case, sympy.S.Zero, path + (step,)))

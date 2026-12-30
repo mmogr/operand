@@ -375,6 +375,13 @@ class Exponential:
         side = decide.side(value)
         return None if side is None else [sympy.log(value)] if side == decide.ABOVE else []
 
+    @staticmethod
+    def is_turned_to(value):
+        """Whether e to i times a real number is ever a number: False where the size of that is not 1, and None
+        of any other, as it is one of size 1 at numbers with no end, and of one with names."""
+        found = None if value.free_symbols else decide.near(value)
+        return None if found is None or decide.is_small(decide.size(found) - 1) else False
+
 
 class Size:
     """An absolute value: never below 0 or off the real line, and on the real line w and −w."""
@@ -433,6 +440,9 @@ class Record:
         self.real, self.undoes, self.divides, self.cut = real, undoes, divides, cut
 
 
+UNKNOWN = Record()
+
+
 def _sum(one):
     return one + 1 / one
 
@@ -469,6 +479,11 @@ RECORDS = {
     sympy.sec: Record(of_e=lambda one: 2 / _sum(one), turned=True, real=True, divides=sympy.cos),
     sympy.csc: Record(of_e=lambda one: 2 * sympy.I / _difference(one), turned=True, real=True, divides=sympy.sin),
 }
+
+
+def record(kind):
+    """What is known of a function: its record, or one that says nothing of it, as of the gamma function."""
+    return RECORDS.get(kind, UNKNOWN)
 
 
 def is_ranged(kind):

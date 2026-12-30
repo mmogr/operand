@@ -64,6 +64,28 @@ class ReadingTests(Case):
         self.assertEqual(len(found), 9)
         self.assertEqual(shown(add(power(ln("x"), 9), ln("x")), 1), (stands.ROOT, False))
 
+    def test_a_polynomial_with_i_among_its_coefficients_has_its_own_roots_and_not_their_conjugates(self):
+        # (t − i)(t² + t + 1) = 0, for ln x.
+        found = roots(add(power(ln("x"), 3), times(less(1, UNIT), add(power(ln("x"), 2), ln("x")))), UNIT)
+        third = sympy.sqrt(3) * sympy.I / 2
+        self.assert_roots(found, [sympy.exp(at) for at in (sympy.I, third - sympy.S.Half, -third - sympy.S.Half)])
+        letter = sympy.Symbol("t")
+        whole = letter ** 5 + (2 - 3 * sympy.I) * letter ** 2 + sympy.I / 7
+        found = list(inner.Method(letter, False).roots(whole, letter))
+        self.assertEqual(len(found), 5)
+        self.assertTrue(all(abs(sympy.N(whole.subs(letter, one), 30)) < SMALL for one in found), found)
+
+    def test_a_polynomial_in_a_power_of_a_piece_is_solved_for_that_power(self):
+        # ln x is each square root of what solves u² + √2·u = 1, and each cube root of what solves u² − πu = 1.
+        for power_of, middle, count in ((2, root(2), 4), (3, less(0, PI), 6)):
+            found = roots(add(power(ln("x"), 2 * power_of), times(middle, power(ln("x"), power_of))), 1)
+            self.assertEqual(len(found), count)
+        self.assertEqual(shown(add(power(ln("x"), 3), times(root(2), ln("x"))), 1), (None, False))
+
+    def test_a_function_with_no_record_is_a_piece_that_nothing_undoes(self):
+        self.assertEqual(shown(over(1, ["gamma", "x"]), 0), (stands.NONE, False))
+        self.assertEqual(shown(["gamma", "x"], 2), (None, False))
+
     def test_a_piece_is_undone_only_to_what_its_function_is_somewhere(self):
         # sin⁻¹ x is never −√2 − 1, which is below −π/2.
         self.assert_roots(roots(power(add(["asin", "x"], 1), 2), 2), [sympy.sin(sympy.sqrt(2) - 1)])

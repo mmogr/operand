@@ -7,8 +7,8 @@ or whole power: a root, e to a power, a logarithm, an absolute value, a function
 quotient of polynomials, so SymPy's rules for a power of a power, a logarithm or an absolute value are
 never asked. What has no variable in it is worked out. A power to a fraction p/q is the pth power of the
 root of index q, b to a power is e to that power times ln b, and a function of its own inverse of
-something, as sinh(sinh⁻¹ u) or e^(ln u), is that thing, which it is wherever it has a value. Which
-functions are pieces, and all that is known of each, is its record (rows.RECORDS).
+something, as sinh(sinh⁻¹ u) or e^(ln u), is that thing, which it is wherever it has a value. What is known
+of a function is its record (rows.RECORDS), and one without a record is a piece that nothing undoes.
 
 `Method.zeros` gives every number at which a part is a value, as candidates:
 
@@ -16,7 +16,9 @@ functions are pieces, and all that is known of each, is its record (rows.RECORDS
    a whole power, which is each of its n roots in turn and is never multiplied out, and one piece.
 2. What cannot be peeled is a quotient of polynomials in its pieces. With one piece, or the variable
    alone, the roots of its upper part are found: by a formula to limits.MOST_FORMULA_DEGREE or of two
-   terms, and of fractions by isolating them, the real ones first. With several pieces a rewrite
+   terms, of fractions by isolating them, the real ones first, of those and i times them as the ones of it
+   among the roots of it times its conjugate, and of one in a power of the piece as the roots of what that
+   power is. With several pieces a rewrite
    (rewrites.py) makes them one, or the method declines (rows.Declined).
 3. A piece that is to be w is undone by its row where the row says it is ever w. A row with no end is read
    on the real line, where what is inside it is real by what it is made of, and otherwise asks to be
@@ -100,7 +102,8 @@ class Piece:
         """Its row, which for a function may be one it has on the real line alone, or None."""
         if self.kind == ROOT:
             return rows.Root(self.index)
-        return RECORDS[self.kind].row or real and RECORDS[self.kind].on_the_line or None
+        record = rows.record(self.kind)
+        return record.row or real and record.on_the_line or None
 
 
 def constant(part):
@@ -160,6 +163,8 @@ class Reading:
         self.variable, self.real, self.pieces, self._letters = variable, real, {}, {}
         # What the equation asks of the names for it to be read, whatever its solutions are (decide.Asked).
         self.asks = []
+        # Whether a function of the inverse of another is written with roots, and whether one was (`function`).
+        self.by_roots, self.has_roots = True, False
 
     def read(self, part):
         if not part.has(self.variable):
@@ -179,23 +184,35 @@ class Reading:
             return found if len(part.args) == 1 else found / sympy.log(constant(part.args[1]))
         if isinstance(part, sympy.exp):
             return self.e_to(self.read(part.args[0]), part)
-        if type(part) in RECORDS and len(part.args) == 1:
+        if isinstance(part, sympy.Function) and len(part.args) == 1:
             return self.function(type(part), self.read(part.args[0]), part)
         raise Declined("no row for what the variable is in")
 
     def function(self, kind, inside, source):
         """A function of `inside`: a piece, or what is inside `inside` where that is the function it
-        undoes, as sin(sin⁻¹ u) is u wherever sin⁻¹ u has a value."""
+        undoes, as sin(sin⁻¹ u) is u wherever sin⁻¹ u has a value. One of the inverse of another is what SymPy
+        has it as with roots, as cos(sin⁻¹ u) is √(1 − u²), whose real part is never below 0 (`Method.solutions`)."""
         undone = self.pieces.get(inside)
-        if undone is not None and undone.kind is RECORDS[kind].undoes:
+        if undone is not None and undone.kind is rows.record(kind).undoes:
             return undone.inside
+        if self.by_roots and undone is not None and undone.source is not None and rows.is_ranged(undone.kind) and rows.record(kind).of_e:
+            of = sympy.Dummy()
+            made = kind(undone.kind(of))
+            if not made.has(sympy.Function):
+                with sympy.evaluate(False):
+                    made = made.xreplace({of: undone.source.args[0]})
+                self.has_roots = True
+                return self.read(made)
         return self.letter(kind, inside, source)
 
     def _power(self, part):
         base, exponent = part.args
-        if exponent.has(self.variable):
-            if base.has(self.variable):
+        if base.has(self.variable) and exponent.has(self.variable):
+            # u to the power x/x is u, wherever x/x has a value.
+            exponent = self.read(exponent)
+            if self.unknown(exponent):
                 raise Declined("the variable in a base and in its power")
+        if exponent.has(self.variable):
             base = constant(base)
             if base.free_symbols:
                 # A power of what has a name in it is e to a power where that is not 0, and one that is
@@ -240,7 +257,7 @@ class Reading:
             piece = self.pieces.get(letter)
             if piece is None:
                 return True
-            real = piece.index % 2 == 1 if piece.kind == ROOT else RECORDS[piece.kind].real
+            real = piece.index % 2 == 1 if piece.kind == ROOT else rows.record(piece.kind).real
             return bool(real) and self.is_real(piece.inside)
         return decide.is_real_valued(part, of_letter, self.asks)
 
@@ -261,7 +278,19 @@ class Method:
         self.taken = ()
 
     def solutions(self, equation):
-        """The candidates of an equation as typed."""
+        """The candidates of an equation as typed. Where a function of an inverse was written with roots and it is not
+        solved so, they are those with that left as it is: tanh(sinh⁻¹ x) = a is solved for e^(sinh⁻¹ x)."""
+        found = self._solutions(equation)
+        if not self.reading.has_roots:
+            return found
+        try:
+            return iter(list(found))
+        except Declined:
+            self.taken, self.reading = (), Reading(self.variable, self.real)
+            self.reading.by_roots = False
+            return self._solutions(equation)
+
+    def _solutions(self, equation):
         left, right = self.reading.read(equation.lhs), self.reading.read(equation.rhs)
         if self.reading.unknown(right):
             left, right = left - right, sympy.S.Zero
@@ -351,6 +380,14 @@ class Method:
         elif part.is_Pow and part.exp.is_Integer:
             yield from self._power(part.base, int(part.exp), value, path)
         elif part.is_Mul and self.is_zero(value):
+            written = rewrites.by_powers_of_e(self, part)
+            if written != part:
+                # tan u · cot u is 1 wherever it has a value, and sec u · cot u is 2i·y/(y² − 1), y a power of e: never 0.
+                terms = sympy.Add.make_args(sympy.fraction(sympy.cancel(written))[0])
+                named = [self.reading.pieces.get(letter) for letter in self.reading.unknown(terms[0])]
+                if len(terms) == 1 and all(piece is not None and piece.kind is sympy.exp for piece in named):
+                    self.dropped_out(terms[0].subs({letter: 1 for letter in self.reading.unknown(terms[0])}))
+                    return
             # A product is 0 where a factor is, and what divides is never 0.
             for factor in part.args:
                 if not (factor.is_Pow and factor.exp.is_negative):
@@ -442,6 +479,9 @@ class Method:
             if not self.real:
                 raise NeedsReal()
             if not self.reading.is_real(piece.inside):
+                if piece.kind is sympy.exp and self.reading.is_real(sympy.expand(piece.inside / sympy.I)) \
+                        and row.is_turned_to(value) is False:
+                    return
                 written = RECORDS.get(type(piece.source))
                 turned = written is not None and written.turned
                 raise Declined("no row on the real line yet for a function of an angle" if turned
@@ -472,7 +512,16 @@ class Method:
         if not unknown:
             self.dropped_out(upper)
         elif len(unknown) > 1:
-            yield from rewrites.rewritten(self, upper, path)
+            taken = self.taken
+            try:
+                yield from list(rewrites.rewritten(self, upper, path))
+            except Declined:
+                written = rewrites.by_powers_of_e(self, difference)
+                if written == difference or not self.reading.unknown(under):
+                    raise
+                # sin u over tan u is cos u wherever it has a value, as their powers of e say.
+                self.taken = taken
+                yield from self.quotient(sympy.cancel(written), path)
         else:
             (letter,) = unknown
             for root in self.roots(upper, letter):
@@ -521,10 +570,22 @@ class Method:
         elif degree <= limits.MOST_FORMULA_DEGREE:
             under = sympy.sqrt(times[1] ** 2 - 4 * times[0] * times[2])
             yield from ((-times[1] + sign * under) / (2 * times[0]) for sign in (1, -1))
-        elif degree > limits.MOST_DEGREE or not all(times.is_Rational for times in polynomial.coeffs()):
-            raise Declined("a polynomial past the second degree whose roots are not isolated")
-        else:
+        elif degree <= limits.MOST_DEGREE and all(each.is_Rational for each in times):
             yield from self._isolated(sympy.Poly(polynomial.as_expr(), letter, domain="QQ"))
+        elif (shared := int(sympy.igcd(0, 0, *(power for power, in polynomial.monoms())))) > 1:
+            # One in a power of the letter, as t⁴ − 4it² − 1 is one in t², is solved for that.
+            in_power = {(power // shared,): each for (power,), each in polynomial.terms()}
+            for root in self.roots(sympy.Poly(in_power, letter).as_expr(), letter):
+                yield from self._roots_of(root, shared, letter)
+        elif degree <= limits.MOST_DEGREE and all(each.is_Rational for one in times for each in one.as_real_imag()):
+            # A root of one with i among its coefficients is a root of it times what it is with −i, which has none.
+            whole = sympy.Poly(upper, letter, domain="QQ_I")
+            other = sympy.Poly.from_list([sympy.conjugate(each) for each in whole.all_coeffs()], letter, domain="QQ_I")
+            for root in self._isolated(sympy.Poly((whole * other).as_expr(), letter, domain="QQ")):
+                if decide.is_zero(whole.as_expr().subs(letter, root)) is not False:
+                    yield root
+        else:
+            raise Declined("a polynomial past the second degree whose roots are not isolated")
 
     def _isolated(self, polynomial):
         """The roots of a polynomial over the fractions, the real ones first: those of each factor by a

@@ -329,9 +329,10 @@ class PowerTests(unittest.TestCase):
                      "x", power(add(power("x", 2), 1), -2), times(add(["ln", power("x", 2)], "a"), less(power("x", 2), "b"))):
             with self.subTest(left):
                 self.assertIsNone(stands.solutions(typed(["eq", add(left, "b"), 0]), x, True))
-        # Nor is one whose first coefficient is 0 though it is not written so.
+        # Nor is one whose first coefficient is 0 though it is not written so: it is 1 = a, which every number solves
+        # where a is 1, and nothing shows that there is no solution.
         hidden = add(["ln", 4], times(-2, ["ln", 2]))
-        self.assertEqual(asked(power(add(times(hidden, "x"), 1), 3), "a"), {"version": 5, "failed": "no-solution"})
+        self.assertEqual(asked(power(add(times(hidden, "x"), 1), 3), "a"), {"version": 5, "failed": "cannot-solve"})
         # A power written as one of another is one.
         self.holds(power(power(add("x", 1), -2), -3), "a", "x", 6)
 

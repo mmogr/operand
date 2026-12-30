@@ -43,8 +43,9 @@ The method, for "every x at which a part is a value":
    solution and says how that one is told; one that can lose a solution is not
    in the table.
 4. A solution is given where it is proved to be one, "no solution" where every
-   candidate is proved to be none and the candidates are all there can be. What
-   is not decided is refused.
+   candidate is proved to be none and the candidates are all there can be, or
+   the sides are never equal by the sign of what they differ by. What is not
+   decided is refused, and an empty list from SymPy decides nothing.
 
 It reads the equation as typed, not as SymPy builds it: SymPy builds
 `√(x^(2/3))` as the cube root of x, and so 8 is given for `√(x^(2/3)) = 2` and
@@ -78,11 +79,13 @@ family of them with a name in it yet.
 - solutions without end round what is not shown to be real, as those of
   `sin(√x) = 0`;
 - a polynomial in a piece past the second degree whose coefficients are not
-  fractions;
+  fractions, or fractions and i times them, but for one of two terms, and one
+  that is a quadratic in a power of the piece;
 - a number that no working shows to be 0 or not, at the edge of a range or on
   a cut;
-- the gamma function, erf, a Bessel function or a factorial of x, x under a
-  sum, an integral or a limit, and inequalities.
+- the gamma function, erf, a Bessel function or a factorial of x, but where the
+  equation asks no value of it, as `1/Γ(x) = 0`, which has no solution; x under
+  a sum, an integral or a limit; and inequalities.
 
 The grammar draws some of these all the same, as what is inside a
 piece and its coefficients fall out, so the share refused is not to come to 0.
