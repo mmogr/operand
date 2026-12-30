@@ -59,9 +59,9 @@ struct WorksheetBar<Content: View>: View {
                     showsVariables = false
                     reveal(line)
                 }
-                .navigationTitle("Variables")
             }
             .presentationDetents([.medium, .large])
+            .presentationBackground(KeypadView.graphite)
         }
     }
 }

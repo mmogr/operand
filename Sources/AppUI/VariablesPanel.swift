@@ -3,12 +3,15 @@ import Worksheet
 
 /// The Variables panel: each section's names and values, by section, as
 /// `Worksheet.variables` lists them. A name whose definition failed shows
-/// its sentence in place of a value. Words are white, as what is behind the system's
-/// glass can be as light as a key. A tap on a name sends its defining
+/// its sentence in place of a value. A tap on a name sends its defining
 /// line to `reveal`, which scrolls the worksheet to it.
 struct VariablesPanel: View {
     let sections: [SectionNames]
     let reveal: (LineID) -> Void
+    /// The size of a value, which is that of a name, in points.
+    @ScaledMetric(relativeTo: .title3) private var valueSize = 20.0
+    /// How far `AnswerView` scales the size it is given, which is in coarser steps.
+    @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
 
     var body: some View {
         List {
@@ -16,7 +19,7 @@ struct VariablesPanel: View {
                 Text("No line defines a name. A line such as x := 2 defines x for the lines below it.")
             }
             ForEach(sections.filter { !$0.names.isEmpty }, id: \.section) { section in
-                Section(Self.heading(section)) {
+                Section {
                     ForEach(section.names, id: \.line) { variable in
                         Button {
                             choose(variable)
@@ -32,9 +35,19 @@ struct VariablesPanel: View {
                         .accessibilityAction { choose(variable) }
                         .accessibilityIdentifier("variable \(variable.name.text)")
                     }
+                } header: {
+                    if let heading = Self.heading(section, isAlone: sections.count == 1) { Text(heading) }
                 }
             }
         }
+        // The sheet's own background, and not a list's over it.
+        .scrollContentBackground(.hidden)
+        // A list leaves some 35 points above a first row that has no heading.
+        .contentMargins(.top, 0, for: .scrollContent)
+        .navigationTitle("Variables")
+        #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+        #endif
     }
 
     /// The name, and a function's with its parameters: `f(x)`.
@@ -51,11 +64,12 @@ struct VariablesPanel: View {
     private func row(_ variable: Variable) -> some View {
         HStack {
             Text(Self.title(variable)).font(.system(.title3, design: .serif)).italic()
-            Spacer()
+            // So that a value as wide as the row does not read as one with the name.
+            Spacer(minLength: valueSize / 2)
             if let sentence = variable.sentence {
                 Text(sentence).font(.callout).multilineTextAlignment(.trailing)
             } else {
-                AnswerView(form: variable.value, sentence: nil, pointSize: 20, turn: nil)
+                AnswerView(form: variable.value, sentence: nil, pointSize: valueSize / textScale, turn: nil)
             }
         }
         .contentShape(Rectangle())
@@ -67,8 +81,9 @@ struct VariablesPanel: View {
     }
 
     /// A section's heading: its title, or "Untitled section" when it has
-    /// none.
-    nonisolated static func heading(_ section: SectionNames) -> String {
-        section.title.isEmpty ? "Untitled section" : section.title
+    /// none, but no heading when it `isAlone` in the worksheet too.
+    nonisolated static func heading(_ section: SectionNames, isAlone: Bool) -> String? {
+        guard section.title.isEmpty else { return section.title }
+        return isAlone ? nil : "Untitled section"
     }
 }
