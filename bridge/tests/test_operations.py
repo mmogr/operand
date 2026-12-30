@@ -72,7 +72,7 @@ def value(part, at):
         return base ** float(exponent)
     values = [value(each, at) for each in parts]
     functions = {"exp": sympy.exp, "abs": sympy.Abs, "ln": sympy.log, "asinh": sympy.asinh,
-                 "sin": sympy.sin, "cos": sympy.cos}
+                 "asin": sympy.asin, "atan": sympy.atan, "sin": sympy.sin, "cos": sympy.cos, "tan": sympy.tan}
     if head in functions:
         return complex(sympy.N(functions[head](values[0])))
     if head == "div":

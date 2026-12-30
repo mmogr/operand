@@ -6,7 +6,9 @@ could not do is never given as though it were an answer.
 
 - An integral SymPy hands back undone says no-antiderivative. An
   indefinite integral's antiderivative is differentiated and compared with
-  the integrand (check.py), on both sides of 0 for each name. A definite
+  the integrand (check.py), on both sides of 0 for each name, and that of
+  a line that is real is given in a real form (real_form.py), where one is
+  found. A definite
   integral is held to that integral worked out in numbers, on both sides of
   0 too for each other name in it (areas.py), and says check-failed where
   nothing found is it. One whose value is infinite or undefined, or only
@@ -66,7 +68,7 @@ request is answered as it was.
 
 import sympy
 
-from . import areas, build, check, pieces, rows, sides, state, write
+from . import areas, build, check, pieces, real_form, rows, sides, state, write
 from .build import TEMPLATES, OneSided
 from .coding import Name, Refused
 from .sentences import Failed
@@ -99,7 +101,7 @@ def _no_value(value):
         or bool(value.is_number) and value.has(*_NO_VALUE)
 
 
-def antiderivative(integrand, variable, checks):
+def antiderivative(integrand, variable, checks, over=None):
     """An antiderivative of `integrand`, once its derivative is found to be that (check.py), on both sides
     of 0 for each name. Where SymPy's is not, as one it finds for a variable above 0 may not be, that of the
     line in terms of its one root is tried (`_by_its_root`), and held to the same. SymPy has no
@@ -112,13 +114,7 @@ def antiderivative(integrand, variable, checks):
     point is not passed at others."""
     found = sympy.integrate(build.as_powers(integrand), variable)
     if not integrand.has(rows.OddRoot):
-        try:
-            return checks.antiderivative(found, integrand, variable)
-        except Failed as failed:
-            found = _by_its_root(integrand, variable) if failed.key == "check-failed" else None
-            if found is None:
-                raise
-            return checks.antiderivative(found, integrand, variable)
+        return _real_or_as_found(found, integrand, variable, checks, over)
     try:
         return checks.antiderivative(build.as_read(found), integrand, variable, _over)
     except Failed as failed:
@@ -132,7 +128,114 @@ def antiderivative(integrand, variable, checks):
         return found
 
 
-def _by_its_root(integrand, variable):
+def _real_or_as_found(found, integrand, variable, checks, over=None):
+    """An antiderivative SymPy found once it is held, or, where it is not, that of the line in terms of its one root,
+    where that is real; or else one in a real form (real_form.py), held to the line as any is; or else as it was, or
+    what it failed with. One in pieces of which none is for all but single values has no writing (pieces.py), so what
+    else there may be is tried before it: to simplify the slope of that of √(a − x²) took SymPy two minutes. So is it
+    where what SymPy found is not real, and is the line's at points: to simplify the slope of that may take as long."""
+    is_in_stretches, given = found.has(sympy.Piecewise) and pieces.main(found) is None, None
+    is_tried = not is_in_stretches and _is_held_and_not_real(found, integrand, variable, checks)
+    if is_tried:
+        real = _in_a_real_form(found, integrand, variable, checks)
+        if real is not None:
+            return real
+    before = len(checks.passed)
+    try:
+        if not is_in_stretches:
+            given = checks.antiderivative(found, integrand, variable, over)
+    except Failed as failed:
+        if failed.key != "check-failed":
+            raise
+    if given is None:
+        by_its_root = _by_its_root(integrand, variable)
+        try:
+            given = by_its_root and checks.antiderivative(by_its_root, integrand, variable, over)
+        except Failed:
+            pass
+    if given is not None and (is_tried and given == found or real_form.is_real(given, integrand, variable)):
+        return given
+    passed = checks.passed[before:]
+    del checks.passed[before:]
+    # Of a line whose answer is not held, a real one is held as any answer is: SymPy may be wrong of both by a little.
+    real = _in_a_real_form(found if given is None else given, integrand, variable, checks,
+                           over if given is None else _over_its_roots)
+    if real is not None:
+        return real
+    if given is None and is_in_stretches:
+        return checks.antiderivative(found, integrand, variable, over)
+    if given is None:
+        raise Failed("check-failed")
+    checks.passed += passed
+    return given
+
+
+def _is_held_and_not_real(found, integrand, variable, checks):
+    """Whether what SymPy found is not real and has the line for its slope at points, with nothing worked out of the
+    difference between the two and nothing recorded."""
+    if found.has(sympy.Integral) or real_form.is_real(found, integrand, variable):
+        return False
+    try:
+        check.Checks(checks.points).antiderivative(found, integrand, variable, lambda difference: difference)
+    except Failed:
+        return False
+    except Exception:  # noqa: BLE001 - it is then held as any is, with what SymPy fails at here left out
+        state.restore()
+        return False
+    return True
+
+
+def _over_its_roots(difference):
+    """What is over a difference once it is one quotient, multiplied out, with the square of each cosine in it as that
+    of a sine: it is 0 where that shows the difference to be. What SymPy may be asked to simplify it for has no bound:
+    of the slope of what it finds for 1/((x² + a² + b²)(x² + b²)), with √(−1/(a² + b²)) in it, it took minutes."""
+    over = sympy.expand(sympy.expand(sympy.fraction(sympy.together(difference.rewrite(sympy.tan, sympy.cos)))[0]))
+    return sympy.expand(over.replace(
+        lambda part: part.is_Pow and isinstance(part.base, sympy.cos) and part.exp.is_Integer and part.exp > 1,
+        lambda part: (1 - sympy.sin(*part.base.args) ** 2) ** (part.exp // 2) * part.base ** (part.exp % 2)))
+
+
+def _in_a_real_form(found, integrand, variable, checks, over=_over_its_roots):
+    """The first real form there may be of an antiderivative that is held to the line, or None. SymPy is asked to
+    simplify nothing as it is held with `_over_its_roots`, as is done where there is an answer that is held already,
+    which is not to be lost to a long search."""
+    try:
+        for other in _real_forms(found, integrand, variable):
+            if _is_writable(other) and real_form.is_real_with(other, integrand, variable):
+                try:
+                    return checks.antiderivative(other, integrand, variable, over)
+                except Failed:
+                    continue
+    except Exception:  # noqa: BLE001 - what SymPy fails at with names that are real leaves what it found with any
+        state.restore()
+    return None
+
+
+def _is_writable(value):
+    """Whether an expression, or the piece of one in pieces that is given, has a writing, as one with a power of a
+    number whose turns about 0 SymPy counts has not, and is not too long to hold to its line."""
+    whole = pieces.main(value)
+    value = whole[0] if whole else value
+    if any(count > areas.LONGEST for count, _ in enumerate(sympy.preorder_traversal(value))):
+        return False
+    try:
+        write.write(value, True)
+    except Failed:
+        return False
+    return True
+
+
+def _real_forms(found, integrand, variable):
+    """What may be a real antiderivative (real_form.forms), and that in terms of the line's one root, where the names
+    and the root are real."""
+    yield from real_form.forms(found, integrand, variable)
+    real = real_form.real_names(integrand, variable)
+    found = _by_its_root(integrand.xreplace(real), real[variable], True)
+    if found is not None:
+        yield found.xreplace({number: name for name, number in real.items()})
+
+
+def _by_its_root(integrand, variable, is_real=False):
     """What may be an antiderivative of a line whose every root with the variable in it is of one c·xᵏ + d.
     Its terms with no such root are SymPy's to do. In the others, with t for the root, x^(k − 1) dx is
     n·t^(n − 1) dt/(c·k), and where what is left has x in xᵏ alone they are a quotient of polynomials in t,
@@ -149,7 +252,7 @@ def _by_its_root(integrand, variable):
         return None
     index = sympy.ilcm(1, *(root.exp.q for root in roots))
     # What x to the power k is, above 0 while its root is taken, so that x² is what it is a power of.
-    whole, root = sympy.Dummy(positive=True), sympy.Dummy()
+    whole, root = sympy.Dummy(positive=True), sympy.Dummy(real=True) if is_real else sympy.Dummy()
     line, plain = sympy.S.Zero, sympy.S.Zero
     for term in sympy.Add.make_args(integrand):
         line, plain = (line + term, plain) if term.has(*roots) else (line, plain + term)
@@ -157,7 +260,10 @@ def _by_its_root(integrand, variable):
     line = line.subs(variable, whole ** sympy.Rational(1, count)).subs(whole, (root ** index - rest) / number)
     if not line.is_rational_function(root):
         return None
-    found = sympy.integrate(sympy.cancel(line * index * root ** (index - 1) / (count * number)), root)
+    found = (real_form.of_quotient if is_real else sympy.integrate)(
+        sympy.cancel(line * index * root ** (index - 1) / (count * number)), root)
+    if found is None:
+        return None
     found = found.subs(root, under ** sympy.Rational(1, index)) + sympy.integrate(plain, variable)
     return None if found.has(sympy.Integral, sympy.RootSum) else found
 
@@ -188,7 +294,7 @@ def _integral(template, checks):
     if len(template.limits[0]) == 1:
         return antiderivative(template.function, template.limits[0][0], checks)
     found = template.doit()
-    if found.has(sympy.Integral):
+    if found.has(sympy.Integral) and not template.free_symbols:
         raise Failed("no-antiderivative")
     if _no_value(found):
         raise Failed("does-not-converge")
@@ -203,13 +309,34 @@ def _held(found, template, checks):
     no name in the answer, and nothing holds what that template comes to. That it was not is recorded wherever it
     stands, as the whole is checked no further than each part of it. Of one with no name neither is: it is held to
     the one integral it is of, so as not to be given where that is another number, and says as it did that it was
-    not checked, as no exact working shows it."""
+    not checked, as no exact working shows it. One with a name that SymPy hands back undone, as it does that of
+    √(a² − x²), whose names it takes for any numbers, is what else may be that is held at every point, or
+    no-antiderivative, as one whose line has a function of the variable in it is at once."""
+    if found.has(sympy.Integral):
+        if not template.function.is_algebraic_expr(template.limits[0][0]):
+            raise Failed("no-antiderivative")
+        borne, found = _written_real(found, areas.HELD, template, checks)
+        if found.has(sympy.Integral):
+            raise Failed("no-antiderivative")
+        return _recorded(found, borne, template, checks)
     whole = pieces.main(found)
-    if areas.is_so_for_all(whole[0] if whole else found, template):
+    given = whole[0] if whole else found
+    # One that has no writing is no answer, and can be long to simplify.
+    is_written_real = whole is None or template.has(sympy.I) or not real_form.is_of_no_real_number(given) \
+        or not (given.has(sympy.RootSum) or _is_writable(given)) \
+        or not real_form.is_of_no_real_number(sympy.simplify(given))
+    if is_written_real and areas.is_so_for_all(given, template):
         return found
     borne = _borne(found, template, checks)
     if borne == areas.WRONG:
         borne, found = _mended(_others(found, template, checks), template, checks)
+    elif not is_written_real:
+        borne, found = _written_real(found, borne, template, checks)
+    return _recorded(found, borne, template, checks)
+
+
+def _recorded(found, borne, template, checks):
+    """`found`, once how it was checked is recorded, as `_held` says."""
     is_in_pieces = found.has(sympy.Piecewise)
     if is_in_pieces and not (borne == areas.HELD and areas.is_without_poles(template)):
         checks.is_told_in_pieces = False
@@ -245,34 +372,80 @@ def _mended(others, template, checks):
     return areas.PARTLY, partly
 
 
+def _written_real(found, borne, template, checks):
+    """What an integral of a line that is real comes to written with no ⅈ, and what areas.bears_out says of that, no
+    less than it says of `found`, which SymPy wrote with ⅈ, as it does that of 1/(x² + a²) from 0 to 1; or `found`."""
+    others = (other for other in _real_others(found, template, checks)
+              if not (other.has(*areas.INFINITIES) or real_form.is_of_no_real_number(other)))
+    try:
+        told, other = _mended(others, template, checks)
+    except Exception as error:  # noqa: BLE001 - what SymPy fails at here leaves what it found
+        if not isinstance(error, Failed):
+            state.restore()
+        return borne, found
+    return (told, other) if told == areas.HELD or borne != areas.HELD else (borne, found)
+
+
+def _real_others(found, template, checks):
+    """What else such an integral may be. What an antiderivative with names in it comes to at ∞ is not told, as
+    tan⁻¹(∞/a) is not, and none is looked for there. Of a line with no root of the variable a real form alone is tried
+    first, for which SymPy is not asked for that of any names: it has just found the integral by it, and takes as long
+    again. That of a quotient of polynomials is looked for in no other way."""
+    variable, line = template.limits[0][0], template.function
+    is_quotient = line.is_rational_function(variable)
+    ways = (True,) if is_quotient else (False,) if line.is_algebraic_expr(variable) else (True, False)
+    if not template.free_symbols or not template.has(*areas.INFINITIES):
+        for is_real in ways:
+            between = _between(template, checks, is_real)
+            if between is not None:
+                yield between
+    yield from _by_terms(found, template)
+
+
+def _between(template, checks, is_real=False):
+    """What an antiderivative held to the line on both sides comes to between the ends, or None, as where an end is ∞
+    and what it comes to there is not told, as tan⁻¹(∞/a) is not: one in a real form alone with `is_real`, and any otherwise."""
+    (variable, low, high), = template.limits
+    line, held = template.function, check.Checks(checks.points)
+    try:
+        whole = _in_a_real_form(sympy.Integral(line, variable), line, variable, held) if is_real \
+            else antiderivative(line, variable, held, _over_its_roots)
+    except Failed:
+        return None
+    if whole is None:
+        return None
+    found = whole.subs(variable, high) - whole.subs(variable, low)
+    return None if found.free_symbols and found.has(*_NO_VALUE) else found
+
+
 def _others(found, template, checks):
     """What an integral from one number to another may be where `found`, what SymPy gives for names above 0, is
-    not it on the other side: its real part, as a line that is real has a real integral, with each logarithm
-    of the size of what it is of; the sum of what it finds for each term with the size of each name of which the
-    term is the same with minus the name, as √(x² + a²) is; and what an antiderivative held to the line on both
-    sides comes to between the ends."""
-    if found.has(sympy.log):
+    not it on the other side: what it may be by itself or by its terms, and what an antiderivative held to the line
+    on both sides comes to between the ends."""
+    yield from _by_terms(found, template)
+    found = _between(template, checks)
+    if found is not None:
+        yield found
+
+
+def _by_terms(found, template):
+    """The real part of `found`, as a line that is real has a real integral, with each logarithm of the size of what
+    it is of; and the sum of what SymPy finds for each term with the size of each name of which the term is the same
+    with minus the name, as √(x² + a²) is."""
+    if found.has(sympy.log) and not found.has(sympy.Integral):
         yield found.replace(sympy.log, lambda under: sympy.log(abs(under))).subs(sympy.I, 0)
-    (variable, low, high), = template.limits
+    variable, line = template.limits[0][0], template.function
+    terms = sympy.Add.make_args(sympy.expand_mul(line))
+    if (found.has(sympy.Integral) or real_form.is_of_no_real_number(found)) and line.is_rational_function(variable):
+        # SymPy looks for the real roots of what one is divided by for minutes, where it is of the fourth degree.
+        terms = real_form.in_parts(line, variable) or ()
     found = sympy.S.Zero
-    for term in sympy.Add.make_args(sympy.expand_mul(template.function)):
+    for term in terms:
         sizes = {name: sympy.Dummy(positive=True) for name in sorted(term.free_symbols - {variable}, key=str)
                  if term.subs(name, -name) == term}
-        found += _of_names(sympy.Integral(term.xreplace(sizes), *template.limits).doit(), sizes)
-    yield found
-    try:
-        whole = antiderivative(template.function, variable, check.Checks(checks.points))
-    except Failed:
-        return
-    yield whole.subs(variable, high) - whole.subs(variable, low)
-
-
-def _of_names(value, sizes):
-    """`value` with |name| for what stands for the size of each name, and the name itself in each even power."""
-    names = {size: name for name, size in sizes.items()}
-    even = {part: names[part.base] ** part.exp for part in value.atoms(sympy.Pow)
-            if part.base in names and part.exp.is_even}
-    return value.xreplace(even).xreplace({size: abs(name) for size, name in names.items()})
+        found += real_form.of_names(sympy.Integral(term.xreplace(sizes), *template.limits).doit(), sizes)
+    if terms:
+        yield found
 
 
 def _sum_or_product(template):
