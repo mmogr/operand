@@ -27,7 +27,7 @@ public final class Session {
     public internal(set) var editor = Line()
     /// The worksheet line the editor's line is.
     public internal(set) var editing: LineID
-    public private(set) var shown = ShownForms()
+    public internal(set) var shown = ShownForms()
     /// What is asked for to go in place of a name, while a badge asks for it
     /// (`SessionReplacement.swift`): `editor` then holds that, not the line.
     public internal(set) var replacing: Replacing?
@@ -44,16 +44,16 @@ public final class Session {
     /// The curves of the plotted lines, sampled through the queue the lines
     /// are worked out through (`SessionPlotting.swift`).
     @ObservationIgnored let graph: GraphModel
-    @ObservationIgnored private let recalculation: Recalculation
+    @ObservationIgnored let recalculation: Recalculation
     /// The latest follow, which the next waits for.
     @ObservationIgnored private var lastFollow: Task<Void, Never>?
     /// What the session has started and not finished, by ticket.
     @ObservationIgnored private var working: [Int: Task<Void, Never>] = [:]
-    /// The request for other forms each line's answer was tapped for, while
-    /// they are on their way, or once the engine's reply held none to take
-    /// in, so that answer does not ask again. Forgotten once they are taken
-    /// in or asking ends with no reply.
-    @ObservationIgnored private var formsAsked: [LineID: FormsRequest] = [:]
+    /// The request each line's answer made for its other forms
+    /// (`SessionForms.swift`), while they are on their way, or once there were
+    /// none to take in, so that answer does not ask again. Forgotten once they are
+    /// taken in or asking ends in a way that lets it ask again.
+    @ObservationIgnored var formsAsked: [LineID: FormsRequest] = [:]
     @ObservationIgnored private var tickets = 0
     /// What an answer is taken in by, and what a line shows until it comes or once
     /// its slider rests, a slider's range that moves its value and what the graph
@@ -243,38 +243,6 @@ public final class Session {
         apply(change)
     }
 
-    /// A tap on the answer of `line`, which turns it to its next form. An
-    /// exact result the engine gave alone asks it for the result's other
-    /// forms first (`LineState.formsToAsk`), once, and turns to the second
-    /// when they come, and they are given to be saved. A second tap while
-    /// they are on their way does nothing. Asking that ends with no reply,
-    /// as when the line changes or another line asks for a result first,
-    /// leaves the answer as it was, and the next tap asks again, as does one
-    /// after an undo gives the answer back without them. A reply with no
-    /// other form, or one set aside while the answer stands
-    /// (`FormsRequest`), leaves it as it was, and no later tap on it asks.
-    public func turn(_ line: Worksheet::Line) {
-        guard let forms = line.state.formsToAsk, case .answered(_, let request) = line.state else {
-            shown.turn(line)
-            return
-        }
-        guard formsAsked[line.id] != forms else { return }
-        formsAsked[line.id] = forms
-        let recalculation = recalculation
-        start {
-            let found = await recalculation.forms(forms, for: line.id)
-            let before = self.history.present.line(line.id)?.state
-            if let found { self.history = self.history.takingForms(line.id, of: request, found) }
-            let after = self.history.present.line(line.id)
-            if found == nil || after?.state.formsToAsk != forms, self.formsAsked[line.id] == forms {
-                self.formsAsked[line.id] = nil
-            }
-            guard let after, after.state != before else { return }
-            self.shown.turnToSecond(after)
-            self.save()
-        }
-    }
-
     /// Returns once everything the session has started has finished.
     func settle() async {
         while let next = working.values.first { await next.value }
@@ -329,8 +297,9 @@ public final class Session {
 
     /// Starts what the present worksheet waits for, once the follow before
     /// has, measures each waiting line's delay, and gives it to be saved and
-    /// its curves to be drawn. While a slider moves only what its curves need
-    /// is started, and no delay is measured.
+    /// its curves to be drawn. Once nothing waits, the decimals of the numbers that
+    /// are as simple as they can be are asked for (`askForDecimals()`). While a
+    /// slider moves only what its curves need is started, and no delay is measured.
     func follow() {
         draw()
         let isMoving = sliding?.isMoving == true
@@ -344,6 +313,7 @@ public final class Session {
             }
         }
         lastFollow = follow
+        if !isMoving { askForDecimals() }
     }
 
     /// Takes in the answer to `asked`, if there is one, and follows again.

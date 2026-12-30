@@ -8,7 +8,7 @@ import ExpressionCore
 /// its structure with those names replaced by their values: a line typed
 /// asks for that simplified, or, if it is a definition, what it defines the
 /// name as, unless that is an equation, an inequality, a list, a tuple, a matrix, or one
-/// name or constant, or it defines a function, which asks nothing and is
+/// name, or i or ∞, or it defines a function, which asks nothing and is
 /// shown as typed; a line an operation made asks that operation, with the arguments its badge gave,
 /// the names in what it puts in place of a name replaced too.
 /// Working out reads each line and works out no sum, so no change costs
@@ -76,10 +76,12 @@ extension Structure {
     /// Whether a line typed as this has nothing to work out: an equation, an
     /// inequality, a list, a tuple or a matrix, which simplify does not apply to (as
     /// `Operation.Target` reads an expression), or one name or constant,
-    /// which is its own value.
+    /// which is its own value. π and e are too, but each has a decimal to show,
+    /// which the engine gives once it has answered (`Line.decimalToAsk`).
     var isShownAsTyped: Bool {
         switch self {
-        case .name, .constant, .matrix, .operation(.equation, _), .operation(.list, _), .operation(.tuple, _): true
+        case .constant(let constant): constant != .pi && constant != .euler
+        case .name, .matrix, .operation(.equation, _), .operation(.list, _), .operation(.tuple, _): true
         default: isInequality
         }
     }

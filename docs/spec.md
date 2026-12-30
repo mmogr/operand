@@ -135,6 +135,8 @@ keypad view draws that table and holds no key of its own.
   and others where they exist, such as a mixed number or a factored form).
   Solutions turn together: each that has a decimal to show is marked ≈, and
   each that stays as it is, as 2, i or √a does, keeps its =.
+  A number that is as simple as it can be, as √2 or ln 2, shows its decimal at
+  once, as its exact form is the line itself.
   There is no global exact or decimal switch.
 - **Angles** are radians. The degree key marks a number as degrees.
 - **Whole numbers and fractions** are worked natively and at once, without

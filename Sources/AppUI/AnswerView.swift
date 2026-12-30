@@ -76,6 +76,11 @@ struct AnswerView: View {
                     inColour(marked(form))
                     rows(form)
                 }
+            } else if case .text = form.content {
+                // As tall as its digits, as maths is, and not as a row of text: the row
+                // of a line would otherwise be taller while it has a decimal.
+                let size = pointSize * textScale
+                SidewaysScroll(outset: size / 4) { _ in inColour(marked(form).frame(height: size * Self.digits)) }
             } else {
                 SidewaysScroll { _ in inColour(marked(form)) }
             }
@@ -184,6 +189,9 @@ struct AnswerView: View {
     }
 
     nonisolated private static let approximate = "≈"
+
+    /// How tall a digit is, as a part of its font's size.
+    nonisolated private static let digits = 0.65
 
     /// Whether the form is solutions of which one is rounded, each with its
     /// own mark.

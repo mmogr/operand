@@ -1,3 +1,4 @@
+import EngineInterface
 import ExpressionCore
 
 /// An answer that only says the line again: a line typed whose every form
@@ -12,22 +13,58 @@ import ExpressionCore
 extension Line {
     /// Whether the line's answer says only the line again.
     public var answerRepeatsTheLine: Bool {
-        guard origin == nil, case .answered = state, state.condition == nil,
-            let structure = try? expression.read(with: names)
-        else {
+        guard origin == nil, case .answered = state, state.condition == nil, let typed = valueTyped else {
             return false
         }
-        let line: Structure =
-            if case .operation(.define, let parts) = structure { parts[1] } else { structure }
-        let typed = line.withSignsBeforeFractions
         let forms = state.forms
-        return !forms.isEmpty
-            && forms.allSatisfy { form in
-                if case .maths(let tree) = form.content, !form.isApproximate {
-                    (try? tree.read(with: names))?.withSignsBeforeFractions == typed
-                } else {
-                    false
-                }
-            }
+        return !forms.isEmpty && forms.allSatisfy { $0.reads(as: typed, with: names) }
     }
+
+    /// What the line asks the engine for as soon as it is answered, with no tap:
+    /// the other forms of an answer that says only the line again, where that is a
+    /// number with no name in it, as √2 is. Its decimal is what the line shows
+    /// (`answerForms(wholeNumber:)`). `nil` for any other line, and for one
+    /// that has them.
+    public var decimalToAsk: FormsRequest? {
+        guard let forms = state.formsToAsk, !forms.expression.holdsName, answerRepeatsTheLine else { return nil }
+        return forms
+    }
+
+    /// The forms the line's answer is shown in, in the order a tap turns through
+    /// them: those of its state (`LineState.forms(wholeNumber:)`), but for an exact
+    /// number that says only the line again, where its decimal comes next. That is
+    /// what the line shows for it, as ≈ 1.414213562 beside √2, and √2 is not drawn a
+    /// second time. The number is what it was: the lines that use a name defined as
+    /// it are given the first form of the state.
+    func answerForms(wholeNumber: Name? = nil) -> [AnswerForm] {
+        let forms = state.forms(wholeNumber: wholeNumber)
+        guard origin == nil, forms.count > 1, state.condition == nil, case .answered(.result(let result), _) = state,
+            !result.forms[0].expression.holdsName, forms[1].isApproximate,
+            let typed = valueTyped, forms[0].reads(as: typed, with: names)
+        else { return forms }
+        return Array(forms.dropFirst())
+    }
+
+    /// What the line says as it was typed, or defines its name as, with the signs of
+    /// its fractions before them; `nil` where it does not read.
+    private var valueTyped: Structure? {
+        guard let structure = try? expression.read(with: names) else { return nil }
+        let value = if case .operation(.define, let parts) = structure { parts[1] } else { structure }
+        return value.withSignsBeforeFractions
+    }
+}
+
+extension AnswerForm {
+    /// Whether it is exact, and maths that reads as `typed` does, whose fractions
+    /// have their signs before them.
+    fileprivate func reads(as typed: Structure, with names: [Name: NameMeaning]) -> Bool {
+        guard case .maths(let tree) = content, !isApproximate else { return false }
+        return (try? tree.read(with: names))?.withSignsBeforeFractions == typed
+    }
+}
+
+extension Structure {
+    /// Whether a name is in it, a variable of a template's among them. A function
+    /// the engine has is none.
+    fileprivate var holdsName: Bool { !names.isSubset(of: Name.engineFunctions) }
 }

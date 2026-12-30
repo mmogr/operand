@@ -726,8 +726,9 @@ in the README, that names a test that does not exist or a check that
   than reading the worksheet. A line typed waits, with no value shown,
   until the recalculation works it out, by the native arithmetic where it
   is of its shape and otherwise by the engine, asked to simplify it; an
-  equation, an inequality, a list, a tuple, a matrix, or one name or constant, asks
-  nothing and is shown as typed. A line an operation made waits for the
+  equation, an inequality, a list, a tuple, a matrix, or one name, or i or ∞, asks
+  nothing and is shown as typed. π and e alone are asked about, as each has a
+  decimal to show. A line an operation made waits for the
   engine, asked for that operation. A line that does not read, a division by zero and a number
   too large each say so in a sentence.
   <!-- test: WorksheetTests.anOperationLineIsNotWorkedOutNativelyAndATypedLineIsOnlyWhenItCanBe -->
@@ -735,6 +736,7 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.eachRefusalOfTheNativeArithmeticIsSaidInASentence -->
   <!-- test: WorksheetTests.anAngleInDegreesGoesToTheEngineAsItWasRead -->
   <!-- test: WorksheetTests.anEquationAListATupleAMatrixOrALoneNameOrConstantAsksNothingAndIsShownAsTyped -->
+  <!-- test: WorksheetTests.piAndEAskForTheirDecimalsAndIAndInfinityAreShownAsTyped -->
   <!-- test: WorksheetTests.everyOperationAsAnOriginAsksTheEngineForThatOperationInOrder -->
 - An inequality, typed with `<`, `>`, `≤` or `≥`, is one sign in a line with
   something on each side of it. A line with two relations, as `1 < x < 3`, and
@@ -1170,6 +1172,23 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.twoXPlusXGivenAsThreeXDoesNotRepeatTheLine -->
   <!-- test: WorksheetTests.aThirdWithItsDecimalAndALineWithNoAnswerDoNotRepeatTheLine -->
   <!-- test: AppUITests.xSquaredLessOneGivenBackAsItWasIsNotDrawnAgain -->
+- A number with no name in it whose answer says only the line again, as √2, ln 2,
+  sin 1 or π, shows its decimal in place of that mark, as `≈ 1.414213562`, and
+  so does a definition of a name as such a number. The answer stays exact: where a
+  name defined as √2 is used it is √2, and Variables has it so. The decimal is a
+  request of its own to the engine, made with no tap once no line waits for a
+  result, so it holds none up: the mark is there until it comes, a line typed
+  meanwhile goes ahead of it, and it is asked for again after that. It is saved. A
+  number that has none, as 1 + i, keeps the mark, as does a line with a
+  name in it. A decimal is as tall as the digits of maths are, so a row is no
+  taller as it comes. `make test-ui` types a name defined as √2, and its square, which is 2.
+  <!-- test: WorksheetTests.aNumberAsSimpleAsItCanBeAsksForItsDecimalAndIsShownAsThat -->
+  <!-- test: WorksheetTests.aNameDefinedAsTheRootOfTwoIsThatExactlyWhereItIsUsed -->
+  <!-- test: WorksheetTests.aLineWithANameAndANumberTheNativeArithmeticGivesAskForNoDecimal -->
+  <!-- test: AppUITests.theRootOfTwoIsShownAsItsDecimalWithNoTapAndTheNextLaunchHasIt -->
+  <!-- test: AppUITests.anotherLineGoesAheadOfADecimalWhichIsAskedForAgainAfterIt -->
+  <!-- test: AppUITests.aNumberWithNoDecimalKeepsTheMarkAndDoesNotAskAgain -->
+  <!-- test: AppUITests.aNumberWrittenAsTextIsAsTallAsTheDigitsOfMaths -->
 - A line is shown in its answer's first form; a tap turns it to the next,
   and after the last back to the first, and a line whose answer changes is
   shown in its first form again. Which form is shown is not saved and is
@@ -3124,7 +3143,8 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.whatChangesInTheWorksheetDoesNotDrawWhatIsAroundItAgain -->
   <!-- test: AppUITests.theScreenRendersWithASentenceAboutItsFile -->
 - A result from the engine comes in its first form alone, exact unless it
-  was asked to approximate. A tap on it asks the engine, once, for its other
+  was asked to approximate. A tap on it, or none for a number that says only the
+  line again, asks the engine, once, for its other
   forms, from that form alone: its decimal where it is a number whose real
   and imaginary parts are not both shown to be rational, as those of i and
   1 + i are, then its factored and its expanded forms where each differs;
