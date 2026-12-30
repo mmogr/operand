@@ -2,7 +2,7 @@ import ExpressionCore
 
 /// What the sign after `f(x)` means: `defines` where no other line of the
 /// section defines f, and `equals` where one does. The keypad types `=` for
-/// both.
+/// both, and both are drawn `=`, so the line says which it is (`Line.sentence`).
 ///
 /// It is settled as the sign, or what stands left of it, is edited, and then it
 /// is kept, in the line's own tree. So no change to another line alters what
@@ -31,10 +31,8 @@ extension Worksheet {
         case .defines: break
         default: return edited
         }
-        guard let head, !Name.engineFunctions.contains(head) else {
-            return edited.settingSign(at: place, defines: false)
-        }
-        let isTaken = sections[section].lines.contains { $0.id != line.id && $0.defines(head) }
+        guard let function = edited.definableFunction else { return edited.settingSign(at: place, defines: false) }
+        let isTaken = sections[section].lines.contains { $0.id != line.id && $0.defines(function) }
         return edited.settingSign(at: place, defines: !isTaken)
     }
 }

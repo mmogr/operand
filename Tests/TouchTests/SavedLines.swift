@@ -11,8 +11,9 @@ struct SavedLines {
     /// The lines of each section, in order, each written with digits, `-`, `+`,
     /// `=`, `<`, `*` for ×, `:` for :=, names of one letter, `/` for one over
     /// the rest and `^` for the power of a number, which can have decimals, or of a
-    /// name to a whole number. The last of them all is the edited line. With `plotted`
-    /// each has its curve, and otherwise each of `plotting` has.
+    /// name to a whole number, and `(x)` for brackets around one digit or name.
+    /// The last of them all is the edited line. With `plotted` each has its curve,
+    /// and otherwise each of `plotting` has.
     init(_ sections: [[String]], plotted: Bool = false, plotting: Set<String> = []) {
         var (last, curves) = (0, 0)
         func identity() -> Int {
@@ -42,6 +43,11 @@ struct SavedLines {
             let node = #"{"id":\#(first),"kind":"power",\#(slots)}"#
             let rest = line[power.range.upperBound...]
             return rest.isEmpty ? node : node + "," + root(of: rest, from: first + 1 + base.count + exponent.count)
+        }
+        if let brackets = line.prefixMatch(of: /\(([0-9a-z])\)/) {
+            let node = #"{"id":\#(first),"kind":"brackets","contents":[\#(root(of: brackets.1, from: first + 1))]}"#
+            let rest = line[brackets.range.upperBound...]
+            return rest.isEmpty ? node : node + "," + root(of: rest, from: first + 2)
         }
         let rest = line.dropFirst()
         if character == "/" {

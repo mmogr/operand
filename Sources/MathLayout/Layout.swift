@@ -22,10 +22,10 @@ public struct Layout: Hashable, Sendable {
     /// The index in `boxes` of the box for each slot and node.
     let boxIndex: [BoxContent: Int]
 
-    /// `tree` laid out, with ≈ drawn before each node of `rounded`, as part of
-    /// that node's box.
+    /// `tree` laid out, with the sign after `f(x)` drawn `=`, and ≈ before each
+    /// node of `rounded`, as part of that node's box.
     public init(_ tree: ExpressionTree, metrics: FontMetrics, rounded: Set<NodeID> = []) {
-        let items = Item.list(tree)
+        let items = Item.list(tree.withItsSignAsDrawn)
         var fragments: [Fragment] = []
         fragments.reserveCapacity(items.count)
         for item in items.reversed() {
@@ -71,6 +71,18 @@ public struct Layout: Hashable, Sendable {
         places = Carets.places(items, boxes)
         caretIndex = Dictionary(uniqueKeysWithValues: places.enumerated().map { ($0.element.cursor, $0.offset) })
         boxIndex = Dictionary(uniqueKeysWithValues: boxes.enumerated().map { ($0.element.content, $0.offset) })
+    }
+}
+
+extension ExpressionTree {
+    /// The line with `=` for the `:=` after `f(x)`, as it is written by hand:
+    /// `f(x) = x²`, whichever the sign means. After a name alone, as in `a := 5`,
+    /// and after a function that no line can define, `:=` is drawn as it is.
+    fileprivate var withItsSignAsDrawn: ExpressionTree {
+        guard definableFunction != nil, let place = firstRelation, root.nodes[place].kind == .defines else {
+            return self
+        }
+        return settingSign(at: place, defines: false)
     }
 }
 

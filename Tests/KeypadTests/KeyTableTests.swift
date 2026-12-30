@@ -40,7 +40,7 @@ struct KeyTableTests {
     @Test func theKeyForADefinitionShowsTheFunctionItWouldDefine() throws {
         let key = try #require(KeyTable.keys.first { $0.action == .keypad(.defineFunction) })
         #expect(KeyTable.definition(of: nil).map(\.text).joined() == key.label)
-        #expect(KeyTable.definition(of: "g").map(\.text).joined() == "g(x) :=")
+        #expect(KeyTable.definition(of: "g").map(\.text).joined() == "g(x) =")
     }
 
     @Test func theMatrixKeyInsertsATwoByTwoOfEmptyCells() throws {

@@ -21,12 +21,13 @@ import ExpressionCore
 /// its own name, directly as `x := x + 1` or through the definitions it
 /// uses, is refused.
 ///
-/// A line typed as `f(x) := expression` defines a function: a call of it on
-/// a line below is its expression as typed, with what the call gives in
-/// place of the parameters (`Substitution`). It asks nothing itself, so
-/// what it says at a value is not what the engine makes of it before: after
-/// `f(x) := x/x`, `f(0)` divides by zero. The names in it that are not its
-/// parameters have the values the lines above it give them.
+/// A line typed as `f(x) = expression`, where its sign defines
+/// (`DefiningSign.swift`), gives a function: a call of it on a line below
+/// is its expression as typed, with what the call gives in place of the
+/// parameters (`Substitution`). It asks nothing itself, so what it says at a
+/// value is not what the engine makes of it before: after `f(x) = x/x`, `f(0)`
+/// divides by zero. The names in it that are not its parameters have the values
+/// the lines above it give them.
 struct Scope {
     private var definitions: [Name: Definition] = [:]
     /// The value of each definition that has one.

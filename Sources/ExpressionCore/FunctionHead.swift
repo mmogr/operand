@@ -18,6 +18,13 @@ extension ExpressionTree {
     /// is `f(x)` (`ArraySlice.functionHead`).
     public var functionHead: Name? { firstRelation.flatMap { root.nodes[..<$0].functionHead } }
 
+    /// The function that the line could define: the one it starts with, as f in
+    /// `f(x) = 4`, unless the engine has it, as `sin`. Where it is `nil`, `=` is
+    /// an equation and `:=` is drawn as it is.
+    public var definableFunction: Name? {
+        functionHead.flatMap { Name.engineFunctions.contains($0) ? nil : $0 }
+    }
+
     /// The line with the sign at `place` of its own row as `:=` if it `defines`,
     /// and as `=` if not. The node keeps its identity and so every place of
     /// the cursor stands.

@@ -118,6 +118,6 @@ public enum KeypadAction: Hashable, Sendable, CaseIterable {
     case shift
     /// Starts a new section at the line the keypad edits: a divider.
     case insertDivider
-    /// Starts the definition of a function on an empty line: `f(x) :=`.
+    /// Starts the definition of a function on an empty line: `f(x) =`.
     case defineFunction
 }

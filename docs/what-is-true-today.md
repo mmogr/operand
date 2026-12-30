@@ -786,27 +786,27 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aLineThatUsesADefinitionWithNoValueYetWaitsForIt -->
   <!-- test: WorksheetTests.aLineWhoseInputFailedSaysWhichAndShowsNoValue -->
   <!-- test: WorksheetTests.aDefinitionInTermsOfItselfIsRefusedAndTheLinesThatUseItSaySo -->
-- A line typed as `f(x) := x²` defines a function for the lines below it in
+- A line typed as `f(x) = x²` defines a function for the lines below it in
   its section: there `f(2)` is 4 and `f(a + 1)` is `(a + 1)²`. It takes one
   or more parameters, and is what was typed with what the call gives in
-  place of them, so after `f(x) := x/x`, `f(0)` divides by zero. A parameter
+  place of them, so after `f(x) = x/x`, `f(0)` divides by zero. A parameter
   is a name of its own definition alone: `x := 5` above changes nothing in
-  `f(x) := x²`. Any other name in the definition has the value the lines
+  `f(x) = x²`. Any other name in the definition has the value the lines
   above it give. The call is one operand: `f(2)²` is the square of `f(2)`
   and `2f(3)` twice `f(3)`.
   <!-- test: WorksheetTests.aDefinedFunctionIsCalledOnTheLinesBelow -->
   <!-- test: WorksheetTests.aBodyUsesTheDefinitionsAboveItAndItsParametersAreItsOwn -->
   <!-- test: WorksheetTests.aCallIsOneOperandWhateverStandsAroundIt -->
   <!-- test: AppUITests.aFunctionTypedIsCalledOnTheNextLine -->
-- `f(x) = x²` typed with `=` defines f the first time a section says it: the
-  sign turns to `:=` as it is typed, in the same step to undo, and the caret
+- `f(x) = x²` typed with `=` defines f the first time a section says it, which
+  is settled as the sign is typed, in the same step to undo, and the caret
   stays where it is. It does so where what stands left of the line's first sign
   is a name and one pair of brackets that holds only names, as `f(x)` or
   `f(x, y)`, and no other line of the section, above or below, defines that
   name; so `a(x) = 6` with nothing defined defines a. Anywhere else `=` is an
   equation, as in `f(2) = 4`, `2f(x) = 8`, `y = x²`, `a = 5` and
-  `sin(x) = 1`, and in `f(x) = 4` below `f(x) = x²`. `:=` typed by its key is
-  left as typed.
+  `sin(x) = 1`, and in `f(x) = 4` below `f(x) = x²`. `:=` typed by its key
+  stays the sign of a definition.
   <!-- test: WorksheetTests.eachShapeOfLeftSide -->
   <!-- test: WorksheetTests.anEquationOfAFunctionOfTwoNamesIsOneBelowItsDefinition -->
   <!-- test: WorksheetTests.aNameWithAValueIsNotDefinedAsAFunction -->
@@ -822,12 +822,38 @@ in the README, that names a test that does not exist or a check that
   <!-- test: AppUITests.theCaretStaysInsideTheBracketsAsTheSignTurns -->
   <!-- test: AppUITests.inPlaceOfANameTheSignIsAsTyped -->
   <!-- test: AppUITests.noKeyHasTheMarkOfADerivative -->
+- After `f(x)` the sign is drawn `=` whichever it means, that of the key `:=`
+  too, with every box and every place of the caret the same. The line says which it is in quiet words where an
+  answer would be: "defines f", or "equation", as `f(x) = 4` does below
+  `f(x) = x²`. `a := 5` is drawn as typed, and so is the `:=` of
+  `f(2) := 4` and `sin(x) := x²`, which define nothing and say why. No other
+  line has the words. A line that is refused says why in their place, and the
+  line of an operation has its answer there; a line that waits for a name has
+  them from the start. They are beside the line, or beneath one too long for
+  that, and never over its maths, on a screen 375 points wide and at the largest
+  text size; and no line is taller or shorter as the keypad edits it. VoiceOver
+  reads a definition as "f of x is defined as x squared" and then the words, and
+  says the words once a line is typed, as it says an answer. Solve is offered on
+  a line that says "equation" and not on one that says "defines f". Undo takes
+  the sign and its words away in one step. `make test-ui` finds the words where
+  they are in a closed iPhone Duo at the usual text size and the largest.
+  <!-- test: MathLayoutTests.afterAFunctionTheSignIsDrawnAsEquals -->
+  <!-- test: MathLayoutTests.anywhereElseItIsDrawnAsItIs -->
+  <!-- test: MathLayoutTests.aSecondSignIsDrawnAsItIs -->
+  <!-- test: WorksheetTests.aDefinitionAndAnEquationSayWhichTheyAreAndNoOtherLineDoes -->
+  <!-- test: WorksheetTests.aLineThatIsRefusedSaysWhyAndNotWhatItsSignMeans -->
+  <!-- test: WorksheetTests.aDefinitionThatWaitsForANameSaysItIsOne -->
+  <!-- test: WorksheetTests.aLineAnOperationMadeSaysNothingOfItsSign -->
+  <!-- test: AppUITests.theWordsAreBesideALineOrBeneathItAndNotOverIt -->
+  <!-- test: AppUITests.noLineChangesHeightAsItIsEdited -->
+  <!-- test: AppUITests.solveIsOfferedWhereTheLineSaysItIsAnEquation -->
+  <!-- test: AppUITests.undoTakesTheSignAndItsWordsAway -->
 - What that sign means is settled as the sign, or what stands left of it, is
   edited, and is then kept: no change to another line turns an equation into a
   definition or a definition into an equation. With its definition deleted,
   `f(x) = 4` says that no line above defines f and that the `=` typed again
   defines it here, and with its definition moved below it, that f is defined on
-  a line below. `:=` that stood after `f(x)` is `=` once the left side is
+  a line below. The sign of a definition is an equation's once the left side is
   edited to be no `f(x)`. A saved worksheet opens with every line as it was.
   Every row of the reading's fixture, and every line these tests type, reads
   after an edit as it is typed, but the few that define a function by `=`,
@@ -848,8 +874,8 @@ in the README, that names a test that does not exist or a check that
   `×` there in what it writes itself, as `x × (x + 1)²`.
   A parameter in its own definition, and the variable of a sum, a product,
   an integral, a derivative or a limit in its body, is a value, so
-  `f(x) := x(x + 1)` is `x × (x + 1)`. Where it is spelt as a function is,
-  as the f of `g(f) := f(2)` after `f(x) := x²`, it is refused before
+  `f(x) = x(x + 1)` is `x × (x + 1)`. Where it is spelt as a function is,
+  as the f of `g(f) = f(2)` after `f(x) = x²`, it is refused before
   brackets, and the sentence says to put `×` between them or rename one.
   <!-- test: WorksheetTests.aNameDefinedAsAValueMultipliesTheBracketsAfterIt -->
   <!-- test: WorksheetTests.aParameterOrATemplatesVariableMultipliesTheBracketsAfterIt -->
@@ -1655,7 +1681,7 @@ the engine's queue over a scripted engine.
   <!-- test: KeypadTests.theKeypadOpensOnBasicAndTheTabStaysWhateverIsPressed -->
   <!-- test: KeypadTests.shiftHoldsForOneLetter -->
   <!-- test: AppUITests.choosingATabKeepsTheLineAndItsSelection -->
-- On the tab Calc, the key `f(x) :=` starts the definition of a function
+- On the tab Calc, the key `f(x) =` starts the definition of a function
   on an empty line, with the caret after it, as one step to undo. It takes
   the first of f, g and h that no other line of the section defines, above or
   below, and shows which. It is dimmed, and does nothing, on a line that
@@ -2408,6 +2434,7 @@ the engine's queue over a scripted engine.
   <!-- test: WorksheetTests.theLineIsSavedAndReopenedWithWhatWasPutInPlaceAndItsAnswer -->
   <!-- test: SymPyEngineTests.whatGoesInPlaceOfANameGoesThereOnceAndIsNotBoundByATemplate -->
 - Help, opened from the toolbar's menu, says how a function is defined and called,
+  with "defines f" beside the definition as its line has it,
   then lists every operation of the table as its worked examples, then Plot as a plotted line, and a long press on a badge
   shows its own. Each operation's
   is drawn by the views a worksheet line is drawn by: the operation's name,
@@ -2422,6 +2449,7 @@ the engine's queue over a scripted engine.
   <!-- test: WorksheetTests.piIsApproximatedToTheBadgesTenDigits -->
   <!-- test: WorksheetTests.substituteShowsWhatIsPutInPlaceOfTheName -->
   <!-- test: AppUITests.everyOperationsExampleIsDrawnByTheWorksheetsViews -->
+  <!-- test: AppUITests.helpSaysWhatTheLineSays -->
   <!-- test: AppUITests.helpRenders -->
 - Licences, opened from the toolbar's menu, says that Operand is licensed
   AGPL-3.0-only and where its source is, then lists each thing the app carries
@@ -3219,7 +3247,7 @@ frame up for as long as the reading takes. That time has not been measured on
 a phone.
 
 No key types a Greek letter, though a name may hold one, or a name of more
-than one letter. After f(x) := d/dx x², f(2) is refused: in a function with a
+than one letter. After f(x) = d/dx x², f(2) is refused: in a function with a
 derivative or an indefinite integral by its parameter, nothing can go in
 place of that parameter, and f(x) itself is refused once x has a value. A
 parameter in the limits or the body of a definite integral is not affected.
@@ -3227,7 +3255,7 @@ VoiceOver reads a line with a call part by part, as a
 name and brackets, and not as f of 2.
 
 Neither an equation nor a function's definition is worked out, so
-`y = d/dx x²` and `f(x) := d/dx x²` are not offered Plot. The derivative
+`y = d/dx x²` and `f(x) = d/dx x²` are not offered Plot. The derivative
 typed on a line of its own is, as each says if it was plotted before.
 <!-- test: WorksheetTests.aLineThatHoldsATemplateAndHasNoAnswerInOneNameIsNotOfferedPlot -->
 

@@ -141,6 +141,11 @@ from then on. Reading is still a function of the line's tree and the names
 defined above it, and no rule of it changed: were the reading to choose, a line
 would change its meaning as another line was deleted or moved.
 
+Issue #576 has both signs drawn `=` after `f(x)`, and the line say which it is.
+So one drawing stands for two trees there, and what tells them apart is beside
+the maths and not in it. Which lines those are is said once, by the tree
+(`ExpressionTree.definableFunction`), for the worksheet and for the layout.
+
 Since acceptance, issue #342 has an answer's fraction drawn with its minus
 before it: −(2x/3) for `["div",["mul",-2,"x"],3]`, which reads back as −1
 times 2x/3, the same value and another structure. What is typed reads as
