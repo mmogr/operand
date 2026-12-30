@@ -99,9 +99,8 @@ public struct WorksheetView: View {
                     lines(size: size, layout: layout)
                 } keypad: {
                     KeypadView(
-                        face: session.editor.face, isEnabled: session.carriesOut,
-                        drawing: .worksheet, function: session.functionToDefine?.text,
-                        fold: layout == .linesOverKeypad ? fold : nil,
+                        face: session.editor.face, isEnabled: Line.carriesOut,
+                        drawing: .worksheet, fold: layout == .linesOverKeypad ? fold : nil,
                         emptyLine: {
                             SystemKeyboard.putAway()
                             session.emptyLine()

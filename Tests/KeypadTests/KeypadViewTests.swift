@@ -36,8 +36,18 @@ struct KeypadViewTests {
             #expect(arrangement.rows(face).count == rows)
             for row in arrangement.rows(face) {
                 #expect(row.flatMap { Array($0.columns) } == Array(0..<columns), "\(face)")
-                #expect(row.allSatisfy { $0.key != nil }, "\(face)")
             }
+        }
+    }
+
+    /// Every cell has a key but the last of the tab Calc's twelve.
+    @Test(arguments: [(KeypadArrangement.tall, 1, 5), (.wide, 3, 2)])
+    func oneCellIsEmptyAndItIsAtTheEndOfTheTabCalc(_ arrangement: KeypadArrangement, row: Int, column: Int) {
+        for face in Self.faces {
+            let empty = arrangement.rows(face).enumerated().flatMap { row, cells in
+                cells.filter { $0.key == nil }.map { KeyCell(row: row, column: $0.columns.lowerBound) }
+            }
+            #expect(empty == (face.tab == .calculus ? [KeyCell(row: row, column: column)] : []), "\(face)")
         }
     }
 
@@ -75,7 +85,7 @@ struct KeypadViewTests {
             KeypadArrangement.tall.rows(KeypadFace(tab: tab)).prefix(2).flatMap { $0 }.compactMap(\.key?.label)
         }
         #expect(above[0] == ["□/□", "x□", "√□", "ⁿ√□", "(", ")", "|□|", "eˣ", "π", "e", "°", ","])
-        #expect(above[1] == ["∫", "∫", "d/d□", "lim", "Σ", "Π", "[□]", "∞", "i", "!", "f(x) ="])
+        #expect(above[1] == ["∫", "∫", "d/d□", "lim", "Σ", "Π", "[□]", "∞", "i", "!", "f(x)"])
         #expect(
             above[2] == [
                 "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",

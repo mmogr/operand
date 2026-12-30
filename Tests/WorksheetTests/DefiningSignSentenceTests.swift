@@ -31,11 +31,6 @@ struct DefiningSignSentenceTests {
     @Test func aLineThatIsRefusedSaysWhyAndNotWhatItsSignMeans() async throws {
         #expect(try await Self.said("f(x)=") == ["This operator has nothing on one side of it."])
         #expect(try await Self.said("f(x)=f(x)+1") == ["The name f is defined in terms of itself."])
-        #expect(
-            try await Self.said(Self.above, "f(x):4") == [
-                "defines f", "The name f is defined already in this section.",
-            ]
-        )
         let worksheet = try Worksheet().pressing([Self.above, "f(x)=4"])
         let alone = try worksheet.applying(.removeLine(worksheet.lines[0].id))
         #expect(
@@ -43,6 +38,21 @@ struct DefiningSignSentenceTests {
                 "No line above defines f. To define it here, delete the = and type it again."
             ]
         )
+    }
+
+    /// `f(x) := 7` is drawn as the equation is, so a second one says how it can be
+    /// one, and typed so it is; `a := 5` and `f := 5` are drawn as they are.
+    @Test func aSecondDefinitionDrawnAsAnEquationSaysHowToMakeItOne() async throws {
+        let twice = "The name f is defined already in this section."
+        let how = " To make this an equation, delete the = and type it again."
+        for first in [Self.above, "f(x):x^2", "f:3"] {
+            let worksheet = try Worksheet().pressing([first, "f(x):7"])
+            #expect(await worksheet.settled.lines[1].sentence == twice + how, "\(first)")
+            let equated = try worksheet.pressing("~=", on: worksheet.lines[1].id, from: Cursor(slot: .root, offset: 3))
+            #expect(await equated.settled.lines[1].sentence == "equation", "\(first)")
+        }
+        #expect(try await Self.said(Self.above, "f:5").last == twice)
+        #expect(try await Self.said("f:3", "f:5").last == twice)
     }
 
     /// `a := √2` waits for the engine, and a definition that uses a says already

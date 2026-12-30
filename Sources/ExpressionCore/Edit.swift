@@ -7,6 +7,7 @@
 /// | A template | inserted empty; cursor in its first slot | holds the run; cursor in its first empty slot |
 /// | A template over the operand | holds the operand before the cursor, as over a run | as a template |
 /// | The power of e | inserted; cursor in its empty exponent | holds the run as its exponent; cursor past it |
+/// | A call | inserted, its argument in brackets; cursor past it | holds the run in its brackets; cursor past it |
 /// | A limit's side | its sign raised over the operand before the cursor | raised over the run; cursor past it |
 /// | Backspace | removes an atom or an empty template, else steps in, as below | removes the run; the slot stays |
 ///
@@ -63,6 +64,10 @@ public enum Edit: Hashable, Sendable {
     /// Inserts a power whose base is the constant e, or makes the selection
     /// the exponent of one.
     case insertPowerOfE
+    /// Inserts the first name and, in brackets after it, the second, as `f(x)`,
+    /// or puts the name before the selection and the selection in the brackets.
+    /// The nodes are those the name's key and the brackets' make.
+    case insertCall(Name, argument: Name)
     /// Raises the − or + that names a limit's side (`LimitSide`) over the
     /// operand before the cursor, or the selection.
     case nameSide(LimitSide)

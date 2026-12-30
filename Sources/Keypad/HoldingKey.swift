@@ -16,6 +16,9 @@ struct HoldingKey: View {
 
     /// How long the finger is on the key before the row is shown.
     static let delay = Duration.milliseconds(300)
+    /// What a call's label leaves clear above it for what the key offers, in
+    /// points, as its brackets are as high as that. A sign's is not.
+    private static let offeredHeight = 11.0
 
     /// Where the finger is, from the key's top left, until it lifts or the
     /// system takes the touch.
@@ -30,6 +33,7 @@ struct HoldingKey: View {
             let row = HeldRow(held.count, over: bounds, within: keypad)
             let choice = finger.flatMap(row.choice)
             label
+                .padding(.top, key.template == nil ? 0 : Self.offeredHeight)
                 .modifier(KeyGround(tone: KeyTone(key.action), isPressed: choice == .key))
                 .overlay(alignment: .topTrailing) { offered }
                 .gesture(
@@ -38,7 +42,7 @@ struct HoldingKey: View {
                         .onEnded { touch in lift(row.choice(at: touch.location)) }
                 )
                 .overlay(alignment: .topLeading) {
-                    if isOpen { HeldKeys(keys: held, row: row, choice: choice) }
+                    if isOpen { HeldKeys(keys: held, drawing: label.drawing, row: row, choice: choice) }
                 }
         }
         .task(id: finger != nil) {
@@ -59,8 +63,9 @@ struct HoldingKey: View {
 
     /// What it holds, small in its corner.
     private var offered: some View {
-        Text(held.map(\.label).joined())
+        Text(held.map(\.mark).joined())
             .font(.caption2)
+            .italic(key.template != nil)
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .foregroundStyle(.white.opacity(contrast == .increased ? 1 : 0.7))
             .padding(.top, 1)
@@ -82,6 +87,7 @@ struct HoldingKey: View {
 /// the finger is on in amber.
 private struct HeldKeys: View {
     let keys: [Key]
+    let drawing: KeyDrawing?
     let row: HeldRow
     let choice: HeldRow.Choice?
     @Environment(\.colorSchemeContrast) private var contrast
@@ -89,7 +95,7 @@ private struct HeldKeys: View {
     var body: some View {
         HStack(spacing: KeypadView.spacing) {
             ForEach(Array(keys.enumerated()), id: \.element) { index, key in
-                KeyLabel(key: key, drawing: nil, function: nil)
+                KeyLabel(key: key, drawing: drawing)
                     .modifier(KeyGround(tone: choice == .offered(index) ? .execute : .digit, isPressed: false))
             }
         }

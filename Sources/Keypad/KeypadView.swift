@@ -8,28 +8,25 @@ import SwiftUI
 /// dimmed and sends nothing. A key that types a letter, a constant or a
 /// template shows it as `drawing` draws it, which the caller gives as the
 /// worksheet does, and a key's accessibility label is its name in the table
-/// whatever it shows. The key for a definition shows `function`, the name it
-/// would define, if it is given. A key that offers others while it is held is a
+/// whatever it shows. A key that offers others while it is held is a
 /// `HoldingKey`. No key is on `fold`, where a phone's fold crosses a wide
 /// keypad from top to bottom.
 public struct KeypadView: View {
     let face: KeypadFace
     let isEnabled: (KeyAction) -> Bool
     let drawing: KeyDrawing?
-    let function: String?
     let fold: ClosedRange<Double>?
     let emptyLine: (() -> Void)?
     let send: (KeyAction) -> Void
 
     public init(
         face: KeypadFace, isEnabled: @escaping (KeyAction) -> Bool = { _ in true },
-        drawing: KeyDrawing? = nil, function: String? = nil, fold: ClosedRange<Double>? = nil,
+        drawing: KeyDrawing? = nil, fold: ClosedRange<Double>? = nil,
         emptyLine: (() -> Void)? = nil, send: @escaping (KeyAction) -> Void
     ) {
         self.face = face
         self.isEnabled = isEnabled
         self.drawing = drawing
-        self.function = function
         self.fold = fold
         self.emptyLine = emptyLine
         self.send = send
@@ -99,10 +96,9 @@ public struct KeypadView: View {
 
 extension KeypadView {
     /// How many times as large as at the usual text size the letters on `key` are,
-    /// a key `width` points across where one column is `column`. The start of a
-    /// definition has no room to grow.
+    /// a key `width` points across where one column is `column`.
     private func growth(of key: Key, in width: Double, column: Double) -> Double {
-        let growth = key.action == .keypad(.defineFunction) ? 1 : max(1, digits / Self.usualDigits)
+        let growth = max(1, digits / Self.usualDigits)
         guard growth > 1, key.letter == .function, let drawing else { return growth }
         let names = KeyTable.keys.filter { $0.letter == .function }.map(\.label)
         let margins = 2 * KeyLabel.margin
@@ -115,7 +111,7 @@ extension KeypadView {
     /// takes that.
     @ViewBuilder
     private func button(_ key: Key, growth: Double) -> some View {
-        let label = KeyLabel(key: key, drawing: drawing, function: function, growth: growth)
+        let label = KeyLabel(key: key, drawing: drawing, growth: growth)
         let style = KeyStyle(tone: KeyTone(key.action))
         let held = KeyTable.held(on: key)
         if key.action == .edit(.backspace), let emptyLine {
@@ -130,12 +126,10 @@ extension KeypadView {
 }
 
 /// A key's template, letter or constant as `drawing` draws it, or its label as
-/// text, with its limits small at its right when it has them; or the start of
-/// the definition of `function`.
+/// text, with its limits small at its right when it has them.
 struct KeyLabel: View {
     let key: Key
     let drawing: KeyDrawing?
-    let function: String?
     /// How many times as large as at the usual text size its letters are.
     var growth = 1.0
 
@@ -148,17 +142,7 @@ struct KeyLabel: View {
 
     private var text: some View {
         HStack(spacing: 1) {
-            if key.action == .keypad(.defineFunction) {
-                HStack(spacing: 0) {
-                    ForEach(KeyTable.definition(of: function), id: \.self) { part in
-                        if let kind = part.letter, let drawing {
-                            drawing.letter(part.text, kind, growth)
-                        } else {
-                            Text(part.text).fontWeight(.semibold)
-                        }
-                    }
-                }
-            } else if let kind = key.letter, let drawing {
+            if let kind = key.letter, let drawing {
                 drawing.letter(key.label, kind, growth)
             } else {
                 Text(key.label).fontWeight(key.isSign ? .semibold : nil)

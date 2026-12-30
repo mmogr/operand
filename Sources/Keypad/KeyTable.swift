@@ -15,13 +15,14 @@ import ExpressionCore
 /// to a power; every other template key inserts its template empty, or wraps
 /// the selection; the matrix key's template is a 2×2 of empty cells, which the
 /// tools beside the line then grow or shrink. The degree key marks the number
-/// before the cursor as degrees, and `f(x) =` starts a function's definition.
-/// The signs of an inequality are offered by a press held on `=`.
+/// before the cursor as degrees, and `f(x)` types what it says, or puts f around
+/// the selection. A press held on `f(x)` offers g and h, and one held on `=` the
+/// signs of an inequality.
 public enum KeyTable {
     public static let keys: [Key] =
         basic + calculus + trigonometry + more + digits
         + letters("abcdefghijklmnopqrstuvwxyz", theta: "θ", .letters)
-        + letters("ABCDEFGHIJKLMNOPQRSTUVWXYZ", theta: "Θ", .capitals, prefix: "capital ") + last + inequalities
+        + letters("ABCDEFGHIJKLMNOPQRSTUVWXYZ", theta: "Θ", .capitals, prefix: "capital ") + last + inequalities + calls
 
     /// The keys a press held on `key` offers, from the left.
     static func held(on key: Key) -> [Key] {
@@ -30,15 +31,6 @@ public enum KeyTable {
 
     /// What the power key is drawn on: `x`.
     static let operand = Edit.insert(.name(Name("x")!))
-
-    /// What the key for a definition shows, in the parts it is drawn in:
-    /// `g(x) =` for the function g, and its label, of f, for none.
-    static func definition(of function: String?) -> [KeyLabelPart] {
-        [
-            KeyLabelPart(text: function ?? "f", letter: .name), KeyLabelPart(text: "(", letter: nil),
-            KeyLabelPart(text: "x", letter: .name), KeyLabelPart(text: ") =", letter: nil),
-        ]
-    }
 
     private static func edit(_ edit: Edit) -> KeyAction { .edit(edit) }
 
@@ -104,7 +96,7 @@ public enum KeyTable {
         key("∞", "infinity", cell(.tab(.calculus), 1, 1), edit(.insert(.constant(.infinity)))),
         key("i", "the imaginary unit i", cell(.tab(.calculus), 1, 2), edit(.insert(.constant(.imaginaryUnit)))),
         key("!", "factorial", cell(.tab(.calculus), 1, 3), edit(.insert(.factorial))),
-        key("f(x) =", "define a function", cell(.tab(.calculus), 1, 4, width: 2), .keypad(.defineFunction)),
+        call("f", cell(.tab(.calculus), 1, 4)),
     ]
 
     static let trigonometry: [Key] = [
@@ -163,6 +155,15 @@ public enum KeyTable {
 
     private static func comparison(_ sign: Comparison, _ name: String, _ column: Int) -> Key {
         key(sign.sign, name, cell(.held(edit(.insert(.equals))), 0, column), edit(.insert(.comparison(sign))))
+    }
+
+    /// The other two names a function has first, over the key for f.
+    static let calls: [Key] = ["g", "h"].enumerated().map { column, name in
+        call(name, cell(.held(call("f", cell(.tab(.calculus), 1, 4)).action), 0, column))
+    }
+
+    private static func call(_ name: String, _ place: KeyPlace) -> Key {
+        key("\(name)(x)", "\(name) of x", place, edit(.insertCall(Name(name)!, argument: Name("x")!)))
     }
 
     /// Backspace and next-slot, in the same places in the digits and the

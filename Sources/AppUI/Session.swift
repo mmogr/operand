@@ -144,20 +144,14 @@ public final class Session {
     public var canRedo: Bool { replacing == nil && history.canRedo }
 
     /// Presses the key with `action`: `EXE` moves on (`execute()`), the
-    /// divider key divides the section (`insertDivider()`), the key for a
-    /// definition starts one (`functionToDefine`), backspace on an empty line
-    /// removes it (`SessionRemoval.swift`), and any other
-    /// key changes the editor's line, and the worksheet with it. The
-    /// section of the line the keypad then edits is unfolded.
+    /// divider key divides the section (`insertDivider()`), backspace on an
+    /// empty line removes it (`SessionRemoval.swift`), and any other key changes
+    /// the editor's line, and the worksheet with it. The section of the line the
+    /// keypad then edits is unfolded.
     public func press(_ action: KeyAction) {
         switch action {
         case .keypad(.execute): execute()
         case .keypad(.insertDivider): insertDivider()
-        case .keypad(.defineFunction):
-            guard let name = functionToDefine else { return }
-            editor.press(action)
-            editor.define(name)
-            commit()
         case .edit(.backspace) where removesLine:
             editor.press(action)
             delete(editing)

@@ -65,6 +65,23 @@ struct WideKeypadTests {
         #expect(abs(foot - KeypadView.spacing) <= 0.5 && abs(top - (height - KeypadView.spacing)) <= 0.5)
     }
 
+    /// The tab Calc has a cell with no key, and each of its keys is where Basic's
+    /// is in the same cell, and as large.
+    @Test(arguments: [382.0, 669])
+    func theCellWithNoKeyMovesNoOtherKey(_ width: Double) async throws {
+        let arrangement = KeypadArrangement(width: width)
+        let basic = try await Drawn(KeypadFace(), width: width, height: arrangement.height)
+        let calculus = try await Drawn(KeypadFace(tab: .calculus), width: width, height: arrangement.height)
+        #expect(calculus.keys.count == basic.keys.count - 1)
+        for (key, frame) in calculus.keys.map({ ($0.key, $0.frame) }) {
+            let other = try #require(
+                basic.keys.first { $0.key.place.cell(in: arrangement) == key.place.cell(in: arrangement) }
+            ).frame
+            #expect(abs(other.minX - frame.minX) <= 0.5 && abs(other.maxX - frame.maxX) <= 0.5, "\(key.name)")
+            #expect(abs(other.minY - frame.minY) <= 0.5 && abs(other.maxY - frame.maxY) <= 0.5, "\(key.name)")
+        }
+    }
+
     /// The keypad beside the graph begins where the fold ends.
     @Test func theDigitsAreInOnePlaceWithTheGraphAndWithout() async throws {
         let alone = try await Drawn(KeypadFace(), width: 867, height: 222, fold: Self.fold)

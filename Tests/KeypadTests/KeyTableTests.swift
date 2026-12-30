@@ -37,10 +37,20 @@ struct KeyTableTests {
         #expect(actions == Set(KeypadAction.allCases))
     }
 
-    @Test func theKeyForADefinitionShowsTheFunctionItWouldDefine() throws {
-        let key = try #require(KeyTable.keys.first { $0.action == .keypad(.defineFunction) })
-        #expect(KeyTable.definition(of: nil).map(\.text).joined() == key.label)
-        #expect(KeyTable.definition(of: "g").map(\.text).joined() == "g(x) =")
+    /// Each types what it shows. The name is what VoiceOver says.
+    @Test func theKeyForFOffersGAndHAndEachTypesWhatItSays() throws {
+        let key = try #require(KeyTable.keys.first { $0.label == "f(x)" })
+        #expect(key.place.part == .tab(.calculus) && key.place.width == 1 && key.name == "f of x")
+        let held = KeyTable.held(on: key)
+        #expect(held.map(\.label) == ["g(x)", "h(x)"] && held.map(\.name) == ["g of x", "h of x"])
+        #expect(held.map(\.mark) == ["g", "h"])
+        for (key, name) in zip([key] + held, ["f", "g", "h"]) {
+            guard case .edit(let edit) = key.action else { throw KeyTableError.notAnEdit }
+            let edited = try ExpressionTree.empty.applying(
+                edit, at: Cursor(slot: .root, offset: 0), ids: IdentitySource())
+            #expect(edited.tree.functionHead == nil && edited.tree.root.nodes[...].functionHead?.text == name)
+            #expect(edited.cursor == Cursor(slot: .root, offset: 2))
+        }
     }
 
     @Test func theMatrixKeyInsertsATwoByTwoOfEmptyCells() throws {
@@ -79,7 +89,8 @@ struct KeyTableTests {
             held.map(\.name) == [
                 "is less than", "is greater than", "is less than or equal to", "is greater than or equal to",
             ])
-        #expect(KeyTable.keys.filter { !KeyTable.held(on: $0).isEmpty } == [equals])
+        #expect(held.map(\.mark) == held.map(\.label))
+        #expect(KeyTable.keys.filter { !KeyTable.held(on: $0).isEmpty }.map(\.label) == ["f(x)", "="])
     }
 }
 
