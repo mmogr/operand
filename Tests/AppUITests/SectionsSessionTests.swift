@@ -76,6 +76,17 @@ struct SectionsSessionTests {
         #expect(widths(370, placeholder: 370) == [300, 300])
     }
 
+    /// Return ends the title and leaves it, at its end and in the middle of it, and
+    /// what is pasted on more than one row is one.
+    @Test func aTitleIsOneLineOfWhatIsInItsField() {
+        #expect(DividerRow.title(typed: "Rent", over: "Ren") == "Rent")
+        #expect(DividerRow.title(typed: "", over: "R")?.isEmpty == true)
+        #expect(DividerRow.title(typed: "Rents\n", over: "Rents") == nil)
+        #expect(DividerRow.title(typed: "Re\nnts", over: "Rents") == nil)
+        #expect(DividerRow.title(typed: "\n", over: "") == nil)
+        #expect(DividerRow.title(typed: "Rents\nand loans", over: "") == "Rents and loans")
+    }
+
     @Test func theWorksheetRendersWithAFoldedSection() throws {
         let session = try Self.divided()
         session.toggle(session.history.present.sections[0].id)
