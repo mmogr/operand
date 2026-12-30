@@ -43,6 +43,18 @@ opt_in_rules:
   - unneeded_parentheses_in_closure_argument
   - yoda_condition
 
+# The system rounds a scaled metric to whole pixels, so one that starts from 1 goes
+# in steps of a half or a third, and on some phones stays at 1 while text grows.
+custom_rules:
+  scale_of_one:
+    name: Scale of One
+    regex: '@ScaledMetric\b(\([^)]*\))?[^=@]*=\s*1(\.0*)?\b(?![.\d])|@ScaledMetric\(\s*wrappedValue:\s*1(\.0*)?\s*[,)]'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: >-
+      It is rounded to whole pixels. A scale of maths is a TextScale, and any other a length over what it
+      is at the usual text size.
+    severity: error
+
 # swift-format writes a trailing comma after the last element of a
 # collection that spans lines, and puts the opening brace of a statement on a
 # line of its own when the statement's condition wraps. These settings make

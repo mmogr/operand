@@ -52,8 +52,8 @@ public struct WorksheetView: View {
     /// Whether the graph is open; the session keeps what it shows while it is
     /// closed.
     @State private var showsGraph: Bool
-    /// How far the reader's text size scales the maths, as `ExpressionView` does.
-    @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
+    /// How far the reader's text size scales the maths.
+    @TextScale private var textScale
     @Environment(\.horizontalSizeClass) private var widthClass
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var isStill

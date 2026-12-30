@@ -1682,7 +1682,9 @@ the engine's queue over a scripted engine.
   `y × 2`, editing the first to `x := 5` makes the third 12. `ans` is dimmed
   until there is a result to recall. The lines' size is a fourteenth of the
   width, from 22 points to the 27 a closed iPhone Duo gives, so opening the
-  phone does not make the maths larger. It grows with the reader's text size.
+  phone does not make the maths larger. It grows with the reader's text size, as
+  far as the system scales a title and not in steps, which `make test-ui`
+  measures from the usual size to the largest without the accessibility sizes.
   <!-- test: AppUITests.oneThenPlusThenAFractionOfTwoOverThreeIsTyped -->
   <!-- test: AppUITests.theCloseBracketsKeyLeavesTheBrackets -->
   <!-- test: AppUITests.backspaceAtTheStartDoesNothing -->

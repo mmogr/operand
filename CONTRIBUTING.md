@@ -207,6 +207,7 @@ seen.
 | Formatting | `make fmt-check` |
 | Lint, warnings as errors; workflows | `make lint` |
 | Shell scripts pass shellcheck | `make lint` |
+| No `@ScaledMetric` starts from 1, as the system rounds one to whole pixels: how far maths is scaled is `TextScale`, in `Sources/Editor` | `scale_of_one` in `.swiftlint.yml`, in `make lint`; `scripts/gates_selftest.sh`, in `make selftest` |
 | The compiler warns of nothing in the package, its tests, the app target or `SymPyEngine`: each is told to make a warning an error, and a warning it makes no error of even so, such as a main-actor value of a view read off that actor, fails the build. The tests of the app's project and the trial are not read for such a one | `scripts/build_warnings.sh`, in `make build`, `make build-app` and `make test`; `scripts/gates_selftest.sh`, in `make selftest` |
 | A module imports only what its row of the module table allows, and only a test target, or the program that writes a fixture, imports `Tests/TestSupport`. `Trial/` is outside the table; `scripts/check_trial.py` holds it apart from the app | `scripts/check_boundaries.sh`, in `make enforce` |
 | Outside `Trial/`, only `SymPyEngine` imports Python or the CPython API; only `Intelligence` imports a model framework | `scripts/check_boundaries.sh`, in `make enforce` |

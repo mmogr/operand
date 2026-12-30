@@ -1,3 +1,4 @@
+import Editor
 import SwiftUI
 import Worksheet
 
@@ -17,7 +18,7 @@ struct LineAnswer: View {
     let line: Worksheet::Line
     let held: HeldAnswers.Held?
     let pointSize: Double
-    @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
+    @TextScale private var textScale
 
     var body: some View {
         let progress = held == nil || session.held.moving == nil ? session.progress(of: line) : nil

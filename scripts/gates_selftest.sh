@@ -21,6 +21,15 @@ plant lint 'Planted\.swift.*\(todo\)' Sources/ExpressionCore/Planted.swift '// T
 plant lint 'Planted\.swift.*\(todo\)' Tests/ExpressionCoreTests/Planted.swift '// TODO: planted'
 plant lint 'Planted\.swift.*\(todo\)' App/Operand/Planted.swift '// TODO: planted'
 plant lint 'Planted\.swift.*\(todo\)' Trial/EngineTrial/Planted.swift '// TODO: planted'
+plant lint 'Planted\.swift.*\(scale_of_one\)' Sources/ExpressionCore/Planted.swift 'struct Planted {
+    @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
+}'
+plant lint 'Planted\.swift.*\(scale_of_one\)' Sources/ExpressionCore/Planted.swift 'struct Planted {
+    @ScaledMetric private var textScale: Double = 1
+}'
+plant lint 'Planted\.swift.*\(scale_of_one\)' Sources/ExpressionCore/Planted.swift 'struct Planted {
+    @ScaledMetric(wrappedValue: 1, relativeTo: .title2) private var textScale
+}'
 # The plant is the literal text $1, for shellcheck to find unquoted.
 # shellcheck disable=SC2016
 plant lint 'planted\.sh.*SC2086' scripts/planted.sh '#!/bin/sh

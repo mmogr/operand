@@ -1,3 +1,4 @@
+import Editor
 import SwiftUI
 import Worksheet
 
@@ -8,10 +9,9 @@ import Worksheet
 struct VariablesPanel: View {
     let sections: [SectionNames]
     let reveal: (LineID) -> Void
-    /// The size of a value, which is that of a name, in points.
-    @ScaledMetric(relativeTo: .title3) private var valueSize = 20.0
-    /// How far `AnswerView` scales the size it is given, which is in coarser steps.
-    @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
+    /// The size of a name and of its value, in points at the default text size.
+    private static let pointSize = 20.0
+    @TextScale private var textScale
 
     var body: some View {
         List {
@@ -63,13 +63,13 @@ struct VariablesPanel: View {
 
     private func row(_ variable: Variable) -> some View {
         HStack {
-            Text(Self.title(variable)).font(.system(.title3, design: .serif)).italic()
+            Text(Self.title(variable)).font(.system(size: Self.pointSize * textScale, design: .serif)).italic()
             // So that a value as wide as the row does not read as one with the name.
-            Spacer(minLength: valueSize / 2)
+            Spacer(minLength: Self.pointSize * textScale / 2)
             if let sentence = variable.sentence {
                 Text(sentence).font(.callout).multilineTextAlignment(.trailing)
             } else {
-                AnswerView(form: variable.value, sentence: nil, pointSize: valueSize / textScale, turn: nil)
+                AnswerView(form: variable.value, sentence: nil, pointSize: Self.pointSize, turn: nil)
             }
         }
         .contentShape(Rectangle())

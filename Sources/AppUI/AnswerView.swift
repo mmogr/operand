@@ -36,9 +36,8 @@ struct AnswerView: View {
     /// The answer's font size in points at the default text size.
     let pointSize: Double
     let turn: (() -> Void)?
-    /// How far the reader's text size scales what is written as text: as far as
-    /// `ExpressionView` scales maths.
-    @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
+    /// How far the reader's text size scales what is written as text.
+    @TextScale private var textScale
     @Environment(\.colorSchemeContrast) private var contrast
 
     /// How strong a dimmed form is: about as faint as amber can be on the edited
