@@ -794,6 +794,48 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.aBodyUsesTheDefinitionsAboveItAndItsParametersAreItsOwn -->
   <!-- test: WorksheetTests.aCallIsOneOperandWhateverStandsAroundIt -->
   <!-- test: AppUITests.aFunctionTypedIsCalledOnTheNextLine -->
+- `f(x) = x²` typed with `=` defines f the first time a section says it: the
+  sign turns to `:=` as it is typed, in the same step to undo, and the caret
+  stays where it is. It does so where what stands left of the line's first sign
+  is a name and one pair of brackets that holds only names, as `f(x)` or
+  `f(x, y)`, and no other line of the section, above or below, defines that
+  name; so `a(x) = 6` with nothing defined defines a. Anywhere else `=` is an
+  equation, as in `f(2) = 4`, `2f(x) = 8`, `y = x²`, `a = 5` and
+  `sin(x) = 1`, and in `f(x) = 4` below `f(x) = x²`. `:=` typed by its key is
+  left as typed.
+  <!-- test: WorksheetTests.eachShapeOfLeftSide -->
+  <!-- test: WorksheetTests.anEquationOfAFunctionOfTwoNamesIsOneBelowItsDefinition -->
+  <!-- test: WorksheetTests.aNameWithAValueIsNotDefinedAsAFunction -->
+  <!-- test: WorksheetTests.theTemplateACallIsWrittenWithIsAHeadToo -->
+  <!-- test: WorksheetTests.theLinesBelowCallAFunctionDefinedByEquals -->
+  <!-- test: WorksheetTests.aLineBelowDefinesTheNameAsMuchAsOneAbove -->
+  <!-- test: WorksheetTests.aNewSectionDefinesTheNameAfresh -->
+  <!-- test: WorksheetTests.aLinePartWayTypedNeverHasAnotherMeaning -->
+  <!-- test: WorksheetTests.theKeyForADefinitionIsLeftAsTyped -->
+  <!-- test: WorksheetTests.aFunctionDefinedByEqualsIsTheLineTheOtherKeyTypes -->
+  <!-- test: AppUITests.equalsAndWhatItMeansAreOneStepAndTheCaretStays -->
+  <!-- test: AppUITests.aFunctionTypedWithEqualsIsCalledAndThenEquated -->
+  <!-- test: AppUITests.theCaretStaysInsideTheBracketsAsTheSignTurns -->
+  <!-- test: AppUITests.inPlaceOfANameTheSignIsAsTyped -->
+  <!-- test: AppUITests.noKeyHasTheMarkOfADerivative -->
+- What that sign means is settled as the sign, or what stands left of it, is
+  edited, and is then kept: no change to another line turns an equation into a
+  definition or a definition into an equation. With its definition deleted,
+  `f(x) = 4` says that no line above defines f and that the `=` typed again
+  defines it here, and with its definition moved below it, that f is defined on
+  a line below. `:=` that stood after `f(x)` is `=` once the left side is
+  edited to be no `f(x)`. A saved worksheet opens with every line as it was.
+  Every row of the reading's fixture, and every line these tests type, reads
+  after an edit as it is typed, but the few that define a function by `=`,
+  which the test lists.
+  <!-- test: WorksheetTests.onlyAnEditSettlesTheSign -->
+  <!-- test: WorksheetTests.theSignIsSettledAsItOrWhatStandsLeftOfItIsEditedAndNotOtherwise -->
+  <!-- test: WorksheetTests.noLineThatWasNotItselfEditedTurns -->
+  <!-- test: WorksheetTests.withItsDefinitionGoneAnEquationIsRefusedAndUndoGivesItBack -->
+  <!-- test: WorksheetTests.everySavedFixtureKeepsItsTrees -->
+  <!-- test: WorksheetTests.aSavedWorksheetWithFunctionsMeansWhatItDid -->
+  <!-- test: WorksheetTests.everyRowOfTheReadingFixtureReadsAsBeforeOnceEditedButADefinition -->
+  <!-- test: WorksheetTests.everyLineTheTestsTypeReadsAsBeforeOnceTypedByEditsButADefinition -->
 - A name defined as a value multiplies the brackets after it: after
   `a := 3`, `a(b + 1)` is `3(b + 1)`. A name with no definition above it
   before brackets, or before a power or a factorial drawn with brackets

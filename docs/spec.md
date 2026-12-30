@@ -162,8 +162,14 @@ and the [log of the engine trial](adr/log-0003.md).
   line it came from.
 - `:=` defines a variable. A name has one definition in a section; a second
   is an error on its own line, and the first stands. A section divider
-  starts the names afresh. `f(x) := x²` defines a function, called as
-  `f(2)`. A name before brackets is called if it is defined as a function,
+  starts the names afresh. `f(x) = x²` defines a function, called as
+  `f(2)`, the first time a section says `f(x) = …`; after that, `f(x) = …` is
+  an equation. Which it is is settled as the sign, or what stands left of it,
+  is typed: it defines where the left side is a name and brackets that hold
+  only names and no other line of the section, above or below, defines the
+  name. Then it is kept, whatever becomes of the other lines. The line's sign
+  shows which: `=` that defines turns to `:=`. `:=` typed by its key is left as
+  typed. A name before brackets is called if it is defined as a function,
   multiplied if it is defined as a value, and refused if it is neither. A
   parameter in its own definition, and a template's variable in its body, is
   a value there, and is refused before brackets where a function is spelt

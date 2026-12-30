@@ -1,4 +1,11 @@
+import TestSupport
+
 @testable import ExpressionCore
+
+// Both are among what the tests share, and are named here for the whole of
+// these tests.
+typealias TreeNotation = TestSupport.TreeNotation
+typealias SeededGenerator = TestSupport.SeededGenerator
 
 extension TreeNotation {
     /// The tree `text` writes and the selection it marks with `{` and `}`,

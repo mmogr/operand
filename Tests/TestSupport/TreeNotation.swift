@@ -1,4 +1,4 @@
-@testable import ExpressionCore
+import ExpressionCore
 
 /// A line of text the tests write a tree in, so a case reads as the maths it
 /// holds. A digit, `.`, `+`, `-`, `*`, `/`, `=`, `:=`, `<`, `>`, `≤`, `≥`, `!`, `°` and `,` are one
@@ -14,7 +14,7 @@
 /// Any other name after `@` is a function, as `@sin(x)`. A `|` marks a
 /// cursor, as in `@frac(1|;2)`. Identities come from one source in reading
 /// order, a template before what its slots hold.
-struct TreeNotation {
+public struct TreeNotation {
     private var text: [Character]
     private var position = 0
     private let ids: IdentitySource
@@ -32,7 +32,7 @@ struct TreeNotation {
 
     /// The tree `text` writes, with identities from `ids`, and the cursor it
     /// marks, if it marks one.
-    static func read(_ text: String, ids: IdentitySource) throws -> (tree: ExpressionTree, cursor: Cursor?) {
+    public static func read(_ text: String, ids: IdentitySource) throws -> (tree: ExpressionTree, cursor: Cursor?) {
         var reader = TreeNotation(text: Array(text), ids: ids)
         let root = try reader.slot(of: nil, index: 0)
         guard reader.position == reader.text.count else { throw NotationError(text: text, position: reader.position) }
@@ -41,7 +41,7 @@ struct TreeNotation {
 
     /// The tree `text` writes, which marks no cursor, with identities from
     /// `ids`.
-    static func tree(_ text: String, ids: IdentitySource = IdentitySource()) throws -> ExpressionTree {
+    public static func tree(_ text: String, ids: IdentitySource = IdentitySource()) throws -> ExpressionTree {
         let (tree, cursor) = try read(text, ids: ids)
         guard cursor == nil else { throw NotationError(text: text, position: 0) }
         return tree
@@ -49,7 +49,7 @@ struct TreeNotation {
 
     /// The tree `text` writes and the cursor it marks, with identities
     /// counted from 1.
-    static func place(_ text: String) throws -> (tree: ExpressionTree, cursor: Cursor) {
+    public static func place(_ text: String) throws -> (tree: ExpressionTree, cursor: Cursor) {
         let (tree, cursor) = try read(text, ids: IdentitySource())
         guard let cursor else { throw NotationError(text: text, position: text.count) }
         return (tree, cursor)
@@ -136,41 +136,49 @@ struct TreeNotation {
         return slots
     }
 
+    /// Each template, by its name and the count of its slots.
+    private static let templates: [String: @Sendable ([Slot]) -> NodeKind] = [
+        "frac2": { .fraction(numerator: $0[0], denominator: $0[1]) },
+        "pow2": { .power(base: $0[0], exponent: $0[1]) },
+        "sqrt1": { .root(index: nil, radicand: $0[0]) },
+        "root2": { .root(index: $0[0], radicand: $0[1]) },
+        "abs1": { .absoluteValue($0[0]) },
+        "br1": { .brackets($0[0]) },
+        "sum4": { .sum(variable: $0[0], lowerLimit: $0[1], upperLimit: $0[2], body: $0[3]) },
+        "prod4": { .product(variable: $0[0], lowerLimit: $0[1], upperLimit: $0[2], body: $0[3]) },
+        "lim3": { .limit(variable: $0[0], target: $0[1], body: $0[2]) },
+        "diff2": { .derivative(variable: $0[0], body: $0[1]) },
+        "int2": { .integral(limits: nil, integrand: $0[0], variable: $0[1]) },
+        "int4": {
+            .integral(limits: IntegralLimits(lower: $0[0], upper: $0[1]), integrand: $0[2], variable: $0[3])
+        },
+    ]
+
     private func template(_ word: String, slots: [Slot]) throws -> NodeKind {
-        let roles: [String: (KindTag, [SlotRole])] = [
-            "frac": (.fraction, [.numerator, .denominator]), "pow": (.power, [.base, .exponent]),
-            "sqrt": (.root, [.radicand]), "root": (.root, [.index, .radicand]), "abs": (.absoluteValue, [.contents]),
-            "br": (.brackets, [.contents]), "sum": (.sum, [.variable, .lowerLimit, .upperLimit, .body]),
-            "prod": (.product, [.variable, .lowerLimit, .upperLimit, .body]),
-            "lim": (.limit, [.variable, .target, .body]), "diff": (.derivative, [.variable, .body]),
-        ]
-        let parts: NodeParts
-        if word == "int" {
-            let integral: [SlotRole] =
-                slots.count == 4 ? [.lowerLimit, .upperLimit, .integrand, .variable] : [.integrand, .variable]
-            parts = NodeParts(tag: .integral, payload: .nothing, slots: Array(zip(integral, slots)))
-        } else if word.hasPrefix("mat"),
+        if let template = Self.templates[word + String(slots.count)] { return template(slots) }
+        if word.hasPrefix("mat"),
             case let counts = word.dropFirst(3).split(separator: "x").compactMap({ Int($0) }),
-            counts.count == 2, let size = MatrixSize(rows: counts[0], columns: counts[1]),
-            slots.count == size.rows * size.columns
+            counts.count == 2, slots.count == counts[0] * counts[1],
+            let cells = MatrixCells(
+                (0..<counts[0]).map { row in Array(slots[row * counts[1]..<(row + 1) * counts[1]]) })
         {
-            let roles = MatrixCells(empty: size).slots.map(\.role)
-            parts = NodeParts(tag: .matrix, payload: .nothing, slots: Array(zip(roles, slots)))
-        } else if let (tag, names) = roles[word], names.count == slots.count {
-            parts = NodeParts(tag: tag, payload: .nothing, slots: Array(zip(names, slots)))
-        } else if let name = Name(word), roles[word] == nil, slots.count == 1 {
-            parts = NodeParts(tag: .function, payload: .name(name), slots: [(.argument, slots[0])])
-        } else {
-            throw NotationError(text: String(text), position: position)
+            return .matrix(cells)
         }
-        return try NodeKind(parts)
+        guard let name = Name(word), slots.count == 1, !Self.templates.keys.contains(where: { $0.dropLast() == word })
+        else { throw NotationError(text: String(text), position: position) }
+        return .function(name, argument: slots[0])
     }
 }
 
 /// Text the notation does not read, and where.
-struct NotationError: Error, CustomStringConvertible {
+public struct NotationError: Error, CustomStringConvertible {
     let text: String
     let position: Int
 
-    var description: String { "the notation does not read \(text) at character \(position)" }
+    public init(text: String, position: Int) {
+        self.text = text
+        self.position = position
+    }
+
+    public var description: String { "the notation does not read \(text) at character \(position)" }
 }

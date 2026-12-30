@@ -42,7 +42,7 @@ extension Section {
         var scope = Scope(supposing: supposition)
         for index in lines.indices {
             lines[index].names = scope.meanings
-            let state = scope.work(lines[index])
+            let state = scope.work(lines[index], above: lines[(index + 1)...])
             lines[index].state = state
             lines[index].reading = scope.reading
             if case .waitingForInput = state { continue }

@@ -62,6 +62,13 @@ public struct Line {
         action != .keypad(.answer)
     }
 
+    /// Takes the tree the worksheet holds for the line, which can have another
+    /// sign after `f(x)` (`Change.editLine`) and has the same nodes, so the
+    /// cursor stays where it is.
+    mutating func take(settled: ExpressionTree) {
+        if settled != tree { tree = settled }
+    }
+
     /// Shows `tab` on the keypad, and leaves the line, its cursor and its
     /// selection as they are.
     public mutating func choose(_ tab: KeypadTab) {
