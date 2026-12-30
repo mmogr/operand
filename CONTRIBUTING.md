@@ -31,12 +31,13 @@ classes of the first two parts, and the third runs every other, so a class
 that is added needs no listing; its self-test fails when a class is in no leg
 of `make ci`, or in two.
 Each of those runs in the first iPhone of the newest runtime installed, which
-is a closed iPhone Duo. `make test-ui-ordinary` runs nine of the tests of
+is a closed iPhone Duo. `make test-ui-ordinary` runs ten of the tests of
 touch again in a simulator of an iPhone that does not fold, the iPhone 17 of
-the newest runtime that has one: those that go by the size of the screen or by
-where the system puts the bars, and the one that turns such a phone, which is
-skipped on an iPhone Duo. `scripts/test_engine.sh` names the nine, and
-its self-test fails when `make ci` has no such leg, or when a name there is no
+the newest runtime that has one: those that go by the size of the screen, by
+where the system puts the bars or by how it shows a sheet, and the one that
+turns such a phone, which is skipped on an iPhone Duo.
+`scripts/test_engine.sh` names the ten, and its self-test fails when
+`make ci` has no such leg, or when a name there is no
 test's, as xcodebuild runs nothing for such a name and passes.
 `OPERAND_SIMULATOR` names another simulator for any of these, by its name or
 its identifier, as in `OPERAND_SIMULATOR='iPhone 18 Pro Max' make test-ui-1`,
@@ -213,7 +214,7 @@ seen.
 | The app's bundle carries no development tool; no test code by name (`_test*`, `_xxtest*` or `*_test` modules and frameworks, folders named `test`, `tests`, `Tests`, `testing` or `idle_test`, `conftest.py`, `isympy.py`); no `idlelib`, `tkinter`, `ensurepip`, `_remote_debugging`, `_socket` or `_ssl`; and carries the app's own licence and those of CPython, SymPy and mpmath whole, as installed, and each notice of `SymPyEngine/Notices` as fetched. Each licence, package, font and framework in it is in the list the Licences screen shows, at its pinned version (`scripts/carried.py`) | `scripts/check_engine_bundle.sh`, in the app's build; `scripts/check_engine_bundle_selftest.sh`, in `make selftest` |
 | The engine keeps its contract with SymPy in the embedded interpreter | `make test-engine` |
 | In the app, a line reads as it is typed, a drag up or down on it scrolls and one sideways selects, Plot and a drag to the graph each plot it, and a closed iPhone Duo turns the app | `make test-ui`, `make test-ui-graph` |
-| In an iPhone that does not fold, the keypad's tabs, the edited line, the tools of a line, the bar's menu, Plot, the graph in the keypad's place and a slider do at a touch what they do in a closed iPhone Duo, and the app stays upright as the phone is turned | `make test-ui-ordinary` |
+| In an iPhone that does not fold, the keypad's tabs, the edited line, the tools of a line, the bar's menu, Variables, Plot, the graph in the keypad's place and a slider do at a touch what they do in a closed iPhone Duo, and the app stays upright as the phone is turned | `make test-ui-ordinary` |
 | The app target holds one Swift file, and every file in the folders the package and the app compile is Swift, but the data files the check lists by path | `scripts/check_boundaries.sh`, in `make enforce` |
 | Swift under `Sources`, `App` and `SymPyEngine`, and Python in `bridge/`, use none of the network APIs [ADR 0001](docs/adr/0001-the-app-opens-no-network-connection.md) lists | `scripts/check_no_network.sh`, in `make enforce` |
 | A privacy manifest says that no data is collected and nothing is tracked, and gives only reasons Apple lists for each API ([docs/release.md](docs/release.md)) | `scripts/check_privacy.sh`, in `make enforce` |

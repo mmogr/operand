@@ -331,8 +331,8 @@ test-ui-graph: app-engine
 
 # For a touch that does not do in an iPhone that does not fold what it does in
 # a closed iPhone Duo: the tests of touch scripts/test_engine.sh names for it,
-# which go by the size of the screen or by where the system puts the bars, in a
-# simulator of an iPhone 17. The legs above run them in the Duo too, and this
+# which go by the size of the screen or by how the system puts the bars and a
+# sheet there, in a simulator of an iPhone 17. The legs above run them in the Duo too, and this
 # one takes the place of none. OPERAND_SIMULATOR names another simulator, for
 # this leg or any of those, as in
 #   OPERAND_SIMULATOR='iPhone 18 Pro Max' make test-ui-ordinary
