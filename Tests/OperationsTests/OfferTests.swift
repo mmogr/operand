@@ -37,11 +37,11 @@ struct OfferTests {
             ])
     }
 
-    @Test func approximateIsOfferedWhereNoNameIsFreeAndAsksForTenSignificantDigits() throws {
-        #expect(try badges(#"["div",1,3]"#) == ["Simplify", "Expand", "Factor", "Approximate"])
+    @Test func approximateIsOfferedFirstWhereNoNameIsFreeAndAsksForTenSignificantDigits() throws {
+        #expect(try badges(#"["div",1,3]"#) == ["Approximate", "Simplify", "Expand", "Factor"])
         #expect(try badges(#"["constant","pi"]"#) == ["Approximate"])
-        #expect(try badges(#"["sqrt",2]"#).last == "Approximate")
-        let offer = try #require(try offers(#"["sqrt",2]"#).last)
+        #expect(try badges(#"["sqrt",2]"#).first == "Approximate")
+        let offer = try #require(try offers(#"["sqrt",2]"#).first)
         let ten = try Spelt.structure("10")
         #expect(offer.operation == .approximate && offer.arguments == [ten])
     }
@@ -153,7 +153,7 @@ struct OfferTests {
                 "Simplify", "Expand", "Factor", "Differentiate by n", "Integrate by n", "Sum", "Series in n",
                 "Substitute for n",
             ])
-        #expect(try badges(#"["integral","x","x",0,1]"#).last == "Approximate")
+        #expect(try badges(#"["integral","x","x",0,1]"#).first == "Approximate")
         #expect(
             try badges(#"["integral","x","x"]"#).suffix(4) == [
                 "Differentiate by x", "Integrate by x", "Series in x", "Substitute for x",

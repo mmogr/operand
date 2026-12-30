@@ -49,15 +49,16 @@ import XCTest
         let line = screen.app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Expression'"))
             .allElementsBoundByIndex.last
         XCTAssertTrue(line.map { comesIntoView($0, on: screen) } == true, "The line solved is not in view")
-        XCTAssertLessThan(answer.frame.minY, lines.midY, "How many there are is out of view")
+        let count = answer.frame.minY
+        XCTAssertLessThan(count, lines.maxY - screen.key("7").frame.height, "How many there are is out of view")
+        XCTAssertGreaterThan(count, screen.key("trash").frame.maxY, "The tools are over how many there are")
     }
 
     /// The solutions of a line beneath the edited one, which come as what is typed
     /// gives n its value, leave the edited line in view, with the list at its end.
     func testSolutionsBeneathTheEditedLineLeaveItInView() {
-        let screen = Screen(worksheet: worksheet, opening: ["1", "2", "n:", "3", "x^7=n"])
+        let screen = Screen(worksheet: worksheet, opening: ["1", "2", "3", "n:", "x^7=n"])
         screen.press(Screen.tools, "badge Solve for x")
-        // The tools are over the line between the two.
         screen.line("n is defined as").place(across: 0.95).tap()
         screen.press("2")
         screen.expect(screen.answer(beginning: "x equals"), "the equation is solved")

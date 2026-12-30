@@ -111,19 +111,7 @@ public struct WorksheetView: View {
                             session.press($0)
                         })
                 } graph: {
-                    let sliders = session.sliders
-                    GraphOverSliders(rows: sliders.count) {
-                        GraphView(session.graph)
-                            .dropDestination(for: LiftedLine.self) { lines, _ -> Bool in drop(lines) }
-                            .overlay {
-                                SelectedPoint(session.graph) { place, curves in
-                                    PointLabel(place: place, curves: curves) { revealed = session.add(place.point) }
-                                }
-                            }
-                            .modifier(GraphFrame())
-                        GraphLegend(session: session)
-                        if !sliders.isEmpty { SliderList(session: session, sliders: sliders) }
-                    }
+                    GraphPane(session: session, drop: drop) { revealed = $0 }
                 }
                 .coordinateSpace(.named(BesideLine.Space.worksheet))
                 .environment(\.folds, Fold.frames(in: space))
@@ -185,6 +173,7 @@ public struct WorksheetView: View {
                             if let sentence = session.openingSentence {
                                 NoticeRow(sentence: sentence) { session.dismissOpeningSentence() }
                                     .padding(.horizontal).padding(.vertical, size / 4)
+                                    .modifier(GivesWay(edited: edited, isAbove: true))
                             }
                             ForEach(session.history.present.sections, id: \.id) { section in
                                 self.section(section, size: size, layout: layout)
@@ -252,6 +241,7 @@ public struct WorksheetView: View {
     @ViewBuilder
     private func section(_ section: Worksheet::Section, size: Double, layout: ScreenLayout) -> some View {
         let isFolded = session.folding.isFolded(section.id)
+        let above = session.history.present.linesAbove(session.editing, in: section)
         if session.history.present.hasDivider(section.id) {
             DividerRow(
                 title: section.title, isFolded: isFolded, lineCount: section.lines.count,
@@ -259,6 +249,7 @@ public struct WorksheetView: View {
                 typing: { edited.title(of: section.id, isTyped: $0) }
             )
             .padding(.horizontal).padding(.vertical, size / 4)
+            .modifier(GivesWay(edited: edited, isAbove: above != nil))
         }
         if !isFolded {
             let ruled = LineGround.ruled(section.lines.map(\.id), editing: session.editing)
@@ -266,8 +257,13 @@ public struct WorksheetView: View {
                 // The margin is in the row that is scrolled to, as a list
                 // scrolls sideways to put such a row at its edge.
                 row(line, isRuled: ruled.contains(line.id), size: size, layout: layout)
+                    .modifier(
+                        GivesWay(
+                            edited: edited,
+                            isAbove: line.id == session.editing ? nil : above?.contains(line.id) == true)
+                    )
                     .modifier(Placed(row: RowID(section: section.id, line: line.id)))
-                    // The bubble beside the edited line is over the rows there.
+                    // The bubble beside the edited line is over what is not a line.
                     .zIndex(line.id == session.editing ? 1 : 0)
             }
         }
@@ -327,7 +323,7 @@ public struct WorksheetView: View {
         .padding(.leading, line.origin == nil && !line.isFromTheGraph ? 0 : size)
         .modifier(LineGround(isEdited: isEdited, isRuled: isRuled, pointSize: size))
         .measured(as: isEdited ? line.id : nil, in: edited)
-        .modifier(BesideLine(tools: isTheKeypads ? tools(in: layout) : []))
+        .modifier(BesideLine(tools: isTheKeypads ? tools(in: layout) : [], edited: isEdited ? edited : nil))
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isEdited ? .isSelected : [])
     }

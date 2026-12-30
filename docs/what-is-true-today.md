@@ -383,11 +383,13 @@ in the README, that names a test that does not exist or a check that
   <!-- test: OperationsTests.aSquareMatrixIsOfferedEveryMatrixOperationAndAnyOtherOnlyThoseOfAnyShape -->
   <!-- test: OperationsTests.aSumOrAProductOfMatricesIsOfferedTheOrdinaryOperations -->
 - A selection is offered the operations that apply to what it means, in
-  the table's order, and one that takes a variable once for each name free
+  the table's order, but for Approximate, which comes first for a number, and one
+  that takes a variable once for each name free
   in it, in the order the names first appear, as "Solve for y" and then
   "Solve for x" on `2y + 3x = 8`. A name bound by a definite integral, a
   sum, a product or a limit is not offered, and a selection that does not
   read is offered nothing.
+  <!-- test: OperationsTests.approximateIsOfferedFirstWhereNoNameIsFreeAndAsksForTenSignificantDigits -->
   <!-- test: OperationsTests.anOperationThatTakesAVariableIsOfferedOnceForEachFreeNameInTheOrderTheyFirstAppear -->
   <!-- test: OperationsTests.badgesComeInTheTablesOrderAndThenTheOrderTheNamesFirstAppear -->
   <!-- test: OperationsTests.aBoundVariableIsNotOffered -->
@@ -1974,7 +1976,8 @@ the engine's queue over a scripted engine.
   <!-- test: KeypadTests.theDigitsAreInOnePlaceWithTheGraphAndWithout -->
   <!-- test: AppUITests.theScreenRendersWithTheGraphShownAndHidden -->
 - With a whole line selected that has a curve, the bubble beside it starts with
-  Plot. A tap on it plots the line, one step to undo, and shows the graph. It
+  Plot, but where the line is an equation other than `y = …`: there Solve comes
+  first. A tap on Plot plots the line, one step to undo, and shows the graph. It
   ends the selection with the caret at the line's end, and the next tap on the
   line only places the caret, so the next key adds to the line. A line has a
   curve when it says an expression with a free name, or `y = …` with no y, with
@@ -2285,24 +2288,39 @@ the engine's queue over a scripted engine.
   so no row gets another height as its line begins to be edited. It takes a touch
   44 points across, and VoiceOver calls it Tools for this line.
   <!-- test: AppUITests.aRowIsAsTallWhetherOrNotItsLineIsEdited -->
-- The tools for a line are in a bubble beside it, of the system's glass, as light
-  as the toolbar's and with nothing beneath to be seen through it, and one row
-  high. It is 4 points above the line where there is room for it in the
-  lines' own space, and otherwise beneath. It is over the rows there and takes
-  no room, so no line moves as it comes or goes, and it moves with its line and
-  is not on screen without it. It is never on the fold of a phone that opens.
-  Where a line leaves room on neither side, as one as tall as the list, the
-  bubble is over the end of it where it hides less of the maths, so over an
-  answer or a sentence beneath that. The tools that do not fit scroll sideways and
-  fade at the edge; Delete does not scroll, and is a bin with no word, which
-  VoiceOver calls Delete. While what goes in place of a name is filled in, the button and
-  the bubble are for that. Touches of the button and the bubble are made by
-  `make test-ui`, at the largest text size too.
+- The tools for a line are in a bubble beside it, of the system's glass, as
+  light as the toolbar's and with nothing beneath to be seen through it, and one
+  row high. It is 4 points above the line where there is room for it in the
+  lines' own space, and for the line before with it, and otherwise beneath, or
+  above with the line before cut off where there is no room beneath. It takes no
+  room, so its line stays where it is as it comes or goes. The lines on its side
+  of that line move away by its height for as long as it is there, up or down,
+  and back as it goes, so it is over none of them and each can be read and
+  touched. Beneath the line, where less than two bubbles' height is left under
+  the bubble, as at the largest text size on a small phone, they stay, so that a
+  result that was asked for is in view, and the bubble is over the line there.
+  The list scrolls no further for that, so at its top the first line can be out
+  of view by as much while the bubble is there. The bubble moves with its line
+  and is not on screen without it. It is never on the fold of a phone that
+  opens, and where it is not next to its line for that, no line moves. Where a
+  line leaves room on neither side, as one as tall as the list, the bubble is
+  over the end of it where it hides less of the maths, so over an answer or a
+  sentence beneath that. Where the tools do not fit, three dots in the bubble
+  open a menu of every one, in the same order, with a tick at the level
+  selected, and the tools scroll sideways as well and fade at the edge. An
+  operation's example is shown by a long press in the bubble, not in the menu.
+  Delete does not scroll, and is a bin with no word, which VoiceOver calls
+  Delete; where the first tool would not be whole beside it, it is in the menu
+  alone. While what goes in place of a name is filled in, the button and the
+  bubble are for that, and the bubble is over the last of the lines. Touches of
+  the button, the bubble and its menu are made by `make test-ui`, at the largest
+  text size too.
   The bubble comes after the line and its answer in the order the elements are
   given to VoiceOver, which has not been heard on a phone. VoiceOver takes the
-  rows by how high up each begins, with its bubble, so a line with the bubble
-  above it comes before the row or two the bubble covers. No test covers that
-  order.
+  rows by how high up each begins, with its bubble. No test covers that order.
+  <!-- test: AppUITests.theLikeliestToolComesFirst -->
+  <!-- test: AppUITests.theLinesOnTheBubblesSideGiveWayAndTheLineBeforeItIsInViewWhereItCanBe -->
+  <!-- test: AppUITests.theLinesAboveTheEditedOneAreThoseBeforeItInEverySection -->
   <!-- test: AppUITests.theBubbleIsAboveItsLineWhereThereIsRoomAndOtherwiseBeneath -->
   <!-- test: AppUITests.whereThereIsRoomOnNeitherSideTheBubbleIsOverTheAnswerAndNotTheMaths -->
   <!-- test: AppUITests.theBubbleIsNeverOnTheFold -->
