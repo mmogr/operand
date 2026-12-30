@@ -16,8 +16,8 @@ extension GraphTouchTests {
         screen.expect(point, "the button puts the point in a line")
         screen.press("Undo")
         XCTAssertTrue(point.waitForNonExistence(timeout: Screen.patience), "One undo did not take the line away")
-        lift(label, to: screen.line("1 minus x"))
-        screen.expect(point, "a drop on the lines puts the point in a line")
+        firstDrop(
+            of: label, on: screen.line("1 minus x"), brings: point, "a drop on the lines puts the point in a line")
         screen.expect(screen.graph("1 curve"), "the graph stays")
     }
 }
