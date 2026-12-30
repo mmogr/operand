@@ -2291,6 +2291,9 @@ the engine's queue over a scripted engine.
   engine. Substitute also shows what is put in place of the name, as
   `x = 2`, as the line it makes does. An answer too wide to sit beside its expression is beneath it,
   and scrolls sideways.
+  Help, Licences, each licence in it and Variables have the system's close button at
+  the end of their bar, which VoiceOver reads as Close, and a drag down closes them
+  too. `make test-ui` closes each by its button, and Help by a drag.
   <!-- test: WorksheetTests.everyExampleOfTheTableIsShownWithItsInputAndItsResult -->
   <!-- test: WorksheetTests.piIsApproximatedToTheBadgesTenDigits -->
   <!-- test: WorksheetTests.substituteShowsWhatIsPutInPlaceOfTheName -->

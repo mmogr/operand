@@ -12,6 +12,7 @@ struct VariablesPanel: View {
     /// The size of a name and of its value, in points at the default text size.
     private static let pointSize = 20.0
     @TextScale private var textScale
+    @Environment(\.dismiss) private var close
 
     var body: some View {
         List {
@@ -48,6 +49,7 @@ struct VariablesPanel: View {
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
+        .closes(close)
     }
 
     /// The name, and a function's with its parameters: `f(x)`.
