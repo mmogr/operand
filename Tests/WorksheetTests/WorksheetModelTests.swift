@@ -63,7 +63,7 @@ struct WorksheetModelTests {
 
     @Test func anEquationAListATupleAMatrixOrALoneNameOrConstantAsksNothingAndIsShownAsTyped() async throws {
         let worksheet = try await Worksheet().typing(
-            #"["eq",["add",["mul",2,"y"],3],7]"#, #"["tuple",1,2]"#, #""y""#, #"["constant","pi"]"#,
+            #"["eq",["add",["mul",2,"y"],3],7]"#, #"["tuple",1,2]"#, #""y""#, #"["constant","i"]"#,
             #"["matrix",[1,2],[3,4]]"#,
             #"["mul",2,"y"]"#)
         #expect(worksheet.lines.prefix(5).allSatisfy { $0.state == .asTyped && $0.state.sentence == nil })

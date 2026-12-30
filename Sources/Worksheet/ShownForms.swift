@@ -22,7 +22,7 @@ public struct ShownForms: Hashable, Sendable {
     /// The form `line` is shown in, or `nil` when its answer has none, with
     /// `wholeNumber` for any whole number in it (`LineState.forms`).
     public func form(of line: Line, wholeNumber: Name? = nil) -> AnswerForm? {
-        let forms = line.state.forms(wholeNumber: wholeNumber)
+        let forms = line.answerForms(wholeNumber: wholeNumber)
         guard !forms.isEmpty else { return nil }
         return forms[index(of: line) % forms.count]
     }
@@ -30,7 +30,7 @@ public struct ShownForms: Hashable, Sendable {
     /// Turns `line` to its answer's next form, or after its last to its
     /// first. A line with fewer than two forms is not turned.
     public mutating func turn(_ line: Line) {
-        let count = line.state.forms.count
+        let count = line.answerForms().count
         guard count > 1 else { return }
         turned[line.id] = Turned(state: line.state, index: (index(of: line) + 1) % count)
     }
@@ -39,7 +39,7 @@ public struct ShownForms: Hashable, Sendable {
     /// has just taken them in, in its second, whichever it was turned to
     /// when it last held the same answer.
     public mutating func turnToSecond(_ line: Line) {
-        guard line.state.forms.count > 1 else { return }
+        guard line.answerForms().count > 1 else { return }
         turned[line.id] = Turned(state: line.state, index: 1)
     }
 
