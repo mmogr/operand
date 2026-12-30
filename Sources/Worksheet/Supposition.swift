@@ -26,7 +26,8 @@ struct Supposition {
             values: Dictionary(uniqueKeysWithValues: names.map { ($0, one) }), functions: [:], defined: Set(names))
         do throws(LineError) {
             let form = EngineResult.Form(try substitution.apply(to: result.forms[0].expression))
-            return .answered(.result(EngineResult(form, check: result.check)), for: request)
+            return .answered(
+                .result(EngineResult(form, check: result.check, onlyWhere: result.onlyWhere)), for: request)
         } catch {
             return .refused(error)
         }

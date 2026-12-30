@@ -2402,6 +2402,35 @@ the engine's queue over a scripted engine.
   imaginary part, which the integral of a line that is real has not, and the answer is its real part.
   <!-- test: SymPyEngineTests.aDefiniteIntegralWithAnotherNameIsTheLinesWhateverTheNamesSign -->
   <!-- test: SymPyEngineTests.aDefiniteIntegralOfARealLineHasNoImaginaryPart -->
+- An integral, or a sum, that has one form for all but single values of the names in it and another at those is
+  given in the first, and says beneath it which values it leaves out, as an answer of solve says where it holds:
+  `∫ e^(ax) dx` is `e^(ax)/a`, "Only where a ≠ 0", `∫ xⁿ dx` is `x^(n + 1)/(n + 1)`, "Only where n ≠ −1",
+  `∫ e^(ax)·sin(bx) dx` holds where a² + b² ≠ 0, and `∫₁² xᵃ dx` where a ≠ −1. What else the answer divides by is
+  said with those, where it is a polynomial in the names: `∫ (ax + b)ⁿ dx` holds where a ≠ 0 and n ≠ −1. Names are
+  taken for real numbers, and what is so of every one is not said: `∑ r^(3k)` from 0 to n holds where r ≠ 1, with
+  no word of r² + r + 1, and `∫ eˣ·sin(ax) dx`, whose other forms are at a = ±i, has no condition. One of several
+  names whose sign is not shown is said though it may always hold, as a⁴ + ab + b⁴ + 5 ≠ 0 would be.
+  It is so of Integrate on a selection, of an integral typed as a line, and of a longer line
+  or an operation with such an integral in it, that is worked out with every piece and says at its end which values
+  are left out: `1 + ∫ e^(ax) dx`, and Expand on `(∫₀¹ e^(ax) dx)²`. With a number for the name, as a slider gives one,
+  the line is worked out for that number, 0 among them. The answer has no value where it does not hold, so its curve
+  over that name has a gap there. One that would have a value there is refused as before, as `a·∫ e^(ax) dx`, which is
+  not e^(ax) where a is 0; so is one whose condition is on a name that a template in the line runs over, one that holds
+  for a stretch of values, as `∫₀¹ aˣ dx` does where a > 0, and one with more than three such statements to make.
+  <!-- test: SymPyEngineTests.anIntegralInPiecesSaysWhichValuesItLeavesOut -->
+  <!-- test: SymPyEngineTests.oneThatWouldHaveAValueWhereItDoesNotHoldIsRefused -->
+- An integral in pieces from one number to another, with a power that has a name in its exponent, is given only where
+  what that is a power of is shown not to be 0 anywhere from the one end to the other, whatever the names are: `∫₁² xᵃ dx`
+  is given, and `∫₀¹ xᵃ dx`, `∫₁ᵗ xⁿ dx` and `∫₀¹ (x + a)ⁿ dx` are refused, as each has no value at some powers.
+  <!-- test: SymPyEngineTests.oneOfAPowerIsGivenOnlyWhereItIsShownToHaveNoPole -->
+- A name whose line's answer says where it holds stands for what was typed on the lines below, where any other stands
+  for its answer: after `F := ∫ e^(ax) dx` the line `F + 1` is worked out with the integral in it and says "Only where
+  a ≠ 0", as does a line that uses F through another name, and `a·F` is refused as `a·∫ e^(ax) dx` is. It is so in a
+  saved worksheet opened again.
+  <!-- test: WorksheetTests.aLineThatUsesSuchANameAsksWithWhatWasTypedAndSaysWhereItHolds -->
+  <!-- test: WorksheetTests.aWorksheetOpenedAgainKeepsTheConditionsAndALineTypedThenAsksTheSame -->
+  <!-- test: WorksheetTests.itIsSoOfAnyAnswerWithAConditionAndOfNoneWithout -->
+  <!-- test: SymPyEngineTests.aLineThatUsesANameWithAConditionSaysWhereItHoldsOrIsRefused -->
 - An equation true wherever it has a value names the numbers at which, as
   typed, it has none: Solve for x on `x/x = 1` says "Every number except
   x = 0.", and on `(x² − 1)/(x² − 1) = 1` every number except x = −1 and
@@ -3247,7 +3276,8 @@ decimals show the sign of `acosh(1 + 10⁻ᵏ)` to k = 125, of
 each is still taken for 0. The integral of `x^asin(10⁻²⁰⁰⁰)` is not done
 in 25 s, and the sum of `e^(−Γ(−3 − 10⁻¹⁰⁰⁰)·n)` takes 10 s to say the
 engine could not do it. An integral SymPy
-gives in pieces says the engine could not do it, and ∫₀^∞ e^(−ax) dx gives
+gives in pieces of which none holds for all but single values of the names, as `∫₀¹ xᵃ dx`, says the
+engine could not do it, solve refuses an equation with one in pieces in it, and ∫₀^∞ e^(−ax) dx gives
 the wrong reason. What holds an integral with another name in it to its line is no proof:
 an answer that is wrong only in a stretch of the name's values that no number tried is in is given as checked, and
 so is one whose line has a pole between the ends for some of them, at a place that is not where something of the
