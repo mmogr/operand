@@ -153,6 +153,8 @@ def _worked(operation, expression, arguments, checks):
         except Exception:  # noqa: BLE001 - only that it has no value is taken from the typed copy
             # As where the copy cannot be made, or SymPy will not build it.
             pass
+    if not checks.is_met:
+        raise sentences.Failed("check-failed")
     return forms
 
 

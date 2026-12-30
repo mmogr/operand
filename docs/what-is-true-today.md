@@ -2586,6 +2586,17 @@ the engine's queue over a scripted engine.
   imaginary part, which the integral of a line that is real has not, and the answer is its real part.
   <!-- test: SymPyEngineTests.aDefiniteIntegralWithAnotherNameIsTheLinesWhateverTheNamesSign -->
   <!-- test: SymPyEngineTests.aDefiniteIntegralOfARealLineHasNoImaginaryPart -->
+- An integral of a quotient of polynomials in the sines and cosines of one angle, or of whole multiples of it, with a
+  letter in the line or for an end, is right however many turns the ends are apart. SymPy's antiderivative is in
+  the tangent of half the angle, which jumps once a turn, and it takes the jumps out with the greatest whole number under
+  something, which the app does not write. The one given has no jump: that of `1/(2 + cos x)` from 0 to a is
+  `√3·(a − 2·tan⁻¹(sin a/(cos a + √3 + 2)))/3`. That of `1/(sin² x + a²)` from 0 to a is said to hold only where a ≠ 0.
+  <!-- test: SymPyEngineTests.anIntegralOfWavesToALetterHoldsMoreThanATurnAway -->
+- Where such a line has a pole, the answer says which ends have none between them: `∫₀ᵃ tan x dx` is `−ln(cos a)` only
+  where −π/2 < a < π/2, and that of `(1 − cos x)/(1 + cos x)` is `2·tan(a/2) − a` only where −π < a < π. Between
+  numbers with one between them, as `∫₀^{π/2} tan(5 − x) dx` has, the line says that it does not converge. What
+  Substitute puts in for a letter has to meet what is said, and what Solve finds for it as well.
+  <!-- test: SymPyEngineTests.anIntegralOfWavesSaysWhichEndsHaveNoPoleBetweenThem -->
 - An integral of a line that is real is given in a form that is real, with no i in it: `∫ 1/(x² + a²) dx` is
   `tan⁻¹(x/a)/a`, `∫ √(a² − x²) dx` is `a²·sin⁻¹(x/|a|)/2 + x·√(a² − x²)/2`, `∫ 1/cos x dx` is
   `ln(sin x + 1)/2 − ln(1 − sin x)/2`, `∫ 1/(x² + a² + 1) dx` is `tan⁻¹(x/√(a² + 1))/√(a² + 1)`, and
@@ -3547,7 +3558,9 @@ the wrong reason. What holds an integral with another name in it to its line is 
 an answer that is wrong only in a stretch of the name's values that no number tried is in is given as checked, and
 so is one whose line has a pole between the ends for some of them, at a place that is not where something of the
 first or the second degree is 0. A point is passed over where the line is too large or too small for a double, as a
-normal curve is far from its middle. A name at which the answer divides by 0, as that of `ln(x + a)` from −1 to 1 has
+normal curve is far from its middle. An integral to a letter
+of a line that is no quotient in the sines and cosines of one angle is refused where what SymPy has for it jumps, as
+those of `x + 1/(2 + cos x)` and `1/(2 + cos(a·x))` are. A name at which the answer divides by 0, as that of `ln(x + a)` from −1 to 1 has
 ln 0 where a is 1, is not said to be left out. Past four names, not every choice of sides of 0 is tried. An answer that
 SymPy gives in more than 4,000 parts is not held, and says that it was not checked. A limit, from one side, from both or towards an infinity,
 says the engine could not do it, though it has one, when its body nears it

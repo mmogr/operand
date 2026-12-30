@@ -14,7 +14,9 @@ could not do is never given as though it were an answer.
   0 too for each other name in it (areas.py), and says check-failed where
   nothing found is it. One whose value is infinite or undefined, or only
   bounded, as for sin x from 0 to infinity or 1/(x − 1) from 0 to 2, says
-  does-not-converge. Of an integral of an integral each is
+  does-not-converge. One of a quotient in sines and cosines with a letter
+  in it is given with no jump in it, and says which ends have no pole
+  between them (waves.py). Of an integral of an integral each is
   worked out by itself, the inner one first.
 - A sum or a product whose value is infinite or undefined says
   does-not-converge, as does a sum SymPy leaves undone and finds does not
@@ -69,7 +71,7 @@ request is answered as it was.
 
 import sympy
 
-from . import areas, build, check, pieces, real_form, rows, sides, state, write
+from . import areas, build, check, pieces, real_form, rows, sides, state, waves, write
 from .build import TEMPLATES, OneSided
 from .coding import Name, Refused
 from .sentences import Failed
@@ -294,12 +296,64 @@ def _over(difference):
 def _integral(template, checks):
     if len(template.limits[0]) == 1:
         return antiderivative(template.function, template.limits[0][0], checks)
+    checks.asks, without_jumps, grows = _of_waves(template) or ([], None, False)
+    if grows:
+        # Any that SymPy finds has a tangent in it, and jumps.
+        found = _held_or_failed(without_jumps, template, checks)
+    else:
+        try:
+            found = _by_sympy(template, checks)
+            if found.has(sympy.floor):
+                raise Failed("could-not-do-this")
+        except Exception as error:  # noqa: BLE001 - of a line in waves there may be another
+            if without_jumps is None or not template.free_symbols:
+                raise
+            if not isinstance(error, Failed):
+                state.restore()
+            found = _held_or_failed(without_jumps, template, checks)
+    left = pieces.left_to_ask(checks.asks or (), checks.runs)
+    if left is None:
+        raise Failed("check-failed")
+    checks.asked += left
+    return found
+
+
+def _by_sympy(template, checks):
+    """What an integral from one number to another comes to as SymPy finds it, once it is held (`_held`)."""
     found = template.doit()
     if found.has(sympy.Integral) and not template.free_symbols:
         raise Failed("no-antiderivative")
     if _no_value(found):
         raise Failed("does-not-converge")
     return _held(found, template, checks)
+
+
+def _of_waves(template):
+    """Of an integral of a quotient of polynomials in a sine and a cosine from one number to another (waves.py): what is
+    asked of the letters in it for the line to have no pole between the ends, or None where that is not told; what it
+    comes to by an antiderivative with no jump, where it has a letter in it; and whether that grows with the variable, as
+    any with no jump then does. None of any other, and of a sum of waves. Failed where the line has a pole between the
+    ends, whatever the letters are."""
+    (variable, low, high), = template.limits
+    waved = waves.read(template.function, variable) if template.function.has(*waves.WAVES) \
+        and not any(end.is_infinite for end in (low, high)) else None
+    if waved is None or not waved.is_divided() and waved.is_smooth():
+        return None
+    try:
+        asks = waved.asks(low, high)
+    except waves.Diverges:
+        raise Failed("does-not-converge") from None
+    found, grows = template.free_symbols and waved.between(low, high) or (None, False)
+    return asks, found, grows and asks is not None
+
+
+def _held_or_failed(found, template, checks):
+    """What an integral comes to by an antiderivative that has the line for its slope, once it is that in numbers at the
+    points tried."""
+    borne = _borne(found, template, checks)
+    if borne == areas.WRONG:
+        raise Failed("check-failed")
+    return _recorded(found, borne, template, checks)
 
 
 def _held(found, template, checks):
@@ -337,7 +391,10 @@ def _held(found, template, checks):
 
 
 def _recorded(found, borne, template, checks):
-    """`found`, once how it was checked is recorded, as `_held` says."""
+    """`found`, once how it was checked is recorded, as `_held` says. Where the line may have a pole between the ends that
+    is not told of, one that is not held at every point tried is not given."""
+    if checks.asks is None and borne != areas.HELD:
+        raise Failed("check-failed")
     is_in_pieces = found.has(sympy.Piecewise)
     if is_in_pieces and not (borne == areas.HELD and areas.is_without_poles(template)):
         checks.is_told_in_pieces = False
@@ -353,7 +410,7 @@ def _recorded(found, borne, template, checks):
 def _borne(found, template, checks):
     """What areas.bears_out says of `found`, or, where it is in pieces, of the piece that is given."""
     whole = pieces.main(found)
-    return areas.bears_out(whole[0] if whole else found, template, checks.ranges)
+    return areas.bears_out(whole[0] if whole else found, template, checks.ranges, checks.asks)
 
 
 def _mended(others, template, checks):
@@ -705,6 +762,6 @@ def settle(value, checks, root=rows.odd_root):
     made again of what that came to, of which nothing was asked before."""
     if not isinstance(value, sympy.Basic) or not value.has(*TEMPLATES):
         return value
-    checks.ranges = areas.ranges_in(value)
+    checks.ranges, checks.runs = areas.ranges_in(value), areas.runs_in(value)
     worked = value.replace(lambda part: isinstance(part, TEMPLATES), lambda part: _work(part, checks, root))
     return worked.replace(rows.OddRoot, root, simultaneous=False) if root and worked.has(rows.OddRoot) else worked

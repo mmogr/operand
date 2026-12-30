@@ -30,7 +30,7 @@ a pole at a place that is not read off the line.
 
 import sympy
 
-from . import build, check, pieces, sample, searches, write
+from . import build, check, decide, pieces, sample, searches, write
 from .sentences import Failed
 
 # What an answer is found to be: the integral at each point; not it at one; the integral at each point where the
@@ -159,24 +159,26 @@ def _parts(start, end, fine):
     return zip(places, places[1:])
 
 
-def bears_out(found, template, ranges):
+def bears_out(found, template, ranges, asked=()):
     """Whether `found` is what `template`, an integral from one number to another, comes to: WRONG where it is not
     at a point, HELD where it is on each scale of each name, for each choice of sides, but for where the line is not
     real, or is too large or too small, at each point tried; PARTLY where it is at each that is told and the numbers
     did not settle at one; and UNTOLD where none is told, or it is too long (LONGEST), or of what has no writing or no
-    decimals. `ranges` is as `ranges_in` gives it."""
+    decimals. `ranges` is as `ranges_in` gives it. Nothing is told at a point where one of the statements `asked`
+    (decide.Asked) does not hold. Where that is None, as it is not told where the line has a pole, it is tried where what
+    it is divided by is 0 between the ends too."""
     if any(count > LONGEST for count, _ in enumerate(sympy.preorder_traversal(found))):
         return UNTOLD
     try:
         write.write(found, True)
-        asked = _Asked(found, template, ranges)
+        integral = _Asked(found, template, ranges, asked)
     except (Failed, sample.Unsampled):
         return UNTOLD
     searches.refuse()
     try:
         told, untold = False, False
-        for sides in check.sides(len(asked.loose)):
-            for said in asked.on_a_side(sides):
+        for sides in check.sides(len(integral.loose)):
+            for said in integral.on_a_side(sides):
                 if said == WRONG:
                     return WRONG
                 told, untold = told or said == HELD, untold or said == UNTOLD
@@ -228,8 +230,9 @@ def is_so_for_all(found, template):
 class _Asked:
     """An integral and what it may come to, to be asked of at points."""
 
-    def __init__(self, found, template, ranges):
+    def __init__(self, found, template, ranges, asked=()):
         (variable, low, high), = template.limits
+        self.asked = asked or ()
         self.found, self.variable = build.as_read(found), variable.name
         self.line = build.as_read(template.function)
         self.ends = [INFINITE if end is sympy.oo else -INFINITE if end is -sympy.oo else write.write(build.as_read(end))
@@ -238,9 +241,13 @@ class _Asked:
         self.names = sorted(template.free_symbols, key=lambda name: name.name)
         self.between = {name: tuple(map(float, ranges[name])) for name in self.names if ranges.get(name)}
         self.loose = [name for name in self.names if name not in self.between]
-        self.places = _places(self.line, variable)
+        # Where a pole is not told of, a name is given numbers that put one between the ends, if any do.
+        self.places = (_Divided.each_in(self.line, variable) if asked is None else []) + _places(self.line, variable)
         sizes = [abs(float(end)) for end in (low, high) if end.is_number and end.is_finite]
         self.reach = max(sizes, default=0.0) or 1.0
+        if low.free_symbols | high.free_symbols:
+            # An end is tried more than one turn away: what an antiderivative has a jump in may be right as far as that.
+            self.reach = max([self.reach, *_turns(self.line, variable)])
         self.points = check.Points(check.SEED)
         # What is yet to be tried: each name on each scale, and each place between the ends, on each side of 0.
         self.left, self.put = {}, set()
@@ -272,6 +279,8 @@ class _Asked:
                     near = {each: self._drawn(1, *between[each]) for each in self.names}
                     put = self._put(place, along, name, near, *between[name])
                     said = self.at(put) if put else None
+                    if said == UNTOLD and isinstance(place, _Divided) and not self._is_real(put):
+                        said = None
                     if said is not None:
                         self.put.add(tried)
                         yield said
@@ -293,12 +302,14 @@ class _Asked:
             at = {**values, name: number}
             try:
                 start, end = self._ends(at)
-                where = _at_place(place, self._doubles(at))[which]
+                where = None if isinstance(place, _Divided) else _at_place(place, self._doubles(at))[which]
             except (*sample.NO_VALUE, IndexError):
                 return None
             if start in (INFINITE, -INFINITE) or end in (INFINITE, -INFINITE):
                 start, end = (-self.reach, self.reach) if start == -end else \
                     (start, start + self.reach) if end == INFINITE else (end - self.reach, end)
+            if where is None:
+                return place.at(start + along * (end - start), self.variable, self._doubles(at)) if which == 0 else None
             return where - start - along * (end - start)
 
         row = [low + (high - low) * step / 16 for step in range(1, 16)] if low > -INFINITE and high < INFINITE else \
@@ -322,6 +333,11 @@ class _Asked:
                         return {**values, name: first}
         return None
 
+    def _is_real(self, values):
+        """Whether the answer has a real value there, as one that has none over a pole says nothing of it."""
+        given = sympy.N(self.found, check.DIGITS, subs={name: sympy.Rational(value) for name, value in values.items()})
+        return given.is_finite is not False and abs(sympy.im(given)) <= CLOSE * abs(given)
+
     @staticmethod
     def _doubles(values):
         return {name.name: value for name, value in values.items()}
@@ -332,10 +348,14 @@ class _Asked:
 
     def at(self, values):
         """What is told with a number for each name: HELD, WRONG or UNTOLD; "" where the line is too large or too
-        small to tell of; and None where it is not real all the way."""
+        small to tell of; and None where it is not real all the way, or what is asked does not hold."""
+        if not all(is_met(one, values) for one in self.asked):
+            return None
         numbers = self._doubles(values)
         cuts = [0.0, *(way * value for value in numbers.values() for way in (1, -1))]
         for place in self.places:
+            if isinstance(place, _Divided):
+                continue
             try:
                 cuts += _at_place(place, numbers)
             except sample.NO_VALUE:
@@ -400,6 +420,40 @@ class _Asked:
         return WRONG
 
 
+class _Divided:
+    """What a line is divided by, written: there is a pole where it is 0."""
+
+    def __init__(self, written):
+        self.written = written
+
+    @classmethod
+    def each_in(cls, line, variable):
+        """Each factor of what a line is divided by that has the variable and another name in it."""
+        found = dict.fromkeys(factor for power in line.atoms(sympy.Pow) if power.exp.is_negative
+                              for factor in sympy.Mul.make_args(power.base)
+                              if factor.has(variable) and factor.free_symbols - {variable})
+        return [cls(write.write(factor)) for factor in found]
+
+    def at(self, x, variable, numbers):
+        """What it is at `x`, with a number for each other name; or None."""
+        try:
+            return sample.function(self.written, variable, numbers)(x)
+        except sample.NO_VALUE:
+            return None
+
+
+def is_met(asked, values):
+    """Whether a statement (decide.Asked) holds with a number for each name."""
+    value, bound = (sympy.N(each, 15, subs=values) for each in (asked.value, asked.bound))
+    return bool(value.is_real and bound.is_real) and decide.RELATIONS[asked.relation](value, bound) is sympy.S.true
+
+
+def _turns(line, variable):
+    """How far the variable goes in one turn of each wave in a line of it."""
+    paces = {sympy.diff(wave.args[0], variable) for wave in line.atoms(sympy.sin, sympy.cos, sympy.tan) if wave.has(variable)}
+    return [2 * float(sympy.pi) / abs(float(pace)) for pace in paces if pace.is_number and pace != 0]
+
+
 def _places(line, variable):
     """What of `line` is of the first or the second degree in the variable, and is under a power or in a function:
     the coefficients of each, written, from the variable's own power down."""
@@ -445,3 +499,16 @@ def ranges_in(value):
                 and all(end.is_number and end.is_extended_real for end in ends)
             found.setdefault(name, set()).add((sympy.Min(*ends), sympy.Max(*ends)) if known else None)
     return {name: ends if not others else None for name, (ends, *others) in found.items() if name not in value.free_symbols}
+
+
+def runs_in(value):
+    """What each name that one integral, sum, product or limit in `value` runs over goes between, or towards and from
+    which side, as it stands: the template's own kind first. None for one that two run over, or that stands free too. An
+    antiderivative leaves its name free."""
+    found = {}
+    for template in value.atoms(sympy.Integral, sympy.Sum, sympy.Product, sympy.Limit):
+        is_limit = isinstance(template, sympy.Limit)
+        for name, *ends in [template.args[1:]] if is_limit else template.limits:
+            if ends:
+                found.setdefault(name, []).append((type(template), *ends))
+    return {name: None if others or name in value.free_symbols else each for name, (each, *others) in found.items()}
