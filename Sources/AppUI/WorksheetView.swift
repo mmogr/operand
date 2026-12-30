@@ -45,8 +45,10 @@ public struct WorksheetView: View {
     @State private var revealed: LineID?
     /// How tall the edited line's row is and the list, which keeps it in view.
     @State private var edited = EditedRow()
-    /// How tall the space is with no system keyboard over it.
-    @State private var fullHeight = 0.0
+    /// How large the space is with no system keyboard over it. It is what it was
+    /// before a title was typed: as that keyboard comes the system takes the tabs
+    /// away from under the space, where they are across the foot of the screen.
+    @State private var full = CGSize.zero
     /// The operation whose example a long press on its badge asked for.
     @State private var example: HelpEntry?
     /// Whether the graph is open; the session keeps what it shows while it is
@@ -82,7 +84,7 @@ public struct WorksheetView: View {
                 let isTitleTyped = edited.isTitleTyped(in: session.history.present)
                 // Read whether or not a title is typed: a state's change runs this
                 // again, with its new value, only once it has been read.
-                let untyped = fullHeight
+                let untyped = full.height
                 let height = ScreenLayout.height(
                     shown: space.size.height, inset: space.safeAreaInsets.bottom,
                     full: isTitleTyped ? untyped : nil)
@@ -92,7 +94,7 @@ public struct WorksheetView: View {
                 let fold = Fold.across(space)
                 WorksheetPanes(
                     layout: layout, size: space.size, fold: fold,
-                    hidesKeypad: isTitleTyped && space.size.height < untyped
+                    covered: isTitleTyped ? max(0, untyped - space.size.height) : 0
                 ) {
                     lines(size: size, layout: layout)
                 } keypad: {
@@ -126,10 +128,10 @@ public struct WorksheetView: View {
                 .coordinateSpace(.named(BesideLine.Space.worksheet))
                 .environment(\.folds, Fold.frames(in: space))
                 .background {
-                    Color.clear.onGeometryChange(for: Double.self) {
-                        $0.size.height
-                    } action: {
-                        fullHeight = $0
+                    Color.clear.onGeometryChange(for: CGSize.self) {
+                        $0.size
+                    } action: { size in
+                        if !edited.isTitleTyped(in: session.history.present) || size.width != full.width { full = size }
                     }
                     .ignoresSafeArea(.keyboard)
                 }

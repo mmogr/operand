@@ -1,8 +1,11 @@
 import SwiftUI
 
 /// The lines, the keypad and the graph, each where `layout` puts it in a
-/// space `size`, which a phone's `fold` may cross from top to bottom. With
-/// `hidesKeypad` the lines have the keypad's room too. Beside
+/// space `size`, which a phone's `fold` may cross from top to bottom. While a
+/// title is typed the system's keyboard has `covered` points beneath the space.
+/// The lines then have the keypad's room too, and a graph in the keypad's place
+/// stays as it is, with its foot beneath that keyboard, as do the lines above it,
+/// so none moves. Beside
 /// the lines the graph ends where the fold begins, and they start where it
 /// ends. With the graph above them, the two sides
 /// are the system's arrangement container, which keeps them clear of the
@@ -12,7 +15,7 @@ struct WorksheetPanes<Lines: View, Keypad: View, Graph: View>: View {
     let layout: ScreenLayout
     let size: CGSize
     let fold: ClosedRange<Double>?
-    let hidesKeypad: Bool
+    let covered: Double
     @ViewBuilder let lines: Lines
     @ViewBuilder let keypad: Keypad
     @ViewBuilder let graph: Graph
@@ -22,8 +25,14 @@ struct WorksheetPanes<Lines: View, Keypad: View, Graph: View>: View {
     /// beneath it, and takes the keyboard's room from that list before it makes
     /// it shorter again, so lines that fit the screen would go to its top.
     private var keypadHeight: Double {
-        hidesKeypad && layout.showsKeypad ? 1 : layout.keypadHeight(width: size.width, height: size.height, fold: fold)
+        hidesKeypad ? 1 : layout.keypadHeight(width: size.width, height: height, fold: fold)
     }
+
+    private var hidesKeypad: Bool { covered > 0 && layout.showsKeypad }
+
+    /// The height the panes share: the space's, and with the graph in the keypad's
+    /// place what the system's keyboard covers too.
+    private var height: Double { layout.showsKeypad ? size.height : size.height + covered }
 
     @ViewBuilder private var shownKeypad: some View {
         if hidesKeypad { Color.clear } else { keypad }
@@ -39,6 +48,8 @@ struct WorksheetPanes<Lines: View, Keypad: View, Graph: View>: View {
                 }
                 .frame(height: keypadHeight)
             }
+            .frame(height: height)
+            .frame(height: size.height, alignment: .top)
         case .besideGraph:
             let (end, start) = (
                 ScreenLayout.graphEnd(width: size.width, fold: fold),

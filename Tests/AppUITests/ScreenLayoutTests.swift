@@ -93,20 +93,21 @@ struct ScreenLayoutTests {
     }
 
     /// Each pane is where its layout says, read back by its colour, and the
-    /// lines have the keypad's place where it is not drawn.
+    /// lines have the keypad's place where it is not drawn. A graph in that place is
+    /// where it is in the whole height, though the system's keyboard has the foot of it.
     @MainActor @Test func eachPaneIsDrawnWhereItsLayoutPutsIt() throws {
-        for (layout, hidesKeypad, places) in [
-            (ScreenLayout.linesOverKeypad, false, [(10.0, 10.0, "lines"), (10, 90, "keypad")]),
-            (.linesOverKeypad, true, [(10, 10, "lines"), (10, 90, "lines")]),
-            (.linesOverGraph, false, [(10, 10, "lines"), (10, 90, "graph")]),
-            (.linesOverGraph, true, [(10, 10, "lines"), (10, 90, "graph")]),
-            (.besideGraph, false, [(10, 10, "graph"), (10, 90, "graph"), (90, 10, "lines"), (90, 90, "keypad")]),
-            (.besideGraph, true, [(10, 10, "graph"), (10, 90, "graph"), (90, 10, "lines"), (90, 90, "lines")]),
-            (.graphOverLines, false, [(10, 10, "graph"), (10, 40, "lines"), (10, 90, "keypad")]),
-            (.graphOverLines, true, [(10, 10, "graph"), (10, 60, "lines"), (10, 90, "lines")]),
+        for (layout, covered, places) in [
+            (ScreenLayout.linesOverKeypad, 0.0, [(10.0, 10.0, "lines"), (10, 90, "keypad")]),
+            (.linesOverKeypad, 30, [(10, 10, "lines"), (10, 90, "lines")]),
+            (.linesOverGraph, 0, [(10, 10, "lines"), (10, 55, "graph"), (10, 90, "graph")]),
+            (.linesOverGraph, 30, [(10, 10, "lines"), (10, 55, "lines"), (10, 90, "graph")]),
+            (.besideGraph, 0, [(10, 10, "graph"), (10, 90, "graph"), (90, 10, "lines"), (90, 90, "keypad")]),
+            (.besideGraph, 30, [(10, 10, "graph"), (10, 90, "graph"), (90, 10, "lines"), (90, 90, "lines")]),
+            (.graphOverLines, 0, [(10, 10, "graph"), (10, 40, "lines"), (10, 90, "keypad")]),
+            (.graphOverLines, 30, [(10, 10, "graph"), (10, 60, "lines"), (10, 90, "lines")]),
         ] {
             let size = CGSize(width: 100, height: 100)
-            let panes = WorksheetPanes(layout: layout, size: size, fold: nil, hidesKeypad: hidesKeypad) {
+            let panes = WorksheetPanes(layout: layout, size: size, fold: nil, covered: covered) {
                 Color.red
             } keypad: {
                 Color.green
@@ -117,7 +118,7 @@ struct ScreenLayoutTests {
             for (across, down, pane) in places {
                 #expect(
                     try Self.pane(in: image, across: Int(across), down: Int(down)) == pane,
-                    "\(layout) \(hidesKeypad) \(down)")
+                    "\(layout) \(covered) \(down)")
             }
         }
     }

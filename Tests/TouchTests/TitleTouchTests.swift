@@ -81,6 +81,31 @@ import XCTest
         XCTAssertTrue(screen.app.keyboards.firstMatch.exists, "The menu ended the title")
     }
 
+    /// With the graph in the keypad's place and few lines, which are at the end of
+    /// their list, the system's keyboard comes over the graph and no title moves,
+    /// the first or the last, nor does one once it is typed.
+    func testATitleStaysWhereItIsWithTheGraphShown() {
+        let screen = Screen(worksheet: worksheet, opening: ["1", "2", "3"], ["4"])
+        screen.expectAnswers(4)
+        screen.graphButton.tap()
+        screen.expect(screen.graph, "Graph shows the graph")
+        let keyboard = screen.app.keyboards.firstMatch
+        let titles = screen.app.textFields.matching(NSPredicate(format: "label == 'Section title'"))
+        for (index, words) in ["Rents", "Loans"].enumerated() {
+            let title = titles.element(boundBy: index)
+            let untouched = title.frame.minY
+            title.place(across: 0.1).tap()
+            screen.expect(keyboard, "a tap on a title brings up the system's keyboard")
+            screen.app.typeText(words)
+            XCTAssertEqual(title.value as? String, words)
+            XCTAssertEqual(title.frame.minY, untouched, accuracy: 1, "\(words) is not where it was as it is typed")
+            screen.endTyping()
+            XCTAssertTrue(keyboard.waitForNonExistence(timeout: Screen.patience), "Return left the keyboard up")
+            XCTAssertEqual(title.frame.minY, untouched, accuracy: 1, "\(words) is not where it was once it is typed")
+        }
+        screen.expect(screen.graph, "the graph is shown still")
+    }
+
     /// How large the letters of `words`, all a title says, are drawn, 1 at full
     /// size: how wide what is white in the title's row is beside how wide the words
     /// are in the font of a headline. The row's height does not say it, as the field
