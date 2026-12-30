@@ -43,9 +43,10 @@ public struct KeypadView: View {
     /// and the tools for a line.
     nonisolated public static let amber = Color(red: 0xFF / 255, green: 0xB5 / 255, blue: 0x47 / 255)
     nonisolated static let spacing = 6.0
-    /// How much larger than usual the reader has text, 1 where it is no larger: the
-    /// letters on keys grow with the digits, and are never smaller than they are.
-    @ScaledMetric(relativeTo: .title3) private var textScale = 1.0
+    /// How tall the digits are, in points: the letters on keys grow with them, and
+    /// are never smaller than they are at the usual text size.
+    @ScaledMetric(relativeTo: .title3) private var digits = Self.usualDigits
+    private static let usualDigits = 20.0
 
     /// The space the whole keypad is measured in.
     enum Space: Hashable { case keypad }
@@ -101,7 +102,7 @@ extension KeypadView {
     /// a key `width` points across where one column is `column`. The start of a
     /// definition has no room to grow.
     private func growth(of key: Key, in width: Double, column: Double) -> Double {
-        let growth = key.action == .keypad(.defineFunction) ? 1 : max(1, textScale)
+        let growth = key.action == .keypad(.defineFunction) ? 1 : max(1, digits / Self.usualDigits)
         guard growth > 1, key.letter == .function, let drawing else { return growth }
         let names = KeyTable.keys.filter { $0.letter == .function }.map(\.label)
         let margins = 2 * KeyLabel.margin

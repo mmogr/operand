@@ -1,3 +1,4 @@
+import Editor
 import EngineInterface
 import Graph
 import SwiftUI
@@ -22,7 +23,7 @@ struct PointLabel: View {
     @State private var turns = 0
     /// The size of its maths and its words, in points at the default text size.
     private static let pointSize = 17.0
-    @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
+    @TextScale private var textScale
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {

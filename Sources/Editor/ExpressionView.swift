@@ -43,7 +43,7 @@ public struct ExpressionView: View {
     /// The line's font size in points at the default text size.
     let pointSize: Double
     /// How far the reader's text size scales the line: 1 at the default.
-    @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
+    @TextScale private var textScale
 
     public init(
         _ tree: ExpressionTree, cursor: Cursor? = nil, selection: Selection? = nil, mark: Selection? = nil,

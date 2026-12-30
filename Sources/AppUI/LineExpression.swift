@@ -13,7 +13,7 @@ struct LineExpression: View {
     let showsCaret: Bool
     let pointSize: Double
     let touched: () -> Void
-    @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
+    @TextScale private var textScale
 
     var body: some View {
         let isEdited = was == nil && line.id == session.editing

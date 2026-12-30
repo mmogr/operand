@@ -11,8 +11,9 @@ struct ConditionView: View {
     let condition: ConditionForm
     /// The size of its words, which are those of a remark, in points.
     @ScaledMetric(relativeTo: .caption) private var words = 12.0
-    /// How far `ExpressionView` scales the size it is given.
-    @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
+    /// How far `ExpressionView` scales the size it is given, which is less than
+    /// the words grow, as small text grows the most.
+    @TextScale private var textScale
 
     /// The maths is a little larger than the words, as its letters are smaller.
     private var maths: Double { words * 1.3 }

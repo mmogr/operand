@@ -13,7 +13,7 @@ struct ReplacementRow: View {
     let session: Session
     let replacement: Replacement
     let pointSize: Double
-    @ScaledMetric(relativeTo: .title2) private var textScale = 1.0
+    @TextScale private var textScale
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
