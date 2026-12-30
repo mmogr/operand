@@ -214,6 +214,8 @@ piece,** and one place writes them (`roots.written_in_full`).
   Nor is it asked of a product of numbers alone whose factors are not all in one part of the equation, as
   `(x − π)((sinh⁻¹ x)⁵ − 5) = 0`, which took it a minute: the method has the solutions of each factor in 0.2 s.
   A function of an angle has families of solutions, and is left to SymPy's real solver.
+  That is asked with sec, csc and cot as what each is 1 over (`rows.by_one_over`), and what it undoes them by is
+  written so too: it gave `sec x = 8` as sec⁻¹ 8, which the app has no key for, and the line was refused.
 - A list SymPy gives of an equation of numbers is taken only where it is shown to be whole (`operations._in_place_of`):
   where the method shows as many solutions, each once, or where there is one and the equation has one at most, as with
   the variable once inside a logarithm (`stands.is_one_to_one`). Otherwise the answer is the method's, as

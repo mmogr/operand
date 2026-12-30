@@ -404,8 +404,11 @@ def _in_place_of(checks, listed, typed, variable):
     the method says. Where it shows nothing the real ones are looked for, and where those are not shown to be all of them
     either there is no answer."""
     shown, over_reals = _shown(typed, variable), checks.over_reals
-    if shown is not None and len(shown[0]) == len(listed) and (over_reals or not shown[2]) \
-            or len(listed) == 1 and stands.is_one_to_one(typed, variable, over_reals):
+    if shown is not None and len(shown[0]) == len(listed) and (over_reals or not shown[2]):
+        # Looked for over the real numbers, and shown to be the complex ones too, as 0 is of x·sec x = 0.
+        checks.remark = checks.remark if shown[2] else frozenset()
+        return None
+    if len(listed) == 1 and stands.is_one_to_one(typed, variable, over_reals):
         return None
     found = None if shown is None else _as_shown(checks, shown, typed, variable, len(checks.passed))
     if found is None:
@@ -418,7 +421,9 @@ def _said_of_none(typed, variable, over_reals):
     method shows that (stands.py), check-failed where it finds a row of its own to be wrong, and otherwise
     cannot-solve, as SymPy's empty list shows nothing."""
     try:
-        found, real = stands.verdict(typed, variable, over_reals)
+        found, real = stands.verdict(typed, variable, False)
+        if over_reals and found != stands.NONE:
+            found, real = stands.verdict(typed, variable, True)
     except stands.WrongRow as wrong:
         raise Failed("check-failed") from wrong
     except stands.Nowhere as nowhere:
