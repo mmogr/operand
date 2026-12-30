@@ -1,0 +1,415 @@
+"""Holds what an integral from one number to another comes to, where it has
+another name in it, to the integral worked out in numbers. SymPy takes such a
+name for a number above 0: for √(x² + a²) from 0 to 1 it gives what is minus
+the integral where a is below 0.
+
+The names are given numbers on both sides of 0, for each choice of sides
+(check.sides). Each name is on each of four scales, from a hundredth of the
+size of the ends to sixteen times it (SCALES), and is then given one that puts
+between the ends a place that can be read off the line (`_places`): where
+something of the first or the second degree in the variable is 0, as what is
+divided by at a pole, or turns, as at the middle of a normal curve. At each
+the line is worked out in doubles as the app reads it, as a curve's heights are
+(sample.py), and integrated by Gauss's rule of five points (`area`): of each
+part and of its two halves, and of the halves' halves, until the two agree. So
+a kink, and a root of 0 at an end, is halved down to. A pole, and a line that
+swings for ever, does not come to agree, and there nothing is told.
+
+An answer is said not to be the integral only where both numbers are known well
+enough to say so (`_differs`): the integral of finer parts, of a line whose
+doubles are its values, and the answer worked out with more digits until it
+settles. Two values of erf near 1 can be 10⁻¹⁶⁷ apart, which no 50 digits show.
+
+It is a check at points, and no proof: an answer that is wrong only in a
+stretch of a name's values that no number tried is in is not seen to be, nor is
+a pole at a place that is not read off the line.
+"""
+
+import sympy
+
+from . import build, check, sample, searches, write
+from .sentences import Failed
+
+# What an answer is found to be: the integral at each point; not it at one; the integral at each point where the
+# numbers settled, with one where they did not; and nothing told.
+HELD, WRONG, PARTLY, UNTOLD = "held", "wrong", "partly", "untold"
+# Gauss's rule of five points for an integral from −1 to 1: where each is, and its weight.
+_NEAR, _FAR = ((5 + side * 2 * (10 / 7) ** 0.5) ** 0.5 / 3 for side in (-1, 1))
+_HEAVY, _LIGHT = ((322 + side * 13 * 70 ** 0.5) / 900 for side in (1, -1))
+RULE = ((0.0, 128 / 225), (_NEAR, _HEAVY), (-_NEAR, _HEAVY), (_FAR, _LIGHT), (-_FAR, _LIGHT))
+# How many parts a stretch is begun from, how often one is halved, and how many are worked out at most; and the
+# first and the last of these where a difference is to be made sure of, with parts that narrow to each end.
+FIRST, DEEPEST, MOST_PARTS = 8, 60, 600
+FINE, MOST_FINE, NARROWEST = 64, 3000, 20
+# How near a part and its two halves are to be, and the answer and the integral, against the integral of the
+# line's size; and what is too small for doubles to say anything of.
+SETTLED, CLOSE, LEAST = 1e-8, 1e-5, 1e-280
+# Once a part has been halved DEEP times it is so narrow that x may round to a pole or a root: it is halved no
+# more where the line's size there is no more than SLIGHT of the whole, or ten times that where x does. One
+# narrower than NARROW of x is as good as one double, over which a pole is as flat as any line.
+DEEP, SLIGHT, NARROW = 20, 1e-5, 1e-14
+# The digits an answer that differs is worked out with, at most, until two of them agree.
+MORE_DIGITS = (500, 2000)
+# What the size of the ends is multiplied by for a name's scale, and a half to twice that is what it is given.
+SCALES = (1, 1 / 8, 8, 1 / 64)
+# How many points are tried at most for each choice of sides, how often a scale at which the line is too large or
+# too small, or nothing is told, is tried, and at how many the line is to be real for each choice.
+TRIES, MOST_PASSED, ON_EACH = 32, 2, 2
+# Of how many places of the line a name is given a number for, and how far along from one end to the other the
+# place is put: between them, and outside where the line is real nowhere else.
+MOST_PLACES, INSIDE, OUTSIDE = 3, (0.35,), (-0.15, 1.15)
+# How many parts an answer may have to be worked out at points: one of 10,649 took 2.6 s at each, and of 2,124 0.06.
+LONGEST = 4000
+INFINITE, INFINITIES = float("inf"), (sympy.oo, -sympy.oo)
+# What is without a value at some number, of what check.is_one_valued passes.
+POLED = (sympy.tan, sympy.cot, sympy.tanh, sympy.coth)
+SIDES = {1: (0.0, INFINITE), -1: (-INFINITE, 0.0)}
+
+
+class Untold(Exception):
+    """The halves did not come to agree: the line has a pole, or swings."""
+
+
+class _Rounded(Untold):
+    """x, or what is worked out at it, rounds to a pole or a root."""
+
+
+class Beyond(Exception):
+    """The line, or its integral, is too large or too small for doubles."""
+
+
+def area(line, low, high, cuts=(), fine=False):
+    """The integral of `line`, a function of a double, from `low` to `high`, either of which may be infinite,
+    and that of its size. `cuts` are where it may have a kink, a pole or a peak. One of sample.NO_VALUE where the
+    line has no real value at a point it is worked out at, Beyond where it has one too large, and Untold where the
+    halves do not come to agree. Where `fine`, it is begun from many more parts, narrower towards each cut and end:
+    a peak that is narrow beside the ends is otherwise passed by."""
+    if low > high:
+        value, size = area(line, high, low, cuts, fine)
+        return -value, size
+    if low == -INFINITE and high == INFINITE:
+        return tuple(map(sum, zip(area(line, low, 0.0, cuts, fine), area(line, 0.0, high, cuts, fine))))
+    if low == -INFINITE or high == INFINITE:
+        # With 1/t − 1 for how far x is past the end that is a number, for t from 0 to 1.
+        end, way = (low, 1) if high == INFINITE else (high, -1)
+        try:
+            return area(lambda t: line(end + way * (1 / t - 1)) / t ** 2, 0.0, 1.0,
+                        [1 / (1 + way * (cut - end)) for cut in cuts if low < cut < high], fine)
+        except Beyond:
+            # It grows for ever.
+            raise Untold from None
+
+    def height(x, half, deep):
+        try:
+            return line(x)
+        except (ValueError, ZeroDivisionError):
+            if deep < DEEP:
+                # Raised again where the line is not real beside it either, and so not at this point alone.
+                line(x - half / 1000)
+                line(x + half / 1000)
+            raise _Rounded from None
+
+    def part(start, end, deep=0):
+        middle, half = (start + end) / 2, (end - start) / 2
+        values = [weight * height(middle + half * place, half, deep) for place, weight in RULE]
+        size = half * sum(map(abs, values))
+        if not size < INFINITE:
+            raise Beyond
+        return start, end, half * sum(values), size
+
+    edges = sorted({low, high, *(cut for cut in cuts if low < cut < high)})
+    pending = [(part(*ends), 0) for start, end in zip(edges, edges[1:]) for ends in _parts(start, end, fine)]
+    whole, total, size, count = sum(first[3] for first, _ in pending), 0.0, 0.0, 0
+    while pending:
+        (start, end, value, own), deep = pending.pop()
+        count += 1
+        if deep >= DEEP and own <= SLIGHT * whole:
+            total, size = total + value, size + own
+            continue
+        if count > (MOST_FINE if fine else MOST_PARTS) or deep > DEEPEST:
+            raise Untold
+        try:
+            if end - start <= NARROW * max(abs(start), abs(end)):
+                raise _Rounded
+            halves = part(start, (start + end) / 2, deep + 1), part((start + end) / 2, end, deep + 1)
+        except _Rounded:
+            if own > 10 * SLIGHT * whole:
+                raise
+            total, size = total + value, size + own
+            continue
+        whole = max(whole, size + halves[0][3] + halves[1][3])
+        if abs(halves[0][2] + halves[1][2] - value) <= SETTLED * whole:
+            total, size = total + halves[0][2] + halves[1][2], size + halves[0][3] + halves[1][3]
+        else:
+            pending += [(half, deep + 1) for half in halves]
+    return total, size
+
+
+def _parts(start, end, fine):
+    """The parts from `start` to `end` that are worked out first."""
+    along = {place / (FINE if fine else FIRST) for place in range((FINE if fine else FIRST) + 1)}
+    if fine:
+        along |= {each for power in range(1, NARROWEST) for each in (0.5 ** power, 1 - 0.5 ** power)}
+    places = sorted({start + (end - start) * each for each in along})
+    return zip(places, places[1:])
+
+
+def bears_out(found, template, ranges):
+    """Whether `found` is what `template`, an integral from one number to another, comes to: WRONG where it is not
+    at a point, HELD where it is on each scale of each name, for each choice of sides, but for where the line is not
+    real, or is too large or too small, at each point tried; PARTLY where it is at each that is told and the numbers
+    did not settle at one; and UNTOLD where none is told, or it is too long (LONGEST), or of what has no writing or no
+    decimals. `ranges` is as `ranges_in` gives it."""
+    if any(count > LONGEST for count, _ in enumerate(sympy.preorder_traversal(found))):
+        return UNTOLD
+    try:
+        write.write(found, True)
+        asked = _Asked(found, template, ranges)
+    except (Failed, sample.Unsampled):
+        return UNTOLD
+    searches.refuse()
+    try:
+        told, untold = False, False
+        for sides in check.sides(len(asked.loose)):
+            for said in asked.on_a_side(sides):
+                if said == WRONG:
+                    return WRONG
+                told, untold = told or said == HELD, untold or said == UNTOLD
+        return (PARTLY if untold else HELD) if told else UNTOLD
+    except sample.Unsampled:
+        return UNTOLD
+    finally:
+        searches.allow()
+
+
+def is_so_for_all(found, template):
+    """Whether what `found` is for names above 0 it is for all: nothing in it has an edge (check.is_one_valued),
+    and the integral has neither an edge nor a pole in any name, its ends being no infinity and nothing in it or
+    them being divided by. With an infinite end it can: 1/(x² + a²) from 0 to ∞ is π/(2a) for a above 0 alone."""
+    (_, low, high), = template.limits
+    whole = template.function, low, high
+    return all(map(check.is_one_valued, (found, *whole))) and not any(
+        part in INFINITIES or isinstance(part, POLED) or part.is_Pow and not part.exp.is_nonnegative
+        for each in whole for part in sympy.preorder_traversal(each))
+
+
+class _Asked:
+    """An integral and what it may come to, to be asked of at points."""
+
+    def __init__(self, found, template, ranges):
+        (variable, low, high), = template.limits
+        self.found, self.variable = build.as_read(found), variable.name
+        self.line = build.as_read(template.function)
+        self.ends = [INFINITE if end is sympy.oo else -INFINITE if end is -sympy.oo else write.write(build.as_read(end))
+                     for end in (low, high)]
+        self.written = write.write(self.line)
+        self.names = sorted(template.free_symbols, key=lambda name: name.name)
+        self.between = {name: tuple(map(float, ranges[name])) for name in self.names if ranges.get(name)}
+        self.loose = [name for name in self.names if name not in self.between]
+        self.places = _places(self.line, variable)
+        sizes = [abs(float(end)) for end in (low, high) if end.is_number and end.is_finite]
+        self.reach = max(sizes, default=0.0) or 1.0
+        self.points = check.Points(check.SEED)
+        # What is yet to be tried: each name on each scale, and each place between the ends, on each side of 0.
+        self.left, self.put = {}, set()
+
+    def on_a_side(self, sides):
+        """What is told at each point tried with each loose name on its side of 0, one of `sides` for each: at ON_EACH
+        or more, until each name has been on each scale on that side of 0, here or with another name on its other;
+        then with each place of the line between the ends; and, where the line was real at none, outside them."""
+        sides = dict(zip(self.loose, sides))
+        between = self.between | {name: SIDES[side] for name, side in sides.items()}
+        real = 0
+        for number in range(TRIES if self.names else 1):
+            scales = [(name, sides.get(name), (number + place * (1 + number // len(SCALES))) % len(SCALES))
+                      for place, name in enumerate(self.names)]
+            if real >= ON_EACH and not any(self.left.get(each, 1) for each in scales):
+                continue
+            said = self.at({name: self._drawn(SCALES[scale], *between[name]) for name, _, scale in scales})
+            if said is not None:
+                real += 1
+                yield said
+                for each in scales:
+                    self.left[each] = 0 if said == HELD else max(0, self.left.get(each, MOST_PASSED) - 1)
+        for along in INSIDE if real else INSIDE + OUTSIDE:
+            for index, place in enumerate(self.places[:MOST_PLACES]):
+                for name in self.names:
+                    tried = index, along, name, sides.get(name)
+                    if tried in self.put:
+                        break
+                    near = {each: self._drawn(1, *between[each]) for each in self.names}
+                    put = self._put(place, along, name, near, *between[name])
+                    said = self.at(put) if put else None
+                    if said is not None:
+                        self.put.add(tried)
+                        yield said
+                        break
+
+    def _drawn(self, scale, low, high):
+        """A number between `low` and `high`, one of them finite at least: a half to twice `scale` times the size
+        of the ends from the finite one, and anywhere between two."""
+        point = float(abs(self.points.draw())) / 2
+        if low > -INFINITE and high < INFINITE:
+            return low + (high - low) * point
+        return low + self.reach * scale * 4 ** (point - 0.5) if low > -INFINITE \
+            else high - self.reach * scale * 4 ** (point - 0.5)
+
+    def _put(self, place, along, name, values, low, high):
+        """`values` with the number for `name`, from `low` to `high`, that puts a place of the line `along` of the
+        way from one end to the other, or None: where that is passed between two of a row of numbers, by halving."""
+        def past(which, number):
+            at = {**values, name: number}
+            try:
+                start, end = self._ends(at)
+                where = _at_place(place, self._doubles(at))[which]
+            except (*sample.NO_VALUE, IndexError):
+                return None
+            if start in (INFINITE, -INFINITE) or end in (INFINITE, -INFINITE):
+                start, end = (-self.reach, self.reach) if start == -end else \
+                    (start, start + self.reach) if end == INFINITE else (end - self.reach, end)
+            return where - start - along * (end - start)
+
+        row = [low + (high - low) * step / 16 for step in range(1, 16)] if low > -INFINITE and high < INFINITE else \
+            [(1 if high == INFINITE else -1) * self.reach * 2.0 ** step + (low if high == INFINITE else high)
+             for step in range(-9, 10)]
+        for which in range(3):
+            heights = [past(which, number) for number in row]
+            for first, second, one, other in zip(row, row[1:], heights, heights[1:]):
+                if one is None or other is None or one * other > 0:
+                    continue
+                for _ in range(40):
+                    middle = (first + second) / 2
+                    height = past(which, middle)
+                    if height is None:
+                        break
+                    first, second = (middle, second) if height * one > 0 else (first, middle)
+                else:
+                    # An end that is the place itself is no more than met by the other.
+                    start, end = self._ends({**values, name: first})
+                    if abs(end - start) > 1e-6 * self.reach:
+                        return {**values, name: first}
+        return None
+
+    @staticmethod
+    def _doubles(values):
+        return {name.name: value for name, value in values.items()}
+
+    def _ends(self, values):
+        numbers = self._doubles(values)
+        return [end if isinstance(end, float) else sample.function(end, "", numbers)(0.0) for end in self.ends]
+
+    def at(self, values):
+        """What is told with a number for each name: HELD, WRONG or UNTOLD; "" where the line is too large or too
+        small to tell of; and None where it is not real all the way."""
+        numbers = self._doubles(values)
+        cuts = [0.0, *(way * value for value in numbers.values() for way in (1, -1))]
+        for place in self.places:
+            try:
+                cuts += _at_place(place, numbers)
+            except sample.NO_VALUE:
+                continue
+        try:
+            start, end = self._ends(values)
+            line = sample.function(self.written, self.variable, numbers)
+            wanted, size = area(line, start, end, cuts)
+        except ValueError:
+            return None
+        except Untold:
+            return UNTOLD
+        except (Beyond, ArithmeticError):
+            return ""
+        exactly = {name: sympy.Rational(value) for name, value in values.items()}
+        given = sympy.N(self.found, check.DIGITS, subs=exactly)
+        if not given.is_number:
+            raise sample.Unsampled("an answer with no decimals")
+        if size > LEAST:
+            if abs(given - wanted) <= CLOSE * size:
+                return HELD
+            again = sympy.N(self.found, check.DIGITS, subs=exactly, maxn=MORE_DIGITS[0])
+            if abs(again - wanted) <= CLOSE * size:
+                return HELD
+        return self._differs(given, exactly, line, (start, end, cuts))
+
+    def _differs(self, given, exactly, line, stretch):
+        """What is told where `given`, the answer's decimals, is not the integral in numbers: WRONG where that is
+        so of finer parts, the line in doubles is what it is at three of the points, from the middle of them by size
+        to near the largest, and the answer with more digits has settled on what is not the integral."""
+        seen = []
+
+        def noted(x):
+            value = line(x)
+            seen.append((abs(value), x))
+            return value
+
+        try:
+            wanted, size = area(noted, *stretch, True)
+        except Untold:
+            return UNTOLD
+        except (Beyond, *sample.NO_VALUE):
+            return ""
+        if size <= LEAST:
+            return ""
+        slack = CLOSE * size
+        for digits in (*MORE_DIGITS, None):
+            if given.is_finite and abs(given - wanted) <= slack:
+                return HELD
+            if digits is None:
+                return ""
+            before, given = given, sympy.N(self.found, check.DIGITS, subs=exactly, maxn=digits)
+            if not given.is_finite and not before.is_finite \
+                    or given.is_finite and before.is_finite and abs(given - before) <= slack / 10 < abs(given - wanted) / 10:
+                break
+        seen.sort()
+        for part in (0.5, 0.75, 0.9):
+            value, x = seen[int(len(seen) * part)]
+            exact = sympy.N(self.line, 15, subs={**exactly, sympy.Symbol(self.variable): sympy.Rational(x)})
+            if not exact.is_finite or abs(abs(exact) - value) > CLOSE * seen[int(len(seen) * 0.9)][0]:
+                return ""
+        return WRONG
+
+
+def _places(line, variable):
+    """What of `line` is of the first or the second degree in the variable, and is under a power or in a function:
+    the coefficients of each, written, from the variable's own power down."""
+    found = {}
+    for part in sympy.preorder_traversal(line):
+        inside = () if not part.has(variable) else (part.base, part.exp) if part.is_Pow else \
+            part.args if isinstance(part, sympy.Function) else ()
+        for each in inside:
+            for factor in sympy.Mul.make_args(each):
+                if factor.has(variable) and factor != variable and factor.is_polynomial(variable):
+                    coefficients = sympy.Poly(factor, variable).all_coeffs()
+                    if len(coefficients) <= 3 and any(coefficient.free_symbols for coefficient in coefficients):
+                        try:
+                            found[factor] = [write.write(coefficient) for coefficient in coefficients]
+                        except Failed:
+                            continue
+    return list(found.values())
+
+
+def _at_place(coefficients, numbers):
+    """Where what has the `coefficients` is 0, and where it turns."""
+    *square, slope, rest = [sample.function(each, "", numbers)(0.0) for each in coefficients]
+    if not square:
+        return [-rest / slope]
+    turn, under = -slope / (2 * square[0]), slope ** 2 - 4 * square[0] * rest
+    # One that is a square has none under the root, but for rounding.
+    if abs(under) <= 1e-12 * slope ** 2 or under < 0:
+        return [turn]
+    root = under ** 0.5 / (2 * abs(square[0]))
+    return [turn - root, turn + root, turn]
+
+
+def ranges_in(value):
+    """What each name that an integral, a sum, a product or a limit in `value` runs over is between, by name: its
+    ends where they are numbers and not both infinite, and 0 and the infinity a limit takes it towards. An integral
+    inside is of no other values of it. None where that is not told, as where two run over it. A name that is
+    anything else in `value` as well is left out."""
+    found = {}
+    for template in value.atoms(sympy.Integral, sympy.Sum, sympy.Product, sympy.Limit):
+        is_limit = isinstance(template, sympy.Limit)
+        for name, *ends in [(template.args[1], sympy.S.Zero, template.args[2])] if is_limit else template.limits:
+            known = len(ends) == 2 and set(ends) != set(INFINITIES) and (ends[1] in INFINITIES or not is_limit) \
+                and all(end.is_number and end.is_extended_real for end in ends)
+            found.setdefault(name, set()).add((sympy.Min(*ends), sympy.Max(*ends)) if known else None)
+    return {name: ends if not others else None for name, (ends, *others) in found.items() if name not in value.free_symbols}

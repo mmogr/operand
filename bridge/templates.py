@@ -7,8 +7,11 @@ could not do is never given as though it were an answer.
 - An integral SymPy hands back undone says no-antiderivative. An
   indefinite integral's antiderivative is differentiated and compared with
   the integrand (check.py), on both sides of 0 for each name. A definite
-  integral whose value is infinite or undefined, or only bounded, as for sin x from 0 to infinity or 1/(x − 1)
-  from 0 to 2, says does-not-converge. Of an integral of an integral each is
+  integral with another name in it is held to that integral worked out in
+  numbers, on both sides of 0 too (areas.py), and says check-failed where
+  nothing found is it. One whose value is infinite or undefined, or only
+  bounded, as for sin x from 0 to infinity or 1/(x − 1) from 0 to 2, says
+  does-not-converge. Of an integral of an integral each is
   worked out by itself, the inner one first.
 - A sum or a product whose value is infinite or undefined says
   does-not-converge, as does a sum SymPy leaves undone and finds does not
@@ -63,7 +66,7 @@ request is answered as it was.
 
 import sympy
 
-from . import build, rows, sides, state, write
+from . import areas, build, check, rows, sides, state, write
 from .build import TEMPLATES, OneSided
 from .coding import Name, Refused
 from .sentences import Failed
@@ -189,7 +192,73 @@ def _integral(template, checks):
         raise Failed("no-antiderivative")
     if _no_value(found):
         raise Failed("does-not-converge")
+    return _held(found, template, checks) if template.free_symbols else found
+
+
+def _held(found, template, checks):
+    """`found`, what SymPy gives for an integral from one number to another with another name in it, where it
+    is that integral worked out in numbers for each side of 0 the names can be on (areas.py), and where that
+    is not told; or, where it is not, what may be (`_others`), one that is held in the same way before one that is
+    not told at some point; or Failed. That it was checked is recorded where a name in it stands free: one that an
+    outer template runs over is no name in the answer, and nothing holds what that template comes to. That it was
+    not is recorded wherever it stands, as the whole is checked no further than each part of it."""
+    if areas.is_so_for_all(found, template):
+        return found
+    borne = areas.bears_out(found, template, checks.ranges)
+    if borne == areas.WRONG:
+        borne, found = _mended(_others(found, template, checks), template, checks)
+    if borne != areas.HELD:
+        checks.passed.append("no")
+    elif not template.free_symbols <= checks.ranges.keys():
+        checks.passed.append("numerically")
     return found
+
+
+def _mended(others, template, checks):
+    """The first of `others` that is held, or the first that is but for where nothing is told, and which it is. One
+    with an integral left undone in it, which would be held to itself, or with no value is passed over."""
+    partly = None
+    for other in others:
+        if other.has(sympy.Integral) or _no_value(other):
+            continue
+        borne = areas.bears_out(other, template, checks.ranges)
+        if borne == areas.HELD:
+            return borne, other
+        if borne == areas.PARTLY and partly is None:
+            partly = other
+    if partly is None:
+        raise Failed("check-failed")
+    return areas.PARTLY, partly
+
+
+def _others(found, template, checks):
+    """What an integral from one number to another may be where `found`, what SymPy gives for names above 0, is
+    not it on the other side: its real part, as a line that is real has a real integral, with each logarithm
+    of the size of what it is of; the sum of what it finds for each term with the size of each name of which the
+    term is the same with minus the name, as √(x² + a²) is; and what an antiderivative held to the line on both
+    sides comes to between the ends."""
+    if found.has(sympy.log):
+        yield found.replace(sympy.log, lambda under: sympy.log(abs(under))).subs(sympy.I, 0)
+    (variable, low, high), = template.limits
+    found = sympy.S.Zero
+    for term in sympy.Add.make_args(sympy.expand_mul(template.function)):
+        sizes = {name: sympy.Dummy(positive=True) for name in sorted(term.free_symbols - {variable}, key=str)
+                 if term.subs(name, -name) == term}
+        found += _of_names(sympy.Integral(term.xreplace(sizes), *template.limits).doit(), sizes)
+    yield found
+    try:
+        whole = antiderivative(template.function, variable, check.Checks(checks.points))
+    except Failed:
+        return
+    yield whole.subs(variable, high) - whole.subs(variable, low)
+
+
+def _of_names(value, sizes):
+    """`value` with |name| for what stands for the size of each name, and the name itself in each even power."""
+    names = {size: name for name, size in sizes.items()}
+    even = {part: names[part.base] ** part.exp for part in value.atoms(sympy.Pow)
+            if part.base in names and part.exp.is_even}
+    return value.xreplace(even).xreplace({size: abs(name) for size, name in names.items()})
 
 
 def _sum_or_product(template):
@@ -448,5 +517,6 @@ def settle(value, checks, root=rows.odd_root):
     made again of what that came to, of which nothing was asked before."""
     if not isinstance(value, sympy.Basic) or not value.has(*TEMPLATES):
         return value
+    checks.ranges = areas.ranges_in(value)
     worked = value.replace(lambda part: isinstance(part, TEMPLATES), lambda part: _work(part, checks, root))
     return worked.replace(rows.OddRoot, root, simultaneous=False) if root and worked.has(rows.OddRoot) else worked

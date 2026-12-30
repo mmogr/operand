@@ -62,8 +62,9 @@ def value(part, at):
                 return complex((-1) ** int(exponent.p) * abs(base) ** float(exponent))
         return base ** float(exponent)
     values = [value(each, at) for each in parts]
-    if head in ("exp", "abs", "ln"):
-        return complex(sympy.N({"exp": sympy.exp, "abs": sympy.Abs, "ln": sympy.log}[head](values[0])))
+    functions = {"exp": sympy.exp, "abs": sympy.Abs, "ln": sympy.log, "asinh": sympy.asinh}
+    if head in functions:
+        return complex(sympy.N(functions[head](values[0])))
     if head == "div":
         return values[0] / values[1]
     return sum(values) if head == "add" else complex(sympy.prod(values))
@@ -446,6 +447,7 @@ class ReadingTests(unittest.TestCase):
                          ["mul", ["sqrt", "a"], twelfth])
         fourth = ["root", ["add", ["exp", "x"], -1], 4]
         self.assertEqual(self.given("simplify", ["mul", fourth, ["pow", "x", 2]]), ["mul", ["pow", "x", 2], fourth])
+        self.assertEqual(self.given("simplify", ["mul", fourth, ["cos", "x"]]), ["mul", fourth, ["cos", "x"]])
         # What it gives rightly is given.
         self.assertEqual(self.given("simplify", ["add", ["pow", ["root", "x", 3], 3], ["pow", ["root", "x", 4], 4]]),
                          ["mul", 2, "x"])

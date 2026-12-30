@@ -1,6 +1,8 @@
 """The checks a result passes before it is given: a root substituted back
-into its equation, and an antiderivative differentiated and compared with
-the integrand. A result that fails says check-failed and is not given.
+into its equation, an antiderivative differentiated and compared with
+the integrand, and an integral from one number to another with a name in it
+held to that integral worked out in numbers (areas.py). A result that fails
+says check-failed and is not given.
 
 A number written with roots is shown to be a root by exact arithmetic where
 that shows it (surds.py): of a polynomial with rational coefficients, or of any
@@ -28,7 +30,8 @@ digit accounts for. One of a
 polynomial with rational coefficients is held to no tolerance: a root of the
 polynomial is shown, in fractions, to be within half of one in its last digit.
 
-The result records how it was checked (`Checks.how`): `no` when nothing was,
+The result records how it was checked (`Checks.how`): `no` when nothing was, or
+an integral in it was held to numbers that did not tell (templates.py) and nothing but its parts was checked,
 `numerically` when any check passed only at points or was of a root given as a
 decimal, and otherwise `symbolically`. A root that solve's own method gives
 (stands.py) is shown to be one by how it was found, each function undone only at a
@@ -174,23 +177,23 @@ def same_at_points(one, other, points):
 
 def same_on_each_side(slope, line, variable, points):
     """Whether `slope` is `line` wherever that is real: compared as `same_at_points` compares two, at points
-    drawn on both sides of 0 for the variable and each other name, for each choice of sides (`_sides`), with
+    drawn on both sides of 0 for the variable and each other name, for each choice of sides (`sides`), with
     each name near 0 and further from it in turn (SCALES), at AGREEING points or for TRIES draws. SymPy joins
     and splits roots by rules that hold of what is above 0, so what it finds can have the line for its slope
     on one side alone: for √(x + a)/x² it finds −√(a/x + 1)/√x − sinh⁻¹(√a/√x)/√a, whose slope is minus the
     line where x is below 0. A point where the line is not real, or where either has no finite value, is
-    passed over. Two with one value at each number and no edge (`_is_one_valued`) are not asked: such are the
+    passed over. Two with one value at each number and no edge (`is_one_valued`) are not asked: such are the
     same everywhere where they are on one side."""
-    if _is_one_valued(slope) and _is_one_valued(line):
+    if is_one_valued(slope) and is_one_valued(line):
         return True
     names = sorted(slope.free_symbols | line.free_symbols | {variable}, key=lambda name: (name != variable, name.name))
     searches.refuse()
     try:
-        for sides in _sides(len(names)):
+        for chosen in sides(len(names)):
             agreed = 0
             for number in range(TRIES):
                 at = {name: sympy.N(side * abs(points.draw()) * SCALES[number // len(SCALES) ** place % len(SCALES)], DIGITS)
-                      for place, (name, side) in enumerate(zip(names, sides))}
+                      for place, (name, side) in enumerate(zip(names, chosen))}
                 wanted = sympy.N(line, DIGITS, subs=at)
                 if not wanted.is_number or not wanted.is_finite or abs(sympy.im(wanted)) > TOLERANCE:
                     continue
@@ -207,7 +210,7 @@ def same_on_each_side(slope, line, variable, points):
         searches.allow()
 
 
-def _sides(count):
+def sides(count):
     """The sides of 0 that `count` names are put on together: every choice up to MOST_SIDED names, and past
     that all on one side, and each alone on the other."""
     if count <= MOST_SIDED:
@@ -216,7 +219,7 @@ def _sides(count):
             for side in (1, -1) for alone in range(-1, count)]
 
 
-def _is_one_valued(value):
+def is_one_valued(value):
     """Whether `value` is made of its names by sums, products, whole powers, powers of e and ONE_VALUED alone:
     nothing in it has another value past an edge, as a root, a logarithm and an absolute value have."""
     return all(part.is_Atom or part.is_Add or part.is_Mul or isinstance(part, ONE_VALUED)
@@ -313,6 +316,8 @@ class Checks:
         # the checks their working passed.
         self.worked = {}
         self.of_templates = []
+        # What each name an outer template runs over is between (areas.ranges_in).
+        self.ranges = {}
 
     def over_reals_again(self):
         """New checks for the same request asked again over the real
@@ -440,7 +445,10 @@ class Checks:
         return found
 
     def how(self):
-        """How the result was checked."""
-        if not self.passed:
+        """How the result was checked: no further than each integral in it that was held to numbers which told
+        nothing at some point, where the operation has no check of its own of what it gives, as a solution put
+        back into its equation is."""
+        has_own = any(self.passed.count(way) > self.of_templates.count(way) for way in self.passed)
+        if not self.passed or "no" in self.passed and not has_own:
             return "no"
         return "numerically" if "numerically" in self.passed else "symbolically"

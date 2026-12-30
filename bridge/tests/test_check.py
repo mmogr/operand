@@ -86,8 +86,8 @@ class SidesTests(unittest.TestCase):
         self.assertEqual(points.state, state)
 
     def test_every_choice_of_sides_is_tried_of_four_names_and_each_alone_of_more(self):
-        self.assertEqual(len(set(check._sides(4))), 16)
-        five = check._sides(5)
+        self.assertEqual(len(set(check.sides(4))), 16)
+        five = check.sides(5)
         self.assertEqual((len(set(five)), {sum(each) for each in five}), (12, {5, 3, -5, -3}))
 
 

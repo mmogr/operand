@@ -41,7 +41,8 @@ public struct EngineResult: Hashable, Sendable {
         case symbolic = "symbolically"
         /// At least one check passed only where the engine worked the
         /// difference out at points, to its stated tolerance, as it could
-        /// not simplify it to zero, or was of a solution given as a decimal.
+        /// not simplify it to zero, or was of a solution given as a decimal, or
+        /// held a definite integral to the same worked out in numbers.
         case numeric = "numerically"
     }
 

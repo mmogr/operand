@@ -65,12 +65,14 @@ class IntegralTests(unittest.TestCase):
                 ('["integral",["integral",["cos","x"],"x"],"x"]', '["mul",-1,["cos","x"]]'),
                 ('["integral",["integral",["root","x",3],"x"],"x"]', '["div",["mul",9,["pow","x",["div",7,3]]],28]'),
                 ('["integral",["integral",["mul","x","y"],"x"],"y",0,1]', '["div",["pow","x",2],4]'),
-                ('["integral",["integral",["root","x",3],"x"],"y",0,1]', '["div",["mul",3,["pow","x",["div",4,3]]],4]'),
                 ('["integral",["integral",["mul","x","y"],"x",0,1],"y"]', '["div",["pow","y",2],4]'),
                 ('["derivative",["integral",["integral",["mul","x","y"],"x"],"y"],"y"]',
                  '["div",["mul",["pow","x",2],"y"],2]')):
             with self.subTest(structure):
                 self.assertEqual(reply(structure), exact(gives, checked="symbolically"))
+        # The outer one of a root of a name is held to its line at points.
+        self.assertEqual(reply('["integral",["integral",["root","x",3],"x"],"y",0,1]'),
+                         exact('["div",["mul",3,["pow","x",["div",4,3]]],4]', checked="numerically"))
         self.assertEqual(reply('["integral",["integral",["mul","x","y"],"x",0,1],"y",0,1]'), exact('["div",1,4]'))
         self.assertEqual(reply('["integral",["integral","x","x",0,-3],"x",0,2]'), exact("9"))
         self.assertEqual(reply('["integral",["integral",["pow","x","x"],"x"],"y"]'), coding.failure("no-antiderivative"))
