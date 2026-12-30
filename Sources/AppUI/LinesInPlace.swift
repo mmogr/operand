@@ -2,10 +2,9 @@ import SwiftUI
 
 /// Where each line's row is in the list, so the lines on screen can stay in their
 /// places as an answer makes a row another height. A list at rest at its end is
-/// kept there by `defaultScrollAnchor(.bottom)`. One that was scrolled away from
-/// it would stay as far down as it was, so what is on screen would move by what
-/// the rows above it grow or shrink, and in a list that gets shorter it could be
-/// at the end again.
+/// kept there by `defaultScrollAnchor(.bottom)`. One scrolled away from it would
+/// stay as far down as it was, so what is on screen would move by what the rows
+/// above it grow or shrink, and could be at the end again as the list gets shorter.
 ///
 /// It also has a drag move the lines as far as the finger has moved, the edited
 /// line shown again at once, and every line stay where it is on screen as the
@@ -16,9 +15,8 @@ import SwiftUI
 /// answers before it, through the list itself.
 ///
 /// It relies on the scroll view SwiftUI makes for a `ScrollView` being a
-/// `UIScrollView` above the lines, and on that view's `contentOffset` moving them.
-/// Where no such view is found it does nothing: answers are taken in as they
-/// come, and SwiftUI scrolls to the edited line.
+/// `UIScrollView` above the lines, and on its `contentOffset` moving them. Where there
+/// is none it does nothing, and SwiftUI scrolls to the edited line.
 @MainActor final class LinesInPlace {
     /// The name of the space the rows are measured in: a constant of no actor,
     /// as SwiftUI may measure a row off the main one.
@@ -43,6 +41,7 @@ import SwiftUI
             }
         }
         private var sizes: NSKeyValueObservation?
+        private let end = KeptAtItsEnd()
     #endif
 
     /// The row's top is at `top`, or the row is no longer drawn.
@@ -157,6 +156,14 @@ import SwiftUI
             if abs(offset - now) > 0.5 || !ends.contains(now) { list.contentOffset.y = offset }
         #else
             change()
+        #endif
+    }
+
+    /// Whether a list that is at rest at its end now `isKept` there as the system's
+    /// keyboard goes: one a title is typed in, until it is to show a line.
+    func end(isKept: Bool) {
+        #if os(iOS)
+            if isKept, let list, rests(list) { end.hold(list) } else { end.letGo() }
         #endif
     }
 

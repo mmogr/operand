@@ -64,6 +64,7 @@ import Worksheet
     func title(of section: SectionID, isTyped: Bool) {
         if isTyped {
             (titled, still) = (section, section)
+            places?.end(isKept: true)
         } else if titled == section {
             (titled, roomTyped) = (nil, nil)
         }
@@ -80,7 +81,10 @@ import Worksheet
 
     /// A key, a slider or a tap on a line has the edited line shown, so the lines
     /// no longer stay where a title left them.
-    func isToBeShown() { (isScrolledByHand, still) = (false, nil) }
+    func isToBeShown() {
+        (isScrolledByHand, still) = (false, nil)
+        places?.end(isKept: false)
+    }
 
     /// The list is `size`, with its top `top` points down the screen, and whether
     /// the row is now shown in it. One of another width is another screen, as when

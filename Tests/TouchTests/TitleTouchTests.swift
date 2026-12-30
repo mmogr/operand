@@ -89,9 +89,28 @@ import XCTest
         screen.expectAnswers(4)
         screen.graphButton.tap()
         screen.expect(screen.graph, "Graph shows the graph")
+        typeTheTitles(["Rents", "Loans"], on: screen)
+        screen.expect(screen.graph, "the graph is shown still")
+    }
+
+    /// The same with the keypad shown, which goes and comes back: for lines a little
+    /// taller than their list on a small phone, and for two that leave room over them.
+    func testATitleStaysWhereItIsWithTheKeypadShown() {
+        for sections in [[["1", "2", "3"], ["4"]], [["1"], ["2"]]] {
+            let screen = Screen(worksheet: worksheet, opening: sections[0], sections[1])
+            screen.expectAnswers(sections.joined().count)
+            typeTheTitles(["Rents", "Loans"], on: screen)
+            screen.expect(screen.key("execute"), "the keypad is back")
+            screen.app.terminate()
+        }
+    }
+
+    /// Types `words` as the titles, from the first, and holds that each title is where
+    /// it was as it is typed and after Return.
+    private func typeTheTitles(_ words: [String], on screen: Screen) {
         let keyboard = screen.app.keyboards.firstMatch
         let titles = screen.app.textFields.matching(NSPredicate(format: "label == 'Section title'"))
-        for (index, words) in ["Rents", "Loans"].enumerated() {
+        for (index, words) in words.enumerated() {
             let title = titles.element(boundBy: index)
             let untouched = title.frame.minY
             title.place(across: 0.1).tap()
@@ -103,7 +122,6 @@ import XCTest
             XCTAssertTrue(keyboard.waitForNonExistence(timeout: Screen.patience), "Return left the keyboard up")
             XCTAssertEqual(title.frame.minY, untouched, accuracy: 1, "\(words) is not where it was once it is typed")
         }
-        screen.expect(screen.graph, "the graph is shown still")
     }
 
     /// How large the letters of `words`, all a title says, are drawn, 1 at full
