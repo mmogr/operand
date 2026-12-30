@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The label of the place selected on the graph, over the graph: `label`
 /// beside it, inside the graph's edges, clear of its dot and of a finger that
-/// traces, and over as few other dots as can be. It takes the touches on it,
+/// traces, and over as few other dots as can be, for which it can be given less
+/// room than it would like. It takes the touches on it,
 /// and the graph has those beside it. There is none while the place is outside
 /// the window.
 public struct SelectedPoint<Label: View>: View {
@@ -18,7 +19,7 @@ public struct SelectedPoint<Label: View>: View {
     public var body: some View {
         if let dot = model.selectedPlace, let place = model.position(of: dot.point) {
             let others = model.dots.filter { $0.id != dot.id }.compactMap { model.position(of: $0.point) }
-            BesideFinger(finger: model.trace?.finger, point: place, others: others) {
+            BesideFinger(finger: model.trace?.finger, point: place, others: others, givesWay: true) {
                 // The point selected, and not the place, which changes as
                 // points are shown to be at one: the label is the same one then.
                 label(dot, model.curves(at: dot)).id(model.selection)

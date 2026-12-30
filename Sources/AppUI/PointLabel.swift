@@ -12,8 +12,8 @@ import Worksheet
 /// A height that is not known is left out. What is too large for the graph
 /// scrolls. Where both coordinates are known, the label held is lifted
 /// (`LiftedPoint`), to be dropped on the worksheet's lines, and a button does
-/// the same as the drop: a plus beside what is said in the largest text sizes,
-/// where its words would leave no room for that.
+/// the same as the drop: under what is said, or where that is too tall for the
+/// graph, and in the largest text sizes, a plus beside it.
 struct PointLabel: View {
     let place: MarkedPlace
     let curves: [PlacedCurve]
@@ -31,33 +31,52 @@ struct PointLabel: View {
     }
 
     private var card: some View {
-        let isLarge = textSize.isAccessibilitySize
-        let layout =
-            isLarge ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-        return ReadoutCard(styles: Self.isShared(curves) || isLarge ? [] : curves.map(\.style)) {
-            layout {
-                // It scrolls only the way it is too long, as a view that scrolls
-                // takes all the room there is that way.
-                ViewThatFits {
-                    said
-                    ViewThatFits(in: .vertical) {
-                        ScrollView(.horizontal) { said }
-                        ViewThatFits(in: .horizontal) {
-                            ScrollView(.vertical) { said }
-                            ScrollView([.horizontal, .vertical]) { said }
-                        }
+        ViewThatFits {
+            if !textSize.isAccessibilitySize {
+                ground {
+                    VStack(alignment: .leading, spacing: 4) {
+                        said
+                        button { Text("Add to worksheet") }
                     }
                 }
-                if place.point.height != nil {
-                    Button(action: add) {
-                        if isLarge { Image(systemName: "plus") } else { Text("Add to worksheet") }
-                    }
-                    .font(words).buttonStyle(.bordered).accessibilityLabel(Text("Add to worksheet"))
+            }
+            ground {
+                HStack(spacing: 8) {
+                    scrolling
+                    button { Image(systemName: "plus").frame(minWidth: 20, minHeight: 30) }
                 }
             }
         }
         .contentShape(Rectangle())
         .onTapGesture { turns += 1 }
+    }
+
+    private func ground(@ViewBuilder _ words: () -> some View) -> some View {
+        ReadoutCard(
+            styles: Self.isShared(curves) || textSize.isAccessibilitySize ? [] : curves.map(\.style), words: words)
+    }
+
+    /// Adds the point, where its height is known.
+    @ViewBuilder private func button(@ViewBuilder _ label: () -> some View) -> some View {
+        if place.point.height != nil {
+            Button(action: add, label: label).font(words).buttonStyle(.bordered)
+                .accessibilityLabel(Text("Add to worksheet"))
+        }
+    }
+
+    /// What is said, which scrolls only the way it is too long, as a view that
+    /// scrolls takes all the room there is that way.
+    private var scrolling: some View {
+        ViewThatFits {
+            said
+            ViewThatFits(in: .vertical) {
+                ScrollView(.horizontal) { said }
+                ViewThatFits(in: .horizontal) {
+                    ScrollView(.vertical) { said }
+                    ScrollView([.horizontal, .vertical]) { said }
+                }
+            }
+        }
     }
 
     /// What is said, one element to VoiceOver. It is no more than the words, so
