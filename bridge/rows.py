@@ -13,7 +13,8 @@ line alone: `real` gives the real numbers it is w at.
   real root of a real number, as build.py makes it, in place of the principal root of one below 0.
 - e to a power (`Exponential`), which is never 0, and an absolute value (`Size`), which is never below 0
   or off the real line.
-- sin and cos (`Wave`) on the real line, where each is from −1 to 1.
+- sin and cos (`Wave`) on the real line, where each is from −1 to 1, and erf (`Rising`) there, which is each
+  number between those once.
 
 With names in w, which are read as real numbers, a row says what it asks of them, each a whole statement
 with its bound (decide.Asked). Where w may be no real number the range is written of a w whose parts are
@@ -25,7 +26,7 @@ function is added by its record alone.
 
 import sympy
 
-from . import decide, limits
+from . import decide, decimals, limits
 
 HALF = sympy.pi / 2
 PARTS = (sympy.re, sympy.im)
@@ -103,7 +104,7 @@ def _side(parts, place, value):
     (sin⁻¹(sinh⁻¹((ln x)³ + 1) + 2))¹⁰ = −1/2."""
     if not decide.is_small(parts[place]):
         return 1 if parts[place] > 0 else -1
-    return 0 if decide.is_zero(PARTS[place](value)) else None
+    return {decide.ZERO: 0, decide.ABOVE: 1, decide.BELOW: -1}.get(decide.side(PARTS[place](value)))
 
 
 class Strip:
@@ -118,7 +119,7 @@ class Strip:
         self.at_low, self.at_high, self.right = at_low, at_high, right
 
     def undone(self, value):
-        return [self.back(value, evaluate=sympy.count_ops(value) <= limits.MOST_BUILT)]
+        return [self.back(value, evaluate=sympy.count_ops(value) <= limits.MOST_BUILT and not value.has(decimals.Isolated))]
 
     def fits(self, value, _=False):
         if value.free_symbols:
@@ -174,7 +175,10 @@ class Strip:
         if not decide.is_small(part - low) and not decide.is_small(part - high):
             return bool(low < part < high)
         end, sides = (self.low, self.at_low) if decide.is_small(part - low) else (self.high, self.at_high)
-        if not decide.is_zero(PARTS[self.of_imaginary](value) - end):
+        past = decide.side(PARTS[self.of_imaginary](value) - end)
+        if past in (decide.ABOVE, decide.BELOW):
+            return past == (decide.ABOVE if end == self.low else decide.BELOW)
+        if past != decide.ZERO:
             return None
         if sides in (BOTH, NEITHER):
             return sides == BOTH
@@ -421,6 +425,25 @@ class Wave:
         raise Declined("solutions with no end" if past is not None else "a range is not decided")
 
 
+class Rising:
+    """A function that on the real line goes up from one number to another, each its limit alone, as erf does from −1
+    to 1: every number between them once, and none past them or at them. `back` is what undoes it there, as SymPy has
+    it, which the app has no key for: a number of it is given as its decimals."""
+    ends = False
+
+    def __init__(self, back, low, high):
+        self.back, self.low, self.high = back, low, high
+
+    def fits(self, value, _=False):
+        if value.free_symbols:
+            raise Declined("the inverse of what has no key for it, of a name")
+        sides = decide.side(value - self.low), decide.side(self.high - value)
+        return None if None in sides else sides == (decide.ABOVE, decide.ABOVE)
+
+    def real(self, value):
+        return [self.back(value)]
+
+
 class Record:
     """All that solve's method knows of one function, which each module reads from here:
 
@@ -465,6 +488,7 @@ RECORDS = {
     sympy.exp: Record(Exponential(), real=True, undoes=sympy.log),
     sympy.Abs: Record(Size(), real=ALWAYS),
     OddRoot: Record(real=True),
+    sympy.erf: Record(on_the_line=Rising(sympy.erfinv, -ONE, ONE), real=True),
     sympy.sinh: Record(of_e=lambda one: _difference(one) / 2, real=True, undoes=sympy.asinh),
     sympy.cosh: Record(of_e=lambda one: _sum(one) / 2, real=True, undoes=sympy.acosh),
     sympy.tanh: Record(of_e=lambda one: _difference(one) / _sum(one), real=True, undoes=sympy.atanh,
@@ -484,6 +508,20 @@ RECORDS = {
 def record(kind):
     """What is known of a function: its record, or one that says nothing of it, as of the gamma function."""
     return RECORDS.get(kind, UNKNOWN)
+
+
+def undone_on_the_line(kind, value):
+    """The real numbers at which sinh, cosh or tanh is `value`, a number: its inverse, and for cosh less it too, which
+    is shorter than the logarithm it is by its powers of e. None of another function, and where a side is not decided."""
+    if kind not in (sympy.sinh, sympy.cosh, sympy.tanh) or (side := decide.side(value)) is None:
+        return None
+    if side == decide.NOT_REAL:
+        return []
+    side = decide.ABOVE if kind is sympy.sinh else decide.side(value - 1 if kind is sympy.cosh else 1 - value ** 2)
+    if side != decide.ABOVE:
+        return None if side is None else [sympy.S.Zero] if side == decide.ZERO and kind is sympy.cosh else []
+    back = RECORDS[kind].undoes(value, evaluate=sympy.count_ops(value) <= limits.MOST_BUILT and not value.has(decimals.Isolated))
+    return [back, -back] if kind is sympy.cosh else [back]
 
 
 def is_ranged(kind):

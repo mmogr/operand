@@ -54,18 +54,18 @@ struct NoSolutionIsShownTests {
         ).result
         #expect(try Self.roots(two).count == 2)
         #expect(two.check == .symbolic)
-        // (∛x − 1)⁵ = 2 has three, as ∛x is 1 + ⁵√2 times a root of 1 at three of the five alone. They are
-        // long to read written exactly, and each is a decimal.
+        // (∛x − 1)⁵ = 2 has three, as ∛x is 1 + ⁵√2 times a root of 1 at three of the five alone. Each is
+        // written exactly, as the roots of x⁵ = 2 are.
         let three = try await queue.submit(
             try Self.solve(#"["eq",["pow",["add",["root","x",3],-1],5],2]"#), for: Self.owner
         ).result
         #expect(try Self.roots(three).count == 3)
-        #expect(three.check == .numeric)
+        #expect(three.check == .symbolic)
     }
 
     /// e^(2u) + e^u = 6 with x³ + x for u comes to x³ + x = ln 2, whose real root is written by the formula
-    /// for a cubic. e^(3x) + eˣ = π comes to a cubic in eˣ with π in it, and x is the logarithm of its real
-    /// root, which is long: a decimal.
+    /// for a cubic. e^(3x) − 3eˣ + ln 2 = 0 comes to a cubic in eˣ with ln 2 in it, whose three roots are real
+    /// and are isolated: x is a decimal.
     @Test func aCubicAnEquationComesToHasItsRoots() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         let cubic = #"["add",["pow","x",3],"x"]"#
@@ -80,11 +80,14 @@ struct NoSolutionIsShownTests {
         let less = #"["div",["mul",-1,["pow",2,["div",2,3]],["sqrt",3]],["mul",3,\#(under)]]"#
         let root = try Self.structure(#"["eq","x",["add",\#(less),["div",\#(under),\#(times)]]]"#)
         #expect(exact == EngineResult(EngineResult.Form(root), check: .symbolic, remark: [.realSolutionsOnly]))
+        // The three roots of t³ − 3t + ln 2 are real, and e to a power is two of them.
         let power = #"["pow",["constant","e"],"x"]"#
         let decimal = try await queue.submit(
-            try Self.solve(#"["eq",["add",["pow",\#(power),3],\#(power)],["constant","pi"]]"#), for: Self.owner
+            try Self.solve(#"["eq",["add",["pow",\#(power),3],["mul",-3,\#(power)],["ln",2]],0]"#), for: Self.owner
         ).result
-        let digits = try Self.structure(#"["eq","x",["decimal",214387780092674803144087440592,30]]"#)
+        let digits = try Self.structure(
+            #"["list",["eq","x",["decimal",-144648191888117629052674261945,29]],"#
+                + #"["eq","x",["decimal",471448513904017313347010562920,30]]]"#)
         #expect(decimal.forms == [EngineResult.Form(digits, isApproximate: true)])
         #expect(decimal.check == .numeric)
     }
@@ -135,10 +138,18 @@ struct NoSolutionIsShownTests {
             let equation = #"["eq",["pow",["add",\#(logarithm),"b"],7],"c"]"#
             return try await queue.submit(try Self.solve(equation), for: Self.owner).result
         }
-        // SymPy lists no solution of (ln x)⁵ + ln x = π, and 3.15 is near one.
-        await #expect(throws: EngineError.failed(.cannotSolve)) {
-            let equation = #"["eq",["add",["pow",\#(logarithm),5],\#(logarithm)],["constant","pi"]]"#
-            return try await queue.submit(try Self.solve(equation), for: Self.owner).result
+        // SymPy lists no solution of (ln x)⁵ + ln x = π, and two of the seven of (ln x)⁷ − (ln x)² = 1.
+        for (equation, count) in [
+            (#"["eq",["add",["pow",\#(logarithm),5],\#(logarithm)],["constant","pi"]]"#, 5),
+            (#"["eq",["add",["pow",\#(logarithm),7],["mul",-1,["pow",\#(logarithm),2]]],1]"#, 7),
+        ] {
+            let found = try await queue.submit(try Self.solve(equation), for: Self.owner).result
+            #expect(found.check == .numeric)
+            guard case .operation(.list, let solutions)? = found.forms.first?.expression else {
+                Issue.record("no list: \(equation)")
+                continue
+            }
+            #expect(solutions.count == count, "\(equation)")
         }
         for equation in [
             #"["eq",["add",\#(logarithm),1],\#(logarithm)]"#,

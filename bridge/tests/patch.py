@@ -34,7 +34,9 @@ def entry(table, key, value):
 def routes_alone():
     """Solve with its own method left out (bridge/stands.py), for a test of what a route of solve refuses or
     says of the names: the method would give its solutions in the refusal's place, and what they ask in the
-    place of the remark."""
-    from bridge import stands
-    with attribute(stands, "solutions", lambda *_: None), attribute(stands, "asked_of", lambda *_: None):
+    place of the remark. A list of SymPy's then stands, as nothing says whether it lacks some."""
+    from bridge import operations, stands
+    with attribute(stands, "solutions", lambda *_: None), attribute(stands, "asked_of", lambda *_: None), \
+            attribute(stands, "has_more_at_a_point", lambda *_: False), \
+            attribute(operations, "_in_place_of", lambda *_: None):
         yield

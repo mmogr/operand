@@ -26,7 +26,7 @@ import sympy
 # equation has no value: a polynomial has one at every number.
 from sympy.solvers.solveset import _solveset
 
-from . import check, decimals, isolate, parameters, powers, surds, write
+from . import check, decide, decimals, isolate, limits, parameters, powers, surds, write
 from .sentences import Failed
 
 DIGITS = 30
@@ -38,9 +38,6 @@ NUMBERS_FOR_NAMES = (lambda place: sympy.prime(6 + 3 * place), lambda place: -sy
 MOST_JOINED = 6
 # The most operations, as SymPy counts them, in a root given exactly.
 MAXIMUM_EXACT = powers.MOST_OPERATIONS
-# The same in a root that solve's method gives (stands.py). Those of (∛x − 1)⁵ = 2 have 24 and are written
-# with some 100 characters, which nobody reads; the longest that has 20 is written with 72.
-MOST_OF_THE_METHOD = 20
 # The same for a root of a factor of the first or second degree with other names in
 # it, which has no decimal to give in its place. Those of the lens maker's formula
 # solved for n have 53, and those of a/(x − b) + c/(x − d) + f/(x − g) = 0 have 124.
@@ -86,6 +83,11 @@ def _as_a_power_of_numbers(difference, variable):
     return (difference, less) if less == 0 else (power.xreplace(back), less.xreplace(back))
 
 
+def is_a_moved_power(polynomial, variable):
+    """Whether such a polynomial is c·(x + b)ⁿ − d with b not 0, whose real roots are exact however long the others are."""
+    return _as_a_power_of_numbers(polynomial, variable)[1] != 0
+
+
 def written(equation, variable):
     """The roots of an equation whose sides differ by a polynomial in `variable`
     over the rationals, or of such a polynomial, as solveset writes them. None
@@ -114,6 +116,44 @@ def written(equation, variable):
     others = sympy.Mul(*(factor for factor in factors if factor not in moved))
     found = [written(part, variable) for part in moved + [others] if part.has(variable)]
     return None if None in found else [root for some in found for root in some]
+
+
+def written_in_full(whole, letter, real=False):
+    """The roots of a polynomial of real numbers by formula: None where one is not written so, or its decimals do
+    not say whether it is real, as where the formula for a cubic writes one that is with roots of numbers that
+    are not. Where the coefficients are fractions each is exact and checked, as of a polynomial typed alone;
+    where they are not SymPy's formula is asked for of a cubic at most (limits.MOST_WRITTEN_DEGREE), but for a power of
+    the letter and a number, as (x + π)⁵ = −2 multiplied out is, and what asks of its roots is whether the equation
+    holds there. On the `real` line the first is so of the real ones alone."""
+    is_of_fractions = isolate.polynomial(whole, letter) is not None
+    if is_of_fractions:
+        found = written(whole, letter)
+        if found is None or not all(exact(root) for root in found if not real or _is_real(root)):
+            return None
+    elif whole.has(decimals.Isolated):
+        return None
+    elif sympy.degree(whole, letter) <= limits.MOST_WRITTEN_DEGREE:
+        found = of_polynomial(sympy.Eq(whole, 0, evaluate=False), letter)
+    else:
+        found = _of_a_moved_power(sympy.Eq(whole, 0, evaluate=False), letter)
+    if not isinstance(found, (list, sympy.FiniteSet)) or any(map(_is_unseen, found)):
+        return None
+    if is_of_fractions:
+        wanted = [root for root in found if not real or _is_real(root)]
+        if any(root.has(sympy.Float) for root in given(check.Checks(check.Points(check.SEED)), whole, letter, wanted)):
+            return None
+    return ordered(found)
+
+
+def _is_real(root):
+    """Whether the decimals of a number have no imaginary part at all, or one that is not told from 0."""
+    return decide.near(root).as_real_imag()[1] == 0 or _is_unseen(root)
+
+
+def _is_unseen(root):
+    """Whether the decimals of a number have an imaginary part that is not told from 0."""
+    near = decide.near(root)
+    return near is None or near.as_real_imag()[1] != 0 and decide.is_small(near.as_real_imag()[1], near)
 
 
 def _by_solveset(equation, polynomial, variable):
@@ -371,21 +411,14 @@ def given(checks, difference, variable, found, repeated=False):
     return listed
 
 
-def shown(checks, found, is_in_one=False, own=()):
+def shown(checks, found, is_in_one=False):
     """Roots that solve's method has shown to be every solution (stands.py), as `given` lists roots: all
     exact and in order, or each a decimal but for those whose parts are shown to be rational. A decimal
     has only digits that are shown (decimals.py), of a root that is isolated among them. Those of an equation
-    with names and its variable `is_in_one` root or power are as long as powers.py has them, and in its order,
-    and one of a polynomial's `own`, in the variable itself, is as long as it is of the polynomial alone."""
+    with names and its variable `is_in_one` root or power are as long as powers.py has them, and in its order."""
     worked = None
-    if not all(exact(root, powers.MOST_ALONE if is_in_one else MAXIMUM_EXACT if root in own else MOST_OF_THE_METHOD)
-               for root in found):
-        try:
-            worked = [(decimals.decimal(root, DIGITS), root) for root in found]
-        except Failed:
-            # One that no decimal is shown of, as whether it is real is not, is exact at the length of any root.
-            if not all(map(exact, found)):
-                raise
+    if not all(exact(root, powers.MOST_ALONE if is_in_one else MAXIMUM_EXACT) for root in found):
+        worked = [(decimals.decimal(root, DIGITS), root) for root in found]
     if worked is None:
         checks.passed.append("symbolically")
         return list(found) if is_in_one else ordered(found)
@@ -393,11 +426,6 @@ def shown(checks, found, is_in_one=False, own=()):
     worked.sort(key=lambda one: _decimal_order(one[0]))
     return [root if decimals.rational_parts(root) is not None and _writable(root) else decimal
             for decimal, root in worked]
-
-
-def is_short(root):
-    """Whether a root that solve's method has shown is short enough to read exactly."""
-    return exact(root, MOST_OF_THE_METHOD)
 
 
 def _is_shown_none(value):
@@ -441,7 +469,10 @@ def exact(root, most=MAXIMUM_EXACT):
 
 
 def _writable(root):
-    """Whether the encoded form can write `root` exactly."""
+    """Whether the encoded form can write `root` exactly. It has no isolated root, which is not looked for by
+    writing: SymPy took 40 s over that of √(cosh t + 2) with such a one for t."""
+    if root.has(decimals.Isolated):
+        return False
     try:
         write.write(root)
     except Failed:

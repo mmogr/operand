@@ -171,11 +171,13 @@ def rational_parts(value):
     digits need not be 2. The parts are worked out by arithmetic alone, of
     `value` as it stands and then expanded, within the bounds an exact 0 is
     looked for in: so (1 + i)(2 + i)/5 is 1/5 + 3i/5, and
-    (√2 + i)(√2 − i) is 3."""
+    (√2 + i)(√2 − i) is 3. One with a root in it that is only isolated is
+    taken as it stands: to expand e to such a root, SymPy works out the
+    root over and over, for 3 s."""
     if value.is_Rational:
         return value
     parts = _rational_pair(value)
-    if parts is None and not value.has(*UNDONE) and size_written(value) <= LARGEST and _spread(value) <= MOST_TERMS:
+    if parts is None and not value.has(Isolated, *UNDONE) and size_written(value) <= LARGEST and _spread(value) <= MOST_TERMS:
         parts = _rational_pair(_expanded(value))
     return None if parts is None else parts[0] + parts[1] * sympy.I
 
@@ -583,9 +585,9 @@ def _working(value, digits, whole=None):
 
 
 class Isolated(sympy.Function):
-    """A root of a polynomial with fractions for coefficients that has no
+    """A root of a polynomial with real numbers for coefficients that has no
     writing: the one root that isolate.py shows to be near a number. It
-    holds the parts of that number and then the coefficients, as fractions,
+    holds the parts of that number, as fractions, and then the coefficients,
     and is real where the number is, which isolate.py shows too."""
 
     @classmethod
@@ -623,23 +625,52 @@ def _root(isolated, digits):
     began, it is SymPy's, and of a root that SymPy has not isolated the
     request could not be done."""
     if isinstance(isolated, Isolated):
-        name = sympy.Dummy()
         start = sympy.N(isolated.args[0] + sympy.I * isolated.args[1], digits)
-        polynomial = sympy.Poly.from_list(list(isolated.args[2:]), name).as_expr()
+        coefficients = isolated.args[2:]
     else:
         start = sympy.N(isolated, START)
-        polynomial, name = isolated.poly.as_expr(), isolated.poly.gen
-    quotient = polynomial / sympy.diff(polynomial, name)
+        coefficients = isolated.poly.all_coeffs()
     point, step, steps = start, None, 3
     while 2 ** (steps - 3) * START < digits:
         steps += 1
     for _ in range(steps):
-        step = sympy.N(quotient.subs(name, point), digits)
+        step = sympy.N(_newton(coefficients, point, digits), digits)
         point = sympy.N(point - step, digits)
     settled = abs(step) <= abs(point) / sympy.Integer(10) ** (digits - DIGITS // 2) and abs(point - start) <= NEAR_START
     if not settled and isinstance(isolated, Isolated):
         raise Failed("could-not-do-this")
     return point if settled else sympy.N(isolated, digits)
+
+
+def _newton(coefficients, point, digits):
+    """What a polynomial is over its slope at a number, to `digits` of the number: it is worked out in parts, by one
+    pass over the coefficients, to as many digits more as its terms cancel to."""
+    def parts(value, count):
+        return tuple(sympy.Float(part, count) for part in sympy.N(value, count).as_real_imag())
+
+    def times(one, other):
+        return one[0] * other[0] - one[1] * other[1], one[0] * other[1] + one[1] * other[0]
+
+    more = DIGITS
+    while True:
+        count = digits + more
+        at, value, slope, terms = parts(point, count), (sympy.Float(0, count),) * 2, (sympy.Float(0, count),) * 2, 0
+        size = sympy.Float(abs(at[0]) + abs(at[1]), START)
+        for coefficient in coefficients:
+            real, imaginary = parts(coefficient, count)
+            slope = tuple(map(sum, zip(times(slope, at), value)))
+            whole = times(value, at)
+            value, terms = (whole[0] + real, whole[1] + imaginary), terms * size + abs(real) + abs(imaginary)
+        under = slope[0] ** 2 + slope[1] ** 2
+        # What rounding leaves of the value is its terms' size less `count` digits: over the slope that is to be
+        # past the digits of the number.
+        if under == 0 or more > digits + MOST or terms ** 2 * sympy.Float(10, START) ** (-2 * more + DIGITS) <= size ** 2 * under:
+            break
+        more *= 2
+    if under == 0:
+        return sympy.nan
+    over = times(value, (slope[0], -slope[1]))
+    return over[0] / under + sympy.I * over[1] / under
 
 
 def _agreed(before, after):

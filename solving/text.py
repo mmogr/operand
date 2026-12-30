@@ -244,8 +244,10 @@ def _written(part):
     head, parts = part[0], part[1:]
     if head == "constant":
         return SIGNS[parts[0]], ITEM
-    if head == "decimal" and parts[1] > 0:
-        return _number(*parts)
+    if head == "decimal" and parts[1] >= 0:
+        text, level = _number(*parts)
+        # One of no places has its point, or it would be read as a whole number.
+        return text if parts[1] else text + ".", level
     if head == "add":
         text = _within(parts[0], TERM) if _is(parts[0], "add") else _written(parts[0])[0]
         for item in parts[1:]:

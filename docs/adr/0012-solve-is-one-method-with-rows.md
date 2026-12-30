@@ -48,8 +48,8 @@ The method, for "every x at which a part is a value":
    decided is refused, and an empty list from SymPy decides nothing.
 
 It reads the equation as typed, not as SymPy builds it: SymPy builds
-`√(x^(2/3))` as the cube root of x, and so 8 is given for `√(x^(2/3)) = 2` and
-−8 is not.
+`√(x^(2/3))` as the cube root of x, and so lists 8 for `√(x^(2/3)) = 2` and not
+−8, which is one too.
 
 ### The class
 
@@ -78,15 +78,13 @@ family of them with a name in it yet.
 - pieces joined by a rule that holds only for some x, as `ln(x²)` with `ln x`;
 - solutions without end round what is not shown to be real, as those of
   `sin(√x) = 0`;
-- a polynomial in a piece past the third degree whose coefficients are not
-  fractions, or fractions and i times them, or past the second with another
-  name in them or any other number that is not real, and a cubic whose
-  coefficients are not fractions where a root that is real is written with roots
-  of numbers that are not; but one of two terms is answered, and one in a power
-  of the piece is solved for that power;
+- a polynomial in a piece past the second degree with another name in its
+  coefficients, but for one of two terms and one in a power of the piece, which
+  is solved for that power; and one whose coefficients are not fractions with a
+  root that is one twice, where no factor shows it;
 - a number that no working shows to be 0 or not, at the edge of a range or on
   a cut;
-- the gamma function, erf, a Bessel function or a factorial of x, but where the
+- the gamma function, erf off the real line, a Bessel function or a factorial of x, but where the
   equation asks no value of it, as `1/Γ(x) = 0`, which has no solution; x under
   a sum, an integral or a limit; and inequalities.
 
@@ -126,6 +124,7 @@ list. These are the steps, those of issue #457, and nothing else is one:
 | #467 | what an answer leaves out is a set of remarks |
 | #486 | the method answers one root or one power beside other names, and the two routes of those go |
 | #502 | a polynomial with fractions for coefficients, in the variable itself, has the roots that solve gives of it alone |
+| #474 | a polynomial of numbers, in the variable or in a piece, has all its roots, and a list of SymPy's is given only where it is shown to be whole |
 | none yet | the other routes the method replaces are removed |
 | #463 | one test of whether a number is 0, and of which sign |
 | none yet | `sin`, `cos` and `tan` of what holds the variable, with other names |
@@ -174,26 +173,63 @@ asked of the method first (`inner.Method`, `is_in_one`), before any route.
   `(a + 1)√x = −2a − 2`, as every number from 0 up solves it where a is −1. That was
   answered with "no solution" by `radicals.read`, and is refused.
 
-**Since #502 a polynomial past the second degree with fractions for coefficients, in the variable itself,
-has the roots that solve gives of it typed alone,** and one place writes them (`roots.py`).
+**Since #502 and #474 a polynomial past the second degree has all its roots, in the variable itself and in a
+piece,** and one place writes them (`roots.written_in_full`).
 
-- They are those `roots.written` has, where each is
-  exact and stands its check. An answer has each as long as the polynomial alone has it, 50 operations, where
-  a solution of the method's own has 20, and leaves it as it is written there. Otherwise they are isolated,
-  as they are in a piece.
-- With real numbers that are not all fractions for coefficients, a cubic has SymPy's formula, in the variable
-  and in a piece: `e^(3x) + eˣ = π` has one solution. Its roots are those that solve gives of the cubic
-  typed alone, and not always as it writes them there: `x³ + x = ln 2` is given in decimals, and
-  `e^(2u) + e^u = 6` with x³ + x for u exactly. A root that is real and that the formula writes with
-  roots of numbers that are not is not shown to be real, and the equation stays refused, as
-  `x³ − 3x + ln 2 = 0` is typed alone.
-- With other names in its coefficients it is declined as it was, but where the equation `is_in_one`. To
-  ask `roots.of_factors` of every one in the variable answers `e^(x³ − ax² + bx − ab) = 1`, and changes what
-  nine saved answers of other routes say beside the same solutions, and has two saved equations take over
-  1 s that took under 0.1 s: that is left for the step that ends `is_in_one`.
-- The formula for a quartic of such numbers is not asked, nor one with a coefficient that is not real, as
-  `limits.py` says with the figures: SymPy does not end on some of them, and an equation refused at once,
-  or shown to have no solution, would run past the limit of time.
+- With fractions for coefficients they are the roots that solve gives of it typed alone, where each is
+  exact and stands its check, and otherwise they are isolated. A solution may be as long as a root of a
+  polynomial typed alone, 50 operations, whatever it comes of: one length for all.
+- With other real numbers for coefficients a cubic has SymPy's formula: `e^(3x) + eˣ = π` has one solution. Its
+  roots are those that solve gives of the cubic typed alone, and not always as it writes them there: `x³ + x = ln 2`
+  is given in decimals, and `e^(2u) + e^u = 6` with x³ + x for u exactly.
+- Where the formula writes a root that is real with roots of numbers that are not, and past the third degree,
+  they are isolated, by the discs that isolate those of fractions (`isolate.py`). A coefficient is then a
+  fraction and how far off it the number may be, which is counted into the radius of each disc, so what
+  is shown holds of the numbers themselves. Two roots that are one are not told apart so, and the equation is refused.
+- One whose coefficients are not all real is times its conjugate one whose are, the square of its real part and
+  that of its imaginary one together, and its roots are those of that one at which it is not shown not to be 0.
+- So such a polynomial is first taken as its factors, with a letter in the place of each number that is no fraction
+  (`parameters.factors_of_numbers`): x² − (2 + e)x + 2e is (x − 2)(x − e), and (t − π)²(t + 1) multiplied out has
+  π once. With i among its numbers it is factored over the fractions and i, so t² − (πi + 1 + i)t + πi(1 + i) is
+  (t − πi)(t − 1 − i). √6 is √2·√3 there. A factor that shows only by what
+  the numbers are, as that √2·√6 is 2√3, is not found.
+- With other names in it it is declined, but where the equation `is_in_one`, or
+  the polynomial is one of numbers times what has the names. To ask `roots.of_factors` of every one in the variable
+  answers `e^(x³ − ax² + bx − ab) = 1`, and changes what nine saved answers of other routes say beside the same
+  solutions, and has two saved equations take over 1 s that took under 0.1 s: that is left for the step that ends
+  `is_in_one`.
+- The formula for a quartic of such numbers is not asked, as `limits.py` says with the figures: SymPy does not end
+  on some of them.
+- SymPy itself gives the roots of a polynomial in a piece by formula alone, and where those are fewer than its degree
+  gives them as though they were all: two of the seven of `(ln x)⁷ − (ln x)² = 1`. With its formula for a quartic,
+  and for a cubic whose coefficients are not all fractions, it runs past the limit of time of some, as
+  `(ln x)⁵ − 2(ln x)² + 1 = 0` and `x³ + 25x² = ∛3`, which the method answers in under a second. It is asked of none
+  that has a factor past its formulas (`reals.is_past_formulas`), whatever stands beside that, and the method answers.
+  Nor is it asked of a product of numbers alone whose factors are not all in one part of the equation, as
+  `(x − π)((sinh⁻¹ x)⁵ − 5) = 0`, which took it a minute: the method has the solutions of each factor in 0.2 s.
+  A function of an angle has families of solutions, and is left to SymPy's real solver.
+- A list SymPy gives of an equation of numbers is taken only where it is shown to be whole (`operations._in_place_of`):
+  where the method shows as many solutions, each once, or where there is one and the equation has one at most, as with
+  the variable once inside a logarithm (`stands.is_one_to_one`). Otherwise the answer is the method's, as
+  `(x − 1)((ln x)⁵ + ln x − 3) = 0` has six solutions where SymPy lists 1. Where the method shows nothing the
+  real solutions are looked for, and where those are not shown to be all of them the equation is refused. That refuses
+  one of 856 drawn or saved equations with absolute values that were answered, which has six different ones, and
+  `sinh|x| + cosh x = 4`, where |x| stands inside one function beside another of x.
+  A polynomial has as many roots as its degree, and is not asked of the method. The solutions with no end of an
+  equation in sin, cos or tan are no list, and are held to a scan of one turn of it, or of a stretch of the line where
+  it does not repeat (`families.py`).
+- With other names in the equation a list the method does not have stands, unless at numbers drawn for the names the
+  equation has more solutions than it: `((ln x)² + a)⁵ = 1` is refused, of which SymPy lists two of ten.
+- A solution at which the equation has no value as it was typed is none, by whatever route it comes: tanh(tanh⁻¹ x) = 1
+  is x = 1 to SymPy, and tanh⁻¹ 1 has no value.
+- How small a number is says nothing of whether it is 0. What is within 10⁻²⁵ of 0 is asked of by
+  its own digits (`decimals.is_told_from_0`, `decimals.sign`), and else exactly, and at a candidate where too few digits are left the
+  parts are worked out to four times as many. So `x³ + √2·x = 10⁻³⁰` has its root near 0.
+- erf has a row on the real line, where it goes up from −1 to 1 and is each number between once (`rows.Rising`). What
+  undoes it has no key, so a solution is a decimal: `erf x = ½` has 0.4769….
+- On the real line sinh, cosh and tanh of what is real are undone to their inverses where they are a number
+  (`rows.undone_on_the_line`), and not to the logarithm that their powers of e make: that writes the number twice,
+  and an exact solution of a cubic in one was past 50 operations.
 
 **What `is_in_one` is.** The method asked first, for one class of equations, while
 other routes remain. It differs from the method asked last in these:
@@ -393,3 +429,11 @@ asked with single rules of the statements taken away no answer went wrong, and
 at most a few were refused or said by the names alone. So the method stays, and
 `decide.py` does not grow by another rule for one kind. If a further kind needs
 one, that is the time to put a general way of deciding inequalities in its place.
+
+**It is reached again with #474, whose last three are `other`:** the factors of a
+polynomial with i in it, a number that is on a cut once that is shown, and a
+logarithm of what is never below 0 as a real number. They came of SymPy's lists
+being held to what the method shows, on equations SymPy answered and the method
+did not: `√(x² + 1)⁴ + 2√(x² + 1)² = 1000` is one. None is a condition for a kind
+of equation; each widens a test that all rows ask, of what is a factor and of what
+is real. No row was wrong, and the method stays.
