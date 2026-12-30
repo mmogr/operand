@@ -10,6 +10,7 @@ struct LicencesScreen: View {
     static let source = "https://github.com/mmogr/operand"
     let folder: URL
     private let carried: [Carried]
+    @Environment(\.dismiss) private var close
 
     init(folder: URL = Bundle.main.bundleURL) {
         self.folder = folder
@@ -34,7 +35,10 @@ struct LicencesScreen: View {
             Section("Built into CPython") { rows(.inCPython) }
         }
         .navigationTitle(Self.title)
-        .navigationDestination(for: Carried.self) { LicenceView(name: $0.name, text: $0.licence(in: folder)) }
+        .closes(close)
+        .navigationDestination(for: Carried.self) {
+            LicenceView(name: $0.name, text: $0.licence(in: folder)).closes(close)
+        }
     }
 
     private func rows(_ part: Carried.Part) -> some View {
