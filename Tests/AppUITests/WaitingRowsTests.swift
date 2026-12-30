@@ -12,15 +12,15 @@ import Testing
 /// that it has loaded, and holds its replies, until the test says.
 @MainActor @Suite(.timeLimit(.minutes(1)))
 struct WaitingRowsTests {
-    /// The worksheet in a window as wide as a closed phone, read as VoiceOver
+    /// The worksheet in a window as wide as a closed phone, or `width` points, read as VoiceOver
     /// reads it, with the graph and its sliders if `showsGraph`.
     @MainActor struct Screen {
         let host: NSHostingView<WorksheetView>
         let window: NSWindow
 
-        init(_ session: Session, showsGraph: Bool = false) {
+        init(_ session: Session, showsGraph: Bool = false, width: Double = 390) {
             host = NSHostingView(rootView: WorksheetView(session: session, showsGraph: showsGraph))
-            host.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            host.frame = CGRect(x: 0, y: 0, width: width, height: 844)
             window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.contentView = host
@@ -47,6 +47,14 @@ struct WaitingRowsTests {
 
         /// The elements VoiceOver calls `name`.
         func elements(_ name: String) -> [AnyObject] { Self.all(in: host).filter { $0.accessibilityLabel?() == name } }
+
+        /// The texts that say `words`, which a Mac has as their value.
+        func texts(_ words: String) -> [AnyObject] {
+            let value = NSSelectorFromString("accessibilityValue")
+            return Self.all(in: host).filter {
+                $0.responds(to: value) && $0.perform(value)?.takeUnretainedValue() as? String == words
+            }
+        }
 
         private static func all(in element: AnyObject) -> [AnyObject] {
             [element] + (element.accessibilityChildren?() ?? []).flatMap { all(in: $0 as AnyObject) }

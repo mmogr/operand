@@ -2,7 +2,7 @@ import ExpressionCore
 import Keypad
 import Worksheet
 
-/// The key that starts the definition of a function, `f(x) :=`. It types a
+/// The key that starts the definition of a function, `f(x) =`. It types a
 /// whole line's start, so it is for an empty line of the worksheet alone,
 /// and it takes the first of f, g and h that the section does not define.
 extension Session {
@@ -19,8 +19,8 @@ extension Session {
 }
 
 extension Line {
-    /// Types `name(x) :=`, each part as its own key does, with the caret
-    /// after it.
+    /// Types `name(x)` and the sign that defines, each part as its own key does,
+    /// with the caret after it.
     mutating func define(_ name: Name) {
         guard let parameter = Name("x") else { return }
         for action: KeyAction in [

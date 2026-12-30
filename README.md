@@ -26,7 +26,7 @@ There is no release yet. To use it, build it.
   <!-- test: WorksheetTests.aChangeToADefinitionReachesEveryLineThatUsesItThroughOthers -->
   <!-- test: WorksheetStoreTests.aChangeIsSavedOnceNoNewerOneHasComeForTheDelayAndTheNextLaunchOpensIt -->
   <!-- test: AppUITests.undoAndRedoGoThroughTheHistoryAndTheKeypadFollows -->
-- **Remembers names.** Write `a := 5` or `f(x) := x²`, and use it on the lines below.
+- **Remembers names.** Write `a := 5` or `f(x) = x²`, and use it on the lines below.
   <!-- test: WorksheetTests.aDefinitionGivesItsNameAValueForTheLinesBelowIt -->
   <!-- test: WorksheetTests.aDefinedFunctionIsCalledOnTheLinesBelow -->
 - **Says when it rounds.** A decimal that is not exact is marked ≈.

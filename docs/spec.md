@@ -84,7 +84,7 @@ between, so the keypad is four rows high and leaves the lines more room:
   brackets, absolute value, e to a power, π, e, the degree mark and the
   comma;
 - `Calc`: the definite and the indefinite integral, derivative, limit, sum,
-  product, matrix, ∞, i, `!`, and a wide key, `f(x) :=`, that starts the
+  product, matrix, ∞, i, `!`, and a wide key, `f(x) =`, that starts the
   definition of a function on an empty line. It takes the first of f, g and
   h the section does not define, shows which, and is dimmed on a line that
   holds anything and once all three are defined;
@@ -167,9 +167,11 @@ and the [log of the engine trial](adr/log-0003.md).
   an equation. Which it is is settled as the sign, or what stands left of it,
   is typed: it defines where the left side is a name and brackets that hold
   only names and no other line of the section, above or below, defines the
-  name. Then it is kept, whatever becomes of the other lines. The line's sign
-  shows which: `=` that defines turns to `:=`. `:=` typed by its key is left as
-  typed. A name before brackets is called if it is defined as a function,
+  name. Then it is kept, whatever becomes of the other lines. After `f(x)` the
+  sign is drawn `=` whichever it means, as it is written by hand, so the line says
+  which where an answer would be, in quiet words: "defines f" or "equation". `:=`
+  typed there by its key defines and is drawn `=` too; anywhere else it is drawn
+  as typed. A name before brackets is called if it is defined as a function,
   multiplied if it is defined as a value, and refused if it is neither. A
   parameter in its own definition, and a template's variable in its body, is
   a value there, and is refused before brackets where a function is spelt
@@ -197,7 +199,7 @@ and the [log of the engine trial](adr/log-0003.md).
   drop on the graph, or on the Graph button when the graph is hidden, does
   what "Plot" does. A drop anywhere else changes nothing. A line
   that can be plotted says an expression with a free name, `y = …`, or a
-  function of one name, `f(x) := …`, once the names defined above it have their values. A line a
+  function of one name, `f(x) = …`, once the names defined above it have their values. A line a
   badge made, and one that holds a derivative, an integral, a sum, a product
   or a limit, is plotted as its answer, when that is an expression; an
   answer that has lost its question's one name, as the derivative of 3x has,

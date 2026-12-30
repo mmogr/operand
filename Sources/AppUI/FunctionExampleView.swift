@@ -2,8 +2,8 @@ import Editor
 import ExpressionCore
 import SwiftUI
 
-/// Help's entry on a function of one's own: a definition, and a call of it
-/// with its answer, drawn as a worksheet line is, and
+/// Help's entry on a function of one's own: a definition, which says that it is
+/// one, and a call of it with its answer, drawn as a worksheet line is, and
 /// where the key that starts one is.
 struct FunctionExampleView: View {
     nonisolated static let name = "Define a function"
@@ -16,23 +16,35 @@ struct FunctionExampleView: View {
     static let call = Structure.function(Name("f")!, [.whole(WholeNumber(digits: "2")!)])
     static let answer = Structure.whole(WholeNumber(digits: "4")!)
 
+    /// What a line that is the definition says (`Line.sentence`).
+    static let definitionSays = "defines f"
+    static let words = """
+        On an empty line, choose the tab Calc, then the key f(x) =. Lines below it can use f. Another f(x) = below it \
+        is an equation, and says so.
+        """
+
     let pointSize: Double
 
     var body: some View {
         VStack(alignment: .leading, spacing: pointSize / 4) {
             OperationCaption(name: Self.name, replacement: nil)
-            expression(Self.definition)
-            HStack {
-                expression(Self.call)
-                Spacer(minLength: pointSize)
-                expression(Self.answer)
-            }
-            Text("On an empty line, choose the tab Calc, then f(x) :=. Lines below it can use f.")
+            line(Self.definition) { Text(Self.definitionSays).font(.callout).foregroundStyle(Quiet.words) }
+            line(Self.call) { expression(Self.answer) }
+            Text(Self.words)
                 .font(.callout)
                 .foregroundStyle(Quiet.words)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
+    }
+
+    private func line(_ structure: Structure, @ViewBuilder answer: () -> some View) -> some View {
+        LineAndAnswer(
+            gap: pointSize, spacing: TouchReach.between(pointSize: pointSize), wraps: nil, end: 0, isEdited: false
+        ) {
+            expression(structure)
+            answer()
+        }
     }
 
     @ViewBuilder private func expression(_ structure: Structure) -> some View {

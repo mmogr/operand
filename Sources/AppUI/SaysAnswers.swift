@@ -4,9 +4,9 @@ import Worksheet
 
 /// Has VoiceOver say what comes of the line that was typed in last, as its answer
 /// is not where VoiceOver is: the answer, why it has none, that it only says the
-/// line again, or what it waits for. It is said once it has stood for `pause`, so
-/// not at each key, and after what is being said. A line opened, or answered again
-/// as another is typed in, says nothing.
+/// line again, what its `=` means, or what it waits for. It is said once it has
+/// stood for `pause`, so not at each key, and after what is being said. A line
+/// opened, or answered again as another is typed in, says nothing.
 struct SaysAnswers: ViewModifier {
     let session: Session
     @State private var typed: LineID?
@@ -48,13 +48,13 @@ extension Session {
     /// while nothing is.
     func said(of line: Worksheet::Line) -> String? {
         if let progress = progress(of: line) { return progress.sentence }
-        if line.state.isWaiting { return nil }
+        if line.state.isWaiting { return line.sentence }
         if line.answerRepeatsTheLine { return SameMark.words }
         let wholeNumber = history.present.wholeNumberName(for: line)
         if let form = shown.form(of: line, wholeNumber: wholeNumber) {
             return AnswerView.spoken(
                 form, remark: line.state.remark, condition: line.state.condition, wholeNumber: wholeNumber)
         }
-        return line.state.sentence
+        return line.sentence
     }
 }

@@ -17,7 +17,7 @@ struct VariablesPanel: View {
     var body: some View {
         List {
             if sections.allSatisfy(\.names.isEmpty) {
-                Text("No line defines a name. A line such as x := 2 defines x for the lines below it.")
+                Text("No line defines a name. A line such as x := 2 or f(x) = x² defines one for the lines below it.")
             }
             ForEach(sections.filter { !$0.names.isEmpty }, id: \.section) { section in
                 Section {

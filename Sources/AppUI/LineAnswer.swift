@@ -3,8 +3,9 @@ import SwiftUI
 import Worksheet
 
 /// What is at a line's right: its answer, a quiet mark when the answer only
-/// says the line again, or, while it waits, the mark that cancels it. The
-/// edited line's answer is in amber.
+/// says the line again, or, while it waits, the mark that cancels it. A line with
+/// no answer says why, or, as `f(x) = x²`, what its `=` means. The edited line's
+/// answer is in amber.
 ///
 /// A line that waits has the room of the quiet mark before it shows its own, so
 /// its row stays as it is as either comes.
@@ -33,14 +34,14 @@ struct LineAnswer: View {
 
     @ViewBuilder
     private func result(of line: Worksheet::Line) -> some View {
-        if line.state.isWaiting {
+        if line.state.isWaiting, line.sentence == nil {
             SameMark().hidden()
         } else if line.answerRepeatsTheLine {
             SameMark()
         } else {
             let wholeNumber = session.history.present.wholeNumberName(for: line)
             AnswerView(
-                form: session.shown.form(of: line, wholeNumber: wholeNumber), sentence: line.state.sentence,
+                form: session.shown.form(of: line, wholeNumber: wholeNumber), sentence: line.sentence,
                 remark: line.state.remark, condition: line.state.condition, wholeNumber: wholeNumber,
                 isAccent: line.id == session.editing,
                 isPassed: held != nil,

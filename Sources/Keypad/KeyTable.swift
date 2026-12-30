@@ -15,7 +15,7 @@ import ExpressionCore
 /// to a power; every other template key inserts its template empty, or wraps
 /// the selection; the matrix key's template is a 2×2 of empty cells, which the
 /// tools beside the line then grow or shrink. The degree key marks the number
-/// before the cursor as degrees, and `f(x) :=` starts a function's definition.
+/// before the cursor as degrees, and `f(x) =` starts a function's definition.
 /// The signs of an inequality are offered by a press held on `=`.
 public enum KeyTable {
     public static let keys: [Key] =
@@ -32,11 +32,11 @@ public enum KeyTable {
     static let operand = Edit.insert(.name(Name("x")!))
 
     /// What the key for a definition shows, in the parts it is drawn in:
-    /// `g(x) :=` for the function g, and its label, of f, for none.
+    /// `g(x) =` for the function g, and its label, of f, for none.
     static func definition(of function: String?) -> [KeyLabelPart] {
         [
             KeyLabelPart(text: function ?? "f", letter: .name), KeyLabelPart(text: "(", letter: nil),
-            KeyLabelPart(text: "x", letter: .name), KeyLabelPart(text: ") :=", letter: nil),
+            KeyLabelPart(text: "x", letter: .name), KeyLabelPart(text: ") =", letter: nil),
         ]
     }
 
@@ -104,7 +104,7 @@ public enum KeyTable {
         key("∞", "infinity", cell(.tab(.calculus), 1, 1), edit(.insert(.constant(.infinity)))),
         key("i", "the imaginary unit i", cell(.tab(.calculus), 1, 2), edit(.insert(.constant(.imaginaryUnit)))),
         key("!", "factorial", cell(.tab(.calculus), 1, 3), edit(.insert(.factorial))),
-        key("f(x) :=", "define a function", cell(.tab(.calculus), 1, 4, width: 2), .keypad(.defineFunction)),
+        key("f(x) =", "define a function", cell(.tab(.calculus), 1, 4, width: 2), .keypad(.defineFunction)),
     ]
 
     static let trigonometry: [Key] = [
