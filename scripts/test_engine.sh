@@ -77,13 +77,13 @@ leg=${1:-}
 stall=${OPERAND_STALL_SECONDS:-300}
 most=3
 watch=$(cd "$(dirname "$0")" && pwd)/touch_watch.py
-# The classes of the first and the second part of `ui`. By the times of nine
-# runs on GitHub's machine the tests of each part take seven to nine minutes,
-# and no other way to divide the classes has a shorter longest part. Each part
-# has one or two of the five tests that open a menu of the system's, which are
-# the longest by far, and in which the app most often could not be ended.
-first="TouchTests"
-second="LicencesTouchTests ToolsTouchTests"
+# The classes of the first and the second part of `ui`. By the times of a run on
+# GitHub's machine the tests of the three parts take 16, 14 and 9 minutes. Each
+# part has two to four of the nine tests that open a menu of the system's, which
+# are the longest by far, and in which the app most often could not be ended. The
+# third has the least, as a class that is added runs there.
+first="TouchTests ClearingTouchTests"
+second="LicencesTouchTests ToolsTouchTests ClosingTouchTests"
 # The simulator `ui-ordinary` runs in, and its tests, each by its class and its
 # name: the keypad's tabs, the edited line kept in view, the bubble of tools,
 # the largest size of text, the bar's menu while a title is typed, Variables, a
