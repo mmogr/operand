@@ -3,11 +3,14 @@ import ExpressionCore
 import Testing
 
 /// An integral with a letter in it or for an end is given through the real
-/// engine for every value of the letter, or says for which it holds.
+/// engine for every value of the letter, or says for which it holds, and one
+/// that has no value is given none.
 @Suite(.serialized, .timeLimit(.minutes(5)))
 struct DefiniteIntegralTests {
     private static let owner = RequestOwner(1)
     private static let halfTurn = #"["constant","pi"]"#
+    private static let infinity = #"["constant","infinity"]"#
+    private static let square = #"["pow","x",2]"#
 
     /// An integral in x.
     private static func integral(_ line: String, _ low: String, _ high: String) throws -> EngineRequest {
@@ -75,5 +78,51 @@ struct DefiniteIntegralTests {
                 try await queue.submit(try Self.request(operation, expression, arguments), for: Self.owner).result
             }
         }
+    }
+
+    @Test func anIntegralOverAPoleOrTooLargeFarOffDoesNotConverge() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let beside = #"["add","x",["mul",-1,["div",1,2]]]"#
+        for (line, low, high) in [
+            (#"["div",["cos",["pow",\#(beside),2]],\#(beside)]"#, "0", "1"),
+            (#"["div",\#(Self.square),["add",\#(Self.square),["pow","b",2]]]"#, "1", Self.infinity),
+            (#"["div",["add",["mul","a","x"],"b"],["add",\#(Self.square),2]]"#, "1", Self.infinity),
+        ] {
+            await #expect(throws: EngineError.failed(.doesNotConverge), "\(line)") {
+                try await queue.submit(try Self.integral(line, low, high), for: Self.owner).result
+            }
+        }
+        // One whose line is 0 as often as what it is divided by, and one that swings, have a value.
+        let half = try Self.integral(#"["div",["sin","x"],"x"]"#, "0", Self.infinity)
+        let found = try await queue.submit(half, for: Self.owner).result
+        #expect(try found.forms == Self.result(#"["div",\#(Self.halfTurn),2]"#, nil).forms)
+    }
+
+    @Test func anIntegralWithALetterSaysWhereItHasNoPole() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let apart = #"["add","a",-10]"#
+        for (line, high, form, condition) in [
+            (
+                #"["pow",["add","x",["mul",-1,"a"]],-2]"#, "10", #"["div",10,["mul","a",\#(apart)]]"#,
+                #"[["gt",["mul","a",\#(apart)],0]]"#
+            ),
+            (
+                #"["div",1,["add","x","a"]]"#, "1", #"["add",["mul",-1,["ln","a"]],["ln",["add","a",1]]]"#,
+                #"[["gt",["mul","a",["add","a",1]],0]]"#
+            ),
+            // What it is divided by is 0 at a², where what is over that is 0 as well.
+            (
+                #"["div",["add","x",["mul",-1,["pow","a",2]]],["add",["sqrt","x"],["mul",-1,"a"]]]"#, "4",
+                #"["add",["mul",4,"a"],["div",16,3]]"#, nil
+            ),
+        ] {
+            let found = try await queue.submit(try Self.integral(line, "0", high), for: Self.owner).result
+            #expect(try found == Self.result(form, condition), "\(line)")
+        }
+        // Where this has one between 0 and 2 is no short statement, and the letter is named in its place.
+        let under = #"["add",\#(Self.square),["mul",-1,"a","x"],1]"#
+        let long = try Self.integral(#"["div",1,\#(under)]"#, "0", "2")
+        let named = try await queue.submit(long, for: Self.owner).result
+        #expect(try named.onlyWhere == EngineResult.Condition.decode(in: Array(#"["a"]"#.utf8), at: 0).condition)
     }
 }

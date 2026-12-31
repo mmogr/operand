@@ -14,13 +14,16 @@ could not do is never given as though it were an answer.
   0 too for each other name in it (areas.py), and says check-failed where
   nothing found is it. One whose value is infinite or undefined, or only
   bounded, as for sin x from 0 to infinity or 1/(x − 1) from 0 to 2, says
-  does-not-converge. One of a quotient in sines and cosines with a letter
-  in it is given with no jump in it, and says which ends have no pole
-  between them (waves.py). Of an integral of an integral each is
+  does-not-converge, as does one whose line has a pole between the ends
+  whatever its letters are, or is too large far off (poles.py). One that
+  has a pole for some values of them says for which it has none, and where
+  that is not told is given only if it is held at every point tried. One
+  of a quotient in sines and cosines with a letter in it is given with no
+  jump in it (waves.py). Of an integral of an integral each is
   worked out by itself, the inner one first.
 - A sum or a product whose value is infinite or undefined says
   does-not-converge, as does a sum SymPy leaves undone and finds does not
-  converge; any other left undone says could-not-do-this.
+  converge, and one to ∞ whose terms are too large far off (poles.py); any other left undone says could-not-do-this.
 - A limit is taken from both sides, or from the left or the right when it
   is asked for from one (build.OneSided). From one side, from both at a
   target with two sides, and towards an infinity, it is worked out side by
@@ -71,7 +74,7 @@ request is answered as it was.
 
 import sympy
 
-from . import areas, build, check, pieces, real_form, rows, sides, state, waves, write
+from . import areas, build, check, pieces, poles, real_form, rows, sides, state, waves, write
 from .build import TEMPLATES, OneSided
 from .coding import Name, Refused
 from .sentences import Failed
@@ -102,6 +105,12 @@ def _no_value(value):
     that c is below 0, and then simplifies that to 0."""
     return value in _NO_VALUE or value.has(sympy.AccumBounds) \
         or bool(value.is_number) and value.has(*_NO_VALUE)
+
+
+def _is_beside_infinity(value):
+    """Whether there is an ∞, or what is undefined, among the terms of what a template came to: it is then no value, and it
+    does not say that there is none. One in pieces is not given with one (pieces.where)."""
+    return value.replace(sympy.Piecewise, lambda *_: sympy.S.One).has(*_NO_VALUE)
 
 
 def antiderivative(integrand, variable, checks, over=None):
@@ -296,7 +305,7 @@ def _over(difference):
 def _integral(template, checks):
     if len(template.limits[0]) == 1:
         return antiderivative(template.function, template.limits[0][0], checks)
-    checks.asks, without_jumps, grows = _of_waves(template) or ([], None, False)
+    checks.asks, without_jumps, grows = _of_waves(template) or (_asked(template), None, False)
     if grows:
         # Any that SymPy finds has a tangent in it, and jumps.
         found = _held_or_failed(without_jumps, template, checks)
@@ -325,7 +334,10 @@ def _by_sympy(template, checks):
         raise Failed("no-antiderivative")
     if _no_value(found):
         raise Failed("does-not-converge")
-    return _held(found, template, checks)
+    found = _held(found, template, checks)
+    if _is_beside_infinity(found):
+        raise Failed("check-failed")
+    return found
 
 
 def _of_waves(template):
@@ -345,6 +357,16 @@ def _of_waves(template):
         raise Failed("does-not-converge") from None
     found, grows = template.free_symbols and waved.between(low, high) or (None, False)
     return asks, found, grows and asks is not None
+
+
+def _asked(template):
+    """What an integral from one number to another asks of the letters in it for the line to have no pole between the ends
+    (poles.py), or None where that is not told. Failed where it has one, or is too large far off, whatever they are."""
+    (variable, low, high), = template.limits
+    try:
+        return poles.asks(template.function, variable, low, high)
+    except poles.Diverges:
+        raise Failed("does-not-converge") from None
 
 
 def _held_or_failed(found, template, checks):
@@ -507,6 +529,9 @@ def _by_terms(found, template):
 
 
 def _sum_or_product(template):
+    (name, _, end), *others = template.limits
+    if isinstance(template, sympy.Sum) and end is sympy.oo and not others and poles.is_too_large(template.function, name):
+        raise Failed("does-not-converge")
     found = template.doit()
     if found.has(sympy.Sum, sympy.Product):
         if isinstance(template, sympy.Sum) and _is_divergent(template):
@@ -514,6 +539,8 @@ def _sum_or_product(template):
         raise Failed("could-not-do-this")
     if _no_value(found):
         raise Failed("does-not-converge")
+    if _is_beside_infinity(found):
+        raise Failed("check-failed")
     return found
 
 

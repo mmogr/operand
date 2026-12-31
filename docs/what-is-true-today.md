@@ -2702,10 +2702,11 @@ the engine's queue over a scripted engine.
   held to the same points: its real part, with each logarithm of the size of what it is of; what SymPy finds for
   each term with |a| for a, where the term is the same for −a; and what an antiderivative that has the line for its
   slope on both sides comes to between the ends. One that SymPy hands back undone, as it does that of
-  `√(a² − x²)`, is any of the last two that is the integral. Where none is the integral, as of `x³/(a·x² + b)` from 0 to a, the line
+  `√(a² − x²)`, is any of the last two that is the integral. Where none is the integral, or it is not told where the line has a pole
+  and one is not held at every point, as of `(3x² + a)/(x³ + a·x + 1)` from 0 to 1, the line
   says "The answer could not be confirmed, so it is not shown." An answer so held says that it was checked at
-  points. Where the numbers do not settle at one, as those of `1/(1 − a·x)²` from 0 to 1 do not where a is past 1 and
-  the line has a pole between the ends, what SymPy gives stands and says that it was not checked, and so does a line
+  points. Where the numbers do not settle at one, as those of `a·sin x/x` from 0 to ∞ do not,
+  what SymPy gives stands and says that it was not checked, and so does a line
   with such an integral and others that were checked, but for what Solve and Integrate check for themselves. One such
   as `a/3`, that of `a·x²` from 0 to 1, is not so held: where neither end is an infinity, nothing in the line or an
   end is divided by, and none of them nor the answer has a root, a logarithm or an absolute value in it, what is so
@@ -2725,6 +2726,15 @@ the engine's queue over a scripted engine.
   numbers with one between them, as `∫₀^{π/2} tan(5 − x) dx` has, the line says that it does not converge. What
   Substitute puts in for a letter has to meet what is said, and what Solve finds for it as well.
   <!-- test: SymPyEngineTests.anIntegralOfWavesSaysWhichEndsHaveNoPoleBetweenThem -->
+- An integral with a pole between its ends whatever its letters are, or whose line is too large far off where an end is ∞,
+  says that it does not converge, as do `∫₀¹ cos((x − 1/2)²)/(x − 1/2) dx`, `∫₁^∞ x²/(x² + b²) dx` and
+  `∫₁^∞ (a·x + b)/(x² + 2) dx`. No answer has ∞ beside another term. `∫₀^∞ sin x/x dx` is π/2 as it was.
+  <!-- test: SymPyEngineTests.anIntegralOverAPoleOrTooLargeFarOffDoesNotConverge -->
+- One that has a pole between its ends for some values of its letters says for which it has none: `∫₀¹⁰ 1/(x − a)² dx` is
+  `10/(a·(a − 10))` only where a·(a − 10) > 0, and `∫₀¹ 1/(x + a) dx` is `ln(a + 1) − ln a` only where a·(a + 1) > 0.
+  Where what is over it is 0 at the same place there is no pole to say: `∫₀⁴ (x − a²)/(√x − a) dx` is `4a + 16/3` for every a.
+  Where what is asked is too long to say, as of `1/(x² − a·x + 1)` from 0 to 2, the letters alone are said.
+  <!-- test: SymPyEngineTests.anIntegralWithALetterSaysWhereItHasNoPole -->
 - An integral of a line that is real is given in a form that is real, with no i in it: `∫ 1/(x² + a²) dx` is
   `tan⁻¹(x/a)/a`, `∫ √(a² − x²) dx` is `a²·sin⁻¹(x/|a|)/2 + x·√(a² − x²)/2`, `∫ 1/cos x dx` is
   `ln(sin x + 1)/2 − ln(1 − sin x)/2`, `∫ 1/(x² + a² + 1) dx` is `tan⁻¹(x/√(a² + 1))/√(a² + 1)`, and
@@ -3649,10 +3659,7 @@ that adds an integral and takes it away again. Only a line itself,
 or Simplify, is given so: Expand, Factor and Substitute refuse such an
 integral, as does a line with a name in it or with a sum, a product or a
 limit beside it, and Approximate, which works the integral out in one
-stretch, can refuse one with a kink that the line itself gives. An integral
-that does not converge can still be given an exact value that is wrong, as
-0 for `∫₀¹ cos((x − 1/2)²)/(x − 1/2) dx`, which says that it was not
-checked. A decimal has fewer than the 30 digits the engine gives where
+stretch, can refuse one with a kink that the line itself gives. A decimal has fewer than the 30 digits the engine gives where
 fewer are shown, and no fewer than 15. What shows a decimal's digits is
 no proof: an integral worked out numerically is no better than the points
 it is worked out at, and a sum no better than the two ways it is worked out
@@ -3684,8 +3691,9 @@ gives in pieces of which none holds for all but single values of the names, as `
 engine could not do it, solve refuses an equation with one in pieces in it, and ∫₀^∞ e^(−ax) dx gives
 the wrong reason. What holds an integral with another name in it to its line is no proof:
 an answer that is wrong only in a stretch of the name's values that no number tried is in is given as checked, and
-so is one whose line has a pole between the ends for some of them, at a place that is not where something of the
-first or the second degree is 0. A point is passed over where the line is too large or too small for a double, as a
+so can one whose line has a pole between the ends for some of them be, where it is divided by what is not of the
+first or the second degree and turns more than once: the names are given numbers at which that is 0 a third of the
+way along, and at no other place. A point is passed over where the line is too large or too small for a double, as a
 normal curve is far from its middle. An integral to a letter
 of a line that is no quotient in the sines and cosines of one angle is refused where what SymPy has for it jumps, as
 those of `x + 1/(2 + cos x)` and `1/(2 + cos(a·x))` are. A name at which the answer divides by 0, as that of `ln(x + a)` from −1 to 1 has

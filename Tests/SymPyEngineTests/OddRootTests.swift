@@ -143,20 +143,21 @@ struct OddRootTests {
         let queue = EngineQueue(EngineContractTests.engine)
         let one = #"["div",1,["sqrt",["add",["pow","x",2],["pow","a",2]]]]"#
         let held = EngineResult(.init(try Self.structure(#"["asinh",["div",1,["abs","a"]]]"#)), check: .numeric)
-        // The line has a pole between the ends where a is from −1 to 0, so this is said not to be checked.
+        // The line has a pole between the ends where a is from −1 to 0, and this is held at values that are not.
         let pole = #"["div",1,["pow",["add","x","a"],2]]"#
         let over = EngineResult(
-            .init(try Self.structure(#"["div",1,["mul","a",["add","a",1]]]"#)), check: .unchecked)
+            .init(try Self.structure(#"["div",1,["mul","a",["add","a",1]]]"#)), check: .numeric)
         for (line, given) in [(one, held), (pole, over)] {
             let request = try Self.request("simplify", #"["integral",\#(line),"x",0,1]"#)
             let result = try await queue.submit(request, for: Self.owner).result
             #expect(result.forms.first == given.forms.first && result.check == given.check, "\(line)")
         }
-        // What SymPy has for it, and what else is tried, is not the line's at each a and b.
-        let under = #"["add",["mul","a",["pow","x",2]],"b"]"#
-        let line = try Self.request("simplify", #"["integral",["div",["pow","x",3],\#(under)],"x",0,"a"]"#)
+        // Where this has a pole is not told, and what SymPy has for it has a value where there is one.
+        let under = #"["add",["pow","x",3],["mul","a","x"],1]"#
+        let line = #"["div",["add",["mul",3,["pow","x",2]],"a"],\#(under)]"#
+        let request = try Self.request("simplify", #"["integral",\#(line),"x",0,1]"#)
         await #expect(throws: EngineError.failed(.checkFailed)) {
-            try await queue.submit(line, for: Self.owner).result
+            try await queue.submit(request, for: Self.owner).result
         }
     }
 
