@@ -877,6 +877,47 @@ def _approximate(_, value, count):
     return decimals.decimal(value, max(DIGITS, int(count)))
 
 
+def _where_it_holds(checks, operation, arguments, found):
+    """Has the result `found` say where it holds, where an integral in the line asks something of the letters in it for
+    the line to have no pole between its ends (templates.py): with what is said of it already, or in place of that by
+    the names alone where the two are too much to say. What Substitute puts in for a name is put in there too, and each
+    solution for what an equation is solved for. Failed where what is asked never holds of a solution; where it does not
+    of what is put in, that is left to be said (`checks.is_met`) once the line has been worked out with it in place, as
+    it may have no value there."""
+    asked = list(dict.fromkeys(checks.asked))
+    if operation == "substitute" and arguments[1] in pieces.INFINITIES:
+        # The line with ∞ put in it is worked out as well (__init__._worked), and says whether it has a value.
+        return
+    if operation in ("substitute", "solve") and any(arguments[0] in one.value.free_symbols for one in asked):
+        put = [arguments[1]] if operation == "substitute" else _solutions(found)
+        each = [_put_in(asked, arguments[0], value) for value in put]
+        if None in each and operation == "substitute":
+            checks.is_met = False
+            return
+        if None in each:
+            raise Failed("check-failed")
+        asked = [one for those in each for one in those]
+    if not asked:
+        return
+    added = pieces.said(list(dict.fromkeys(asked)))
+    both = [*checks.only_where, *(one for one in added if one not in checks.only_where)]
+    if len(both) > coding.MAXIMUM_STATEMENTS or any(isinstance(one, str) for one in both):
+        both = [coding.Name(name) for name in sorted({name for one in both for name in build.names(one)})]
+    checks.only_where = both
+
+
+def _solutions(found):
+    """What each solution is; or Failed of a family of them, which goes on past any end."""
+    if not isinstance(found, list) or not all(isinstance(each, sympy.Equality) for each in found):
+        raise Failed("check-failed")
+    return [each.rhs for each in found]
+
+
+def _put_in(asked, variable, replacement):
+    """What is asked with `replacement` for a name, or None where it never holds of that."""
+    return decide.both(*(decide.asks(one.value.subs(variable, replacement), one.relation, one.bound) for one in asked))
+
+
 # What a line says that its decimal is then looked for of.
 NO_EXACT_FORM = ("no-antiderivative", "could-not-do-this", "check-failed", "too-large")
 
@@ -996,6 +1037,7 @@ def work(operation, expression, arguments, checks, typed):
         if is_its_own:
             # What cannot be written is no result either.
             found = write.Written(write.write(found, True))
+        _where_it_holds(checks, operation, arguments, found)
     except Exception as error:  # noqa: BLE001 - of a line with an odd root in it, the line is its own answer
         if not is_its_own:
             raise

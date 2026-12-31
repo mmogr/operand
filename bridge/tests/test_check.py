@@ -9,7 +9,7 @@ import unittest
 import sympy
 
 import bridge
-from bridge import check, coding, decimals, isolate, operations, roots, sentences, surds
+from bridge import check, coding, decimals, isolate, operations, roots, rows, sentences, surds
 from bridge.tests import patch
 from bridge.tests.test_coding import request
 
@@ -45,6 +45,17 @@ class PointsTests(unittest.TestCase):
 class NumericTests(unittest.TestCase):
     def test_a_difference_zero_only_at_thousandths_is_not_zero(self):
         self.assertFalse(check.numerically_zero(sympy.sin(1000 * sympy.pi * X), check.Points(check.SEED)))
+
+    def test_a_value_is_0_throughout_at_single_values_or_neither_is_shown(self):
+        a, b = sympy.symbols("a b")
+        size = sympy.sqrt(a ** 2)
+        for value, wanted in ((a ** 2 - b, False), ((a + b) ** 2 - a ** 2 - 2 * a * b - b ** 2, True), (size - a, None), (size ** 2 - a ** 2, True),
+                              (size + 1, False), (size - 1, False), (sympy.exp(2 * sympy.log(a)) - a ** 2, True), (sympy.log(a) - 1, False),
+                              (sympy.sqrt(a) - 2, False), (sympy.sqrt(a) * b, False), (sympy.log(a) + sympy.log(-a), None), (sympy.atan(a) + sympy.atan(1 / a), False),
+                              (sympy.atan(a - 1) + sympy.atan(1 / (a - 1)) - sympy.pi / 2, None), (rows.OddRoot(a, sympy.Integer(3)) - 1, False),
+                              (sympy.sqrt(a - 1) - sympy.sqrt((a - 1) ** 2) / sympy.sqrt(a - 1), None)):
+            with self.subTest(value):
+                self.assertIs(check.is_zero_throughout(value), wanted)
 
     def test_a_difference_is_zero_within_the_tolerance_at_the_points_drawn(self):
         points = check.Points(check.SEED)

@@ -24,10 +24,17 @@ a·∫ eᵃˣ dx, which would be eᵃˣ where a is not 0, is not given.
 import sympy
 
 from . import decide, write
-from .coding import MAXIMUM_STATEMENTS
+from .coding import MAXIMUM_STATEMENTS, Name
+from .sentences import Failed
 
 INFINITIES = (sympy.oo, -sympy.oo)
 NONE = (sympy.nan, sympy.zoo, *INFINITIES)
+# The sides a limit is asked for from.
+SIDES = {"+": 1, "-": -1}
+# The most operations in a value of which a statement is written out.
+MOST_SAID = 12
+# At how many places between two numbers a statement that is of no first degree is tried.
+PLACES = 64
 
 
 class _NotSingle(Exception):
@@ -73,6 +80,90 @@ def where(value, clauses, run_over):
             or not all(clause in divided_by or _has_none(value, clause) for clause in clauses):
         return None
     return [_statement(clause) for clause in clauses]
+
+
+def left_to_ask(asked, runs):
+    """The statements `asked` (decide.Asked) of the names that stand free alone: one of a name that a template runs over,
+    of which `runs` tells (areas.runs_in), as what is asked for it to hold all the way that goes. None where that is not
+    told."""
+    found = []
+    for one in asked:
+        names = [name for name in one.value.free_symbols if name in runs]
+        if not names:
+            found.append([one])
+        elif len(names) > 1 or runs[names[0]] is None:
+            return None
+        else:
+            kind, first, last = runs[names[0]]
+            if issubclass(kind, sympy.Limit):
+                found.append(_beside(one, names[0], first, last))
+            elif not (issubclass(kind, sympy.Integral) and one.relation == decide.NE):
+                # A single number between its ends is nothing to an integral.
+                found.append(_all_the_way(one, names[0], first, last, issubclass(kind, sympy.Integral)))
+    return None if None in found else decide.both(*found)
+
+
+def _beside(one, name, target, side):
+    """What is asked for a statement to hold as `name` goes to a target from a side, or from one of them where that is not
+    said, as what holds on neither has no limit there; or None where that is not told."""
+    if one.relation == decide.NE:
+        # It is false at single numbers alone.
+        return []
+    over = decide.bounded(one)[0]
+    slope = sympy.diff(over, name)
+    if name in slope.free_symbols and target in INFINITIES:
+        return None
+    at = _at(over, slope, name, target)
+    if at == 0 and name not in slope.free_symbols:
+        return decide.asks(slope * SIDES[str(side)], decide.GT) if str(side) in SIDES else []
+    return decide.asks(at, decide.GT)
+
+
+def _all_the_way(one, name, first, last, is_open):
+    """What is asked for a statement to hold wherever `name` goes from `first` to `last`, which it comes as near as may be
+    and not to where that `is_open`, as an integral does and a sum does not; or None where that is not told."""
+    if one.relation == decide.NE:
+        return None
+    over, relation = decide.bounded(one)[0], decide.GE if is_open else decide.GT
+    slope = sympy.diff(over, name)
+    if name not in slope.free_symbols:
+        return decide.both(*(decide.asks(_at(over, slope, name, end), relation) for end in (first, last)))
+    times, factors = sympy.factor_list(over, name) if over.is_polynomial(name) else (over, ())
+    if factors and all(sympy.degree(factor, name) == 1 for factor, _ in factors):
+        # Each factor is on one side of 0 all the way, and their product above it halfway.
+        asks, halfway = [], times
+        for factor in (factor for factor, count in factors if count % 2 or not is_open):
+            ends = [_at(factor, sympy.diff(factor, name), name, end) for end in (first, last)]
+            asks.append(decide.asks(sympy.Mul(*ends), relation))
+            halfway *= sum(ends)
+        return decide.both(*asks, decide.asks(halfway, decide.GT))
+    if not is_open or one.value.free_symbols != {name} or not all(end.is_number and end.is_finite for end in (first, last)):
+        return None
+    points = (first + (last - first) * sympy.Rational(2 * place + 1, 2 * PLACES) for place in range(PLACES))
+    return [] if all(decide.asks(one.value.subs(name, point), *one[1:]) == [] for point in points) else None
+
+
+def _at(over, slope, name, end):
+    """What a value of the first degree in a name is at an end, or what is on the side of 0 it is at one that is ∞."""
+    return slope * sympy.sign(end) if end in INFINITIES else sympy.expand(over.subs(name, end))
+
+
+def said(asked):
+    """Statements (decide.Asked) as checks.only_where has them: each written; or, where they are more than are said of
+    one result, or long, or nothing writes them, the names they are of."""
+    try:
+        written = [_written(one) for one in decide.joined(asked) or ()]
+        if 0 < len(written) <= MAXIMUM_STATEMENTS and all(sympy.count_ops(one.value) <= MOST_SAID for one in asked):
+            return written
+    except Failed:
+        pass
+    return [Name(name) for name in sorted({name.name for one in asked for name in one.value.free_symbols})]
+
+
+def _written(one):
+    """A statement as the encoded form has it, with the first of the two of a chain in the place of its left side."""
+    left = _written(one.value) if isinstance(one.value, decide.Asked) else write.write(one.value)
+    return [one.relation, left, write.write(one.bound)]
 
 
 def _main_of(pieces):

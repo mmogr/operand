@@ -253,6 +253,58 @@ def is_zero(value):
     return False if names and not finite else None
 
 
+def is_zero_throughout(value):
+    """True where `value` is 0 whatever real numbers its names are, False where it is 0 at single values of them alone,
+    and None where neither is shown, as of √(a²) − a, which is 0 at each a above 0 and at none below it. That it is
+    not 0 as it is written shows neither: it is asked on each side of 0 of each name, where √(a²) is a or −a, but on none
+    where it has a logarithm or an even root of what is below 0. A value with no break there (`_has_no_break`) that is
+    not 0 at one point is 0 at single ones alone."""
+    names, told = sorted(value.free_symbols, key=lambda name: name.name), set()
+    for chosen in [()] if is_one_valued(value) else sides(len(names)):
+        there = value.subs({name: side * sympy.Dummy(positive=True) for name, side in zip(names, chosen)})
+        if not there.has(sympy.I) and not any(
+                part.args[0].is_negative and (not part.is_Pow or part.exp.is_Rational and part.exp.q % 2 == 0)
+                for part in there.atoms(sympy.Pow, sympy.log)):
+            told.add(_is_zero_on_a_side(there))
+    return told.pop() if len(told) == 1 else None
+
+
+def _is_zero_on_a_side(value):
+    """The same, of a value whose names are each above 0, or have any real value where it is one valued."""
+    if value.is_Mul:
+        told = {_is_zero_on_a_side(part) for part in value.args}
+        return True if True in told else None if None in told else False
+    if value.is_Pow and value.exp.is_Rational:
+        told = _is_zero_on_a_side(value.base)
+        return None if told and value.exp.is_negative else told
+    if value.is_zero is not None:
+        return value.is_zero
+    points = Points(SEED)
+    for _ in range(AGREEING):
+        found = sympy.N(value.subs({name: _of_its_kind(name, points.draw()) for name in value.free_symbols}), DIGITS)
+        if found.is_number and found.is_finite and abs(found) > TOLERANCE:
+            return False if _has_no_break(value) else None
+    return True if simplified_to_zero(value) else None
+
+
+def _has_no_break(value):
+    """Whether nothing in `value` has a break or an end at any real values of its names: a root and a logarithm are of what
+    is above 0, and an inverted tangent of what is divided by nothing that may be 0."""
+    # Asked for here, as that module reads this one as it is loaded.
+    from . import rows
+    if is_one_valued(value):
+        return True
+    if value.is_Pow and not value.exp.is_Integer or isinstance(value, sympy.log):
+        return value.args[0].is_positive is True and all(map(_has_no_break, value.args))
+    if isinstance(value, rows.OddRoot):
+        return value.args[0].is_extended_nonzero is True and _has_no_break(value.args[0])
+    if isinstance(value, (sympy.atan, sympy.asinh)):
+        return _has_no_break(value.args[0]) and not value.args[0].has(sympy.tan, sympy.cot, sympy.coth) \
+            and all(power.exp.is_positive or power.base.is_positive for power in value.args[0].atoms(sympy.Pow))
+    return (value.is_Add or value.is_Mul or value.is_Pow or isinstance(value, ONE_VALUED)) \
+        and all(map(_has_no_break, value.args))
+
+
 def _is_exactly_0(value):
     """Whether surds.py shows `value`, a number, to be 0 once SymPy has worked out
     what is written in it, and its decimals do not show that SymPy's working made
@@ -326,8 +378,13 @@ class Checks:
         self.is_told_in_pieces = True
         # Whether what was held of those, the piece for all but single values, is what the result is made of.
         self.is_of_the_piece = False
-        # What each name an outer template runs over is between (areas.ranges_in).
-        self.ranges = {}
+        # What each name an outer template runs over is between (areas.ranges_in), and what it runs over as it stands.
+        self.ranges, self.runs = {}, {}
+        # What each integral worked out so far asks of the other names to be what it came to (templates.py), and what
+        # the one being worked out does.
+        self.asked, self.asks = [], []
+        # Whether what is asked holds of what Substitute puts in for a name.
+        self.is_met = True
 
     def over_reals_again(self):
         """New checks for the same request asked again over the real
@@ -335,7 +392,7 @@ class Checks:
         checked: both are the same there, and none is worked out twice."""
         again = Checks(Points(SEED), over_reals=True)
         again.worked, again.of_templates = self.worked, self.of_templates
-        again.passed = list(self.of_templates)
+        again.passed, again.asked = list(self.of_templates), self.asked
         return again
 
     def zero(self, value):
