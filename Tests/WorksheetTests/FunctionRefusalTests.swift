@@ -10,7 +10,7 @@ struct FunctionRefusalTests {
     @Test func aParameterOrATemplatesVariableSpeltAsAFunctionIsRefusedBeforeBrackets() async throws {
         let square = "f(x):x^2"
         let refused =
-            "This name is a variable here and a function elsewhere. Put × between it and the brackets, or rename one."
+            "f is a variable here and a function above. Put × after it, or use another name."
         for line in ["g(f):f(2)", "g(f):f(2)^2", "Σf>1>3>f(2)", "#0>1>f(2)>f"] {
             let state = try await FunctionTests.last(square, line)
             #expect(
@@ -26,7 +26,7 @@ struct FunctionRefusalTests {
         for keys in ["f(2)^2>^3", "f(2)!^2"] {
             let state = try await FunctionTests.last("f(x):x+1", keys)
             #expect(FunctionTests.unreadable(state) == .powerInsideACall, "\(keys)")
-            #expect(state.sentence?.hasSuffix("Put brackets around the whole call.") == true)
+            #expect(state.sentence?.hasSuffix("Put brackets around all of it.") == true)
         }
         #expect(try await FunctionTests.value("f(x):x+1", "(f(2)^2)^3") == (try Typed.number("729")))
     }
@@ -40,7 +40,7 @@ struct FunctionRefusalTests {
                         .parameterIsVariable(VariableTests.name("x"), function: VariableTests.name("f")))))
             #expect(
                 state.sentence
-                    == "The definition of f has a derivative or an indefinite integral by x, "
+                    == "f has a derivative or an integral by x in it, "
                     + "so nothing else can go in place of x.")
         }
         #expect(
@@ -55,23 +55,23 @@ struct FunctionRefusalTests {
     }
 
     @Test func aCaptureSaysWhatHoldsTheNameAndWhatTakesIt() async throws {
-        let template = "The name g depends on k, which a template here takes as its own variable."
+        let template = "g depends on k, which is the variable here. Use another letter for the variable."
         #expect(try await FunctionTests.last("g(x):x+k", "Σk>1>3>g(k)").sentence == template)
         #expect(
             try await FunctionTests.last("f(x):Σk>1>3>x*k", "f(k)").sentence
-                == "What f is given for x holds k, which the definition of f has as a variable of its own.")
+                == "f is given k for x, and has a variable k of its own. Use another letter.")
         #expect(
             try await FunctionTests.last("g(x):x+k", "f(k):g(k)").sentence
-                == "The name g depends on k, which is a parameter here.")
+                == "g depends on k, which is in the brackets here. Use another letter in them.")
         #expect(
             try await FunctionTests.last("a:x", "f(x):a+x").sentence
-                == "The name a depends on x, which is a parameter here.")
+                == "a depends on x, which is in the brackets here. Use another letter in them.")
         #expect(
             try await FunctionTests.last("f(x):x^2", "∂f>f>").sentence
-                == "The name f is defined in this section, so it cannot be a variable here.")
+                == "f is defined above, so it cannot be the variable here.")
         #expect(
             try await FunctionTests.last("f(x):a*x", "a:2", "f(1)").sentence
-                == "The name f depends on a, which is defined only below f.")
+                == "f depends on a, which is defined only below f.")
     }
 
     @Test func aCallOfAFunctionWhoseDefinitionIsRefusedPointsAtTheDefinition() async throws {
@@ -79,7 +79,7 @@ struct FunctionRefusalTests {
         for definition in ["f(x):g(x)", "f(x):x+", "f(x):f(x-1)", "f:2+"] {
             let state = try await FunctionTests.last(definition, "f(1)")
             #expect(state == .refused(.definitionRefused(name)), "\(definition)")
-            #expect(state.sentence == "The line above that defines f is refused, so f cannot be used here.")
+            #expect(state.sentence == "Something is wrong in the line above that defines f.")
         }
         #expect(try await FunctionTests.value("f(x):x+", "f(x):x+1", "f(1)") == (try Typed.number("2")))
     }

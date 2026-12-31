@@ -73,7 +73,7 @@ struct SavedSystemTests {
         let planted = saved.replacing(#""kind":"equals""#, with: #""kind":"defines""#)
         #expect(planted != saved)
         let read = try Worksheet(saved: SavedExample.bytes(planted))
-        #expect(read.lines[0].state.sentence?.hasPrefix("A row of a system defines no name.") == true)
+        #expect(read.lines[0].state.sentence?.hasPrefix("Nothing is defined beside a brace.") == true)
         #expect(read.lines[1].state.sentence == nil)
         #expect(SavedExample.text(try read.saved()) == planted)
     }

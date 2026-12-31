@@ -312,15 +312,13 @@ public struct WorksheetView: View {
                 LineAnswer(session: session, line: line, held: held, pointSize: size)
                 if isMoving { MovingNumber(session: session, line: line, pointSize: size).isOverLine() }
             }
-            .overlay(alignment: .trailing) {
-                if isEdited {
-                    LineToolsButton(
+            .toolsButton(
+                isEdited
+                    ? LineToolsButton(
                         isOffered: isTheKeypads && session.editor.offersTools && showsKeypad(in: layout), width: button,
-                        action: session.openTools)
-                }
-            }
+                        action: session.openTools) : nil)
             if let sentence = held.map(\.plotSentence) ?? session.plotSentence(of: line) {
-                Text(sentence).font(.callout).foregroundStyle(Quiet.words)
+                SaidOfALine(sentence).inItsOwnRow(end: isEdited ? button + LineToolsButton.gap : 0)
             }
         }
         .padding(.leading, line.origin == nil && !line.isFromTheGraph ? 0 : size)

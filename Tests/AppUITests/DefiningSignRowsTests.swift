@@ -83,7 +83,7 @@ struct DefiningSignRowsTests {
         session.undo()
         session.undo()
         #expect(session.lines[0].expression.spokenForm() == "f open bracket x close bracket")
-        #expect(session.said(of: session.lines[0])?.hasPrefix("This name before brackets") == true)
+        #expect(session.said(of: session.lines[0])?.hasPrefix("Put × after f") == true)
         session.redo()
         session.redo()
         #expect(session.said(of: session.lines[0]) == "defines f")

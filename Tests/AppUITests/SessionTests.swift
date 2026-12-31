@@ -214,7 +214,7 @@ struct SessionTests {
     @Test func withTheEngineThisBuildHasALineThatNeedsItSaysSoAndArithmeticIsWorkedOut() async throws {
         let symbolic = try Self.typed(["x", "plus", "1"], over: AbsentEngine())
         await symbolic.settle()
-        #expect(symbolic.lines[0].state.sentence == "The engine could not be loaded.")
+        #expect(symbolic.lines[0].state.sentence == "This could not be worked out. Opening the app again may help.")
         let native = try Self.typed(["1", "plus", "2"], over: AbsentEngine())
         await native.settle()
         #expect(native.shown.form(of: native.lines[0])?.content == .maths(try Self.tree("3")))

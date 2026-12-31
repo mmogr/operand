@@ -28,7 +28,7 @@ struct FunctionExampleView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: pointSize / 4) {
             OperationCaption(name: Self.name, replacement: nil)
-            line(Self.definition) { Text(Self.definitionSays).font(.callout).foregroundStyle(Quiet.words) }
+            line(Self.definition) { SaidOfALine(Self.definitionSays) }
             line(Self.call) { expression(Self.answer) }
             Text(Self.words)
                 .font(.callout)

@@ -1,3 +1,5 @@
+import ExpressionCore
+
 /// The numbers a slider goes between, both of which it reaches. It goes from
 /// one to the other in round steps, each 1, 2 or 5 times a power of ten, so
 /// what it gives is a short decimal. A step is at most a hundredth of the
@@ -104,10 +106,9 @@ public enum SliderRangeRefusal: Error, Hashable, Sendable {
     /// What is said beside the range.
     public var sentence: String {
         switch self {
-        case .notNumbers:
-            "Each end is one number below a billion, with at most \(PlainNumber.maximumDigits) decimal places."
-        case .empty: "The two ends are the same number, so the slider has nowhere to go."
-        case .reversed: "The range starts above where it ends."
+        case .notNumbers: Said.rangeOfNumbers(decimalPlaces: PlainNumber.maximumDigits)
+        case .empty: Said.emptyRange
+        case .reversed: Said.reversedRange
         }
     }
 }

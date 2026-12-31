@@ -49,9 +49,7 @@ public enum ConditionForm: Hashable, Sendable {
 
     /// What is said of the names: "This holds only for some values of a, b and c."
     public static func sentence(of names: [Name]) -> String {
-        let first = names.dropLast().map(\.text).joined(separator: ", ")
-        let last = names.last?.text ?? ""
-        return "This holds only for some values of \(first.isEmpty ? last : "\(first) and \(last)")."
+        Said.onlySomeValues(of: names)
     }
 
     /// The condition as it is read after the answer: "Only where a is greater than
@@ -60,7 +58,7 @@ public enum ConditionForm: Hashable, Sendable {
         switch self {
         case .names(let names): return Self.sentence(of: names)
         case .statements(let statements):
-            return "Only where " + statements.map(\.spokenForm).joined(separator: " and ") + "."
+            return Said.onlyWhere + " " + statements.map(\.spokenForm).joined(separator: " and ") + "."
         }
     }
 }

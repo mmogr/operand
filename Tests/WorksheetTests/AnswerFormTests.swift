@@ -109,7 +109,7 @@ struct AnswerFormTests {
         #expect(mixed.forms.map(\.content) == [try Self.maths("1")])
         let none = try Self.answered(.result(EngineResult(EngineResult.Form(list), check: .unchecked)))
         #expect(none.forms.isEmpty)
-        #expect(none.sentence == "The result cannot be written as maths.")
+        #expect(none.sentence == "The answer cannot be written here.")
     }
 
     @Test func aLineWithNoValueHasNoForms() throws {

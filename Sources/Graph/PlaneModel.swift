@@ -1,4 +1,5 @@
 import EngineInterface
+import ExpressionCore
 import Observation
 import Plotting
 
@@ -49,7 +50,7 @@ final class PlaneModel {
     init(sampler: @escaping @Sendable (PlottedCurve.Plane, Int) async -> PlaneSampler) { self.sampler = sampler }
 
     /// Said where a fine pass had too much to look at.
-    static let detailed = "This is too detailed to draw in this window."
+    static let detailed = Said.tooDetailed
 
     /// Why the plane `id` is not drawn, or not for this window, if it is not.
     func sentence(of id: Int) -> String? {

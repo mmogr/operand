@@ -195,8 +195,8 @@ struct PlaneModelTests {
         model.show([try Self.curve()])
         await model.settle()
         #expect(model.planes.drawn.isEmpty && model.isMissing(Self.id))
-        #expect(model.sentence(of: Self.id) == "This is too detailed to draw in this window.")
-        #expect(model.said == [Self.id: "This is too detailed to draw in this window."])
+        #expect(model.sentence(of: Self.id) == "This is too detailed to draw here. A closer view may show it.")
+        #expect(model.said == [Self.id: "This is too detailed to draw here. A closer view may show it."])
         model.zoom(by: 100)
         // It does not go before there is something in its place.
         #expect(model.sentence(of: Self.id) != nil)

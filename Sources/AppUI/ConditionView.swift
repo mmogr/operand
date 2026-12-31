@@ -6,11 +6,11 @@ import Worksheet
 
 /// Where an answer holds, beneath it: "Only where" and its statements in amber
 /// maths with "and" between them, on as many rows as they need and no statement on
-/// two; or, in quieter words, that it holds only for some values of the names.
+/// two; or that it holds only for some values of the names.
 struct ConditionView: View {
     let condition: ConditionForm
     /// The size of its words, which are those of a remark, in points.
-    @ScaledMetric(relativeTo: .caption) private var words = 12.0
+    @ScaledMetric(relativeTo: .footnote) private var words = 13.0
     /// How far `ExpressionView` scales the size it is given, which is less than
     /// the words grow, as small text grows the most.
     @TextScale private var textScale
@@ -21,13 +21,12 @@ struct ConditionView: View {
     var body: some View {
         switch condition {
         case .names(let names):
-            Text(ConditionForm.sentence(of: names)).font(.caption).foregroundStyle(Quiet.words)
-                .multilineTextAlignment(.trailing)
+            SaidOfALine(ConditionForm.sentence(of: names))
         case .statements(let statements):
             WrappedRow(gap: words / 3, spacing: words / 4) {
-                Text("Only where").font(.caption)
+                SaidOfALine(Said.onlyWhere)
                 ForEach(statements.indices, id: \.self) { index in
-                    if index > 0 { Text("and").font(.caption) }
+                    if index > 0 { SaidOfALine("and") }
                     // One wider than the row is alone on its own and scrolls along it.
                     ViewThatFits(in: .horizontal) {
                         drawn(statements[index])

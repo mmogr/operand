@@ -48,7 +48,7 @@ struct SliderRow: View {
                 }
             }
             if let refusal = draft.refusal {
-                Text(refusal.sentence).font(.callout).foregroundStyle(Quiet.words).padding(.bottom, 8)
+                SaidOfALine(refusal.sentence).frame(maxWidth: .infinity, alignment: .trailing).padding(.bottom, 8)
             }
         }
         .onChange(of: slider.range) { _, range in draft = RangeDraft(range) }

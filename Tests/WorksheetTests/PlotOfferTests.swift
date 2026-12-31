@@ -110,6 +110,9 @@ struct PlotOfferTests {
             kept.sections[0].lines[0].plot = 0
             #expect(kept.plotSentence(of: typed.lines[0].id) == refusal.sentence, "\(keys)")
         }
+        // What it says to do of an axis is enough.
+        let given = try await Self.typing(["y:1", "x+y"])
+        #expect(given.isOfferedPlot(given.lines[1].id))
         // Each has a curve that a value for t would take away.
         for below in [["t^2"], ["c:t", "c"], ["y=2t"]] {
             var typed = try await Self.typing(["a*t+x"] + below)

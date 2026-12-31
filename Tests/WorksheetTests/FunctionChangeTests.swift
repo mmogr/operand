@@ -27,7 +27,7 @@ struct FunctionChangeTests {
         let deleted = try await worksheet.changing(.removeLine(id))
         for state in deleted.lines.map(\.state) {
             #expect(FunctionTests.unreadable(state) == .nameBeforeBrackets)
-            #expect(state.sentence?.contains("define it above") == true)
+            #expect(state.sentence?.contains("define f as a function on a line above") == true)
         }
         let below = try await worksheet.changing(.moveLine(id, section: section, index: 2))
         #expect(below.lines[2].id == id && FunctionTests.unreadable(below.lines[0].state) == .nameBeforeBrackets)
@@ -55,7 +55,7 @@ struct FunctionChangeTests {
         let without = try made.applying(.removeLine(made.lines[0].id))
         #expect(without.lines[1].state == .refused(.functionNotDefined(try VariableTests.name("f"))))
         #expect(
-            without.lines[1].state.sentence == "No line above this one in its section defines the function f.")
+            without.lines[1].state.sentence == "f is not defined above.")
         let solved = try Self.tapping(
             "Solve for t", on: 0..<4, of: try await Worksheet().keying("f(x):x^2>-1", "f(t)=3"))
         #expect(
@@ -114,7 +114,7 @@ struct FunctionChangeTests {
         #expect(line.expression == (try Keyed.tree("x(x+1)^2")))
         #expect(FunctionTests.unreadable(line.state) == .nameBeforeBrackets)
         #expect(line.state.unreadablePart == Selection(slot: .root, range: 1..<2))
-        #expect(line.state.sentence?.contains("Put × between them, or define it above") == true)
+        #expect(line.state.sentence?.contains("define x as a function on a line above") == true)
         #expect(line.state.forms.isEmpty)
         // It is saved again as it was typed, and reads once x is defined.
         let again = try Worksheet(saved: try read.saved())

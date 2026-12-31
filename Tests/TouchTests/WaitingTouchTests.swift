@@ -14,8 +14,8 @@ import XCTest
     private func cancelALongSum(textIsLargest: Bool) {
         let screen = Screen(
             worksheet: worksheet, opening: ["1.000001^100000-1.000001^50000-x"], textIsLargest: textIsLargest)
-        let (loading, mark) = (screen.key("The engine is loading."), screen.key("Being worked out."))
-        let either = NSPredicate(format: "label IN %@", ["The engine is loading.", "Being worked out."])
+        let (loading, mark) = (screen.key("Getting ready to work this out."), screen.key("Being worked out."))
+        let either = NSPredicate(format: "label IN %@", ["Getting ready to work this out.", "Being worked out."])
         screen.expect(screen.app.buttons.matching(either).firstMatch, "the line shows that it waits")
         XCTAssertTrue(!loading.exists || loading.waitForNonExistence(timeout: Self.load), "The engine did not load")
         screen.expect(mark, "the line shows that it is being worked out")
@@ -27,7 +27,8 @@ import XCTest
         XCTAssertGreaterThanOrEqual(line.minY, list.minY, "The edited line is out of view")
         XCTAssertLessThanOrEqual(line.maxY, list.maxY, "The edited line is out of view")
         mark.tap()
-        screen.expect(screen.text("Cancelled before it was worked out."), "a tap on the mark cancels it")
+        let cancelled = screen.text("This was cancelled. Change it to work it out again.")
+        screen.expect(cancelled, "a tap on the mark cancels it")
         XCTAssertFalse(mark.exists, "The mark is there once the line is cancelled")
     }
 

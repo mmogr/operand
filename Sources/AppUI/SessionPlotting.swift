@@ -58,7 +58,8 @@ extension Session {
     /// says is what was last taken in of it (`followPlots()`).
     func plotSentence(of line: Worksheet::Line) -> String? {
         let sentence = history.present.plotSentence(of: line.id) ?? (line.plot == nil ? nil : plotsSaid[line.id.value])
-        return sentence == line.state.sentence ? nil : sentence
+        guard let sentence, line.state.sentence?.hasPrefix(sentence) != true else { return nil }
+        return sentence
     }
 
     /// Takes in what the graph says of its curves (`GraphModel.said`), and again

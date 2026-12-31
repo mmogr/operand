@@ -30,6 +30,10 @@ import XCTest
         XCTAssertFalse(screen.key("system of equations").isEnabled, "A system of ten is offered another row")
         let system = screen.line(beginning: "System of 10 ")
         expectInView(10, of: 10, system, in: screen)
+        // Halfway down ten rows of the largest text is off the screen, and it is not.
+        let (button, lines) = (screen.key(Screen.tools).frame, screen.app.scrollViews.firstMatch.frame)
+        XCTAssertGreaterThanOrEqual(button.minY, lines.minY - 0.5, "The button for the tools is off the screen")
+        XCTAssertLessThanOrEqual(button.maxY, lines.maxY + 0.5, "The button for the tools is off the screen")
         screen.press(Screen.tools)
         let tool = screen.key("matrix Remove row")
         screen.expect(tool, "a row can be removed")

@@ -146,27 +146,18 @@ public enum PlotRefusal: Error, Hashable, Sendable {
     /// What the line says when its curve is not drawn.
     public var sentence: String {
         switch self {
-        case .notAHeight:
-            "Only an expression, a function of one name, or an equation or inequality in x and y, can be plotted."
-        case .noFreeName: "This comes to one number, so it is not plotted."
-        case .withoutValues(let names, _):
-            names.map(\.text).joined(separator: ", ")
-                + (names.count == 1
-                    ? " has no value here. Plot this again to give it one."
-                    : " have no value here. Plot this again to give each one.")
-        case .isAnAxis(let name):
-            "\(name.text) has no value here, and Plot gives none to x or y. Only one name can be plotted over."
-        case .definedBelow(let name): "\(name.text) has no value here, as it is defined on a line below."
-        case .neededByAnother(let name):
-            "\(name.text) has no value here, and with one, another plotted line would lose its curve."
-        case .answersAnother(let name):
-            "\(name.text) has no value here, and with one, another line could not be worked out."
-        case .isAVariable(let name):
-            "\(name.text) has no value here, and cannot have one, as this differentiates or integrates by it."
-        case .noRoom(let name): "\(name.text) has no value here, and this worksheet has no room for another line."
-        case .notWorkedOut: "The right side is not worked out here. Type it on a line of its own to plot it."
-        case .holdsAPartNotWorkedOut: "Part of this is not worked out here, so it is not plotted."
-        case .unchecked: "This answer was not checked, so it is not plotted."
+        case .notAHeight: Said.notAHeight
+        case .noFreeName: Said.oneNumber
+        case .withoutValues(let names, _): Said.withoutValues(names)
+        case .isAnAxis(let name): Said.isAnAxis(name)
+        case .definedBelow(let name): Said.withoutValueAsDefinedBelow(name)
+        case .neededByAnother(let name): Said.neededByAnotherCurve(name)
+        case .answersAnother(let name): Said.neededByAnotherAnswer(name)
+        case .isAVariable(let name): Said.withoutValueAsAVariable(name)
+        case .noRoom(let name): Said.noRoomForAValue(name)
+        case .notWorkedOut: Said.rightSideNotWorkedOut
+        case .holdsAPartNotWorkedOut: Said.partNotWorkedOut
+        case .unchecked: Said.answerNotChecked
         }
     }
 }

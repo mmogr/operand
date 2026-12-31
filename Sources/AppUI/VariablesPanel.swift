@@ -69,7 +69,7 @@ struct VariablesPanel: View {
             // So that a value as wide as the row does not read as one with the name.
             Spacer(minLength: Self.pointSize * textScale / 2)
             if let sentence = variable.sentence {
-                Text(sentence).font(.callout).multilineTextAlignment(.trailing)
+                SaidOfALine(sentence)
             } else {
                 AnswerView(form: variable.value, sentence: nil, pointSize: Self.pointSize, turn: nil)
             }

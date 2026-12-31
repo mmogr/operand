@@ -76,9 +76,9 @@ struct ReadingTests {
                 id: NodeID(1),
                 kind: .function(name, argument: Slot([Node(id: NodeID(2), kind: .name(Name("x")!))])))
             let tree = try ExpressionTree(root: Slot([function]))
-            #expect(throws: ReadingRefusal(.functionNameIsAHead, Selection(slot: .root, range: 0..<1)), "\(word)") {
-                try tree.read()
-            }
+            let refusal = #expect(throws: ReadingRefusal.self, "\(word)") { try tree.read() }
+            #expect(refusal?.reason == .functionNameIsAHead, "\(word)")
+            #expect(refusal?.place == Selection(slot: .root, range: 0..<1), "\(word)")
         }
     }
 }

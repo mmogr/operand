@@ -64,7 +64,7 @@ struct OfferTests {
             let inequality = #"["\#(head)","y",["add","x",1]]"#
             #expect(try offers(inequality).isEmpty, "\(head)")
             let line = try #require(try Spelt.line(inequality))
-            #expect(OperationTable.sentence(for: line) == "No operation takes an inequality.")
+            #expect(OperationTable.sentence(for: line) == "An inequality is kept as it is typed.")
             let side = try #require(Spelt.path(inequality).first)
             #expect(OperationTable.offers(for: side).map(\.badge).contains("Differentiate by y"))
             #expect(OperationTable.sentence(for: side) == nil)
@@ -80,11 +80,12 @@ struct OfferTests {
     @Test func aChainAndASystemAreOfferedNothingAndASentenceSaysSo() throws {
         let chain = #"["le",["lt",0,"x"],3]"#
         #expect(try offers(chain).isEmpty)
-        let ofAChain = "No operation takes an inequality."
+        let ofAChain = "An inequality is kept as it is typed."
         #expect(OperationTable.sentence(for: try #require(try Spelt.line(chain))) == ofAChain)
         let system = #"["system",["eq",["add","x","y"],3],\#(chain)]"#
         #expect(try offers(system).isEmpty)
-        #expect(OperationTable.sentence(for: try #require(try Spelt.line(system))) == "No operation takes a system.")
+        let line = try #require(try Spelt.line(system))
+        #expect(OperationTable.sentence(for: line) == "A system is kept as it is typed.")
         let tree = try ExpressionTree(writing: try Spelt.structure(system), ids: IdentitySource())
         let id = tree.root.nodes[0].id
         let rows = try (0..<2).map { row in

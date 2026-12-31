@@ -479,8 +479,8 @@ in the README, that names a test that does not exist or a check that
   of the table, the structure it acts on and its arguments; a result is one
   or more forms, each exact or approximate, and how it was checked;
   without a result there is a sentence from a fixed table, which an engine
-  names by its key, and a key the table does not have is said as "The
-  engine could not do this.", so no engine's message is shown. With the
+  names by its key, and a key the table does not have is said as "This
+  could not be worked out.", so no engine's message is shown. With the
   scripted engine that stands in for the real one in the tests, every
   worked example of the operation table gives its result through it.
   <!-- test: EngineInterfaceTests.everyExampleGivesItsResult -->
@@ -556,8 +556,8 @@ in the README, that names a test that does not exist or a check that
   less often once a limit has passed, and the interpreter is settled and its
   state put back before the next request is sent. A reply that comes after
   the cancel is not given. From the limit until that call ends, requests
-  waiting and new ones fail at once with "The engine is still stopping a
-  calculation. Try again shortly."
+  waiting and new ones fail at once with "Another line is still being
+  stopped. Try again shortly."
   <!-- test: EngineHostTests.aCancelledCallIsInterruptedThenSettledAndRestoredAndTheNextIsUntouched -->
   <!-- test: EngineHostTests.anInterruptIsSentAgainOnEachTickUntilOneLands -->
   <!-- test: EngineHostTests.aCallThatNeverStopsIsInterruptedUntilItEndsAndTheEngineIsBusyMeanwhile -->
@@ -571,7 +571,7 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineHostTests.theFirstInterruptGoesOutAtOnceAndEachAfterItOneTickLater -->
 - What the interpreter gives that is not a reply in the encoded form, a
   call that fails, and a failure the bridge names by a key the table does
-  not have, are said as "The engine could not do this."; an engine whose
+  not have, are said as "This could not be worked out."; an engine whose
   state cannot be put back says so for every request after.
   <!-- test: EngineHostTests.aFailureTheBridgeNamesIsItsSentenceAndAnyOtherReplyIsTheGeneralOne -->
   <!-- test: EngineHostTests.aCallThatFailsOrIsInterruptedWithNoCancelIsRestoredAndSaidAsTheGeneralSentence -->
@@ -822,11 +822,11 @@ in the README, that names a test that does not exist or a check that
   a sign inside a template, brackets or a pair, are refused with a sentence.
   Names in one are shown as they are typed. No operation takes one: the whole
   of one selected is offered Plot alone, where it has one sign and x or y, and else the
-  bubble beside the line says "No operation takes an inequality."; a line an
-  operation made that is edited to say one says "This operation takes no inequality." and asks the engine nothing; and
+  bubble beside the line says "An inequality is kept as it is typed."; a line an
+  operation made that is edited to say one says "This cannot be done to an inequality." and asks the engine nothing; and
   the bridge refuses one it is sent. A system is the same: it has no answer, no
-  badge and no curve, and the sentences are "No operation takes a system." and
-  "This operation takes no system.". A row of one never defines a name, though it
+  badge and no curve, and the sentences are "A system is kept as it is typed." and
+  "This cannot be done to a system.". A row of one never defines a name, though it
   starts `f(x) =`.
   <!-- test: WorksheetTests.anInequalityIsShownAsTypedAndAsksNothing -->
   <!-- test: WorksheetTests.aChainAndASystemAreShownAsTypedAndAskNothing -->
@@ -838,16 +838,41 @@ in the README, that names a test that does not exist or a check that
   <!-- test: OperationsTests.anInequalityIsOfferedNothingAndASentenceSaysSo -->
   <!-- test: AppUITests.anInequalitySelectedWholeIsOfferedPlotAloneOrSaysThatNoOperationTakesOne -->
   <!-- test: OperationsTests.whatIsNotAHeightOverOneNameSaysWhy -->
-- A line that does not read says what is wrong, in its refusal's sentence
-  from one table with a sentence for every refusal the reading gives, as
-  "This operator has nothing on one side of it.", and marks the part the
+- A line that does not read says what is wrong, with a sentence for every
+  refusal the reading gives that names the sign, the name or the number it is
+  about, as "Something is missing after +.", "Put × before 2, or make it a
+  power." or "f takes one value in its brackets.", and marks the part the
   refusal is about with a dashed underline: `(×)² − 1`, a times typed for
   an x, marks its `×`.
-  <!-- test: ExpressionCoreTests.everyRefusalHasASentenceOfItsOwnOfASentencesShape -->
-  <!-- test: ExpressionCoreTests.eachRefusalSaysWhatIsWrong -->
+  <!-- test: ExpressionCoreTests.everyRefusalSaysWhatIsWrongAndWhere -->
+  <!-- test: ExpressionCoreTests.aSignWithNothingBesideItSaysWhichSide -->
   <!-- test: ExpressionCoreTests.aTimesInBracketsSquaredLessOneIsRefusedAtTheTimes -->
   <!-- test: WorksheetTests.eachRefusalOfTheNativeArithmeticIsSaidInASentence -->
   <!-- test: AppUITests.aTimesTypedForAnXSaysWhatIsWrongAndIsMarked -->
+- Every sentence beside or beneath a line is in one table (`Said`), in the
+  words of the maths, with none that names a part of the app but for a line that
+  could not be worked out as the engine did not load. Where this page says that
+  the engine cannot solve an equation, its line says "No way to solve this was
+  found.", and where it says that the engine could not do something, "This could
+  not be worked out."; neither says that there is no answer. A saved worksheet
+  holds the key of a sentence and not its words, so one saved before a sentence
+  was reworded opens and says the new one.
+  <!-- test: ExpressionCoreTests.theSentencesOfALineAreInOnePlace -->
+  <!-- test: ExpressionCoreTests.eachSentenceIsShortAndNamesNoPartOfTheApp -->
+  <!-- test: WorksheetTests.aSentenceIsSavedByItsKeyAndOpensInTheWordsOfToday -->
+- Where something can be done next the line says so after why it has no answer.
+  Of numbers with a limit, a sum, a product or an integral between two ends in
+  them it says "No exact value was found. Try it as a decimal."; of the same with
+  letters, that it may have a decimal with numbers for them, and of an indefinite
+  integral, between two numbers. An equation of one name says that plotting each
+  side may show where they meet, one with other names that numbers in their place
+  may help, and a limit from both sides that does not exist that one from the left
+  or the right may. A decimal so tried may not be found either, and that of an endless
+  sum can run until it is cancelled, as of 1/(k³ + √k).
+  <!-- test: EngineInterfaceTests.aDecimalIsNamedOnlyWhereOneIsWorkedOut -->
+  <!-- test: EngineInterfaceTests.anEquationNotSolvedIsNotSaidToHaveNoSolution -->
+  <!-- test: EngineInterfaceTests.aLimitFromBothSidesSaysThatOneSideMayHaveOne -->
+  <!-- test: EngineInterfaceTests.whatAnOperationIsNotGivenIsWhatItTakes -->
 - A line typed as `name := expression` gives the name the line's value
   for the lines below it in its section; a use above it, and a name no line
   defines, is left as a name, and a new section starts with no names. A
@@ -960,13 +985,13 @@ in the README, that names a test that does not exist or a check that
   `a := 3`, `a(b + 1)` is `3(b + 1)`. A name with no definition above it
   before brackets, or before a power or a factorial drawn with brackets
   first, whatever the power holds, is refused, as either could be meant, and
-  the sentence says to put `×` between them or define it above. The app puts
+  the sentence says to put `×` after it or define it above as a function. The app puts
   `×` there in what it writes itself, as `x × (x + 1)²`.
   A parameter in its own definition, and the variable of a sum, a product,
   an integral, a derivative or a limit in its body, is a value, so
   `f(x) = x(x + 1)` is `x × (x + 1)`. Where it is spelt as a function is,
   as the f of `g(f) = f(2)` after `f(x) = x²`, it is refused before
-  brackets, and the sentence says to put `×` between them or rename one.
+  brackets, and the sentence says to put `×` after it or use another name.
   <!-- test: WorksheetTests.aNameDefinedAsAValueMultipliesTheBracketsAfterIt -->
   <!-- test: WorksheetTests.aParameterOrATemplatesVariableMultipliesTheBracketsAfterIt -->
   <!-- test: WorksheetTests.aParameterOrATemplatesVariableSpeltAsAFunctionIsRefusedBeforeBrackets -->
@@ -1077,7 +1102,7 @@ in the README, that names a test that does not exist or a check that
   then it shows that it waits, whether the engine still loads or works it out.
   Once it is answered, or asks something
   else, it shows nothing until it has waited the delay again. Of a line that
-  needs the engine while that loads, VoiceOver says "The engine is loading.", and
+  needs the engine while that loads, VoiceOver says "Getting ready to work this out.", and
   of any other "Being worked out."
   <!-- test: WorksheetTests.theDelayIsThreeHundredMilliseconds -->
   <!-- test: WorksheetTests.aLineShowsItIsWorkingOnlyOnceTheDelayHasPassedForWhatItWaitsFor -->
@@ -1563,7 +1588,7 @@ the engine's queue over a scripted engine.
   <!-- test: GraphTests.aNewValueKeepsTheDrawingUntilItsOwnIsReadyAndANewLineDoesNot -->
   <!-- test: GraphTests.aLineThatComesToHaveAHeightHasNoRegionLeft -->
 - Where a fine pass has too much to look at the last drawing stays, and the line
-  says "This is too detailed to draw in this window." until one is drawn. One
+  says "This is too detailed to draw here. A closer view may show it." until one is drawn. One
   the engine cannot work out says why.
   <!-- test: GraphTests.oneTooDetailedKeepsTheLastDrawingAndSaysSoUntilOneIsDrawn -->
   <!-- test: GraphTests.oneTheEngineCannotWorkOutSaysWhyAndIsNotAskedForAgainInThatWindow -->
@@ -1968,13 +1993,18 @@ the engine's queue over a scripted engine.
 - Where a line and its answer do not fit side by side, the answer is on the
   right of the row beneath. A sentence in place of an answer is beside its line
   while that leaves it half the row, and a width that grows with the reader's text
-  size, so in the largest text most are beneath. A line or an answer wider than its row scrolls
+  size, so in the largest text most are beneath. All that is said beside or beneath
+  a line is in one size, and each of its rows ends at the right, where an answer does:
+  why it has no answer, a remark on one, where one holds, and why it has no curve.
+  A line or an answer wider than its row scrolls
   sideways inside it, fades out at each edge it runs past, and leaves a drag
   up or down to scroll the lines. So does the expression of a worked example, and what
   an operation put in place of a name. A line keeps its caret in sight as it is
   typed.
   <!-- test: AppUITests.anAnswerIsBesideItsLineOnlyWhereBothFit -->
   <!-- test: AppUITests.theTwoTakeOneRowOrTwo -->
+  <!-- test: AppUITests.eachRowOfASentenceEndsAtTheRight -->
+  <!-- test: AppUITests.aSentenceInPlaceOfAnAnswerAndOneBeneathItAreSetTheSameWay -->
   <!-- test: AppUITests.whatIsTooWideFadesAtEachEdgeItRunsPast -->
 - Solutions, or the eigenvalues of a matrix, that do not all fit on one row are
   each on a row of their own, all from one place, so each `x =` is under the last.
@@ -1997,7 +2027,7 @@ the engine's queue over a scripted engine.
 - The line being edited is in a card, a little lighter than the ground, with
   its caption, its curve's mark and its answer, which is amber. Every other
   answer is white, and a sentence in place of an answer, a remark and the check
-  mark are grey. The maths that says where an answer holds is amber on every line.
+  mark are grey. The maths that says where an answer holds is amber on every line, and its words are grey.
   A thin rule is between one line and the next in a section, and
   not at the card. A row is as tall, and its maths in the same place, in the
   card as out of it.
@@ -2493,7 +2523,13 @@ the engine's queue over a scripted engine.
   keypad's place. Its room is kept as it goes and comes, and whether an answer is
   beside its line or beneath it goes by the room the button leaves in every line,
   so no row gets another height as its line begins to be edited. It takes a touch
-  44 points across, and VoiceOver calls it Tools for this line.
+  44 points across, and VoiceOver calls it Tools for this line. It is halfway down
+  the line and its answer. Where that is out of view, as while the last of ten rows is
+  typed at the largest text, it is at the edge of what shows of the line, and
+  `make test-ui` presses it there.
+  <!-- test: AppUITests.itIsHalfwayDownARowWhereThatIsInView -->
+  <!-- test: AppUITests.allOfItIsInViewWhereverATallRowIsScrolled -->
+  <!-- test: AppUITests.itStaysInItsRow -->
   <!-- test: AppUITests.aRowIsAsTallWhetherOrNotItsLineIsEdited -->
 - The tools for a line are in a bubble beside it, of the system's glass, as
   light as the toolbar's and with nothing beneath to be seen through it, and one
@@ -2641,7 +2677,7 @@ the engine's queue over a scripted engine.
   SymPy, run by the bridge in that interpreter: in a simulator, every worked
   example gives its result through it, and a cancel stops a request that
   would run for minutes and leaves it free for the next. A screen with no
-  engine says "The engine could not be loaded." on a line that needs one,
+  engine says "This could not be worked out. Opening the app again may help." on a line that needs one,
   and works out whole numbers and fractions natively.
   <!-- test: SymPyEngineTests.everyExampleGivesItsResult -->
   <!-- test: SymPyEngineTests.aCancelledRequestThrowsCancelledAndTheEngineTakesTheNext -->
@@ -3060,7 +3096,7 @@ the engine's queue over a scripted engine.
   on the count: 5,000,000 for a whole number, some 1,500,000 digits, which
   takes the engine under a second, and 2,000,000 for a power that is not
   whole, as two such take seconds to add. Simplify of `1.000001^100000000`
-  says "This is too large for the engine to work out." at once, where it
+  says "This is too large to work out." at once, where it
   did not end, and so do a power of such a power, `10000000!`,
   `Γ(1000000.5)`, and a power SymPy would make while it works, as when
   1.000001 is put for x in `x^100000000`. One under the bound is made
@@ -3293,7 +3329,7 @@ the engine's queue over a scripted engine.
   and has Cancel as an action of the mark. The ring is still where motion
   is to be reduced, which was seen in a simulator and has no test.
   While the engine loads, whole numbers and fractions are worked out. Once it has
-  loaded for 5 s, "The engine is loading." is over the top of the lines, for as long
+  loaded for 5 s, "Getting ready to work this out." is over the top of the lines, for as long
   as a line waits for it, moves none and takes no touch.
   Cancel leaves the line as it was typed, with no answer, the engine asked
   once and no answer landing after; Undo still gives back the step before.
@@ -3417,14 +3453,14 @@ the engine's queue over a scripted engine.
 - Through the real engine, a singular matrix's inverse says "This matrix
   has no inverse.", the determinant of one that is not square says "This
   needs a square matrix.", two matrices multiply, and a sum of matrices of
-  different sizes says "These matrices are not the right sizes for this."
+  different sizes says "The sizes of these matrices do not fit together."
   Eigenvalues are checked as roots are, and a result of eigenvalues that
   says it was not checked is not given.
   <!-- test: SymPyEngineTests.aMatrixThatDoesNotAllowAnOperationSaysWhyAndMatricesMultiply -->
   <!-- test: WorksheetTests.eigenvaluesTheEngineDidNotCheckAreNotGiven -->
 - A singular matrix whose determinant SymPy cannot simplify to zero, as
   `[[atan 1 + atan 2 + atan 3, π], [1, 1]]`, is given no inverse and is not
-  row reduced: "The engine could not do this." No pivot is used until it is
+  row reduced: "This could not be worked out." No pivot is used until it is
   shown not to be zero.
   <!-- test: SymPyEngineTests.aSingularMatrixWhoseZeroIsHiddenHasNoInverseAndNoReduction -->
 - With nothing selected and the cursor in a matrix, the button at the line's end

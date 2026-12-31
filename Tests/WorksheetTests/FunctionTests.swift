@@ -80,7 +80,7 @@ struct FunctionTests {
         #expect(
             try await Self.last("→x>0>x(x+1)") == (try Self.waiting(#"["limit",["mul","x",["add","x",1]],"x",0]"#)))
         let list = try await Self.last("f(x):x(1,2)")
-        #expect(list.sentence == "This name is a value here and not a function, so it cannot be given a list.")
+        #expect(list.sentence == "x is a value here and not a function, so it takes no list.")
     }
 
     @Test func aBodyUsesTheDefinitionsAboveItAndItsParametersAreItsOwn() async throws {
@@ -195,7 +195,7 @@ struct FunctionTests {
     @Test func aFunctionTheEngineHasKeepsItsMeaning() async throws {
         let sine = try await Worksheet().typing(#"["define",["sin","x"],["pow","x",2]]"#, #"["sin",2]"#)
         #expect(sine.lines[0].state == (try LineState.refused(.functionIsBuiltIn(VariableTests.name("sin")))))
-        #expect(sine.lines[0].state.sentence == "The name sin is a function already, so it cannot be defined.")
+        #expect(sine.lines[0].state.sentence == "sin is a function already. Use another name.")
         #expect(sine.lines[1].state == (try Self.waiting(#"["sin",2]"#)))
     }
 

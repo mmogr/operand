@@ -21,7 +21,7 @@ struct VariableTests {
     @Test func aSecondDefinitionInASectionIsAnErrorOnItsLineAndTheFirstStands() async throws {
         let worksheet = try await Worksheet().typing(#"["define","x",1]"#, #"["define","x",2]"#, #"["add","x",1]"#)
         #expect(worksheet.lines[1].state == .refused(.definedTwice(try Self.name("x"), isDrawnAsEquation: false)))
-        #expect(worksheet.lines[1].state.sentence == "The name x is defined already in this section.")
+        #expect(worksheet.lines[1].state.sentence == "x is defined above already.")
         #expect(worksheet.lines[2].state == (try Self.number(#"["add",1,1]"#)))
     }
 
@@ -57,7 +57,7 @@ struct VariableTests {
     @Test func aDefinitionInTermsOfItselfIsRefusedAndTheLinesThatUseItSaySo() async throws {
         let direct = try await Worksheet().typing(#"["define","x",["add","x",1]]"#, #"["mul","x",2]"#)
         #expect(direct.lines[0].state == .refused(.definesItself(try Self.name("x"))))
-        #expect(direct.lines[0].state.sentence == "The name x is defined in terms of itself.")
+        #expect(direct.lines[0].state.sentence == "x is defined in terms of itself.")
         #expect(direct.lines[1].state == .refused(.inputFailed(try Self.name("x"))))
         let through = try await Worksheet().typing(
             #"["define","a",["add","b",1]]"#, #"["define","c",["mul","a",2]]"#, #"["define","b","c"]"#)
@@ -70,7 +70,7 @@ struct VariableTests {
         #expect(worksheet.lines[0].state.sentence == "This divides by zero.")
         #expect(worksheet.lines[1].state == .refused(.inputFailed(try Self.name("x"))))
         #expect(worksheet.lines[2].state == .refused(.inputFailed(try Self.name("y"))))
-        #expect(worksheet.lines[2].state.sentence == "The line that defines y has no value.")
+        #expect(worksheet.lines[2].state.sentence == "The line above that defines y has no value.")
     }
 
     @Test func aLineThatUsesADefinitionWithNoValueYetWaitsForIt() async throws {
@@ -103,7 +103,7 @@ struct VariableTests {
         #expect(captured.lines[1].state == .refused(.captured(try Self.name("y"), variable: try Self.name("t"))))
         #expect(
             captured.lines[1].state.sentence
-                == "The name y depends on t, which a template here takes as its own variable.")
+                == "y depends on t, which is the variable here. Use another letter for the variable.")
         #expect(captured.lines[2].state == .waiting(try WorksheetModelTests.simplify(#"["sum","t","k",1,3]"#)))
     }
 
@@ -112,7 +112,7 @@ struct VariableTests {
             #"["define","a","b"]"#, #"["define","b",2]"#, #"["add","a","b"]"#, #"["mul","a",3]"#, #""b""#)
         let refused = LineState.refused(.definedBelow(try Self.name("a"), uses: try Self.name("b")))
         #expect(worksheet.lines[2].state == refused && worksheet.lines[3].state == refused)
-        #expect(worksheet.lines[2].state.sentence == "The name a depends on b, which is defined only below a.")
+        #expect(worksheet.lines[2].state.sentence == "a depends on b, which is defined only below a.")
         #expect(worksheet.lines[4].state == (try Self.number("2")))
         let cycle = try await Worksheet().typing(#"["define","a","b"]"#, #"["define","b",["add","a",1]]"#)
         #expect(cycle.lines[1].state == .refused(.definesItself(try Self.name("b"))))
@@ -132,7 +132,7 @@ struct VariableTests {
             .insertLine(try Typed.tree(#"["pow","x",2]"#), origin: origin, section: typed.sections[0].id, index: 4))
         #expect(made.lines[4].state == .refused(.variableIsDefined(try Self.name("x"))))
         #expect(
-            made.lines[4].state.sentence == "The name x is defined in this section, so it cannot be a variable here.")
+            made.lines[4].state.sentence == "x is defined above, so it cannot be the variable here.")
     }
 
     @Test func aValueThatWouldTakeALinePastTheBoundsIsRefused() async throws {

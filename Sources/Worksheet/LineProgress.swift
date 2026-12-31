@@ -1,4 +1,5 @@
 import EngineInterface
+import ExpressionCore
 
 /// What a line shows while it waits to be worked out (docs/spec.md, Speed).
 ///
@@ -23,8 +24,8 @@ public enum LineProgress: Hashable, Sendable {
     /// What the line waits for, as VoiceOver says it.
     public var sentence: String {
         switch self {
-        case .loading: "The engine is loading."
-        case .working: "Being worked out."
+        case .loading: Said.loading
+        case .working: Said.working
         }
     }
 }

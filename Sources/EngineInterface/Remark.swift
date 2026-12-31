@@ -72,10 +72,7 @@ extension EngineResult {
                 case .value(let value): values.append(value)
                 }
             }
-            if !values.isEmpty {
-                let which = values.joined(separator: ", or ") + (values.count > 1 ? "," : "")
-                sentences.append("A value that \(which) is not a solution.")
-            }
+            if !values.isEmpty { sentences.append(Said.notASolution(values)) }
             return sentences.joined(separator: " ")
         }
     }
@@ -118,13 +115,13 @@ extension EngineResult.Remark {
 
         fileprivate func part(wholeNumber: String) -> Part {
             switch self {
-            case .everyNumberExcept: .sentence("Every number except")
-            case .anyWholeNumber: .sentence("Here \(wholeNumber) is any whole number.")
-            case .anyWholeNumberButZero: .sentence("Here \(wholeNumber) is any whole number except 0.")
-            case .realSolutionsOnly: .sentence("Only the real solutions are listed. There may be complex ones.")
-            case .othersLeftOut: .sentence("There are other solutions, which are not listed.")
-            case .notWhereItDividesByZero: .value("makes the equation divide by 0")
-            case .notWhereARootIsNegative: .value("needs a square root to be negative")
+            case .everyNumberExcept: .sentence(Said.everyNumberExcept)
+            case .anyWholeNumber: .sentence(Said.anyWholeNumber(wholeNumber, butZero: false))
+            case .anyWholeNumberButZero: .sentence(Said.anyWholeNumber(wholeNumber, butZero: true))
+            case .realSolutionsOnly: .sentence(Said.realSolutionsOnly)
+            case .othersLeftOut: .sentence(Said.othersLeftOut)
+            case .notWhereItDividesByZero: .value(Said.dividingByZero)
+            case .notWhereARootIsNegative: .value(Said.rootOfANegative)
             }
         }
     }

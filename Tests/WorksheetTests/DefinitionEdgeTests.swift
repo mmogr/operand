@@ -76,7 +76,7 @@ struct DefinitionEdgeTests {
             #expect(worksheet.lines[1].state == refused && worksheet.lines[2].state == refused, "\(typed)")
             #expect(worksheet.lines[3].state == .refused(.inputFailed(try VariableTests.name("b"))), "\(typed)")
         }
-        #expect(refused.sentence == "The line above that defines a is refused, so a cannot be used here.")
+        #expect(refused.sentence == "Something is wrong in the line above that defines a.")
         worksheet = try await worksheet.changing(.editLine(id, try Keyed.tree("a:3+2")))
         #expect(FunctionTests.value(of: worksheet.lines[1].state) == (try Typed.number("6")))
         #expect(FunctionTests.value(of: worksheet.lines[3].state) == (try Typed.number("11")))

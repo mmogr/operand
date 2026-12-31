@@ -57,7 +57,7 @@ struct SelectingSessionTests {
         session.openTools()
         try SessionTests.selectAll(session)
         #expect(session.offers.isEmpty && !session.offersPlot)
-        #expect(session.noOffers == "No operation takes an inequality.")
+        #expect(session.noOffers == "An inequality is kept as it is typed.")
         session.select(try #require(session.editor.path.first))
         #expect(session.noOffers == nil)
         let equation = try SessionTests.typed(["x", "equals", "2"])
@@ -72,7 +72,7 @@ struct SelectingSessionTests {
         try SessionTests.selectAll(chain)
         #expect(try chain.editor.tree.read().chain != nil && chain.lines[0].state == .asTyped)
         #expect(chain.offers.isEmpty && !chain.offersPlot)
-        #expect(chain.noOffers == "No operation takes an inequality.")
+        #expect(chain.noOffers == "An inequality is kept as it is typed.")
         let worksheet = Worksheet()
         let rows = try SessionTests.structure(#"["system",["eq",["add","x","y"],3],["lt","x",1]]"#)
         let held = try worksheet.applying(
@@ -85,6 +85,6 @@ struct SelectingSessionTests {
         system.tap(line.id, at: Cursor(slot: .slot(.row(1), template: line.expression.root.nodes[0].id), offset: 1))
         #expect(system.editor.matrixEdits == [.addRow] && line.state == .asTyped)
         try SessionTests.selectAll(system)
-        #expect(system.offers.isEmpty && !system.offersPlot && system.noOffers == "No operation takes a system.")
+        #expect(system.offers.isEmpty && !system.offersPlot && system.noOffers == "A system is kept as it is typed.")
     }
 }

@@ -32,12 +32,12 @@ extension OperationTable {
     }
 
     /// What is said of `level` in place of badges, or `nil` when there is
-    /// nothing to say: that no operation takes an inequality, a chain included, or
-    /// a system.
+    /// nothing to say: that an inequality, a chain included, or a system is kept as
+    /// it is typed, as no operation takes one.
     public static func sentence(for level: SelectionLevel) -> String? {
         guard let meaning = level.meaning else { return nil }
-        if case .operation(.system, _) = meaning { return "No operation takes a system." }
-        return meaning.isInequality ? "No operation takes an inequality." : nil
+        if case .operation(.system, _) = meaning { return Said.systemIsKept }
+        return meaning.isInequality ? Said.inequalityIsKept : nil
     }
 
     /// The badges of an operation that applies, for a meaning in which

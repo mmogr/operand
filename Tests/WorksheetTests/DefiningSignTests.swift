@@ -27,17 +27,16 @@ struct DefiningSignTests {
         }
     }
 
-    private static let before = Reading.says(
-        "This name before brackets could be a function or a product. Put × between them, or define it above.")
-    private static let wrongCount = Reading.says(
-        "This function is given more or fewer values than its definition takes.")
-    private static let emptyBox = Reading.says("A box here is empty.")
+    private static let before = Reading.says("Put × after f, or define f as a function on a line above.")
+    private static let productOfX = Reading.says("Put × after x, or define x as a function on a line above.")
+    private static let wrongCount = Reading.says("f takes one value in its brackets.")
+    private static let emptyBox = Reading.says("This box is empty.")
     private static let oneRelation = Reading.says(
-        "A line or a row holds one sign such as = or <, or two of <, ≤, > and ≥ that point the same way.")
+        "This is one sign too many. Only two that point the same way go on a line, as 1 < x < 3.")
     private static let gone = Reading.says(
-        "No line above defines f. To define it here, delete the = and type it again.")
+        "f is not defined above. To define it here, delete the = and type it again.")
     private static let twice = Reading.says(
-        "The name f is defined already in this section. To make this an equation, delete the = and type it again.")
+        "f is defined above already. For an equation, delete the = and type it again.")
     private static let below = Reading.says("f is defined on a line below this one.")
 
     static func readings(_ worksheet: Worksheet) async -> [Reading] {
@@ -49,24 +48,21 @@ struct DefiningSignTests {
         ("f(x)=x^2", Reading.defines, Reading.equation), ("f(x)=4", .defines, .equation),
         ("f(x)=0", .defines, .equation), ("f(x)=y", .defines, .equation),
         ("f(x,y)=x+y", .defines, wrongCount),
-        ("f(x)=f(x)+1", .says("The name f is defined in terms of itself."), .equation),
+        ("f(x)=f(x)+1", .says("f is defined in terms of itself."), .equation),
         ("f(2)=4", before, .equation), ("f(x+1)=4", before, .equation), ("f(2x)=4", before, .equation),
         ("2f(x)=8", before, .equation), ("f(x)^2>=16", before, .equation), ("f(x)+1=5", before, .equation),
-        ("f(x,x)=x", .says("This definition names the same parameter twice."), wrongCount),
+        ("f(x,x)=x", .says("x is in these brackets twice. Each needs a name of its own."), wrongCount),
         (
-            "f(xy)=4", .says("A definition starts with a name, or a name and its parameters, as f(x)."),
+            "f(xy)=4", .says("Only a name, as a, or a name and its brackets, as f(x), can be defined."),
             .equation
         ),
         ("f()=4", emptyBox, emptyBox),
-        (
-            "f=x^2", .equation,
-            .says("This name is a function, so brackets with what it is given go after it.")
-        ),
+        ("f=x^2", .equation, .says("f is a function, so brackets go after it.")),
         ("y=f(x)", before, .equation), ("x^2>=f(x)", before, .equation), ("4=f(x)", before, .equation),
         ("f(x)=4=y", oneRelation, oneRelation),
-        ("f(x)<4", .says("No line above defines f."), .inequality),
+        ("f(x)<4", .says("f is not defined above."), .inequality),
         ("∂x>f(x)>=4", before, .equation),
-        ("x(x+1)=6", before, before), ("a(x)=6", .defines, .defines), ("x(y)=6", .defines, .defines),
+        ("x(x+1)=6", productOfX, productOfX), ("a(x)=6", .defines, .defines), ("x(y)=6", .defines, .defines),
         ("$x>=1", .equation, .equation),
         ("ℯ(x)=4", .equation, .equation), ("π(x)=4", .equation, .equation), ("ⅈ(x)=4", .equation, .equation),
         ("e(x)=4", .defines, .defines), ("i(x)=4", .defines, .defines),
@@ -184,12 +180,13 @@ struct DefiningSignTests {
     /// A line part way typed is refused, or says what is typed so far, and is
     /// at no key an equation that turns to a definition or the other way.
     @Test func aLinePartWayTypedNeverHasAnotherMeaning() async throws {
-        let nothing = Reading.says("This operator has nothing on one side of it.")
-        let name = Reading.says("This name is a function, so brackets with what it is given go after it.")
+        let nothing = Reading.says("Something is missing after =.")
+        let noTerm = Reading.says("Something is missing after +.")
+        let name = Reading.says("f is a function, so brackets go after it.")
         let keys = "f(x)=x+1"
         for (above, expected) in [
-            ([], [.other, Self.before, Self.before, Self.before, nothing, .defines, nothing, .defines]),
-            (["f(x)=x^2"], [name, Self.emptyBox, .other, .other, nothing, .equation, nothing, .equation]),
+            ([], [.other, Self.before, Self.before, Self.before, nothing, .defines, noTerm, .defines]),
+            (["f(x)=x^2"], [name, Self.emptyBox, .other, .other, nothing, .equation, noTerm, .equation]),
         ] as [([String], [Reading])] {
             let worksheet = try Worksheet().pressing(above)
             var seen: [Reading] = []
