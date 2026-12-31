@@ -33,6 +33,17 @@ struct PointDot {
         }
     }
 
+    /// Whether the dot at `place`, or the edge it has, is over any of the text in
+    /// `frame`. A sixth of a line is clear above its numbers, and as much below.
+    func covers(_ frame: CGRect, at place: CGPoint, isSelected: Bool) -> Bool {
+        let text = frame.insetBy(dx: 0, dy: frame.height / 6)
+        let across = max(text.minX - place.x, 0, place.x - text.maxX)
+        let down = max(text.minY - place.y, 0, place.y - text.maxY)
+        let half = Self.width / 2 * (isSelected ? 1.4 : 1)
+        return shape == .square
+            ? across + down < half * 1.2 + Self.edge * 2.squareRoot() : hypot(across, down) < half + Self.edge
+    }
+
     private func path(at place: CGPoint, side: CGFloat) -> Path {
         let half = side / 2
         guard shape == .square else {

@@ -118,14 +118,37 @@ public struct GraphView: View {
         }
     }
 
-    /// The numbers beside the axes, and the text each is drawn from.
+    /// A marked point that is in the view, with its dot.
+    private struct Spot {
+        let dot: PointDot
+        let place: CGPoint
+        let color: Color
+        let isSelected: Bool
+    }
+
+    /// The dots that are in the view.
+    private var spots: [Spot] {
+        let selected = model.selectedPlace?.id
+        return model.dots.compactMap { dot in
+            guard let place = model.position(of: dot.point), let curve = model.curves(at: dot).first else { return nil }
+            return Spot(
+                dot: PointDot(dot.kinds), place: place, color: curve.style.color, isSelected: dot.id == selected)
+        }
+    }
+
+    /// The numbers beside the axes, none under any of `spots`, and the text each is
+    /// drawn from.
     private func labels(
-        in context: GraphicsContext, through projection: Projection
+        in context: GraphicsContext, through projection: Projection, clearOf spots: [Spot]
     ) -> (AxisLabels, [String: GraphicsContext.ResolvedText]) {
         // Each label is measured and drawn from one text, as to resolve it
         // again for each takes longer than to draw it.
         var texts: [String: GraphicsContext.ResolvedText] = [:]
-        let (labels, scale) = AxisLabels.fitting(projection, name: Self.axisName(model), growth: labelSize / 12) {
+        func isUnder(_ frame: CGRect) -> Bool {
+            spots.contains { $0.dot.covers(frame, at: $0.place, isSelected: $0.isSelected) }
+        }
+        let name = Self.axisName(model)
+        let (labels, scale) = AxisLabels.fitting(projection, name: name, growth: labelSize / 12, isUnder: isUnder) {
             let text = texts[$0] ?? context.resolve(Text($0).font(.caption).monospacedDigit())
             texts[$0] = text
             return text.measure(in: CGSize(width: 1_000, height: 1_000))
@@ -143,7 +166,8 @@ public struct GraphView: View {
         guard size.width > 0, size.height > 0 else { return }
         let projection = Projection(window: model.window, size: size)
         let isStrong = contrast == .increased
-        let (labels, texts) = labels(in: context, through: projection)
+        let spots = spots
+        let (labels, texts) = labels(in: context, through: projection, clearOf: spots)
         let frame = CGRect(origin: .zero, size: size)
         shade(in: context, through: projection)
         let grid = Self.rules(labels.columns, labels.rows, in: frame)
@@ -176,12 +200,7 @@ public struct GraphView: View {
             text.shading = .color(GraphColors.label(isStrong: isStrong))
             context.draw(text, in: label.frame)
         }
-        let selected = model.selectedPlace?.id
-        for dot in model.dots {
-            guard let place = model.position(of: dot.point), let curve = model.curves(at: dot).first else { continue }
-            PointDot(dot.kinds)
-                .draw(in: context, at: place, color: curve.style.color, isSelected: dot.id == selected)
-        }
+        for spot in spots { spot.dot.draw(in: context, at: spot.place, color: spot.color, isSelected: spot.isSelected) }
     }
 
     /// A line down the view at each of `columns` and across it at each of

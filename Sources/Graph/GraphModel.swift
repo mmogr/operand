@@ -57,6 +57,8 @@ public final class GraphModel {
     /// The point tapped, if any. It is found among `points` by its id, so it
     /// takes its exact form as they do, and is none once it is not among them.
     var selection: GraphPoint.ID?
+    /// Whether that is the starting window (`starting(for:in:)`).
+    @ObservationIgnored var start = Start.opening
     /// The view's size in points, once it has one.
     @ObservationIgnored private(set) var size: CGSize?
     /// What each curve was last sampled for, whether or not it gave points.
@@ -180,6 +182,7 @@ public final class GraphModel {
             unmark(old.id)
         }
         if curves != self.curves { self.curves = curves }
+        if start != .left, drawn.isEmpty { start = .opening }
         sample()
     }
 
@@ -222,40 +225,14 @@ public final class GraphModel {
 
     /// Fits the window to a view of `size` points: the middle and the span
     /// of x stay, and the span of y changes so that a unit of y keeps its
-    /// length beside a unit of x.
+    /// length beside a unit of x. A starting window is found again where the
+    /// size is another one (`Start.isWorn(in:)`).
     func resize(to size: CGSize) {
         guard size != self.size, size.width > 0, size.height > 0 else { return }
         let old = self.size ?? CGSize(width: 1, height: 1)
         self.size = size
+        if start.isWorn(in: size) { return restore() }
         show(Self.fitted(window, from: old, to: size))
-    }
-
-    /// Moves what is shown by `translation` points, as a finger does.
-    func pan(by translation: CGSize) {
-        guard let size else { return }
-        let (across, upward) = Projection(window: window, size: size).lengths(of: translation)
-        show(window.panned(across: -across, upward: upward))
-    }
-
-    /// Scales what is shown by `factor` about the place at `point`, which
-    /// stays where it is.
-    func zoom(by factor: Double, about point: CGPoint) {
-        guard let size else { return }
-        let fixed = Projection(window: window, size: size).place(at: point)
-        show(window.zoomed(across: factor, upward: factor, about: fixed))
-    }
-
-    /// Scales what is shown by `factor` about its middle.
-    func zoom(by factor: Double) {
-        guard let size else { return }
-        zoom(by: factor, about: CGPoint(x: size.width / 2, y: size.height / 2))
-    }
-
-    /// Shows the starting window: x from −10 to 10, and y as far as the
-    /// view's shape gives with units as long up as across, 0 in the middle.
-    func restore() {
-        guard let size else { return }
-        show(Self.fitted(Self.square, from: CGSize(width: 1, height: 1), to: size))
     }
 
     /// Waits until every curve is drawn for the window.
@@ -263,7 +240,7 @@ public final class GraphModel {
         while let task = underway.values.first?.task ?? planes.task { await task.value }
     }
 
-    private func show(_ window: PlotWindow) {
+    func show(_ window: PlotWindow) {
         if window != self.window {
             endTrace()
             self.window = window
@@ -373,6 +350,11 @@ public final class GraphModel {
             failures[id] = sentence
         case .failure(.cancelled), .failure(.superseded): break
         }
+        let isSampled = curves.allSatisfy { curve in
+            curve.height.map { settled[curve.id] == Request(window: window, height: $0) } ?? true
+        }
+        // In the same turn, so the curves are first drawn where they stay.
+        if start == .opening, isSampled, !drawn.isEmpty { restore() }
         sample()
     }
 }

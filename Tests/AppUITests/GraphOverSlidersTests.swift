@@ -22,7 +22,7 @@ import Testing
     }
 
     @Test func theSlidersTakeWhatTheyNeedUpToTheirShareAndTheGraphHasTheRest() throws {
-        for (rows, row, graph) in [(0, 0.0, 100), (1, 15, 85), (4, 10, 60), (5, 12, 58), (5, 20, 50), (2, 45, 60)] {
+        for (rows, row, graph) in [(0, 0.0, 100), (1, 15, 85), (4, 10, 60), (5, 12, 58), (5, 20, 50), (2, 45, 40)] {
             #expect(try Self.graphHeight(over: rows, row) == graph, "\(rows) rows of \(row)")
         }
     }
@@ -49,6 +49,21 @@ import Testing
                 let shown = GraphOverSliders.slidersHeight(needed: needed, rows: rows, in: height)
                 #expect(shown <= height * GraphOverSliders.mostShare, "\(rows) in \(height)")
                 #expect(shown == needed || abs((shown / 44).truncatingRemainder(dividingBy: 1) - 0.5) < 0.001)
+            }
+        }
+    }
+
+    /// At the largest text size a row is much of the height, and exactly one of them
+    /// would look like all there are.
+    @Test func whereRowsAreTallTheFirstNeverLooksLikeTheOnlyOne() {
+        for height in stride(from: 200.0, to: 420, by: 7) {
+            for row in stride(from: 44.0, to: 260, by: 3) {
+                for rows in 2...5 where row * Double(rows) > height * GraphOverSliders.slidersShare {
+                    let shown = GraphOverSliders.slidersHeight(needed: row * Double(rows), rows: rows, in: height)
+                    let part = (shown / row).truncatingRemainder(dividingBy: 1)
+                    #expect(shown <= height * GraphOverSliders.mostShareForPart + 0.001, "\(row) in \(height)")
+                    #expect(shown == row * Double(rows) || 0.29...0.71 ~= part, "\(row) in \(height): \(shown / row)")
+                }
             }
         }
     }
