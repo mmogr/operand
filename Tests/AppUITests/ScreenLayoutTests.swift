@@ -70,6 +70,38 @@ struct ScreenLayoutTests {
         }
     }
 
+    @Test func aGraphInTheKeypadsPlaceHasWhatTheLinesLeaveAndNoLessThanTheKeypad() {
+        for (lines, graph) in [(94.0, 426.0), (230, 290), (231, 290), (900, 290)] {
+            #expect(ScreenLayout.graphHeight(over: 290, needing: lines, in: 520) == graph, "\(lines)")
+        }
+    }
+
+    /// What two heights rounded to pixels differ by does not move the graph's edge.
+    @MainActor @Test func theLinesNeedWhatIsBesidesTheirListAndNoPartOfAPixel() {
+        let room = LinesRoom()
+        room.take(lines: 93.7)
+        for (points, needed) in [(0.4, 94.0), (0, 94), (45.3, 139), (45.8, 139), (44.7, 139), (0, 94)] {
+            room.take(besides: points)
+            #expect(room.needed == needed, "\(points)")
+        }
+    }
+
+    /// The edge does not go up and down with a slider whose values are now a fraction,
+    /// now whole, and is where the lines end once the finger is off it.
+    @MainActor @Test func theLinesKeepTheMostRoomTheyHadWhileASliderIsDragged() {
+        let room = LinesRoom()
+        room.take(lines: 94)
+        room.isSliding = true
+        for (lines, needed) in [(94.0, 94.0), (120, 120), (94, 120), (131, 131), (94, 131)] {
+            room.take(lines: lines)
+            #expect(room.needed == needed, "\(lines)")
+        }
+        room.isSliding = false
+        #expect(room.needed == 94)
+        room.isSliding = true
+        #expect(room.needed == 94, "The next drag begins with the room of the last")
+    }
+
     /// iPhone Duo opened on its side, in the space beside its strip.
     @Test func openedOnItsSideTheGraphAndTheLinesMeetAtTheFold() {
         let (width, height, fold) = (867.0, 611.0, 455.5...495.5)
@@ -97,7 +129,7 @@ struct ScreenLayoutTests {
     /// where it is in the whole height, though the system's keyboard has the foot of it.
     @MainActor @Test func eachPaneIsDrawnWhereItsLayoutPutsIt() throws {
         for (layout, covered, places) in [
-            (ScreenLayout.linesOverKeypad, 0.0, [(10.0, 10.0, "lines"), (10, 90, "keypad")]),
+            (ScreenLayout.linesOverKeypad, 0.0, [(10.0, 10.0, "lines"), (10, 30, "lines"), (10, 90, "keypad")]),
             (.linesOverKeypad, 30, [(10, 10, "lines"), (10, 90, "lines")]),
             (.linesOverGraph, 0, [(10, 10, "lines"), (10, 55, "graph"), (10, 90, "graph")]),
             (.linesOverGraph, 30, [(10, 10, "lines"), (10, 55, "lines"), (10, 90, "graph")]),
@@ -119,6 +151,29 @@ struct ScreenLayoutTests {
                 #expect(
                     try Self.pane(in: image, across: Int(across), down: Int(down)) == pane,
                     "\(layout) \(covered) \(down)")
+            }
+        }
+    }
+
+    /// Lines that need 20 points leave a graph in the keypad's place the rest, also
+    /// under the system's keyboard, and a keypad there no more than it has.
+    @MainActor @Test func fewLinesLeaveTheGraphMoreThanTheKeypadHas() throws {
+        for (layout, covered, places) in [
+            (ScreenLayout.linesOverGraph, 0.0, [(10, "lines"), (30, "graph"), (90, "graph")]),
+            (.linesOverGraph, 30, [(10, "lines"), (30, "graph"), (90, "graph")]),
+            (.linesOverKeypad, 0, [(10, "lines"), (30, "lines"), (90, "keypad")]),
+        ] {
+            let size = CGSize(width: 100, height: 100)
+            let panes = WorksheetPanes(layout: layout, size: size, fold: nil, covered: covered, needed: 20) {
+                Color.red
+            } keypad: {
+                Color.green
+            } graph: {
+                Color.blue
+            }
+            let image = try #require(ImageRenderer(content: panes.frame(width: 100, height: 100)).cgImage)
+            for (down, pane) in places {
+                #expect(try Self.pane(in: image, across: 10, down: down) == pane, "\(layout) \(covered) \(down)")
             }
         }
     }

@@ -314,7 +314,8 @@ What that gives in each pose:
   the lines otherwise, and the keypad stays. At the left it ends where the
   fold begins, and the lines and the keypad start where the fold ends, next
   to the tab bar, arranged as on the closed phone. In compact width it takes the keypad's
-  place under the lines, so the lines can be seen while the graph shows. A
+  place under the lines, so the lines can be seen while the graph shows, and the
+  room that few lines leave over. A
   tap on a line to edit it, a drag or a long press that selects in it, or a
   tap on one of the keypad's tabs, the chosen one too,
   brings the keypad back, so the keypad is never out of reach of the line

@@ -55,7 +55,9 @@ struct SessionSlidersTests {
             #expect(session.history.present.line(line)?.state == .waiting(try Self.root(of: exact)))
         }
         #expect(await engine.events.filter { if case .began = $0 { true } else { false } } == before)
+        #expect(session.isSliding)
         session.endSliding()
+        #expect(!session.isSliding)
         await session.settle()
         #expect(await engine.events.contains(.began(try Self.root(of: "2"))))
         #expect(session.history.depth == depth + 1 && session.sliders.map(\.value.text) == ["2"])

@@ -5,7 +5,9 @@ import SwiftUI
 /// title is typed the system's keyboard has `covered` points beneath the space.
 /// The lines then have the keypad's room too, and a graph in the keypad's place
 /// stays as it is, with its foot beneath that keyboard, as do the lines above it,
-/// so none moves. Beside
+/// so none moves. A graph in that place has what the lines, `needed` points tall,
+/// leave it. As it opens or closes, or they need another height, the edge between
+/// the two slides, and the lines with it, but for Reduce Motion. Beside
 /// the lines the graph ends where the fold begins, and they start where it
 /// ends. With the graph above them, the two sides
 /// are the system's arrangement container, which keeps them clear of the
@@ -16,6 +18,9 @@ struct WorksheetPanes<Lines: View, Keypad: View, Graph: View>: View {
     let size: CGSize
     let fold: ClosedRange<Double>?
     let covered: Double
+    /// How tall all the lines are.
+    var needed = Double.infinity
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @ViewBuilder let lines: Lines
     @ViewBuilder let keypad: Keypad
     @ViewBuilder let graph: Graph
@@ -26,6 +31,11 @@ struct WorksheetPanes<Lines: View, Keypad: View, Graph: View>: View {
     /// it shorter again, so lines that fit the screen would go to its top.
     private var keypadHeight: Double {
         hidesKeypad ? 1 : layout.keypadHeight(width: size.width, height: height, fold: fold)
+    }
+
+    /// The height of the graph while it is in the keypad's place.
+    private var graphHeight: Double? {
+        layout.showsKeypad ? nil : ScreenLayout.graphHeight(over: keypadHeight, needing: needed, in: height)
     }
 
     private var hidesKeypad: Bool { covered > 0 && layout.showsKeypad }
@@ -43,10 +53,15 @@ struct WorksheetPanes<Lines: View, Keypad: View, Graph: View>: View {
         case .linesOverKeypad, .linesOverGraph:
             VStack(spacing: 0) {
                 lines
-                Group {
-                    if layout.showsKeypad { shownKeypad } else { graph }
+                SlidingHeight(points: graphHeight ?? keypadHeight) {
+                    Group {
+                        if layout.showsKeypad { shownKeypad } else { graph }
+                    }
+                    // Not what is in it: the one takes the other's place at once.
+                    .animation(nil, value: needed)
                 }
-                .frame(height: keypadHeight)
+                // Not as the space gets another height: the system's keyboard has its own.
+                .animation(reducesMotion ? nil : .easeInOut(duration: 0.25), value: needed)
             }
             .frame(height: height)
             .frame(height: size.height, alignment: .top)
@@ -73,6 +88,27 @@ struct WorksheetPanes<Lines: View, Keypad: View, Graph: View>: View {
             } second: {
                 shownKeypad
             }
+        }
+    }
+}
+
+/// Gives what is in it a height of `points`. As that changes with an animation it is
+/// laid out at each height on the way, so what shares the space with it moves along.
+private struct SlidingHeight: Layout {
+    var points: Double
+
+    var animatableData: Double {
+        get { points }
+        set { points = newValue }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: proposal.replacingUnspecifiedDimensions().width, height: points)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for view in subviews {
+            view.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: points))
         }
     }
 }

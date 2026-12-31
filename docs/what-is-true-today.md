@@ -2016,9 +2016,18 @@ the engine's queue over a scripted engine.
   gap in a wide keypad is on that fold, and the digits are where they are with
   the graph.
   In compact width it takes the keypad's
-  place, and a tap, a drag or a long press that selects brings the
+  place, and has what the lines leave as well, so with a line or two it is taller
+  than the keypad, and with many it is as tall. The lines are then at the top.
+  They slide there and back as the graph opens and closes, but for Reduce Motion.
+  The height goes by the lines alone, with what is above and beneath their list:
+  no curve and no row of a slider changes it, and a line or an answer that comes or
+  goes slides it. While a slider is dragged it gets lower where a value makes a row
+  taller, and higher again only once the finger is off. A tap, a drag or a long press that selects brings the
   keypad back.
   <!-- test: AppUITests.inCompactWidthTheGraphTakesTheKeypadsPlaceUntilALineIsTouched -->
+  <!-- test: AppUITests.aGraphInTheKeypadsPlaceHasWhatTheLinesLeaveAndNoLessThanTheKeypad -->
+  <!-- test: AppUITests.fewLinesLeaveTheGraphMoreThanTheKeypadHas -->
+  <!-- test: AppUITests.theLinesKeepTheMostRoomTheyHadWhileASliderIsDragged -->
   <!-- test: AppUITests.inRegularWidthTheGraphIsBesideOrAboveTheLinesAndTheKeypadStays -->
   <!-- test: AppUITests.eachPaneIsDrawnWhereItsLayoutPutsIt -->
   <!-- test: AppUITests.openedOnItsSideTheGraphAndTheLinesMeetAtTheFold -->

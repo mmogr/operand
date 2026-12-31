@@ -31,6 +31,8 @@ import Worksheet
     private(set) var isScrolledByHand = false
     /// Where the rows of the list are, by which the list can be put at once.
     @ObservationIgnored weak var places: LinesInPlace?
+    /// How tall the lines are together, which says how tall a graph under them is.
+    let all = LinesRoom()
     /// How far the lines beside the row have moved for the bubble of tools, up if it
     /// is less than nothing (`BubblePlace.givenWay`).
     var givenWay = 0.0
