@@ -222,6 +222,8 @@ struct ShowsEditedRow: ViewModifier {
             } action: { list in
                 if edited.isShown(at: list.size, from: list.top, in: session.history.present) { show() }
             }
+            // Another line can hold the same.
+            .onChange(of: session.editing) { show() }
             // Once as a slider begins to move it, and not at each value.
             .onChange(of: session.lineEditor.tree) {
                 if session.held.moving == nil { show() }

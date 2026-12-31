@@ -99,44 +99,4 @@ import Testing
         session.undo()
         #expect(session.editor.spokenPlace == "in row 2 of 3, empty")
     }
-
-    /// Drawn keys and tools over systems with blank rows, chains and fractions. Each is
-    /// one step or none, and each step undone gives back the tree and the caret as they
-    /// were before it, and redone as they were after it.
-    @Test func eachDrawnEditIsOneStepAndUndoneAndRedoneLeavesTheTreeAndTheCaretAsTheyWere() throws {
-        let start = [
-            "{", "0", "is less than", "x", "is less than or equal to", "3", "next slot", "{", "fraction", "1",
-            "next slot", "2",
-        ]
-        let names = ["x", "equals", "is less than", "fraction", "backspace", "backspace", "backspace", "next slot"]
-        var steps = 0
-        for seed in UInt64(1)...12 {
-            var random = SeededGenerator(seed: seed)
-            let session = try Self.typed(start)
-            for _ in 0..<60 {
-                session.moveCaret(by: Int.random(in: -6...6, using: &random))
-                let (depth, before) = (session.history.depth, (session.editor.tree, session.editor.cursor))
-                switch Int.random(in: 0..<10, using: &random) {
-                case 0..<3: session.press(Self.brace)
-                case 3: session.apply(.addRow)
-                case 4: session.apply(.removeRow)
-                default: session.press(try LineTests.key(try #require(names.randomElement(using: &random))))
-                }
-                let after = (session.editor.tree, session.editor.cursor)
-                #expect(session.lines[0].expression == after.0, "seed \(seed)")
-                guard after.0 != before.0 else {
-                    #expect(session.history.depth == depth, "seed \(seed)")
-                    continue
-                }
-                #expect(session.history.depth == depth + 1, "seed \(seed)")
-                steps += 1
-                guard before.0.root.system != nil || after.0.root.system != nil else { continue }
-                session.undo()
-                #expect(session.editor.tree == before.0 && session.editor.cursor == before.1, "seed \(seed)")
-                session.redo()
-                #expect(session.editor.tree == after.0 && session.editor.cursor == after.1, "seed \(seed)")
-            }
-        }
-        #expect(steps > 300)
-    }
 }

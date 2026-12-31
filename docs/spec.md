@@ -193,7 +193,8 @@ and the [log of the engine trial](adr/log-0003.md).
   system.
 - A change to a line recalculates the lines that depend on it. A line whose
   inputs failed says which input, and shows no stale value.
-- Undo and redo cover every change, and a slider drag is one step.
+- Undo and redo cover every change, and a slider drag is one step. Each puts the
+  caret back where it was.
 - A press held on backspace empties the line being edited, once, and leaves it.
   Backspace on an empty line removes it. "Delete", beside the line while the
   whole of it is selected, removes the line, with its curve and its slider. The

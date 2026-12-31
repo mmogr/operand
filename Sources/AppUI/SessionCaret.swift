@@ -1,25 +1,29 @@
 import ExpressionCore
 import Worksheet
 
-/// Where the caret goes as a step is undone or redone. In most lines it stays, or
-/// goes to the line's end where its place is gone, and typing goes on from there.
-/// After a brace nothing can be typed, so in a line that holds a system it goes
-/// back to where it was before the step, or after it for one redone.
+/// Where the caret goes as a step is undone or redone: to where it was just before
+/// the step was made, or just after. So the next key types where the one that was
+/// undone did, in the line that did it, whichever is edited since.
 extension Session {
-    /// Notes where the caret is in the worksheet as it is now: before a key or a
-    /// tool changes the edited line, and once it has.
-    func keepCaret() {
-        guard replacing == nil else { return }
-        carets[history.depth] = (editing, editor.cursor)
+    /// A place of the caret: a line, and where in it.
+    typealias Caret = (line: LineID, cursor: Cursor)
+
+    /// Does `work`, which can make a step of the history, and keeps where the caret was
+    /// before it and is after it. Work within that is part of it. What is typed in
+    /// place of a name is no line, so the caret is then where it was in the line acted
+    /// on.
+    func step(_ work: () -> Void) {
+        guard !isStepping else { return work() }
+        isStepping = true
+        defer { isStepping = false }
+        let (made, before) = (history.stepsMade, caret)
+        work()
+        guard history.stepsMade != made else { return }
         let kept = history.depthsKept
-        if carets.count > 2 * History.maximumSteps { carets = carets.filter { kept.contains($0.key) } }
+        carets = carets.filter { kept.contains($0.key) }
+        carets[history.depth] = (before, caret)
     }
 
-    /// Where the caret goes in `line` as the history now has it, once it held `was`.
-    func caret(in line: Worksheet::Line, after was: ExpressionTree) -> Cursor {
-        guard line.expression.root.system != nil || was.root.system != nil, let kept = carets[history.depth],
-            kept.line == line.id, line.expression.contains(kept.cursor)
-        else { return editor.cursor }
-        return kept.cursor
-    }
+    /// Where the caret is now, or was as a replacement was asked for.
+    var caret: Caret { (editing, lineEditor.cursor) }
 }

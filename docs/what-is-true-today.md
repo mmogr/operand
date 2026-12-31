@@ -99,10 +99,6 @@ in the README, that names a test that does not exist or a check that
   <!-- test: ExpressionCoreTests.everyDrawnEditGivesAWellFormedTreeAndKeepsWhatTheRowsHold -->
   <!-- test: AppUITests.theToolsAddAndRemoveARowAndSayWhatTheyDo -->
   <!-- test: AppUITests.aRowLeftAloneThatStartsAsAFunctionDoesDefinesIt -->
-- Each of these is one step to undo. In a line that holds a system the caret goes
-  back, as a step is undone, to where it was before it, and as it is redone to where
-  it was after; in any other line it stays, or goes to the line's end.
-  <!-- test: AppUITests.eachDrawnEditIsOneStepAndUndoneAndRedoneLeavesTheTreeAndTheCaretAsTheyWere -->
 - The caret in a system is said by its row and how many there are, "in row 2 of 3,
   after x". VoiceOver itself has not been listened to.
   <!-- test: AppUITests.theToolsAddAndRemoveARowAndSayWhatTheyDo -->
@@ -2111,8 +2107,12 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.theBarIsAtTheSideWhereThatSideAloneIsInset -->
   <!-- test: AppUITests.theMenusLabelIsNoTabs -->
   Undo undoes the latest step, and its menu, on a long press,
-  holds Undo and Redo; the keypad then edits the same line as it is there, or the
-  last line if it is gone. The window's undo manager, which a shake, a
+  holds Undo and Redo. A step undone puts the caret where it was before the step, and
+  one redone where it was after it, whatever the line holds and wherever the caret has
+  been since: the keypad goes back to the line it edited then, and unfolds its section
+  if that is another. So a key pressed again after an undo types where it did. What was
+  selected is not selected again. A drag of a slider is one step, and after it the
+  caret is at the end of its last value, if its line is the one edited. The window's undo manager, which a shake, a
   three-finger swipe and ⌘Z reach, undoes and redoes the same steps, one
   at a time; Undo and Redo go through it, so the two stay together, and an
   action it holds for a step the history let go undoes no other step, past
@@ -2124,6 +2124,11 @@ the engine's queue over a scripted engine.
   in both menus and uses it.
   <!-- test: AppUITests.undoIsDrawnAsDisabledWhereItsMenuHasRedoAlone -->
   <!-- test: AppUITests.undoAndRedoGoThroughTheHistoryAndTheKeypadFollows -->
+  <!-- test: AppUITests.aKeyUndoneAndPressedAgainIsTypedWhereItWas -->
+  <!-- test: AppUITests.aStepMadeInAnotherLineTakesTheKeypadBackThere -->
+  <!-- test: AppUITests.aDragOfTheEditedLinesSliderIsUndoneToWhereTheCaretWas -->
+  <!-- test: AppUITests.anOperationWithAReplacementIsUndoneToTheLineActedOn -->
+  <!-- test: AppUITests.eachDrawnStepUndoneAndRedoneLeavesTheTreeAndTheCaretAsTheyWere -->
   <!-- test: AppUITests.theWorksheetRendersWithItsToolbar -->
   <!-- test: AppUITests.theSystemsUndoAndRedoGoThroughTheHistoryStepByStep -->
   <!-- test: AppUITests.theToolbarGoesThroughTheManagerSoTheTwoStayTogether -->
