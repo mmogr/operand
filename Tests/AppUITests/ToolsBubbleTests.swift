@@ -151,6 +151,19 @@ struct ToolsBubbleTests {
         #expect(top(0...225) == 0 && top(2...255) == 0 && top(20...80) == 0)
     }
 
+    /// The first row of a brace that fills the lines' space and the last, with a gap
+    /// about each. With the caret in one between them, or none, the maths alone counts.
+    @Test func overALineThatFillsTheSpaceTheBubbleIsNotOverTheCaretsRow() {
+        func top(_ caret: ClosedRange<Double>?) -> Double? {
+            BubblePlace(
+                beside: CGSize(width: 300, height: 500), maths: 0...330, caret: caret, in: -40...260, folds: [],
+                height: 44
+            ).map { $0.down + 40 }
+        }
+        #expect(top(5...30) == 256 && top(7...30) == 256 && top(8...30) == 0)
+        #expect(top(225...250) == 0 && top(100...130) == 0 && top(nil) == 0)
+    }
+
     /// A phone opened upright has the fold across the lines, and one on its side
     /// has it from their top to their foot.
     @Test func theBubbleIsNeverOnTheFold() throws {

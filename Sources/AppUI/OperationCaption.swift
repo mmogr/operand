@@ -21,7 +21,7 @@ struct OperationCaption: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     text
-                    ScrollView(.horizontal, showsIndicators: false) { drawn(replacement) }
+                    SidewaysScroll { _ in drawn(replacement) }
                 }
             }
         } else {

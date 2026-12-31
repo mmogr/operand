@@ -142,9 +142,7 @@ import SwiftUI
         #if os(iOS)
             guard let list, let row = edited.height, tops.values.contains(where: { $0 > row.top }), rests(list)
             else { return false }
-            let insets = list.adjustedContentInset
-            let first = list.contentOffset.y + insets.top
-            return edited.shift(toShowFrom: first, to: first + list.bounds.height - insets.top - insets.bottom) == 0
+            return edited.shift(toShowFrom: list.inView.lowerBound, to: list.inView.upperBound) == 0
         #else
             return false
         #endif
@@ -213,6 +211,15 @@ import SwiftUI
         #endif
     }
 
+    /// From where to where what the list scrolls is in view, in points down it.
+    var inView: ClosedRange<Double>? {
+        #if os(iOS)
+            list?.inView
+        #else
+            nil
+        #endif
+    }
+
     /// Puts the list where the row `edited` has is in view again (`EditedRow.shift`),
     /// once what is waiting to be drawn is laid out, and says whether there is a list
     /// to put. A scroll asked of SwiftUI is made a frame or two later, and by then
@@ -222,9 +229,8 @@ import SwiftUI
         #if os(iOS)
             guard let list else { return false }
             layOut(atItsEnd: rests(list))
-            let (now, insets, ends) = (list.contentOffset.y, list.adjustedContentInset, list.ends)
-            let shift = edited.shift(
-                toShowFrom: now + insets.top, to: now + list.bounds.height - insets.bottom, onlyCaret: onlyCaret)
+            let (now, inView, ends) = (list.contentOffset.y, list.inView, list.ends)
+            let shift = edited.shift(toShowFrom: inView.lowerBound, to: inView.upperBound, onlyCaret: onlyCaret)
             if shift != 0 { list.contentOffset.y = min(max(now + shift, ends.lowerBound), ends.upperBound) }
             return true
         #else
@@ -292,30 +298,6 @@ import SwiftUI
         }
     #endif
 }
-
-#if os(iOS)
-    extension UIScrollView {
-        /// How far down its window its top is.
-        fileprivate var top: Double { convert(bounds.origin, to: nil).y }
-
-        /// How far down it is at its start and at its end.
-        fileprivate var ends: ClosedRange<Double> {
-            let start = -adjustedContentInset.top
-            return start...max(start, contentSize.height + adjustedContentInset.bottom - bounds.height)
-        }
-
-        /// How far short of its end a list at its end can be, in points: what it
-        /// scrolls is said to be whole points tall, up to one more than its rows are,
-        /// and it is put on whole pixels.
-        fileprivate static let nearItsEnd = 1.5
-
-        /// Whether no finger moves it and it is as far down as it goes, where
-        /// `defaultScrollAnchor(.bottom)` keeps a list as what it scrolls gets taller.
-        fileprivate var restsAtItsEnd: Bool {
-            !isDragging && !isDecelerating && contentOffset.y > ends.upperBound - Self.nearItsEnd
-        }
-    }
-#endif
 
 extension EnvironmentValues {
     /// Where the rows of the list a view is in are.

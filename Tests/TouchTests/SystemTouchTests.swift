@@ -1,7 +1,8 @@
 import XCTest
 
 /// A system typed from its first row to its tenth with the key of the brace, which the
-/// test puts on the keypad. The row that is typed is in view all the while.
+/// test puts on the keypad. The row that is typed is in view all the while, and the tools
+/// are not over it.
 @MainActor final class SystemTouchTests: TouchTestCase {
     func testASystemOfTwoAndOfTenAreTypedWithTheRowThatIsTypedInView() { typeASystem(textIsLargest: false) }
 
@@ -10,9 +11,15 @@ import XCTest
 
     private func typeASystem(textIsLargest: Bool) {
         let screen = Screen(worksheet: worksheet, textIsLargest: textIsLargest, hasBrace: true)
-        screen.press("Calculus", "x", "equals", "1")
+        screen.press("Calculus", "system of equations")
+        let blank = screen.line(beginning: "System of 2 ")
+        screen.expect(blank, "the key gives two rows")
+        expectInView(1, of: 2, blank, in: screen)
+        XCTAssertGreaterThanOrEqual(
+            blank.frame.minY, screen.app.scrollViews.firstMatch.frame.minY - 0.5, "The first row is cut off")
+        screen.press("x", "equals", "1", "next slot")
         for row in 2...10 {
-            screen.press("system of equations")
+            if row > 2 { screen.press("system of equations") }
             let system = screen.line(beginning: "System of \(row) ")
             screen.expect(system, "the key gives row \(row)")
             expectInView(row, of: row, system, in: screen)
@@ -21,23 +28,35 @@ import XCTest
             if row == 2 { screen.press("2") }
         }
         XCTAssertFalse(screen.key("system of equations").isEnabled, "A system of ten is offered another row")
-        expectInView(10, of: 10, screen.line(beginning: "System of 10 "), in: screen)
+        let system = screen.line(beginning: "System of 10 ")
+        expectInView(10, of: 10, system, in: screen)
+        screen.press(Screen.tools)
+        let tool = screen.key("matrix Remove row")
+        screen.expect(tool, "a row can be removed")
+        XCTAssertFalse(tool.frame.minY...tool.frame.maxY ~= middle(10, of: 10, system).lowerBound, "The tools hide it")
+        XCTAssertFalse(tool.frame.minY...tool.frame.maxY ~= middle(10, of: 10, system).upperBound, "The tools hide it")
     }
 
-    /// Whether `row` of a system of `count`, which are as tall as each other, is between
-    /// the top of the lines' space and the keypad: the middle half of it, as what is
-    /// around the maths is counted in, and may be past the edge.
+    /// Where the middle half of `row` is, of a system of `count` which are as tall as each
+    /// other: what is around the maths is counted in, and may be past an edge.
+    private func middle(_ row: Int, of count: Int, _ system: XCUIElement) -> ClosedRange<Double> {
+        // The maths takes a touch 9 points beneath itself.
+        let (top, height) = (system.frame.minY, (system.frame.height - 9) / Double(count))
+        return top + (Double(row) - 0.75) * height...top + (Double(row) - 0.25) * height
+    }
+
+    /// Whether the middle of `row` is between the top of the lines' space and the keypad.
     private func expectInView(_ row: Int, of count: Int, _ system: XCUIElement, in screen: Screen) {
         let list = screen.app.scrollViews.firstMatch.frame
         let foot = min(list.maxY, screen.key("definite integral").frame.minY)
-        func place() -> ClosedRange<Double> {
-            // The maths takes a touch 9 points beneath itself.
-            let (top, height) = (system.frame.minY, (system.frame.height - 9) / Double(count))
-            return top + (Double(row) - 0.75) * height...top + (Double(row) - 0.25) * height
+        func isInView() -> Bool {
+            let place = middle(row, of: count, system)
+            return place.lowerBound >= list.minY && place.upperBound <= foot
         }
-        func isInView() -> Bool { list.minY...foot ~= place().lowerBound && list.minY...foot ~= place().upperBound }
         let end = Date.now + Screen.patience
         while !isInView(), Date.now < end {}
-        XCTAssertTrue(isInView(), "Row \(row) of \(count), at \(place()), is not in \(list.minY)...\(foot)")
+        XCTAssertTrue(
+            isInView(),
+            "Row \(row) of \(count), at \(middle(row, of: count, system)), is not in \(list.minY)...\(foot)")
     }
 }

@@ -108,15 +108,17 @@ in the README, that names a test that does not exist or a check that
   <!-- test: AppUITests.theToolsAddAndRemoveARowAndSayWhatTheyDo -->
 - An edited line taller than the lines' space, as ten rows are at the largest text,
   is shown from its top, or, with its caret below that, by as little as shows the
-  caret's row. `make test-ui` types a system of two and on to ten, at the usual text
-  size and the largest, with each row in view above the keypad as it is begun. The
-  key that first makes a line so tall can leave it shown from its foot until the
-  next key: a matrix or a brace put in on an empty line does so in an iPhone SE at
-  the largest text, with its first row partly past the top. A line
-  wider than its row still scrolls sideways to its caret, and the brace can be out of
-  view then.
+  caret's row, as soon as a key makes it so tall. The tools beside such a line are over
+  the end of the space that the caret's row is not at. `make test-ui` types a system of
+  two and on to ten, at the usual text size and the largest, with each row in view above
+  the keypad as it is begun, the first with the brace put in, and with the tools clear of
+  the last. A line wider than its row scrolls sideways to its caret and fades at the edge
+  it runs past, which says that there is more, so the brace can be out of view then: held
+  there it would take the room of a term, and a row cut off after it would read as one
+  that starts with + or −.
   <!-- test: AppUITests.aRowTallerThanTheListIsShownWhereItsCaretIs -->
   <!-- test: AppUITests.aCaretThatMovesInARowThatHasRoomScrollsNothing -->
+  <!-- test: AppUITests.overALineThatFillsTheSpaceTheBubbleIsNotOverTheCaretsRow -->
 - A chain, three sides and two of `<`, `≤`, `>` and `≥` that point the same way,
   is a whole line or a whole row of a system. The tree holds its two signs as
   typed, and it reads as the second inequality with the first as its left side:
@@ -1948,7 +1950,8 @@ the engine's queue over a scripted engine.
   while that leaves it half the row, and a width that grows with the reader's text
   size, so in the largest text most are beneath. A line or an answer wider than its row scrolls
   sideways inside it, fades out at each edge it runs past, and leaves a drag
-  up or down to scroll the lines. A line keeps its caret in sight as it is
+  up or down to scroll the lines. So does the expression of a worked example, and what
+  an operation put in place of a name. A line keeps its caret in sight as it is
   typed.
   <!-- test: AppUITests.anAnswerIsBesideItsLineOnlyWhereBothFit -->
   <!-- test: AppUITests.theTwoTakeOneRowOrTwo -->
@@ -2473,8 +2476,8 @@ the engine's queue over a scripted engine.
   and is not on screen without it. It is never on the fold of a phone that
   opens, and where it is not next to its line for that, no line moves. Where a
   line leaves room on neither side, as one as tall as the list, the bubble is
-  over the end of it where it hides less of the maths, so over an answer or a
-  sentence beneath that. Where the tools do not fit, three dots in the bubble
+  over the end of it that the caret's row is not at, or else where it hides less of
+  the maths, so over an answer or a sentence beneath that. Where the tools do not fit, three dots in the bubble
   open a menu of every one, in the same order, with a tick at the level
   selected, and the tools scroll sideways as well and fade at the edge. An
   operation's example is shown by a long press in the bubble, not in the menu.
