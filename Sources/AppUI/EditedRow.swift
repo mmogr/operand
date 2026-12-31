@@ -3,10 +3,10 @@ import SwiftUI
 import Worksheet
 
 /// What the list of lines knows of the edited line's row: how tall it is, how
-/// large the list is, whether the lines were scrolled by hand since the row was
-/// last shown, and whether a section's title is being typed. It says when the
-/// row is shown again as the list has another size or its answer comes, and
-/// where.
+/// large the list is, whether the lines were taken away from the row since it was
+/// last shown, by hand or to another line, and whether a section's title is being
+/// typed. It says when the row is shown again as the list has another size or its
+/// answer comes, and where.
 @MainActor @Observable final class EditedRow {
     /// A line's row and how many points tall it is, with its answer.
     struct Height: Equatable {
@@ -46,7 +46,9 @@ import Worksheet
     private var width: Double?
     /// How far down the screen its foot is.
     private var foot = 0.0
-    private(set) var isScrolledByHand = false
+    /// Whether the lines were scrolled by hand or sent to another line since the row was
+    /// last to be shown. Whoever asked last where the lines are to be has them there.
+    private(set) var isAway = false
     /// Where the rows of the list are, by which the list can be put at once.
     @ObservationIgnored weak var places: LinesInPlace?
     /// How tall the lines are together, which says how tall a graph under them is.
@@ -119,12 +121,20 @@ import Worksheet
     static func isByHand(_ phase: ScrollPhase) -> Bool { phase == .interacting || phase == .decelerating }
 
     /// The lines are scrolled by hand.
-    func scrolledByHand() { isScrolledByHand = true }
+    func scrolledByHand() { isAway = true }
+
+    /// The lines are sent to `line`, as by a tap on its name in Variables, while `editing`
+    /// is the edited one. The row can have another height yet to come, for an answer or
+    /// for the reader's text size, and that no longer takes the lines back to it.
+    func isSent(to line: LineID, editing: LineID) {
+        isAway = line != editing
+        places?.end(isKept: false)
+    }
 
     /// A key, a slider or a tap on a line has the edited line shown, so the lines
     /// no longer stay where a title left them.
     func isToBeShown() {
-        (isScrolledByHand, still) = (false, nil)
+        (isAway, still) = (false, nil)
         places?.end(isKept: false)
     }
 
@@ -146,7 +156,7 @@ import Worksheet
         }
         (room, width, foot) = (size.height, size.width, top + size.height)
         if titled == nil { roomUntyped = room } else if room > roomUntyped ?? room { roomTyped = room }
-        if isMovedAtItsTop, isScrolledByHand || places?.putsItsList == true { return false }
+        if isMovedAtItsTop, isAway || places?.putsItsList == true { return false }
         return isShownAtAnotherHeight(in: worksheet)
     }
 
@@ -178,10 +188,10 @@ import Worksheet
 
     /// Whether the row is shown again now that its height and place are not `was`:
     /// if it is the same line's, as when its answer comes or that of a line above
-    /// it, the lines were not scrolled away from it by hand, and they do not stay
-    /// put for a title. A caret that moved in a row that has room is in view.
+    /// it, the lines were not taken away from it, and they do not stay put for a
+    /// title. A caret that moved in a row that has room is in view.
     func isShownAgain(after was: Height?, in worksheet: Worksheet) -> Bool {
-        guard isShownAtAnotherHeight(in: worksheet), !isScrolledByHand, was?.line == height?.line else { return false }
+        guard isShownAtAnotherHeight(in: worksheet), !isAway, was?.line == height?.line else { return false }
         return !hasOnlyItsCaretMoved(since: was) || isTaller
     }
 
@@ -206,24 +216,37 @@ import Worksheet
 /// shows all of both, and not at all where all of both shows; where there is
 /// not room for both, the line, and where a line is itself the taller, as a brace of
 /// ten rows is, the row its caret is in. It is done when a key changes the line or a
-/// slider begins to, when
-/// the list has another size, as once the phone is opened, and when its answer
-/// comes and makes the row another height, or that of a line above it moves the
-/// row down or up, or its caret moves in a row taller than the list. It is not done
-/// as the lines are scrolled, nor for an answer that comes after that, so a line scrolled
-/// away stays away; nor while a section's title is typed, nor as the keypad
+/// slider begins to, when the list has another size, as once the phone is opened, and
+/// when its answer comes and makes the row another height, or that of a line above it
+/// moves the row down or up, or its caret moves in a row taller than the list. It is not
+/// done as the lines are scrolled, nor for an answer that comes after that, so a line
+/// scrolled away stays away; nor while a section's title is typed, nor as the keypad
 /// comes back after that, until a key, a slider or a tap on a line. For a row of
 /// another height or place it is done through the list itself, at once
 /// (`LinesInPlace.show`), and where there is no such list as the rest is. So it
 /// is for a list that is shorter or taller at its top alone, as what is said of
 /// saving comes above it or goes (`LinesInPlace.stay`).
+///
+/// It also scrolls the lines to one that is `revealed`, and they stay there as they
+/// do where they are scrolled by hand (`EditedRow.isSent`).
 struct ShowsEditedRow: ViewModifier {
     let session: Session
     let edited: EditedRow
     let proxy: ScrollViewProxy
+    /// A line the lines are to be scrolled to, until they are.
+    @Binding var revealed: LineID?
+    @Environment(\.accessibilityReduceMotion) private var isStill
 
     func body(content: Content) -> some View {
         content
+            .onChange(of: revealed) { _, line in
+                guard let line else { return }
+                if let row = RowID(of: line, in: session.history.present) {
+                    edited.isSent(to: line, editing: session.editing)
+                    withAnimation(isStill ? nil : .default) { proxy.scrollTo(row, anchor: .center) }
+                }
+                revealed = nil
+            }
             .onGeometryChange(for: Room.self) {
                 Room(size: $0.size, top: $0.frame(in: .global).minY)
             } action: { list in
@@ -277,7 +300,7 @@ struct ShowsEditedRow: ViewModifier {
         guard edited.isInView(as: row.line) else {
             return proxy.scrollTo(row, anchor: edited.anchor(for: row.line))
         }
-        Task { if !edited.isScrolledByHand { _ = edited.places?.show(edited) } }
+        Task { if !edited.isAway { _ = edited.places?.show(edited) } }
     }
 }
 
