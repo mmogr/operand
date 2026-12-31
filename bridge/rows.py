@@ -454,13 +454,15 @@ class Record:
     - `real`, whether it is real of what is real, wherever it has a value, or ALWAYS;
     - `undoes`, the function it undoes: sin(sin⁻¹ u) is u wherever sin⁻¹ u has a value;
     - `divides`, the function it divides by, of the same number, and has no value where that is 0;
+    - `under`, the function it is 1 over wherever that has a value, as sec is 1/cos, and what SymPy undoes it by, of
+      which the app has no key;
     - `cut`, the axis its cut runs along, 0 the real one and 1 the imaginary one, and the two numbers on
       it between which it is not cut (stands.py)."""
 
     def __init__(self, row=None, on_the_line=None, of_e=None, turned=False, real=False, undoes=None,
-                 divides=None, cut=None):
+                 divides=None, under=None, cut=None):
         self.row, self.on_the_line, self.of_e, self.turned = row, on_the_line, of_e, turned
-        self.real, self.undoes, self.divides, self.cut = real, undoes, divides, cut
+        self.real, self.undoes, self.divides, self.under, self.cut = real, undoes, divides, under, cut
 
 
 UNKNOWN = Record()
@@ -499,9 +501,11 @@ RECORDS = {
     sympy.tan: Record(of_e=lambda one: _difference(one) / (sympy.I * _sum(one)), turned=True, real=True,
                       undoes=sympy.atan, divides=sympy.cos),
     sympy.cot: Record(of_e=lambda one: sympy.I * _sum(one) / _difference(one), turned=True, real=True,
-                      divides=sympy.sin),
-    sympy.sec: Record(of_e=lambda one: 2 / _sum(one), turned=True, real=True, divides=sympy.cos),
-    sympy.csc: Record(of_e=lambda one: 2 * sympy.I / _difference(one), turned=True, real=True, divides=sympy.sin),
+                      divides=sympy.sin, under=(sympy.tan, sympy.acot)),
+    sympy.sec: Record(of_e=lambda one: 2 / _sum(one), turned=True, real=True, divides=sympy.cos,
+                      under=(sympy.cos, sympy.asec)),
+    sympy.csc: Record(of_e=lambda one: 2 * sympy.I / _difference(one), turned=True, real=True, divides=sympy.sin,
+                      under=(sympy.sin, sympy.acsc)),
 }
 
 
@@ -522,6 +526,19 @@ def undone_on_the_line(kind, value):
         return None if side is None else [sympy.S.Zero] if side == decide.ZERO and kind is sympy.cosh else []
     back = RECORDS[kind].undoes(value, evaluate=sympy.count_ops(value) <= limits.MOST_BUILT and not value.has(decimals.Isolated))
     return [back, -back] if kind is sympy.cosh else [back]
+
+
+def by_one_over(value):
+    """A value with each function that is 1 over another written so, and what SymPy undoes it by with what undoes the
+    other: cot⁻¹ u is tan⁻¹(1/u). One that is 0 where the other has no value, as cot is, stays where the other is not
+    there too of the same number."""
+    def written(part):
+        known = RECORDS.get(type(part), UNKNOWN)
+        over = known.under and known.under[0](*part.args)
+        return 1 / over if over and (known.under[0] is known.divides or value.has(over)) else part
+    for over, back in (known.under for known in RECORDS.values() if known.under):
+        value = value.replace(back, lambda inside, own=RECORDS[over].undoes: own(1 / inside))
+    return value.replace(lambda part: isinstance(part, sympy.Function), written)
 
 
 def is_ranged(kind):

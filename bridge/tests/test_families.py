@@ -12,10 +12,12 @@ import sympy
 from bridge import build, coding, families, members, scan, state, zeros
 from bridge.tests import patch, probe
 from bridge.tests.test_coding import request
+from bridge.tests.test_operations import Draws
 
 PI = '["constant","pi"]'
 K = '["constant","whole-number"]'
 HALF = '["div",1,2]'
+E = '["constant","e"]'
 # How many equations `make test-bridge` draws for the probe, and the shapes
 # it draws them from: those with one wave, which SymPy solves in a second or
 # so. Among the others, a sum or a quotient of two waves, are equations it
@@ -54,6 +56,10 @@ def times(*factors):
 
 def plus(*terms):
     return '["add",%s]' % ",".join(terms)
+
+
+def power(base, exponent):
+    return '["pow",%s,%s]' % (base, exponent)
 
 
 def sets(*members):
@@ -234,6 +240,41 @@ class FamiliesTests(unittest.TestCase):
         with patch.attribute(sympy, "solveset", with_poles):
             # tan x · sin 2x is 0 at kπ/2 less where tan x has no value.
             self.assertEqual(solve(eq(times(of("tan"), of("sin", times("2", '"x"'))))), given(K_PI))
+
+    def test_sec_csc_and_cot_are_undone_as_what_each_is_1_over(self):
+        def said(left, right):
+            return json.loads(solve(eq(left, right))).get("forms")
+        draw = Draws(580)
+        for _ in range(6):
+            number = (2 + draw.below(9)) * draw.choice((1, -1))
+            inside = plus(times(str(1 + draw.below(4)), '"x"'), str(draw.below(7) - 3))
+            for kind, under in (("sec", "cos"), ("csc", "sin"), ("cot", "tan")):
+                with self.subTest((kind, number, inside)):
+                    found = said(of(kind, inside), str(number))
+                    self.assertIsNotNone(found)
+                    self.assertEqual(found, said(of(under, inside), over("1", str(number))))
+        back = of("acos", over("1", "8"))
+        turned = plus(times("-1", back), times("2", PI), TWO_K_PI)
+        self.held([
+            (eq(plus(power(of("sec"), "2"), times("-9", of("sec")), "8")),
+             given(TWO_K_PI, plus(back, TWO_K_PI), turned, remarks=REAL_ONLY)),
+            (eq(times("3", of("cot", plus(times("2", '"x"'), "1"))), "7"),
+             given(plus(over("-1", "2"), over(of("atan", over("3", "7")), "2"), HALF_PI, HALF_K_PI))),
+            # Inside another function too.
+            (eq(power(E, of("sec")), "3"),
+             given(plus(of("acos", over("1", of("ln", "3"))), TWO_K_PI),
+                   plus(times("-1", of("acos", over("1", of("ln", "3")))), times("2", PI), TWO_K_PI), remarks=REAL_ONLY)),
+            # cot is 0 where tan has no value, and those are kept, but where tan is there too.
+            (eq(of("cot")), given(plus(HALF_PI, K_PI))),
+            (eq(power(of("cot"), "2"), of("cot")), given(plus(over(PI, "4"), K_PI), plus(HALF_PI, K_PI))),
+            (eq(times(of("cot"), of("tan", times("2", '"x"')))), given(plus(HALF_PI, K_PI))),
+            (eq(times(of("cot"), of("tan"))), coding.failure("no-solution")),
+            (eq(of("sec"), over("1", "2")), coding.failure("no-real-solution")),
+            (eq(of("csc")), coding.failure("no-solution")),
+            # Looked for over the real numbers, and shown of the complex ones too.
+            (eq(times(power(E, '"x"'), of("sec"))), coding.failure("no-solution")),
+        ])
+        self.assertNotIn("remarks", json.loads(solve(eq(times('"x"', of("sec"))))))
 
     def test_a_single_root_sympy_gives_falsely_fails_its_check(self):
         found = sympy.solveset

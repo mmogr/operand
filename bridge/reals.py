@@ -63,7 +63,7 @@ def roots(equation, typed, variable):
             size.has(real) for size in equation.atoms(sympy.Abs)):
         raise Failed("cannot-solve")
     try:
-        found = sympy.solveset(equation, real, sympy.S.Reals)
+        found = sympy.solveset(rows.by_one_over(equation), real, sympy.S.Reals)
     except NO_WAY as error:
         # Said as cannot-solve, once SymPy's state is put back.
         raise NotImplementedError from error

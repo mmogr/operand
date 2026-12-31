@@ -41,3 +41,4 @@
 500	over the real numbers an absolute value is undone by the method's row and its rewrite, and the route that took one by its signs is removed	step
 500	an absolute value inside another function is taken by its signs, wherever it stands, and e to whole numbers of logarithms is a product	rewrite
 500	"no solution" said where the variable drops out and names are left that may be 0, as every number solves the equation where they are: refused, but where they are 0 at no value	other
+580	sec, csc and cot are undone at any number, by the record of what each is 1 over, which SymPy's real solver is asked with and its answer read by	row

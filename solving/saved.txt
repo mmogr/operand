@@ -409,7 +409,7 @@ none	sqrt(x)/x = 0 ; x	! no-solution
 	sqrt(x^2) = 2 ; x	x = -2, x = 2 ; symbolically
 	sqrt(x^2) = 3 ; x	x = -3, x = 3 ; symbolically
 	sqrt(x^2) = a ; x	x = a, x = -a ; symbolically ; only where a ≥ 0
-none	tan(x)^2 = -1 ; x	! no-real-solution
+none	tan(x)^2 = -1 ; x	! no-solution
 	tan(x)^3 = -2 ; x	x = π - atan(root(2, 3)) + ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 	tanh(a*x) = b ; x	x = ln(sqrt((b + 1)/(1 - b)))/a ; symbolically ; real-solutions-only ; only where -1 < b < 1
 none	tanh(x)^2 = 1 ; x	! no-solution
@@ -2170,7 +2170,7 @@ none	atan(-x)^6 + 1*atan(-x)^3 = ⅈ ; x	! no-real-solution
 	ln(2)*x + 3*a/(a - x) = a - x ; x	x = a*(ln(2) + 2)/(2*ln(2) + 2) + (-sqrt(a*(a*ln(2)^2 + 12*ln(2) + 12)))/(2*ln(2) + 2), x = a*(ln(2) + 2)/(2*ln(2) + 2) + sqrt(a*(a*ln(2)^2 + 12*ln(2) + 12))/(2*ln(2) + 2) ; symbolically ; only where a ≠ 0
 	ln(abs(x))^5 + ln(abs(x)) = 1 ; x	x = -exp((-1)/3 + 3*root(2, 3)/(9*root(3*sqrt(69) + 25, 3)) + root(3*sqrt(69) + 25, 3)/(3*root(2, 3))), x = exp((-1)/3 + 3*root(2, 3)/(9*root(3*sqrt(69) + 25, 3)) + root(3*sqrt(69) + 25, 3)/(3*root(2, 3))) ; symbolically ; real-solutions-only
 	ln(x)/2 + ln(x + 3)/2 = ln(2) ; x	x = 1 ; symbolically
-	ln(x^2)^2 + 3*ln(x^2)^1 = 1/3 ; x	x = -exp((-3)/4 + sqrt(93)/12), x = (-1)/exp(3/4 + sqrt(93)/12), x = exp((-sqrt(93))/12 + (-3)/4), x = exp((-3)/4 + sqrt(93)/12) ; symbolically ; real-solutions-only
+	ln(x^2)^2 + 3*ln(x^2)^1 = 1/3 ; x	x = -exp((-3)/4 + sqrt(93)/12), x = (-1)/exp(3/4 + sqrt(93)/12), x = exp((-sqrt(93))/12 + (-3)/4), x = exp((-3)/4 + sqrt(93)/12) ; symbolically
 none	root(x, 3) + 1/root(x, 3) = 1 ; x	! no-solution
 	root(x, 3) + root(x, 3)^2 = 2 ; x	x = -8, x = 1 ; symbolically
 	root(x, 3) + root(x, 3)^2 = 6 ; x	x = -27, x = 8 ; symbolically

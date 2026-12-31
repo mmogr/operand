@@ -58,7 +58,7 @@ number: π/6 + 2kπ, kπ/2, 30 + 360k.
 import sympy
 from sympy.polys.polyerrors import NotAlgebraic
 
-from . import members, roots, scan, write, zeros
+from . import members, roots, rows, scan, write, zeros
 from .build import WHOLE_NUMBER
 from .check import divides_by_zero, simplified_to_zero
 from .remarks import REAL_ONLY, WHOLE, WHOLE_BUT_ZERO
@@ -98,7 +98,7 @@ def _family(member, counter):
     """The offset and the step of `member`, the counter times a real number
     that is above 0, plus another from 0 up to it."""
     step = members.rate(member, counter)
-    offset = member.subs(counter, 0)
+    offset = rows.by_one_over(member.subs(counter, 0))
     step = -step if step.is_negative else step
     if not roots.exact(offset) or not roots.exact(step) or step.is_positive is not True:
         raise Failed("cannot-solve")
