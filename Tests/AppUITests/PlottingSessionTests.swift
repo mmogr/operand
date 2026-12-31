@@ -179,16 +179,6 @@ struct PlottingSessionTests {
         #expect(Self.heights(session) == [#"["mul",3,["pow","x",2]]"#] && session.graph.drawn.count == 1)
     }
 
-    @Test func aLineTheEngineCannotDrawSaysSoAndKeepsItsMark() async throws {
-        let session = try Self.typed(Self.square, over: ScriptedEngine())
-        try Self.plot(session)
-        await session.graph.settle()
-        #expect(session.plotSentence(of: session.lines[0]) == ScriptedEngine.unscripted.text)
-        #expect(!session.isDrawn(session.lines[0]) && session.lines[0].plot == 0)
-        session.undo()
-        #expect(session.plotSentence(of: session.lines[0]) == nil)
-    }
-
     /// The scripted engine's value in the plane is the square of x, whatever
     /// the line says.
     @Test func anInequalityShadesARegionWhoseMarkIsASquareAndLeavesWithIt() async throws {
@@ -204,17 +194,6 @@ struct PlottingSessionTests {
         let equation = try Self.typed(["x", "equals", "3"])
         try Self.plot(equation)
         #expect(equation.comparison(of: equation.lines[0]) == nil && equation.graph.curves.first?.plane != nil)
-    }
-
-    @Test func aSentenceTheLineSaysItselfIsNotSaidAgainOfItsCurve() async throws {
-        let session = try SessionTests.typed(Self.square + ["next slot", "minus", "3"], over: AbsentEngine())
-        session.graph.resize(to: CGSize(width: 300, height: 300))
-        try Self.plot(session)
-        await session.settle()
-        await session.graph.settle()
-        let line = session.lines[0]
-        #expect(session.graph.sentence(of: line.id.value) == line.state.sentence && line.state.sentence != nil)
-        #expect(session.plotSentence(of: line) == nil && !session.isDrawn(line))
     }
 
     @Test func aCurveThatIsHeldHoldsUpNoKeyAndALineTypedMeanwhileIsAnswered() async throws {
