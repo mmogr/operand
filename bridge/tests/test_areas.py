@@ -188,9 +188,16 @@ class DefiniteTests(unittest.TestCase):
     def test_one_right_on_one_side_alone_and_mended_by_neither_way_is_not_given(self):
         with patch.attribute(templates, "_others", lambda *_: iter(())):
             self.assertEqual(reply(["integral", ["sqrt", SQUARES], "x", 0, 1]), {"version": 5, "failed": "check-failed"})
-        # Its sinh⁻¹(3/√a) has no value like it where a is below 0, and the line is real there down to −1.
+        # Its sinh⁻¹(3/√a) has no value like it where a is below 0, and the line is real there down to −1. So it is
+        # the logarithm that an antiderivative of real names has.
         line = ["sqrt", ["add", ["pow", "x", 2], "a"]]
-        self.assertEqual(reply(["integral", line, "x", 1, 3]), {"version": 5, "failed": "check-failed"})
+        found = reply(["integral", line, "x", 1, 3])
+        self.assertEqual(found["checked"], "numerically")
+        for a in (2, 0.3, -0.3, -0.9):
+            with self.subTest(a=a):
+                self.assertAlmostEqual(value(found["forms"][0]["expression"], {"a": a}), summed(line, 1, 3, {"a": a}), 5)
+        line = ["div", ["pow", "x", 3], ["add", ["mul", "a", ["pow", "x", 2]], "b"]]
+        self.assertEqual(reply(["integral", line, "x", 0, "a"]), {"version": 5, "failed": "check-failed"})
 
     def test_one_mended_has_no_integral_left_undone_in_it(self):
         # SymPy does not do it with x − a multiplied out.

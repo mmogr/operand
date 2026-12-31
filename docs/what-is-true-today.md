@@ -2553,7 +2553,8 @@ the engine's queue over a scripted engine.
   below 0: from 0 to 1 it is `sinh⁻¹(1/|a|)`. Where what SymPy gives is not the integral at a point, three others are
   held to the same points: its real part, with each logarithm of the size of what it is of; what SymPy finds for
   each term with |a| for a, where the term is the same for −a; and what an antiderivative that has the line for its
-  slope on both sides comes to between the ends. Where none is the integral, as of `√(x² + a)` from 1 to 3, the line
+  slope on both sides comes to between the ends. One that SymPy hands back undone, as it does that of
+  `√(a² − x²)`, is any of the last two that is the integral. Where none is the integral, as of `x³/(a·x² + b)` from 0 to a, the line
   says "The answer could not be confirmed, so it is not shown." An answer so held says that it was checked at
   points. Where the numbers do not settle at one, as those of `1/(1 − a·x)²` from 0 to 1 do not where a is past 1 and
   the line has a pole between the ends, what SymPy gives stands and says that it was not checked, and so does a line
@@ -2565,6 +2566,18 @@ the engine's queue over a scripted engine.
   imaginary part, which the integral of a line that is real has not, and the answer is its real part.
   <!-- test: SymPyEngineTests.aDefiniteIntegralWithAnotherNameIsTheLinesWhateverTheNamesSign -->
   <!-- test: SymPyEngineTests.aDefiniteIntegralOfARealLineHasNoImaginaryPart -->
+- An integral of a line that is real is given in a form that is real, with no i in it: `∫ 1/(x² + a²) dx` is
+  `tan⁻¹(x/a)/a`, `∫ √(a² − x²) dx` is `a²·sin⁻¹(x/|a|)/2 + x·√(a² − x²)/2`, `∫ 1/cos x dx` is
+  `ln(sin x + 1)/2 − ln(1 − sin x)/2`, `∫ 1/(x² + a² + 1) dx` is `tan⁻¹(x/√(a² + 1))/√(a² + 1)`, and
+  `∫₀¹ 1/(x² + a²) dx` is `tan⁻¹(1/a)/a`. SymPy, which takes a name for any complex number, has i, a square root of
+  what is never above 0 as `√(−1/(a² + 1))`, or a logarithm that is real nowhere in each, or no answer. Such a form is
+  looked for only where SymPy's is one of those, or is not the line's, and is given only where it is real at each point
+  tried at which the line is, on both sides of 0 for each name, and has the line for its slope there. Any other answer
+  is as it was. A logarithm of a real number below 0 is let be: `∫ 1/x dx` is `ln x`, `∫ 1/(x − a) dx` is
+  `ln(x − a)`, and `∫ 1/√(x² − a²) dx` is `ln(x + √(x² − a²))`, each with no real value where that is below 0. Where no
+  one form is found that is real for both signs of a name, what was given is given: `∫ 1/(x² + a) dx` is written with
+  `√(−1/a)`, and is not real where a is above 0.
+  <!-- test: SymPyEngineTests.anIntegralOfARealLineIsWrittenWithNoI -->
 - An integral, or a sum, that has one form for all but single values of the names in it and another at those is
   given in the first, and says beneath it which values it leaves out, as an answer of solve says where it holds:
   `∫ e^(ax) dx` is `e^(ax)/a`, "Only where a ≠ 0", `∫ xⁿ dx` is `x^(n + 1)/(n + 1)`, "Only where n ≠ −1",
@@ -3393,8 +3406,11 @@ wrong answer took. Of any other line SymPy's
 antiderivative may be right on one side of 0 alone, as the one it has of `√(x + a)/x²`, whose slope is minus
 the line where x is below 0. Where it is not the line's on each side, one is worked out from the root itself,
 and is given if it is the line's: this reaches a line whose every root with the variable in it is of one
-c·xᵏ + d, and where that does not do, as for `1/√(x² − a²)` and `√(x² + a)/x²`, the answer could not be
-confirmed. An antiderivative is held to its line on both sides of 0 only where the line is real: that of
+c·xᵏ + d. Where that does not do, what SymPy finds for names that are real numbers is tried, and where none of
+that is the line's, as for `x²·√(x² − a²)` and `√(a·x² + b)`, the answer could not be confirmed. An
+antiderivative with i in it, or with a root of what is never above 0, or real nowhere, is given where no real
+form is found, as that of `1/(1 + a²·cos²x)` is; and an integral to ∞ is as SymPy has it where what a real one comes to there is not told,
+as that of `1/(x² + a·x + a²)` from 1 is written with i. An antiderivative is held to its line on both sides of 0 only where the line is real: that of
 `⁷√(x + 1)·(x + 1)^(3/2)` is `14(x + 1)^(37/14)/37`, whose slope is not the line where x is below −1 and
 neither is real. Substitute reads a power again once a value is in its exponent, but not two that SymPy
 joined as the line was built: with 1/3 for b, `a^b·a^(b/2)` is √a and with 2/3 `(√a)^b` is ∛a, neither of

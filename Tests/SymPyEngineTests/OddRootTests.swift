@@ -152,9 +152,9 @@ struct OddRootTests {
             let result = try await queue.submit(request, for: Self.owner).result
             #expect(result.forms.first == given.forms.first && result.check == given.check, "\(line)")
         }
-        // SymPy's has sinh⁻¹(3/√a), which is not of the line where a is from −1 to 0.
-        let root = #"["sqrt",["add",["pow","x",2],"a"]]"#
-        let line = try Self.request("simplify", #"["integral",\#(root),"x",1,3]"#)
+        // What SymPy has for it, and what else is tried, is not the line's at each a and b.
+        let under = #"["add",["mul","a",["pow","x",2]],"b"]"#
+        let line = try Self.request("simplify", #"["integral",["div",["pow","x",3],\#(under)],"x",0,"a"]"#)
         await #expect(throws: EngineError.failed(.checkFailed)) {
             try await queue.submit(line, for: Self.owner).result
         }
