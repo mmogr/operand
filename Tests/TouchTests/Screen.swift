@@ -16,6 +16,8 @@ import XCTest
     static let menu = "More"
     /// The button at the end of the edited line.
     static let tools = "Tools for this line"
+    /// What the app is told of a test that `opensMenus`.
+    private static let stillMenus = "OPERAND_STILL_MENUS"
 
     /// Starts the app with a folder of its own for its worksheet, so it
     /// neither opens nor changes the one saved in the simulator. It opens on
@@ -25,14 +27,19 @@ import XCTest
     /// is held up for that many seconds from each touch of its lines, as a busy one
     /// is, and is told only then of what the finger did meanwhile. If it `turns`, it
     /// asks the system to turn it on its side. Its keypad has the key of the brace, which
-    /// it has not otherwise, if it `hasBrace`.
+    /// it has not otherwise, if it `hasBrace`. A test that `opensMenus` of the bar has
+    /// the system draw them with no animation: the first that a slow app opens can go
+    /// on being animated until it is closed, and XCTest waits a minute for that before
+    /// and after a touch. On GitHub's machine 19 of 20 did, and left it so slow that the
+    /// app often could not be ended.
     init(
         worksheet: URL, opening lines: [String]..., plotted: Bool = false, textIsLargest: Bool = false,
-        heldUp: Double? = nil, turns: Bool = false, plotting: Set<String> = [], hasBrace: Bool = false
+        heldUp: Double? = nil, turns: Bool = false, plotting: Set<String> = [], hasBrace: Bool = false,
+        opensMenus: Bool = false
     ) {
         let app = Self.launched(
             on: worksheet, opening: lines, plotted: plotted, textIsLargest: textIsLargest, heldUp: heldUp,
-            turns: turns, plotting: plotting, hasBrace: hasBrace)
+            turns: turns, plotting: plotting, hasBrace: hasBrace, opensMenus: opensMenus)
         self.init(app)
     }
 
@@ -45,7 +52,8 @@ import XCTest
     /// The app as it is started, which may show nothing yet.
     static func launched(
         on worksheet: URL, opening lines: [[String]], plotted: Bool = false, textIsLargest: Bool = false,
-        heldUp: Double? = nil, turns: Bool = false, plotting: Set<String> = [], hasBrace: Bool = false
+        heldUp: Double? = nil, turns: Bool = false, plotting: Set<String> = [], hasBrace: Bool = false,
+        opensMenus: Bool = false
     ) -> XCUIApplication {
         if !lines.isEmpty {
             do {
@@ -62,6 +70,7 @@ import XCTest
         if let heldUp { app.launchEnvironment["OPERAND_HELD_UP"] = "\(heldUp)" }
         if turns { app.launchEnvironment["OPERAND_TURNED"] = "1" }
         if hasBrace { app.launchEnvironment["OPERAND_BRACE_KEY"] = "1" }
+        if opensMenus { app.launchEnvironment[stillMenus] = "1" }
         app.launch()
         return app
     }
@@ -85,7 +94,21 @@ import XCTest
     func text(_ words: String) -> XCUIElement { app.staticTexts[words].firstMatch }
 
     func press(_ keys: String...) {
-        for name in keys { key(name).tap() }
+        for name in keys {
+            if name == Self.menu { expectStillMenus() }
+            key(name).tap()
+        }
+    }
+
+    /// Holds Undo until its menu opens.
+    func openUndosMenu(_ name: String = "Undo") {
+        expectStillMenus()
+        key(name).press(forDuration: 1)
+    }
+
+    /// Fails a test that opens a menu of the bar and did not say that it `opensMenus`.
+    private func expectStillMenus() {
+        XCTAssertNotNil(app.launchEnvironment[Self.stillMenus], "It opens a menu, so it says that it opensMenus")
     }
 
     /// The expression that reads `value`.

@@ -17,7 +17,7 @@ import XCTest
     }
 
     func testEachPageOfASheetHasAButtonThatClosesIt() {
-        let screen = Screen(worksheet: worksheet, opening: ["x:4"])
+        let screen = Screen(worksheet: worksheet, opening: ["x:4"], opensMenus: true)
         screen.press(Screen.menu, "Help")
         close("Help", in: screen)
         screen.press(Screen.menu, "Licences")
@@ -32,7 +32,7 @@ import XCTest
     }
 
     func testADragDownClosesHelp() {
-        let screen = Screen(worksheet: worksheet, opening: ["7"])
+        let screen = Screen(worksheet: worksheet, opening: ["7"], opensMenus: true)
         screen.press(Screen.menu, "Help")
         let help = screen.app.navigationBars["Help"]
         screen.expect(help, "Help opens")

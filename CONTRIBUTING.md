@@ -221,6 +221,7 @@ seen.
 | A privacy manifest says that no data is collected and nothing is tracked, and gives only reasons Apple lists for each API ([docs/release.md](docs/release.md)) | `scripts/check_privacy.sh`, in `make enforce` |
 | Each program and library in the app that imports an API Apple asks a reason for has the reason in the manifest beside it, and no manifest gives one for an API that is not used (`scripts/privacy.py`) | `scripts/check_engine_bundle.sh`, in the app's build; `scripts/check_engine_bundle_selftest.sh`, in `make selftest` |
 | No free or `Swift.` `print` or `debugPrint` in `Sources`, `App` or `SymPyEngine` | `scripts/check_no_print.sh`, in `make enforce` |
+| What the app reads in its environment for a test, each name beginning `OPERAND_`, is in debug builds alone: in `Sources`, `App` and `SymPyEngine` it is between `#if DEBUG` and its end or its `#else` | `scripts/check_test_switches.sh`, in `make enforce` |
 | No text file holds a marker of an unresolved merge as git writes one | `scripts/check_conflict_markers.sh`, in `make enforce` |
 | A Swift file under `Sources`, `App` or `SymPyEngine` that imports neither SwiftUI nor UIKit reads no clock and draws no random number, in the forms the script lists | `scripts/check_time_is_an_argument.sh`, in `make enforce` |
 | No Swift file in `Sources/Keypad` but `KeyTable.swift` holds a string literal, so a key's label is written only in the table | `scripts/check_one_key_table.sh`, in `make enforce` |

@@ -45,10 +45,13 @@
 #
 # - The simulator could not end the app, before a test's first step or in its
 #   tear-down, where every check of the test has passed (`unstarted`,
-#   `unended`). Why is not known. An app made to freeze is ended at once. On a
-#   very slow machine 6 of 53 endings took 5 to 11 s, and in two of those the app
-#   itself took 4 and 9 s to exit. scripts/touch_watch.py prints what there is
-#   to see of the app. The tests go on after this.
+#   `unended`). Most were right after a menu of the bar's whose animation
+#   the system did not end, 29 of 366 tests, and 5 of 2,026 others; `Screen` in
+#   Tests/TouchTests now opens those with no animation. Why the rest were is not
+#   known. An app made to freeze is ended at once. On a very slow machine 6 of 53
+#   endings took 5 to 11 s, and in two of those the app itself took 4 and 9 s to
+#   exit. scripts/touch_watch.py prints what there is to see of the app. The
+#   tests go on after this.
 # - The app or the test runner did not start, and nothing else failed
 #   (`unstarted`). They go on after this once.
 # - The simulator stopped answering in the middle of a test, and xcodebuild
@@ -78,10 +81,10 @@ stall=${OPERAND_STALL_SECONDS:-300}
 most=3
 watch=$(cd "$(dirname "$0")" && pwd)/touch_watch.py
 # The classes of the first and the second part of `ui`. By the times of a run on
-# GitHub's machine the tests of the three parts take 16, 14 and 9 minutes. Each
-# part has two to four of the nine tests that open a menu of the system's, which
-# are the longest by far, and in which the app most often could not be ended. The
-# third has the least, as a class that is added runs there.
+# GitHub's machine the tests of the three parts took 16, 14 and 9 minutes, while
+# each of the nine tests that open a menu of the bar's, two to four in a part,
+# waited two minutes or more for its animation. The third has the least, as a
+# class that is added runs there.
 first="TouchTests ClearingTouchTests"
 second="LicencesTouchTests ToolsTouchTests ClosingTouchTests"
 # The simulator `ui-ordinary` runs in, and its tests, each by its class and its

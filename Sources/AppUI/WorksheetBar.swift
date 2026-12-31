@@ -41,6 +41,7 @@ struct WorksheetBar<Content: View>: View {
                     isAtTheSide = $0
                 }
         }
+        .stillMenusForATest()
         .alert("Clear the worksheet?", isPresented: $asksToClear) {
             Button("Cancel", role: .cancel) {}
             Button("Clear", role: .destructive) { session.clear() }

@@ -13,7 +13,7 @@ TOOLS := $(TOOLS_DIR)/bin
 # .gitignore leaves out what Python run another way writes.
 export PYTHONDONTWRITEBYTECODE := 1
 
-.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint check-workflows check-trial enforce check-reads check-boundaries check-network check-print check-clock check-one-key-table check-size check-project check-folders check-fixtures check-icon check-bridge check-claims check-adrs check-version check-markers build build-app build-trial test unused selftest ci
+.PHONY: bootstrap engine-bootstrap project workflow toolchain fmt fmt-check lint check-workflows check-trial enforce check-reads check-boundaries check-network check-print check-switches check-clock check-one-key-table check-size check-project check-folders check-fixtures check-icon check-bridge check-claims check-adrs check-version check-markers build build-app build-trial test unused selftest ci
 
 # Installs each tool at the version and checksum tools.lock pins.
 bootstrap:
@@ -115,7 +115,7 @@ check-trial:
 # own and runs even when one before it fails. check-reads runs first and fails
 # each Swift file the checks cannot read; the rest are told so with
 # READS_CHECKED=1 and leave it to check-reads, so it is reported once.
-CHECKS := check-boundaries check-network check-privacy check-bridge check-print check-clock check-one-key-table check-size check-project check-folders check-fixtures check-icon check-claims check-adrs check-version check-markers
+CHECKS := check-boundaries check-network check-privacy check-bridge check-print check-switches check-clock check-one-key-table check-size check-project check-folders check-fixtures check-icon check-claims check-adrs check-version check-markers
 enforce:
 	@status=0; \
 	$(MAKE) --no-print-directory check-reads || status=1; \
@@ -145,6 +145,10 @@ check-bridge:
 # For a print left in the shipped code.
 check-print:
 	@scripts/check_no_print.sh
+
+# For a switch of the tests' that a release build of the app has too.
+check-switches:
+	@scripts/check_test_switches.sh
 
 # For a marker of an unresolved merge left in a file.
 check-markers:

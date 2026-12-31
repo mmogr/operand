@@ -99,7 +99,8 @@ import XCTest
         screen.expect(screen.line(holding: "7"), "the line touched is the one the keys edit")
     }
 
-    /// Every tool is in the menu the dots at the bubble's end open.
+    /// Every tool is in the menu the dots at the bubble's end open. It is the one menu
+    /// the tests open with the system's animation, as a person sees it.
     func testAToolPastTheEndOfTheBubbleIsInItsMenu() {
         let screen = Screen(worksheet: worksheet, opening: ["12-x"])
         screen.expectAnswers(1)

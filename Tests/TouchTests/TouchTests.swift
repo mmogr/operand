@@ -174,7 +174,7 @@ import XCTest
     }
 
     func testTapsPlaceTheCaretAndSelectAndRedoIsInUndosMenu() {
-        let screen = Screen(worksheet: worksheet)
+        let screen = Screen(worksheet: worksheet, opensMenus: true)
         screen.press("2", "plus", "x")
         screen.line("2 plus x").place(across: 0.01).tap()
         screen.press("7")
@@ -188,7 +188,7 @@ import XCTest
         screen.expect(screen.line("5"), "a key takes the place of the selection")
         screen.press("Undo")
         screen.expect(line, "Undo gives the line back")
-        screen.key("Undo").press(forDuration: 1)
+        screen.openUndosMenu()
         screen.expect(screen.key("Redo"), "a press held on Undo shows Redo")
         screen.press("Redo")
         screen.expect(screen.line("5"), "Redo makes the change again")
