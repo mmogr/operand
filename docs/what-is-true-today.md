@@ -1577,16 +1577,40 @@ the engine's queue over a scripted engine.
   screen, and none is over another. They grow with the reader's text size, to an
   eighth of the graph's height or width, and to less where each axis would not
   have two numbers in it, by which its scale is read; at the usual text size they
-  are as large as the system's caption.
+  are as large as the system's caption, and nearer one another in a graph so low
+  that its vertical axis would have none.
+  <!-- test: GraphTests.inALowViewTheVerticalAxisStillHasNumbers -->
   <!-- test: GraphTests.inTheLargestTextEachAxisHasTwoNumbersAndNoneHidesMuchOfTheGraph -->
   <!-- test: GraphTests.atTheUsualTextSizeTheLabelsAreAsTheyAre -->
   <!-- test: GraphTests.labelsAreOnTheScreenAndApart -->
   <!-- test: GraphTests.labelsAreAtTheEdgeNearestAnAxisThatIsOffTheScreen -->
+- No number is under the dot of a marked point. Each is far enough from its axis
+  for the dot of a root, or of a point that turns, on the axis to be clear of it,
+  selected or not. One that another dot would cover is on the other side of its
+  axis while it would, and there is none where that is covered too.
+  <!-- test: GraphTests.noNumberIsUnderAMarkedPoint -->
 - A curve is whole where it passes behind a label: only the label's own
   characters, with a thin dark edge, are over it.
   <!-- test: GraphTests.aCurveIsWholeWhereItPassesThroughANumberAndTheNumberIsRead -->
 - The starting window is x from −10 to 10 with 0 in the middle, and a unit of
-  y as long as a unit of x. A drag moves the window with the finger, a pinch
+  y as long as a unit of x. Where higher or lower holds more of the points to mark
+  with x from −5 to 5, it is there, with the horizontal axis if there is room for
+  both: roots, turning points and places where two of the first six curves meet, as
+  the samples show them. Where a graph is too low for all of them it shows more
+  both ways, by as little as holds them, and up to twice as much; where that is not
+  enough it holds the most it can.
+  <!-- test: GraphTests.itHoldsTheTurningPointsOfASineLiftedOffTheAxisAndTheAxis -->
+  <!-- test: GraphTests.itIsAboutTheAxisUnlessMorePointsAreElsewhere -->
+  <!-- test: GraphTests.itHoldsWhereTwoCurvesMeet -->
+  <!-- test: GraphTests.aLowGraphShowsMoreWhereThatHoldsThemAll -->
+- It is found once every curve has been sampled, before a lone one is drawn, and
+  again on a double tap and where the graph's size changes much, as when the phone is
+  opened. A slider, or a curve added to others, does not move it. A window moved or
+  scaled by hand stays.
+  <!-- test: GraphTests.theWindowIsFoundBeforeTheCurveIsDrawnAndStaysAsTheCurveMoves -->
+  <!-- test: GraphTests.itIsFoundAgainForAnotherSizeAndNotForOneALittleLower -->
+  <!-- test: GraphTests.aDoubleTapShowsItAgainFromFarAwayAndANewCurveInAGraphWithNoneHasItsOwn -->
+- A drag moves the window with the finger, a pinch
   scales it about the place between the fingers, and a double tap shows the
   starting window. The tests named here make these moves in code.
   `make test-ui-graph` makes the pinch, about a marked point away from the
@@ -2208,11 +2232,14 @@ the engine's queue over a scripted engine.
   has each curve once, in the order of their lines: the mark the curve's line
   has, then the line as it is typed, after the name of the badge that made it
   if one did. It is one row, which scrolls sideways where the curves do not
-  fit. There is none with no curve, nor where it would leave the graph less
+  fit, and they are then as far apart as has one of them cut off at its end, so it
+  is seen that there are more; only a first curve that alone ends just there is not
+  cut. There is none with no curve, nor where it would leave the graph less
   than two fifths of its space or 140 points. VoiceOver reads each curve in it
   as one element.
   <!-- test: AppUITests.eachCurveIsOnceInItWithTheMarkItsLineHas -->
   <!-- test: AppUITests.aLineABadgeMadeSaysWhichBadge -->
+  <!-- test: AppUITests.whereTheyDoNotFitOneIsCutOffAtTheEnd -->
   <!-- test: AppUITests.aCurveTakenAwayLeavesItAndWithNoneItTakesNoRoom -->
   <!-- test: AppUITests.theLegendTakesWhatItNeedsUnlessTheGraphWouldHaveTooLittle -->
 - Beneath the graph, and its legend if it has one, is a slider for each name
@@ -2222,12 +2249,15 @@ the engine's queue over a scripted engine.
   that are no range stay as they are typed, with a sentence that says why, and
   the slider keeps the range it had. The sliders take two fifths of the graph's
   height before they scroll, and then half of a row shows, for which they may
-  take up to three fifths. VoiceOver reads each as one element and adjusts it
+  take up to three fifths. Where a row is so tall that this is one row alone, as at
+  the largest text size, a third of the next shows, for which they may take seven
+  tenths, or the first is itself cut off. VoiceOver reads each as one element and adjusts it
   five steps at a time, 1 in the range it starts with.
   <!-- test: AppUITests.endsThatAreARangeAreTakenOnceAndShownWithAMinusSign -->
   <!-- test: AppUITests.endsThatAreNoRangeStayWithTheReasonUntilEitherIsPutRight -->
   <!-- test: AppUITests.theSlidersTakeWhatTheyNeedUpToTheirShareAndTheGraphHasTheRest -->
   <!-- test: AppUITests.whereRowsAreHiddenHalfOfOneShows -->
+  <!-- test: AppUITests.whereRowsAreTallTheFirstNeverLooksLikeTheOnlyOne -->
   <!-- test: WorksheetTests.anAdjustmentIsFiveStepsAndStopsAtAnEnd -->
 - Moving a slider types the definition again as an exact decimal, a
   multiple of a round step or an end of the range, so `x^a` at 0.2 has the

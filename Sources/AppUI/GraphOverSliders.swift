@@ -15,6 +15,10 @@ struct GraphOverSliders: Layout {
     /// most they take so that part of a row shows.
     static let slidersShare = 0.4
     static let mostShare = 0.6
+    /// How much of a row has to show for it to be seen that it is one, and the most
+    /// of the height the sliders take for that where half of one is too much.
+    static let leastOfARow = 0.3
+    static let mostShareForPart = 0.7
     /// The least height a legend leaves the graph, with the space around its
     /// frame.
     static let leastOverLegend = 140.0
@@ -29,7 +33,11 @@ struct GraphOverSliders: Layout {
         // share, or the one before it where that is too much.
         let past = ((share / row - 0.5).rounded(.up) + 0.5) * row
         if past <= height * mostShare { return min(needed, past) }
-        return past - row > row ? past - row : share
+        if past - row > row { return past - row }
+        // One row and as much of the next as there is room for, so that it does not
+        // look like the only one. A row too tall for that is cut off itself.
+        let least = row * (1 + leastOfARow)
+        return least <= height * mostShareForPart ? max(least, height * mostShare) : min(share, row * 0.7)
     }
 
     /// The height of a legend that needs `needed` points over sliders `sliders`

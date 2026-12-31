@@ -8,9 +8,11 @@ import Worksheet
 /// a curve, in the worksheet's order, the mark it has there, then the line as
 /// it is typed, after the name of the operation that made it, which tells a
 /// derivative from the line it is of. It scrolls sideways where the curves do
-/// not fit. It draws nothing with no curve, or in less height than it needs.
+/// not fit, with one cut off at its end (`LegendRow`). It draws nothing with no curve, or in less height than it needs.
 struct GraphLegend: View {
     let session: Session
+    /// How wide the row is, between its margins.
+    @State private var shown: Double?
 
     /// One curve in the legend.
     struct Entry: Identifiable {
@@ -50,13 +52,18 @@ struct GraphLegend: View {
         ViewThatFits(in: .vertical) {
             if !entries.isEmpty {
                 SidewaysScroll { _ in
-                    HStack(spacing: 20) {
+                    LegendRow(shown: shown) {
                         ForEach(entries) { drawn($0) }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: Double.self) {
+                    $0.size.width
+                } action: {
+                    shown = $0
+                }
                 .padding(.horizontal, GraphFrame.margin)
                 .padding(.bottom, GraphFrame.margin)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
             Color.clear.frame(height: 0)
         }

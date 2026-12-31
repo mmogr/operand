@@ -68,7 +68,7 @@ struct GraphSnapshotTests {
         let pixels = try Self.pixels(model)
         let row = Self.point(model, 0, 2)
         #expect(pixels.isAmber(near: CGPoint(x: row.x - 3, y: row.y)))
-        let number = CGRect(x: row.x - 11, y: row.y - 0.5, width: 7, height: 1)
+        let number = CGRect(x: row.x - 17.5, y: row.y - 0.5, width: 7, height: 1)
         #expect(pixels.hasText(in: number) && pixels.hasGround(in: number))
     }
 
