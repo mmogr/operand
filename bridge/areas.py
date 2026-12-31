@@ -81,23 +81,25 @@ class Beyond(Exception):
     """The line, or its integral, is too large or too small for doubles."""
 
 
-def area(line, low, high, cuts=(), fine=False):
+def area(line, low, high, cuts=(), fine=False, settled=SETTLED, deepest=DEEPEST):
     """The integral of `line`, a function of a double, from `low` to `high`, either of which may be infinite,
     and that of its size. `cuts` are where it may have a kink, a pole or a peak. One of sample.NO_VALUE where the
     line has no real value at a point it is worked out at, Beyond where it has one too large, and Untold where the
     halves do not come to agree. Where `fine`, it is begun from many more parts, narrower towards each cut and end:
-    a peak that is narrow beside the ends is otherwise passed by."""
+    a peak that is narrow beside the ends is otherwise passed by. `settled` is how near a part and its two halves are
+    to be, and `deepest` how often one is halved."""
     if low > high:
-        value, size = area(line, high, low, cuts, fine)
+        value, size = area(line, high, low, cuts, fine, settled, deepest)
         return -value, size
     if low == -INFINITE and high == INFINITE:
-        return tuple(map(sum, zip(area(line, low, 0.0, cuts, fine), area(line, 0.0, high, cuts, fine))))
+        return tuple(map(sum, zip(area(line, low, 0.0, cuts, fine, settled, deepest),
+                                  area(line, 0.0, high, cuts, fine, settled, deepest))))
     if low == -INFINITE or high == INFINITE:
         # With 1/t − 1 for how far x is past the end that is a number, for t from 0 to 1.
         end, way = (low, 1) if high == INFINITE else (high, -1)
         try:
             return area(lambda t: line(end + way * (1 / t - 1)) / t ** 2, 0.0, 1.0,
-                        [1 / (1 + way * (cut - end)) for cut in cuts if low < cut < high], fine)
+                        [1 / (1 + way * (cut - end)) for cut in cuts if low < cut < high], fine, settled, deepest)
         except Beyond:
             # It grows for ever.
             raise Untold from None
@@ -129,7 +131,7 @@ def area(line, low, high, cuts=(), fine=False):
         if deep >= DEEP and own <= SLIGHT * whole:
             total, size = total + value, size + own
             continue
-        if count > (MOST_FINE if fine else MOST_PARTS) or deep > DEEPEST:
+        if count > (MOST_FINE if fine else MOST_PARTS) or deep > deepest:
             raise Untold
         try:
             if end - start <= NARROW * max(abs(start), abs(end)):
@@ -141,7 +143,7 @@ def area(line, low, high, cuts=(), fine=False):
             total, size = total + value, size + own
             continue
         whole = max(whole, size + halves[0][3] + halves[1][3])
-        if abs(halves[0][2] + halves[1][2] - value) <= SETTLED * whole:
+        if abs(halves[0][2] + halves[1][2] - value) <= settled * whole:
             total, size = total + halves[0][2] + halves[1][2], size + halves[0][3] + halves[1][3]
         else:
             pending += [(half, deep + 1) for half in halves]

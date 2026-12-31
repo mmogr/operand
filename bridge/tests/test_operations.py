@@ -59,6 +59,8 @@ def value(part, at):
     head, parts = part[0], part[1:]
     if head == "constant":
         return complex(sympy.N({"i": sympy.I, "pi": sympy.pi, "e": sympy.E}[parts[0]]))
+    if head == "decimal":
+        return complex(parts[0] / 10 ** parts[1])
     if head in ("sqrt", "root", "pow"):
         base = value(parts[0], at)
         if head == "pow" and set(at) & names(parts[1]):

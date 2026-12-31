@@ -21,6 +21,27 @@ struct DecimalTests {
             operation: .approximate, expression: try structure(expression), arguments: [try structure("10")])
     }
 
+    /// ∫₀¹ e^(cos x) dx, and a line with ∫₀¹ √x·cos(x²) dx in it, which has a
+    /// form the app cannot write, against their values worked out apart from
+    /// the engine. Over a pole there is no value to round.
+    @Test func aDefiniteIntegralWithNoExactFormIsGivenAsItsDecimal() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let waves = #"["exp",["cos","x"]]"#
+        let root = #"["mul",["sqrt","x"],["cos",["pow","x",2]]]"#
+        for (line, shown) in [
+            (#"["integral",\#(waves),"x",0,1]"#, "2.341574842"),
+            (#"["add",1,["integral",\#(root),"x",0,1]]"#, "1.580042065"),
+        ] {
+            let asked = EngineRequest(operation: .simplify, expression: try Self.structure(line), arguments: [])
+            let result = try await queue.submit(asked, for: Self.owner).result
+            #expect(result.forms.count == 1 && result.forms[0].isApproximate && result.check == .numeric, "\(line)")
+            #expect(DecimalForm(try result.forms[0].expression.exactValue()).number == shown, "\(line)")
+        }
+        let pole = #"["integral",["div",\#(root),["add","x",["mul",-1,["div",1,2]]]],"x",0,1]"#
+        let asked = EngineRequest(operation: .simplify, expression: try Self.structure(pole), arguments: [])
+        await #expect(throws: EngineError.self) { try await queue.submit(asked, for: Self.owner).result }
+    }
+
     @Test func aDecimalHasTheDigitsOfANumberWhoseTermsCancelAndAnExactZeroWhereItIsShownToBeZero() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         let unit = #"["constant","i"]"#

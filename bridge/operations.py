@@ -169,6 +169,9 @@ by its own variable.
   so it is asked with each as its own power, of the whole and then term by
   term, and what it finds is held to the line as it is read
   (templates.antiderivative).
+- simplify, which every line that is typed is asked with, gives a line of numbers with an integral in it that has no
+  exact form, or none that has a writing, as a decimal of 15 significant digits or a few more, once each such integral
+  is held to itself worked out a second way (`of_no_exact_form`, undone.py). Its result is approximate.
 - determinant, inverse, transpose, eigenvalues and row-reduce work on a
   matrix, as matrices.py says.
 - approximate gives a value that is not rational as a decimal of DIGITS
@@ -202,7 +205,7 @@ import sympy
 
 from . import (
     build, coding, decide, decimals, families, gaps, isolate, matrices, parameters, pieces, quotients, radicals, reals,
-    roots, rows, samples, stands, state, write)
+    roots, rows, samples, stands, state, undone, write)
 from .check import divides_by_zero, same_at_points, simplified_to_zero
 from .remarks import (
     EVERY_EXCEPT, NOT_WHERE_A_ROOT_IS_NEGATIVE, NOT_WHERE_IT_DIVIDES_BY_ZERO, OTHERS_ARE_NOT_LISTED, REAL_ONLY)
@@ -872,6 +875,37 @@ def _approximate(_, value, count):
     if value.free_symbols or not isinstance(value, sympy.Expr) or isinstance(value, sympy.MatrixBase):
         raise Failed("could-not-do-this")
     return decimals.decimal(value, max(DIGITS, int(count)))
+
+
+# What a line says that its decimal is then looked for of.
+NO_EXACT_FORM = ("no-antiderivative", "could-not-do-this", "check-failed", "too-large")
+
+
+def _integrals(structure):
+    """Each integral in a structure that is no matrix."""
+    if isinstance(structure, list) and structure[0] not in ("constant", "decimal", "matrix"):
+        if structure[0] == "integral":
+            yield structure
+        for part in structure[1:]:
+            yield from _integrals(part)
+
+
+def of_no_exact_form(structure, checks):
+    """The decimal of a line of numbers with an integral in it that has no exact form SymPy finds, or none the app can
+    write, each integral in it held to itself worked out a second way (undone.py); or None."""
+    root = root_for("approximate")
+    try:
+        line = build.build(structure, True, root)
+        # One that SymPy leaves out as the line is built, as of s + d − d, may have no value, and then nor has the line.
+        is_whole = all(line.has(build.build(each, True, root)) for each in _integrals(structure))
+        found = undone.decimal(line) if is_whole else None
+    except Exception as error:  # noqa: BLE001 - what SymPy fails at here leaves what the line failed with
+        if not isinstance(error, Failed):
+            state.restore()
+        return None
+    if found is not None:
+        checks.passed.append("numerically")
+    return found
 
 
 OPERATIONS = {

@@ -45,8 +45,8 @@ extension LineState {
     /// mixed number where there is one; an exact form too long for a tree
     /// is left out. The engine's forms come in the order it gave them, a
     /// list as a list of its items. One it marks approximate that is a
-    /// number, which it sends at 30 significant digits or more, is rounded
-    /// to the digits a decimal form shows, and is approximate whatever its
+    /// number, which it sends with more digits than a decimal form shows,
+    /// is rounded to those that one shows, and is approximate whatever its
     /// digits; solutions, of which one holds a decimal, are marked each for
     /// itself; any other is written as a tree, with each decimal
     /// in one it marks approximate rounded so; one that cannot be written is

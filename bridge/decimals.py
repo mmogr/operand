@@ -139,14 +139,21 @@ START = 15
 NEAR_START = sympy.Rational(1, 10**10)
 
 
-def decimal(value, digits):
+def workings():
+    """What several numbers without a sum or a product in them, worked out
+    to one count of digits, keep of their workings for one another: an
+    integral that is in more than one is worked out once."""
+    return _Workings(None)
+
+
+def decimal(value, digits, kept=None):
     """The decimal of `value`, a number, to `digits` significant digits or
     to as many of them as are shown: a float, a float and one times i, or
     an exact 0 where `value` is shown to be 0. Failed where it has no finite
-    value, or none that is shown."""
+    value, or none that is shown. `kept` is what `workings` gives."""
     enough = min(digits, FEWEST) if value.has(*UNDONE) else digits
     counts = list(_workings(value, digits))
-    workings = _Workings(counts[1] if value.has(sympy.Sum, sympy.Product) else None)
+    workings = kept or _Workings(counts[1] if value.has(sympy.Sum, sympy.Product) else None)
     told, high = None, counts[1]
     for low, high in zip(counts, counts[1:]):
         value, told = _shown(value, low, high, workings)

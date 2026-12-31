@@ -2598,6 +2598,17 @@ the engine's queue over a scripted engine.
   one form is found that is real for both signs of a name, what was given is given: `∫ 1/(x² + a) dx` is written with
   `√(−1/a)`, and is not real where a is above 0.
   <!-- test: SymPyEngineTests.anIntegralOfARealLineIsWrittenWithNoI -->
+- A line of numbers with an integral from one number to another in it that has no exact form the engine finds, or
+  none the app can write, is given as its decimal, with ≈ before it: `∫₀¹ e^(cos x) dx` is ≈ 2.341574842, and
+  `1 + ∫₀¹ √x·cos(x²) dx` is ≈ 1.580042065. The whole line is one decimal, and not a mixture of a decimal and what
+  is exact. An integral whose exact form fails its check is given so too. Each such integral is worked out twice
+  more, by two ways that share nothing but the stretches they are worked out in, which are between the places in
+  the line where something of the first or the second degree is 0 or turns, as at a kink or the middle of a
+  narrow peak, and says that it was checked at points. What the whole line comes to by the one is to be what it comes
+  to by the other to the digits that are shown. Where it is not, or the two do not settle, as over a pole or where the
+  line swings for ever, there is no decimal, and the line says what it did. An integral that has an
+  exact form is given in it, as before. A name whose answer is such a decimal cannot be used on another line.
+  <!-- test: SymPyEngineTests.aDefiniteIntegralWithNoExactFormIsGivenAsItsDecimal -->
 - An integral, or a sum, that has one form for all but single values of the names in it and another at those is
   given in the first, and says beneath it which values it leaves out, as an answer of solve says where it holds:
   `∫ e^(ax) dx` is `e^(ax)/a`, "Only where a ≠ 0", `∫ xⁿ dx` is `x^(n + 1)/(n + 1)`, "Only where n ≠ −1",
@@ -3483,7 +3494,26 @@ work out, as the gamma function is, and its digits are not shown in
 workings of up to 400, or fewer where it holds several; or when the two
 workings of an integral, a sum or a product worked out numerically do not
 show 15 digits, as those of ∫₀¹ xˣ·sin(1/x) dx and of the sum of sin n/n²
-do not. A decimal has fewer than the 30 digits the engine gives where
+do not.
+A line that is given as the decimal of an integral with no exact form
+waits until SymPy's search for one has failed, which takes from a few
+hundredths of a second to more than a minute: 3 to 5 s for
+`∫₀¹ e^(cos x) dx` on a Mac. The size of that search does not tell which
+will fail: that for `∫₁² x⁶·e^(x²) dx`, which has an exact form, is larger.
+Such a decimal has 15 digits or a few more, and is held to its second working at points
+alone: a peak that is not at a place read off the line, and is narrower
+than the parts it is worked out in, is seen by neither. A line whose value is
+what two large numbers leave of each other has no decimal, as
+`∫₂⁴ sin x·e^(−10000·sin²x) dx`, which is 2.897·10⁻²⁴⁹², and nor has one with a
+kink or a root at a place that is not read off it, as |cos x − x| has, or one
+that adds an integral and takes it away again. Only a line itself,
+or Simplify, is given so: Expand, Factor and Substitute refuse such an
+integral, as does a line with a name in it or with a sum, a product or a
+limit beside it, and Approximate, which works the integral out in one
+stretch, can refuse one with a kink that the line itself gives. An integral
+that does not converge can still be given an exact value that is wrong, as
+0 for `∫₀¹ cos((x − 1/2)²)/(x − 1/2) dx`, which says that it was not
+checked. A decimal has fewer than the 30 digits the engine gives where
 fewer are shown, and no fewer than 15. What shows a decimal's digits is
 no proof: an integral worked out numerically is no better than the points
 it is worked out at, and a sum no better than the two ways it is worked out

@@ -20,11 +20,13 @@
 ///   not is refused by `EngineQueue` with `.checkFailed`, as one that
 ///   failed its check is. The first form of a result
 ///   of approximate is approximate, unless the value is rational, when it is
-///   the value itself, exact; the first form of any other operation's result
-///   is exact, and the result has no other form: those come from `forms`,
-///   when asked for. A value that is not rational is sent at 30 significant
-///   digits or more, and the app rounds it to the digits it shows
-///   (`DecimalForm`).
+///   the value itself, exact. That of simplify is, where the line is of
+///   numbers and holds a definite integral that has no exact form, at 15
+///   significant digits or more and checked at points. That of any other
+///   operation's result is exact but for roots that solve has only as
+///   decimals. The result has no other form: those come from `forms`,
+///   when asked for. The app rounds a value that is not rational to the
+///   digits it shows (`DecimalForm`).
 /// - `heights` gives one height for each point of the request, in order:
 ///   finite, or `nil` where the expression has no real value. They are
 ///   doubles, to draw with, and never a result.

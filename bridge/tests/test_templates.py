@@ -48,7 +48,7 @@ class IntegralTests(unittest.TestCase):
 
     def test_an_integral_with_no_antiderivative_says_so_and_never_comes_back_undone(self):
         self.assertEqual(reply('["integral",["pow","x","x"],"x"]'), coding.failure("no-antiderivative"))
-        self.assertEqual(reply('["integral",["pow","x","x"],"x",0,1]'), coding.failure("no-antiderivative"))
+        self.assertEqual(reply('["integral",["pow","x","x"],"x",0,"a"]'), coding.failure("no-antiderivative"))
 
     def test_an_indefinite_integrals_antiderivative_is_checked_and_integrate_works_it_out_once(self):
         antiderivative = exact('["mul",["add","x",-1],["exp","x"]]', checked="symbolically")
