@@ -53,7 +53,7 @@ struct LetterKeyTests {
         #expect(asked(KeypadFace()) == digits.merging(["π": .constant, "e": .constant]) { $1 })
         #expect(
             asked(KeypadFace(tab: .calculus))
-                == digits.merging(["f": .name, "i": .constant, "∞": .constant]) { $1 })
+                == digits.merging(["i": .constant, "∞": .constant]) { $1 })
         #expect(asked(KeypadFace(tab: .letters)) == Self.names("abcdefghijklmnopqrstuvwxyzθ"))
         #expect(asked(try #require(KeypadViewTests.faces.last)) == Self.names("ABCDEFGHIJKLMNOPQRSTUVWXYZΘ"))
         for (tab, function) in [(KeypadTab.trigonometry, "sin"), (.more, "gamma")] {

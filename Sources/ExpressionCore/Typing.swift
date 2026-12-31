@@ -45,6 +45,8 @@ extension ExpressionTree {
             return Edited(
                 tree: tree,
                 cursor: selection.range.isEmpty ? exponent : Cursor(slot: selection.slot, offset: start + 1))
+        case .insertCall(let function, let argument):
+            return try inserting(function, before: argument, over: selection, in: row, ids: ids)
         case .nameSide(let side):
             let sign = Slot([Node(id: try Self.make(ids), kind: side.sign)])
             let base = Slot(Array(row[selection.range]))
@@ -59,6 +61,21 @@ extension ExpressionTree {
             let tree = try replacing(selection.slot, with: Slot(row.replacingRun(removed, with: [])))
             return Edited(tree: tree, cursor: Cursor(slot: selection.slot, offset: removed.lowerBound))
         }
+    }
+
+    /// The name `function` and brackets after it that hold the run `selection` of
+    /// `row`, or `argument` where it is empty, with the cursor past them.
+    private func inserting(
+        _ function: Name, before argument: Name, over selection: Selection, in row: [Node], ids: IdentitySource
+    ) throws(TreeEditError) -> Edited {
+        let name = Node(id: try Self.make(ids), kind: .name(function))
+        let held =
+            selection.range.isEmpty
+            ? [Node(id: try Self.make(ids), kind: .name(argument))] : Array(row[selection.range])
+        let brackets = Node(id: try Self.make(ids), kind: .brackets(Slot(held)))
+        let tree = try replacing(
+            selection.slot, with: Slot(row.replacingRun(selection.range, with: [name, brackets])))
+        return Edited(tree: tree, cursor: Cursor(slot: selection.slot, offset: selection.range.lowerBound + 2))
     }
 
     /// A new identity, or the refusal when the source has none left.

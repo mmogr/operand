@@ -19,6 +19,7 @@ struct EditTests {
     }
 
     static let two = Edit.insert(.digit(Digit(2)!))
+    static let call = Edit.insertCall(Name("f")!, argument: Name("x")!)
     static let why = Edit.insert(.name(Name("y")!))
 
     static let rows: [Row] = [
@@ -56,6 +57,10 @@ struct EditTests {
         Row("1{}2", .insertTemplate(.fraction), "1@frac(|;)2"),
         // The power of e: its exponent empty, or the run.
         Row("2|x", .insertPowerOfE, "2@pow(ℯ;|)x"), Row("1+{x+2}", .insertPowerOfE, "1+@pow(ℯ;x+2)|"),
+        // A call: the name and its argument in brackets, or the run in them.
+        Row("|", call, "f@br(x)|"), Row("y=|", call, "y=f@br(x)|"), Row("2|+1", call, "2f@br(x)|+1"),
+        Row("@int(|;x)", call, "@int(f@br(x)|;x)"), Row("1+{x+2}*3", call, "1+f@br(x+2)|*3"),
+        Row("1{}2", call, "1f@br(x)|2"),
         // A limit's side: over the operand, or the run.
         Row("@lim(x;-12|;x)", .nameSide(.right), "@lim(x;-@pow(12;+)|;x)"),
         Row("@lim(x;{y+1};x)", .nameSide(.left), "@lim(x;@pow(y+1;-)|;x)"),

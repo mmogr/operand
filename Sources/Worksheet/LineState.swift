@@ -91,8 +91,10 @@ public enum LineError: Error, Hashable, Sendable {
     /// typed; the refusal says why, in its sentence, and where, the part
     /// of the line it is about (`LineState.unreadablePart`).
     case unreadable(ReadingRefusal)
-    /// The line defines a name a line above it in the section defines.
-    case definedTwice(Name)
+    /// The line defines a name a line above it in the section defines. As
+    /// `f(x) := 7` it is drawn `f(x) = 7`, as the equation is that `=` would make
+    /// it there.
+    case definedTwice(Name, isDrawnAsEquation: Bool)
     /// The line defines a name in terms of itself, directly or through the
     /// definitions it uses.
     case definesItself(Name)
@@ -155,7 +157,9 @@ public enum LineError: Error, Hashable, Sendable {
     public var sentence: String {
         switch self {
         case .unreadable(let refusal): refusal.reason.sentence
-        case .definedTwice(let name): "The name \(name.text) is defined already in this section."
+        case .definedTwice(let name, let isDrawnAsEquation):
+            "The name \(name.text) is defined already in this section."
+                + (isDrawnAsEquation ? " To make this an equation, delete the = and type it again." : "")
         case .definesItself(let name): "The name \(name.text) is defined in terms of itself."
         case .inputFailed(let name): "The line that defines \(name.text) has no value."
         case .holdsRounded(let name):

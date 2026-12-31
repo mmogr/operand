@@ -95,7 +95,7 @@ struct DefiningSignRowsTests {
         let line = try SessionTests.typed(Self.head + ["x", "power", "2"]).lines[0]
         #expect(try line.expression.read() == FunctionExampleView.definition)
         #expect(line.sentence == FunctionExampleView.definitionSays)
-        let key = try #require(KeyTable.keys.first { $0.name == "define a function" })
-        #expect(FunctionExampleView.words.contains("the key \(key.label)."))
+        let key = try #require(KeyTable.keys.first { $0.name == "f of x" })
+        #expect(FunctionExampleView.words.contains("the key \(key.label),"))
     }
 }

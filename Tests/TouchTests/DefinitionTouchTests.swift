@@ -40,12 +40,31 @@ import XCTest
         }
     }
 
+    /// `f(x) = x²` by the key, and then `f(3)`; and what a press held on the key
+    /// offers, straight above it at its left and its right.
+    func testTheKeyTypesTheFunctionItShowsAndOffersTwoMoreWhileItIsHeld() {
+        let screen = Screen(worksheet: worksheet)
+        screen.press("Calculus", "f of x", "equals", "x", "Basic", "power", "2", "execute")
+        screen.press("Letters", "f", "Basic", "brackets", "3")
+        screen.expect(screen.answer("9"), "f(3) is 9")
+        screen.press("execute", "Calculus")
+        let key = screen.key("f of x")
+        for (across, name) in [(-0.5, "g"), (0.5, "h")] {
+            let start = key.place(across: 0.5)
+            let end = start.withOffset(CGVector(dx: across * key.frame.width, dy: -1.1 * key.frame.height))
+            start.press(forDuration: 1, thenDragTo: end, withVelocity: 200, thenHoldForDuration: 0.2)
+            screen.press("equals", "x")
+            screen.expect(screen.line("\(name) of x is defined as x"), "a press held on f(x) offers \(name)(x)")
+            screen.press("execute")
+        }
+    }
+
     /// Typed key by key: the first says that it defines f, and the next, too long
     /// for the word beside it, has it beneath and can be solved.
     func testADefinitionAndAnEquationTypedSayWhichTheyAre() {
         let screen = Screen(worksheet: worksheet)
-        screen.press("Calculus", "define a function", "x", "Basic", "power", "2")
-        screen.expect(screen.line(Self.definition), "the key defines f")
+        screen.press("Calculus", "f of x", "equals", "x", "Basic", "power", "2")
+        screen.expect(screen.line(Self.definition), "the key types f(x)")
         screen.expect(screen.text("defines f"), "the line says that it defines f")
         screen.press("execute", "Letters", "f", "Basic", "brackets", "x", "close brackets", "equals", "1", "plus", "2")
         for _ in 0..<5 { screen.press("plus", "x") }

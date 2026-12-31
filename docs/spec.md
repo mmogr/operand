@@ -87,10 +87,9 @@ between, so the keypad is four rows high and leaves the lines more room:
   brackets, absolute value, e to a power, π, e, the degree mark and the
   comma;
 - `Calc`: the definite and the indefinite integral, derivative, limit, sum,
-  product, matrix, ∞, i, `!`, and a wide key, `f(x) =`, that starts the
-  definition of a function on an empty line. It takes the first of f, g and
-  h the section does not define, shows which, and is dimmed on a line that
-  holds anything and once all three are defined;
+  product, matrix, ∞, i, `!`, and `f(x)`, which types that at any place in a
+  line, with the caret after it, or puts f around the selection. It always
+  says f and is never dimmed. The last of the twelve cells has no key yet;
 - `Trig`: the trigonometric and hyperbolic functions and their inverses;
 - `More`: the other functions the engine takes, and the section divider;
 - `abc`: the letters a to z in order across the keypad and θ beside shift,
@@ -99,7 +98,8 @@ between, so the keypad is four rows high and leaves the lines more room:
 
 A press held on `=` offers `<`, `>`, `≤` and `≥` in a row over it, and what the
 finger lifts from is typed. `=` shows the four small in its corner, and has an
-action for each in VoiceOver. A quick press types `=`.
+action for each in VoiceOver. A quick press types `=`. A press held on `f(x)`
+offers `g(x)` and `h(x)` in the same way, and has g and h in its corner.
 
 The tabs, `Basic`, `Calc`, `Trig`, `More` and `abc`, are the system's tab bar.
 A tab stays until another is chosen, and choosing one leaves the line, its

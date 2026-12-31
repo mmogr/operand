@@ -62,6 +62,9 @@ struct EditPropertyTests {
         case .atCursor(.insertPowerOfE), .overSelection(.insertPowerOfE, _), .atCursor(.nameSide),
             .overSelection(.nameSide, _):
             return ([], 2)
+        // The name, the brackets and, where there is no run for them, what they hold.
+        case .atCursor(.insertCall): return ([], 3)
+        case .overSelection(.insertCall, let selection): return ([], selection.range.isEmpty ? 3 : 2)
         case .overSelection(.insert, let selection): return (identities(in: selection, of: tree), 1)
         case .atCursor, .overSelection, .move: return ([], 1)
         }

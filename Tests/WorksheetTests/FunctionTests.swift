@@ -181,12 +181,12 @@ struct FunctionTests {
     }
 
     @Test func aNameIsAFunctionOrAValueAndTheFirstDefinitionStands() async throws {
-        let twice = LineState.refused(.definedTwice(try VariableTests.name("f")))
+        let name = try VariableTests.name("f")
         let value = try await Worksheet().keying("f:3", "f(x):x^2", "f(2)")
-        #expect(value.lines[1].state == twice)
+        #expect(value.lines[1].state == .refused(.definedTwice(name, isDrawnAsEquation: true)))
         #expect(Self.value(of: value.lines[2].state) == (try Typed.number("6")))
         let function = try await Worksheet().keying("f(x):x^2", "f:3", "f(2)")
-        #expect(function.lines[1].state == twice)
+        #expect(function.lines[1].state == .refused(.definedTwice(name, isDrawnAsEquation: false)))
         #expect(Self.value(of: function.lines[2].state) == (try Typed.number("4")))
         let left = try await function.changing(.removeLine(function.lines[0].id))
         #expect(Self.value(of: left.lines[1].state) == (try Typed.number("6")))

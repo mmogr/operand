@@ -15,6 +15,10 @@ public struct Key: Hashable, Sendable {
     /// its limits tell the two apart.
     public let limits: KeyLimits?
 
+    /// What says of the key, small in the corner of one that offers it while it
+    /// is held, that it is there: a call's name alone, and any other key's label.
+    var mark: String { if case .edit(.insertCall(let function, _)) = action { function.text } else { label } }
+
     /// How the worksheet draws what the key types, if it is a letter, the sign
     /// of a constant or a function's name, or `nil` for any other key: the
     /// label is drawn so too, which tells the letter e from the constant.
@@ -36,13 +40,6 @@ public enum KeyLetter: Hashable, Sendable {
     case constant
     /// A function's name, upright.
     case function
-}
-
-/// A part of a label that is drawn in more than one way, and the letter it
-/// is, if it is one.
-struct KeyLabelPart: Hashable {
-    let text: String
-    let letter: KeyLetter?
 }
 
 /// The two small marks a key draws at its label's right, one above the
@@ -118,6 +115,4 @@ public enum KeypadAction: Hashable, Sendable, CaseIterable {
     case shift
     /// Starts a new section at the line the keypad edits: a divider.
     case insertDivider
-    /// Starts the definition of a function on an empty line: `f(x) =`.
-    case defineFunction
 }

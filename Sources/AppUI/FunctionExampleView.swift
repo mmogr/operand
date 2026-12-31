@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Help's entry on a function of one's own: a definition, which says that it is
 /// one, and a call of it with its answer, drawn as a worksheet line is, and
-/// where the key that starts one is.
+/// where the key that types `f(x)` is.
 struct FunctionExampleView: View {
     nonisolated static let name = "Define a function"
     static let definition = Structure.operation(
@@ -19,8 +19,8 @@ struct FunctionExampleView: View {
     /// What a line that is the definition says (`Line.sentence`).
     static let definitionSays = "defines f"
     static let words = """
-        On an empty line, choose the tab Calc, then the key f(x) =. Lines below it can use f. Another f(x) = below it \
-        is an equation, and says so.
+        Choose the tab Calc, then the key f(x), and type = and what f is. Lines below it can use f. Another f(x) = \
+        below it is an equation, and says so. A press held on the key f(x) offers g(x) and h(x).
         """
 
     let pointSize: Double

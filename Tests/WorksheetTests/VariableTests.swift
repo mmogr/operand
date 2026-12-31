@@ -20,7 +20,7 @@ struct VariableTests {
 
     @Test func aSecondDefinitionInASectionIsAnErrorOnItsLineAndTheFirstStands() async throws {
         let worksheet = try await Worksheet().typing(#"["define","x",1]"#, #"["define","x",2]"#, #"["add","x",1]"#)
-        #expect(worksheet.lines[1].state == .refused(.definedTwice(try Self.name("x"))))
+        #expect(worksheet.lines[1].state == .refused(.definedTwice(try Self.name("x"), isDrawnAsEquation: false)))
         #expect(worksheet.lines[1].state.sentence == "The name x is defined already in this section.")
         #expect(worksheet.lines[2].state == (try Self.number(#"["add",1,1]"#)))
     }

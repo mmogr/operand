@@ -853,7 +853,9 @@ in the README, that names a test that does not exist or a check that
   definition or a definition into an equation. With its definition deleted,
   `f(x) = 4` says that no line above defines f and that the `=` typed again
   defines it here, and with its definition moved below it, that f is defined on
-  a line below. The sign of a definition is an equation's once the left side is
+  a line below. A second `f(x) := 7`, typed by the key `:=`, is refused, and as
+  it is drawn as the equation is, the line says that the `=` typed again makes it
+  one; a second `a := 5` says only that a is defined already. The sign of a definition is an equation's once the left side is
   edited to be no `f(x)`. A saved worksheet opens with every line as it was.
   Every row of the reading's fixture, and every line these tests type, reads
   after an edit as it is typed, but the few that define a function by `=`,
@@ -862,6 +864,7 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.theSignIsSettledAsItOrWhatStandsLeftOfItIsEditedAndNotOtherwise -->
   <!-- test: WorksheetTests.noLineThatWasNotItselfEditedTurns -->
   <!-- test: WorksheetTests.withItsDefinitionGoneAnEquationIsRefusedAndUndoGivesItBack -->
+  <!-- test: WorksheetTests.aSecondDefinitionDrawnAsAnEquationSaysHowToMakeItOne -->
   <!-- test: WorksheetTests.everySavedFixtureKeepsItsTrees -->
   <!-- test: WorksheetTests.aSavedWorksheetWithFunctionsMeansWhatItDid -->
   <!-- test: WorksheetTests.everyRowOfTheReadingFixtureReadsAsBeforeOnceEditedButADefinition -->
@@ -1687,17 +1690,25 @@ the engine's queue over a scripted engine.
   <!-- test: KeypadTests.theKeypadOpensOnBasicAndTheTabStaysWhateverIsPressed -->
   <!-- test: KeypadTests.shiftHoldsForOneLetter -->
   <!-- test: AppUITests.choosingATabKeepsTheLineAndItsSelection -->
-- On the tab Calc, the key `f(x) =` starts the definition of a function
-  on an empty line, with the caret after it, as one step to undo. It takes
-  the first of f, g and h that no other line of the section defines, above or
-  below, and shows which. It is dimmed, and does nothing, on a line that
-  holds anything, while an expression is typed in place of a name, and when
-  all three are taken.
+- On the tab Calc, the key `f(x)` types that, with the caret after it, at any
+  place in a line and in what goes in place of a name, as its four parts typed
+  one by one would and as one step to undo. Over a selection it puts f and
+  brackets around it. It always says f, whatever the section defines, and is
+  never dimmed. The key is one cell wide. The last of the tab's twelve cells has
+  no key, and every other key is where Basic's is in the same cell and as large.
   <!-- test: AppUITests.aFunctionIsDefinedByItsKeyAndCalledOnTheNextLine -->
-  <!-- test: AppUITests.itTakesTheFirstOfFGAndHTheSectionDoesNotDefineAndThenNone -->
-  <!-- test: AppUITests.aNameDefinedBelowOrAsAValueIsTaken -->
-  <!-- test: KeypadTests.theKeyForADefinitionShowsTheFunctionItWouldDefine -->
-  <!-- test: AppUITests.itDoesNothingOnALineThatHoldsAnythingOrInPlaceOfAName -->
+  <!-- test: AppUITests.itTypesWhatItShowsAnywhereInALineInOneStep -->
+  <!-- test: AppUITests.overASelectionItPutsFAroundItInOneStep -->
+  <!-- test: AppUITests.itAlwaysTypesFAndIsNeverDim -->
+  <!-- test: ExpressionCoreTests.eachRowOfTheTableGivesItsTreeAndCursor -->
+  <!-- test: KeypadTests.oneCellIsEmptyAndItIsAtTheEndOfTheTabCalc -->
+  <!-- test: KeypadTests.theCellWithNoKeyMovesNoOtherKey -->
+- `f(x)` shows a small g and h in its corner, and a press held on it offers
+  `g(x)` and `h(x)` as one held on `=` offers `<`. VoiceOver calls the key "f of
+  x", and has the actions "g of x" and "h of x" on it. `make test-ui` types
+  `f(x) = x²` and `f(3)`, which is 9, and `g(x)` and `h(x)` by a held press.
+  <!-- test: KeypadTests.theKeyForFOffersGAndHAndEachTypesWhatItSays -->
+  <!-- test: KeypadTests.fHasAnActionForGAndHByItsNameAndAPressTypesF -->
 - Typed key by key, `a := 5`, eˣ, 5!, the sum of 1/k² from 1 to ∞, the limit
   of 1/x at ∞ and at 0 from the right, and asin(½) read as they say. Two
   letters one after the other are two names, and read as their product.
@@ -1728,7 +1739,7 @@ the engine's queue over a scripted engine.
   <!-- test: EditorTests.aLettersFormIsTheWorksheetsItalicGlyphAndTimesStaysUpright -->
 - A key that types a template shows it as the maths layout sets it on an empty
   line, with a box of one size for every slot: `x` with a raised box, or a sum
-  with its limits. What follows the sign of an integral, a sum, a product, a
+  with its limits. So does the key `f(x)`, and each that it offers. What follows the sign of an integral, a sum, a product, a
   limit or a derivative is left out, at every size. A function's key has its
   name, upright as the worksheet draws it, and the brackets' keys are `(` and
   `)`.

@@ -35,6 +35,8 @@ struct DefiningSignTests {
     private static let oneRelation = Reading.says("A line holds one =, :=, <, >, ≤ or ≥ at most.")
     private static let gone = Reading.says(
         "No line above defines f. To define it here, delete the = and type it again.")
+    private static let twice = Reading.says(
+        "The name f is defined already in this section. To make this an equation, delete the = and type it again.")
     private static let below = Reading.says("f is defined on a line below this one.")
 
     static func readings(_ worksheet: Worksheet) async -> [Reading] {
@@ -158,8 +160,7 @@ struct DefiningSignTests {
     /// so it is after a name alone, however the name changes.
     @Test func theKeyForADefinitionIsLeftAsTyped() async throws {
         let twice = try Worksheet().pressing(["f(x):x^2", "f(x):4"])
-        #expect(
-            await Self.readings(twice) == [.defines, .says("The name f is defined already in this section.")])
+        #expect(await Self.readings(twice) == [.defines, Self.twice])
         let value = try Worksheet().pressing(["a:5"])
         let renamed = try value.pressing("~b", on: value.lines[0].id, from: Cursor(slot: .root, offset: 1))
         #expect(renamed.lines[0].expression.hasSameContent(as: try Keyed.tree("b:5")))

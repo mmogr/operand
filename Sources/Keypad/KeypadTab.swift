@@ -3,8 +3,8 @@
 public enum KeypadTab: Hashable, Sendable, CaseIterable {
     /// Fractions, powers, roots, brackets and the commonest constants.
     case basic
-    /// Integrals, derivatives, limits, sums, a matrix, and what starts the
-    /// definition of a function.
+    /// Integrals, derivatives, limits, sums, a matrix, and a function
+    /// of one's own.
     case calculus
     /// The trigonometric and hyperbolic functions and their inverses.
     case trigonometry

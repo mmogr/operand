@@ -76,9 +76,9 @@ struct Scope {
         }
         guard case .name(let name) = parts[0] else {
             guard case .function(let name, let parameters) = parts[0] else { return .asTyped }
-            return define(name, of: parameters, as: parts[1], isRounded: !line.rounded.isEmpty)
+            return define(name, of: parameters, as: parts[1], on: line)
         }
-        guard definitions[name] == nil else { return .refused(.definedTwice(name)) }
+        guard definitions[name] == nil else { return .refused(.definedTwice(name, isDrawnAsEquation: false)) }
         meanings[name] = .value
         let reach = reach(of: parts[1])
         guard !reach.contains(name) else {
@@ -144,13 +144,14 @@ struct Scope {
     }
 
     /// The state of a line that defines the function `name`, whose
-    /// parameters are the names in `parameters`, as `body`, which holds a
-    /// rounded coordinate of a point if `isRounded`.
+    /// parameters are the names in `parameters`, as `body`.
     private mutating func define(
-        _ name: Name, of parameters: [Structure], as body: Structure, isRounded: Bool
+        _ name: Name, of parameters: [Structure], as body: Structure, on line: Line
     ) -> LineState {
         guard !Name.engineFunctions.contains(name) else { return .refused(.functionIsBuiltIn(name)) }
-        guard definitions[name] == nil else { return .refused(.definedTwice(name)) }
+        guard definitions[name] == nil else {
+            return .refused(.definedTwice(name, isDrawnAsEquation: line.expression.definableFunction != nil))
+        }
         meanings[name] = .function(parameters: parameters.count)
         let names = parameters.compactMap { if case .name(let name) = $0 { name } else { nil } }
         let reach = reach(of: body, besides: Set(names))
@@ -167,7 +168,7 @@ struct Scope {
         do throws(LineError) {
             functions[name] = Function(
                 parameters: names, body: try substitution.apply(to: body, parameters: Set(names)))
-            definitions[name] = Definition(given: isRounded ? .rounded : .function, reach: reach)
+            definitions[name] = Definition(given: line.rounded.isEmpty ? .function : .rounded, reach: reach)
             reading = functions[name].map { .operation(.define, [.function(name, parameters), $0.body]) }
             return .asTyped
         } catch {

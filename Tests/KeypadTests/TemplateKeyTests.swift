@@ -16,6 +16,8 @@ struct TemplateKeyTests {
             case .edit(.insertTemplate), .edit(.insertTemplateOverOperand), .edit(.insertPowerOfE):
                 let tree = try #require(key.template, "\(key.name)")
                 #expect(tree.root.nodes.count == 1, "\(key.name)")
+            case .edit(.insertCall):
+                #expect(try #require(key.template, "\(key.name)").root.nodes.count == 2, "\(key.name)")
             default: #expect(key.template == nil, "\(key.name)")
             }
         }
