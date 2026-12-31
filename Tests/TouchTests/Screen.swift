@@ -24,14 +24,15 @@ import XCTest
     /// the size the simulator has or at the largest there is. With `heldUp` the app
     /// is held up for that many seconds from each touch of its lines, as a busy one
     /// is, and is told only then of what the finger did meanwhile. If it `turns`, it
-    /// asks the system to turn it on its side.
+    /// asks the system to turn it on its side. Its keypad has the key of the brace, which
+    /// it has not otherwise, if it `hasBrace`.
     init(
         worksheet: URL, opening lines: [String]..., plotted: Bool = false, textIsLargest: Bool = false,
-        heldUp: Double? = nil, turns: Bool = false, plotting: Set<String> = []
+        heldUp: Double? = nil, turns: Bool = false, plotting: Set<String> = [], hasBrace: Bool = false
     ) {
         let app = Self.launched(
             on: worksheet, opening: lines, plotted: plotted, textIsLargest: textIsLargest, heldUp: heldUp,
-            turns: turns, plotting: plotting)
+            turns: turns, plotting: plotting, hasBrace: hasBrace)
         self.init(app)
     }
 
@@ -44,7 +45,7 @@ import XCTest
     /// The app as it is started, which may show nothing yet.
     static func launched(
         on worksheet: URL, opening lines: [[String]], plotted: Bool = false, textIsLargest: Bool = false,
-        heldUp: Double? = nil, turns: Bool = false, plotting: Set<String> = []
+        heldUp: Double? = nil, turns: Bool = false, plotting: Set<String> = [], hasBrace: Bool = false
     ) -> XCUIApplication {
         if !lines.isEmpty {
             do {
@@ -60,6 +61,7 @@ import XCTest
         app.launchEnvironment["OPERAND_WORKSHEET_FOLDER"] = worksheet.path(percentEncoded: false)
         if let heldUp { app.launchEnvironment["OPERAND_HELD_UP"] = "\(heldUp)" }
         if turns { app.launchEnvironment["OPERAND_TURNED"] = "1" }
+        if hasBrace { app.launchEnvironment["OPERAND_BRACE_KEY"] = "1" }
         app.launch()
         return app
     }
@@ -94,6 +96,11 @@ import XCTest
 
     /// The expression that has `part` in what it reads.
     func line(holding part: String) -> XCUIElement { element("label == 'Expression' AND value CONTAINS %@", part) }
+
+    /// The expression whose value begins with `start`.
+    func line(beginning start: String) -> XCUIElement {
+        element("label == 'Expression' AND value BEGINSWITH %@", start)
+    }
 
     /// Where the row of the line that reads `value` is drawn, once the line has a
     /// result: the innermost element that holds both.

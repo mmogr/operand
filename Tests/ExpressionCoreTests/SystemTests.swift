@@ -103,8 +103,8 @@ struct SystemTests {
         ]
         for (row, spoken) in cases { #expect(try TreeNotation.tree(row).spokenForm() == spoken, "\(row)") }
         for (text, spoken) in [
-            ("@sys(x|=1;y=2)", "in the row 1, after x"), ("@sys(x=1;|)", "in the row 2, empty"),
-            ("@sys(x=1;@frac(|;2)=x)", "in the numerator of the row 2, empty"),
+            ("@sys(x|=1;y=2)", "in row 1 of 2, after x"), ("@sys(x=1;|)", "in row 2 of 2, empty"),
+            ("@sys(x=1;@frac(|;2)=x)", "in the numerator of row 2 of 2, empty"),
         ] {
             let (tree, cursor) = try TreeNotation.place(text)
             #expect(tree.spokenPlace(of: cursor) == spoken, "\(text)")
@@ -113,7 +113,7 @@ struct SystemTests {
 
     @Test func backspaceLeavesASystemWithAnythingInItAndTakesABlankOne() throws {
         let cases = [
-            ("@sys(|;)", "|"), ("@sys(;)|", "|"), ("@sys(|x=1;)", "|@sys(x=1;)"), ("@sys(x=1;|)", "@sys(x=1|;)"),
+            ("@sys(|;)", "|"), ("@sys(;)|", "|"), ("@sys(|x=1;)", "|@sys(x=1;)"), ("@sys(x=1;|)", "x=1|"),
             ("@sys(x=1;)|", "@sys(x=1;|)"), ("@sys(x=1;y|)", "@sys(x=1;|)"),
         ]
         for (before, after) in cases {

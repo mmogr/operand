@@ -35,7 +35,7 @@ extension Key {
         }
     }
 
-    /// What the key types on an empty line, if it is a call or a template that is drawn
+    /// What the key types on an empty line, if it is a call, a system or a template that is drawn
     /// as it is there: a power after `KeyTable.operand`, as its key takes what
     /// is before it. It is `nil` for a function, whose key has its name, and
     /// for brackets, whose key is `(` beside the key that closes them.
@@ -53,7 +53,7 @@ extension Key {
             return try? typed.tree.applying(.insertTemplateOverOperand(template), at: typed.cursor, ids: ids).tree
         case .edit(let edit):
             switch edit {
-            case .insertTemplate, .insertPowerOfE, .insertCall:
+            case .insertTemplate, .insertPowerOfE, .insertCall, .insertSystem:
                 return try? ExpressionTree.empty.applying(edit, at: Cursor(slot: .root, offset: 0), ids: ids).tree
             default: return nil
             }

@@ -66,8 +66,7 @@ struct SelectingSessionTests {
     }
 
     /// `1 < x ≤ 3` is not drawn as a region, so it has no badge at all; and a
-    /// system, which no key types, neither, nor the edits a matrix has, though its
-    /// rows are slots as a matrix's cells are.
+    /// system neither, though its rows are added and removed as a matrix's are.
     @Test func aChainAndASystemHaveNoBadgeAndSayWhy() throws {
         let chain = try SessionTests.typed(["1", "is less than", "x", "is less than or equal to", "3"])
         try SessionTests.selectAll(chain)
@@ -84,7 +83,7 @@ struct SelectingSessionTests {
         let system = Session(Opening(held), engine: ScriptedEngine(script: [:]), saving: UnsavedWorksheet())
         let line = system.lines[0]
         system.tap(line.id, at: Cursor(slot: .slot(.row(1), template: line.expression.root.nodes[0].id), offset: 1))
-        #expect(system.editor.matrixEdits.isEmpty && line.state == .asTyped)
+        #expect(system.editor.matrixEdits == [.addRow] && line.state == .asTyped)
         try SessionTests.selectAll(system)
         #expect(system.offers.isEmpty && !system.offersPlot && system.noOffers == "No operation takes a system.")
     }

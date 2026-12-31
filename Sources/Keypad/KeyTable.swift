@@ -24,6 +24,12 @@ public enum KeyTable {
         + letters("abcdefghijklmnopqrstuvwxyz", theta: "θ", .letters)
         + letters("ABCDEFGHIJKLMNOPQRSTUVWXYZ", theta: "Θ", .capitals, prefix: "capital ") + last + inequalities + calls
 
+    /// The brace, which puts in a system and adds its rows. No keypad has it until an
+    /// operation takes a system, as it would lead nowhere: its cell, the last of
+    /// Calc's, is empty.
+    public static let system = key(
+        "{", "system of equations", cell(.tab(.calculus), 1, 5), edit(.insertSystem))
+
     /// The keys a press held on `key` offers, from the left.
     static func held(on key: Key) -> [Key] {
         keys.filter { $0.place.part == .held(key.action) }.sorted { $0.place.tall.column < $1.place.tall.column }

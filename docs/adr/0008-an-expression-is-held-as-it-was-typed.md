@@ -151,7 +151,8 @@ way, with two to ten rows, `row.0` on, and the head `system` to version 1 of the
 structure's form: its rows, in order, all hold together. `list` stays what a
 solution set is, any of its items, and `tuple` stays a point. A row holds one
 relation and is no expression, so a brace is a whole line, and a row blank or
-half typed is held as any slot is.
+half typed is held as any slot is. Nor is a system that holds anything unwrapped
+by backspace; a blank row is taken away, and with the last but one the brace is.
 
 It has a line or a row with two of `<`, `≤`, `>` and `≥` that point the same way
 read, where it was refused. That is no new kind, as the tree holds the signs

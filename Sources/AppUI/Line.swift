@@ -62,6 +62,20 @@ public struct Line {
         action != .keypad(.answer)
     }
 
+    /// Whether a press of the key with `action` does anything on this line as it is.
+    /// The key of the brace alone has lines it does nothing on
+    /// (`ExpressionTree.addingToASystem(at:ids:)`).
+    func takes(_ action: KeyAction) -> Bool {
+        guard case .edit(.insertSystem) = action else { return Self.carriesOut(action) }
+        return (try? applying(.insertSystem)) != nil
+    }
+
+    /// What `edit` gives over the selection, or at the cursor with none.
+    private func applying(_ edit: Edit) throws(TreeEditError) -> Edited {
+        if let selection { return try tree.applying(edit, over: selection, ids: ids) }
+        return try tree.applying(edit, at: cursor, ids: ids)
+    }
+
     /// Takes the tree the worksheet holds for the line, which can have another
     /// sign after `f(x)` (`Change.editLine`) and has the same nodes, so the
     /// cursor stays where it is.
@@ -80,14 +94,10 @@ public struct Line {
     public mutating func press(_ action: KeyAction) {
         face.press(action)
         if action.onlyTurnsTheKeypad { return }
-        let selected = selection
+        let edited: Edited? = if case .edit(let edit) = action { try? applying(edit) } else { nil }
         clearSelection()
         switch action {
-        case .edit(let edit):
-            let edited =
-                if let selected { try? tree.applying(edit, over: selected, ids: ids) } else {
-                    try? tree.applying(edit, at: cursor, ids: ids)
-                }
+        case .edit:
             guard let edited else { return }
             tree = edited.tree
             cursor = edited.cursor

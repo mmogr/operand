@@ -70,9 +70,9 @@ public enum KeypadArrangement: Hashable, Sendable, CaseIterable {
         let columns: Range<Int>
     }
 
-    /// The rows of `face`, top to bottom.
-    func rows(_ face: KeypadFace) -> [[Cell]] {
-        let keys = KeyTable.keys.filter { face.parts.contains($0.place.part) }
+    /// The rows of `face`, top to bottom, with those of `added` that it shows.
+    func rows(_ face: KeypadFace, adding added: [Key] = []) -> [[Cell]] {
+        let keys = (KeyTable.keys + added).filter { face.parts.contains($0.place.part) }
         return (0..<rows).map { index in row(keys.filter { $0.place.cell(in: self).row == index }) }
     }
 

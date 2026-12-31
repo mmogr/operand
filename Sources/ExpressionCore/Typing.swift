@@ -47,19 +47,14 @@ extension ExpressionTree {
                 cursor: selection.range.isEmpty ? exponent : Cursor(slot: selection.slot, offset: start + 1))
         case .insertCall(let function, let argument):
             return try inserting(function, before: argument, over: selection, in: row, ids: ids)
+        case .insertSystem: return try addingToASystem(at: Cursor(slot: selection.slot, offset: start), ids: ids)
         case .nameSide(let side):
             let sign = Slot([Node(id: try Self.make(ids), kind: side.sign)])
             let base = Slot(Array(row[selection.range]))
             let power = Node(id: try Self.make(ids), kind: .power(base: base, exponent: sign))
             let tree = try replacing(selection.slot, with: Slot(row.replacingRun(selection.range, with: [power])))
             return Edited(tree: tree, cursor: Cursor(slot: selection.slot, offset: start + 1))
-        case .backspace:
-            guard !selection.range.isEmpty else {
-                return try backspacing(at: Cursor(slot: selection.slot, offset: start))
-            }
-            let removed = RowLevels(nodes: row, role: nil).deleted(selection.range)
-            let tree = try replacing(selection.slot, with: Slot(row.replacingRun(removed, with: [])))
-            return Edited(tree: tree, cursor: Cursor(slot: selection.slot, offset: removed.lowerBound))
+        case .backspace: return try backspacing(over: selection, in: row)
         }
     }
 

@@ -81,6 +81,9 @@ public final class Session {
     /// measures it.
     @ObservationIgnored var delays: [LineID: (request: EngineRequest, sleep: Task<Void, Never>)] = [:]
     @ObservationIgnored let clock: any Clock<Duration>
+    /// Where the caret was in the edited line at each depth of the history
+    /// (`SessionCaret.swift`).
+    @ObservationIgnored var carets: [Int: (line: LineID, cursor: Cursor)] = [:]
 
     @ObservationIgnored let saving: any WorksheetSaving
     /// The latest change put to `saving`, which the next waits for.
@@ -154,6 +157,8 @@ public final class Session {
     /// the editor's line, and the worksheet with it. The section of the line the
     /// keypad then edits is unfolded.
     public func press(_ action: KeyAction) {
+        guard action != .edit(.insertSystem) || carriesOut(action) else { return }
+        keepCaret()
         switch action {
         case .keypad(.execute): execute()
         case .keypad(.insertDivider): insertDivider()
@@ -165,6 +170,12 @@ public final class Session {
             commit()
         }
         folding.reveal(editing, in: history.present)
+    }
+
+    /// Whether a press of the key with `action` does anything. A system is a whole
+    /// line, so none goes in place of a name.
+    func carriesOut(_ action: KeyAction) -> Bool {
+        editor.takes(action) && (replacing == nil || action != .edit(.insertSystem))
     }
 
     /// Shows `tab` on the keypad.
@@ -219,6 +230,7 @@ public final class Session {
 
     /// Types `suggestion` at the cursor.
     public func choose(_ suggestion: SlotSuggestion) {
+        keepCaret()
         editor.choose(suggestion)
         commit()
     }
@@ -226,6 +238,7 @@ public final class Session {
     /// Makes the matrix edit `edit` at the cursor, if the editor offers it,
     /// and unfolds the edited line's section, as a key does.
     public func apply(_ edit: MatrixEdit) {
+        keepCaret()
         editor.apply(edit)
         commit()
         folding.reveal(editing, in: history.present)
@@ -265,7 +278,8 @@ public final class Session {
         let id = history.present.line(editing) == nil ? lines.last?.id : editing
         if let id, let line = history.present.line(id) {
             editing = id
-            editor = Line(editing: line.expression, at: editor.cursor, face: editor.face, names: line.names)
+            let caret = caret(in: line, after: editor.tree)
+            editor = Line(editing: line.expression, at: caret, face: editor.face, names: line.names)
         }
         follow()
     }
@@ -277,6 +291,7 @@ public final class Session {
         guard replacing == nil, history.present.line(editing)?.expression != editor.tree else { return }
         apply(.editLine(editing, editor.tree))
         if let line = history.present.line(editing) { editor.take(settled: line.expression) }
+        keepCaret()
     }
 
     /// Applies `change` as part of `gesture`, if one is given; any other
@@ -286,6 +301,7 @@ public final class Session {
         endSliding()
         guard let changed = try? history.applying(change, gesture: gesture) else { return }
         history = changed
+        carets[history.depth] = nil
         held = HeldAnswers()
         editor.take(names: namesAbove)
         follow()

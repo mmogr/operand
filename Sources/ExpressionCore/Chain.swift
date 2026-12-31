@@ -55,7 +55,7 @@ extension ExpressionTree {
 extension Slot {
     /// Whether the row's own signs are those of a chain, with whatever stands
     /// between them, or nothing.
-    fileprivate var isAChain: Bool {
+    var isAChain: Bool {
         let signs = nodes.map(\.kind).filter(\.isRelation)
         let comparisons = signs.compactMap { if case .comparison(let sign) = $0 { sign } else { nil } }
         return comparisons.count == signs.count && Comparison.makeAChain(comparisons)
