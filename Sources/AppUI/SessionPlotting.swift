@@ -24,8 +24,10 @@ extension Session {
     /// for are given them in the same step.
     public func plot() {
         guard offersPlot else { return }
-        apply(.plotLine(editing))
-        editor.endSelection()
+        step {
+            apply(.plotLine(editing))
+            editor.endSelection()
+        }
     }
 
     /// The line `id` as a touch and hold lifts it, to be dropped on the graph:

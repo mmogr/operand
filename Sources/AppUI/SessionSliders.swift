@@ -104,13 +104,18 @@ extension Session {
 
     /// Takes `changed` as the history, in which the slider of the line `id`
     /// has moved. If the keypad edits that line it goes on from what the
-    /// slider typed, with the caret at its end.
+    /// slider typed, with the caret at its end; a drag's step is kept with the caret
+    /// of its last value.
     private func take(_ changed: History, from id: LineID) {
-        history = changed
-        held.follow(changed.present)
-        if id == editing, let line = history.present.line(id) {
-            editor = Line(editing: line.expression, face: editor.face, names: line.names)
+        let joins = changed.stepsMade == history.stepsMade && changed.depth == history.depth
+        step {
+            history = changed
+            held.follow(changed.present)
+            if id == editing, let line = history.present.line(id) {
+                editor = Line(editing: line.expression, face: editor.face, names: line.names)
+            }
         }
+        if joins { carets[history.depth]?.after = caret }
         follow()
     }
 

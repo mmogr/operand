@@ -81,9 +81,10 @@ public final class Session {
     /// measures it.
     @ObservationIgnored var delays: [LineID: (request: EngineRequest, sleep: Task<Void, Never>)] = [:]
     @ObservationIgnored let clock: any Clock<Duration>
-    /// Where the caret was in the edited line at each depth of the history
-    /// (`SessionCaret.swift`).
-    @ObservationIgnored var carets: [Int: (line: LineID, cursor: Cursor)] = [:]
+    /// Where the caret was before each step the history keeps and after it, by the
+    /// depth the step came to, and whether one is being made (`SessionCaret.swift`).
+    @ObservationIgnored var carets: [Int: (before: Caret, after: Caret)] = [:]
+    @ObservationIgnored var isStepping = false
 
     @ObservationIgnored let saving: any WorksheetSaving
     /// The latest change put to `saving`, which the next waits for.
@@ -158,16 +159,17 @@ public final class Session {
     /// keypad then edits is unfolded.
     public func press(_ action: KeyAction) {
         guard action != .edit(.insertSystem) || carriesOut(action) else { return }
-        keepCaret()
-        switch action {
-        case .keypad(.execute): execute()
-        case .keypad(.insertDivider): insertDivider()
-        case .edit(.backspace) where removesLine:
-            editor.press(action)
-            delete(editing)
-        default:
-            editor.press(action)
-            commit()
+        step {
+            switch action {
+            case .keypad(.execute): execute()
+            case .keypad(.insertDivider): insertDivider()
+            case .edit(.backspace) where removesLine:
+                editor.press(action)
+                delete(editing)
+            default:
+                editor.press(action)
+                commit()
+            }
         }
         folding.reveal(editing, in: history.present)
     }
@@ -202,8 +204,10 @@ public final class Session {
         switch history.present.execution(on: editing) {
         case .edit(let next): edit(next)
         case .start(let change, let section, let index):
-            apply(change)
-            if let started = history.present.line(in: section, at: index) { edit(started.id) }
+            step {
+                apply(change)
+                if let started = history.present.line(in: section, at: index) { edit(started.id) }
+            }
         case .stay: break
         }
     }
@@ -213,14 +217,14 @@ public final class Session {
     public func undo() {
         if replacing != nil { return cancelReplacement() }
         guard let undone = history.undone() else { return }
-        reopen(undone)
+        reopen(undone, at: carets[history.depth]?.before)
     }
 
     /// Redoes the latest step undone, if there is one; nothing while a
     /// replacement is filled in.
     public func redo() {
         guard replacing == nil, let redone = history.redone() else { return }
-        reopen(redone)
+        reopen(redone, at: carets[redone.depth]?.after)
     }
 
     /// Selects `level` of the selection's path.
@@ -230,17 +234,19 @@ public final class Session {
 
     /// Types `suggestion` at the cursor.
     public func choose(_ suggestion: SlotSuggestion) {
-        keepCaret()
-        editor.choose(suggestion)
-        commit()
+        step {
+            editor.choose(suggestion)
+            commit()
+        }
     }
 
     /// Makes the matrix edit `edit` at the cursor, if the editor offers it,
     /// and unfolds the edited line's section, as a key does.
     public func apply(_ edit: MatrixEdit) {
-        keepCaret()
-        editor.apply(edit)
-        commit()
+        step {
+            editor.apply(edit)
+            commit()
+        }
         folding.reveal(editing, in: history.present)
     }
 
@@ -268,19 +274,20 @@ public final class Session {
         editor = Line(editing: line.expression, at: place, face: editor.face, names: line.names)
     }
 
-    /// Takes `history` as the present one after an undo or a redo: the
-    /// keypad edits the same line as it is there, with the caret where it
-    /// was if it is a place there, or the last line if it is not there.
-    private func reopen(_ history: History) {
+    /// Takes `history` as the present one after an undo or a redo: the keypad edits
+    /// the line `caret` was in, with the caret there. Another line than it edited is
+    /// unfolded, as for a key.
+    private func reopen(_ history: History, at caret: Caret?) {
         leaveSlider()
         held = HeldAnswers()
         self.history = history
-        let id = history.present.line(editing) == nil ? lines.last?.id : editing
-        if let id, let line = history.present.line(id) {
-            editing = id
-            let caret = caret(in: line, after: editor.tree)
-            editor = Line(editing: line.expression, at: caret, face: editor.face, names: line.names)
+        let was = editing
+        if let line = history.present.line(caret?.line ?? editing) ?? lines.last {
+            editing = line.id
+            let place = line.id == caret?.line ? caret?.cursor : nil
+            editor = Line(editing: line.expression, at: place, face: editor.face, names: line.names)
         }
+        if editing != was { folding.reveal(editing, in: history.present) }
         follow()
     }
 
@@ -291,7 +298,6 @@ public final class Session {
         guard replacing == nil, history.present.line(editing)?.expression != editor.tree else { return }
         apply(.editLine(editing, editor.tree))
         if let line = history.present.line(editing) { editor.take(settled: line.expression) }
-        keepCaret()
     }
 
     /// Applies `change` as part of `gesture`, if one is given; any other
@@ -300,8 +306,7 @@ public final class Session {
         if gesture == nil { retitling = nil }
         endSliding()
         guard let changed = try? history.applying(change, gesture: gesture) else { return }
-        history = changed
-        carets[history.depth] = nil
+        step { history = changed }
         held = HeldAnswers()
         editor.take(names: namesAbove)
         follow()
