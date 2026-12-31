@@ -25,11 +25,13 @@ struct BubblePlace: Equatable {
     /// above with only the bubble in view. A fold that
     /// crosses from side to side can take the room beside the row, and the
     /// bubble is then past it. A row that leaves room nowhere has the bubble
-    /// over its foot or its top: where less of its `maths` is under it, and else
-    /// where there is more room, so that is over an answer beneath the maths. A
-    /// fold that crosses from top to bottom ends the bubble.
+    /// over its foot or its top: where less of its `caret`, with a gap about it, is
+    /// under it, then where less of its `maths` is, and else where there is more room.
+    /// So what is typed is in sight, and an answer beneath the maths is what it is
+    /// over. A fold that crosses from top to bottom ends the bubble.
     init?(
-        beside row: CGSize, maths: ClosedRange<Double>? = nil, after before: Double = 0,
+        beside row: CGSize, maths: ClosedRange<Double>? = nil, caret: ClosedRange<Double>? = nil,
+        after before: Double = 0,
         in space: ClosedRange<Double>, folds: [CGRect], height: Double
     ) {
         guard space.lowerBound < row.height, space.upperBound > 0 else { return nil }
@@ -48,14 +50,15 @@ struct BubblePlace: Equatable {
         places += bands.map { $0.lowerBound - height } + bands.map(\.upperBound)
         let isBeforeInView = places[0] - before >= space.lowerBound
         let clear = (isBeforeInView ? nil : isClear(places[1]) ? places[1] : nil) ?? places.first(where: isClear)
-        /// How much of the maths a bubble that far down is over.
-        func hidden(_ top: Double) -> Double {
-            maths.map { max(0, min(top + height, $0.upperBound) - max(top, $0.lowerBound)) } ?? 0
+        /// How much of `range` a bubble that far down is over.
+        func hidden(_ range: ClosedRange<Double>?, _ top: Double) -> Double {
+            range.map { max(0, min(top + height, $0.upperBound) - max(top, $0.lowerBound)) } ?? 0
         }
         let (top, foot) = (space.lowerBound, max(space.lowerBound, space.upperBound - height))
+        let typed = caret.map { $0.lowerBound - Self.gap...$0.upperBound + Self.gap }
+        let moreAtTheTop = [typed, maths].map { hidden($0, top) - hidden($0, foot) }.first { $0 != 0 }
         let hasMoreRoomAbove = -space.lowerBound > space.upperBound - row.height
-        let over =
-            hidden(top) == hidden(foot) ? (hasMoreRoomAbove ? top : foot) : hidden(top) < hidden(foot) ? top : foot
+        let over = moreAtTheTop.map { $0 < 0 } ?? hasMoreRoomAbove ? top : foot
         (down, width) = (clear ?? over, ends.min() ?? row.width)
         let hasRoomBeneath = space.upperBound - places[1] - height >= 2 * height
         givenWay = clear == places[0] ? places[0] : clear == places[1] && hasRoomBeneath ? Self.gap + height : 0

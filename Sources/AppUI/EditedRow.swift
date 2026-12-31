@@ -185,6 +185,13 @@ import Worksheet
         return !hasOnlyItsCaretMoved(since: was) || isTaller
     }
 
+    /// Whether any of the row is in view, and it is `line`'s. One that is not may not be
+    /// drawn, and where it is is then not known.
+    func isInView(as line: LineID) -> Bool {
+        guard let height, height.line == line, let inView = places?.inView else { return false }
+        return height.top + height.points > inView.lowerBound && height.top < inView.upperBound
+    }
+
     /// Whether the row is taller than the list.
     var isTaller: Bool { height.map { $0.points > room } == true }
 
@@ -260,12 +267,17 @@ struct ShowsEditedRow: ViewModifier {
         if edited.places?.show(edited, onlyCaret: onlyCaret) != true { show() }
     }
 
+    /// Shows the row, through the list itself where any of it is in view, once SwiftUI
+    /// is done with the change. A scroll asked of SwiftUI goes by how tall the row was
+    /// as it was asked, and is made after the row was shown at its new height, so a
+    /// line that a key made taller than the list was left at its foot.
     private func show() {
         edited.isToBeShown()
         guard let row = RowID(of: session.editing, in: session.history.present) else { return }
-        // Where the caret is in it is known once it is laid out.
-        if edited.isTaller, edited.height?.line == row.line, edited.places?.show(edited) == true { return }
-        proxy.scrollTo(row, anchor: edited.anchor(for: row.line))
+        guard edited.isInView(as: row.line) else {
+            return proxy.scrollTo(row, anchor: edited.anchor(for: row.line))
+        }
+        Task { if !edited.isScrolledByHand { _ = edited.places?.show(edited) } }
     }
 }
 

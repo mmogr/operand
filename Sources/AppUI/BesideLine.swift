@@ -43,8 +43,8 @@ struct BesideLine: ViewModifier {
             ? nil
             : row.flatMap { row in
                 BubblePlace(
-                    beside: row.size, maths: row.maths, after: edited?.heightBefore ?? 0, in: row.lines,
-                    folds: row.folds, height: height)
+                    beside: row.size, maths: row.maths, caret: edited?.height?.caret,
+                    after: edited?.heightBefore ?? 0, in: row.lines, folds: row.folds, height: height)
             }
         content
             .backgroundPreferenceValue(MathsPlace.self) { maths in
