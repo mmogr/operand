@@ -23,6 +23,14 @@ struct WordSizeTests {
         #expect(sizes.size(ofWidth: 70, in: 106) == 1.5)
     }
 
+    /// It is smaller than they would be without it, and they are as small.
+    @Test func aLongerNameLittleWiderThanTheShortOnesIsOfTheirSize() {
+        let widths = ["sin": 30.0, "erfi": 32, "asin": 40]
+        let sizes = WordSize(names: ["sin", "erfi", "asin"], room: 48, growth: 2.6) { widths[$0] ?? 0 }
+        #expect(sizes == WordSize(short: 1.5, long: 1.2))
+        #expect(sizes.size(ofWidth: 32, in: 48) == 1.5 && sizes.size(ofWidth: 30, in: 48) == 1.5)
+    }
+
     @Test func noNameIsLargerThanTheTextNorSmallerThanAtTheUsualSize() {
         #expect(sizes(growth: 1.1) == WordSize(short: 1.1, long: 1.1))
         #expect(sizes(growth: 1) == WordSize(short: 1, long: 1))

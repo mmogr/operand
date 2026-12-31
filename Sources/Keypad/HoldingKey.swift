@@ -16,8 +16,8 @@ struct HoldingKey: View {
 
     /// How long the finger is on the key before the row is shown.
     static let delay = Duration.milliseconds(300)
-    /// What a call's label leaves clear above it for what the key offers, in
-    /// points, as its brackets are as high as that. A sign's is not.
+    /// What a call's label leaves clear above it for what the key offers, in points,
+    /// as its brackets are as high as that at the key's side.
     private static let offeredHeight = 11.0
 
     /// Where the finger is, from the key's top left, until it lifts or the
@@ -33,7 +33,7 @@ struct HoldingKey: View {
             let row = HeldRow(held.count, over: bounds, within: keypad)
             let choice = finger.flatMap(row.choice)
             label
-                .padding(.top, key.template == nil ? 0 : Self.offeredHeight)
+                .padding(.top, clearance)
                 .modifier(KeyGround(tone: KeyTone(key.action), isPressed: choice == .key))
                 .overlay(alignment: .topTrailing) { offered }
                 .gesture(
@@ -42,7 +42,9 @@ struct HoldingKey: View {
                         .onEnded { touch in lift(row.choice(at: touch.location)) }
                 )
                 .overlay(alignment: .topLeading) {
-                    if isOpen { HeldKeys(keys: held, drawing: label.drawing, row: row, choice: choice) }
+                    if isOpen {
+                        HeldKeys(keys: held, drawing: label.drawing, growth: label.growth, row: row, choice: choice)
+                    }
                 }
         }
         .task(id: finger != nil) {
@@ -61,11 +63,19 @@ struct HoldingKey: View {
         }
     }
 
+    /// What is left clear above the label. A power of e is clear of the corner at the
+    /// usual text size, and is where it would be with nothing there; its exponent gets
+    /// to the corner as it grows. A sign never does.
+    private var clearance: Double {
+        if key.isCall { return Self.offeredHeight }
+        return key.template == nil ? 0 : min(1, (label.growth - 1) * 2) * Self.offeredHeight
+    }
+
     /// What it holds, small in its corner.
     private var offered: some View {
         Text(held.map(\.mark).joined())
             .font(.caption2)
-            .italic(key.template != nil)
+            .italic(key.isCall)
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .foregroundStyle(.white.opacity(contrast == .increased ? 1 : 0.7))
             .padding(.top, 1)
@@ -88,6 +98,7 @@ struct HoldingKey: View {
 private struct HeldKeys: View {
     let keys: [Key]
     let drawing: KeyDrawing?
+    let growth: Double
     let row: HeldRow
     let choice: HeldRow.Choice?
     @Environment(\.colorSchemeContrast) private var contrast
@@ -95,7 +106,7 @@ private struct HeldKeys: View {
     var body: some View {
         HStack(spacing: KeypadView.spacing) {
             ForEach(Array(keys.enumerated()), id: \.element) { index, key in
-                KeyLabel(key: key, drawing: drawing)
+                KeyLabel(key: key, drawing: drawing, growth: growth)
                     .modifier(KeyGround(tone: choice == .offered(index) ? .execute : .digit, isPressed: false))
             }
         }

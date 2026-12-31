@@ -9,7 +9,7 @@ import Testing
 /// a line, over a selection and in place of a name; against the scripted engine.
 @MainActor @Suite(.timeLimit(.minutes(1)))
 struct FunctionKeyTests {
-    private static func press(_ names: [String], in session: Session) throws {
+    static func press(_ names: [String], in session: Session) throws {
         for name in names { session.press(try LineTests.key(name)) }
     }
 

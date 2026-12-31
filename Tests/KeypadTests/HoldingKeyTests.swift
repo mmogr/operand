@@ -35,6 +35,13 @@ import Testing
             ])
     }
 
+    @Test func aPowerOfEHasAnActionForEByItsNameAndAPressTypesThePower() async throws {
+        #expect(
+            try await Self.sent(by: "e to a power", on: .basic) == [
+                nil: .edit(.insertPowerOfE), "the constant e": .edit(.insert(.constant(.euler))),
+            ])
+    }
+
     /// What a press of the key named `name` sends, and by its name what each of
     /// its actions does.
     private static func sent(by name: String, on tab: KeypadTab) async throws -> [String?: KeyAction] {

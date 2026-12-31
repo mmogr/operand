@@ -17,7 +17,7 @@ import XCTest
         let screen = Screen(worksheet: worksheet)
         for (tab, key, line) in [
             ("Letters", "theta", "θ"), ("Trigonometry", "sine", "sine"),
-            ("More functions", "natural log", "natural log"), ("Calculus", "infinity", "infinity"),
+            ("More functions", "log", "log"), ("Calculus", "infinity", "infinity"),
             ("Basic", "pi", "pi"),
         ] {
             screen.press(tab)
@@ -45,6 +45,28 @@ import XCTest
         }
         screen.press("2", "equals", "1")
         screen.expect(screen.line("2 equals 1"), "a quick press types =")
+    }
+
+    /// Pressed one after another, the key for a power of e types one each time, and
+    /// one held on it e alone, straight above it. `ln` is beside it.
+    func testAPressHeldOnAPowerOfEOffersEAndQuickOnesTypeThePower() {
+        let screen = Screen(worksheet: worksheet)
+        let key = screen.key("e to a power")
+        for _ in 0..<3 { key.tap() }
+        let three = "the constant e to the power the constant e to the power the constant e to the power empty"
+        screen.expect(screen.line("\(three), end power, end power"), "each quick press types a power of e")
+        screen.press("execute")
+        let start = key.place(across: 0.5)
+        start.press(
+            forDuration: 1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -1.1 * key.frame.height)),
+            withVelocity: 200, thenHoldForDuration: 0.2)
+        screen.press("plus", "natural log", "2")
+        screen.expect(
+            screen.line("the constant e plus natural log of 2"), "a press held on it offers e, and ln is beside it")
+        screen.press("execute")
+        key.press(forDuration: 1)
+        screen.press("1")
+        screen.expect(screen.line("the constant e to the power 1"), "a slow press that does not leave the key is one")
     }
 
     func testADragDownFromTheMathsScrollsTheLines() {

@@ -50,7 +50,7 @@ struct LetterKeyTests {
 
     @Test func eachTabsLettersAreDrawnByTheCallerItalicForANameAndUprightForAConstant() throws {
         let digits = Self.names("xy")
-        #expect(asked(KeypadFace()) == digits.merging(["π": .constant, "e": .constant]) { $1 })
+        #expect(asked(KeypadFace()) == digits.merging(["π": .constant, "ln": .function]) { $1 })
         #expect(
             asked(KeypadFace(tab: .calculus))
                 == digits.merging(["i": .constant, "∞": .constant]) { $1 })

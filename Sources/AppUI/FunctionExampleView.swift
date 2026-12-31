@@ -20,7 +20,7 @@ struct FunctionExampleView: View {
     static let definitionSays = "defines f"
     static let words = """
         Choose the tab Calc, then the key f(x), and type = and what f is. Lines below it can use f. Another f(x) = \
-        below it is an equation, and says so. A press held on the key f(x) offers g(x) and h(x).
+        below it is an equation, and says so.
         """
 
     let pointSize: Double

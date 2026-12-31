@@ -85,14 +85,15 @@ least 580 points across, four rows of three to the left of them, with a gap
 between, so the keypad is four rows high and leaves the lines more room:
 
 - `Basic`, where the keypad opens: fraction, power, square root, root, the
-  brackets, absolute value, e to a power, π, e, the degree mark and the
+  brackets, absolute value, e to a power, ln, π, the degree mark and the
   comma;
 - `Calc`: the definite and the indefinite integral, derivative, limit, sum,
   product, matrix, ∞, i, `!`, and `f(x)`, which types that at any place in a
   line, with the caret after it, or puts f around the selection. It always
   says f and is never dimmed. The last of the twelve cells has no key yet;
 - `Trig`: the trigonometric and hyperbolic functions and their inverses;
-- `More`: the other functions the engine takes, and the section divider;
+- `More`: the other functions the engine takes, and the section divider. Its last
+  two cells have no key;
 - `abc`: the letters a to z in order across the keypad and θ beside shift,
   which turns them to A to Z and Θ for one letter. They take the place of the digits too, and of all but the
   last row, with backspace and the next-slot key where the digits have them.
@@ -100,7 +101,8 @@ between, so the keypad is four rows high and leaves the lines more room:
 A press held on `=` offers `<`, `>`, `≤` and `≥` in a row over it, and what the
 finger lifts from is typed. `=` shows the four small in its corner, and has an
 action for each in VoiceOver. A quick press types `=`. A press held on `f(x)`
-offers `g(x)` and `h(x)` in the same way, and has g and h in its corner.
+offers `g(x)` and `h(x)` in the same way, and has g and h in its corner. One held
+on `eˣ` offers e, which it has in its corner.
 
 The tabs, `Basic`, `Calc`, `Trig`, `More` and `abc`, are the system's tab bar.
 A tab stays until another is chosen, and choosing one leaves the line, its
@@ -108,10 +110,11 @@ cursor and its selection as they are.
 
 A letter is drawn in italic and a constant upright, on its key as in the
 worksheet, so the letter e and the constant e are told apart where they are
-typed. The key for eˣ types the constant.
+typed. The key for eˣ types the constant, and there is no key for `exp`, which is the
+same. A line that has it is read as before.
 
 Every atom, template, constant and function that is meant to be typed has a
-key, and a test fails when one has none.
+key, or is offered by one, and a test fails when one has none.
 
 The keys, their tabs and their actions are one table in the source. The
 keypad view draws that table and holds no key of its own.
