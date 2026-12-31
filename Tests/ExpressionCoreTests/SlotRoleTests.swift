@@ -40,6 +40,16 @@ struct SlotRoleTests {
             .count == 2)
     }
 
+    @Test func aRowIsNamedByItsPlaceAndWrittenOneWayOnly() {
+        for row in [0, 1, 9, 12] {
+            #expect(SlotRole.row(row).key == "row.\(row)")
+            #expect(SlotRole(key: "row.\(row)") == .row(row))
+        }
+        for key in ["row", "row.", "row.01", "row.-1", "row.+1", "row.a", "row.0.0", "Row.0", "cell.0", "row.٣"] {
+            #expect(SlotRole(key: key) == nil, "\(key)")
+        }
+    }
+
     @Test func aCellIsWrittenOneWayOnly() {
         for key in [
             "cell", "cell.0", "cell.0.0.0", "cell.-1.0", "cell.01.0", "cell.0.", "cell..0", "cell.a.0",

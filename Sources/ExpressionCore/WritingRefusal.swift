@@ -6,8 +6,14 @@ public enum WritingRefusal: Error, Hashable, Sendable {
     case barsAroundAMatrix
     /// A list: in a row, items split by commas in brackets read as a tuple.
     case listNotHeld
-    /// An equation, an inequality or a definition anywhere but the whole of the line.
+    /// An equation, an inequality or a definition anywhere but the whole of the
+    /// line, a row of a system or, for an equation, an item of a tuple; and an
+    /// inequality with another as a side that makes no chain with it.
     case relationInsideASlot
+    /// A system anywhere but the whole of the line.
+    case systemNotWhole
+    /// A row of a system that is no equation, inequality or chain.
+    case rowWithoutARelation
     /// The variable of an integral, a sum, a product, a limit or a
     /// derivative is not a name.
     case variableNotAName
@@ -23,7 +29,8 @@ public enum WritingRefusal: Error, Hashable, Sendable {
     /// What a definition defines is not a name, or a function of names.
     case definitionLeftSide
     /// The tree would pass its bounds, a matrix is past
-    /// `MatrixCells.maximumRows` or `maximumColumns`, or the structure is
+    /// `MatrixCells.maximumRows` or `maximumColumns`, a system is past
+    /// `SystemRows.maximum`, or the structure is
     /// past its own bounds.
     case tooLarge
     /// The identity source has none left.

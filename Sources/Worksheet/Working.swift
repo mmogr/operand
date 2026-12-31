@@ -60,6 +60,7 @@ extension Line {
     func working(_ structure: Structure, arguments: [Structure]) -> LineState {
         if origin == nil, structure.isShownAsTyped { return .asTyped }
         if structure.isInequality { return .refused(.takesNoInequality) }
+        if case .operation(.system, _) = structure { return .refused(.takesNoSystem) }
         let request = EngineRequest(
             operation: origin?.operation ?? .simplify, expression: structure, arguments: arguments)
         if case .answered(_, let asked) = state, asked == request { return state }
@@ -74,14 +75,16 @@ extension Line {
 
 extension Structure {
     /// Whether a line typed as this has nothing to work out: an equation, an
-    /// inequality, a list, a tuple or a matrix, which simplify does not apply to (as
+    /// inequality or a chain, a system, a list, a tuple or a matrix, which simplify does not apply to (as
     /// `Operation.Target` reads an expression), or one name or constant,
     /// which is its own value. π and e are too, but each has a decimal to show,
     /// which the engine gives once it has answered (`Line.decimalToAsk`).
     var isShownAsTyped: Bool {
         switch self {
         case .constant(let constant): constant != .pi && constant != .euler
-        case .name, .matrix, .operation(.equation, _), .operation(.list, _), .operation(.tuple, _): true
+        case .name, .matrix, .operation(.equation, _), .operation(.list, _), .operation(.tuple, _),
+            .operation(.system, _):
+            true
         default: isInequality
         }
     }

@@ -70,6 +70,7 @@ extension TreeNotation {
         case .limit: return "@lim" + template
         case .derivative: return "@diff" + template
         case .matrix(let cells): return "@mat\(cells.size.rows)x\(cells.size.columns)" + template
+        case .system: return "@sys" + template
         }
     }
 }

@@ -132,12 +132,19 @@ struct RowLevels {
             if let side = unit(run, splitAt: 2) {
                 if let term = unit(run, splitAt: 1), splits(side, at: 1) { levels.append((term, "term")) }
                 if splits(item, at: 2) {
-                    levels.append((side, side.upperBound < item.upperBound ? "left side" : "right side"))
+                    levels.append((side, name(ofSide: side, in: item)))
                 }
             }
             if item.count < nodes.count { levels.append((item, role == .argument ? "argument" : "item")) }
         }
         return levels
+    }
+
+    /// A side's name in a breadcrumb: the left, the right, or, between the two
+    /// signs of a chain, the middle.
+    private func name(ofSide side: Range<Int>, in item: Range<Int>) -> String {
+        guard side.upperBound < item.upperBound else { return "right side" }
+        return side.lowerBound > item.lowerBound ? "middle" : "left side"
     }
 
     /// A call's name in a breadcrumb: the function's, or a power when it is

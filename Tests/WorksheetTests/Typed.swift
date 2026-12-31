@@ -20,6 +20,14 @@ enum Typed {
         try ExpressionTree(writing: try structure(expression), ids: IdentitySource())
     }
 
+    /// The tree of `system` with what its first row holds taken out.
+    static func withABlankRow(_ system: String) throws -> ExpressionTree {
+        let tree = try tree(system)
+        guard let (node, rows) = tree.root.system else { return tree }
+        let blank = SystemRows([Slot()] + rows.rows.dropFirst())!
+        return try ExpressionTree(root: Slot([Node(id: node.id, kind: .system(blank))]))
+    }
+
     /// A line part way through being typed: `1 +`.
     static func unfinished() throws -> ExpressionTree {
         try ExpressionTree(

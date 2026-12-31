@@ -321,6 +321,8 @@ def build(structure, held=False, root=rows.odd_root):
         raise Refused("a definition is not something to work out")
     if head in ("lt", "gt", "le", "ge"):
         raise Refused("no operation takes an inequality")
+    if head == "system":
+        raise Refused("no operation takes a system")
     root = None if len(children) == OWN.get(head) else root
     built = [build(child, held, root) for child in children]
     if head in OF_A_HELD and isinstance(built[0], sizes.Kept):

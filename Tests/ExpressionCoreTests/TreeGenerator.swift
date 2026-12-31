@@ -78,6 +78,9 @@ struct TreeGenerator {
             let (rows, columns) = (Int.random(in: 1...3, using: &random), Int.random(in: 1...3, using: &random))
             let cells = (0..<rows).map { _ in (0..<columns).map { _ in slot(depth: depth) } }
             return .matrix(MatrixCells(cells)!)
+        case .system:
+            let count = Int.random(in: SystemRows.minimum...4, using: &random)
+            return .system(SystemRows((0..<count).map { _ in slot(depth: depth) })!)
         }
     }
 
@@ -96,7 +99,7 @@ extension KindTag {
             .degree, .comma:
             true
         case .fraction, .power, .root, .function, .absoluteValue, .brackets, .integral, .sum, .product, .limit,
-            .derivative, .matrix:
+            .derivative, .matrix, .system:
             false
         }
     }

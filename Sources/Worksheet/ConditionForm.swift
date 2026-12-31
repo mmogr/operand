@@ -8,7 +8,7 @@ public enum ConditionForm: Hashable, Sendable {
     case names([Name])
 
     /// Two sides and the relation between them, or three and two: `−1 ≤ a ≤ 1`. A
-    /// tree holds one relation at most, so each side is a tree of its own.
+    /// tree has no ≠, so each side is a tree of its own.
     public struct Statement: Hashable, Sendable {
         public let sides: [Side]
         /// One fewer than the sides.

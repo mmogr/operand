@@ -32,7 +32,8 @@ struct DefiningSignTests {
     private static let wrongCount = Reading.says(
         "This function is given more or fewer values than its definition takes.")
     private static let emptyBox = Reading.says("A box here is empty.")
-    private static let oneRelation = Reading.says("A line holds one =, :=, <, >, ≤ or ≥ at most.")
+    private static let oneRelation = Reading.says(
+        "A line or a row holds one sign such as = or <, or two of <, ≤, > and ≥ that point the same way.")
     private static let gone = Reading.says(
         "No line above defines f. To define it here, delete the = and type it again.")
     private static let twice = Reading.says(

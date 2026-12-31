@@ -38,6 +38,8 @@ struct SpokenFormTests {
         ("@diff(x;@pow(x;3))", "the derivative with respect to x of x cubed, end derivative"),
         ("y<x+1", "y is less than x plus 1"), ("y>1", "y is greater than 1"),
         ("y≤1", "y is less than or equal to 1"), ("y≥-1", "y is greater than or equal to negative 1"),
+        ("1<x≤3", "1 is less than x, which is less than or equal to 3"),
+        ("@sys(x=1;)", "System of 2 equations. Row 1 of 2: x equals 1. Row 2 of 2: empty"),
         ("y≤", "y is less than or equal to"), ("@sqrt(x)<", "the square root of x is less than"),
         ("2x+3=7", "2 x plus 3 equals 7"), ("@f(x):=@pow(x;2)", "f of x is defined as x squared"),
         ("@br(1,2)", "open bracket 1 comma 2 close bracket"),

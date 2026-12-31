@@ -416,10 +416,44 @@ an inequality with signs	inequality	-x<-1	["lt",["mul",-1,"x"],-1]
 an inequality of a product and a fraction	inequality	2@br(x+1)≥@frac(1;2)	["ge",["mul",2,["add","x",1]],["div",1,2]]
 nothing after an inequality	missingOperand	x<	refused missingOperand x{<}
 nothing before an inequality	missingOperand	≥1	refused missingOperand {≥}1
-a chain	moreThanOneRelation	1<x<3	refused moreThanOneRelation 1<x{<}3
+a chain	chain	1<x<3	["lt",["lt",1,"x"],3]
 an inequality and equals	moreThanOneRelation	y=x≤1	refused moreThanOneRelation y=x{≤}1
 a name defined as an inequality	moreThanOneRelation	a:=x>1	refused moreThanOneRelation a:=x{>}1
 an inequality in a slot	relationInsideASlot	@frac(x<1;2)	refused relationInsideASlot @frac(x{<}1;2)
 an inequality in brackets	relationInsideASlot	@br(x>1)	refused relationInsideASlot @br(x{>}1)
 an inequality in a tuple	relationInsideASlot	@br(x=1,y≤2)	refused relationInsideASlot @br(x=1,y{≤}2)
 an inequality in a function's argument	relationInsideASlot	@sin(x≥1)	refused relationInsideASlot @sin(x{≥}1)
+a chain of two signs	chain	0<x≤3	["le",["lt",0,"x"],3]
+a chain that points the other way	chain	3≥x>1	["gt",["ge",3,"x"],1]
+a chain of sums and fractions	chain	-1≤2x-y<@frac(1;2)	["lt",["le",-1,["add",["mul",2,"x"],["mul",-1,"y"]]],["div",1,2]]
+two equals signs	moreThanOneRelation	x=y=3	refused moreThanOneRelation x=y{=}3
+two signs that point opposite ways	moreThanOneRelation	1<x>0	refused moreThanOneRelation 1<x{>}0
+two signs that point opposite ways, the first greater	moreThanOneRelation	1≥x≤2	refused moreThanOneRelation 1≥x{≤}2
+an inequality and then equals	moreThanOneRelation	0<x=3	refused moreThanOneRelation 0<x{=}3
+a chain and one sign more	moreThanOneRelation	0<x<y<3	refused moreThanOneRelation 0<x<y{<}3
+a chain and equals	moreThanOneRelation	0<x<y=3	refused moreThanOneRelation 0<x<y{=}3
+a name defined as a chain	moreThanOneRelation	a:=1<x<3	refused moreThanOneRelation a:=1{<}x<3
+a chain with no middle	missingOperand	1<≤3	refused missingOperand 1{<}≤3
+a chain with no end	missingOperand	1<x≤	refused missingOperand 1<x{≤}
+a chain with no start	missingOperand	<x≤3	refused missingOperand {<}x≤3
+a chain in brackets	relationInsideASlot	@br(1<x<3)	refused relationInsideASlot @br(1{<}x<3)
+a system of two equations	system	@sys(x+y=3;x-y=1)	["system",["eq",["add","x","y"],3],["eq",["add","x",["mul",-1,"y"]],1]]
+a system of an equation, an inequality and a chain	system	@sys(y=x+1;y>0;0<x≤3)	["system",["eq","y",["add","x",1]],["gt","y",0],["le",["lt",0,"x"],3]]
+a system with one row twice	system	@sys(x=1;x=1)	["system",["eq","x",1],["eq","x",1]]
+a tuple of equations, which is no system	tuple	@br(x+y=3,x-y=1)	["tuple",["eq",["add","x","y"],3],["eq",["add","x",["mul",-1,"y"]],1]]
+a system with a blank row	emptySlot	@sys(x+y=3;)	refused emptySlot @sys(x+y=3;{})
+a system with a blank row above	emptySlot	@sys(;x+y=)	refused emptySlot @sys({};x+y=)
+a row with no sign	rowWithoutARelation	@sys(x=1;x+y)	refused rowWithoutARelation @sys(x=1;{x+y})
+a row that defines	definitionInARow	@sys(x=1;a:=2)	refused definitionInARow @sys(x=1;a{:=}2)
+a row that defines a function	definitionInARow	@sys(f@br(x):=2;x=1)	refused definitionInARow @sys(f@br(x){:=}2;x=1)
+a row that starts as a function does	nameBeforeBrackets	@sys(f@br(x)=2;x=1)	refused nameBeforeBrackets @sys(f{@br(x)}=2;x=1)
+a comma in a row	commaOutsideAnArgumentList	@sys(x=1,y=2;x=1)	refused commaOutsideAnArgumentList @sys(x=1{,}y=2;x=1)
+two equals signs in a row	moreThanOneRelation	@sys(x=y=3;x=1)	refused moreThanOneRelation @sys(x=y{=}3;x=1)
+nothing after the sign of a row	missingOperand	@sys(x=1;y=)	refused missingOperand @sys(x=1;y{=})
+a system in a row	systemNotWhole	@sys(@sys(x=1;y=2);x=1)	refused systemNotWhole @sys({@sys(x=1;y=2)};x=1)
+a system in brackets	systemNotWhole	@br(@sys(x=1;y=2))	refused systemNotWhole @br({@sys(x=1;y=2)})
+a system with a blank row in a fraction	systemNotWhole	@frac(@sys(x=1;);2)	refused systemNotWhole @frac({@sys(x=1;)};2)
+a name defined as a system	systemNotWhole	a:=@sys(x=1;y=2)	refused systemNotWhole a:={@sys(x=1;y=2)}
+a system after a number	systemNotWhole	2@sys(x=1;y=2)	refused systemNotWhole 2{@sys(x=1;y=2)}
+a system before a sign	systemNotWhole	@sys(x=1;y=2)=3	refused systemNotWhole {@sys(x=1;y=2)}=3
+two systems on a line	systemNotWhole	@sys(x=1;y=2)@sys(x=1;y=2)	refused systemNotWhole {@sys(x=1;y=2)}@sys(x=1;y=2)

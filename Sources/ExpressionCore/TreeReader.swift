@@ -1,5 +1,6 @@
 /// Reads a tree to its structure: the line's own row, where `=`, `:=` or
-/// an inequality's sign may stand, and each template's slots, read again as rows. See `ReadingRule`
+/// an inequality's sign may stand, as an `=` or an inequality's may in a row of
+/// a system (`RelationReading.swift`), and each template's slots, read again as rows. See `ReadingRule`
 /// for the rules and `ReadingRefusal` for every refusal.
 ///
 /// Templates are read from the innermost out, each once, before the row
@@ -116,33 +117,6 @@ final class TreeReader {
         return built
     }
 
-    private func readLine() throws(ReadingRefusal) -> Built {
-        let row = tree.root.nodes
-        guard !row.isEmpty else { throw ReadingRefusal(.emptyRow, Selection(slot: .root, range: 0..<0)) }
-        let tokens = try RowToken.tokens(of: row, in: .root)
-        let reader = RowReader(trees: self, slot: .root)
-        if let comma = tokens.first(where: \.isComma) { throw refusal(.commaOutsideAnArgumentList, comma, .root) }
-        let relations = tokens.indices.filter { tokens[$0].isRelation }
-        if relations.count > 1 { throw refusal(.moreThanOneRelation, tokens[relations[1]], .root) }
-        guard let relation = relations.first else { return try reader.expression(tokens[...]) }
-        let (left, right) = (tokens[..<relation], tokens[(relation + 1)...])
-        guard !right.isEmpty, !left.isEmpty else { throw refusal(.missingOperand, tokens[relation], .root) }
-        let place = Selection(slot: .root, range: tokens[relation].range)
-        if case .equals = tokens[relation].kind {
-            return try Built.operation(
-                .equation, [try reader.expression(left), try reader.expression(right)], at: place)
-        }
-        if case .comparison(let comparison) = tokens[relation].kind {
-            return try Built.operation(
-                comparison.head, [try reader.expression(left), try reader.expression(right)], at: place)
-        }
-        let head = try definedHead(left)
-        record(
-            Selection(slot: .root, range: (left.first?.range.lowerBound ?? 0)..<(left.last?.range.upperBound ?? 0)),
-            head)
-        return try Built.operation(.define, [head, try reader.expression(right)], at: place)
-    }
-
     /// A template's slot read as a row that holds no relation or comma.
     func slot(_ reference: SlotReference) throws(ReadingRefusal) -> Built {
         let tokens = try tokens(of: reference)
@@ -242,7 +216,7 @@ final class TreeReader {
     }
 
     /// The tokens of a slot that holds something.
-    private func tokens(of reference: SlotReference) throws(ReadingRefusal) -> [RowToken] {
+    func tokens(of reference: SlotReference) throws(ReadingRefusal) -> [RowToken] {
         let row = slot(at: reference)?.nodes ?? []
         guard !row.isEmpty else { throw ReadingRefusal(.emptySlot, Selection(slot: reference, range: 0..<0)) }
         return try RowToken.tokens(of: row, in: reference)
@@ -250,7 +224,7 @@ final class TreeReader {
 
     /// What `:=` defines: a name, or a name and its parameters, each one
     /// name, in brackets after it or as a function template.
-    private func definedHead(_ left: ArraySlice<RowToken>) throws(ReadingRefusal) -> Built {
+    func definedHead(_ left: ArraySlice<RowToken>) throws(ReadingRefusal) -> Built {
         let place = Selection(
             slot: .root, range: (left.first?.range.lowerBound ?? 0)..<(left.last?.range.upperBound ?? 0))
         let refused = ReadingRefusal(.definitionLeftSide, place)
@@ -282,7 +256,7 @@ final class TreeReader {
         return items
     }
 
-    private func refusal(_ reason: ReadingRefusal.Reason, _ token: RowToken, _ slot: SlotReference) -> ReadingRefusal {
+    func refusal(_ reason: ReadingRefusal.Reason, _ token: RowToken, _ slot: SlotReference) -> ReadingRefusal {
         ReadingRefusal(reason, Selection(slot: slot, range: token.range))
     }
 }
@@ -291,6 +265,7 @@ extension RowToken {
     var isComma: Bool { if case .comma = kind { true } else { false } }
     var isEquals: Bool { if case .equals = kind { true } else { false } }
 
+    /// Whether it is a sign between two sides, as `NodeKind.isRelation` says.
     var isRelation: Bool {
         switch kind {
         case .equals, .defines, .comparison: true

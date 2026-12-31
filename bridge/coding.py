@@ -40,6 +40,7 @@ CONSTANTS = ("pi", "e", "i", "infinity", "whole-number")
 HEADS = {
     "add": range(2, MAXIMUM_NODES + 1), "mul": range(2, MAXIMUM_NODES + 1),
     "list": range(2, MAXIMUM_NODES + 1), "tuple": range(2, MAXIMUM_NODES + 1),
+    "system": range(2, MAXIMUM_NODES + 1),
     "div": (2,), "pow": (2,), "root": (2,), "eq": (2,), "lt": (2,), "gt": (2,), "le": (2,), "ge": (2,),
     "define": (2,), "derivative": (2,),
     "sqrt": (1,), "abs": (1,), "factorial": (1,), "degrees": (1,),
@@ -50,7 +51,7 @@ HEADS = {
 INEQUALITIES = ("lt", "gt", "le", "ge")
 NOT_EQUAL = "ne"
 # The heads that no side of a statement has in it.
-_NOT_IN_A_SIDE = INEQUALITIES + (NOT_EQUAL, "eq", "define", "list", "tuple", "matrix")
+_NOT_IN_A_SIDE = INEQUALITIES + (NOT_EQUAL, "eq", "define", "list", "tuple", "system", "matrix")
 # Python refuses to turn more digits than this into an int at once.
 _CHUNK = 4000
 

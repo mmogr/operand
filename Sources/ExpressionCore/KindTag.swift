@@ -33,4 +33,5 @@ enum KindTag: String, CaseIterable {
     case limit
     case derivative
     case matrix
+    case system
 }

@@ -16,9 +16,10 @@ public enum Phrase: CaseIterable, Sendable {
     case integral, definiteIntegral
     case shortSum, sum, shortProduct, product, shortLimit, limit, shortDerivative, derivative
     case shortLimitFromLeft, limitFromLeft, shortLimitFromRight, limitFromRight
-    case equation, definition, lessThan, greaterThan, atMost, atLeast
+    case equation, definition, lessThan, greaterThan, atMost, atLeast, chain
+    case systemOfEquations, systemOfRows, systemRow
     case numerator, denominator, base, exponent, index, radicand, argument, contents
-    case lowerLimit, upperLimit, integrand, variable, target, body, cell
+    case lowerLimit, upperLimit, integrand, variable, target, body, cell, row
     case inSlot, ofSlot, after, atStart, place
 }
 
@@ -83,12 +84,15 @@ public struct SpokenLanguage: Sendable {
             .shortDerivative: "the derivative with respect to {1} of {2}",
             .derivative: "the derivative with respect to {1} of {2}, end derivative",
             .equation: "{1} equals {2}", .definition: "{1} is defined as {2}",
+            .chain: "{1}, which {2} {3}",
+            .systemOfEquations: "System of {1} equations", .systemOfRows: "System of {1} rows",
+            .systemRow: "Row {1} of {2}: {3}",
             .lessThan: "{1} is less than {2}", .greaterThan: "{1} is greater than {2}",
             .atMost: "{1} is less than or equal to {2}", .atLeast: "{1} is greater than or equal to {2}",
             .numerator: "numerator", .denominator: "denominator", .base: "base", .exponent: "exponent",
             .index: "index", .radicand: "radicand", .argument: "argument", .contents: "contents",
             .lowerLimit: "lower limit", .upperLimit: "upper limit", .integrand: "integrand", .variable: "variable",
-            .target: "target", .body: "body", .cell: "entry row {1} column {2}",
+            .target: "target", .body: "body", .cell: "entry row {1} column {2}", .row: "row {1}",
             .inSlot: "in the {1}", .ofSlot: "{1} of the {2}", .after: "after {1}", .atStart: "at the start",
             .place: "{1}, {2}",
         ],

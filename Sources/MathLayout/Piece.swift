@@ -43,6 +43,8 @@ public enum Delimiter: Hashable, Sendable {
     case openSquare
     /// `]`, after a matrix.
     case closeSquare
+    /// `{`, before a system's rows.
+    case openBrace
 
     var glyph: String {
         switch self {
@@ -51,6 +53,7 @@ public enum Delimiter: Hashable, Sendable {
         case .bar: "|"
         case .openSquare: "["
         case .closeSquare: "]"
+        case .openBrace: "{"
         }
     }
 }

@@ -23,7 +23,7 @@ struct DefiningSignReadingTests {
     private static func rowsThatDiffer(below above: [String]) throws -> [String] {
         let text = SavedExample.text(try CommittedFile.bytes("fixtures/reading.tsv"))
         let rows = text.split(separator: "\n").map { $0.split(separator: "\t", omittingEmptySubsequences: false)[2] }
-        #expect(rows.count == 425)
+        #expect(rows.count == 459)
         let worksheet = try Worksheet().pressing(above + [""])
         let line = try #require(worksheet.lines.last)
         return try rows.map(String.init).filter { row in

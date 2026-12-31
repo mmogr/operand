@@ -24,6 +24,8 @@ public enum TreeDecodingError: Error, Hashable, Sendable {
     /// A matrix has a cell past `MatrixCells.maximumRows` or
     /// `MatrixCells.maximumColumns`.
     case matrixTooLarge
+    /// A system has a row past `SystemRows.maximum`.
+    case tooManyRows
     case invalidDigit(Int)
     case invalidName(String)
     /// A constant this version does not have.

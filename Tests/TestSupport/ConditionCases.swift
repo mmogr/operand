@@ -38,6 +38,7 @@ public enum ConditionCases {
         ("a chain with not equal in it", #"[["le",["ne","a",0],1]]"#),
         ("not equal to a relation", #"[["ne","a",["lt","b",0]]]"#),
         ("a list in a side", #"[["gt",["list","a","b"],0]]"#),
+        ("a system in a side", #"[["gt",["system",["eq","a",1],["eq","b",2]],0]]"#),
         ("a relation inside a side", #"[["gt",["add",1,["gt","a",0]],0]]"#),
         ("a matrix in a side", #"[["gt",["determinant",["matrix",["a"]]],0]]"#),
         ("any whole number", #"[["gt",["mul","a",["constant","whole-number"]],0]]"#),

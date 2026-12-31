@@ -19,7 +19,7 @@ public enum Malformation: Error, Hashable, Sendable {
     /// Templates nested more than `ExpressionTree.maximumDepth` deep.
     case tooDeep
     /// More than `ExpressionTree.maximumNodes` nodes, each cell of a matrix
-    /// counted as one.
+    /// and each row of a system counted as one.
     case tooManyNodes
 }
 
@@ -35,8 +35,8 @@ extension ExpressionTree {
 
     /// The most nodes in a tree. An engine's result can be long, and a
     /// number of some thousands of digits is that many nodes, so the bound
-    /// leaves room for several of them. Each cell of a matrix counts as a
-    /// node too, since each takes bytes of its own in the encoded form.
+    /// leaves room for several of them. Each cell of a matrix and each
+    /// row of a system counts as a node too, since each takes bytes of its own in the encoded form.
     public static let maximumNodes = 10_000
 
     /// `nil` when the tree is well formed; otherwise the first thing wrong
@@ -63,7 +63,10 @@ extension Slot {
             guard seen.insert(node.id).inserted else { return .repeatedIdentity(node.id) }
             let slots = node.kind.slots
             count += 1
-            if case .matrix = node.kind { count += slots.count }
+            switch node.kind {
+            case .matrix, .system: count += slots.count
+            default: break
+            }
             guard count <= limit else { return .tooManyNodes }
             guard slots.isEmpty || rowDepth < depth else { return .tooDeep }
             pending += slots.reversed().map { ($0.slot.nodes[...], rowDepth + 1) }

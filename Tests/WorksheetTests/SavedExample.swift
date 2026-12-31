@@ -7,13 +7,15 @@ import TestSupport
 /// The worksheet `fixtures/worksheet-version-5.json` saves, and that file,
 /// and the same worksheet saved in version 6, with an inequality, and in each
 /// earlier version, without what that version does not have. In version 7 what is
-/// said beside an answer is what no earlier one has a name for, and in version 8 it
-/// says where it holds too.
+/// said beside an answer is what no earlier one has a name for, in version 8 it
+/// says where it holds too, and version 9 has a chain and two systems.
 enum SavedExample {
     /// What the answer to the equation says in version 7.
     static let unnamed: EngineResult.Remark = [.realSolutionsOnly, .notWhereARootIsNegative]
     /// Where the answer to the equation holds in version 8.
     static let condition = #"[["le",["lt",0,"a"],["div",["constant","pi"],2]],["ne","b",0]]"#
+    /// The system of version 9, whose second row is a chain.
+    static let system = #"["system",["eq",["add","x","y"],3],["lt",["le",["div",1,2],"x"],["add","y",1]]]"#
     /// The same worksheet in version 6, with the inequality `y ≤ x + 1`.
     static let versionSixPath = "fixtures/worksheet-version-6.json"
     /// The file's path from the root of the repository.
@@ -68,7 +70,8 @@ enum SavedExample {
     /// the worksheet is as `version` holds it, and `a`, which was a plain
     /// number before it was √2, has a slider's range, and the last line holds a
     /// point of the graph, its height rounded. In version 6 an inequality
-    /// is typed below it.
+    /// is typed below it, and in version 9 a function defined with `=`, a chain, a
+    /// system of an equation and a chain, and one with a blank row.
     static func worksheet(asIn version: Int = 5) async throws -> Worksheet {
         var worksheet = try await Worksheet().typing(
             #"["define","x",["div",1,2]]"#, #"["define","a",["sqrt",2]]"#, #"["add","a","x"]"#, "7",
@@ -112,6 +115,12 @@ enum SavedExample {
                     below: worksheet.lines[9].id))
         }
         if version >= 6 { worksheet = try await worksheet.typing(#"["le","y",["add","x",1]]"#) }
+        if version >= 9 {
+            worksheet = try await worksheet.typing(
+                #"["define",["f","x"],["pow","x",2]]"#, #"["le",["lt",0,"x"],3]"#, system, system)
+            let last = worksheet.lines[worksheet.lines.count - 1]
+            worksheet = try await worksheet.changing(.editLine(last.id, try Typed.withABlankRow(system)))
+        }
         return await worksheet.settled
     }
 

@@ -69,7 +69,12 @@ private struct StructureSpeaker {
                     defer { cells = cells.dropFirst(row.count) }
                     return Array(cells.prefix(row.count))
                 })
-        case .operation(let head, _):
+        case .operation(let head, let items):
+            if let chain = parts[index].chain {
+                // Its first two sides are said as the inequality they are.
+                let sign = Spoken(text: speaker.language.text(chain.signs[1].phrase))
+                return speaker.say(.chain, held[0], sign, held[1])
+            }
             switch head {
             case .add: return terms(children[index])
             case .mul: return product(children[index])
@@ -92,6 +97,8 @@ private struct StructureSpeaker {
             case .lessOrEqual: return speaker.say(.atMost, held[0], held[1])
             case .greaterOrEqual: return speaker.say(.atLeast, held[0], held[1])
             case .define: return speaker.say(.definition, held[0], held[1])
+            case .system:
+                return speaker.system(held, areEquations: items.allSatisfy { !$0.isInequality })
             case .list: return speaker.say(.list, speaker.list(held))
             case .tuple: return speaker.bracketed(speaker.list(held))
             case .integral: return speaker.integral(held.count == 4 ? (held[2], held[3]) : nil, held[0], held[1])

@@ -68,6 +68,7 @@ struct NodeLayout {
         case .limit: limit(&assembly)
         case .derivative: derivative(&assembly)
         case .matrix(let cells): matrix(&assembly, cells.size)
+        case .system(let rows): system(&assembly, rows)
         }
     }
 
@@ -141,7 +142,7 @@ extension NodeKind {
         case .degree: ("°", .upright)
         case .comma: (",", .upright)
         case .fraction, .power, .root, .function, .absoluteValue, .brackets, .integral, .sum, .product, .limit,
-            .derivative, .matrix:
+            .derivative, .matrix, .system:
             nil
         }
     }

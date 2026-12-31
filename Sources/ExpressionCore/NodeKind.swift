@@ -21,7 +21,8 @@ public enum NodeKind: Hashable, Sendable {
     case divide
     case equals
     case defines
-    /// `<`, `>`, `≤` or `≥`.
+    /// `<`, `>`, `≤` or `≥`. Two of them in one row that point one way make a
+    /// chain (`Chain`), which is no kind of its own.
     case comparison(Comparison)
     /// The factorial mark, `!`, after what it applies to.
     case factorial
@@ -47,4 +48,7 @@ public enum NodeKind: Hashable, Sendable {
     case derivative(variable: Slot, body: Slot)
     /// A matrix of cells in rows and columns, drawn in square brackets.
     case matrix(MatrixCells)
+    /// The equations, inequalities and chains of a system, a row each, drawn
+    /// one below another after a brace: all of them hold at once.
+    case system(SystemRows)
 }

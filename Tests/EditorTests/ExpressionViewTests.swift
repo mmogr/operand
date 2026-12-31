@@ -40,6 +40,24 @@ struct ExpressionViewTests {
         }
     }
 
+    /// Blank rows are drawn as outlines, so all the ink is the brace. Its point, by
+    /// a line down through its tip, is as tall beside ten rows as beside four.
+    @Test func aTallBraceGrowsByItsStemsAndKeepsItsPoint() throws {
+        let font = try #require(MathFont.stixTwo)
+        let points = try [4, 10].map { rows in
+            let system = Expressions().node(.system(try #require(SystemRows(Array(repeating: Slot(), count: rows)))))
+            let layout = MathLayout.Layout(try ExpressionTree(root: Slot([system])), metrics: font.metrics)
+            let ink = Drawing(layout, font: font, fontSize: 40).ink
+            let bounds = ink.boundingRect
+            #expect(abs(bounds.height - (layout.pieces[0].frame.height * 40)) < 0.01, "\(rows)")
+            let tip = stride(from: bounds.minY, to: bounds.maxY, by: 0.1).filter {
+                ink.contains(CGPoint(x: bounds.minX + bounds.width * 0.1, y: $0))
+            }
+            return (try #require(tip.last)) - (try #require(tip.first))
+        }
+        #expect(points[0] > 0 && abs(points[0] - points[1]) < 0.3, "\(points)")
+    }
+
     @Test func aTapAtACaretGivesItsPlace() throws {
         let font = try #require(MathFont.stixTwo)
         let tree = try Self.handful()[2]

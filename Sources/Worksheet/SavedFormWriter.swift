@@ -29,7 +29,8 @@ extension Worksheet {
     /// version 4 on.
     private var savedVersion: Int {
         let lines = sections.flatMap(\.lines)
-        if lines.contains(where: \.savesACondition) { return SavedForm.version }
+        if lines.contains(where: \.expression.holdsASystemOrAChain) { return SavedForm.version }
+        if lines.contains(where: \.savesACondition) { return SavedForm.versionWithNoSystem }
         if lines.contains(where: \.savesKindsOfARemark) { return SavedForm.versionWithNoCondition }
         if lines.contains(where: \.expression.holdsAComparison) { return SavedForm.versionWithNamedRemarks }
         return lines.contains(where: \.savesPoint) ? SavedForm.versionWithNoInequality : SavedForm.versionWithNoPoint

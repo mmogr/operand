@@ -88,7 +88,8 @@ struct PlotTests {
         }
         for line in [
             #"["eq","t",3]"#, #"["eq",1,2]"#, #"["lt",1,2]"#, #"["ge","t",3]"#, #"["tuple","x","y"]"#,
-            #"["eq","x",["matrix",["x",1],[0,1]]]"#,
+            #"["eq","x",["matrix",["x",1],[0,1]]]"#, #"["le",["lt",0,"x"],"y"]"#, #"["gt",["ge","y","x"],0]"#,
+            #"["system",["eq","y","x"],["eq","y",["pow","x",2]]]"#,
         ] {
             #expect(throws: PlotRefusal.notAHeight, "\(line)") { try Plot.plane(of: try Spelt.structure(line)) }
         }

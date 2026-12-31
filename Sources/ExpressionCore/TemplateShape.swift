@@ -20,6 +20,7 @@ extension NodeKind {
         case .integral: .integrand
         case .sum, .product, .limit, .derivative: .body
         case .matrix: .cell(row: 0, column: 0)
+        case .system: .row(0)
         }
     }
 
@@ -38,7 +39,8 @@ extension NodeKind {
         switch self {
         case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .comparison,
             .factorial,
-            .degree, .comma, .fraction, .root, .function, .absoluteValue, .brackets, .integral, .matrix:
+            .degree, .comma, .fraction, .root, .function, .absoluteValue, .brackets, .integral, .matrix,
+            .system:
             []
         case .power: [(.base, .start)]
         case .sum, .product, .limit, .derivative: [(.body, .end)]

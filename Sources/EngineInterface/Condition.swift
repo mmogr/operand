@@ -14,8 +14,8 @@ extension EngineResult {
     ///     ["a","b"]
     ///
     /// A statement is an inequality; or `ne` and two sides that are not equal,
-    /// which is no head of a structure; or a chain, written from its least side up
-    /// as an inequality with another on its left, so the last above is E < E ≤ E.
+    /// which is no head of a structure; or a chain (`Chain`), always from its least
+    /// side up, so the last above is E < E ≤ E.
     public struct Condition: Hashable, Sendable {
         public let content: Content
 
@@ -57,24 +57,23 @@ extension EngineResult.Condition {
 
     /// Two sides and what holds between them, or three, from the least up, and
     /// what holds between each and the next. A name is in one at least. No side
-    /// has a relation, a definition, a list, a tuple, a matrix, the constant for
+    /// has a relation, a definition, a list, a tuple, a system, a matrix, the constant for
     /// any whole number or a function named `ne` in it.
     public struct Statement: Hashable, Sendable {
         public let sides: [Structure]
         /// One fewer than the sides.
         public let relations: [Relation]
 
-        /// The statement an inequality says, or a chain of two, or `nil` for any
-        /// other structure.
+        /// The statement an inequality says, or a chain from its least side up, or
+        /// `nil` for any other structure.
         public init?(_ inequality: Structure) {
-            guard case .operation(let head, let sides) = inequality, let last = head.comparison, sides.count == 2 else {
-                return nil
-            }
-            if case .operation(let inner, let least) = sides[0], let first = inner.comparison, least.count == 2 {
-                guard [first, last].allSatisfy({ $0 == .less || $0 == .lessOrEqual }) else { return nil }
-                self.init(sides: least + [sides[1]], relations: [.comparison(first), .comparison(last)])
+            if let chain = inequality.chain {
+                guard chain.signs[0].pointsUp else { return nil }
+                self.init(sides: chain.sides, relations: chain.signs.map(Relation.comparison))
+            } else if case .operation(let head, let sides) = inequality, let sign = head.comparison, sides.count == 2 {
+                self.init(sides: sides, relations: [.comparison(sign)])
             } else {
-                self.init(sides: sides, relations: [.comparison(last)])
+                return nil
             }
         }
 
@@ -213,7 +212,8 @@ extension Structure {
         parts.allSatisfy { part in
             switch part {
             case .matrix, .constant(.wholeNumber): false
-            case .operation(let head, _): head.comparison == nil && ![.equation, .define, .list, .tuple].contains(head)
+            case .operation(let head, _):
+                head.comparison == nil && ![.equation, .define, .list, .tuple, .system].contains(head)
             // A statement that two sides are not equal, where none may be.
             case .function(let name, _): name.text != "ne"
             case .whole, .decimal, .name, .constant: true

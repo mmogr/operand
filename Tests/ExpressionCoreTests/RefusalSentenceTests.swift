@@ -20,7 +20,11 @@ struct RefusalSentenceTests {
             .emptySlot: "A box here is empty.",
             .missingOperand: "This operator has nothing on one side of it.",
             .degreeNotOnANumber: "A degree mark goes only straight after a number.",
-            .moreThanOneRelation: "A line holds one =, :=, <, >, ≤ or ≥ at most.",
+            .moreThanOneRelation:
+                "A line or a row holds one sign such as = or <, or two of <, ≤, > and ≥ that point the same way.",
+            .rowWithoutARelation: "Each row of a system needs a sign such as = or <.",
+            .definitionInARow: "A row of a system defines no name. Put the definition on a line above the system.",
+            .systemNotWhole: "A system is a line of its own, so nothing goes beside its brace or around it.",
         ]
         for (reason, sentence) in said { #expect(reason.sentence == sentence) }
     }

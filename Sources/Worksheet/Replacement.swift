@@ -41,7 +41,8 @@ public struct Replacement: Hashable, Sendable {
         }
         switch structure {
         case _ where structure.isInequality: throw .notAnExpression
-        case .matrix, .operation(.equation, _), .operation(.define, _), .operation(.list, _), .operation(.tuple, _):
+        case .matrix, .operation(.equation, _), .operation(.define, _), .operation(.list, _), .operation(.tuple, _),
+            .operation(.system, _):
             throw .notAnExpression
         default: return structure
         }

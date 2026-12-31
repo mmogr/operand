@@ -37,3 +37,6 @@ less than	{"version":1,"root":[{"id":1,"kind":"name","name":"y"},{"id":2,"kind":
 greater than	{"version":1,"root":[{"id":1,"kind":"name","name":"y"},{"id":2,"kind":"greater"},{"id":3,"kind":"name","name":"x"}]}
 less than or equal to	{"version":1,"root":[{"id":1,"kind":"name","name":"y"},{"id":2,"kind":"lessOrEqual"},{"id":3,"kind":"name","name":"x"}]}
 greater than or equal to	{"version":1,"root":[{"id":1,"kind":"name","name":"y"},{"id":2,"kind":"greaterOrEqual"},{"id":3,"kind":"name","name":"x"}]}
+a chain	{"version":1,"root":[{"id":1,"kind":"digit","digit":0},{"id":2,"kind":"less"},{"id":3,"kind":"name","name":"x"},{"id":4,"kind":"lessOrEqual"},{"id":5,"kind":"digit","digit":3}]}
+a system	{"version":1,"root":[{"id":1,"kind":"system","row.0":[{"id":2,"kind":"name","name":"x"},{"id":3,"kind":"plus"},{"id":4,"kind":"name","name":"y"},{"id":5,"kind":"equals"},{"id":6,"kind":"digit","digit":3}],"row.1":[{"id":7,"kind":"name","name":"x"},{"id":8,"kind":"minus"},{"id":9,"kind":"name","name":"y"},{"id":10,"kind":"equals"},{"id":11,"kind":"digit","digit":1}]}]}
+a system with a blank row and a chain	{"version":1,"root":[{"id":1,"kind":"system","row.0":[],"row.1":[{"id":2,"kind":"digit","digit":0},{"id":3,"kind":"less"},{"id":4,"kind":"name","name":"x"},{"id":5,"kind":"lessOrEqual"},{"id":6,"kind":"digit","digit":3}],"row.2":[]}]}

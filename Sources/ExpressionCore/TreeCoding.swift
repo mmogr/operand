@@ -8,6 +8,7 @@ import Foundation
 ///     {"id":5,"kind":"digit","digit":7}
 ///     {"id":6,"kind":"function","name":"sin","argument":[node,...]}
 ///     {"id":7,"kind":"constant","constant":"pi"}
+///     {"id":8,"kind":"system","row.0":[node,...],"row.1":[]}
 ///
 /// A slot that is present and empty is `[]`; a slot a template has left
 /// out, such as a square root's index, has no key. `CanonicalWriter` says
@@ -17,7 +18,8 @@ import Foundation
 /// anything. It reads the version first, and refuses a tree from any other
 /// version before anything else in it. It then refuses, by name, a key,
 /// kind, role or constant the version does not have, a slot a kind always
-/// has that is missing, one integral limit, a matrix cell past the bounds,
+/// has that is missing, as a second row of a system, one integral limit, a
+/// matrix cell or a system's row past the bounds,
 /// a bad digit or name, and a tree
 /// that is not well formed, which covers identities, depth and size. Last,
 /// it writes what it read and refuses the bytes unless they are what it
@@ -41,7 +43,8 @@ extension ExpressionTree {
     /// with `Name.maximumLength` Greek letters and a ten-digit identity,
     /// takes 124. A matrix takes at most 40 bytes and 15 for each cell
     /// (`,"cell.9.9":[]`), and counts one node for each cell as well as its
-    /// own. So `maximumNodes` nodes fit with room to spare, and longer bytes
+    /// own; a system's rows are counted and written so too, in 12 bytes each. So
+    /// `maximumNodes` nodes fit with room to spare, and longer bytes
     /// are refused before they are parsed.
     public static let maximumEncodedBytes = 2_000_000
 
@@ -149,7 +152,7 @@ private enum NodeReader {
             .greaterOrEqual, .factorial, .degree, .comma,
             .fraction,
             .power,
-            .root, .absoluteValue, .brackets, .integral, .sum, .product, .limit, .derivative, .matrix:
+            .root, .absoluteValue, .brackets, .integral, .sum, .product, .limit, .derivative, .matrix, .system:
             return (.nothing, nil)
         }
     }

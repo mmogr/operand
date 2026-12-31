@@ -33,23 +33,11 @@ extension NodeLayout {
                 descent: columns.map { cell(row, $0).descent }.max() ?? 0
             )
         }
-        let ascents = held.map { max(Self.strut.ascent * scale, $0.ascent) }
-        let descents = held.map { max(Self.strut.descent * scale, $0.descent) }
-        // What is left of the gap between each row and the next once their
-        // struts are counted.
-        let gaps = zip(rows, rows.dropFirst()).map { above, below in
-            let space = descents[above] - held[above].descent + ascents[below] - held[below].ascent
-            return max(0, Self.rowGap * scale - space)
-        }
-        let height = zip(ascents, descents).map(+).reduce(0, +) + gaps.reduce(0, +)
         let gap = Self.columnGap * scale
-        let grid = Extent(
-            width: widths.reduce(0, +) + gap * Double(size.columns - 1), ascent: assembly.axis + height / 2,
-            descent: height / 2 - assembly.axis)
-        let left = assembly.delimiter(.openSquare, covering: grid, at: 0)
-        var top = grid.ascent
-        for row in rows {
-            let rise = top - ascents[row]
+        let stack = RowStack(
+            held, width: widths.reduce(0, +) + gap * Double(size.columns - 1), size: scale, axis: assembly.axis)
+        let left = assembly.delimiter(.openSquare, covering: stack.extent, at: 0)
+        for (row, rise) in zip(rows, stack.rises) {
             var across = left
             for column in columns {
                 let extent = cell(row, column)
@@ -58,8 +46,38 @@ extension NodeLayout {
                     rise: rise)
                 across += widths[column] + gap
             }
+        }
+        assembly.delimiter(.closeSquare, covering: stack.extent, at: left + stack.extent.width)
+    }
+}
+
+/// Rows set one below another, as a matrix's and a system's are, by what each
+/// holds: each on a baseline of its own, and all of them centred on the maths
+/// axis.
+struct RowStack {
+    /// The rows together, `width` wide.
+    let extent: Extent
+    /// How far each row's baseline rises above the template's.
+    let rises: [Double]
+
+    init(_ held: [(ascent: Double, descent: Double)], width: Double, size: Double, axis: Double) {
+        let ascents = held.map { max(NodeLayout.strut.ascent * size, $0.ascent) }
+        let descents = held.map { max(NodeLayout.strut.descent * size, $0.descent) }
+        // What is left of the gap between each row and the next once their
+        // struts are counted.
+        let gaps = zip(held.indices, held.indices.dropFirst()).map { above, below in
+            let space = descents[above] - held[above].descent + ascents[below] - held[below].ascent
+            return max(0, NodeLayout.rowGap * size - space)
+        }
+        let height = zip(ascents, descents).map(+).reduce(0, +) + gaps.reduce(0, +)
+        extent = Extent(width: width, ascent: axis + height / 2, descent: height / 2 - axis)
+        var top = extent.ascent
+        var rises: [Double] = []
+        for row in held.indices {
+            let rise = top - ascents[row]
+            rises.append(rise)
             top = rise - descents[row] - (row < gaps.count ? gaps[row] : 0)
         }
-        assembly.delimiter(.closeSquare, covering: grid, at: left + grid.width)
+        self.rises = rises
     }
 }

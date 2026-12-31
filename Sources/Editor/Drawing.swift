@@ -7,7 +7,8 @@ import SwiftUI
 ///
 /// Glyphs are the font's outlines, set on their baselines. A big operator
 /// is its display form. A bracket or a bar is its ordinary glyph stretched
-/// to its frame's height, not a variant or an assembly the font also holds.
+/// to its frame's height, not a variant or an assembly the font also holds, and
+/// a tall brace grows by its stems (`lengthened`).
 /// A radical sign is drawn as a stroke the radical's rule thickness wide,
 /// filling its frame and meeting the rule. An empty slot is the outline of
 /// its box.
@@ -74,8 +75,40 @@ struct Drawing {
             let vertical = frame.height / ink.height
             let transform = CGAffineTransform(
                 a: scale, b: 0, c: 0, d: -vertical, tx: frame.minX, ty: frame.minY + ink.maxY * vertical)
-            self.ink.addPath(Path(outline), transform: transform)
+            let most = scale * Self.mostStretched
+            if case .openBrace = delimiter, vertical > most {
+                self.ink.addPath(Self.lengthened(Path(outline), of: ink, by: vertical / most), transform: transform)
+            } else {
+                self.ink.addPath(Path(outline), transform: transform)
+            }
         }
+    }
+
+    /// How many times its own height a brace is stretched whole. Past that its
+    /// point and its two ends would be drawn out into spikes.
+    static let mostStretched = 3.0
+
+    /// A brace whose point and ends are `1 / share` of their height once the whole
+    /// is stretched, and the two stems between them longer by what that leaves: the
+    /// outer quarters of `ink` keep to its ends, and the rest to its middle.
+    static func lengthened(_ brace: Path, of ink: CGRect, by share: Double) -> Path {
+        func moved(_ point: CGPoint) -> CGPoint {
+            let place = (point.y - ink.minY) / ink.height
+            let held = place < 0.25 ? 0.0 : place > 0.75 ? 1.0 : 0.5
+            return CGPoint(x: point.x, y: ink.minY + (held + (place - held) / share) * ink.height)
+        }
+        var path = Path()
+        brace.forEach { element in
+            switch element {
+            case .move(let end): path.move(to: moved(end))
+            case .line(let end): path.addLine(to: moved(end))
+            case .quadCurve(let end, let control): path.addQuadCurve(to: moved(end), control: moved(control))
+            case .curve(let end, let first, let second):
+                path.addCurve(to: moved(end), control1: moved(first), control2: moved(second))
+            case .closeSubpath: path.closeSubpath()
+            }
+        }
+        return path
     }
 
     /// A radical sign filling `frame`: a short rise, a long stroke down to
@@ -108,6 +141,7 @@ extension Delimiter {
         case .bar: "|"
         case .openSquare: "["
         case .closeSquare: "]"
+        case .openBrace: "{"
         }
     }
 }

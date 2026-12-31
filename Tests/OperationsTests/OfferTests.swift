@@ -74,6 +74,28 @@ struct OfferTests {
         }
     }
 
+    /// The whole of each, and a side of a chain is an expression, as an
+    /// inequality's is. A row of a system is offered what it would be on a line of
+    /// its own: an equation Solve, as an item of a tuple is.
+    @Test func aChainAndASystemAreOfferedNothingAndASentenceSaysSo() throws {
+        let chain = #"["le",["lt",0,"x"],3]"#
+        #expect(try offers(chain).isEmpty)
+        let ofAChain = "No operation takes an inequality."
+        #expect(OperationTable.sentence(for: try #require(try Spelt.line(chain))) == ofAChain)
+        let system = #"["system",["eq",["add","x","y"],3],\#(chain)]"#
+        #expect(try offers(system).isEmpty)
+        #expect(OperationTable.sentence(for: try #require(try Spelt.line(system))) == "No operation takes a system.")
+        let tree = try ExpressionTree(writing: try Spelt.structure(system), ids: IdentitySource())
+        let id = tree.root.nodes[0].id
+        let rows = try (0..<2).map { row in
+            try #require(tree.path(from: Cursor(slot: .slot(.row(row), template: id), offset: 1)).dropLast().last)
+        }
+        #expect(rows.map(\.name) == ["row", "row"])
+        #expect(OperationTable.offers(for: rows[0]).map(\.badge) == ["Solve for x", "Solve for y"])
+        #expect(OperationTable.offers(for: rows[1]).isEmpty)
+        #expect(rows.map(OperationTable.sentence) == [nil, ofAChain])
+    }
+
     @Test func aQuotientIsOfferedPartialFractionsOnceForEachFreeNameAndNothingElseIs() throws {
         #expect(
             try badges(#"["div",1,["add",["pow","x",2],["mul",-1,"a"]]]"#) == [

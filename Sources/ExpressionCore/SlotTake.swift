@@ -53,6 +53,21 @@ struct SlotTake {
         return MatrixCells(cells)!
     }
 
+    /// A system's rows: the bound is checked on the roles before any row is
+    /// taken, and the first row missing from the top is named, the second where
+    /// there is one alone.
+    mutating func rows() throws(TreeDecodingError) -> SystemRows {
+        var count = SystemRows.minimum
+        for case .row(let row) in remaining.keys {
+            guard row < SystemRows.maximum else { throw .tooManyRows }
+            count = max(count, row + 1)
+        }
+        var rows: [Slot] = []
+        for row in 0..<count { rows.append(try required(.row(row))) }
+        // The count is within the bounds above.
+        return SystemRows(rows)!
+    }
+
     /// Refuses a role given twice, or one the kind did not ask for. The
     /// first by key, in alphabetical order, is named, so the refusal is the
     /// same on every run.

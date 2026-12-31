@@ -56,13 +56,13 @@ extension TreeReader {
             return try Built.operation(sided.side.head, [try slot(.body), try variable(), approached], at: place)
         case .derivative: return try Built.operation(.derivative, [try slot(.body), try variable()], at: place)
         case .matrix(let cells):
-            var rows: [[Built]] = []
-            for row in cells.rows.indices {
-                var entries: [Built] = []
-                for column in cells.rows[row].indices { entries.append(try slot(.cell(row: row, column: column))) }
-                rows.append(entries)
+            let rows = try cells.rows.indices.map { row throws(ReadingRefusal) in
+                try cells.rows[row].indices.map { column throws(ReadingRefusal) in
+                    try slot(.cell(row: row, column: column))
+                }
             }
             return try Built.matrix(rows, at: place)
+        case .system(let rows): return try system(rows, of: node, at: place)
         case .digit, .decimalPoint, .name, .constant, .plus, .minus, .times, .divide, .equals, .defines, .comparison,
             .factorial,
             .degree, .comma:

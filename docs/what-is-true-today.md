@@ -51,6 +51,39 @@ in the README, that names a test that does not exist or a check that
   <!-- test: MathLayoutTests.rowsOfFractionsAreAGapApartAndTheBracketsCoverThem -->
   <!-- test: MathLayoutTests.rowsOfNumbersAreSetByTheirStrutsAlone -->
   <!-- test: MathLayoutTests.aTapBetweenTwoRowsOfFractionsIsInTheNearerOne -->
+- A system, two to ten equations, inequalities or chains that hold together, is
+  held in the tree as rows after one brace, `{"kind":"system","row.0":[…],…}`,
+  and read as `["system",…]` with its rows in order. It is a whole line: a brace
+  beside or inside anything else, a row with no sign, and a `:=`, a comma or a
+  brace in a row are refused, each where it is. A blank row is held, drawn, saved
+  and read back, and only its reading is refused, as any empty slot's is. The
+  rows start at one left, are as far apart as a matrix's, and are as tall as what
+  they hold; the brace covers them all. Next-slot goes down them. No key types a
+  brace yet.
+  <!-- test: ExpressionCoreTests.aSystemHoldsTwoToTenRowsBlankOrNot -->
+  <!-- test: ExpressionCoreTests.aSystemWrittenWronglyIsRefusedByName -->
+  <!-- test: ExpressionCoreTests.everyCaseReadsAsTheFixtureSays -->
+  <!-- test: ExpressionCoreTests.theCursorGoesThroughTheRowsFromTheTopDown -->
+  <!-- test: ExpressionCoreTests.backspaceLeavesASystemWithAnythingInItAndTakesABlankOne -->
+  <!-- test: MathLayoutTests.theRowsStartAtOneLeftAndNoneMeetsTheNext -->
+  <!-- test: MathLayoutTests.oneBraceCoversTheRowsAndStandsBeforeThem -->
+  <!-- test: EditorTests.aTallBraceGrowsByItsStemsAndKeepsItsPoint -->
+  <!-- test: MathLayoutTests.theRowsAreAsFarApartAsAMatrixsAre -->
+  <!-- test: MathLayoutTests.aTapInARowPutsTheCursorInItAndEveryPlaceHasASpotOfItsOwn -->
+- A chain, three sides and two of `<`, `≤`, `>` and `≥` that point the same way,
+  is a whole line or a whole row of a system. The tree holds its two signs as
+  typed, and it reads as the second inequality with the first as its left side:
+  `1 < x ≤ 3` is `["le",["lt",1,"x"],3]`, and `3 ≥ x > 1` is
+  `["gt",["ge",3,"x"],1]`, the way round it was typed. `x = y = 3`, `1 < x > 0`
+  and `0 < x = 3` are refused at the second sign.
+  <!-- test: ExpressionCoreTests.twoSignsThatPointOneWayMakeAChainAndNoOthersDo -->
+  <!-- test: ExpressionCoreTests.onlyAChainIsTakenForOne -->
+  <!-- test: ExpressionCoreTests.eachSystemAndChainDrawnAtRandomIsReadBackAsItWasWrittenAndSaved -->
+- A system is spoken by its count and each row by its place, "System of 2
+  equations. Row 1 of 2: x plus y equals 3. Row 2 of 2: …", as rows and not
+  equations where one has an inequality's sign, and a chain as "1 is less than x,
+  which is less than or equal to 3".
+  <!-- test: ExpressionCoreTests.aSystemAndAChainAreSpokenSignBySignAndRowByRow -->
 - With the cursor anywhere in a cell of a matrix, a row is added below its
   row and a column to the right of its column, each of empty cells, with
   the cursor at the start of the new cell, and its row or column is removed
@@ -726,7 +759,7 @@ in the README, that names a test that does not exist or a check that
   than reading the worksheet. A line typed waits, with no value shown,
   until the recalculation works it out, by the native arithmetic where it
   is of its shape and otherwise by the engine, asked to simplify it; an
-  equation, an inequality, a list, a tuple, a matrix, or one name, or i or ∞, asks
+  equation, an inequality, a chain, a system, a list, a tuple, a matrix, or one name, or i or ∞, asks
   nothing and is shown as typed. π and e alone are asked about, as each has a
   decimal to show. A line an operation made waits for the
   engine, asked for that operation. A line that does not read, a division by zero and a number
@@ -739,15 +772,24 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.piAndEAskForTheirDecimalsAndIAndInfinityAreShownAsTyped -->
   <!-- test: WorksheetTests.everyOperationAsAnOriginAsksTheEngineForThatOperationInOrder -->
 - An inequality, typed with `<`, `>`, `≤` or `≥`, is one sign in a line with
-  something on each side of it. A line with two relations, as `1 < x < 3`, and
+  something on each side of it, or two that point the same way (a chain). A line
+  with any other two relations, and
   a sign inside a template, brackets or a pair, are refused with a sentence.
   Names in one are shown as they are typed. No operation takes one: the whole
-  of one selected is offered Plot alone, where it has x or y, and else the
+  of one selected is offered Plot alone, where it has one sign and x or y, and else the
   bubble beside the line says "No operation takes an inequality."; a line an
   operation made that is edited to say one says "This operation takes no inequality." and asks the engine nothing; and
-  the bridge refuses one it is sent.
+  the bridge refuses one it is sent. A system is the same: it has no answer, no
+  badge and no curve, and the sentences are "No operation takes a system." and
+  "This operation takes no system.". A row of one never defines a name, though it
+  starts `f(x) =`.
   <!-- test: WorksheetTests.anInequalityIsShownAsTypedAndAsksNothing -->
-  <!-- test: WorksheetTests.everyOperationRefusesAnInequalityAndAsksNothing -->
+  <!-- test: WorksheetTests.aChainAndASystemAreShownAsTypedAndAskNothing -->
+  <!-- test: WorksheetTests.aSystemWithABlankRowSaysThatABoxIsEmptyAndAsksNothing -->
+  <!-- test: WorksheetTests.aRowThatStartsAsAFunctionDoesDefinesNothing -->
+  <!-- test: WorksheetTests.everyOperationRefusesAnInequalityAChainAndASystemAndAsksNothing -->
+  <!-- test: OperationsTests.aChainAndASystemAreOfferedNothingAndASentenceSaysSo -->
+  <!-- test: AppUITests.aChainAndASystemHaveNoBadgeAndSayWhy -->
   <!-- test: OperationsTests.anInequalityIsOfferedNothingAndASentenceSaysSo -->
   <!-- test: AppUITests.anInequalitySelectedWholeIsOfferedPlotAloneOrSaysThatNoOperationTakesOne -->
   <!-- test: OperationsTests.whatIsNotAHeightOverOneNameSaysWhy -->
@@ -1072,6 +1114,15 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.theVersionEightFixtureReadsAsTheWorksheetItSaves -->
   <!-- test: WorksheetTests.onlyAWorksheetWithAnAnswerThatSaysWhereItHoldsIsWrittenInVersionEight -->
   <!-- test: WorksheetTests.whatIsNoConditionIsLetGoWithItsAnswerAndTheLineAsksAgain -->
+- A worksheet with a line that is a chain, or one that holds a system, is written
+  in version 9, as `fixtures/worksheet-version-9.json` is, and any other in the
+  version it was. An earlier version that holds a system is refused. A chain in one
+  was a line that did not read when it was saved: the file is opened, the line
+  reads, and it is saved again in version 9.
+  <!-- test: WorksheetTests.theVersionNineFixtureReadsAsTheWorksheetItSaves -->
+  <!-- test: WorksheetTests.onlyAWorksheetThatHoldsAChainOrASystemIsWrittenInVersionNine -->
+  <!-- test: WorksheetTests.anEarlierVersionHoldsNoSystemAndAChainInOneIsOpened -->
+  <!-- test: WorksheetTests.aRowThatDefinesIsHeldAndTheWorksheetIsOpened -->
 - A saved file past 32,000,000 bytes is refused before anything in it is
   read; within that, one of a newer version is refused with a sentence
   before anything else in it is read, and its bytes are only read. A file

@@ -121,6 +121,10 @@ struct StructureFixtureTests {
         "greater than": 0xAB58_D112_9720_019A,
         "less than or equal to": 0xF720_E973_54E7_8776,
         "greater than or equal to": 0xF3C0_6EE4_831F_45F3,
+        "a chain": 0x127D_E0C7_6A18_FA14,
+        "a chain that points the other way": 0xC429_2EA6_2BC6_F6A5,
+        "a system": 0xB3AC_3B14_A646_5C4D,
+        "a system of an equation, an inequality and a chain": 0x6F5A_C763_79B4_9AF2,
     ]
 
     @Test func noCaseOfTheFixtureChangesWithinItsVersion() throws {

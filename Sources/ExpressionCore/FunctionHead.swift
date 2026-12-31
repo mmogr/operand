@@ -6,12 +6,7 @@ extension ExpressionTree {
     /// The place in the line's own row of its first `=`, `:=` or inequality's
     /// sign, or `nil` when it has none.
     public var firstRelation: Int? {
-        root.nodes.firstIndex {
-            switch $0.kind {
-            case .equals, .defines, .comparison: true
-            default: false
-            }
-        }
+        root.nodes.firstIndex { $0.kind.isRelation }
     }
 
     /// The function's name, when what stands left of the line's first relation
