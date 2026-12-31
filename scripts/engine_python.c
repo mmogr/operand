@@ -1,9 +1,9 @@
 // Runs the pinned interpreter on the Mac, as a program of the iOS simulator:
 //
-//     engine_bytecode <standard library> <binary modules> <arguments for python>
+//     python <standard library> <binary modules> <arguments for python>
 //
 // python.org's XCframework holds the interpreter as a library and no program.
-// Built and run by scripts/engine_bytecode.sh.
+// Built and run by scripts/engine_python.sh.
 
 #include <Python/Python.h>
 

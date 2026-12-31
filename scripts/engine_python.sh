@@ -4,12 +4,14 @@
 # spawn --standalone`, which needs a simulator to be installed and does not
 # need it booted. simctl's help marks that option deprecated; without it the
 # simulator would have to be booted first. Sourced, after `make
-# engine-bootstrap`, by engine_bytecode.sh and engine_cancels.sh.
+# engine-bootstrap`, by the scripts that run it, and by those of the app's
+# build with ENGINE_DIR=.build/python, where `make app-engine` installs.
 
 # shellcheck source=scripts/python.sh
 . "$(dirname "$0")/python.sh"
 cd "$tools_root" || exit 1
-engine=$tools_root/.build/engine
+engine=${ENGINE_DIR:-.build/engine}
+case "$engine" in /*) ;; *) engine="$tools_root/$engine" ;; esac
 python_framework=$engine/python/Python.xcframework
 python_simulator=$python_framework/ios-arm64_x86_64-simulator
 python_library=$(echo "$python_framework"/lib/python3*)

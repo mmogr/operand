@@ -94,6 +94,63 @@ final class CPythonInterpreter: PythonInterpreter {
         }
     }
 
+    #if DEBUG
+        /// Each module Python has loaded from a file of source, by name, with
+        /// whether it came from bytecode: whether the file where the
+        /// interpreter looks for that is of its version, and marked to be
+        /// taken without a look at the source. In debug builds alone, for
+        /// the engine's tests.
+        func modulesFromSource() async throws(InterpreterFailure) -> [String: Bool] {
+            try await thread.run { () throws(InterpreterFailure) -> [String: Bool] in
+                let state = PyGILState_Ensure()
+                defer { PyGILState_Release(state) }
+                // How such bytecode begins: the version's number, then the
+                // flags of unchecked-hash, each in four bytes, the least first.
+                let taken = [UInt32(PyImport_GetMagicNumber()), 1].flatMap { number in
+                    withUnsafeBytes(of: number.littleEndian, Array.init)
+                }
+                var found: [String: Bool] = [:]
+                var position = 0
+                var name: UnsafeMutablePointer<PyObject>?
+                var module: UnsafeMutablePointer<PyObject>?
+                while PyDict_Next(PyImport_GetModuleDict(), &position, &name, &module) != 0 {
+                    guard let name = Self.text(name), let spec = Self.attribute("__spec__", of: module) else {
+                        continue
+                    }
+                    defer { Py_DecRef(spec) }
+                    let origin = Self.attribute("origin", of: spec)
+                    let cached = Self.attribute("cached", of: spec)
+                    defer {
+                        Py_DecRef(origin)
+                        Py_DecRef(cached)
+                    }
+                    guard let source = Self.text(origin), source.hasSuffix(".py") else { continue }
+                    let bytecode = Self.text(cached).flatMap { try? Data(contentsOf: URL(filePath: $0)) }
+                    found[name] = bytecode?.starts(with: taken) ?? false
+                }
+                return found
+            }
+        }
+
+        /// The attribute `name` of `object`, or none where it has none.
+        private static func attribute(
+            _ name: String, of object: UnsafeMutablePointer<PyObject>?
+        ) -> UnsafeMutablePointer<PyObject>? {
+            let found = PyObject_GetAttrString(object, name)
+            if found == nil { PyErr_Clear() }
+            return found
+        }
+
+        /// The text of `object`, or none where it is no string of Python's.
+        private static func text(_ object: UnsafeMutablePointer<PyObject>?) -> String? {
+            guard let object, let text = PyUnicode_AsUTF8(object) else {
+                PyErr_Clear()
+                return nil
+            }
+            return String(cString: text)
+        }
+    #endif
+
     /// The bridge's reply, called holding the interpreter's lock.
     private static func reply(to request: [UInt8]) throws(InterpreterFailure) -> [UInt8] {
         guard let bridge = PyImport_ImportModule("bridge") else { throw raised() }

@@ -4,8 +4,9 @@
 # made-up bundle that holds only what the check reads: the standard library's
 # folder with its site-packages, a Frameworks folder, and the Acknowledgements
 # folder with each notice, the licences copied from what `make app-engine`
-# installs, which runs first, and the list of them; the editor's font; and a
-# program and libraries, a line of C each, that import what the app's do.
+# installs, which runs first, and the list of them; the editor's font; a
+# program and libraries, a line of C each, that import what the app's do; and a
+# module of the standard library, of SymPy and of the bridge, with its bytecode.
 set -eu
 
 selftest=check_engine_bundle_selftest
@@ -28,13 +29,22 @@ library() {
 library "$scratch/Operand" malloc
 library "$scratch/Python" stat fstat mach_absolute_time statfs fstatfs
 
+# The sources of the made-up bundle, compiled once, as the app's are.
+python="$scratch/sources"
+mkdir -p "$python/bridge" "$python/sympy/utilities" "$python/json"
+for package in bridge json; do
+	printf 'planted = 1\n' > "$python/$package/__init__.py"
+done
+printf 'planted = 1\n' > "$python/sympy/utilities/pytest.py"
+ENGINE_DIR="$install" "$root/scripts/engine_bytecode.sh" "$python" > "$scratch/log" 2>&1 || { cat "$scratch/log" >&2; exit 1; }
+
 make_bundle() {
 	rm -rf "$bundle"
 	lib="$bundle/python/lib/python3.15"
-	mkdir -p "$lib/site-packages/sympy/utilities" "$lib/site-packages/mpmath" "$lib/site-packages/bridge" \
-		"$lib/json" "$lib/lib-dynload" "$bundle/Frameworks/_blake2.framework" "$bundle/Acknowledgements"
-	# SymPy's own module of that name is not the tool.
-	printf 'planted\n' > "$lib/site-packages/sympy/utilities/pytest.py"
+	mkdir -p "$lib/site-packages/mpmath" "$lib/lib-dynload" "$bundle/Frameworks/_blake2.framework" "$bundle/Acknowledgements"
+	# SymPy's own module of the name pytest is not the tool.
+	cp -R "$python/sympy" "$python/bridge" "$lib/site-packages/"
+	cp -R "$python/json" "$lib/"
 	notices="$bundle/Acknowledgements"
 	cp "$install"/python/Python.xcframework/lib/python3*/LICENSE.txt "$notices/CPython-LICENSE.txt"
 	cp "$install"/sympy/sympy-*.dist-info/licenses/LICENSE "$notices/SymPy-LICENSE"
@@ -202,6 +212,34 @@ judge "Frameworks/Python.framework/PrivacyInfo.xcprivacy says data is collected:
 printf 'import shutil\nshutil.disk_usage("/")\n' > "$site/bridge/planted.py"
 judge "site-packages/bridge/planted.py names disk_usage" "Python that asks the disk's space, which the interpreter's manifest gives no reason for"
 
+# Bytecode the interpreter would not take, or would run for another source.
+# plant <what> <bytes>: writes <bytes>, in printf's octal, over those of the
+# bridge's bytecode from byte <what> of it.
+bytecode="$site/bridge/__pycache__/__init__.cpython-315.pyc"
+plant() {
+	# The bytes are printf's own form.
+	# shellcheck disable=SC2059
+	printf "$2" | dd of="$bytecode" bs=1 seek="$1" conv=notrunc 2> /dev/null
+}
+rm "$bytecode"
+judge "site-packages/bridge/__init__.py has no bytecode" "a source whose bytecode is missing"
+rm "$lib/json/__pycache__/__init__.cpython-315.pyc"
+judge "python3.15/json/__init__.py has no bytecode" "a source of the standard library whose bytecode is missing"
+printf 'planted = 2\n' > "$site/bridge/__init__.py"
+judge "site-packages/bridge/__init__.py has bytecode made from another source" "a source changed since its bytecode was made"
+plant 0 '\001'
+judge "site-packages/bridge/__init__.py has bytecode of another version of Python" "bytecode of another version"
+plant 4 '\003'
+judge "site-packages/bridge/__init__.py has bytecode that is not marked unchecked-hash" "bytecode the interpreter would compare with its source"
+plant 4 '\000'
+judge "site-packages/bridge/__init__.py has bytecode that is not marked unchecked-hash" "bytecode that counts by its source's date"
+: > "$bytecode"
+judge "site-packages/bridge/__init__.py has bytecode that is cut short" "an empty file for bytecode"
+cp "$bytecode" "$site/bridge/__pycache__/__init__.cpython-315.opt-1.pyc"
+judge "bridge/__pycache__/__init__.cpython-315.opt-1.pyc is bytecode the interpreter never reads" "bytecode for Python's -O"
+cp "$bytecode" "$site/bridge/__pycache__/gone.cpython-315.pyc"
+judge "bridge/__pycache__/gone.cpython-315.pyc is bytecode the interpreter never reads" "bytecode whose source is gone"
+
 # What the check reads beside it, changed: a committed notice that is not the
 # file as fetched, and pins and lists that do not agree. The plants are in a
 # copy of what it reads.
@@ -210,7 +248,8 @@ make_copy() {
 	rm -rf "$copy"
 	mkdir -p "$copy/scripts" "$copy/SymPyEngine" "$copy/docs" "$copy/.build" "$copy/Sources/Editor" "$copy/App/Operand.xcodeproj"
 	cp "$root/scripts/check_engine_bundle.sh" "$root/scripts/carried.py" \
-		"$root/scripts/privacy.py" "$root/scripts/tree.py" "$copy/scripts/"
+		"$root/scripts/privacy.py" "$root/scripts/tree.py" "$root/scripts/tools.sh" "$root/scripts/python.sh" \
+		"$root/scripts/engine_python.sh" "$root/scripts/engine_python.c" "$root/scripts/engine_bytecode.py" "$copy/scripts/"
 	cp -R "$root/SymPyEngine/Notices" "$copy/SymPyEngine/"
 	cp -R "$root/Sources/Editor/Resources" "$copy/Sources/Editor/"
 	cp -R "$root/Config" "$root/LICENSE" "$root/Package.swift" "$root/python.lock" "$copy/"

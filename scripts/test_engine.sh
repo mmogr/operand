@@ -33,7 +33,7 @@
 # For the tests of touch it prints how long each took and its longest steps.
 #
 # XCTest limits how long an app may take to launch. A simulator that has just
-# started is slow, and the app holds some 3,700 files, most of them Python, so
+# started is slow, and the app holds some 3,500 files, most of them Python, so
 # installing it there takes much of that. For the tests of touch both are done
 # before the first test (`ready`).
 #
