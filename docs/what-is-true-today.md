@@ -2693,6 +2693,17 @@ the engine's queue over a scripted engine.
   <!-- test: SymPyEngineTests.simplifyingJoinsNoOddRootWithAPowerThatWouldBeReadOtherwise -->
   <!-- test: SymPyEngineTests.everyOperationWorksOnALineAsTheAppReadsItsRoots -->
   <!-- test: SymPyEngineTests.aPowerSymPyMakesOnceTheLineIsBuiltIsReadAsTheLineIs -->
+- A derivative is given as it is written by hand, where that is shorter to read than what the rules give: over one
+  bottom, with what is on both the top and the bottom cancelled and the top collected. That of `(x + 1)/(x + 2)` is
+  `1/(x + 2)²`, of `ln x/x` is `(1 − ln x)/x²`, of `sin x/(1 + cos x)` is `1/(cos x + 1)`, and of `sin⁻¹(x/2)` is
+  `1/√(4 − x²)`. A bracket is multiplied out only where the whole is shorter for it, and one with nothing to cancel or
+  to join is as it was: `x·eˣ + eˣ`, `x/√(x² + 1)`, `tan² x + 1`, and the three fractions of the derivative of
+  `ln x + 3/x + x²`, which come from no one quotient. Where a value at which the rules' form divides by 0 is lost, the
+  answer says so: the derivative of `tan⁻¹(1/x)` is `−1/(x² + 1)`, "Only where x ≠ 0". A factor that no real number
+  makes 0 leaves nothing to say. The form is held at points to what the rules give. A derivative typed as a line is
+  simplified as any line is, and is in this form where it is shorter: `d/dx x/(x² + 1)` is `(1 − x²)/(x² + 1)²`.
+  <!-- test: SymPyEngineTests.aDerivativeIsOneQuotientWithWhatCancelsCancelled -->
+  <!-- test: SymPyEngineTests.aDerivativeSaysWhichValueWhatCancelsLeavesOut -->
 - An integral from one number to another is held to that integral worked out in
   numbers, wherever the line is real from the one end to the other. Each other name in it is tried on both sides of 0, on four
   scales from about a hundredth of the size of the ends to sixteen times it, and where something in the line of the
@@ -3463,6 +3474,13 @@ typed on a line of its own is, as each says if it was plotted before.
 What the engine does not yet do, or does wrongly, that a test does not
 hold. None of it is a claim; each sentence here is true today and is to
 leave this section in the change that makes it untrue.
+
+A derivative is not always as short as by hand. That of xⁿ is n·xⁿ/x; that of sin⁻¹(x/a) keeps x²/a² under its root,
+as √(a²) is a on one side of 0 alone; and a sum is not seen to have a factor in a root of another sum, as x² − 1 has in
+√(x + 3) − 2. One that would leave out more than three values, or one that is long to say, is given as the rules give
+it. A derivative typed in a longer line, as 1 + d/dx x/(x² + 1), is simplified with the rest and may have its bracket
+multiplied out. Simplify, which a typed derivative goes through, says nothing of a value that it cancels, as it says
+nothing of x in x/x.
 
 Points marked on a curve are not all of them, and nothing says that some are
 missing. One the engine cannot prove is left out: a root at which the curve's

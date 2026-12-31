@@ -356,9 +356,8 @@ class ReadingTests(unittest.TestCase):
                          ["div", third, ["mul", 2, ["pow", "a", ["div", 5, 6]]]])
         self.assertEqual(self.given("differentiate", third, '"a"'), ["div", 1, ["mul", 3, ["pow", "a", ["div", 2, 3]]]])
         self.assertEqual(self.given("differentiate", ["mul", "a", ["root", ["add", ["pow", "a", 2], -1], 3]], '"a"'),
-                         ["add", ["div", ["mul", 2, ["pow", "a", 2]],
-                                  ["mul", 3, ["pow", ["add", ["pow", "a", 2], -1], ["div", 2, 3]]]],
-                          ["root", ["add", ["pow", "a", 2], -1], 3]])
+                         ["div", ["add", ["mul", 5, ["pow", "a", 2]], -3],
+                          ["mul", 3, ["pow", ["add", ["pow", "a", 2], -1], ["div", 2, 3]]]])
 
     def test_a_line_of_numbers_alone_is_not_given_as_a_root_the_app_reads_as_another_number(self):
         # ½ + (√3/2)i, which SymPy holds as the principal cube root of −1, and the app reads ∛(−1) as −1.

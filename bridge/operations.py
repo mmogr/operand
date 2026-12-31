@@ -161,6 +161,9 @@ by its own variable.
   makes of the ∛(a²) of (x + ∛(a²))² is written to be read as that. Such a
   line whose first term is past the order has the series 0. Any other line is
   SymPy's own to take the series of.
+- differentiate gives the derivative as it is written by hand where that is shorter: over one bottom, with what is on
+  both the top and the bottom cancelled, and with the values that leaves out said (tidy.py, `_by_hand`). So does
+  simplify of a line that is a derivative as it is typed.
 - integrate gives an antiderivative with no constant, and differentiates it
   and compares before it is given, on both sides of 0 for each name. One SymPy
   hands back undone says no-antiderivative, and one of SymPy's that is not the
@@ -204,8 +207,8 @@ by its own variable.
 import sympy
 
 from . import (
-    build, coding, decide, decimals, families, gaps, isolate, matrices, parameters, pieces, quotients, radicals, reals,
-    roots, rows, samples, stands, state, undone, write)
+    build, coding, decide, decimals, families, gaps, isolate, lengths, matrices, parameters, pieces, quotients, radicals,
+    reals, roots, rows, samples, stands, state, tidy, undone, write)
 from .check import divides_by_zero, same_at_points, simplified_to_zero
 from .remarks import (
     EVERY_EXCEPT, NOT_WHERE_A_ROOT_IS_NEGATIVE, NOT_WHERE_IT_DIVIDES_BY_ZERO, OTHERS_ARE_NOT_LISTED, REAL_ONLY)
@@ -1030,6 +1033,7 @@ def work(operation, expression, arguments, checks, typed):
             return [(found, not found.is_Rational)]
         if operation not in OWN:
             found = _joined(_out_of_pieces(checks, operation, found, expression, arguments))
+            found = _by_hand(checks, operation, found, settled, expression, arguments)
         # A result with a decimal in it, as roots of which one is given as a
         # decimal are, is approximate, and has no other form.
         approximate = any(isinstance(item, sympy.Basic) and item.has(sympy.Float)
@@ -1046,6 +1050,33 @@ def work(operation, expression, arguments, checks, typed):
             state.restore()
         found, approximate = write.Written(typed), False
     return [(found, approximate)]
+
+
+def _by_hand(checks, operation, found, settled, expression, arguments):
+    """`found` as it is written by hand where that is no longer: of a derivative, asked for or typed as the whole line,
+    one quotient with what cancels cancelled (tidy.py), and what is said of the values that leaves out. Where something
+    is said of the names already, nothing is left out besides. Of a typed one what SymPy simplifies it to stands
+    but where the other is shorter, and leaves out no value that has one there."""
+    is_typed = operation == "simplify" and isinstance(expression, sympy.Derivative)
+    if not is_typed and operation != "differentiate":
+        return found
+    # What comes of a derivative in the line may be fractions of one quotient, and is taken as one term.
+    slope, line, by = found, None if expression.has(sympy.Derivative) else settled, arguments[0] if arguments else None
+    if is_typed or _is_own_template(operation, expression, arguments):
+        slope, line, by = settled, expression.expr, expression.variables[0]
+        line = line if len(expression.variables) == 1 and not line.has(*TEMPLATES) else None
+    try:
+        made, said = tidy.derivative(slope, line, by)
+    except Exception:  # noqa: BLE001 - what SymPy fails at here leaves the derivative as it found it
+        state.restore()
+        return found
+    if is_typed:
+        is_given = made not in (slope, found) and isinstance(found, sympy.Expr) and lengths.is_shorter(made, found)
+        said = tidy.left_out(found, made) if is_given else None
+    if said is None or said and (is_typed or checks.only_where or checks.asked):
+        return found
+    checks.only_where = [*checks.only_where, *said]
+    return made
 
 
 def _of_the_piece(checks, operation, settled, expression):

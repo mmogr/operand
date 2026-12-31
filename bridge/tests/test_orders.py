@@ -59,21 +59,24 @@ OVER = '["add",["pow","a",2],"a",1]'
 ROOTS = ('["mul",["root","a",3],["root","a",6]]', '["mul",["root",%s,3],["root",%s,6]]' % (OVER, OVER),
          '["root",["sqrt","a"],3]', '["mul",["sqrt","a"],["root","a",6],["root",["mul",-1,["pow","b",2]],5]]',
          '["mul",["root",["mul","a","b"],3],["pow",["add","a","b"],["div",2,3]],["root",["sin","a"],9]]')
+# Derivatives of which what cancels is looked for among the parts of the line, and what that leaves out is said.
+CANCELS = ('["ln",["div",["add","a",1],["add","a","b"]]]', '["atan",["div",["mul","a","b"],["add","a","b"]]]',
+           '["div",["add",["sin","a"],"b"],["add",["cos","a"],["exp","a"]]]', '["div",["add","a",-1],["add",["sqrt","a"],-1]]')
 
 
 def asked():
     """The requests a reply is held to be one for: every worked example
     and other form of the fixtures, a curve's heights and its marked
     points, those whose reply turned on the order SymPy drew or stand
-    beside one that did, solves of solve's own method, and lines with
-    odd roots. scripts/one_reply.py asks them in fresh processes."""
+    beside one that did, solves of solve's own method, lines with odd
+    roots, and derivatives in which something cancels. scripts/one_reply.py asks them in fresh processes."""
     sections = fixture.sections()
     found = [values["request"] for _, values in sections["requests"] + sections["forms"]] + [SAMPLE, POINTS, *TURNED]
     for number in NUMBERS:
         found += [request('["div",%s,["abs",%s]]' % (number, number)), request('["sqrt",["pow",%s,2]]' % number),
                   request('["mul","x",%s]' % number, "integrate", '"x"')]
     found += [request(line, operation) for line in ROOTS for operation in ("simplify", "expand")]
-    found += [request(line, "differentiate", '"a"') for line in ROOTS]
+    found += [request(line, "differentiate", '"a"') for line in ROOTS + CANCELS]
     return found + [request(equation, "solve", '"y"') for equation in SOLVES + OF_THE_METHOD]
 
 
