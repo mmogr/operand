@@ -4,7 +4,9 @@
 # `make test-bridge`. Runs bridge/tests with unittest on the interpreter
 # python.lock pins, with the SymPy and mpmath it pins, as the app runs the
 # bridge: the simulator half of the XCframework, through
-# scripts/engine_python.sh. It fails when a test fails or none ran.
+# scripts/engine_python.sh. Three processes at a time share the files of tests,
+# and what each prints is printed whole, one after another. It fails when a
+# test fails, or a file of tests was not run or ran none.
 #
 # And for a request that has one reply in one process and another in the
 # next (docs/adr, "SymPy asks its facts in one order"): the requests
@@ -19,10 +21,37 @@ set -eu
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 python_build "$scratch/python"
-python_run "$tools_root/scripts/test_bridge.py" "$tools_root" "$engine"
+mkdir "$scratch/taken"
+shares=''
+for share in 1 2 3; do
+	python_run "$tools_root/scripts/test_bridge.py" "$tools_root" "$engine" "$scratch/taken" > "$scratch/share.$share" 2>&1 &
+	shares="$shares $!"
+done
+failed=''
+share=0
+for process in $shares; do
+	share=$((share + 1))
+	wait "$process" || failed="$failed $share"
+	cat "$scratch/share.$share"
+done
+ran=0
+for file in "$tools_root"/bridge/tests/test*.py; do
+	name=$(basename "$file")
+	count=$(cat "$scratch/taken/$name.ran" 2>/dev/null || echo 0)
+	[ "$count" -gt 0 ] || { echo "test_bridge: no test of bridge/tests/$name ran to its end" >&2; failed="$failed $name"; }
+	ran=$((ran + count))
+done
+[ -z "$failed" ] || { echo "test_bridge: a test failed, or a file of tests did not run:$failed" >&2; exit 1; }
+echo "test_bridge: $ran tests passed"
+
+runs=''
 for run in first second third reverse shuffled; do
 	case "$run" in reverse | shuffled) how=$run ;; *) how=forward ;; esac
-	python_run "$tools_root/scripts/one_reply.py" "$tools_root" "$engine" "$how" > "$scratch/$run"
+	python_run "$tools_root/scripts/one_reply.py" "$tools_root" "$engine" "$how" > "$scratch/$run" &
+	runs="$runs $!"
+done
+for run in $runs; do
+	wait "$run" || { echo "test_bridge: scripts/one_reply.py failed" >&2; exit 1; }
 done
 count=$(grep -c . "$scratch/first")
 [ "$count" -gt 0 ] || { echo "test_bridge: scripts/one_reply.py asked nothing" >&2; exit 1; }
