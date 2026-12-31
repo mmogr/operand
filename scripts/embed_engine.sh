@@ -6,8 +6,12 @@
 # SymPy, mpmath and the bridge as the app's site-packages. It leaves out test
 # code, by the names scripts/check_engine_bundle.sh refuses, such as the
 # _testcapi module, idle_test and sympy/testing, which SymPy imports only
-# for its own tests; and idlelib, tkinter, ensurepip and _remote_debugging. It
-# puts in the app's privacy manifest and the interpreter's, which has none of
+# for its own tests; and idlelib, tkinter, ensurepip and _remote_debugging.
+# Each source goes in with its bytecode (scripts/engine_bytecode.sh): the
+# standard library's, SymPy's and mpmath's as `make app-engine` made it, or
+# made here where it is not, and the bridge's made in every build from the
+# copy in the app, so a change to the bridge is never run from old bytecode.
+# It puts in the app's privacy manifest and the interpreter's, which has none of
 # its own (docs/release.md). Into the app's
 # Acknowledgements folder it copies the licences of CPython, SymPy and mpmath
 # from what was installed, docs/python-licences.md with the notices in
@@ -17,6 +21,7 @@
 # carries what it refuses.
 set -eu
 
+scripts="$PROJECT_DIR/../scripts"
 install=../.build/python
 framework=$install/python/Python.xcframework
 # The script is in the archive python.lock pins, verified before it was
@@ -27,8 +32,11 @@ framework=$install/python/Python.xcframework
 leave_out() {
 	find "$1" \( -name '_test*' -o -name '_xxtest*' -o -name '*_test' -o -name '*_test.*' \
 		-o -type d \( -name test -o -name tests -o -name Tests -o -name testing \) \
-		-o -name conftest.py -o -name isympy.py \) -prune -exec rm -rf {} +
+		-o -name 'conftest.*' -o -name 'isympy.*' \) -prune -exec rm -rf {} +
 }
+
+export ENGINE_DIR="$PROJECT_DIR/$install"
+"$scripts/engine_bytecode.sh"
 
 # The standard library, less test code and what a phone has no use for:
 # pip's wheel, which ensurepip installs from, carries packages of its own.
@@ -55,10 +63,11 @@ packages="$CODESIGNING_FOLDER_PATH/app_packages"
 rm -rf "$packages"
 mkdir -p "$packages"
 for package in sympy mpmath; do
-	rsync -a --exclude .sha256 --exclude .bytecode --exclude __pycache__ "$PROJECT_DIR/$install/$package/" "$packages/"
+	rsync -a --exclude .sha256 --exclude .bytecode "$PROJECT_DIR/$install/$package/" "$packages/"
 done
 rsync -a --exclude __pycache__ "$PROJECT_DIR/../bridge" "$packages/"
 leave_out "$packages"
+"$scripts/engine_bytecode.sh" "$packages/bridge"
 install_site_packages "$framework" app_packages
 
 notices="$CODESIGNING_FOLDER_PATH/Acknowledgements"
@@ -70,6 +79,6 @@ cp "$PROJECT_DIR/$install"/mpmath/mpmath-*.dist-info/LICENSE "$notices/mpmath-LI
 cp "$PROJECT_DIR/../docs/python-licences.md" "$notices/"
 cp "$PROJECT_DIR"/../SymPyEngine/Notices/* "$notices/"
 cp "$PROJECT_DIR/../LICENSE" "$notices/Operand-LICENSE"
-xcrun python3 -I "$PROJECT_DIR/../scripts/carried.py" list > "$notices/carried.json"
+xcrun python3 -I "$scripts/carried.py" list > "$notices/carried.json"
 
-"$PROJECT_DIR/../scripts/check_engine_bundle.sh" "$CODESIGNING_FOLDER_PATH"
+"$scripts/check_engine_bundle.sh" "$CODESIGNING_FOLDER_PATH"

@@ -2646,6 +2646,11 @@ the engine's queue over a scripted engine.
   <!-- test: SymPyEngineTests.everyExampleGivesItsResult -->
   <!-- test: SymPyEngineTests.aCancelledRequestThrowsCancelledAndTheEngineTakesTheNext -->
   <!-- test: AppUITests.withTheEngineThisBuildHasALineThatNeedsItSaysSoAndArithmeticIsWorkedOut -->
+- Each module that interpreter has loaded from a file when the engine is ready
+  came from bytecode the app carries, so a start of the app compiles none; the
+  app's build fails where a source of Python has none, or has one made from
+  another source.
+  <!-- test: SymPyEngineTests.noModuleLoadedWhenTheEngineIsReadyIsFromASourceWithoutBytecode -->
 - A calculation cancelled partway leaves that engine whole: in a
   simulator, after a solve, an integral, a simplify, a request for
   eigenvalues and a request for a result's other forms are each stopped

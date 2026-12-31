@@ -62,7 +62,11 @@ falls, the change that did it puts the lower one there; a change that raises
 the count of lines says why in its pull request.
 `make build-app`, `make test-engine`, `make test-ui`, `make test-ui-graph` and
 `make unused` run `make app-engine` first, which installs the interpreter,
-SymPy and mpmath the app embeds into `.build/python`, from the same pins, downloading them the first time.
+SymPy and mpmath the app embeds into `.build/python`, from the same pins, downloading them the first time,
+and compiles them to bytecode in an installed simulator, as `make engine-bytecode` does the trial's. The
+app's build phase does so too where that is not done, and compiles the bridge in every build, so a build in
+Xcode after a change to `bridge/` runs the change. A build of the app for a phone needs a simulator installed
+for this as well, and one without stops and says so.
 `make test-engine` runs the engine's contract against SymPy in the app, in a
 simulator, and `make test-ui` runs `Tests/TouchTests`, which touch the app
 from outside it, but for `GraphTouchTests`, which `make test-ui-graph` runs, and
@@ -212,7 +216,7 @@ seen.
 | A module imports only what its row of the module table allows, and only a test target, or the program that writes a fixture, imports `Tests/TestSupport`. `Trial/` is outside the table; `scripts/check_trial.py` holds it apart from the app | `scripts/check_boundaries.sh`, in `make enforce` |
 | Outside `Trial/`, only `SymPyEngine` imports Python or the CPython API; only `Intelligence` imports a model framework | `scripts/check_boundaries.sh`, in `make enforce` |
 | `SymPyEngine` holds only its Swift, its C and its notices. Every C file and module map outside `Trial/` is one the check names, including only what it lists once comments are taken out, so only `shim.h` and `scripts/engine_python.c` include `Python.h`; nothing of `SymPyEngine`'s names `PyRun_` or `Py_CompileString`. `SymPyEngine` is the one module that links Python; the app target only embeds the framework | `scripts/check_boundaries.sh`, in `make enforce` |
-| The app's bundle carries no development tool; no test code by name (`_test*`, `_xxtest*` or `*_test` modules and frameworks, folders named `test`, `tests`, `Tests`, `testing` or `idle_test`, `conftest.py`, `isympy.py`); no `idlelib`, `tkinter`, `ensurepip`, `_remote_debugging`, `_socket` or `_ssl`; and carries the app's own licence and those of CPython, SymPy and mpmath whole, as installed, and each notice of `SymPyEngine/Notices` as fetched. Each licence, package, font and framework in it is in the list the Licences screen shows, at its pinned version (`scripts/carried.py`) | `scripts/check_engine_bundle.sh`, in the app's build; `scripts/check_engine_bundle_selftest.sh`, in `make selftest` |
+| The app's bundle carries no development tool; no test code by name (`_test*`, `_xxtest*` or `*_test` modules and frameworks, folders named `test`, `tests`, `Tests`, `testing` or `idle_test`, `conftest.py`, `isympy.py`); no `idlelib`, `tkinter`, `ensurepip`, `_remote_debugging`, `_socket` or `_ssl`; carries for each source of Python its bytecode, made from that source by the pinned version and marked `unchecked-hash`, and no other bytecode; and carries the app's own licence and those of CPython, SymPy and mpmath whole, as installed, and each notice of `SymPyEngine/Notices` as fetched. Each licence, package, font and framework in it is in the list the Licences screen shows, at its pinned version (`scripts/carried.py`) | `scripts/check_engine_bundle.sh`, in the app's build; `scripts/check_engine_bundle_selftest.sh`, in `make selftest` |
 | The engine keeps its contract with SymPy in the embedded interpreter | `make test-engine` |
 | In the app, a line reads as it is typed, a drag up or down on it scrolls and one sideways selects, Plot and a drag to the graph each plot it, and a closed iPhone Duo turns the app | `make test-ui`, `make test-ui-graph` |
 | In an iPhone that does not fold, the keypad's tabs, the edited line, the tools of a line, the bar's menu, Variables, Plot, the graph in the keypad's place and a slider do at a touch what they do in a closed iPhone Duo, and the app stays upright as the phone is turned | `make test-ui-ordinary` |

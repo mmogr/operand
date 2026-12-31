@@ -23,16 +23,21 @@
 #   versions, as scripts/carried.py says;
 # - a program or library that uses an API Apple asks a reason for with none in
 #   the privacy manifest beside it, or a manifest that says more than is so, as
-#   scripts/privacy.py says.
+#   scripts/privacy.py says;
+# - a source of Python with no bytecode of its own that the interpreter takes,
+#   or bytecode it never reads, as scripts/engine_bytecode.py says. The pinned
+#   interpreter is asked, in a simulator, so one must be installed.
 set -eu
 
 bundle=${1:?usage: scripts/check_engine_bundle.sh <app bundle>}
+case "$bundle" in /*) ;; *) bundle="$PWD/$bundle" ;; esac
 root=$(cd "$(dirname "$0")/.." && pwd)
 install=$root/.build/python
 c='check_engine_bundle: '
 status=0
-found=$(mktemp)
-trap 'rm -f "$found"' EXIT
+scratch=$(mktemp -d)
+found=$scratch/found
+trap 'rm -rf "$scratch"' EXIT
 fail() {
 	echo "$c$1" >&2
 	status=1
@@ -86,5 +91,13 @@ $(grep -v '^#' "$committed/sources.txt")
 SOURCES
 xcrun python3 -I "$root/scripts/carried.py" check "$bundle" || status=1
 xcrun python3 -I "$root/scripts/privacy.py" bundle "$bundle" || status=1
-[ "$status" = 0 ] && echo "${c}the bundle carries no tool, test code or module a phone has no use for, and the notices of what it carries, whole and listed"
+ENGINE_DIR=$install
+# shellcheck source=scripts/engine_python.sh
+. "$root/scripts/engine_python.sh"
+if python_build "$scratch/python"; then
+	python_run "$root/scripts/engine_bytecode.py" "$bundle" || status=1
+else
+	status=1
+fi
+[ "$status" = 0 ] && echo "${c}the bundle carries no tool, test code or module a phone has no use for, bytecode for each source of Python, and the notices of what it carries, whole and listed"
 exit "$status"
