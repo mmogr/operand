@@ -213,6 +213,8 @@ piece,** and one place writes them (`roots.written_in_full`).
   that has a factor past its formulas (`reals.is_past_formulas`), whatever stands beside that, and the method answers.
   Nor is it asked of a product of numbers alone whose factors are not all in one part of the equation, as
   `(x − π)((sinh⁻¹ x)⁵ − 5) = 0`, which took it a minute: the method has the solutions of each factor in 0.2 s.
+  A root of a line, as √x or ∛(2x − 1), is such a piece. SymPy has x and √x for two letters, and ran past the limit of
+  time on 45 of 200 such polynomials drawn, so the question is asked of the polynomial in the root.
   A function of an angle has families of solutions, and is left to SymPy's real solver.
   That is asked with sec, csc and cot as what each is 1 over (`rows.by_one_over`), and what it undoes them by is
   written so too: it gave `sec x = 8` as sec⁻¹ 8, which the app has no key for, and the line was refused.

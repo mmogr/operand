@@ -207,7 +207,7 @@ struct OperationExampleTests {
     @Test func aSolveThatTakesLongIsStoppedByACancelAndTheEngineTakesTheNext() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         for equation in [
-            #"["eq",["add",["root","x",3],["div","x",["add",["mul",2,"x"],4]]],4]"#,
+            #"["eq",["add",["pow",["root",["add",["pow","x",3],"x"],3],6],["root",["add",["pow","x",3],"x"],3]],-2]"#,
             #"["eq",["div",["add",["mul",-2,"x"],3],["add","x",-1]],["sqrt",["add",["pow","x",2],["mul",-2,"x"],-2]]]"#,
         ] {
             let solve = try ExamplesAfterCancelTests.Slow(try Self.solve(equation))
