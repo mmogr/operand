@@ -164,6 +164,8 @@ import SwiftUI
             list.window?.layoutIfNeeded()
             guard let row = edited.height else { return }
             list.contentOffset.y = max(list.ends.lowerBound, min(row.top, list.ends.upperBound))
+            // The row its caret is in, where the edited line's is taller than the list.
+            _ = show(edited)
         #else
             change()
         #endif
@@ -214,13 +216,15 @@ import SwiftUI
     /// Puts the list where the row `edited` has is in view again (`EditedRow.shift`),
     /// once what is waiting to be drawn is laid out, and says whether there is a list
     /// to put. A scroll asked of SwiftUI is made a frame or two later, and by then
-    /// the lines can have been dragged away, which it would undo.
-    func show(_ edited: EditedRow) -> Bool {
+    /// the lines can have been dragged away, which it would undo. `onlyCaret` says that
+    /// the row is as it was but for its caret.
+    func show(_ edited: EditedRow, onlyCaret: Bool = false) -> Bool {
         #if os(iOS)
             guard let list else { return false }
             layOut(atItsEnd: rests(list))
             let (now, insets, ends) = (list.contentOffset.y, list.adjustedContentInset, list.ends)
-            let shift = edited.shift(toShowFrom: now + insets.top, to: now + list.bounds.height - insets.bottom)
+            let shift = edited.shift(
+                toShowFrom: now + insets.top, to: now + list.bounds.height - insets.bottom, onlyCaret: onlyCaret)
             if shift != 0 { list.contentOffset.y = min(max(now + shift, ends.lowerBound), ends.upperBound) }
             return true
         #else

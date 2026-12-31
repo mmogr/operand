@@ -58,8 +58,7 @@ in the README, that names a test that does not exist or a check that
   brace in a row are refused, each where it is. A blank row is held, drawn, saved
   and read back, and only its reading is refused, as any empty slot's is. The
   rows start at one left, are as far apart as a matrix's, and are as tall as what
-  they hold; the brace covers them all. Next-slot goes down them. No key types a
-  brace yet.
+  they hold; the brace covers them all. Next-slot goes down them.
   <!-- test: ExpressionCoreTests.aSystemHoldsTwoToTenRowsBlankOrNot -->
   <!-- test: ExpressionCoreTests.aSystemWrittenWronglyIsRefusedByName -->
   <!-- test: ExpressionCoreTests.everyCaseReadsAsTheFixtureSays -->
@@ -70,6 +69,54 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EditorTests.aTallBraceGrowsByItsStemsAndKeepsItsPoint -->
   <!-- test: MathLayoutTests.theRowsAreAsFarApartAsAMatrixsAre -->
   <!-- test: MathLayoutTests.aTapInARowPutsTheCursorInItAndEveryPlaceHasASpotOfItsOwn -->
+- One key puts in a system and adds its rows. On an empty line it gives a brace
+  with two blank rows and the cursor in the first; on a line that is one relation,
+  or a chain, that is the first row, as it was, and the cursor is in the second;
+  and in a row, however deep, it adds a blank one below, up to ten. Anywhere else,
+  in what is typed for a name to be replaced with, and in a full brace, it is dim and a
+  press changes nothing. A definition is no relation there, whether by `:=` or as
+  `f(x) = x²` where that defines f, since no row defines and the lines below would
+  lose f. **The key is on no keypad yet**, as no operation takes a system: its cell,
+  the last of Calc's, is empty, and only a test puts it there.
+  <!-- test: KeypadTests.theBraceIsOnNoKeypadAndItsCellIsEmpty -->
+  <!-- test: ExpressionCoreTests.theKeyPutsInASystemAndAddsARowBelowTheCursors -->
+  <!-- test: ExpressionCoreTests.aLineThatIsOneRelationIsTheFirstRowAndAnyOtherTakesNoSystem -->
+  <!-- test: ExpressionCoreTests.theRelationIsMovedIntoTheRowAsItIs -->
+  <!-- test: ExpressionCoreTests.overASelectionItTakesNothingAway -->
+  <!-- test: AppUITests.aSystemOfTwoIsTypedFromAnEmptyLineAndFromARelation -->
+  <!-- test: AppUITests.theKeyIsDimWhereItWouldDoNothingAndAPressThenChangesNothing -->
+  <!-- test: AppUITests.aLineThatDefinesAFunctionIsNoRowAndAnEquationOfItsValueIs -->
+  <!-- test: AppUITests.nothingIsPutInPlaceOfANameAsASystem -->
+- Backspace in a blank row of a system takes the row away, and the cursor goes to
+  the end of the row above, or, from a blank first row, to the start of the row that
+  takes its place. With two rows left the brace goes, and what the other row holds
+  stays as the line, with the cursor at its end, or at its start from a blank first
+  row. That line then says what it would say typed alone, so `f(x) = x` left so
+  defines f. Add row and Remove row are beside the line as for a matrix, by the same
+  rules, and Remove row is not offered at two rows.
+  <!-- test: ExpressionCoreTests.backspaceTakesABlankRowAwayAndTheLastButOneTheSystem -->
+  <!-- test: ExpressionCoreTests.theToolsAddAndRemoveARowAsTheyDoAMatrixs -->
+  <!-- test: ExpressionCoreTests.everyDrawnEditGivesAWellFormedTreeAndKeepsWhatTheRowsHold -->
+  <!-- test: AppUITests.theToolsAddAndRemoveARowAndSayWhatTheyDo -->
+  <!-- test: AppUITests.aRowLeftAloneThatStartsAsAFunctionDoesDefinesIt -->
+- Each of these is one step to undo. In a line that holds a system the caret goes
+  back, as a step is undone, to where it was before it, and as it is redone to where
+  it was after; in any other line it stays, or goes to the line's end.
+  <!-- test: AppUITests.eachDrawnEditIsOneStepAndUndoneAndRedoneLeavesTheTreeAndTheCaretAsTheyWere -->
+- The caret in a system is said by its row and how many there are, "in row 2 of 3,
+  after x". VoiceOver itself has not been listened to.
+  <!-- test: AppUITests.theToolsAddAndRemoveARowAndSayWhatTheyDo -->
+- An edited line taller than the lines' space, as ten rows are at the largest text,
+  is shown from its top, or, with its caret below that, by as little as shows the
+  caret's row. `make test-ui` types a system of two and on to ten, at the usual text
+  size and the largest, with each row in view above the keypad as it is begun. The
+  key that first makes a line so tall can leave it shown from its foot until the
+  next key: a matrix or a brace put in on an empty line does so in an iPhone SE at
+  the largest text, with its first row partly past the top. A line
+  wider than its row still scrolls sideways to its caret, and the brace can be out of
+  view then.
+  <!-- test: AppUITests.aRowTallerThanTheListIsShownWhereItsCaretIs -->
+  <!-- test: AppUITests.aCaretThatMovesInARowThatHasRoomScrollsNothing -->
 - A chain, three sides and two of `<`, `≤`, `>` and `≥` that point the same way,
   is a whole line or a whole row of a system. The tree holds its two signs as
   typed, and it reads as the second inequality with the first as its left side:
@@ -141,8 +188,8 @@ in the README, that names a test that does not exist or a check that
 - Backspace removes the atom or empty template before the cursor, steps
   into a template that holds anything, and at the start of a template's
   first slot removes the template and keeps what its slots held, in reading
-  order, where it was, except that a matrix holding anything is stepped out
-  of and kept whole. Deleting a selection leaves its slot.
+  order, where it was, except that a matrix or a system holding anything is
+  stepped out of and kept whole. Deleting a selection leaves its slot.
   <!-- test: ExpressionCoreTests.eachRowOfTheTableGivesItsTreeCursorAndEffect -->
 - Typing a row of atoms and backspacing as often, or wrapping a run or the
   operand in a template other than a matrix and backspacing at the start of
@@ -1965,7 +2012,7 @@ the engine's queue over a scripted engine.
   also where the app was busy and is told of the drag late, or only once it is
   over. Told so late, the system's list knows only where the finger was first and
   last, and can have the lines go on after a finger that had come to rest. A row
-  taller than the list is shown from its top.
+  taller than the list is shown from its top, or where its caret is.
   `make test-ui-graph` drags the lines by touch while the app is held up for the
   whole of the drag, and then has every answer change. It also has a row above the
   first one on screen change height by a plot's sentence and by a range that moves

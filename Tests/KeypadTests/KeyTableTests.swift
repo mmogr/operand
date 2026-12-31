@@ -59,6 +59,23 @@ struct KeyTableTests {
         #expect(matrix.place.part == .tab(.calculus))
     }
 
+    /// No operation takes a system yet, so its key would lead nowhere.
+    @Test func theBraceIsOnNoKeypadAndItsCellIsEmpty() throws {
+        let brace = KeyTable.system
+        #expect(!KeyTable.keys.contains(brace) && brace.name == "system of equations")
+        #expect(!KeyTable.keys.contains { $0.action == .edit(.insertSystem) })
+        for arrangement in KeypadArrangement.allCases {
+            let cell = brace.place.cell(in: arrangement)
+            let taken = KeyTable.keys.filter { $0.place.part == brace.place.part }
+                .contains { $0.place.cell(in: arrangement) == cell }
+            #expect(brace.place.part == .tab(.calculus) && !taken, "\(arrangement)")
+        }
+        // A test of touch adds it, and it is then in its cell.
+        let calculus = KeypadArrangement.tall.rows(KeypadFace(tab: .calculus), adding: [brace])
+        #expect(calculus[1].last?.key == brace)
+        #expect(brace.template?.root.system?.rows.rows == [Slot(), Slot()])
+    }
+
     @Test func thePowerKeyTakesTheOperandBeforeTheCursor() throws {
         let power = try #require(KeyTable.keys.first { $0.name == "power" })
         let line = try ExpressionTree(

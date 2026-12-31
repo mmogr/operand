@@ -36,15 +36,19 @@ extension ExpressionTree {
         }
         // Every slot from the cursor's out to the line, so the numerator of
         // a numerator is not heard as the numerator.
-        var roles: [String] = []
+        // A row of a system is said by its number, so with no "the".
+        var slots: String?
+        var isRow = false
         var reference = cursor.slot
-        while case .slot(let role, let id) = reference, let place = location(of: id) {
-            roles.append(role.spoken(in: language))
+        while case .slot(let role, let id) = reference, let place = location(of: id), let node = node(at: place) {
+            let name = role.spoken(in: language, of: node.kind.slots.count)
+            let isOfRow = if case .row = role { true } else { false }
+            if slots == nil { isRow = isOfRow }
+            slots = slots.map { language.text(isOfRow ? .ofRow : .ofSlot, $0, name) } ?? name
             reference = place.slot
         }
-        guard let innermost = roles.first else { return position }
-        let slots = roles.dropFirst().reduce(innermost) { language.text(.ofSlot, $0, $1) }
-        return language.text(.place, language.text(.inSlot, slots), position)
+        guard let slots else { return position }
+        return language.text(.place, language.text(isRow ? .inRow : .inSlot, slots), position)
     }
 }
 
@@ -143,11 +147,11 @@ extension NodeKind {
 
 extension SlotRole {
     // The slot's name, a cell's with its row and column counted from 1,
-    // and a row's with its place. One
+    // and a row's with its place among the `count` there are. One
     // case per role, with no `default`, so a new role is named before this
     // compiles; the lint counts each case as a branch.
     // swiftlint:disable:next cyclomatic_complexity
-    func spoken(in language: SpokenLanguage) -> String {
+    func spoken(in language: SpokenLanguage, of count: Int) -> String {
         switch self {
         case .numerator: language.text(.numerator)
         case .denominator: language.text(.denominator)
@@ -164,7 +168,7 @@ extension SlotRole {
         case .target: language.text(.target)
         case .body: language.text(.body)
         case .cell(let row, let column): language.text(.cell, String(row + 1), String(column + 1))
-        case .row(let row): language.text(.row, String(row + 1))
+        case .row(let row): language.text(.row, String(row + 1), String(count))
         }
     }
 }

@@ -135,6 +135,7 @@ public struct ExpressionView: View {
                     })
             )
             .preference(key: CaretPlace.self, value: caret.map { Double($0.midX) })
+            .anchorPreference(key: CaretBounds.self, value: .rect(caret ?? .zero)) { caret == nil ? nil : $0 }
         } else {
             Text("The maths font could not be loaded, so the expression cannot be drawn.")
                 .foregroundStyle(.secondary)

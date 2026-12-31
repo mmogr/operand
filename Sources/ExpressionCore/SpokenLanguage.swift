@@ -20,7 +20,7 @@ public enum Phrase: CaseIterable, Sendable {
     case systemOfEquations, systemOfRows, systemRow
     case numerator, denominator, base, exponent, index, radicand, argument, contents
     case lowerLimit, upperLimit, integrand, variable, target, body, cell, row
-    case inSlot, ofSlot, after, atStart, place
+    case inSlot, ofSlot, inRow, ofRow, after, atStart, place
 }
 
 /// A language's phrases, its digit grouping, and its names for functions.
@@ -92,8 +92,9 @@ public struct SpokenLanguage: Sendable {
             .numerator: "numerator", .denominator: "denominator", .base: "base", .exponent: "exponent",
             .index: "index", .radicand: "radicand", .argument: "argument", .contents: "contents",
             .lowerLimit: "lower limit", .upperLimit: "upper limit", .integrand: "integrand", .variable: "variable",
-            .target: "target", .body: "body", .cell: "entry row {1} column {2}", .row: "row {1}",
-            .inSlot: "in the {1}", .ofSlot: "{1} of the {2}", .after: "after {1}", .atStart: "at the start",
+            .target: "target", .body: "body", .cell: "entry row {1} column {2}", .row: "row {1} of {2}",
+            .inSlot: "in the {1}", .ofSlot: "{1} of the {2}", .inRow: "in {1}", .ofRow: "{1} of {2}",
+            .after: "after {1}", .atStart: "at the start",
             .place: "{1}, {2}",
         ],
         groupSeparator: ",",

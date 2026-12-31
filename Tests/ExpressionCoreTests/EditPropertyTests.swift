@@ -38,8 +38,13 @@ struct EditPropertyTests {
             return [before.id]
         }
         guard case .slot(let role, let id) = cursor.slot, let place = tree.location(of: id),
-            let kind = tree.node(at: place)?.kind, kind.slots.first?.role == role
+            let kind = tree.node(at: place)?.kind
         else { return [] }
+        // A blank row goes, and with two left the system, which is no node of a row.
+        if case .row = role, tree.slot(cursor.slot)!.nodes.isEmpty {
+            return kind.slots.count == SystemRows.minimum ? [id] : []
+        }
+        guard kind.slots.first?.role == role else { return [] }
         // A matrix or a system holding anything is stepped out of, and kept.
         switch kind {
         case .matrix, .system: if !kind.slots.allSatisfy(\.slot.nodes.isEmpty) { return [] }

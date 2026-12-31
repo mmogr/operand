@@ -19,6 +19,9 @@ public enum TreeEditError: Error, Hashable, Sendable {
     case noSuchPlace
     /// The identity source has none left for a new node.
     case identitiesExhausted
+    /// The line can hold no system, or the system no more rows
+    /// (`Edit.insertSystem`).
+    case takesNoSystem
 }
 
 extension ExpressionTree {

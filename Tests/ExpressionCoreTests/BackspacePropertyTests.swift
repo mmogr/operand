@@ -12,7 +12,12 @@ struct BackspacePropertyTests {
         var saved = 0
         tree.root.walk(in: .root) { node, _, _ in
             let slots = node.kind.slots
-            if !slots.isEmpty, slots.allSatisfy(\.slot.nodes.isEmpty) { saved += slots.count }
+            if !slots.isEmpty, slots.allSatisfy(\.slot.nodes.isEmpty) {
+                saved += slots.count
+            } else if case .system = node.kind {
+                // It goes with its second row, and its first is then the line's.
+                saved += 1
+            }
         }
         return tree.places.count - 1 - saved
     }

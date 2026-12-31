@@ -186,8 +186,11 @@ and the [log of the engine trial](adr/log-0003.md).
   point the same way, as `1 < x ≤ 3`. It is shown
   as typed with no answer, and no operation takes one.
 - A brace holds two to ten equations or inequalities that are to hold together, a
-  row to each, and is a line of its own. It is shown as typed with no answer. No
-  key types it yet.
+  row to each, and is a line of its own. It is shown as typed with no answer.
+  One key puts it in, around the relation a line holds or on an empty line, and
+  adds its rows; backspace takes a blank row away, and tools beside the line add and
+  remove one. The key is put on the keypad with the first operation that takes a
+  system.
 - A change to a line recalculates the lines that depend on it. A line whose
   inputs failed says which input, and shows no stale value.
 - Undo and redo cover every change, and a slider drag is one step.

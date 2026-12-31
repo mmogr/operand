@@ -30,6 +30,36 @@ struct EditedRowTests {
         #expect(EditedRow(room: 200).shift(toShowFrom: 0, to: 200) == 0, "No row is measured yet")
     }
 
+    /// A brace of ten rows, 400 points tall and 100 points down, in a list of 200: the
+    /// row its caret is in is in view, 12 points clear of the list's edges.
+    @Test func aRowTallerThanTheListIsShownWhereItsCaretIs() {
+        func brace(_ caret: ClosedRange<Double>) -> EditedRow {
+            EditedRow(height: EditedRow.Height(line: line, points: 400, top: 100, caret: caret), room: 200)
+        }
+        let (second, seventh, last) = (brace(50...80), brace(250...280), brace(365...395))
+        #expect(second.anchor(for: line) == .top && second.shift(toShowFrom: 300, to: 500) == -200)
+        #expect(seventh.anchor(for: line) == UnitPoint(x: 0.5, y: 92.0 / 200))
+        #expect(last.anchor(for: line) == UnitPoint(x: 0.5, y: 1), "No further than the row's foot")
+        #expect(seventh.shift(toShowFrom: 100, to: 300) == 92 && last.shift(toShowFrom: 100, to: 300) == 200)
+        #expect(seventh.shift(toShowFrom: 200, to: 400) == 0 && seventh.shift(toShowFrom: 360, to: 560) == -22)
+        // A tap in what is in view leaves it there, and a move out of view does not.
+        #expect(second.shift(toShowFrom: 120, to: 320, onlyCaret: true) == 0)
+        #expect(second.shift(toShowFrom: 300, to: 500, onlyCaret: true) == -200)
+        // Nor does a selection, which has no caret, move it.
+        let selected = EditedRow(height: EditedRow.Height(line: line, points: 400, top: 100), room: 200)
+        #expect(selected.shift(toShowFrom: 192, to: 392, onlyCaret: true) == 0)
+    }
+
+    @Test func aCaretThatMovesInARowThatHasRoomScrollsNothing() {
+        func row(_ points: Double, _ caret: ClosedRange<Double>) -> EditedRow {
+            EditedRow(height: EditedRow.Height(line: line, points: points, caret: caret), room: 200)
+        }
+        let worksheet = Worksheet.started
+        #expect(!row(50, 0...20).isShownAgain(after: row(50, 30...50).height, in: worksheet))
+        #expect(row(400, 0...20).isShownAgain(after: row(400, 30...50).height, in: worksheet))
+        #expect(row(50, 0...20).isShownAgain(after: row(60, 30...50).height, in: worksheet))
+    }
+
     @Test func aRowOfAnotherHeightIsShownAgainUnlessTheLinesWereScrolledByHand() {
         let (now, worksheet) = (edited(50), Worksheet.started)
         #expect(now.isShownAgain(after: edited(20).height, in: worksheet))

@@ -1,3 +1,4 @@
+import Editor
 import SwiftUI
 import Worksheet
 
@@ -14,6 +15,23 @@ import Worksheet
         /// How far down what the list scrolls its top is, which is further once a
         /// line above has an answer on a row of its own.
         var top = 0.0
+        /// Where in it the caret is, from its top to its foot, in points from the row's
+        /// top; `nil` with none.
+        var caret: ClosedRange<Double>?
+
+        /// Whether it is where `other` is and as tall, so that its caret alone moved.
+        func isWhereItWas(_ other: Self) -> Bool {
+            line == other.line && points == other.points && top == other.top
+        }
+
+        /// The caret with what is left clear above and beneath it, as far as the row
+        /// goes.
+        fileprivate var caretToShow: ClosedRange<Double>? {
+            caret.map {
+                max(0, $0.lowerBound - Self.clear)...min(max(points, $0.upperBound), $0.upperBound + Self.clear)
+            }
+        }
+        private static let clear = 12.0
     }
 
     var height: Height?
@@ -55,20 +73,32 @@ import Worksheet
 
     /// Where in the list the row of `line` is put: its top at the list's if it
     /// is the taller, so the line that is typed is in view and its answer is
-    /// what is cut off, and otherwise as near as shows all of it, which is
-    /// `nil`.
+    /// what is cut off, or with its caret at the list's foot where that would be
+    /// beneath it, as in the last rows of a brace; and otherwise as near as shows all
+    /// of it, which is `nil`.
     func anchor(for line: LineID) -> UnitPoint? {
         guard let height, height.line == line, height.points > room else { return nil }
-        return .top
+        guard let caret = height.caretToShow, caret.upperBound > room else { return .top }
+        return UnitPoint(x: 0.5, y: min(1, (caret.upperBound - room) / (height.points - room)))
     }
 
     /// How far a list that shows what it scrolls from `first` to `last` points down
-    /// is to be scrolled for the row to be in view: as little as shows all of it,
-    /// and to its top where it is the taller, as `anchor(for:)` has it.
-    func shift(toShowFrom first: Double, to last: Double) -> Double {
+    /// is to be scrolled for the row to be in view: as little as shows all of it.
+    /// One that is the taller is shown from its top, or, where its caret would be
+    /// beneath the list then, by as little as shows the caret. Where `onlyCaret`
+    /// moved and it is in view, or it went as something was selected, the taller one
+    /// stays, so a second tap is where the first was.
+    func shift(toShowFrom first: Double, to last: Double, onlyCaret: Bool = false) -> Double {
         guard let height else { return 0 }
-        if height.points > last - first || height.top < first { return height.top - first }
-        return max(0, height.top + height.points - last)
+        guard height.points > last - first else {
+            return height.top < first ? height.top - first : max(0, height.top + height.points - last)
+        }
+        guard let caret = height.caretToShow else { return onlyCaret ? 0 : height.top - first }
+        let (above, beneath) = (height.top + caret.lowerBound - first, height.top + caret.upperBound - last)
+        let isBeneathFromTheTop = caret.upperBound > last - first
+        guard onlyCaret || isBeneathFromTheTop else { return height.top - first }
+        if above >= 0, beneath <= 0 { return 0 }
+        return isBeneathFromTheTop ? (above < 0 ? above : beneath) : height.top - first
     }
 
     /// The title of `section` begins to be typed, or no longer is. A title that
@@ -149,20 +179,31 @@ import Worksheet
     /// Whether the row is shown again now that its height and place are not `was`:
     /// if it is the same line's, as when its answer comes or that of a line above
     /// it, the lines were not scrolled away from it by hand, and they do not stay
-    /// put for a title.
+    /// put for a title. A caret that moved in a row that has room is in view.
     func isShownAgain(after was: Height?, in worksheet: Worksheet) -> Bool {
-        isShownAtAnotherHeight(in: worksheet) && !isScrolledByHand && was?.line == height?.line
+        guard isShownAtAnotherHeight(in: worksheet), !isScrolledByHand, was?.line == height?.line else { return false }
+        return !hasOnlyItsCaretMoved(since: was) || isTaller
+    }
+
+    /// Whether the row is taller than the list.
+    var isTaller: Bool { height.map { $0.points > room } == true }
+
+    /// Whether the row is where it `was` and as tall, with its caret elsewhere.
+    func hasOnlyItsCaretMoved(since was: Height?) -> Bool {
+        guard let was, let height else { return false }
+        return was != height && height.isWhereItWas(was)
     }
 }
 
 /// Scrolls the edited line of a list into view with its answer, as little as
 /// shows all of both, and not at all where all of both shows; where there is
-/// not room for both, the line. It is done when a key changes the line or a
+/// not room for both, the line, and where a line is itself the taller, as a brace of
+/// ten rows is, the row its caret is in. It is done when a key changes the line or a
 /// slider begins to, when
 /// the list has another size, as once the phone is opened, and when its answer
 /// comes and makes the row another height, or that of a line above it moves the
-/// row down or up. It is not done as the lines
-/// are scrolled, nor for an answer that comes after that, so a line scrolled
+/// row down or up, or its caret moves in a row taller than the list. It is not done
+/// as the lines are scrolled, nor for an answer that comes after that, so a line scrolled
 /// away stays away; nor while a section's title is typed, nor as the keypad
 /// comes back after that, until a key, a slider or a tap on a line. For a row of
 /// another height or place it is done through the list itself, at once
@@ -213,12 +254,15 @@ struct ShowsEditedRow: ViewModifier {
     /// where it can be put at once (`LinesInPlace.show`).
     private func showAgain(after was: EditedRow.Height?) {
         guard edited.isShownAgain(after: was, in: session.history.present) else { return }
-        if edited.places?.show(edited) != true { show() }
+        let onlyCaret = edited.hasOnlyItsCaretMoved(since: was)
+        if edited.places?.show(edited, onlyCaret: onlyCaret) != true { show() }
     }
 
     private func show() {
         edited.isToBeShown()
         guard let row = RowID(of: session.editing, in: session.history.present) else { return }
+        // Where the caret is in it is known once it is laid out.
+        if edited.isTaller, edited.height?.line == row.line, edited.places?.show(edited) == true { return }
         proxy.scrollTo(row, anchor: edited.anchor(for: row.line))
     }
 }
@@ -244,16 +288,19 @@ struct KeepsItsLines: ViewModifier {
 }
 
 extension View {
-    /// Keeps the height of this row and its place in `edited` while it is `line`'s,
-    /// the edited one's; `nil` for the row of any other.
+    /// Keeps the height of this row, its place and its caret's in `edited` while it is
+    /// `line`'s, the edited one's; `nil` for the row of any other.
     func measured(as line: LineID?, in edited: EditedRow) -> some View {
-        onGeometryChange(for: EditedRow.Height?.self) { row in
-            line.map {
-                let top = row.frame(in: .named(LinesInPlace.space)).minY
-                return EditedRow.Height(line: $0, points: row.size.height, top: top)
+        backgroundPreferenceValue(CaretBounds.self) { caret in
+            Color.clear.onGeometryChange(for: EditedRow.Height?.self) { row in
+                line.map {
+                    let top = row.frame(in: .named(LinesInPlace.space)).minY
+                    let caret = caret.map { row[$0] }.map { Double($0.minY)...Double($0.maxY) }
+                    return EditedRow.Height(line: $0, points: row.size.height, top: top, caret: caret)
+                }
+            } action: { height in
+                if let height { edited.height = height }
             }
-        } action: { height in
-            if let height { edited.height = height }
         }
     }
 }

@@ -8,6 +8,7 @@
 /// | A template over the operand | holds the operand before the cursor, as over a run | as a template |
 /// | The power of e | inserted; cursor in its empty exponent | holds the run as its exponent; cursor past it |
 /// | A call | inserted, its argument in brackets; cursor past it | holds the run in its brackets; cursor past it |
+/// | A system | put in, or given a row, as `addingToASystem(at:ids:)` says | as at the start of the run |
 /// | A limit's side | its sign raised over the operand before the cursor | raised over the run; cursor past it |
 /// | Backspace | removes an atom or an empty template, else steps in, as below | removes the run; the slot stays |
 ///
@@ -33,7 +34,14 @@
 ///   definite integral becomes a run of its parts. ADR 0008 records this as
 ///   a cost of the model. A matrix is not unwrapped: one that holds
 ///   anything is stepped out of, the cursor going to just before it and
-///   nothing removed, so one key never loses its grid; an empty one goes;
+///   nothing removed, so one key never loses its grid; an empty one goes.
+///   A system holding anything is left so too;
+/// - in a blank row of a system, takes the row away, and the cursor goes to the
+///   end of the row above. A blank first row has none above it, so the cursor
+///   goes to the start of the one that takes its place: what is typed next is
+///   still in the first row. A system has two rows at least, so with two left it
+///   goes itself, and what the other row holds stays in the line, with the cursor
+///   at its end, or at its start where the first row was the blank one;
 /// - at the start of any later slot, moves the cursor to the end of the
 ///   slot before it and changes nothing;
 /// - at the start of the line, does nothing, and says so in `effect`.
@@ -68,6 +76,9 @@ public enum Edit: Hashable, Sendable {
     /// or puts the name before the selection and the selection in the brackets.
     /// The nodes are those the name's key and the brackets' make.
     case insertCall(Name, argument: Name)
+    /// Puts in a system, on an empty line or around the one relation a line is, or
+    /// adds a row below the cursor's in one.
+    case insertSystem
     /// Raises the − or + that names a limit's side (`LimitSide`) over the
     /// operand before the cursor, or the selection.
     case nameSide(LimitSide)

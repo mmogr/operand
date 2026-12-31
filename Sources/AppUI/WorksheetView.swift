@@ -100,7 +100,7 @@ public struct WorksheetView: View {
                     lines(size: size, layout: layout)
                 } keypad: {
                     KeypadView(
-                        face: session.editor.face, isEnabled: Line.carriesOut,
+                        face: session.editor.face, adding: KeyTable.addedForATest, isEnabled: session.carriesOut,
                         drawing: .worksheet, fold: layout == .linesOverKeypad ? fold : nil,
                         emptyLine: {
                             SystemKeyboard.putAway()
