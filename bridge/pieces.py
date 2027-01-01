@@ -79,7 +79,7 @@ def where(value, clauses, run_over):
             or any(power.base.is_zero for power in value.atoms(sympy.Pow)) \
             or not all(clause in divided_by or _has_none(value, clause) for clause in clauses):
         return None
-    return [_statement(clause) for clause in clauses]
+    return [statement(clause) for clause in clauses]
 
 
 def left_to_ask(asked, runs):
@@ -315,7 +315,7 @@ def _solved(part):
     return None
 
 
-def _statement(clause):
+def statement(clause):
     """What says that one at least of a clause is not 0: a name and what it is not, or that the sum of their squares
     is not 0."""
     if len(clause) == 1:
