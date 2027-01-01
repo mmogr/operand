@@ -1,7 +1,8 @@
 """A reply as the tests of what the bridge works out say it: of an answer of one case, its forms, how they were
 checked, what is said beside them and where they hold, in the bytes a reply was written in before an answer was cases
 (docs/adr/0002). Each reply is first read back as the app reads one (bridge/cases.py), and held to saying that it may
-not be all there is where it holds for only some values and wherever solve is asked with another letter. What an answer
+not be all there is where it holds for only some values and wherever solve is asked with another letter. The answer to a
+system, or for several unknowns, was in no other bytes before, and is read back and given as it is. What an answer
 says of where it holds is all given, so a test that states a reply sees each statement and name of it. solving/ask.py
 reads replies by this too.
 """
@@ -25,7 +26,10 @@ def said(data, answer):
     if not answer.startswith(b'{"version":%d,"cases":' % coding.VERSION):
         return answer
     asked = coding.request(bytes(data))
-    (case,), is_whole = cases.decoded(asked, answer)
+    found, is_whole = cases.decoded(asked, answer)
+    if asked[0] == "solve" and (asked[1][0] == "system" or len(cases.unknowns(asked[2][0])[0]) > 1):
+        return answer
+    (case,) = found
     letters = cases.letters(*asked)
     where = case.get("where", [])
     if is_whole != (not letters and not where):

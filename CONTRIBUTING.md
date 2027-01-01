@@ -59,7 +59,9 @@ when a saved true "no solution" is no longer given, or when the six modules of
 that method (`bridge/inner.py`, `rows.py`, `rewrites.py`, `stands.py`,
 `decide.py` and `limits.py`) have more lines than it says. Where a figure
 falls, the change that did it puts the lower one there; a change that raises
-the count of lines says why in its pull request.
+the count of lines says why in its pull request. It asks a short run of linear
+equations in several unknowns too, held to that file for how many are refused and
+how many false.
 `make build-app`, `make test-engine`, `make test-ui`, `make test-ui-graph` and
 `make unused` run `make app-engine` first, which installs the interpreter,
 SymPy and mpmath the app embeds into `.build/python`, from the same pins, downloading them the first time,
@@ -100,7 +102,8 @@ same Mac, waits for the first, as they share it.
 at random from the class [ADR 0012](docs/adr/0012-solve-is-one-method-with-rows.md)
 gives and judges the answers, in a minute or two, and prints how many are
 refused and how many false, by kind, why, and the time. `SEED` and `COUNT` say
-which and how many, `SET=written` takes the forms people write, and
+which and how many, `SET=written` takes the forms people write, `SET=systems`
+linear equations in several unknowns, with a judge of their own, and
 `BESIDE=<checkout>` asks that checkout's bridge for the same equations beside
 this one's, one after the other, so the two times compare. Run it so for a
 change to how solve works, on a seed not used before, and add the seed to
@@ -239,7 +242,7 @@ seen.
 | The bridge reads no string as an expression or as code: no sympify, parser, `S("…")`, symbols, lambdify, getattr or its kin named at all, `__dict__`, `__getattribute__` or `.sys`, and no import it does not list. `bridge/state.py`, which puts SymPy's state back, is held instead to an allowlist of the imports, names, attributes, calls, subscripts and strings it may use, and reads the table of modules only in the two functions the check pins | `scripts/check_bridge.sh`, in `make enforce` |
 | The bridge answers every request of `fixtures/expressions.json` with its reply, byte for byte, and a failure only by a sentence's key, has the app's kinds of remark, and writes where a result holds as the app reads it, on the pinned interpreter | `make test-bridge` |
 | Of what measures solve, `solving/`, one file imports the bridge and none SymPy; its files import only what the check lists, and none runs code by a string | `scripts/check_bridge.sh`, in `make enforce` |
-| The judge of solve's answers knows right ones from wrong ones; and on one seed solve refuses no more equations, gives no more wrong answers, says of no more that they hold at fewer values of the names than they do and has its own method decline no more than `solving/held.txt` says, meets nothing that method was not written for, and loses no saved true "no solution"; and the modules of that method have no more lines than it says | `make test-solve` |
+| The judge of solve's answers knows right ones from wrong ones; and on one seed solve refuses no more equations, gives no more wrong answers, says of no more that they hold at fewer values of the names than they do and has its own method decline no more than `solving/held.txt` says, meets nothing that method was not written for, and loses no saved true "no solution"; and the modules of that method have no more lines than it says. The same is so of linear equations in several unknowns, of how many are refused and how many false | `make test-solve` |
 | Every claim in `docs/what-is-true-today.md` and in a list of the README, and every marker in either, names a test that exists or a check `make enforce` runs | `scripts/check_readme_claims.sh`, in `make enforce` |
 | Every example in the README is one of the operation table's, which `make test-engine` asks the engine | `ReadmeExampleTests`, in `make test` |
 | `docs/adr/README.md` lists every decision and log by its title | `scripts/check_adr_index.sh`, in `make enforce` |

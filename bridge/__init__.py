@@ -19,7 +19,7 @@ their exact forms and `meets.py` for where it meets another.
 from . import orders  # noqa: I001 - the one import whose place matters
 from . import (
     binomials, build, cases, check, coding, decide, meets, operations, points, reals, rows, sample, searches, sentences, signs,
-    solutions, solved, state, templates, write)
+    solutions, solved, state, systems, templates, write)
 
 
 def reply(data):
@@ -58,8 +58,10 @@ def reply(data):
             if len(arguments) != operations.ARGUMENTS[operation] or operation == "solve" and unknowns is None:
                 # Before a template is worked out for an operation that will not run.
                 raise sentences.Failed("arguments-do-not-fit")
-            if operation == "solve" and (len(unknowns[0]) > 1 or unknowns[1]):
+            if operation == "solve" and unknowns[1]:
                 raise sentences.Failed("cannot-solve")
+            if operation == "solve" and (len(unknowns[0]) > 1 or isinstance(expression, list) and expression[0] == "system"):
+                return _kept(cases.of_several(asked, *systems.solve(expression, unknowns[0], checks)))
             try:
                 written, checks = _done(operation, expression, arguments, checks)
             except coding.Refused:
@@ -75,11 +77,7 @@ def reply(data):
                 if found is None:
                     raise
                 written = [(write.write(found, True), not found.is_Rational)]
-        answer = cases.of_one(asked, written, checks.how(), checks.remark, checks.only_where)
-        if len(answer) > coding.MAXIMUM_BYTES:
-            raise sentences.Failed("too-large")
-        state.keep()
-        return answer
+        return _kept(cases.of_one(asked, written, checks.how(), checks.remark, checks.only_where))
     except coding.Refused as refused:
         # Refused as the request was read or built into SymPy's objects,
         # before any operation ran: neither restore nor keep is called. What
@@ -94,6 +92,14 @@ def reply(data):
         # SymPy raised partway, and may have left its state half done.
         state.restore()
         return _said(asked, sentences.key(error, operation))
+
+
+def _kept(answer):
+    """An answer, within the size a reply may be, once SymPy's work has ended."""
+    if len(answer) > coding.MAXIMUM_BYTES:
+        raise sentences.Failed("too-large")
+    state.keep()
+    return answer
 
 
 def _said(asked, key):

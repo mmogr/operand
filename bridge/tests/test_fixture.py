@@ -110,9 +110,10 @@ class FixtureTests(unittest.TestCase):
                 cases, is_whole = answers.decoded(asked, values["answer"])
                 self.assertEqual(answers.encoded(asked, cases, is_whole), values["answer"])
                 self.assertEqual(is_whole, b'"others":' not in values["answer"])
-                # Nothing is asked of the engine yet that would have an answer of more than one unknown.
+                # What is linear is answered so (test_systems.py), and what is not is not solved for more than one unknown.
                 if len(answers.unknowns(asked[2][0] if asked[2] else coding.Name("x"))[0]) > 1:
-                    self.assertEqual(bridge.reply(values["asked"]), coding.failure("cannot-solve"))
+                    reply = bridge.reply(values["asked"])
+                    self.assertTrue(b'"cases":' in reply or reply == coding.failure("cannot-solve"), reply)
         self.assertGreater(len(sections["not-answers"]), 0)
         for name, values in sections["not-answers"]:
             with self.subTest(name):

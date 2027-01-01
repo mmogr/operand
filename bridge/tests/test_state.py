@@ -20,7 +20,10 @@ class Stop(KeyboardInterrupt):
 
 def stopped(data, after):
     """Sends `data`, stopping the request after `after` lines of Python, as
-    an interrupt lands; whether it stopped."""
+    an interrupt lands; whether it stopped. The state is recorded first, as
+    the app records it before any request, so there is one to put back."""
+    if state.STATE is None:
+        state.record()
     count = [0]
 
     def trace(frame, event, argument):

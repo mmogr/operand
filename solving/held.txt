@@ -5,6 +5,10 @@
 # And how many lines the six modules of that method have (bridge/inner.py,
 # rows.py, rewrites.py, stands.py, decide.py and limits.py), which is to stay
 # small: a change that raises it says why in its pull request.
+#
+# And of linear equations in several unknowns, on a seed of their own, how many
+# are refused, but for those that are not linear, and how many are false. And the
+# same of those of templates.txt in each place, which are asked as they are.
 seed 100
 count 60
 refused 11
@@ -12,3 +16,9 @@ false 0
 narrow 0
 declined 11
 lines 3968
+systems-seed 601
+systems-count 60
+systems-refused 2
+systems-false 0
+templates-refused 407
+templates-false 0
