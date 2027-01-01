@@ -69,7 +69,7 @@ struct ReadingTests {
         // A head with a hyphen in it, as a limit's from one side, is no
         // name, so no function can be spelt as it.
         let spelt = Head.reserved.sorted().compactMap(Name.init)
-        #expect(Head.reserved.subtracting(spelt.map(\.text)) == ["limit-left", "limit-right"])
+        #expect(Head.reserved.subtracting(spelt.map(\.text)) == ["limit-left", "limit-right", "matrix-of"])
         for name in spelt {
             let word = name.text
             let function = Node(

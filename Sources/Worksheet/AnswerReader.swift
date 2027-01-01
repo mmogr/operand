@@ -12,19 +12,39 @@ struct AnswerReader {
     let end: Int
     /// The saved form's version. Version 1 says only whether a result was
     /// checked, and every check then was symbolic. One before 7 has one name
-    /// for all that is said beside a result, and one before 8 does not say where
-    /// one holds.
+    /// for all that is said beside a result, one before 8 does not say where
+    /// one holds, and one before 10 has no cases.
     let version: Int
 
-    /// The expression the engine was asked about and its answer, or `nil`
-    /// if the bytes up to `end` are not one in this form.
-    mutating func answer() -> (asked: Structure, answer: Answer)? {
+    /// The answer to the operation of a line, with what it was asked, or `nil` if the
+    /// bytes up to `end` are not one in this form or do not answer it. One of a version
+    /// before 10 says less than there is to know, and is read as an answer that does
+    /// (`EngineResult.saidBefore(of:)`).
+    mutating func answer(of origin: Origin?) -> (request: EngineRequest, answer: Answer)? {
+        guard let (asked, answer) = answer() else { return nil }
+        let request = EngineRequest(
+            operation: origin?.operation ?? .simplify, expression: asked, arguments: origin?.arguments ?? [])
+        switch answer {
+        case .result(let result) where version < 10: return (request, .result(result.saidBefore(of: request)))
+        case .result(let result): return result.answers(request) ? (request, answer) : nil
+        case .failed(let sentence) where request.unknowns != nil && EngineResult.Case.sentences.contains(sentence):
+            return version < 10 ? (request, .result(EngineResult(sentence).saidBefore(of: request))) : nil
+        default: return (request, answer)
+        }
+    }
+
+    /// The expression the engine was asked about and its answer, as they are written.
+    private mutating func answer() -> (asked: Structure, answer: Answer)? {
         guard take(#"{"asked":"#), let asked = structure() else { return nil }
         let answer: Answer
         if take(#","failed":""#) {
             guard let sentence = key().flatMap(Sentence.init(rawValue:)), !SavedForm.notKept.contains(sentence)
             else { return nil }
             answer = .failed(sentence)
+        } else if version >= 10 {
+            guard take(","), let (result, after) = try? EngineResult.decodeCases(in: bytes, at: position), after <= end
+            else { return nil }
+            (answer, position) = (.result(result), after)
         } else {
             guard take(#","forms":["#), let result = result() else { return nil }
             answer = .result(result)
@@ -47,7 +67,8 @@ struct AnswerReader {
         guard let remark = remark() else { return nil }
         var condition: EngineResult.Condition?
         if version >= 8, take(#","only-where":"#) {
-            guard let (read, after) = try? EngineResult.Condition.decode(in: bytes, at: position), after <= end else {
+            guard let (read, after) = try? EngineResult.Condition.decode(in: bytes, at: position, .before), after <= end
+            else {
                 return nil
             }
             (condition, position) = (read, after)

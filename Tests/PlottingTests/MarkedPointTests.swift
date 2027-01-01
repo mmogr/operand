@@ -45,6 +45,21 @@ struct MarkedPointTests {
         try await marks(MarkedPoints(EngineQueue(engine), clock: TestClock()), function)
     }
 
+    /// No reply gives one (`PointsReply`), and a point made with one is still no trap.
+    @Test func aCoordinateWithNoFormToShowIsNoExactFormOfAPoint() {
+        let one = Structure.whole(WholeNumber(digits: "1")!)
+        let decimal = EngineResult.Form(.decimal(WholeNumber(digits: "15")!, scale: 1), isApproximate: true)
+        let given = CurvePoint([.root], across: EngineResult(decimal, check: .numeric), height: nil)
+        let odd = EngineResult(
+            .init(.operation(.less, [.name(Self.nameX), one])), otherForms: [decimal], check: .symbolic)
+        #expect(odd.forms.isEmpty)
+        let marked = MarkedPoint(given, on: [Self.curve], at: .init(across: 1.5, height: 0))
+        #expect(marked.isUnsolved(.roots))
+        #expect(marked.solved(as: CurvePoint([.root], across: odd, height: nil), .roots) == nil)
+        let made = MarkedPoint(CurvePoint([.root], across: odd, height: odd), on: [Self.curve], at: marked.place)
+        #expect(!made.isUnsolved(.roots))
+    }
+
     @Test func theRootsComeAsDecimalsAndThenExactlyAndKeepTheirIdentity() async throws {
         let updates = try await Self.marks(Marks.engine(Marks.parabola))
         try #require(updates.count == 2)

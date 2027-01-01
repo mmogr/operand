@@ -10,10 +10,12 @@ extension Session {
     /// curves meet goes below the line of the first. The edited line stays the
     /// one that is edited.
     func add(_ point: GraphPoint) -> LineID? {
-        guard let curve = point.curves.first, let height = point.height else { return nil }
+        guard let curve = point.curves.first, let across = point.across.value.forms.first,
+            let height = point.height?.value.forms.first
+        else { return nil }
         let source = LineID(curve)
         let before = lines.count
-        apply(.insertPoint(across: point.across.value.forms[0], height: height.value.forms[0], below: source))
+        apply(.insertPoint(across: across, height: height, below: source))
         guard lines.count > before, let place = lines.firstIndex(where: { $0.id == source }) else { return nil }
         let added = lines[place + 1].id
         folding.reveal(added, in: history.present)

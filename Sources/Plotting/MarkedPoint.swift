@@ -48,14 +48,14 @@ public struct MarkedPoint: Identifiable, Hashable, Sendable {
 
     /// Whether the engine may have an exact form of it that it has not given.
     func isUnsolved(_ solving: PointsRequest.Solving) -> Bool {
-        across.forms[0].isApproximate && kinds.contains(where: solving.kinds.contains)
+        across.forms.first?.isApproximate == true && kinds.contains(where: solving.kinds.contains)
     }
 
     /// The point with the exact coordinates `solved` has, if it is the same
     /// point: it was given as exact, it is of the same kind, and its decimals
     /// are these ones to more digits than are shown. `nil` otherwise.
     func solved(as solved: CurvePoint, _ solving: PointsRequest.Solving) -> Self? {
-        guard !solved.across.forms[0].isApproximate, let old = across.value, let new = solved.across.value,
+        guard solved.across.forms.first?.isApproximate == false, let old = across.value, let new = solved.across.value,
             Self.agree(old, new), kinds.intersection(solving.kinds) == solved.kinds.intersection(solving.kinds)
         else { return nil }
         guard let height else {

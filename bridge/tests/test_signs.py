@@ -7,7 +7,7 @@ import bridge
 import sympy
 
 from bridge import check, coding, decimals, searches, signs, state
-from bridge.tests import patch, probe_zeros
+from bridge.tests import patch, probe_zeros, replies
 from bridge.tests.test_coding import request
 
 x = sympy.Symbol("x")
@@ -21,7 +21,7 @@ PAST = sympy.besselj(0, sympy.Rational(2404825557695773, 10**15))
 
 
 def exact(structure, checked="no"):
-    return ('{"version":5,"forms":[{"expression":%s,"approximate":false}],"checked":"%s"}'
+    return ('{"version":6,"forms":[{"expression":%s,"approximate":false}],"checked":"%s"}'
             % (structure, checked)).encode("utf-8")
 
 
@@ -215,7 +215,7 @@ class SignsTests(unittest.TestCase):
             self.assertEqual((other in signs.SHOWN, other in signs.UNSHOWN, signs.ASKED), (False, False, []))
             restored = []
             with patch.attribute(state, "restore", lambda: restored.append(1)):
-                self.assertEqual(bridge.reply(request('["abs",["add",["atanh",["div",1,3]],["div",-1,3]]]', "simplify")),
+                self.assertEqual(replies.reply(request('["abs",["add",["atanh",["div",1,3]],["div",-1,3]]]', "simplify")),
                                  coding.failure("too-large"))
             self.assertEqual(restored, [1])
         self.assertEqual([signs.held(other, True), signs.held(other, False)], [True, False])
@@ -239,11 +239,11 @@ class SignsTests(unittest.TestCase):
         data = request('["eq",["mul",["pow",["add",%s,-1],["decimal",2,1]],"x"],1]' % ACOS, "solve", '"x"')
         sympy.core.cache.clear_cache()
         signs.SHOWN.clear()
-        without = bridge.reply(data)
+        without = replies.reply(data)
         sympy.core.cache.clear_cache()
         signs.SHOWN.clear()
         self.assertIs(signs.held(sympy.acos(sympy.Rational(9999999999, 10**10)), True), True)
-        self.assertEqual(bridge.reply(data), without)
+        self.assertEqual(replies.reply(data), without)
 
     def test_a_number_written_with_i_or_with_a_part_of_another_keeps_sympys_answer(self):
         tiny = sympy.Rational(1, 10**40)
@@ -290,14 +290,14 @@ class SignsTests(unittest.TestCase):
                 ("inverse", '["matrix",[%s,0],[0,1]]' % ACOSH, "",
                  exact('["matrix",[["div",1,["acosh",["div",10000000001,10000000000]]],0],[0,1]]'))):
             with self.subTest(operation=operation, expression=expression):
-                self.assertEqual(bridge.reply(request(expression, operation, arguments)), reply)
+                self.assertEqual(replies.reply(request(expression, operation, arguments)), reply)
 
     def test_what_sympy_was_right_of_is_answered_as_it_was(self):
         infinity, i = '["constant","infinity"]', '["constant","i"]'
         turned = '["acosh",["decimal",3,1]]'
         # acosh(0.3) is imaginary: its real part is 0 in every working.
-        self.assertEqual(bridge.reply(request('["sqrt",["pow",%s,2]]' % turned, "simplify")), exact('["acosh",["div",3,10]]'))
-        self.assertEqual(bridge.reply(request('["eq",["sqrt","x"],%s]' % turned, "solve", '"x"')),
+        self.assertEqual(replies.reply(request('["sqrt",["pow",%s,2]]' % turned, "simplify")), exact('["acosh",["div",3,10]]'))
+        self.assertEqual(replies.reply(request('["eq",["sqrt","x"],%s]' % turned, "solve", '"x"')),
                          exact('["eq","x",["pow",["acosh",["div",3,10]],2]]', "symbolically"))
         for operation, expression, arguments in (
                 ("solve", '["eq",["add",["pow","x",2],["mul",%s,"x"]],1]' % turned, '"x"'),
@@ -305,7 +305,7 @@ class SignsTests(unittest.TestCase):
                 # 1 − atan 3 comes up written with logarithms, as SymPy takes this limit.
                 ("simplify", '["abs",["add",["div",%s,["decimal",99,1]],["cos",["decimal",62,1]],["exp",-2]]]' % i, "")):
             with self.subTest(expression):
-                self.assertIn(b'"forms"', bridge.reply(request(expression, operation, arguments)))
+                self.assertIn(b'"forms"', replies.reply(request(expression, operation, arguments)))
         limit = '["limit",["pow","x",["add",["atan",3],-1]],"x",%s]' % infinity
         deepest, own = [0], decimals.sign
 
@@ -313,7 +313,7 @@ class SignsTests(unittest.TestCase):
             deepest[0] = max(deepest[0], len(signs.ASKED))
             return own(value)
         with patch.attribute(decimals, "sign", counted):
-            self.assertEqual(bridge.reply(request(limit, "limit")), exact(infinity))
+            self.assertEqual(replies.reply(request(limit, "limit")), exact(infinity))
         self.assertLessEqual(deepest[0], signs.DEEPEST)
         # ∫₀¹ dx/(x² − c) does not converge where c is acos(1 − 10⁻⁴⁰), which
         # is above 0 and under 1, and SymPy says so of c = atanh(1 − 10⁻¹³⁵)
@@ -323,22 +323,22 @@ class SignsTests(unittest.TestCase):
                        '["atanh",["add",1,["mul",-1,["decimal",1,150]]]]', '["atanh",["add",1,["mul",-1,["decimal",1,300]]]]'):
             with self.subTest(number):
                 integral = '["integral",["div",1,["add",["pow","x",2],["mul",-1,%s]]],"x",0,1]' % number
-                self.assertEqual(bridge.reply(request(integral, "simplify")), coding.failure("does-not-converge"))
+                self.assertEqual(replies.reply(request(integral, "simplify")), coding.failure("does-not-converge"))
         # The integral of e^(−cx) to ∞ where c is Bessel's function past its
         # zero, which is below 0, does not converge. SymPy, told that c is
         # below 0, gives ∞ + 1/c for it, and simplifies that to 0.
         past = '["besselj",0,["decimal",2404825557695773,15]]'
         self.assertEqual(sympy.simplify(sympy.oo + 1 / PAST), 0)
-        self.assertEqual(bridge.reply(request('["integral",["exp",["mul",-1,%s,"x"]],"x",0,%s]' % (past, infinity), "simplify")),
+        self.assertEqual(replies.reply(request('["integral",["exp",["mul",-1,%s,"x"]],"x",0,%s]' % (past, infinity), "simplify")),
                          coding.failure("does-not-converge"))
         # A sign asked while solve builds the equation as typed, with
         # nothing worked out, is not kept for the request after it.
         other = '["acosh",2]'
-        self.assertIn(b'"forms"', bridge.reply(request(
+        self.assertIn(b'"forms"', replies.reply(request(
             '["eq",["mul",["pow",["add",%s,-1],["decimal",2,1]],"x"],1]' % other, "solve", '"x"')))
-        self.assertEqual(bridge.reply(request('["eq",["mul",["pow",%s,["decimal",2,1]],"x"],1]' % other, "solve", '"x"')),
+        self.assertEqual(replies.reply(request('["eq",["mul",["pow",%s,["decimal",2,1]],"x"],1]' % other, "solve", '"x"')),
                          exact('["eq","x",["div",1,["root",["acosh",2],5]]]', "symbolically"))
-        self.assertEqual(bridge.reply(request('["abs",["mul",-1,%s]]' % other, "simplify")), exact(other))
+        self.assertEqual(replies.reply(request('["abs",["mul",-1,%s]]' % other, "simplify")), exact(other))
 
     def test_a_check_does_not_pass_by_the_mistake_that_made_the_answer(self):
         number = sympy.acos(below)

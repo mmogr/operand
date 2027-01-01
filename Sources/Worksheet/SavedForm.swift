@@ -5,13 +5,18 @@ import ExpressionCore
 /// white space and the keys in the order below. It is the one form a
 /// worksheet is stored in.
 ///
-///     {"version":9,"next":9,"sections":[S,...]}
+///     {"version":10,"next":9,"sections":[S,...]}
 ///     S: {"id":1,"title":"Forces","lines":[L,...]}
 ///     L: {"id":2,"tree":T}
 ///        {"id":3,"tree":T,"plot":0,"range":"-10:10","origin":O,"answer":A}
 ///        {"id":4,"tree":T,"point":[{"value":E,"rounded":false},{"value":E,"rounded":true}]}
 ///     O: {"operation":"solve","arguments":[E,...],"source":2}
-///     A: {"asked":E,"forms":[{"expression":E,"approximate":false},...],"checked":"symbolically"}
+///     A: {"asked":E,"cases":[{"where":[["ge",E,E]],"checked":"symbolically","forms":[...]},...],"others":"not-given"}
+///        {"asked":E,"failed":"cannot-solve"}
+///
+/// A version before 10 writes in place of the last two:
+///
+///        {"asked":E,"forms":[{"expression":E,"approximate":false},...],"checked":"symbolically"}
 ///        {"asked":E,"forms":[...],"checked":"symbolically","remarks":["any-whole-number","real-solutions-only"]}
 ///        {"asked":E,"forms":[...],"checked":"symbolically","only-where":[["ge",E,E]]}
 ///        {"asked":E,"failed":"no-solution"}
@@ -33,12 +38,17 @@ import ExpressionCore
 /// An answer keeps the forms it has: its first, and the others once a tap
 /// asked the engine for them (`LineState.formsToAsk`), or, kept before the
 /// engine gave them on a request of their own, the decimal it gave with
-/// it; the form is the same either way. `remarks` is what is said beside a
+/// it; the form is the same either way. `cases` is written as in a reply of the
+/// engine's (`EngineCases.swift`). A version before 10 has the one case there then
+/// was: `remarks` is what is said beside a
 /// result, if anything is, as `EngineResult.Remark` writes its kinds. A version
 /// before 7 writes `"remark":"real-solutions-only"` in its place, one name for
 /// all of them, and has a name for only some sets (`SavedRemark.swift`).
 /// `only-where`, after it, is where a result holds, if not wherever it has a
-/// value, as `EngineResult.Condition` writes it.
+/// value, as `EngineResult.Condition` writes it. Such an answer is drawn as it was, and
+/// not asked for again. It did not say whether it is all there is, so one to an
+/// equation with another letter in it is read as not known to be, and nothing takes it
+/// for the whole (`EngineResult.saidBefore(of:)`).
 ///
 /// The answers kept are the engine's: its result, or the sentence it said,
 /// by its key, with the expression it was asked about. A sentence about the
@@ -74,10 +84,12 @@ import ExpressionCore
 /// a kind of remark (`EngineResult.Remark.Kind`). After it,
 /// a change to this form, or to the structure's form inside it, is a new
 /// version. The reader goes on reading every earlier one. A worksheet is
-/// written in version 9, 8, 7, 6 or 5 when it holds what that adds, and otherwise in
-/// version 4. Version 9 adds a system, and a line that is a chain, in a line's
-/// tree. The tree holds a chain in nodes that version 6 has, so a file of version 6
-/// to 8 may hold one, kept by its app as a line that does not read: it is opened,
+/// written in version 10, 9, 8, 7, 6 or 5 when it holds what that adds, and otherwise in
+/// version 4. Version 10 adds the cases of an answer, and Solve asked for more than one
+/// name. An answer that a version before it reads back as the same is no reason to
+/// write it, and is written as cases only beside one that is. Version 9 adds a system,
+/// and a line that is a chain, in a line's tree. The tree holds a chain in nodes that
+/// version 6 has, so a file of version 6 to 8 may hold one, kept by its app as a line that does not read: it is opened,
 /// and the line reads. Version 8 adds `only-where`, and version 7 the sets of
 /// remarks that no earlier one has a name
 /// for, and writes them all by their kinds. Version 6 adds the signs of an inequality in a line's tree,
@@ -86,13 +98,16 @@ import ExpressionCore
 /// `EngineResult.Check`'s raw value writes it; version 1 said only whether,
 /// with `true` or `false`, and every check was then symbolic, so it is read
 /// as that. `fixtures/worksheet-version-1.json`, `-2.json`, `-3.json`,
-/// `-4.json`, `-5.json`, `-6.json`, `-7.json`, `-8.json` and `-9.json` are a worksheet of each
-/// version, which `SavedFormTests`, `SavedConditionTests` and `SavedSystemTests` read, and
+/// `-4.json`, `-5.json`, `-6.json`, `-7.json`, `-8.json`, `-9.json` and `-10.json` are a worksheet of each
+/// version, which `SavedFormTests`, `SavedConditionTests`, `SavedSystemTests` and `SavedCasesTests` read, and
 /// `fixtures/worksheet-version-4-remarks.json` is one with every remark that has
 /// a name, which `SavedRemarkTests` does.
 public enum SavedForm {
     /// The latest version, which this reader reads up to.
-    public static let version = 9
+    public static let version = 10
+    /// The version a worksheet with a chain or a system in a line is written in, where
+    /// every answer in it is of one case that an earlier version says.
+    static let versionWithNoCases = 9
     /// The version a worksheet with an answer that says where it holds is written
     /// in, where no line is a chain or holds a system.
     static let versionWithNoSystem = 8

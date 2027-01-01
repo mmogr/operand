@@ -45,7 +45,7 @@ struct OddRootTests {
     ) throws -> EngineRequest {
         let asked = #""operation":"\#(operation)","expression":\#(expression)"#
         return try EngineRequest(
-            encoded: Array(#"{"version":5,\#(asked),"arguments":[\#(arguments.joined(separator: ","))]}"#.utf8))
+            encoded: Array(#"{"version":6,\#(asked),"arguments":[\#(arguments.joined(separator: ","))]}"#.utf8))
     }
 
     /// ∛a·⁶√a is √a to SymPy, and (⁶√(−1))², which is ½ + (√3/2)i, is ∛(−1)

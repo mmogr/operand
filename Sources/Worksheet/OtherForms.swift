@@ -31,12 +31,9 @@ extension Worksheet {
     public func takingForms(_ id: LineID, of request: EngineRequest, _ found: EngineResult) -> Worksheet {
         guard let (section, index) = place(of: id),
             case .answered(.result(let held), let asked) = sections[section].lines[index].state, asked == request,
-            held.forms.count == 1, found.forms.first == held.forms.first
+            let result = held.taking(formsOf: found)
         else { return self }
         var taken = self
-        let result = EngineResult(
-            held.forms[0], otherForms: Array(found.forms.dropFirst()), check: held.check, remark: held.remark,
-            onlyWhere: held.onlyWhere)
         taken.sections[section].lines[index].state = .answered(.result(result), for: request)
         return taken
     }

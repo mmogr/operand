@@ -20,6 +20,10 @@ What it says its solutions ask of the other names comes last, by the statements
 joined by "and", or by the names alone where it gives those:
 
     x = sin(a) ; symbolically ; only where -π/2 ≤ a ≤ π/2
+
+It is the text of an answer of one case, which is all solve gives for one equation, in
+the encoded form such an answer had before version 6 (docs/adr/0002): `ask.py` has each
+reply so, with the constant ℤ for the whole number of a family.
 """
 
 import json
@@ -27,7 +31,7 @@ import re
 
 CONSTANTS = {"π": "pi", "ℯ": "e", "ⅈ": "i", "∞": "infinity", "ℤ": "whole-number"}
 SIGNS = {name: sign for sign, name in CONSTANTS.items()}
-VERSION = 5
+VERSION = 6
 # What a reply says its solutions ask of the other names comes after this, each relation by its sign.
 ONLY_WHERE = " ; only where "
 RELATIONS = {"lt": "<", "gt": ">", "le": "≤", "ge": "≥", "ne": "≠"}

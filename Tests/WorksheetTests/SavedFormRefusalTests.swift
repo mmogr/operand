@@ -10,9 +10,9 @@ import Testing
 /// trapping and never read as something close to it.
 struct SavedFormRefusalTests {
     @Test func aNewerVersionIsRefusedWithASentenceBeforeAnythingElseInItIsRead() async throws {
-        let bytes = SavedExample.bytes(#"{"version":10,"anything":[}"#)
+        let bytes = SavedExample.bytes(#"{"version":11,"anything":[}"#)
         let copy = bytes
-        #expect(throws: SavedFormRefusal.newerVersion(10)) { try Worksheet(saved: bytes) }
+        #expect(throws: SavedFormRefusal.newerVersion(11)) { try Worksheet(saved: bytes) }
         #expect(bytes == copy)
         #expect(
             SavedFormRefusal.newerVersion(2).sentence

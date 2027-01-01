@@ -90,10 +90,13 @@ struct OperationExampleTests {
         // is false of −1, where SymPy says every number.
         for (equation, sentence) in [
             (#"["eq",["abs","x"],-1]"#, Sentence.noSolution), (#"["eq","x","x"]"#, .everyNumber),
-            (#"["eq",["div",["pow","x",2],"x"],0]"#, .noSolution), (#"["eq",["tan","x"],["tan","x"]]"#, .cannotSolve),
-            (#"["eq",["sqrt",["pow","x",2]],"x"]"#, .cannotSolve),
+            (#"["eq",["div",["pow","x",2],"x"],0]"#, .noSolution),
         ] {
-            await #expect(throws: EngineError.failed(sentence), "\(equation)") {
+            let result = try await queue.submit(try Self.solve(equation), for: Self.owner).result
+            #expect(result == EngineResult(sentence), "\(equation)")
+        }
+        for equation in [#"["eq",["tan","x"],["tan","x"]]"#, #"["eq",["sqrt",["pow","x",2]],"x"]"#] {
+            await #expect(throws: EngineError.failed(.cannotSolve), "\(equation)") {
                 try await queue.submit(try Self.solve(equation), for: Self.owner).result
             }
         }
@@ -116,9 +119,10 @@ struct OperationExampleTests {
             let form = EngineResult.Form(try Self.structure(roots))
             #expect(result == EngineResult(form, check: .symbolic, remark: [.realSolutionsOnly]), "\(equation)")
         }
-        await #expect(throws: EngineError.failed(.noRealSolution)) {
-            try await queue.submit(try Self.solve(#"["eq",["pow",["constant","e"],"x"],-1]"#), for: Self.owner).result
-        }
+        let none = try await queue.submit(
+            try Self.solve(#"["eq",["pow",["constant","e"],"x"],-1]"#), for: Self.owner
+        ).result
+        #expect(none == EngineResult(.noRealSolution))
     }
 
     /// x³ − 3x + 1 = 0 has three real roots, which SymPy writes with the

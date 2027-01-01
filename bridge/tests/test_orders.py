@@ -10,9 +10,8 @@ import sympy.core.cache
 import sympy.core.random
 import sympy.ntheory.primetest
 
-import bridge
 from bridge import orders, reals
-from bridge.tests import fixture, patch
+from bridge.tests import fixture, patch, replies
 from bridge.tests.test_coding import request
 
 # The names of the module `sympy.core.assumptions`, where SymPy looks its
@@ -22,8 +21,8 @@ FACTS = sympy.core.assumptions.__globals__
 OF_A_WHOLE_NUMBER = ("negative", "positive", "zero", "nonnegative", "nonpositive", "nonzero", "even", "odd", "real",
                      "finite", "rational", "irrational", "imaginary", "algebraic", "transcendental", "complex",
                      "integer", "noninteger", "extended_negative", "extended_positive")
-SAMPLE = b'{"version":5,"sample":["sin",["pow","x",2]],"variable":"x","values":[],"points":[-1.5,0.0,0.25,2.0]}'
-POINTS = b'{"version":5,"points":["add",["pow","x",3],["mul",-3,"x"],1],"variable":"x","places":[[-2.0,-1.0],[0.0,1.0]]}'
+SAMPLE = b'{"version":6,"sample":["sin",["pow","x",2]],"variable":"x","values":[],"points":[-1.5,0.0,0.25,2.0]}'
+POINTS = b'{"version":6,"points":["add",["pow","x",3],["mul",-3,"x"],1],"variable":"x","places":[[-2.0,-1.0],[0.0,1.0]]}'
 # Requests whose reply turned on the order SymPy drew: √(x²) of a number
 # that is not real came back as it was, as the number and as minus the
 # number, from one process to the next (#331).
@@ -89,7 +88,7 @@ def fresh(data, seed):
     its caches emptied before it, as another process would have them."""
     sympy.core.cache.clear_cache()
     sympy.core.random.seed(seed)
-    return bridge.reply(data)
+    return replies.reply(data)
 
 
 class OrdersTests(unittest.TestCase):
@@ -134,8 +133,8 @@ class OrdersTests(unittest.TestCase):
         # whether numbers with that logarithm in them are below 0, which it
         # tells from 2 digits of each, 67 times at 0.2 s each.
         before = sum(os.times()[:2])
-        reply = bridge.reply(request('["log",["pow",2,3000000]]'))
-        self.assertEqual(reply, b'{"version":5,"forms":[{"expression":["div",["mul",3000000,["ln",2]],["ln",10]],'
+        reply = replies.reply(request('["log",["pow",2,3000000]]'))
+        self.assertEqual(reply, b'{"version":6,"forms":[{"expression":["div",["mul",3000000,["ln",2]],["ln",10]],'
                          b'"approximate":false}],"checked":"no"}')
         self.assertLess(sum(os.times()[:2]) - before, 3)
 
@@ -144,11 +143,11 @@ class OrdersTests(unittest.TestCase):
         form = fixture.sections()["forms"][0][1]["request"]
         with patch.attribute(orders, "fix", lambda: started.append(1)):
             for data in (request('["add","x","x"]'), form, SAMPLE, POINTS, b"not a request"):
-                bridge.reply(data)
+                replies.reply(data)
         self.assertEqual(len(started), 5)
         # And it is the generator SymPy draws its points from that starts again.
         sympy.core.random.seed(3)
-        bridge.reply(request('["add","x","x"]'))
+        replies.reply(request('["add","x","x"]'))
         after = sympy.core.random.rng.random()
         sympy.core.random.seed(orders.SEED)
         self.assertEqual(after, sympy.core.random.rng.random())
@@ -170,12 +169,12 @@ class OrdersTests(unittest.TestCase):
             with patch.attribute(orders, "SEED", seed):
                 before = sum(os.times()[:2])
                 for data in solves:
-                    self.assertIn(b'"forms":[{"expression":["list",["eq","y",["sqrt",["sin",', bridge.reply(data))
+                    self.assertIn(b'"forms":[{"expression":["list",["eq","y",["sqrt",["sin",', replies.reply(data))
                 self.assertLess(sum(os.times()[:2]) - before, len(solves))
         # One with the name in an exponent is still factored, to take out what is never 0.
         own, asked = sympy.factor, []
         with patch.attribute(sympy, "factor", lambda value, *more, **options: asked.append(value) or own(value, *more, **options)):
-            bridge.reply(request('["eq",["mul",["add","x","a"],["exp","x"]],0]', "solve", '"x"'))
+            replies.reply(request('["eq",["mul",["add","x","a"],["exp","x"]],0]', "solve", '"x"'))
         self.assertTrue(asked)
 
     def test_a_request_has_one_reply_however_sympy_was_seeded_before_it(self):
@@ -193,9 +192,9 @@ class OrdersTests(unittest.TestCase):
     def test_a_request_has_one_reply_whatever_was_asked_before_it(self):
         cases = asked()
         sympy.core.cache.clear_cache()
-        forward = [bridge.reply(data) for data in cases]
+        forward = [replies.reply(data) for data in cases]
         # SymPy's caches now hold what the last of them left.
-        backward = [bridge.reply(data) for data in reversed(cases)]
+        backward = [replies.reply(data) for data in reversed(cases)]
         self.assertEqual(forward, backward[::-1])
         self.assertEqual(forward, [fresh(data, 1) for data in cases])
 

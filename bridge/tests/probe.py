@@ -24,8 +24,8 @@ float to be worked out at, as e to the power of one is, is not judged.
 
 import json
 
-import bridge
 from bridge import remarks
+from bridge.tests import replies
 
 PI = 3.141592653589793
 E = 2.718281828459045
@@ -262,8 +262,8 @@ def judged(equation):
     the kind of answer, and its false solutions, its missing ones, and whether
     it falsely claims every complex one."""
     text = json.dumps(equation, separators=(",", ":"))
-    request = '{"version":5,"operation":"solve","expression":%s,"arguments":["x"]}' % text
-    reply = json.loads(bridge.reply(request.encode("utf-8")))
+    request = '{"version":6,"operation":"solve","expression":%s,"arguments":["x"]}' % text
+    reply = json.loads(replies.reply(request.encode("utf-8")))
     if "failed" in reply and reply["failed"] not in ("no-solution", "no-real-solution"):
         return reply["failed"], [], [], False
     false, complete = [], False

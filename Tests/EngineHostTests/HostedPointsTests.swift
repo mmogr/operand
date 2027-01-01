@@ -20,16 +20,16 @@ struct HostedPointsTests {
         let result = EngineResult(.init(.whole(WholeNumber(digits: "0")!)), check: .symbolic)
         #expect(
             try await Self.found(
-                #"{"version":5,"looked":1,"points":[{"kinds":["root"],"across":\#(zero),"height":\#(zero)}]}"#)
+                #"{"version":6,"looked":1,"points":[{"kinds":["root"],"across":\#(zero),"height":\#(zero)}]}"#)
                 == FoundPoints([CurvePoint([.root], across: result, height: result)], looked: 1))
     }
 
     @Test func aFailureIsItsSentenceAndAReplyThatLookedInNoPlaceOrInTooManyIsTheGeneralOne() async throws {
         for (reply, sentence) in [
-            (#"{"version":5,"failed":"cannot-be-marked"}"#, Sentence.cannotBeMarked),
-            (#"{"version":5,"looked":0,"points":[]}"#, .couldNotDoThis),
-            (#"{"version":5,"looked":3,"points":[]}"#, .couldNotDoThis),
-            (#"{"version":5,"heights":[1.0]}"#, .couldNotDoThis),
+            (#"{"version":6,"failed":"cannot-be-marked"}"#, Sentence.cannotBeMarked),
+            (#"{"version":6,"looked":0,"points":[]}"#, .couldNotDoThis),
+            (#"{"version":6,"looked":3,"points":[]}"#, .couldNotDoThis),
+            (#"{"version":6,"heights":[1.0]}"#, .couldNotDoThis),
         ] {
             await #expect(throws: EngineError.failed(sentence), "\(reply)") { try await Self.found(reply) }
         }

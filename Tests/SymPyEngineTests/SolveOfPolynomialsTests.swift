@@ -149,9 +149,7 @@ struct SolveOfPolynomialsTests {
         // (x² − 2)²/(x⁴ − 4) divides by 0 at each root of what it divides.
         let nowhere = try Self.solve(
             #"["div",["pow",["add",\#(Self.power(2)),-2],2],["add",\#(Self.power(4)),-4]]"#, 0)
-        await #expect(throws: EngineError.failed(.noSolution)) {
-            try await queue.submit(nowhere, for: Self.owner).result
-        }
+        #expect(try await queue.submit(nowhere, for: Self.owner).result == EngineResult(.noSolution))
         // 1/x + 0/(ln 4 − 2 ln 2) = 1 divides by 0 at every x, and
         // sin(x)·(x − ln 4)/(x − 2 ln 2) = 0 at ln 4.
         let twice = #"["mul",-2,["ln",2]]"#

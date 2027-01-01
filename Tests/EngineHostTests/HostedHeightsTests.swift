@@ -15,16 +15,19 @@ struct HostedHeightsTests {
     }
 
     @Test func theHeightsAreTheReplys() async throws {
-        let engine = try Self.engine(#"{"version":5,"heights":[1.0,null]}"#)
+        let engine = try Self.engine(#"{"version":6,"heights":[1.0,null]}"#)
         #expect(try await engine.heights(Self.request) == [1, nil])
     }
 
     @Test func aFailureIsItsSentenceAndAnyOtherReplyTheGeneralOne() async throws {
         for (reply, sentence) in [
-            (#"{"version":5,"failed":"cannot-be-sampled"}"#, Sentence.cannotBeSampled),
+            (#"{"version":6,"failed":"cannot-be-sampled"}"#, Sentence.cannotBeSampled),
             // One height for two points.
-            (#"{"version":5,"heights":[1.0]}"#, .couldNotDoThis),
-            (#"{"version":5,"forms":[{"expression":1,"approximate":false}],"checked":"no"}"#, .couldNotDoThis),
+            (#"{"version":6,"heights":[1.0]}"#, .couldNotDoThis),
+            (
+                #"{"version":6,"cases":[{"checked":"no","forms":[{"expression":1,"approximate":false}]}]}"#,
+                .couldNotDoThis
+            ),
         ] {
             await #expect(throws: EngineError.failed(sentence), "\(reply)") {
                 try await Self.engine(reply).heights(Self.request)

@@ -8,14 +8,13 @@ import unittest
 
 import sympy
 
-import bridge
 from bridge import build, coding, operations, rows, templates
-from bridge.tests import patch
+from bridge.tests import patch, replies
 from bridge.tests.test_coding import request
 
 
 def exact(structure):
-    return ('{"version":5,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}'
+    return ('{"version":6,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}'
             % structure).encode("utf-8")
 
 
@@ -102,8 +101,8 @@ def asked(operation, line, arguments=""):
     operation, the reply to a request for the other forms of the structure."""
     written = json.dumps(line, separators=(",", ":"))
     if operation is None:
-        return json.loads(bridge.reply(('{"version":5,"forms":%s}' % written).encode("utf-8")))
-    return json.loads(bridge.reply(request(written, operation, arguments)))
+        return json.loads(replies.reply(('{"version":6,"forms":%s}' % written).encode("utf-8")))
+    return json.loads(replies.reply(request(written, operation, arguments)))
 
 
 def drawn(seed, count):
@@ -254,16 +253,16 @@ class SimplifyTests(unittest.TestCase):
                     # A line with no such root says what it said, and so does any other operation.
                     self.assertIn("failed", asked(operation, ["mul", ["sqrt", "a"], "a"]))
         with patch.entry(operations.OPERATIONS, "differentiate", raises(ValueError("half done"))):
-            self.assertEqual(asked("differentiate", third, '"a"'), {"version": 5, "failed": "could-not-do-this"})
+            self.assertEqual(asked("differentiate", third, '"a"'), {"version": 6, "failed": "could-not-do-this"})
         # 0 to a power with a name in it, which SymPy writes with its complex infinity, has no writing.
         endless = ["mul", third, sixth, ["pow", 0, ["mul", -1, "a"]]]
         self.assertEqual(self.simplified(endless), endless)
         self.assertEqual(asked("simplify", ["mul", ["sqrt", "a"], endless[3]])["failed"], "not-defined")
         # A sum that came to what has no writing is not given back as it was typed, unworked.
         summed = ["mul", ["sum", ["pow", third, "n"], "n", 0, "m"], sixth]
-        self.assertEqual(asked("simplify", summed), {"version": 5, "failed": "could-not-do-this"})
+        self.assertEqual(asked("simplify", summed), {"version": 6, "failed": "could-not-do-this"})
         # A line that was refused is refused as it was.
-        self.assertEqual(bridge.reply(request('["div",["root","a",3],0]')), coding.failure("not-defined"))
+        self.assertEqual(replies.reply(request('["div",["root","a",3],0]')), coding.failure("not-defined"))
 
     def test_a_matrix_is_read_entry_by_entry(self):
         third, sixth, fifth = ["root", "a", 3], ["root", "a", 6], ["root", "a", 5]
@@ -492,25 +491,25 @@ class ReadingTests(unittest.TestCase):
         def integrated(line):
             return asked("integrate", line, '"x"')
         third, sixth = ["root", "x", 3], ["root", "x", 6]
-        self.assertEqual(integrated(third), {"version": 5, "checked": "symbolically", "forms": [
+        self.assertEqual(integrated(third), {"version": 6, "checked": "symbolically", "forms": [
             {"expression": ["div", ["mul", 3, ["pow", "x", ["div", 4, 3]]], 4], "approximate": False}]})
         self.assertEqual(integrated(["mul", "x", ["root", ["add", ["pow", "x", 2], -1], 3]])["checked"], "symbolically")
         # 2x^(3/2)/3 to SymPy, whose slope is √x and not the line: it is 2x/3 times the term where x is above 0,
         # and that times the term as it is read is held to the line.
-        self.assertEqual(integrated(["mul", third, sixth]), {"version": 5, "checked": "symbolically", "forms": [
+        self.assertEqual(integrated(["mul", third, sixth]), {"version": 6, "checked": "symbolically", "forms": [
             {"expression": ["div", ["mul", 2, third, ["pow", "x", ["div", 7, 6]]], 3], "approximate": False}]})
         self.assertEqual(integrated(["add", ["mul", third, ["sqrt", "x"]], ["sin", "x"]])["forms"][0]["expression"],
                          ["add", ["div", ["mul", 6, third, ["pow", "x", ["div", 3, 2]]], 11],
                           ["mul", -1, ["cos", "x"]]])
         # SymPy's antiderivative of (x^(5/6) + 1)² is no multiple of the term, and is not one of the line.
         squared = ["pow", ["add", ["mul", third, ["sqrt", "x"]], 1], 2]
-        self.assertEqual(integrated(squared), {"version": 5, "failed": "check-failed"})
+        self.assertEqual(integrated(squared), {"version": 6, "failed": "check-failed"})
         # What fails of the whole at a point is not passed term by term at other points: SymPy's
         # antiderivative of the first term is none where a is below 0.
         halved = ["mul", ["sqrt", ["div", "x", 2]], ["pow", ["add", "x", "a"], ["div", -3, 2]]]
         for line in (halved, ["add", halved, ["mul", 3, ["root", "x", 5]]]):
             with self.subTest(line):
-                self.assertEqual(integrated(line), {"version": 5, "failed": "check-failed"})
+                self.assertEqual(integrated(line), {"version": 6, "failed": "check-failed"})
         # One whose check at points would have SymPy search for minutes is checked with no search.
         self.assertEqual(integrated(["add", ["root", ["mul", ["pow", ["mul", -1, "x"], ["div", -1, 3]], "x"], 11],
                                      ["root", ["add", ["mul", 2, "x"], -3], 3]])["checked"], "numerically")
@@ -532,7 +531,7 @@ class ReadingTests(unittest.TestCase):
         # SymPy's own is −√(a/x + 1)/√x − sinh⁻¹(√a/√x)/√a, whose slope is minus the line where x is below 0.
         line = ["mul", ["pow", "x", -2], ["pow", ["add", "x", "a"], ["decimal", 5, 1]]]
         with patch.attribute(templates, "_by_its_root", lambda *_: None):
-            self.assertEqual(asked("integrate", line, '"x"'), {"version": 5, "failed": "check-failed"})
+            self.assertEqual(asked("integrate", line, '"x"'), {"version": 6, "failed": "check-failed"})
         found = self.given("integrate", line, '"x"')
         for a, x in ((1, -0.5), (2, -1), (5, -1), (2, 3), (-1, 3)):
             with self.subTest(a=a, x=x):
@@ -544,7 +543,7 @@ class ReadingTests(unittest.TestCase):
         # What is right on both sides is given as it was, though its value has an i on one of them, or is no real number.
         for line, gives in ((["div", 1, "x"], ["ln", "x"]), (["sqrt", "x"], ["div", ["mul", 2, ["pow", "x", ["div", 3, 2]]], 3])):
             with self.subTest(line):
-                self.assertEqual(asked("integrate", line, '"x"'), {"version": 5, "checked": "symbolically", "forms": [
+                self.assertEqual(asked("integrate", line, '"x"'), {"version": 6, "checked": "symbolically", "forms": [
                     {"expression": gives, "approximate": False}]})
 
     def test_antiderivatives_drawn_at_random_with_a_root_and_a_name_have_their_lines_for_slopes_on_both_sides_of_0(self):
@@ -575,7 +574,7 @@ class ReadingTests(unittest.TestCase):
                          ["add", ["root", "a", 3], ["div", "x", ["mul", 3, ["pow", "a", ["div", 2, 3]]]]])
         for line in (["root", "x", 3], ["mul", ["root", "x", 3], ["sin", "x"]], ["root", ["sin", "x"], 3]):
             with self.subTest(line):
-                self.assertEqual(series(line), {"version": 5, "failed": "no-series"})
+                self.assertEqual(series(line), {"version": 6, "failed": "no-series"})
         # About a pole, and under an absolute value: each root is 1 at 0 times a power SymPy has the series of.
         self.assertEqual(series(["div", 1, ["add", ["root", ["add", "x", 1], 3], -1]], 1)["forms"][0]["expression"],
                          ["add", ["div", ["mul", -2, "x"], 9], 1, ["div", 3, "x"]])
@@ -659,7 +658,7 @@ class ReadingTests(unittest.TestCase):
                      ["sqrt", ["add", ["mul", -1, ["pow", "a", 2]], ["mul", ["constant", "i"], "x"]]],
                      ["abs", ["add", "a", ["mul", ["constant", "i"], "x"]]]):
             with self.subTest(line):
-                self.assertEqual(asked("series", line, '"x",2'), {"version": 5, "failed": "no-series"})
+                self.assertEqual(asked("series", line, '"x",2'), {"version": 6, "failed": "no-series"})
 
     def test_series_drawn_at_random_with_a_name_under_an_even_root_are_near_their_lines_on_both_sides_of_0(self):
         draw = Draws(1509)
@@ -690,7 +689,7 @@ class ReadingTests(unittest.TestCase):
                 self.assertFalse(operations._is_one_about_0(line, x))
         # √(x²) is x on one side and −x on the other: what is made ready for each is not one line.
         self.assertEqual(asked("series", ["add", ["sqrt", ["add", "a", 1]], ["sqrt", ["pow", "x", 2]]], '"x",2'),
-                         {"version": 5, "failed": "no-series"})
+                         {"version": 6, "failed": "no-series"})
         taken = []
         with patch.attribute(sympy, "series", lambda *given, _series=sympy.series, **how:
                              taken.append(given) or _series(*given, **how)):
@@ -754,10 +753,10 @@ class PartialFractionsTests(unittest.TestCase):
         for at in ({"a": 1.9, "x": 0.37}, {"a": -1.9, "x": 0.37}):
             self.assertAlmostEqual(abs(value(given, at) / value(line, at) - 1), 0, 9)
         of_x = ["div", ["root", "x", 3], under]
-        self.assertEqual(asked("partial-fractions", of_x, '"x"'), {"version": 5, "failed": "not-rational"})
+        self.assertEqual(asked("partial-fractions", of_x, '"x"'), {"version": 6, "failed": "not-rational"})
 
     def fractions(self, expression, arguments='"x"'):
-        return bridge.reply(request(expression, "partial-fractions", arguments))
+        return replies.reply(request(expression, "partial-fractions", arguments))
 
     def test_a_quotient_of_polynomials_is_a_sum_of_quotients(self):
         self.assertEqual(self.fractions('["div",1,["add",["pow","x",2],-1]]'),
@@ -785,7 +784,7 @@ class PartialFractionsTests(unittest.TestCase):
 
 class SeriesTests(unittest.TestCase):
     def series(self, expression, arguments='"x",6'):
-        return bridge.reply(request(expression, "series", arguments))
+        return replies.reply(request(expression, "series", arguments))
 
     def test_a_series_about_zero_goes_up_to_the_order_and_has_no_remainder(self):
         self.assertEqual(self.series('["cos","x"]'),
@@ -833,7 +832,7 @@ class SeriesTests(unittest.TestCase):
 
 class SubstituteTests(unittest.TestCase):
     def substituted(self, expression, arguments):
-        return bridge.reply(request(expression, "substitute", arguments))
+        return replies.reply(request(expression, "substitute", arguments))
 
     def test_the_replacement_takes_the_variables_place_and_what_that_leaves_is_worked_out(self):
         self.assertEqual(self.substituted('["add",["pow","x",2],"y"]', '"x",["add","y",1]'),

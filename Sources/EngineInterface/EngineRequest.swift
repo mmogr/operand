@@ -16,9 +16,11 @@ public struct EngineRequest: Hashable, Sendable {
         self.arguments = arguments
     }
 
-    /// Whether it has one argument for each of its operation's parameters.
+    /// Whether it has one argument for each of its operation's parameters, and Solve's
+    /// is what it can be asked to find.
     var fitsItsOperation: Bool {
         arguments.count == OperationTable.operations.first { $0.id == operation }?.parameters.count
+            && (operation != .solve || unknowns != nil)
     }
 
     /// Whether the request has an encoded form (`EngineCoding`): each

@@ -41,11 +41,13 @@ public enum LineState: Hashable, Sendable {
 
     /// What the line says in place of a result, or `nil` when it has a
     /// result, waits, is shown as typed, or is empty. A result from the
-    /// engine none of whose forms can be written (`forms`) says so.
+    /// engine that is a sentence, as that there is no solution, says it, and one
+    /// none of whose forms can be written (`forms`) says so: no answer is shown
+    /// in part.
     public var sentence: String? {
         switch self {
         case .empty, .waiting, .waitingForInput, .asTyped, .answered(.number, _): nil
-        case .answered(.result, _): forms.isEmpty ? Said.notWritten : nil
+        case .answered(.result(let result), _): result.sentence?.text ?? (forms.isEmpty ? Said.notWritten : nil)
         case .answered(.failed(let sentence), let request): request.sentence(after: sentence)
         case .answered(.divisionByZero, _): Said.dividesByZero
         case .answered(.tooLarge, _): Said.tooLarge

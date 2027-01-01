@@ -83,8 +83,9 @@ struct FamilyOfSolutionsTests {
     @Test func aFamilyHasNoOtherFormAndAnEquationSolvedOverTheRealNumbersIsAnsweredAsItWas() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         let family = try Self.structure(#"["eq","x",["add",["div",["constant","pi"],6],\#(Self.twoPiTimesK)]]"#)
-        let forms = try await queue.submit(FormsRequest(family), for: Self.owner).result
-        #expect(forms == EngineResult(EngineResult.Form(family), check: .unchecked))
+        let given = EngineResult(EngineResult.Form(family), check: .unchecked, remark: [.anyWholeNumber])
+        guard case .forms(let held, _, _) = given.cases[0].content else { return }
+        #expect(try await queue.submit(FormsRequest(held[0].expression), for: Self.owner).result == given)
         for (equation, root) in [(#"["eq",["pow",2,"x"],8]"#, "3"), (#"["eq",["pow",["constant","e"],"x"],1]"#, "0")] {
             let found = try await queue.submit(try Self.solve(equation), for: Self.owner).result
             #expect(found == (try Self.result(#"["eq","x",\#(root)]"#, [.realSolutionsOnly])), "\(equation)")

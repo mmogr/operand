@@ -125,6 +125,7 @@ struct StructureFixtureTests {
         "a chain that points the other way": 0xC429_2EA6_2BC6_F6A5,
         "a system": 0xB3AC_3B14_A646_5C4D,
         "a system of an equation, an inequality and a chain": 0x6F5A_C763_79B4_9AF2,
+        "the unknown of a matrix equation": 0x2A30_C43D_26DA_48E2,
     ]
 
     @Test func noCaseOfTheFixtureChangesWithinItsVersion() throws {

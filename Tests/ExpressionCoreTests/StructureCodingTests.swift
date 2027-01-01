@@ -39,7 +39,8 @@ struct StructureCodingTests {
                 }
             }
         }
-        #expect(Set(Head.allCases.map(\.rawValue)).subtracting(heads).isEmpty)
+        // Those of an answer alone are read as heads nowhere else.
+        #expect(Set(Head.allCases.map(\.rawValue)).subtracting(heads) == Set(Head.ofAnswers.map(\.rawValue)))
         #expect(Set(Constant.allCases) == constants)
     }
 
@@ -137,6 +138,41 @@ struct StructureCodingTests {
         #expect(throws: StructureCodingError.notCanonical) {
             try Structure(encoded: Array(#"{"version":1,"expression":1}}"#.utf8))
         }
+    }
+
+    /// `free`, `where` and `ne` are names a person may give a function. Outside an answer
+    /// they are that, and in one where nothing else could be meant, and the head with a
+    /// hyphen is nothing.
+    @Test func whatStandsInAnAnswerAloneIsAFunctionsNameAnywhereElse() throws {
+        let (one, name) = (Structure.whole(WholeNumber(digits: "1")!), Structure.name(Name("x")!))
+        let statement = Structure.operation(.notEqual, [name, one])
+        let answer = Structure.operation(
+            .holding, [.operation(.add, [.operation(.free, [one]), .operation(.anyWhole, [one])]), statement])
+        let bytes = try answer.encodedExpression()
+        #expect(try Structure.decodeExpression(in: bytes, at: 0, ofAnAnswer: true) == (answer, bytes.count))
+        #expect(throws: StructureCodingError.invalidName("whole-number")) {
+            try Structure.decodeExpression(in: bytes, at: 0)
+        }
+        for head in Head.ofAnswers {
+            #expect(throws: WritingRefusal.onlyInAnAnswer, "\(head)") {
+                try ExpressionTree(
+                    writing: .operation(head, head.takes(1) ? [one] : [name, one]), ids: IdentitySource())
+            }
+            guard let called = Name(head.rawValue) else { continue }
+            // Of a letter each is a function in an answer too, as `where` is of what is no statement.
+            for function in [
+                Structure.function(called, [name]), .function(called, [name, one]),
+                .function(called, [name, name, one]),
+            ] {
+                let bytes = try function.encodedExpression()
+                for ofAnAnswer in [false, true] {
+                    #expect(
+                        try Structure.decodeExpression(in: bytes, at: 0, ofAnAnswer: ofAnAnswer).structure == function)
+                }
+                #expect(try ExpressionTree(writing: function, ids: IdentitySource()).read() == function)
+            }
+        }
+        #expect(Structure.function(Name("ne")!, [name, one]).asAStatement == statement && name.asAStatement == nil)
     }
 
     @Test func aDeepStructureIsReadAndWrittenOnASmallStack() throws {

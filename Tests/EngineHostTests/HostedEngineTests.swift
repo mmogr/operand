@@ -76,8 +76,8 @@ struct HostedEngineTests {
     @Test func aFailureTheBridgeNamesIsItsSentenceAndAnyOtherReplyIsTheGeneralOne() async throws {
         let request = Self.example.request
         let replies: [([UInt8], Sentence)] = [
-            (Array(#"{"version":5,"failed":"no-solution"}"#.utf8), .noSolution),
-            (Array(#"{"version":5,"failed":"Traceback (most recent call last)"}"#.utf8), .couldNotDoThis),
+            (Array(#"{"version":6,"failed":"cannot-solve"}"#.utf8), .cannotSolve),
+            (Array(#"{"version":6,"failed":"Traceback (most recent call last)"}"#.utf8), .couldNotDoThis),
             (Array("not the encoded form".utf8), .couldNotDoThis),
             (Array(repeating: UInt8(ascii: " "), count: EngineCoding.maximumEncodedBytes + 1), .couldNotDoThis),
             ([], .couldNotDoThis),
@@ -88,6 +88,24 @@ struct HostedEngineTests {
                 try await Self.engine(interpreter).calculate(request)
             }
             #expect(!interpreter.events.contains(.restored))
+        }
+    }
+
+    /// What says a thing in another way than the one there is, or answers something
+    /// else, is no answer, and the person is told so: never part of one.
+    @Test func aReplyThatDoesNotAnswerWhatWasAskedIsTheGeneralSentenceAndOneThatDoesIsGivenWhole() async throws {
+        func calculated(_ example: ReplyCases.Case) async throws -> EngineResult {
+            let interpreter = ScriptedInterpreter(script: [example.request: .bytes(example.reply)])
+            return try await Self.engine(interpreter).calculate(try EngineRequest(encoded: example.request))
+        }
+        for example in ReplyCases.refused {
+            await #expect(throws: EngineError.failed(.couldNotDoThis), "\(example.name)") {
+                try await calculated(example)
+            }
+        }
+        for example in ReplyCases.held {
+            let result = try await calculated(example)
+            #expect(try EngineReply.result(result).encoded() == example.reply, "\(example.name)")
         }
     }
 

@@ -21,7 +21,7 @@ struct SolveWithOtherNamesTests {
 
     /// What is said of the names, from its encoded form.
     private static func condition(_ encoded: String) throws -> EngineResult.Condition {
-        try EngineResult.Condition.decode(in: Array(encoded.utf8), at: 0).condition
+        try EngineResult.Condition.decode(in: Array(encoded.utf8), at: 0, .before).condition
     }
 
     @Test func anAnswerSaysExactlyWhereItHolds() async throws {
@@ -70,7 +70,7 @@ struct SolveWithOtherNamesTests {
         let logarithm = try await queue.submit(
             try Self.solve(#"["eq",["ln","x"],"a"]"#, for: "x"), for: Self.owner
         ).result
-        #expect(logarithm.remark.isEmpty && logarithm.onlyWhere == nil)
+        #expect(logarithm.remark.isEmpty && logarithm.onlyWhere == nil && !logarithm.isWhole)
         // x·|x| = a has √a where a ≥ 0 and −√(−a) where a ≤ 0, so the name alone is given.
         let either = try await queue.submit(
             try Self.solve(#"["eq",["mul",["abs","x"],"x"],"a"]"#, for: "x"), for: Self.owner
@@ -105,9 +105,10 @@ struct SolveWithOtherNamesTests {
         for (equation, root) in [
             (#"["eq",["div",1,"x"],"a"]"#, #"["div",1,"a"]"#), (#"["eq",["mul","a","x"],3]"#, #"["div",3,"a"]"#),
         ] {
-            let result = try await queue.submit(try Self.solve(equation, for: "x"), for: Self.owner).result
+            let request = try Self.solve(equation, for: "x")
+            let result = try await queue.submit(request, for: Self.owner).result
             let form = EngineResult.Form(try Self.structure(#"["eq","x",\#(root)]"#))
-            #expect(result == EngineResult(form, check: .symbolic), "\(equation)")
+            #expect(result == EngineResult(form, check: .symbolic).saidBefore(of: request), "\(equation)")
         }
         // 1/x + x = a has two roots, and 0 is neither at any a.
         let both = try await queue.submit(
@@ -172,10 +173,11 @@ struct SolveWithOtherNamesTests {
                 #"[["ne","m",0],["ne","P",0]]"#
             ),
         ] {
-            let result = try await queue.submit(try Self.solve(equation, for: name), for: Self.owner).result
+            let request = try Self.solve(equation, for: name)
+            let result = try await queue.submit(request, for: Self.owner).result
             let form = EngineResult.Form(try Self.structure(#"["eq","\#(name)",\#(root)]"#))
-            let said = try condition.map(Self.condition)
-            #expect(result == EngineResult(form, check: .symbolic, onlyWhere: said), "\(equation) for \(name)")
+            let said = EngineResult(form, check: .symbolic, onlyWhere: try condition.map(Self.condition))
+            #expect(result == said.saidBefore(of: request), "\(equation) for \(name)")
         }
     }
 
@@ -200,10 +202,11 @@ struct SolveWithOtherNamesTests {
             // a² is not below 0 at any real a.
             (#"["eq",["sqrt","x"],["pow","a",2]]"#, "x", #"["pow","a",4]"#, nil),
         ] {
-            let result = try await queue.submit(try Self.solve(equation, for: name), for: Self.owner).result
+            let request = try Self.solve(equation, for: name)
+            let result = try await queue.submit(request, for: Self.owner).result
             let form = EngineResult.Form(try Self.structure(#"["eq","\#(name)",\#(root)]"#))
-            let said = try condition.map(Self.condition)
-            #expect(result == EngineResult(form, check: .symbolic, onlyWhere: said), "\(equation) for \(name)")
+            let said = EngineResult(form, check: .symbolic, onlyWhere: try condition.map(Self.condition))
+            #expect(result == said.saidBefore(of: request), "\(equation) for \(name)")
         }
         // c = √(a² + b²) has two roots.
         let both = try await queue.submit(
@@ -220,16 +223,13 @@ struct SolveWithOtherNamesTests {
 
     @Test func aSquareRootThatIsToBeANumberIsSettledOnceForAll() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
-        let result = try await queue.submit(
-            try Self.solve(#"["eq",["sqrt",["mul","a","x"]],3]"#, for: "x"), for: Self.owner
-        ).result
+        let settled = try Self.solve(#"["eq",["sqrt",["mul","a","x"]],3]"#, for: "x")
         let form = EngineResult.Form(try Self.structure(#"["eq","x",["div",9,"a"]]"#))
-        #expect(result == EngineResult(form, check: .symbolic))
-        await #expect(throws: EngineError.failed(.noSolution)) {
-            try await queue.submit(
-                try Self.solve(#"["eq",["sqrt",["mul","a","x"]],-3]"#, for: "x"), for: Self.owner
-            ).result
-        }
+        #expect(
+            try await queue.submit(settled, for: Self.owner).result
+                == EngineResult(form, check: .symbolic).saidBefore(of: settled))
+        let none = try Self.solve(#"["eq",["sqrt",["mul","a","x"]],-3]"#, for: "x")
+        #expect(try await queue.submit(none, for: Self.owner).result == EngineResult(.noSolution, isWhole: false))
     }
 
     @Test func aNameUnderTwoRootsIsRefusedAndOneInsideAndOutsideARootIsSolved() async throws {

@@ -17,7 +17,7 @@ struct BracketTests {
         _ operation: String, _ line: String, _ argument: String = ""
     ) async throws -> EngineResult {
         let asked = #""operation":"\#(operation)","expression":\#(line),"arguments":[\#(argument)]"#
-        let request = try EngineRequest(encoded: Array(#"{"version":5,\#(asked)}"#.utf8))
+        let request = try EngineRequest(encoded: Array(#"{"version":6,\#(asked)}"#.utf8))
         return try await EngineQueue(EngineContractTests.engine).submit(request, for: Self.owner).result
     }
 

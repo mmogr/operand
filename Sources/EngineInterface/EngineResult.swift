@@ -1,31 +1,37 @@
 import ExpressionCore
 
-/// What the engine gives for a request: the result's forms, how it was
-/// checked, what is said beside it, if anything, and where it holds, if not
-/// wherever it has a value.
+/// What the engine gives for a request: one case, or several of which no two hold
+/// together, and whether they are all there are.
+///
+/// Most answers are one case that holds always. What such a one gives, how it was
+/// checked and what is said beside it are read straight from the result, by
+/// `forms` and the properties after it (`LoneAnswer.swift`).
 public struct EngineResult: Hashable, Sendable {
-    /// The forms of the result, at least one: first the one the engine
-    /// gave, then others of the same value, such as its decimal, in the
-    /// order a tap on the result turns through them.
-    public let forms: [Form]
-    /// How the engine checked the result: a solution substituted back, an
-    /// antiderivative differentiated and compared. A result that fails its
-    /// check is never given; the engine says so in a sentence instead.
-    public let check: Check
-    /// What is said beside the result, for one that is not the whole
-    /// answer, or that needs a word to be read: a family of solutions says
-    /// what its k is. It says nothing beside any other.
-    public let remark: Remark
-    /// Where the result holds, or `nil` for one that does wherever it has a value.
-    public let onlyWhere: Condition?
+    /// At least one. One that holds always is the only one.
+    public let cases: [Case]
+    /// Whether the cases are all there are. Where they are not, nothing is said of
+    /// the rest but that there are some, and no name stands for the answer.
+    public let isWhole: Bool
 
-    public init(
-        _ form: Form, otherForms: [Form] = [], check: Check, remark: Remark = [], onlyWhere: Condition? = nil
-    ) {
-        forms = [form] + otherForms
-        self.check = check
-        self.remark = remark
-        self.onlyWhere = onlyWhere
+    init(unchecked cases: [Case], isWhole: Bool) {
+        self.cases = cases
+        self.isWhole = isWhole
+    }
+
+    /// Where the letters have some values, what the answer is there.
+    public struct Case: Hashable, Sendable {
+        /// Where it holds, or `nil` for one that does always.
+        public let condition: Condition?
+        public let content: Content
+
+        public init(_ content: Content, where condition: Condition? = nil) {
+            self.condition = condition
+            self.content = content
+        }
+
+        /// The sentences a case may give: how many solutions there are where none is
+        /// listed, or that what was asked about has no value there.
+        public static let sentences: Set<Sentence> = [.noSolution, .noRealSolution, .everyNumber, .notDefined]
     }
 
     /// How a result was checked. The raw value is how the encoded form
@@ -61,5 +67,17 @@ public struct EngineResult: Hashable, Sendable {
             self.expression = expression
             self.isApproximate = isApproximate
         }
+    }
+}
+
+extension EngineResult.Case {
+    /// What a case gives.
+    public enum Content: Hashable, Sendable {
+        /// The forms, at least one, how they were checked and what is said
+        /// beside them.
+        case forms([EngineResult.Form], EngineResult.Check, EngineResult.Remark)
+        /// One of `sentences`, which is an answer as any other: that there is no
+        /// solution is true, and is no failure of the engine's.
+        case sentence(Sentence)
     }
 }

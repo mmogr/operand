@@ -21,12 +21,12 @@ struct DefiniteIntegralTests {
         _ operation: String, _ expression: String, _ arguments: String
     ) throws -> EngineRequest {
         let asked = #""operation":"\#(operation)","expression":\#(expression)"#
-        return try EngineRequest(encoded: Array(#"{"version":5,\#(asked),"arguments":[\#(arguments)]}"#.utf8))
+        return try EngineRequest(encoded: Array(#"{"version":6,\#(asked),"arguments":[\#(arguments)]}"#.utf8))
     }
 
     private static func result(_ form: String, _ condition: String?) throws -> EngineResult {
         let form = try Structure(encoded: Array(#"{"version":1,"expression":\#(form)}"#.utf8))
-        let said = try condition.map { try EngineResult.Condition.decode(in: Array($0.utf8), at: 0).condition }
+        let said = try condition.map { try EngineResult.Condition.decode(in: Array($0.utf8), at: 0, .before).condition }
         return EngineResult(.init(form), check: .numeric, onlyWhere: said)
     }
 
@@ -123,6 +123,7 @@ struct DefiniteIntegralTests {
         let under = #"["add",\#(Self.square),["mul",-1,"a","x"],1]"#
         let long = try Self.integral(#"["div",1,\#(under)]"#, "0", "2")
         let named = try await queue.submit(long, for: Self.owner).result
-        #expect(try named.onlyWhere == EngineResult.Condition.decode(in: Array(#"["a"]"#.utf8), at: 0).condition)
+        #expect(
+            try named.onlyWhere == EngineResult.Condition.decode(in: Array(#"["a"]"#.utf8), at: 0, .before).condition)
     }
 }

@@ -6,8 +6,8 @@ import unittest
 
 import sympy
 
-import bridge
 from bridge import searches, zero
+from bridge.tests import replies
 
 from . import patch, test_meets
 from .test_bounds import Chance
@@ -111,7 +111,7 @@ class ZeroTests(unittest.TestCase):
                     ["add", ["sqrt", one], -1], ["sin", ["mul", pi, one]], ["ln", one], ["atan", ["add", -3, one, one]],
                     ["sin", ["add", pi, ["mul", pi, first], ["mul", pi, second]]], ["pow", one, one],
                 ):
-                    reply = json.loads(bridge.reply(request(structure, [[-5.0, 5.0]])))
+                    reply = json.loads(replies.reply(request(structure, [[-5.0, 5.0]])))
                     self.assertEqual(reply["looked"], 1, (structure, seed))
 
     def test_a_plain_request_for_where_two_curves_meet_never_searches(self):
@@ -126,7 +126,7 @@ class ZeroTests(unittest.TestCase):
                     (["sin", ["mul", pi, one]], ["add", 1, "x"]), (["ln", one], ["add", 1, "x"]),
                     (["cos", ["mul", pi, one]], "x"), (["tan", ["mul", pi, one]], ["pow", one, 2]),
                 ):
-                    reply = json.loads(bridge.reply(test_meets.request(curve, other, [[-5.0, 5.0]])))
+                    reply = json.loads(replies.reply(test_meets.request(curve, other, [[-5.0, 5.0]])))
                     self.assertEqual(reply["looked"], 1, (curve, other, seed))
 
     def test_a_sign_that_was_not_looked_for_is_looked_for_by_the_next_request_that_may(self):
@@ -137,7 +137,7 @@ class ZeroTests(unittest.TestCase):
         number = 1 + under(5 + 2 * under(6, 2), 2) - under(2, 2) - under(3, 2)
         self.assertIsNone(number.is_odd)
         # The request was stopped here, and never let the search run again.
-        bridge.reply(b"")
+        replies.reply(b"")
         again = 1 + under(5 + 2 * under(6, 2), 2) - under(2, 2) - under(3, 2)
         self.assertTrue(again.is_odd)
 
@@ -169,7 +169,7 @@ class ZeroTests(unittest.TestCase):
                 whole = chance.choice([
                     none, ["sqrt", none], ["root", none, 3], ["abs", none], ["asin", one], ["acos", one], ["acosh", one],
                     ["ln", one], ["atanh", one], ["pow", one, x], ["div", 1, none], ["exp", none], ["mul", other, none]])
-                self.assertIn("looked", json.loads(bridge.reply(request(whole, [[-5.0, 5.0]]))), whole)
+                self.assertIn("looked", json.loads(replies.reply(request(whole, [[-5.0, 5.0]]))), whole)
 
 
 if __name__ == "__main__":

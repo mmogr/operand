@@ -23,7 +23,8 @@ import Intervals
 ///   the state is ready again.
 /// - A cancelled request throws `.cancelled` even if its reply came. A call
 ///   interrupted or failed with no cancel, and a reply that is not the
-///   encoded form, are said as `Sentence.couldNotDoThis`; a failure
+///   encoded form or does not answer what was asked, are said as
+///   `Sentence.couldNotDoThis`; a failure
 ///   the bridge names is said as its sentence.
 /// - If the state cannot be restored, the engine is no longer trusted: its
 ///   state becomes failed, and every request after says so.
@@ -88,7 +89,8 @@ public actor HostedEngine: Engine {
         } catch {
             throw .failed(.tooLarge)
         }
-        return try await send(bytes)
+        let reply = try await reply(to: bytes)
+        return try Self.result(try? EngineReply(encoded: reply, to: request))
     }
 
     public func forms(_ request: FormsRequest) async throws(EngineError) -> EngineResult {
@@ -98,7 +100,8 @@ public actor HostedEngine: Engine {
         } catch {
             throw .failed(.tooLarge)
         }
-        return try await send(bytes)
+        let reply = try await reply(to: bytes)
+        return try Self.result(try? EngineReply(encoded: reply, to: request))
     }
 
     /// The height of an expression at each point asked for, none where it has
@@ -140,10 +143,10 @@ public actor HostedEngine: Engine {
         }
     }
 
-    /// The result in the reply to a request's encoded `bytes`.
-    private func send(_ bytes: [UInt8]) async throws(EngineError) -> EngineResult {
-        let reply = try await reply(to: bytes)
-        switch try? EngineReply(encoded: reply) {
+    /// The result in a reply, or why there is none; `nil` is a reply that is not in the
+    /// encoded form, or does not answer what was asked.
+    private static func result(_ reply: EngineReply?) throws(EngineError) -> EngineResult {
+        switch reply {
         case .result(let result): return result
         case .failed(let sentence): throw .failed(sentence)
         case nil: throw .failed(.couldNotDoThis)

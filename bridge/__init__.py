@@ -3,7 +3,8 @@ encoded form out (Sources/EngineInterface/EngineCoding.swift). The request
 is read as data and built into SymPy's objects node by node; no string is
 ever read as an expression or as code, which scripts/check_bridge.sh holds.
 A failure leaves as the key of a sentence, never as an exception's text or
-a traceback. A request for the other forms of a family of solutions is
+a traceback, and where Solve says by one how many solutions there are, it is an
+answer (`cases.py`). A request for the other forms of a family of solutions is
 answered with the family alone, as it was sent, and one for other solutions
 by `solutions.py`. After a request that raised,
 SymPy's state is put back (`state.py`); after one that ran to its end, the
@@ -17,14 +18,14 @@ their exact forms and `meets.py` for where it meets another.
 # sides.py does of its numbers: the order of the facts is fixed from here.
 from . import orders  # noqa: I001 - the one import whose place matters
 from . import (
-    binomials, build, check, coding, decide, meets, operations, points, reals, rows, sample, searches, sentences, signs,
+    binomials, build, cases, check, coding, decide, meets, operations, points, reals, rows, sample, searches, sentences, signs,
     solutions, solved, state, templates, write)
 
 
 def reply(data):
     """The encoded reply to the encoded request `data`. It raises nothing but
     what is not an Exception, such as the KeyboardInterrupt a cancel is."""
-    operation, data = None, bytes(data)
+    operation, asked, data = None, None, bytes(data)
     orders.fix()
     searches.allow()
     decide.forget()
@@ -38,11 +39,11 @@ def reply(data):
     try:
         operation, expression, arguments = coding.request(data)
         checks = check.Checks(check.Points(check.SEED))
-        if operation is None and coding.holds(expression, "whole-number"):
+        asked = operation, expression, arguments
+        if operation is None and cases.is_solutions_with_numbers(expression):
             # A family of solutions has no other form: a decimal of one
             # would be of no one member, and it is written in an order of
             # its own, which building it again would lose.
-            build.build(expression)
             written = [(expression, False)]
         elif operation is None and (found := solutions.of(expression)) is not None:
             written = solutions.forms(found)
@@ -53,9 +54,12 @@ def reply(data):
             written = [(write.write(first[0], True), first[1])] + [
                 (structure, approximate) for structure, approximate in map(_written, others) if structure is not None]
         else:
-            if len(arguments) != operations.ARGUMENTS[operation]:
+            unknowns = cases.unknowns(arguments[0]) if operation == "solve" and len(arguments) == 1 else None
+            if len(arguments) != operations.ARGUMENTS[operation] or operation == "solve" and unknowns is None:
                 # Before a template is worked out for an operation that will not run.
                 raise sentences.Failed("arguments-do-not-fit")
+            if operation == "solve" and (len(unknowns[0]) > 1 or unknowns[1]):
+                raise sentences.Failed("cannot-solve")
             try:
                 written, checks = _done(operation, expression, arguments, checks)
             except coding.Refused:
@@ -71,7 +75,7 @@ def reply(data):
                 if found is None:
                     raise
                 written = [(write.write(found, True), not found.is_Rational)]
-        answer = coding.result(written, checks.how(), checks.remark, checks.only_where)
+        answer = cases.of_one(asked, written, checks.how(), checks.remark, checks.only_where)
         if len(answer) > coding.MAXIMUM_BYTES:
             raise sentences.Failed("too-large")
         state.keep()
@@ -85,11 +89,19 @@ def reply(data):
     except sentences.Failed as failed:
         # The bridge's own answer, once SymPy's work had ended.
         state.keep()
-        return coding.failure(failed.key)
+        return _said(asked, failed.key)
     except Exception as error:  # noqa: BLE001 - every failure leaves as a key
         # SymPy raised partway, and may have left its state half done.
         state.restore()
-        return coding.failure(sentences.key(error, operation))
+        return _said(asked, sentences.key(error, operation))
+
+
+def _said(asked, key):
+    """The reply that says `key`: a failure, or an answer where Solve says by it that there is no solution, or that
+    every number is one."""
+    if asked is not None and cases.says(asked[0], key):
+        return cases.of_a_sentence(asked, key)
+    return coding.failure(key)
 
 
 def _done(operation, expression, arguments, checks):

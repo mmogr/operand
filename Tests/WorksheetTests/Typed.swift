@@ -10,9 +10,10 @@ enum Typed {
         try Structure(encoded: Array(#"{"version":1,"expression":\#(expression)}"#.utf8))
     }
 
-    /// Where a result holds, as `condition` spells it.
+    /// Where a result holds, as `condition` spells it in a worksheet saved before
+    /// version 10.
     static func condition(_ condition: String) throws -> EngineResult.Condition {
-        try EngineResult.Condition.decode(in: Array(condition.utf8), at: 0).condition
+        try EngineResult.Condition.decode(in: Array(condition.utf8), at: 0, .before).condition
     }
 
     /// The tree a person would type for `expression`.

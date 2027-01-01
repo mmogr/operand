@@ -59,9 +59,7 @@ struct EncodingFixtureTests {
     /// The bridge's tests read these too, and hold its kinds to them.
     @Test func everyKindOfRemarkAndEachTwoThatGoTogetherDecodeAndEncodeAgainUnchanged() throws {
         let cases = try Self.cases().filter { $0.values.first?.key == "said" }
-        let kinds = EngineResult.Remark.Kind.allCases.map(\.rawValue)
-        #expect(cases.map(\.name).prefix(kinds.count) == kinds[...])
-        #expect(cases.count == RemarkCases.all.count { $0.kinds.count <= 2 })
+        #expect(cases.map(\.name) == RemarkCases.ofOneAndTwo.map { $0.inOrder.map(\.rawValue).joined(separator: " ") })
         for found in cases {
             let bytes = try #require(found.values.first).bytes
             let remark = try #require(EngineResult.Remark(rawValues: found.name.split(separator: " ").map(String.init)))
@@ -75,7 +73,7 @@ struct EncodingFixtureTests {
     @Test func whereAResultHoldsDecodesAndEncodesAgainUnchangedAndWhatIsNoConditionIsRefused() throws {
         let cases = try Self.cases()
         let held = cases.filter { $0.values.first?.key == "holds" }
-        #expect(held.map(\.name) == ConditionCases.held.map(\.name))
+        #expect(held.map(\.name) == ConditionCases.inACase.map(\.name))
         for found in held {
             let bytes = try #require(found.values.first).bytes
             guard case .result(let result) = try EngineReply(encoded: bytes) else {
@@ -86,10 +84,32 @@ struct EncodingFixtureTests {
             #expect(try EngineReply.result(result).encoded() == bytes, "\(found.name)")
         }
         let refused = cases.filter { $0.values.first?.key == "refused" }
-        #expect(refused.map(\.name) == ConditionCases.refused.map(\.name))
+        #expect(refused.map(\.name) == ConditionCases.refusedInACase.map(\.name))
         for found in refused {
             let bytes = try #require(found.values.first).bytes
             #expect(throws: EngineCodingError.self, "\(found.name)") { try EngineReply(encoded: bytes) }
+        }
+    }
+
+    /// The bridge's tests read these too: what one side writes the other takes, and
+    /// neither takes one of the others, or any part of it.
+    @Test func everyAnswerWrittenByHandReadsAndIsWrittenAgainAndNoOtherIsTaken() throws {
+        let cases = try Self.cases()
+        let held = cases.filter { $0.values.last?.key == "answer" }
+        #expect(held.map(\.name) == ReplyCases.held.map(\.name))
+        for found in held {
+            let (asked, answer) = (found.values[0].bytes, found.values[1].bytes)
+            let request = try EngineRequest(encoded: asked)
+            #expect(try request.encoded() == asked, "\(found.name)")
+            #expect(try EngineReply(encoded: answer, to: request).encoded() == answer, "\(found.name)")
+        }
+        let refused = cases.filter { $0.values.last?.key == "none" }
+        #expect(refused.map(\.name) == ReplyCases.refused.map(\.name))
+        for found in refused {
+            let request = try EngineRequest(encoded: found.values[0].bytes)
+            #expect(throws: EngineCodingError.self, "\(found.name)") {
+                try EngineReply(encoded: found.values[1].bytes, to: request)
+            }
         }
     }
 
@@ -98,7 +118,9 @@ struct EncodingFixtureTests {
         #expect(cases.map(\.name) == Sentence.allCases.map(\.rawValue))
         for (found, sentence) in zip(cases, Sentence.allCases) {
             let bytes = try #require(found.values.first).bytes
-            #expect(try EngineReply(encoded: bytes) == .failed(sentence), "\(sentence)")
+            let isAnAnswer = [.noSolution, .noRealSolution, .everyNumber].contains(sentence)
+            let reply = isAnAnswer ? EngineReply.result(EngineResult(sentence)) : .failed(sentence)
+            #expect(try EngineReply(encoded: bytes) == reply, "\(sentence)")
             #expect(try EngineReply(encoded: bytes).encoded() == bytes, "\(sentence)")
         }
     }
@@ -118,7 +140,7 @@ struct EncodingFixtureTests {
             case .matrix: kinds.insert("matrix")
             }
         }
-        #expect(heads == Set(Head.allCases) && constants == Set(Constant.allCases))
+        #expect(heads == Set(Head.allCases).subtracting(Head.ofAnswers) && constants == Set(Constant.allCases))
         #expect(kinds == ["whole", "negative whole", "decimal", "negative decimal", "name", "function", "matrix"])
     }
 

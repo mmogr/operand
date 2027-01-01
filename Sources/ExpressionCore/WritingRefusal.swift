@@ -14,6 +14,9 @@ public enum WritingRefusal: Error, Hashable, Sendable {
     case systemNotWhole
     /// A row of a system that is no equation, inequality or chain.
     case rowWithoutARelation
+    /// What stands in an answer or a request alone, as a number left free
+    /// (`Head.ofAnswers`), which no key types.
+    case onlyInAnAnswer
     /// The variable of an integral, a sum, a product, a limit or a
     /// derivative is not a name.
     case variableNotAName

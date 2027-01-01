@@ -177,9 +177,15 @@ extension EnvelopeReader {
         return CurvePoint(Set(kinds), across: across, height: height)
     }
 
+    /// A coordinate is a number, so none of its forms is a relation, or anything else that
+    /// the label and the line it is taken to have no way to write.
     private mutating func coordinate() throws(EngineCodingError) -> EngineResult {
         try expect("{")
-        let (forms, check) = try forms()
+        let start = position
+        let forms = try forms(ofAnAnswer: false)
+        guard forms.allSatisfy({ $0.expression.isAValue(withNumbers: false) }) else { throw .unreadable(start) }
+        try expect(#","checked":"#)
+        let check = try check()
         try expect("}")
         return EngineResult(forms[0], otherForms: Array(forms.dropFirst()), check: check)
     }

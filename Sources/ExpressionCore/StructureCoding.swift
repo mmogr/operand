@@ -22,7 +22,10 @@
 /// `whole-number`, which the engine gives and no key types, and `limit-left`
 /// and `limit-right` for a limit from one side, and `lt`, `gt`, `le` and `ge`
 /// for an inequality, each with another of them as its first child in a chain,
-/// and `system` for equations, inequalities and chains that all hold at once.
+/// and `system` for equations, inequalities and chains that all hold at once,
+/// and `matrix-of` for the unknown of a matrix equation. An answer alone has
+/// `free`, `whole-number`, `where` and `ne` too, `["whole-number",1]` being what
+/// the constant is in anything else (`EngineCases.swift` says where each stands).
 ///
 /// Versions follow the tree's policy (`TreeCoding.swift`): until the app's
 /// first release, version 1 may gain a head or a constant, and the bytes of
@@ -80,13 +83,15 @@ extension Structure {
     /// The structure whose expression starts at `start` in `bytes`, and the
     /// offset just after it. It is read as `init(encoded:)` reads one, with
     /// the same bounds on depth and nodes, and refused unless it is what
-    /// `encodedExpression()` writes. The bytes around it are the caller's.
+    /// `encodedExpression()` writes. The bytes around it are the caller's. The
+    /// heads that stand in an answer alone (`Head.ofAnswers`) are read as those only
+    /// in one `ofAnAnswer`, `ne` only where a statement stands.
     public static func decodeExpression(
-        in bytes: [UInt8], at start: Int
+        in bytes: [UInt8], at start: Int, ofAnAnswer: Bool = false
     ) throws(StructureCodingError) -> (
         structure: Structure, end: Int
     ) {
-        var reader = StructureReader(bytes: bytes, position: start)
+        var reader = StructureReader(bytes: bytes, position: start, isOfAnAnswer: ofAnAnswer)
         let structure = try reader.structure(depth: 1)
         guard try structure.encodedExpression()[...] == bytes[start..<reader.position] else { throw .notCanonical }
         return (structure, reader.position)

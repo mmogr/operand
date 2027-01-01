@@ -37,7 +37,7 @@ public struct ConditionedNameExample: Sendable {
     private static func example(
         _ line: String, asks asked: String, gives form: String?
     ) throws -> ConditionedNameExample {
-        let isNot0 = try EngineResult.Condition.decode(in: Array(#"[["ne","a",0]]"#.utf8), at: 0).condition
+        let isNot0 = try EngineResult.Condition.decode(in: Array(#"[["ne","a",0]]"#.utf8), at: 0, .before).condition
         return ConditionedNameExample(
             line: line,
             request: EngineRequest(operation: .simplify, expression: try structure(asked), arguments: []),

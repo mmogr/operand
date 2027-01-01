@@ -7,8 +7,8 @@ import unittest
 
 import sympy
 
-import bridge
 from bridge import bounds, points, solved
+from bridge.tests import replies
 from bridge.coding import Name
 
 from .test_bounds import Chance, drawn
@@ -23,7 +23,7 @@ def asked(structure, kind, places=PLACES):
     """The points of a kind, each as its kinds, place and height, or the
     sentence said."""
     data = request(structure, places)[:-1] + (',"solved":"%s"}' % kind).encode("utf-8")
-    reply = json.loads(bridge.reply(data))
+    reply = json.loads(replies.reply(data))
     return reply.get("failed") or [
         ("+".join(point["kinds"]), coordinate(point["across"]), coordinate(point["height"]))
         for point in reply["points"]]

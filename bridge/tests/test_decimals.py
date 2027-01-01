@@ -5,12 +5,11 @@ is shown to be, and otherwise has no decimal."""
 import sys
 import unittest
 
-import bridge
 import sympy
 
 from bridge import coding, decimals, points, signs
 from bridge.sentences import Failed
-from bridge.tests import patch, probe_decimals
+from bridge.tests import patch, probe_decimals, replies
 from bridge.tests.test_coding import request
 from bridge.tests.test_forms import forms
 
@@ -30,15 +29,15 @@ PROBED_ROOTS = 3
 
 
 def approximate(expression, digits="10"):
-    return bridge.reply(request(expression, "approximate", digits))
+    return replies.reply(request(expression, "approximate", digits))
 
 
 def approximately(structure):
-    return ('{"version":5,"forms":[{"expression":%s,"approximate":true}],"checked":"no"}' % structure).encode("utf-8")
+    return ('{"version":6,"forms":[{"expression":%s,"approximate":true}],"checked":"no"}' % structure).encode("utf-8")
 
 
 def exactly(structure):
-    return ('{"version":5,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}' % structure).encode("utf-8")
+    return ('{"version":6,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}' % structure).encode("utf-8")
 
 
 def text(number):
@@ -74,7 +73,7 @@ class DecimalsTests(unittest.TestCase):
     def test_a_number_that_is_shown_to_be_0_is_an_exact_0(self):
         self.assertEqual(approximate(NOTHING), exactly("0"))
         self.assertEqual(forms(NOTHING), (
-            '{"version":5,"forms":[{"expression":["add",-1,["pow",["cos",["div",13,10]],2],'
+            '{"version":6,"forms":[{"expression":["add",-1,["pow",["cos",["div",13,10]],2],'
             '["pow",["sin",["div",13,10]],2]],"approximate":false},{"expression":0,"approximate":false}],'
             '"checked":"no"}').encode("utf-8"))
         for value in (sympy.exp(sympy.I * sympy.pi) + 1, (sympy.sqrt(2) + sympy.sqrt(3)) ** 2 - 5 - 2 * sympy.sqrt(6),
@@ -468,8 +467,8 @@ class DecimalsTests(unittest.TestCase):
         near = '["add",["pow","x",2],["mul",-2,"x"],1,["decimal",2,100]]'
         one, small = '["decimal",100000000000000000000000000000,29]', '["decimal",141421356237309504880168872421,79]'
         less = small.replace(",1", ",-1")
-        self.assertEqual(bridge.reply(request('["eq",["mul",%s,%s],0]' % (near, cubic), "solve", '"x"')), (
-            '{"version":5,"forms":[{"expression":["list",'
+        self.assertEqual(replies.reply(request('["eq",["mul",%s,%s],0]' % (near, cubic), "solve", '"x"')), (
+            '{"version":6,"forms":[{"expression":["list",'
             '["eq","x",["decimal",-187938524157181676810821855465,29]],'
             '["eq","x",["decimal",347296355333860697703433253539,30]],'
             '["eq","x",["decimal",153208888623795607040478530111,29]],'
@@ -478,9 +477,9 @@ class DecimalsTests(unittest.TestCase):
         # SymPy's own decimal of such a root, with what is small cut off, is 1.
         self.assertEqual(sympy.im(sympy.N(1 + sympy.I / 10**50, 30, chop=True)), 0)
         # Four real roots, each written with cube roots of complex numbers.
-        reply = bridge.reply(request('["eq",["add",["pow","x",4],["mul",-10,["pow","x",2]],"x",1],0]', "solve", '"x"'))
+        reply = replies.reply(request('["eq",["add",["pow","x",4],["mul",-10,["pow","x",2]],"x",1],0]', "solve", '"x"'))
         self.assertEqual(reply, (
-            '{"version":5,"forms":[{"expression":["list",'
+            '{"version":6,"forms":[{"expression":["list",'
             '["eq","x",["decimal",-319608932793112603735072726394,29]],'
             '["eq","x",["decimal",-270997410319676985372419959473,30]],'
             '["eq","x",["decimal",373170591867730943162081792319,30]],'
@@ -496,7 +495,7 @@ class DecimalsTests(unittest.TestCase):
         self.assertEqual(decimals.last_place(sympy.S.Zero), 0)
         self.assertEqual(decimals.last_place(decimals.decimal(sympy.sqrt(2), 30)), sympy.Rational(1, 10**29))
         # x⁵ − 2(1000x − 1)² = 0 has two roots 4·10⁻¹¹ apart and three of size 126.
-        reply = bridge.reply(request('["eq",["add",["pow","x",5],["mul",-2,["pow",["add",["mul",1000,"x"],-1],2]]],0]',
+        reply = replies.reply(request('["eq",["add",["pow","x",5],["mul",-2,["pow",["add",["mul",1000,"x"],-1],2]]],0]',
                                      "solve", '"x"'))
         for root in (b'["eq","x",["decimal",999999977639321475002012195654,33]]',
                      b'["eq","x",["decimal",100000002236068102499798780436,32]]',

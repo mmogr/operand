@@ -822,7 +822,7 @@ def _with_names(equation, variable, real, names, theirs, is_in_one=False):
 
 
 def _sentence(asked):
-    """What is said of statements that are all to hold, as coding.result takes it: each written, or, where
+    """What is said of statements that are all to hold, as cases.of_one takes it: each written, or, where
     nothing writes one, or they are past coding.MAXIMUM_STATEMENTS or a line, the names they are of, in order."""
     if not asked:
         return ()
@@ -1034,7 +1034,7 @@ def _by_sign(equation, variable):
 
 def every(equation, variable, real, theirs=None, is_in_one=False):
     """Every solution of an equation as typed, each once and written plainly, over the real numbers
-    where `real`, what they ask of other names, as coding.result takes it (`_sentence`), whether there are
+    where `real`, what they ask of other names, as cases.of_one takes it (`_sentence`), whether there are
     others that are not given, as of one long power (inner.Method); or None where a candidate is not
     decided. Declined where the method does not have them all, NeedsReal where it is to be asked over the
     real numbers. `theirs` is as `_with_names` says."""

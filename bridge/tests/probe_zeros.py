@@ -23,7 +23,7 @@ Of each reply it counts:
 
 import json
 
-import bridge
+from bridge.tests import replies
 import sympy
 
 DIGITS = (400, 800)
@@ -146,18 +146,18 @@ def _size(number):
 
 
 def ask(body):
-    return json.loads(bridge.reply(body.encode("utf-8")).decode("utf-8"))
+    return json.loads(replies.reply(body.encode("utf-8")).decode("utf-8"))
 
 
 def request(operation, expression, *arguments):
     def encoded(item):
         return json.dumps(item, separators=(",", ":"), ensure_ascii=False)
-    return ask('{"version":5,"operation":"%s","expression":%s,"arguments":[%s]}'
+    return ask('{"version":6,"operation":"%s","expression":%s,"arguments":[%s]}'
                % (operation, encoded(expression), ",".join(map(encoded, arguments))))
 
 
 def forms(expression):
-    return ask('{"version":5,"forms":%s}' % json.dumps(expression, separators=(",", ":"), ensure_ascii=False))
+    return ask('{"version":6,"forms":%s}' % json.dumps(expression, separators=(",", ":"), ensure_ascii=False))
 
 
 def _each_form(reply, true):

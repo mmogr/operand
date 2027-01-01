@@ -87,11 +87,11 @@ only `ExpressionCore` and `Operations`:
   interpreter that calls CPython is SymPyEngine, the one module that links
   Python.
 - A request and a reply cross to the engine in one encoded form, version
-  5, documented in `EngineCoding.swift`: JSON in one spelling, with each
+  6, documented in `EngineCoding.swift`: JSON in one spelling, with each
   structure as `StructureCoding.swift` writes it (ADR 0008), and a
   failure as a key of the table of sentences, with no text.
   `fixtures/expressions.json` holds a case of every kind of structure,
-  every worked example, requests for other forms, every kind of remark, each shape of where a result holds and every key of the table in that form. `make fixtures` writes it from the
+  every worked example, requests for other forms, every kind of remark, each shape of where a result holds, an answer of each kind written by hand, replies that are none, and every key of the table in that form. `make fixtures` writes it from the
   Swift definitions, and `make check-fixtures` fails when it is stale.
 
 ## Amendment, 2026-12-22: a result's other forms on a request of their own
@@ -149,6 +149,56 @@ chain is one with another on its left, and `ne` is a head of a statement alone, 
 key types it. `fixtures/expressions.json` holds each shape and what is none, and the
 tests of both sides read it. The saved form writes it in the same way, in version 8. No
 operation gives one yet. The decision is unchanged.
+
+## Amendment, 2026-12-31: an answer is cases
+
+Issue #598. A result was one list of forms, with what is said beside it, and so had no
+way to say that `a·x = b` has the solution `b/a` where a ≠ 0, none where a = 0 and b ≠ 0,
+and every number where both are 0, that two unknowns have a pair of values, or that one of
+them may be any number. The encoded
+form goes to version 6, in which a result is one case or several, each with where it
+holds and what is so there, and says once whether some are left out:
+
+    {"version":6,"cases":[{"where":[["ne","a",0]],"checked":"symbolically","forms":[...]},
+     {"where":[["eq","a",0],["ne","b",0]],"failed":"no-solution"},
+     {"where":[["eq","a",0],["eq","b",0]],"failed":"every-number"}]}
+
+- **One of the ways to write a thing is taken,** where they are told apart by how they are
+  written. No solution is in a list twice, nor a place in two cases. What is to hold is in
+  one order, each once: a number alone is on the right of a relation, two bounds of one
+  thing are a chain, and no end is at infinity. `EngineResult.init(cases:isWhole:)`,
+  `EngineResult.answers(_:)` and `ConditionOrder.swift`, and `bridge/cases.py`, hold every
+  answer to that as it is written and as it is read, so one that is not so is an error that
+  is said, and never half an answer. What takes working out is not told: that 2a > 0 is
+  a > 0, that b < a is a > b, that two cases or two solutions share a value, or which of
+  them is first.
+- **How many solutions there are is an answer.** That there is no solution, or that every number is one,
+  is a case's and no failure. What is said of a family's whole number is in the solution,
+  as `["where",["eq","x",["mul",["whole-number",1],["constant","pi"]]],["ne",["whole-number",1],0]]`,
+  and no remark says it.
+- **A case with no `where` holds always, but for what its remarks say.** That a solution is
+  none where it divides by 0, or where a root is negative, is its remark's to say, with
+  `"others":"not-given"`. `["some","a"]` is there only where an answer is said to hold for
+  only some values of a, which may be so beside such a remark, and is always shown.
+- **A list means "or", and a system "and".** Several unknowns are a system of equations,
+  one for each, in the order they were asked for. The numbers an answer leaves free,
+  `["free",1]`, and any whole number, `["whole-number",1]`, are counted from 1 in each
+  solution.
+- **Solve's argument** is a name, a list of names, or `["matrix-of","X",2,3]`. The engine
+  says yet that it cannot solve for more than one.
+- **Whether an answer is all there is.** The method that finds the roots of an equation
+  does not say whether one with another letter has others at some values of it, so such an
+  answer says `"others":"not-given"`, and so does any that holds for only some values.
+- **What a name stands for below.** The answer, where it is one case that holds always and
+  is all there is, and otherwise what was typed.
+- **Saved worksheets.** An answer that an app of before can say is written as it was, in
+  the version it was. Version 10 writes cases as a reply does. An answer saved before did
+  not say whether it is all there is: one to an equation with another letter is read as
+  not known to be, is shown as it was, and is not asked for again. Where it said that it
+  holds is put in the order above as it is read.
+
+The app shows an answer of one case as it always did, and says of any other that it cannot
+be written as maths, until it has a way to draw it. The decision is unchanged.
 
 ## Evidence and its scope
 

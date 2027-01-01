@@ -14,7 +14,7 @@ struct DerivativeTests {
 
     private static func derivative(of line: String) throws -> EngineRequest {
         let asked = #""operation":"differentiate","expression":\#(line),"arguments":["x"]"#
-        return try EngineRequest(encoded: Array(#"{"version":5,\#(asked)}"#.utf8))
+        return try EngineRequest(encoded: Array(#"{"version":6,\#(asked)}"#.utf8))
     }
 
     @Test func aDerivativeIsOneQuotientWithWhatCancelsCancelled() async throws {

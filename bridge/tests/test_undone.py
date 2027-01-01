@@ -97,7 +97,7 @@ class UndoneTests(unittest.TestCase):
         self.assertIn("forms", reply(line))
         whole = undone._area
         with patch.attribute(undone, "_area", lambda template: tuple(each * (1 + 1e-7) for each in whole(template))):
-            self.assertEqual(reply(line), {"version": 5, "failed": "could-not-do-this"})
+            self.assertEqual(reply(line), {"version": 6, "failed": "could-not-do-this"})
 
     def test_the_places_of_a_line_are_in_order_from_one_end_to_the_other(self):
         line = abs(3 * X - 1) * sympy.exp(-1000 * (X - HALVED) ** 2) * sympy.sqrt(abs(X ** 2 - 2))

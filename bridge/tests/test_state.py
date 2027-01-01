@@ -10,7 +10,7 @@ import sympy.core.cache
 
 import bridge
 from bridge import operations, state
-from bridge.tests import fixture, patch
+from bridge.tests import fixture, patch, replies
 from bridge.tests.test_coding import request
 
 
@@ -31,7 +31,7 @@ def stopped(data, after):
         return trace
     sys.settrace(trace)
     try:
-        bridge.reply(data)
+        replies.reply(data)
         return False
     except Stop:
         return True
@@ -81,7 +81,7 @@ class StateTests(unittest.TestCase):
             sympy.Integer.planted = 3
             raise ValueError("half done")
         with patch.entry(operations.OPERATIONS, "simplify", raises):
-            self.assertEqual(bridge.reply(request('"x"')), b'{"version":5,"failed":"could-not-do-this"}')
+            self.assertEqual(replies.reply(request('"x"')), b'{"version":6,"failed":"could-not-do-this"}')
         self.assertFalse(hasattr(sympy.Integer, "planted"))
         self.assert_every_example_gives_its_reply()
 
@@ -93,8 +93,8 @@ class StateTests(unittest.TestCase):
             import sympy.physics.optics  # noqa: F401 - the request loads it
             return value
         with patch.entry(operations.OPERATIONS, "simplify", loads):
-            reply = bridge.reply(request('"x"'))
-        self.assertEqual(reply, b'{"version":5,"forms":[{"expression":"x","approximate":false}],"checked":"no"}')
+            reply = replies.reply(request('"x"'))
+        self.assertEqual(reply, b'{"version":6,"forms":[{"expression":"x","approximate":false}],"checked":"no"}')
         state.restore()
         self.assertIn(name, sys.modules)
 

@@ -14,7 +14,7 @@ from bridge.tests.test_operations import Draws, value
 A, B, X, N = sympy.symbols("a b x n")
 OO, HALF = sympy.oo, sympy.S.Half
 INFINITY = ["constant", "infinity"]
-NONE, FAILED = {"version": 5, "failed": "does-not-converge"}, {"version": 5, "failed": "check-failed"}
+NONE, FAILED = {"version": 6, "failed": "does-not-converge"}, {"version": 6, "failed": "check-failed"}
 APART = ["add", "x", ["mul", -1, "a"]]
 SQUARE = ["pow", "x", 2]
 

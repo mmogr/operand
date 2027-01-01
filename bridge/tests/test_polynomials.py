@@ -7,9 +7,8 @@ import unittest
 
 import sympy
 
-import bridge
 from bridge import build, check, coding, roots, searches, surds
-from bridge.tests import patch
+from bridge.tests import patch, replies
 from bridge.tests.test_coding import request
 
 X = "x"
@@ -31,8 +30,8 @@ def solved(left, right=0):
     """The values solve gives for left = right, and whether they are rounded."""
     equation = json.dumps(["eq", left, right], separators=(",", ":"))
     with patch.attribute(sympy, "simplify", refused), patch.attribute(searches, "SYMPYS", refused):
-        reply = json.loads(bridge.reply((
-            '{"version":5,"operation":"solve","expression":%s,"arguments":["x"]}' % equation).encode("utf-8")))
+        reply = json.loads(replies.reply((
+            '{"version":6,"operation":"solve","expression":%s,"arguments":["x"]}' % equation).encode("utf-8")))
     if "failed" in reply:
         return reply["failed"], None
     listed = reply["forms"][0]["expression"]
@@ -135,7 +134,7 @@ class PolynomialTests(unittest.TestCase):
     def test_roots_whose_exact_forms_are_not_shown_to_be_roots_are_decimals(self):
         # SymPy is asked to simplify here, and does not come to 0.
         structure = self.expanded([1, 0, 2, 0, -2, 0, 2, 0, 1])
-        reply = json.loads(bridge.reply(request(json.dumps(["eq", structure, 0], separators=(",", ":")), "solve", '"x"')))
+        reply = json.loads(replies.reply(request(json.dumps(["eq", structure, 0], separators=(",", ":")), "solve", '"x"')))
         self.assertEqual((len(reply["forms"][0]["expression"]) - 1, reply["forms"][0]["approximate"]), (8, True))
         with patch.attribute(surds, "is_root", lambda *_: False), \
                 patch.attribute(check, "simplified_to_zero", lambda _: False):
@@ -160,8 +159,8 @@ class PolynomialTests(unittest.TestCase):
         nothing = [0, 0, 0, 0]
         rows = [row + nothing for row in block] + [nothing + row for row in block]
         with patch.attribute(sympy, "simplify", refused), patch.attribute(searches, "SYMPYS", refused):
-            reply = json.loads(bridge.reply((
-                '{"version":5,"operation":"eigenvalues","expression":%s,"arguments":[]}'
+            reply = json.loads(replies.reply((
+                '{"version":6,"operation":"eigenvalues","expression":%s,"arguments":[]}'
                 % json.dumps(["matrix"] + rows, separators=(",", ":"))).encode("utf-8")))
         values = reply["forms"][0]["expression"][1:]
         self.assertEqual((len(values), values.count(1)), (8, 2))

@@ -8,9 +8,8 @@ import unittest
 
 import sympy
 
-import bridge
 from bridge import areas, build, coding, sample, templates
-from bridge.tests import patch
+from bridge.tests import patch, replies
 from bridge.tests.test_coding import request
 from bridge.tests.test_operations import Draws, value
 
@@ -21,7 +20,7 @@ SQUARES = ["add", ["pow", "x", 2], ["pow", "a", 2]]
 
 def reply(structure, operation="simplify", arguments=""):
     line = json.dumps(structure, separators=(",", ":"), ensure_ascii=False)
-    return json.loads(bridge.reply(request(line, operation, arguments)))
+    return json.loads(replies.reply(request(line, operation, arguments)))
 
 
 def summed(line, low, high, at):
@@ -188,7 +187,7 @@ class DefiniteTests(unittest.TestCase):
 
     def test_one_right_on_one_side_alone_and_mended_by_neither_way_is_not_given(self):
         with patch.attribute(templates, "_others", lambda *_: iter(())):
-            self.assertEqual(reply(["integral", ["sqrt", SQUARES], "x", 0, 1]), {"version": 5, "failed": "check-failed"})
+            self.assertEqual(reply(["integral", ["sqrt", SQUARES], "x", 0, 1]), {"version": 6, "failed": "check-failed"})
         # Its sinh⁻¹(3/√a) has no value like it where a is below 0, and the line is real there down to −1. So it is
         # the logarithm that an antiderivative of real names has.
         line = ["sqrt", ["add", ["pow", "x", 2], "a"]]
@@ -211,7 +210,7 @@ class DefiniteTests(unittest.TestCase):
         self.assertNotIn("integral", json.dumps(answer))
         undone = sympy.Integral(1 / sympy.sqrt(X ** 2 + A ** 2), (X, 0, 1))
         with patch.attribute(templates, "_others", lambda *_: iter((undone, sympy.nan))):
-            self.assertEqual(reply(["integral", ["div", 1, ["sqrt", SQUARES]], "x", 0, 1]), {"version": 5, "failed": "check-failed"})
+            self.assertEqual(reply(["integral", ["div", 1, ["sqrt", SQUARES]], "x", 0, 1]), {"version": 6, "failed": "check-failed"})
 
     def test_a_logarithm_in_the_answer_is_of_a_size_where_the_line_is_real_and_it_would_not_be(self):
         # x² + 2ax + a² is 0 between the ends where a is from −3 to 0.
@@ -275,7 +274,7 @@ class DefiniteTests(unittest.TestCase):
     def test_what_is_not_told_says_it_was_not_checked(self):
         # The numbers of one that swings all the way to ∞ do not settle.
         self.assertEqual(reply(["integral", UNTOLD, "x", 0, ["constant", "infinity"]])["checked"], "no")
-        self.assertEqual(reply(["integral", ["pow", "x", "a"], "x", 0, 1]), {"version": 5, "failed": "could-not-do-this"})
+        self.assertEqual(reply(["integral", ["pow", "x", "a"], "x", 0, 1]), {"version": 6, "failed": "could-not-do-this"})
 
     def test_one_with_no_name_is_the_lines_or_is_not_given(self):
         over = ["div", ["ln", "x"], ["add", "x", 5]]
@@ -299,7 +298,7 @@ class DefiniteTests(unittest.TestCase):
                 (["sqrt", "x"], -1, 0, ["div", ["mul", 2, ["constant", "i"]], 3])):
             with self.subTest(line):
                 self.assertEqual(reply(["integral", line, "x", low, high]), {
-                    "version": 5, "checked": "no", "forms": [{"expression": wanted, "approximate": False}]})
+                    "version": 6, "checked": "no", "forms": [{"expression": wanted, "approximate": False}]})
         # What it is beside says how the whole was checked, as it did.
         both = ["add", ["integral", ["sqrt", "x"], "x", 0, 1], ["integral", "x", "x"]]
         self.assertEqual(reply(both)["checked"], "symbolically")

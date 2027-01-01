@@ -14,7 +14,7 @@ struct RealFormTests {
         _ operation: String, _ expression: String, _ arguments: String
     ) async throws -> EngineResult {
         let asked = #""operation":"\#(operation)","expression":\#(expression),"arguments":[\#(arguments)]"#
-        let request = try EngineRequest(encoded: Array(#"{"version":5,\#(asked)}"#.utf8))
+        let request = try EngineRequest(encoded: Array(#"{"version":6,\#(asked)}"#.utf8))
         return try await EngineQueue(EngineContractTests.engine).submit(request, for: owner).result
     }
 

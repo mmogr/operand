@@ -8,8 +8,9 @@ import ExpressionCore
 /// line while the first stands. The name's value is the line's answer, for
 /// the lines below it, or what it is defined as when that asks nothing: one
 /// name or constant, a matrix, an equation, a list or a tuple. It is what it
-/// is defined as too when the answer says where it holds, as that of
-/// `F := ∫ e^(ax) dx` does (`EngineResult.onlyWhere`): the answer alone would
+/// is defined as too unless the answer is one case that holds always and is all
+/// there is (`EngineResult.standsForItsLine`), as that of `F := ∫ e^(ax) dx` is
+/// not, which says where it holds: the answer alone would
 /// lose that, and `a·F` would be e^(ax) where a is 0. So the engine is asked
 /// with the integral in it, and says where that holds or refuses. A use above
 /// the definition, and a name no line defines, is left as a name. A name
@@ -221,9 +222,9 @@ struct Scope {
         case .answered(.number(let number), _): .value(Substitution.Value(number.structure))
         case .asTyped: asked.map { .value(Substitution.Value($0)) } ?? .failed
         case .answered(.result, _) where state.isApproximate: .rounded
-        case .answered(.result(let result), _) where result.onlyWhere != nil:
-            asked.map { .value(Substitution.Value($0)) } ?? .failed
-        case .answered(.result(let result), _): .value(Substitution.Value(result.forms[0].expression))
+        case .answered(.result(let result), _) where result.sentence != nil: .failed
+        case .answered(.result(let result), _):
+            (result.standsForItsLine?.expression ?? asked).map { .value(Substitution.Value($0)) } ?? .failed
         case .answered(.divisionByZero, _), .answered(.tooLarge, _), .answered(.failed, _), .refused, .stopped, .empty:
             .failed
         case .waiting, .waitingForInput: .waiting
@@ -249,6 +250,6 @@ private enum Given {
 extension LineState {
     /// Whether the engine answered, first, with an approximate form.
     var isApproximate: Bool {
-        if case .answered(.result(let result), _) = self { result.forms[0].isApproximate } else { false }
+        if case .answered(.result(let result), _) = self { result.forms.first?.isApproximate ?? false } else { false }
     }
 }

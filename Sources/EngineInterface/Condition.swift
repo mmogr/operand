@@ -1,174 +1,204 @@
 import ExpressionCore
 
 extension EngineResult {
-    /// Where a result with other names in it holds: at the values of the names at
-    /// which every statement of it is true. Where those are too long to read it is
-    /// the names it turns on, and says only that there are values at which the
-    /// result does not hold. A result with none holds wherever it has a value.
+    /// Where a case of a result holds: at the values of the letters at which every
+    /// statement of it is true, and, where it names some letters too, only at some
+    /// values of those, which it does not say. It is maths and not a kind of
+    /// `Remark`, and stands apart from the set of those.
     ///
-    /// It is maths and not a kind of `Remark`, and stands beside the set of those.
-    /// In a reply and in a saved worksheet it is written in one way (`E` is a
-    /// structure as `StructureCoding.swift` writes the expression inside its version):
+    /// In a case it is written so (`E` is a structure as `StructureCoding.swift` writes
+    /// the expression inside its version), its statements in one order
+    /// (`ConditionOrder.swift`) and the letters it says nothing exact of last:
     ///
-    ///     [["gt",E,E],["ne",E,E],["le",["lt",E,E],E]]
-    ///     ["a","b"]
+    ///     [["eq",E,E],["le",["lt",E,E],E],["ne",E,E],["some","a","b"]]
     ///
-    /// A statement is an inequality; or `ne` and two sides that are not equal,
-    /// which is no head of a structure; or a chain (`Chain`), always from its least
-    /// side up, so the last above is E < E ≤ E.
+    /// A statement is an equation, an inequality, or `ne` and two sides that are not
+    /// equal; or a chain (`Chain`), always from its least side up, so the second above
+    /// is E < E ≤ E. A saved worksheet before version 10 writes it under
+    /// `only-where`, as three statements at most of which none is an equation, or as
+    /// the names alone: `["a","b"]`.
     public struct Condition: Hashable, Sendable {
-        public let content: Content
+        /// All of which are to be true, in their order.
+        public let statements: [Statement]
+        /// The letters it holds only for some values of, in the order of their text.
+        public let some: [Name]
 
-        /// The most statements there are.
-        public static let maximumStatements = 3
+        /// The most statements there are, here and about the numbers of a solution.
+        public static let maximumStatements = 8
+        /// The most a saved worksheet before version 10 has.
+        static let maximumStatementsBefore = 3
 
-        /// `nil` for no statement, more than `maximumStatements`, or one twice.
-        public init?(statements: [Statement]) {
-            guard (1...Self.maximumStatements).contains(statements.count), Set(statements).count == statements.count
-            else { return nil }
-            content = .statements(statements)
+        /// What these say, put in its order and each thing once. `nil` for nothing said,
+        /// or more than `maximumStatements`.
+        public init?(statements: [Statement] = [], some: [Name] = []) {
+            self.statements = Self.inOrder(statements)
+            self.some = Set(some).sorted { $0.text.utf8.lexicographicallyPrecedes($1.text.utf8) }
+            guard !statements.isEmpty || !some.isEmpty, self.statements.count <= Self.maximumStatements else {
+                return nil
+            }
         }
 
-        /// `nil` for no name, or one twice.
-        public init?(names: [Name]) {
-            guard !names.isEmpty, Set(names).count == names.count else { return nil }
-            content = .names(names)
-        }
-
-        /// The names it is of, each once: those given, or those in its statements in
-        /// the order they come in.
+        /// The letters it is of, each once: those in its statements in the order they
+        /// come in, and then the others it names.
         public var names: [Name] {
-            guard case .statements(let statements) = content else { return namesGiven }
             var seen: Set<Name> = []
-            return statements.flatMap(\.sides).flatMap(\.namesInOrder).filter { seen.insert($0).inserted }
+            return (statements.flatMap(\.sides).flatMap(\.freeNames) + some).filter { seen.insert($0).inserted }
         }
 
-        private var namesGiven: [Name] { if case .names(let names) = content { names } else { [] } }
+        /// Whether a saved worksheet before version 10 has a way to write it.
+        var isSaidBefore: Bool {
+            guard !statements.isEmpty else { return true }
+            return some.isEmpty && statements.count <= Self.maximumStatementsBefore
+                && !statements.contains { $0.relations == [.equal] }
+        }
     }
 }
 
 extension EngineResult.Condition {
-    public enum Content: Hashable, Sendable {
-        /// One or more, all of which are to be true.
-        case statements([Statement])
-        /// One or more, in the order they are said in.
-        case names([Name])
-    }
-
     /// Two sides and what holds between them, or three, from the least up, and
-    /// what holds between each and the next. A name is in one at least. No side
-    /// has a relation, a definition, a list, a tuple, a system, a matrix, the constant for
-    /// any whole number or a function named `ne` in it.
+    /// what holds between each and the next. A name is in one at least, and in each
+    /// bound of a chain. No side has a relation, a definition, a list, a tuple, a
+    /// system, a matrix or a number an answer leaves free in it, or is infinity.
     public struct Statement: Hashable, Sendable {
         public let sides: [Structure]
         /// One fewer than the sides.
         public let relations: [Relation]
 
-        /// The statement an inequality says, or a chain from its least side up, or
-        /// `nil` for any other structure.
-        public init?(_ inequality: Structure) {
-            if let chain = inequality.chain {
+        /// The statement a structure says, or `nil` for one that says none.
+        public init?(_ structure: Structure) {
+            self.init(structure, ofNumbers: false)
+            guard bounds.allSatisfy({ $0.sides.contains { !$0.freeNames.isEmpty } }) else { return nil }
+        }
+
+        init(sides: [Structure], relations: [Relation]) {
+            (self.sides, self.relations) = (sides, relations)
+        }
+
+        /// The same of a statement about the free and whole numbers of a solution,
+        /// which may have those in its sides, and need have no name.
+        init?(_ structure: Structure, ofNumbers: Bool) {
+            guard case .operation(let head, let parts) = structure, parts.count == 2 else { return nil }
+            if let chain = structure.chain {
                 guard chain.signs[0].pointsUp else { return nil }
-                self.init(sides: chain.sides, relations: chain.signs.map(Relation.comparison))
-            } else if case .operation(let head, let sides) = inequality, let sign = head.comparison, sides.count == 2 {
-                self.init(sides: sides, relations: [.comparison(sign)])
+                (sides, relations) = (chain.sides, chain.signs.map(Relation.comparison))
+            } else if let sign = head.comparison {
+                (sides, relations) = (parts, [.comparison(sign)])
             } else {
-                return nil
+                guard head == .equation || head == .notEqual else { return nil }
+                (sides, relations) = (parts, [head == .equation ? .equal : .notEqual])
             }
+            // A function named as a statement that two sides are not equal is refused too.
+            guard
+                sides.allSatisfy({ side in
+                    side.isAValue(withNumbers: ofNumbers) && !side.isInfinite
+                        && !side.parts.contains {
+                            if case .function(let name, _) = $0 { name.text == "ne" } else { false }
+                        }
+                })
+            else { return nil }
         }
 
-        /// The statement that two structures are not equal.
-        public init?(_ left: Structure, isNot right: Structure) {
-            self.init(sides: [left, right], relations: [.notEqual])
-        }
-
-        private init?(sides: [Structure], relations: [Relation]) {
-            guard sides.allSatisfy(\.isASide), sides.contains(where: { !$0.namesInOrder.isEmpty }) else { return nil }
-            self.sides = sides
-            self.relations = relations
-        }
-
-        /// The statement in its encoded form.
-        fileprivate func encoded() throws(StructureCodingError) -> [UInt8] {
-            var whole = sides[0]
-            for (relation, side) in zip(relations, sides.dropFirst()) {
-                guard case .comparison(let comparison) = relation else {
-                    return Array(#"["ne","#.utf8) + (try whole.encodedExpression()) + Array(",".utf8)
-                        + (try side.encodedExpression()) + Array("]".utf8)
+        /// The structure that says it.
+        public var structure: Structure {
+            zip(relations, sides.dropFirst()).reduce(sides[0]) { whole, next in
+                switch next.0 {
+                case .comparison(let sign): .operation(sign.head, [whole, next.1])
+                case .equal: .operation(.equation, [whole, next.1])
+                case .notEqual: .operation(.notEqual, [whole, next.1])
                 }
-                whole = .operation(comparison.head, [whole, side])
             }
-            return try whole.encodedExpression()
         }
     }
 }
 
 extension EngineResult.Condition {
+    /// The two ways a condition is written, as `Condition` says: in a case, and in a
+    /// saved worksheet before version 10.
+    public enum Spelling: Sendable { case inACase, before }
+
     /// The condition in its encoded form, or why it has none: a side past a
     /// structure's bounds.
-    public func encoded() throws(StructureCodingError) -> [UInt8] {
-        let parts: [[UInt8]]
-        switch content {
-        case .statements(let statements):
-            parts = try statements.map { statement throws(StructureCodingError) in try statement.encoded() }
-        case .names(let names): parts = names.map { Array("\"\($0.text)\"".utf8) }
+    public func encoded(_ spelling: Spelling = .inACase) throws(StructureCodingError) -> [UInt8] {
+        var parts = try statements.map { statement throws(StructureCodingError) in
+            try statement.structure.encodedExpression()
+        }
+        let names = some.map { Array("\"\($0.text)\"".utf8) }
+        if spelling == .before {
+            parts += names
+        } else if !names.isEmpty {
+            parts.append(Array(#"["some","#.utf8) + Array(names.joined(separator: ",".utf8)) + Array("]".utf8))
         }
         return Array("[".utf8) + Array(parts.joined(separator: ",".utf8)) + Array("]".utf8)
     }
 
     /// The condition whose encoded form starts at `start` in `bytes`, and the
-    /// offset just after it. It is refused unless it is what `encoded()` writes,
-    /// and past `maximumStatements` before another is read. The bytes around it
-    /// are the caller's.
+    /// offset just after it. In a case it is refused unless it is what `encoded(_:)`
+    /// writes, and one from before is put in that order. Either is refused past the most
+    /// statements it may have before another is read. The bytes around it are the caller's.
     public static func decode(
-        in bytes: [UInt8], at start: Int
+        in bytes: [UInt8], at start: Int, _ spelling: Spelling = .inACase
     ) throws(EngineCodingError) -> (condition: Self, end: Int) {
         var reader = ConditionReader(bytes: bytes, position: start)
-        let condition = try reader.condition()
+        let condition = try reader.condition(spelling)
         return (condition, reader.position)
     }
 }
 
 private struct ConditionReader {
+    typealias Condition = EngineResult.Condition
+
     let bytes: [UInt8]
     var position: Int
 
-    mutating func condition() throws(EngineCodingError) -> EngineResult.Condition {
+    mutating func condition(
+        _ spelling: Condition.Spelling
+    ) throws(EngineCodingError) -> Condition {
+        let most = spelling == .before ? Condition.maximumStatementsBefore : Condition.maximumStatements
         try expect("[")
-        var statements: [EngineResult.Condition.Statement] = []
-        var names: [Name] = []
+        var statements: [Condition.Statement] = []
+        var some: [Name] = []
         repeat {
-            if take(#"["ne","#) {
-                let left = try structure()
-                try expect(",")
-                let right = try structure()
+            guard some.isEmpty || spelling == .before else { throw .conditionDoesNotFit }
+            if spelling == .inACase, take(#"["some","#) {
+                repeat { some.append(try name()) } while take(",")
                 try expect("]")
-                guard let statement = EngineResult.Condition.Statement(left, isNot: right) else {
+                continue
+            }
+            let read = try structure()
+            if case .name(let name) = read, spelling == .before {
+                some.append(name)
+            } else {
+                guard let statement = Condition.Statement(read.asAStatement ?? read) else {
                     throw .conditionDoesNotFit
                 }
                 statements.append(statement)
-            } else {
-                let read = try structure()
-                if case .name(let name) = read {
-                    names.append(name)
-                } else if let statement = EngineResult.Condition.Statement(read) {
-                    statements.append(statement)
-                } else {
-                    throw .conditionDoesNotFit
-                }
             }
-            guard statements.count <= EngineResult.Condition.maximumStatements, statements.isEmpty || names.isEmpty
-            else { throw .conditionDoesNotFit }
+            guard statements.count <= most else { throw .conditionDoesNotFit }
         } while take(",")
         try expect("]")
-        let read = names.isEmpty ? EngineResult.Condition(statements: statements) : EngineResult.Condition(names: names)
-        guard let read else { throw .conditionDoesNotFit }
+        guard let read = Condition(statements: statements, some: some) else { throw .conditionDoesNotFit }
+        guard
+            spelling == .inACase
+                ? read.statements == statements && read.some == some : Self.isOfBefore(statements, some)
+        else {
+            throw .conditionDoesNotFit
+        }
         return read
+    }
+
+    /// Whether a worksheet before version 10 may say these: no equation, and no names beside them.
+    private static func isOfBefore(_ statements: [Condition.Statement], _ some: [Name]) -> Bool {
+        (statements.isEmpty || some.isEmpty) && !statements.contains { $0.relations == [.equal] }
+    }
+
+    private mutating func name() throws(EngineCodingError) -> Name {
+        guard case .name(let name) = try structure() else { throw .conditionDoesNotFit }
+        return name
     }
 
     private mutating func structure() throws(EngineCodingError) -> Structure {
         do {
-            let (structure, end) = try Structure.decodeExpression(in: bytes, at: position)
+            let (structure, end) = try Structure.decodeExpression(in: bytes, at: position, ofAnAnswer: true)
             position = end
             return structure
         } catch {
@@ -184,40 +214,5 @@ private struct ConditionReader {
 
     private mutating func expect(_ text: String) throws(EngineCodingError) {
         guard take(text) else { throw .unreadable(position) }
-    }
-}
-
-extension Structure {
-    /// The structures in it, itself first, each before those it holds and in the
-    /// order they are written, walked with a list of its own.
-    private var parts: [Structure] {
-        var (parts, pending) = ([Structure](), [self])
-        while let part = pending.popLast() {
-            parts.append(part)
-            switch part {
-            case .whole, .decimal, .name, .constant: break
-            case .operation(_, let children), .function(_, let children): pending += children.reversed()
-            case .matrix(let rows): pending += rows.joined().reversed()
-            }
-        }
-        return parts
-    }
-
-    fileprivate var namesInOrder: [Name] {
-        parts.compactMap { if case .name(let name) = $0 { name } else { nil } }
-    }
-
-    /// Whether it may be a side of a statement.
-    fileprivate var isASide: Bool {
-        parts.allSatisfy { part in
-            switch part {
-            case .matrix, .constant(.wholeNumber): false
-            case .operation(let head, _):
-                head.comparison == nil && ![.equation, .define, .list, .tuple, .system].contains(head)
-            // A statement that two sides are not equal, where none may be.
-            case .function(let name, _): name.text != "ne"
-            case .whole, .decimal, .name, .constant: true
-            }
-        }
     }
 }

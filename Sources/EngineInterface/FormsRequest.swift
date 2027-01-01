@@ -23,7 +23,7 @@ import ExpressionCore
 /// (`Worksheet.takingForms`): the answer stays as it was, with no other
 /// form.
 ///
-/// It is encoded as `{"version":5,"forms":E}`, in the one spelling
+/// It is encoded as `{"version":6,"forms":E}`, in the one spelling
 /// `EngineCoding` documents, and its reply as any result is.
 public struct FormsRequest: Hashable, Sendable {
     public let expression: Structure
@@ -47,7 +47,7 @@ public struct FormsRequest: Hashable, Sendable {
         var reader = try EnvelopeReader(bytes)
         try reader.version()
         try reader.expect(#","forms":"#)
-        let expression = try reader.structure()
+        let expression = try reader.structure(ofAnAnswer: true)
         try reader.end()
         self.init(expression)
     }

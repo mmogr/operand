@@ -15,7 +15,7 @@ struct HeightsRequestTests {
         #expect(
             try request.encoded()
                 == Array(
-                    (#"{"version":5,"sample":["mul","a","x"],"variable":"x","#
+                    (#"{"version":6,"sample":["mul","a","x"],"variable":"x","#
                         + #""values":[["a",0.1],["b",-2.0]],"points":[0.5,-1e-300,1e+300]}"#).utf8))
     }
 
@@ -42,7 +42,7 @@ struct HeightsRequestTests {
         #expect(
             try request.encoded()
                 == Array(
-                    (#"{"version":5,"sample":["mul","x","y"],"variable":"x","values":[["a",1.0]],"#
+                    (#"{"version":6,"sample":["mul","x","y"],"variable":"x","values":[["a",1.0]],"#
                         + #""points":[0.5,1.0],"upward":"y","rises":[1.5,-2.0]}"#).utf8))
         for wrong in [
             HeightsRequest.Rises(of: Self.nameX, [1, 2]), .init(of: Self.name("y"), [1]),
@@ -56,16 +56,16 @@ struct HeightsRequestTests {
 
     @Test func aReplyIsOneHeightOrNoneForEachPointOrASentence() throws {
         for (text, reply) in [
-            (#"{"version":5,"heights":[0.25,null,-1e-05,1e+300]}"#, HeightsReply.heights([0.25, nil, -1e-5, 1e300])),
-            (#"{"version":5,"heights":[]}"#, .heights([])),
-            (#"{"version":5,"failed":"cannot-be-sampled"}"#, .failed(.cannotBeSampled)),
+            (#"{"version":6,"heights":[0.25,null,-1e-05,1e+300]}"#, HeightsReply.heights([0.25, nil, -1e-5, 1e300])),
+            (#"{"version":6,"heights":[]}"#, .heights([])),
+            (#"{"version":6,"failed":"cannot-be-sampled"}"#, .failed(.cannotBeSampled)),
         ] {
             #expect(try HeightsReply(encoded: Array(text.utf8)) == reply, "\(text)")
         }
         for text in [
-            #"{"version":5,"heights":[0.25, null]}"#, #"{"version":5,"heights":[1e999]}"#,
-            #"{"version":5,"heights":[NaN]}"#, #"{"version":5,"heights":[0.25],"checked":"no"}"#,
-            #"{"version":2,"heights":[0.25]}"#, #"{"version":5,"heights":["x"]}"#,
+            #"{"version":6,"heights":[0.25, null]}"#, #"{"version":6,"heights":[1e999]}"#,
+            #"{"version":6,"heights":[NaN]}"#, #"{"version":6,"heights":[0.25],"checked":"no"}"#,
+            #"{"version":2,"heights":[0.25]}"#, #"{"version":6,"heights":["x"]}"#,
         ] {
             #expect(throws: EngineCodingError.self, "\(text)") { try HeightsReply(encoded: Array(text.utf8)) }
         }
@@ -73,8 +73,8 @@ struct HeightsRequestTests {
 
     /// A height is never read as a result, nor a result as heights.
     @Test func neitherReplyIsReadAsTheOther() {
-        let heights = Array(#"{"version":5,"heights":[0.25]}"#.utf8)
-        let result = Array(#"{"version":5,"forms":[{"expression":1,"approximate":false}],"checked":"no"}"#.utf8)
+        let heights = Array(#"{"version":6,"heights":[0.25]}"#.utf8)
+        let result = Array(#"{"version":6,"forms":[{"expression":1,"approximate":false}],"checked":"no"}"#.utf8)
         #expect(throws: EngineCodingError.self) { try EngineReply(encoded: heights) }
         #expect(throws: EngineCodingError.self) { try HeightsReply(encoded: result) }
     }
