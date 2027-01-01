@@ -62,6 +62,9 @@ ROOTS = ('["mul",["root","a",3],["root","a",6]]', '["mul",["root",%s,3],["root",
 # Derivatives of which what cancels is looked for among the parts of the line, and what that leaves out is said.
 CANCELS = ('["ln",["div",["add","a",1],["add","a","b"]]]', '["atan",["div",["mul","a","b"],["add","a","b"]]]',
            '["div",["add",["sin","a"],"b"],["add",["cos","a"],["exp","a"]]]', '["div",["add","a",-1],["add",["sqrt","a"],-1]]')
+# Answers with roots in roots, each written without the outer one.
+NESTED = ('["sqrt",["add",5,["mul",2,["sqrt",6]]]]', '["mul","a",["root",["add",7,["mul",-5,["sqrt",2]]],3]]',
+          '["sqrt",["add",10,["mul",2,["sqrt",6]],["mul",2,["sqrt",10]],["mul",2,["sqrt",15]]]]')
 
 
 def asked():
@@ -69,13 +72,14 @@ def asked():
     and other form of the fixtures, a curve's heights and its marked
     points, those whose reply turned on the order SymPy drew or stand
     beside one that did, solves of solve's own method, lines with odd
-    roots, and derivatives in which something cancels. scripts/one_reply.py asks them in fresh processes."""
+    roots or a root in a root, and derivatives in which something cancels. scripts/one_reply.py asks them in fresh processes."""
     sections = fixture.sections()
     found = [values["request"] for _, values in sections["requests"] + sections["forms"]] + [SAMPLE, POINTS, *TURNED]
     for number in NUMBERS:
         found += [request('["div",%s,["abs",%s]]' % (number, number)), request('["sqrt",["pow",%s,2]]' % number),
                   request('["mul","x",%s]' % number, "integrate", '"x"')]
     found += [request(line, operation) for line in ROOTS for operation in ("simplify", "expand")]
+    found += [request(line) for line in NESTED]
     found += [request(line, "differentiate", '"a"') for line in ROOTS + CANCELS]
     return found + [request(equation, "solve", '"y"') for equation in SOLVES + OF_THE_METHOD]
 

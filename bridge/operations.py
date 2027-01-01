@@ -190,6 +190,8 @@ by its own variable.
   in decimals; one that does not converge says so first, where SymPy can
   tell. The app rounds each decimal to the digits it shows
   (ExpressionCore's DecimalForm).
+- An exact answer of any of them has no root of a number with a root in it that can be written without the outer one and
+  no longer for it: √(3 + 2√2) is 1 + √2 (nested.py).
 - A result that fails its check says check-failed and is not given.
 - A result has one form. Its other forms come on a request of their own
   (`forms`), from that form alone: the decimal of DIGITS significant digits
@@ -210,8 +212,8 @@ by its own variable.
 import sympy
 
 from . import (
-    brackets, build, coding, decide, decimals, families, gaps, isolate, lengths, matrices, parameters, pieces, quotients,
-    radicals, reals, roots, rows, samples, stands, state, tidy, undone, write)
+    brackets, build, coding, decide, decimals, families, gaps, isolate, lengths, matrices, nested, parameters, pieces,
+    quotients, radicals, reals, roots, rows, samples, stands, state, tidy, undone, write)
 from .check import divides_by_zero, same_at_points, simplified_to_zero
 from .remarks import (
     EVERY_EXCEPT, NOT_WHERE_A_ROOT_IS_NEGATIVE, NOT_WHERE_IT_DIVIDES_BY_ZERO, OTHERS_ARE_NOT_LISTED, REAL_ONLY)
@@ -1042,6 +1044,8 @@ def work(operation, expression, arguments, checks, typed):
         # decimal are, is approximate, and has no other form.
         approximate = any(isinstance(item, sympy.Basic) and item.has(sympy.Float)
                           for item in (found if isinstance(found, list) else [found]))
+        if not approximate:
+            found = _without_nested_roots(found)
         if is_its_own:
             # What cannot be written is no result either.
             found = write.Written(write.write(found, True))
@@ -1054,6 +1058,15 @@ def work(operation, expression, arguments, checks, typed):
             state.restore()
         found, approximate = write.Written(typed), False
     return [(found, approximate)]
+
+
+def _without_nested_roots(found):
+    """`found`, one answer or a list of them, with no root in a root where one can be written without (nested.py)."""
+    try:
+        return nested.plain(found)
+    except Exception:  # noqa: BLE001 - what SymPy fails at here leaves the answer as it was found
+        state.restore()
+        return found
 
 
 def _by_hand(checks, operation, found, settled, expression, arguments):

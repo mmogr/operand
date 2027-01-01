@@ -58,7 +58,7 @@ number: π/6 + 2kπ, kπ/2, 30 + 360k.
 import sympy
 from sympy.polys.polyerrors import NotAlgebraic
 
-from . import members, roots, rows, scan, write, zeros
+from . import members, nested, roots, rows, scan, write, zeros
 from .build import WHOLE_NUMBER
 from .check import divides_by_zero, simplified_to_zero
 from .remarks import REAL_ONLY, WHOLE, WHOLE_BUT_ZERO
@@ -337,7 +337,8 @@ def given(checks, found, typed, difference, variable):
         raise Failed("cannot-solve")
     checks.remark = {WHOLE_BUT_ZERO if holes else WHOLE} | real_only
     listed = [sympy.Eq(variable, root) for root in roots.given(checks, difference, variable, single)]
-    return listed + [write.Written(["eq", write.write(variable), _member(*family)]) for family in families]
+    return listed + [write.Written(["eq", write.write(variable), _member(nested.plain(offset), step)])
+                     for offset, step in families]
 
 
 def value_less(difference, variable, root):

@@ -2805,6 +2805,14 @@ the engine's queue over a scripted engine.
   beside it, and an integral from one number to another are as they were.
   <!-- test: SymPyEngineTests.theIntegralOfAPowerOfABracketKeepsTheBracket -->
   <!-- test: SymPyEngineTests.oneWithALetterBeforeTheVariableSaysThatItIsNot0 -->
+- A root of a number with a root in it is written without the outer one in every exact answer, where it can be and is no
+  longer for it: `√(3 + 2√2)` is `1 + √2`, `∛(7 + 5√2)` is too, and `√(5 + 2√6) + √(5 − 2√6)` is `2√3`.
+  So terms that cancel for it do: `∫ 1/(1 + sin² x) dx` from 0 to 2π is `√2·π`, and x² = 3 + 2√2 gives
+  `x = −√2 − 1, x = 1 + √2`. The root found is raised to the power and is the number exactly, and the answer is held to
+  what it was at points. The solutions in a list are all so written, or none is. `√(2 + √3)`, which is `(√2 + √6)/2`,
+  stays, and `√(2 + √2)` has no other writing.
+  <!-- test: SymPyEngineTests.aRootOfANumberWithARootIsWrittenWithoutTheOuterOne -->
+  <!-- test: SymPyEngineTests.anIntegralWhoseTermsCancelForItIsGivenInOne -->
 - An integral from one number to another is held to that integral worked out in
   numbers, wherever the line is real from the one end to the other. Each other name in it is tried on both sides of 0, on four
   scales from about a hundredth of the size of the ends to sixteen times it, and where something in the line of the
@@ -3596,6 +3604,11 @@ nothing of x in x/x.
 The integral of a power of a bracket keeps the bracket only where it is the whole line: in a longer line, as
 1 + ∫ (2x + 3)⁴ dx, it is multiplied out. So is (tan x + 1)³/cos² x, whose slope is not seen to be there, and a
 line with more than three letters to say something of. That of (2x + 3)⁻² is −1/(4x + 6), which is as short as with the bracket.
+
+A root in a root is not always seen to have a writing without: one past the square root is looked for only of a
+number of two terms, each a rational number or a square root. One that is longer without stays, as `√(4 + 3√2)`, which
+is `⁴√2·(1 + √2)`. So does a logarithm of one, as `ln(3 + 2√2)`, which is `2·ln(1 + √2)`,
+and a root with a name in it, as `√(x + 2√(x − 1))`. In a condition an answer is given under it stays as well.
 
 Points marked on a curve are not all of them, and nothing says that some are
 missing. One the engine cannot prove is left out: a root at which the curve's

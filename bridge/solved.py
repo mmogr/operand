@@ -22,7 +22,7 @@ number is found for stays as it was.
 
 import sympy
 
-from . import bounds, build, check, coding, operations, points, reals, remarks, roots, state, write
+from . import bounds, build, check, coding, nested, operations, points, reals, remarks, roots, state, write
 from .build import WHOLE_NUMBER
 from .sentences import Failed
 
@@ -162,7 +162,7 @@ def _raise_height(search, point, number):
     found = next((values for values in each if values is not None), None)
     if found is None:
         return
-    height = sympy.simplify(found[0])
+    height = nested.plain(sympy.simplify(found[0]))
     if point.height is None:
         if height == 0:
             point.kinds = point.kinds if "intersection" in point.kinds else ["root"] + point.kinds
