@@ -125,14 +125,11 @@ import XCTest
         element("label == 'Expression' AND value BEGINSWITH %@", start)
     }
 
-    /// Where the row of the line that reads `value` is drawn, once the line has a
-    /// result: the innermost element that holds both.
-    func row(of value: String) -> CGRect? {
-        let holders = app.otherElements
-            .containing(NSPredicate(format: "label == 'Expression' AND value == %@", value))
-            .containing(NSPredicate(format: "label == 'Result'"))
-        return holders.allElementsBoundByIndex.last?.frame
-    }
+    /// Where the row of the line that reads `value` is drawn, if the line has a result.
+    func row(of value: String) -> CGRect? { rows()?.frame(of: value) }
+
+    /// The rows of the lines that have a result, all from one reading of the app.
+    func rows() -> Rows? { (try? app.snapshot()).map(Rows.init) }
 
     /// The one answer on screen.
     var answer: XCUIElement { element("label == %@", "Result") }
@@ -226,6 +223,18 @@ import XCTest
             element.exists || element.waitForExistence(timeout: Self.patience)
         }
         XCTAssert(came, "It did not happen that \(step)", file: file, line: line)
+    }
+
+    /// Waits until `field` reads `words`, which have been typed in it, or fails with
+    /// what it reads last. XCTest types a word's letters together, and a slow app
+    /// shows them one after another once it is done typing.
+    func expectTyped(_ words: String, in field: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let isRead = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", words), object: field)
+        XCTContext.runActivity(named: "\(words) is read in the field it is typed in") { _ in
+            // The wait looks for the first time only after a second.
+            if field.value as? String != words { _ = XCTWaiter.wait(for: [isRead], timeout: Self.patience) }
+        }
+        XCTAssertEqual(field.value as? String, words, file: file, line: line)
     }
 
     /// Waits until `element`, which is on screen, takes a touch, or fails with

@@ -167,15 +167,30 @@ import XCTest
         let top = screen.app.scrollViews.firstMatch.frame.minY - 0.1
         let first = try XCTUnwrap((1...13).first { row($0).map { $0.minY >= top } == true }, "No line is on screen")
         XCTAssertLessThan(first, 10, "The drag did not scroll the lines")
-        let before = try XCTUnwrap(row(first))
+        let name = "\(first) minus b"
+        let rowsBefore = try XCTUnwrap(screen.rows())
+        let before = try XCTUnwrap(rowsBefore.frame(of: name))
         slider.place(across: 0.55).drag(to: slider.place(across: 0.825), speed: 200)
-        let isTaller = NSPredicate { _, _ in
-            MainActor.assumeIsolated { row(first).map { $0.height > before.height + 20 } == true }
+        // Where the row is and how tall are read together.
+        let end = Date.now + Screen.patience
+        var rows = screen.rows()
+        while rows?.frame(of: name).map({ $0.height > before.height + 20 }) != true, Date.now < end {
+            rows = screen.rows()
         }
-        let came = XCTWaiter.wait(
-            for: [XCTNSPredicateExpectation(predicate: isTaller, object: nil)], timeout: Screen.patience)
-        XCTAssertEqual(came, .completed, "Line \(first) is not on screen with a taller answer")
-        XCTAssertEqual(try XCTUnwrap(row(first)).minY, before.minY, accuracy: 1, "Line \(first) moved")
+        let taller = try XCTUnwrap(rows?.frame(of: name), "Line \(first) is not on screen with its answer")
+        XCTAssertGreaterThan(taller.height, before.height + 20, "The answer of line \(first) is no taller")
+        guard abs(taller.minY - before.minY) > 1 else { return }
+        // Lines that moved stay where they went, and a reading at a bad time does not last.
+        Thread.sleep(forTimeInterval: 1)
+        let later = screen.rows()
+        XCTFail(
+            """
+            Line \(first) moved from \(before.minY) to \(taller.minY), and a second later is at \
+            \(later?.frame(of: name)?.minY.description ?? "no place").
+            Before: \(rowsBefore)
+            As it moved: \(rows?.description ?? "nothing")
+            Later: \(later?.description ?? "nothing")
+            """)
     }
 
     func testAFingerHeldOnACurveTracesItAndADragFromItPans() throws {
