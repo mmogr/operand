@@ -11,6 +11,19 @@ extension GraphModel {
         show(window.panned(across: -across, upward: upward))
     }
 
+    /// How far a finger moves before the system takes it for a drag, in points.
+    static let slack = 10.0
+
+    /// Moves what is shown as a drag begins, by what the finger has moved since it
+    /// went down, `moved`, past the `slack`. That is a few points as a rule, and all of
+    /// the drag where the app is told of it once it is over.
+    func beginPan(by moved: CGSize) {
+        let length = hypot(moved.width, moved.height)
+        guard length > Self.slack else { return }
+        let past = 1 - Self.slack / length
+        pan(by: CGSize(width: moved.width * past, height: moved.height * past))
+    }
+
     /// Scales what is shown by `factor` about the place at `point`, which
     /// stays where it is.
     func zoom(by factor: Double, about point: CGPoint) {
