@@ -34,7 +34,8 @@ import Worksheet
 /// there scrolls the worksheet to the line that defines it. What was opened is
 /// drawn before anything is worked out, which starts once it is on screen; a
 /// sentence about its file, or about saving, is shown above the lines, and the
-/// worksheet is saved at once when the app leaves the screen. Clear worksheet
+/// worksheet is saved at once when the app leaves the screen. A worksheet with
+/// nothing in it says what can be typed (`StartingWords`). Clear worksheet
 /// asks first, saying how many lines go. Keys, taps, tools and the toolbar go
 /// to `Session`, which holds the state and sends every rule to the model; this
 /// view only draws it.
@@ -54,6 +55,7 @@ public struct WorksheetView: View {
     /// Whether the graph is open; the session keeps what it shows while it is
     /// closed.
     @State private var showsGraph: Bool
+    @State private var showsHelp = false
     /// How far the reader's text size scales the maths.
     @TextScale private var textScale
     @Environment(\.horizontalSizeClass) private var widthClass
@@ -75,7 +77,7 @@ public struct WorksheetView: View {
     public var body: some View {
         WorksheetBar(
             session: session, edited: edited, systemUndo: systemUndo,
-            showsGraph: Binding(get: { showsGraph }, set: showGraph),
+            showsGraph: Binding(get: { showsGraph }, set: showGraph), showsHelp: $showsHelp,
             dropOnGraph: drop, reveal: reveal, choose: choose
         ) {
             GeometryReader { space in
@@ -173,6 +175,9 @@ public struct WorksheetView: View {
                                 NoticeRow(sentence: sentence) { session.dismissOpeningSentence() }
                                     .padding(.horizontal).padding(.vertical, size / 4)
                                     .modifier(GivesWay(edited: edited, isAbove: true))
+                            }
+                            if StartingWords.areSaid(of: session.history.present, in: layout) {
+                                StartingWords { showsHelp = true }
                             }
                             ForEach(session.history.present.sections, id: \.id) { section in
                                 self.section(section, size: size, layout: layout)
@@ -326,15 +331,6 @@ public struct WorksheetView: View {
         guard session.drop(lines) else { return false }
         showGraph(true)
         return true
-    }
-
-    /// The line's font size in points for `width` points across, at the
-    /// system's usual text size: a fourteenth of the width, so a line of some
-    /// twenty characters fits, from 22 points, a little above the body text, to
-    /// what the 382 points of a closed iPhone Duo give, about 27. More width
-    /// then shows more of a line, and no larger maths.
-    static func lineSize(width: Double) -> Double {
-        min(max(width / 14, 22), 382 / 14)
     }
 }
 

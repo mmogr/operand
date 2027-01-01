@@ -36,6 +36,23 @@ import XCTest
         screen.expect(screen.text("Help"), "Help is in the menu")
     }
 
+    /// With nothing in the worksheet, what can be typed is said and Help is a tap away.
+    func testAnEmptyWorksheetSaysWhatCanBeTypedUntilTheFirstKeyAndItsHelpOpens() {
+        let screen = Screen(worksheet: worksheet, opening: [])
+        let words = "Type a sum, or an equation to solve."
+        screen.expect(screen.text(words), "an empty worksheet says what can be typed")
+        let empty = screen.app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Expression'"))
+        let line = empty.firstMatch.frame
+        screen.press("Help")
+        screen.expect(screen.app.navigationBars["Help"], "Help opens")
+        screen.press("Close")
+        screen.press("2")
+        XCTAssertTrue(screen.text(words).waitForNonExistence(timeout: Screen.patience), "A key left what was said")
+        XCTAssertEqual(screen.line("2").frame.midY, line.midY, accuracy: 1, "The line moved")
+        screen.press("backspace")
+        screen.expect(screen.text(words), "the line emptied is an empty worksheet")
+    }
+
     /// To look for something in the app has every row of its list made, and a list
     /// with its rows made was not left empty. So what is touched is looked for in
     /// a first run, and the second is touched where it was, with nothing looked for

@@ -49,11 +49,19 @@ struct WaitingRowsTests {
         func elements(_ name: String) -> [AnyObject] { Self.all(in: host).filter { $0.accessibilityLabel?() == name } }
 
         /// The texts that say `words`, which a Mac has as their value.
-        func texts(_ words: String) -> [AnyObject] {
-            let value = NSSelectorFromString("accessibilityValue")
-            return Self.all(in: host).filter {
-                $0.responds(to: value) && $0.perform(value)?.takeUnretainedValue() as? String == words
+        func texts(_ words: String) -> [AnyObject] { Self.all(in: host).filter { Self.value($0) == words } }
+
+        /// What each element is called, or what a text says, in the order VoiceOver
+        /// comes to them.
+        var read: [String] {
+            Self.all(in: host).compactMap { element in
+                element.accessibilityLabel?().flatMap { $0.isEmpty ? nil : $0 } ?? Self.value(element)
             }
+        }
+
+        private static func value(_ element: AnyObject) -> String? {
+            let value = NSSelectorFromString("accessibilityValue")
+            return element.responds(to: value) ? element.perform(value)?.takeUnretainedValue() as? String : nil
         }
 
         private static func all(in element: AnyObject) -> [AnyObject] {

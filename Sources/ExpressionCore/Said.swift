@@ -194,6 +194,7 @@ extension Said {
         return "This holds only for some values of \(first.isEmpty ? last : "\(first) and \(last)")."
     }
 
+    public static let whatToType = "Type a sum, or an equation to solve."
     public static let loading = "Getting ready to work this out."
     public static let working = "Being worked out."
     public static let systemIsKept = "A system is kept as it is typed."

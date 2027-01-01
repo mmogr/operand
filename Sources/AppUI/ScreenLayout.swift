@@ -82,3 +82,14 @@ enum ScreenLayout: Hashable {
     /// above the lines.
     static let graphShareAbove = 0.45
 }
+
+extension WorksheetView {
+    /// The line's font size in points for `width` points across, at the
+    /// system's usual text size: a fourteenth of the width, so a line of some
+    /// twenty characters fits, from 22 points, a little above the body text, to
+    /// what the 382 points of a closed iPhone Duo give, about 27. More width
+    /// then shows more of a line, and no larger maths.
+    static func lineSize(width: Double) -> Double {
+        min(max(width / 14, 22), 382 / 14)
+    }
+}

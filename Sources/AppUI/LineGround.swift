@@ -35,6 +35,6 @@ struct LineGround: ViewModifier {
     /// The space beside the card, and from its edge to what is in it: together
     /// the system's margin, which what else is in the list has.
     static let margin = 6.0
-    private static let inset = 10.0
+    static let inset = 10.0
     static let lighter = Color.white.opacity(0.07)
 }
