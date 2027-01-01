@@ -36,9 +36,6 @@ MOST_TIMES, PARTS = 4, 64
 # How far from 0, and how near it, one that only rises is looked at for its 0, as powers of 2.
 MOST_DOUBLED = 10
 DIGITS = 30
-# What has no break in it.
-UNBROKEN = (sympy.Symbol, sympy.Add, sympy.Mul, sympy.exp, sympy.log, sympy.sin, sympy.cos, sympy.sinh, sympy.cosh, sympy.tanh,
-            sympy.atan, sympy.asinh, sympy.Abs, rows.OddRoot)
 # What rises with what it is of, and what has the sign of that; and which way one goes that is a letter times one of them.
 RISING = (sympy.exp, sympy.log, sympy.sinh, sympy.tanh, sympy.atan, sympy.asinh, rows.OddRoot)
 AS_IT_IS_ALONE = (sympy.sinh, sympy.tanh, sympy.atan, sympy.asinh)
@@ -265,13 +262,15 @@ class _Factor:
         return None
 
     def edges(self):
-        """What the line is not smooth where it is 0: what is under a root in it, or in a logarithm or an absolute value, and
-        what is divided by but as this factor."""
+        """What the line is not smooth where it is 0, by the record of each part of it (rows.needed): how far what a part is
+        of is off each end of where that is real, as 1 − x in cos⁻¹x, which is as √(2(1 − x)) beside 1, or off a corner of
+        it, and what is divided by but as this factor."""
         found = {}
         for whole in (self.beside, self.base):
-            for part in whole.atoms(sympy.Abs, sympy.log, rows.OddRoot, sympy.Pow):
-                if part.args[0].has(self.name) and not (part.is_Pow and part.exp.is_Integer and part.exp > 0):
-                    found[part.args[0]] = None
+            for part in whole.atoms(sympy.Function, sympy.Pow):
+                needed = rows.needed(part) if part.args[0].has(self.name) else None
+                if needed is not None:
+                    found.update(dict.fromkeys((*(one.value - one.bound for one in needed.bounds), *needed.corners, *needed.apart)))
         return list(found)
 
     def _by_its_sides(self, place):
@@ -392,9 +391,12 @@ def _is_on_one_side(value, name):
 def _is_unbroken(base, name):
     """Whether one has a value next to its value everywhere that it has one, as e^(1/x) has not at 0: it goes from one side
     of 0 to the other by way of 0."""
-    return all(not part.has(name) or isinstance(part, UNBROKEN) or part.is_Pow and (
-        part.exp.has(name) and not part.base.has(name) or part.exp.is_Rational and part.exp > 0)
-        for part in sympy.preorder_traversal(base))
+    def is_unbroken(part):
+        if part.is_Pow:
+            return part.exp.has(name) and not part.base.has(name) or part.exp.is_Rational and part.exp > 0
+        needed = rows.needed(part)
+        return part.is_Symbol or part.is_Add or part.is_Mul or needed is not None and (not needed.apart or bool(needed.bounds))
+    return all(not part.has(name) or is_unbroken(part) for part in sympy.preorder_traversal(base))
 
 
 def _way(value, name):
@@ -676,10 +678,27 @@ def _of_a_function(line, name, times, order):
     if isinstance(line, (sympy.atan, sympy.tanh, sympy.erf)) and side is not None and order != UNDER:
         if order > (0, 0):
             return side * (sympy.pi / 2 if isinstance(line, sympy.atan) else 1), (0, 0)
+    needed = rows.needed(line)
+    if order == (0, 0) and needed is not None and rows.record_of(line).ends:
+        return _at_its_end(line, name, times, needed)
     if order < (0, 0) and order != UNDER:
         # What goes to 0: the function is what it is at 0, or where that is 0 as what it is of.
         at = line.func(0)
         return (at, (0, 0)) if at.is_finite and at != 0 else (times, order) if isinstance(line, AS_IT_IS) else None
+    return None
+
+
+def _at_its_end(line, name, end, needed):
+    """The same of a function of what comes to an end of where it is real, at which it has a value: that, or where it is 0
+    how it goes to it. sin, cos and cosh, which undo those that have one, turn there as u²/2, so it goes as √(2u) for a
+    u from the end, which is half as often 0 as what it is of. None of what comes to no end, or from past it."""
+    for one in needed.bounds:
+        if _is_zero(end - one.bound):
+            beside = leading(one.value - one.bound, name)
+            if beside is None or _side(beside[0]) != (1 if one.relation == decide.GE else -1):
+                return None
+            at = line.func(one.bound)
+            return (at, (0, 0)) if at != 0 else (sympy.sqrt(2 * abs(beside[0])), tuple(each / sympy.Integer(2) for each in beside[1]))
     return None
 
 

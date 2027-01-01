@@ -21,6 +21,8 @@ lie closer than the grid's sixteenths.
 
 import sympy
 
+from . import build, sample
+
 STEPS = 70
 # How many times the gap to a point with no value is halved.
 CLOSER = 40
@@ -32,6 +34,11 @@ EQUAL = 1e-14
 NEAR = 1e-5
 INFINITY = float("inf")
 E = 2.718281828459045
+# What a curve's functions of a double are, for those of SymPy: SymPy's own takes some 40 times as long at each point.
+OF_A_DOUBLE = {kind: sample.FUNCTIONS[name] for name, kind in build.FUNCTIONS.items()
+               if isinstance(kind, type) and name in sample.FUNCTIONS}
+# Where, between two points, what may be flat is looked at: at no simple fraction, where a wave may be the same.
+ASIDE = (0.2360679774997897, 0.6180339887498949)
 
 
 def grid(scale=1.0):
@@ -135,6 +142,9 @@ def _crossing(difference, low, high):
 def _dip(difference, low, bottom, high):
     """Where the difference is 0 at the foot of a dip in its size, or None."""
     left, right = low[0], high[0]
+    if low[1] == bottom[1] == high[1] and all(difference(left + (right - left) * part) == bottom[1] for part in ASIDE):
+        # As tanh x is 1 to a float past 20: it dips nowhere.
+        return None
     for _ in range(STEPS):
         third = (right - left) / 3
         first, second = difference(left + third), difference(right - third)
@@ -174,6 +184,8 @@ def _worked(part, variable):
         return lambda point: _power(items[0](point), items[1](point))
     if isinstance(part, sympy.Abs):
         return lambda point: abs(items[0](point))
+    if len(items) == 1 and type(part) in OF_A_DOUBLE:
+        return lambda point: OF_A_DOUBLE[type(part)](items[0](point))
     # Of every argument, as the logarithm to 10 has its base as its second.
     return lambda point: float(part.func(*(sympy.Float(item(point)) for item in items)))
 

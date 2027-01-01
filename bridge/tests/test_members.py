@@ -32,11 +32,12 @@ class MembersTests(unittest.TestCase):
                 (SIN, []), ('["div",%s,"x"]' % SIN, [x]), ('["tan","x"]', [sympy.cos(x)]),
                 ('["mul",["cot","x"],["sec",["mul",2,"x"]]]', [sympy.sin(x), sympy.cos(2 * x)]),
                 ('["csc","x"]', [sympy.sin(x)]), ('["ln",["add",["pow","x",2],1]]', [x**2 + 1]),
-                ('["pow",["sin","x"],-2]', [sympy.sin(x)]), ('["pow",2,"x"]', []), ('["pow","x",2]', [])):
+                ('["pow",["sin","x"],-2]', [sympy.sin(x)]), ('["pow",2,"x"]', []), ('["pow","x",2]', []),
+                ('["asin","x"]', []), ('["ln",["tanh","x"]]', [sympy.tanh(x)])):
             with self.subTest(left):
                 self.assertEqual(sorted(map(sympy.simplify, members.without_a_value(typed(left), x)), key=str),
                                  sorted(gaps, key=str))
-        for left in ('["asin","x"]', '["gamma","x"]', '["div",1,0]', '["integral",["div",1,"t"],"t",1,"x"]'):
+        for left in ('["gamma","x"]', '["div",1,0]', '["integral",["div",1,"t"],"t",1,"x"]'):
             with self.subTest(left), self.assertRaises(Failed):
                 members.without_a_value(typed(left), x)
 

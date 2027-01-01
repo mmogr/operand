@@ -8,9 +8,12 @@ question has three answers: shown to be so, shown not to be, and None where neit
 - Is it real, and on which side of 0 (`side`)? By its decimals where they are past NEAR. It is real
   where they have no imaginary part at all, and where that part is not told from 0, by what SymPy knows of
   the number or by the exact test.
-- Is this expression real at every real value of its names (`is_real_valued`)? By what it is made of
-  alone, and never by trying values. Which functions are real of what is real is in their records
-  (rows.py), which this module and that one each read of the other only when asked.
+- Is this expression real at every real value of its names (`is_real_valued`), and otherwise where
+  (`real_where`)? By what it is made of alone, and never by trying values. What a function or a power asks to
+  be real is in its record (`rows.needed`), which this module and that one each read of the other only when
+  asked.
+- Is an expression in names ever below 0 (`always`, `is_never_below_0`)? No other module has a rule of its own
+  for that. What SymPy says of one part by itself, as that a name is above 0, is asked of SymPy.
 - Does a statement of an expression in names hold at every real value of them (`holds`)? By what SymPy
   knows of the expression where its names are real numbers, and never by trying values. And what does it
   come to, written the shortest (`asks`)? To statements that hold at the same real values and no other, by
@@ -742,13 +745,70 @@ def _of_a_function(one):
     return asks(inside, relation, back(bound))
 
 
+def always(value, relation):
+    """Whether a value is on a side of 0 (GE, GT, LE or LT) at every real value of its names at which it has one:
+    True, False where it is there at none, and None where neither is shown. By what `asks` shows; and of a
+    quotient of polynomials, which has the sign of the product of the two, by its having no real root, or, where
+    that is of the second degree in one of several names, by its discriminant; and of a polynomial in the sine or
+    the cosine of one real thing, which is from −1 to 1, by its roots between those. SymPy's own a^(2/3) is
+    said to be 0 or above always, as it is where it is real: below 0 it is the principal power, and is not."""
+    try:
+        return _always(value, relation)
+    except rows.Declined:
+        # The side of a number on the way is not decided.
+        return None
+
+
+def _always(value, relation):
+    if not value.free_symbols:
+        found = side(value)
+        return None if found is None else found in SIDES[relation]
+    found = asks(value, relation)
+    if not found or not is_short(value):
+        return None if found else found == []
+    if not value.is_rational_function(*value.free_symbols):
+        return False if relation in (GT, LT) and _is_never_past_0_of_a_wave(value if relation == GT else -value) else None
+    top = sympy.expand(sympy.Mul(*sympy.fraction(sympy.together(value))))
+    names = sorted(top.free_symbols, key=lambda name: name.name)
+    if not names:
+        return always(top, relation)
+    squares = [name for name in names if len(names) > 1 and sympy.degree(top, name) == 2]
+    turns = [(sympy.Poly(top, name).LC(), sympy.expand(sympy.discriminant(top, name))) for name in squares]
+    # It is 0 nowhere, and so on the one side of 0 that it is on with 0 for each name.
+    if any(always(turn, LT) for _, turn in turns) or len(names) == 1 and all(
+            times.is_Rational for times in sympy.Poly(top, *names).coeffs()) and sympy.Poly(top, *names).count_roots() == 0:
+        return always(top.subs(dict.fromkeys(names, 0)), relation)
+    if relation in (GT, LT) and any(always(first, relation) is False and always(turn, GT) is False for first, turn in turns):
+        return False
+    return None
+
+
+def _is_never_past_0_of_a_wave(value):
+    """Whether a polynomial in the sine or the cosine of one real thing, with fractions in it alone, is above 0 at no
+    number: below it at 0, and 0 at no number between −1 and 1."""
+    waves = value.atoms(sympy.sin, sympy.cos)
+    if len(waves) != 1:
+        return False
+    wave, = waves
+    letter = sympy.Dummy()
+    value = value.xreplace({wave: letter})
+    if value.free_symbols != {letter} or not value.is_polynomial(letter) or not is_real_valued(wave):
+        return False
+    polynomial = sympy.Poly(value, letter)
+    return all(number.is_Rational for number in polynomial.coeffs()) and polynomial.eval(0) < 0 \
+        and polynomial.count_roots(-1, 1) == sum(polynomial.eval(end) == 0 for end in (-1, 1))
+
+
+def is_never_below_0(value):
+    """Whether a value is shown to be a real number below 0 at no real value of its names."""
+    return always(value, LT) is False
+
+
 def real_where(part, of_letter=None, known=()):
     """What an expression asks of the names to be real, each of them being real, as `asks` gives it. A
-    quotient of polynomials in them is real wherever it has a value, and so is an odd root as the app reads
-    one, a power of a number above 0, or a function whose record says so (rows.py), of what is. An even root
-    is where what is under it is not below 0, and a logarithm where what it is of is above 0. What is not
-    told is UNSAID, and what is in `known` is not asked. `of_letter` says whether a letter that stands for
-    another part is real."""
+    quotient of polynomials in them is real wherever it has a value, and what a function or a power asks is as
+    its record says (`rows.needed`). What is not told is UNSAID, and what is in `known` is not asked. `of_letter`
+    says whether a letter that stands for another part is real."""
     unsaid = [Asked(part, UNSAID)]
     if part.is_Symbol:
         return [] if of_letter is None or of_letter(part) else unsaid
@@ -762,27 +822,35 @@ def real_where(part, of_letter=None, known=()):
         if not apart or len(apart) == 1 and (part.is_Add or all(
                 asked != [] or holds(Asked(item, NE)) for item, asked in each)):
             found = apart[0] if apart else []
-    elif part.is_Pow and part.exp.is_Rational:
-        base = real_where(part.base, of_letter, known)
-        # SymPy's own odd root is the principal one, which is not real where what is under it is below 0.
-        if part.exp.q % 2 == 0 and (part.exp.p in (1, -1) or base == []):
-            found = asks(part.base, GE if part.exp > 0 else GT)
-        elif base == [] and (part.exp.q == 1 or holds(Asked(part.base, GE))):
-            found = []
-    elif part.is_Pow:
-        found = [] if part.base.is_positive and real_where(part.exp, of_letter, known) == [] else unsaid
-    elif isinstance(part, sympy.log):
-        found = asks(part.args[0], GT)
-    elif type(part) in rows.RECORDS and rows.RECORDS[type(part)].real:
-        # A function of what is not real may be real, as a power may.
-        is_real = rows.RECORDS[type(part)].real == rows.ALWAYS or real_where(part.args[0], of_letter, known) == []
-        found = [] if is_real else unsaid
+    elif (needed := rows.needed(part)) is not None:
+        # What is real where a bound of it holds is asked that alone, where it is so nowhere else. Of what is not
+        # real a function may be real, as a power may, but one that is no number twice.
+        found = both(*(asks(*bound) for bound in needed.bounds))
+        for inside in () if needed.is_once and needed.bounds else needed.insides:
+            where = real_where(inside, of_letter, known)
+            found = both(found, where if where == [] or needed.is_once else unsaid)
+        found = unsaid if found != [] and not needed.is_told else found
     return found and [one for one in found if one not in known]
 
 
 def is_real_valued(part, of_letter=None, known=()):
     """Whether an expression is real wherever it has a value and what is `known` holds, each name being real."""
-    return real_where(part, of_letter, known) == []
+    if part.is_Symbol or not part.free_symbols:
+        return real_where(part, of_letter) == []
+    if part.is_Add or part.is_Mul:
+        return all(is_real_valued(item, of_letter, known) for item in part.args)
+    needed = rows.needed(part)
+    return needed is not None and is_met(needed, lambda inside: is_real_valued(inside, of_letter, known), known)
+
+
+def is_met(needed, is_real, known=(), put=lambda value: value):
+    """Whether what a part asks to be real (rows.Needed) is so wherever the part has a value and what is `known`
+    holds: ln |u| is real of a real u, as at 0 it has no value. `is_real` says whether what is inside it is, and
+    `put` gives what a value is to be looked at as."""
+    def is_within(one):
+        past = GT if one.relation in (LE, LT) else LT if needed.is_told else LE
+        return always(put(one.value - one.bound), past) is False or bool(known) and set(asks(*one) or [one]) <= set(known)
+    return all(map(is_real, needed.insides)) and all(map(is_within, needed.bounds))
 
 
 def is_shown(those, by):

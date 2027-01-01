@@ -748,10 +748,10 @@ none	1/root(x, 3) = 0 ; x	! no-solution
 	abs(sqrt(x)) = 2 ; x	! cannot-solve
 	abs(x) = 2 + 0/a ; x	x = -2, x = 2 ; symbolically ; real-solutions-only ; only where a ≠ 0
 none	acos(2*x)^1 = -1 ; x	! no-solution
-	acos(cos(x)) = 1 ; x	! cannot-solve
+	acos(cos(x)) = 1 ; x	x = 1 + 2*ℤ*π, x = -1 + 2*π + 2*ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 	acosh(x) = ⅈ*π/2 ; x	x = 0 ; symbolically
 none	acosh(x)^2 = -16 ; x	! no-solution
-	asin(sin(x)) = 1 ; x	! cannot-solve
+	asin(sin(x)) = 1 ; x	x = 1 + 2*ℤ*π, x = -1 + π + 2*ℤ*π ; symbolically ; any-whole-number ; real-solutions-only
 	asinh(x) = ln(2) ; x	x = sinh(ln(2)) ; symbolically
 	asinh(x) = π*ⅈ/2 ; x	x = ⅈ ; symbolically
 	asinh(x) = ⅈ*π/2 ; x	x = ⅈ ; symbolically

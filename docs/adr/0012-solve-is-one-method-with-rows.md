@@ -113,7 +113,7 @@ predicate of zero, of sign or of what is real are other.
 ### The steps that make the method
 
 A change that makes the method mends no miss of it, and is a `step` in that
-list. These are the steps, those of issue #457, and nothing else is one:
+list. These are the steps, those of issue #457 and #606, and nothing else is one:
 
 | issue | the step |
 | --- | --- |
@@ -126,6 +126,7 @@ list. These are the steps, those of issue #457, and nothing else is one:
 | #502 | a polynomial with fractions for coefficients, in the variable itself, has the roots that solve gives of it alone |
 | #474 | a polynomial of numbers, in the variable or in a piece, has all its roots, and a list of SymPy's is given only where it is shown to be whole |
 | #500 | over the real numbers the method undoes an absolute value, and the route that took one by its signs goes |
+| #606 | where a function is real, its ends, its poles and its corners are in its record, and one function reads it |
 | none yet | the last route the method replaces is removed |
 | #463 | one test of whether a number is 0, and of which sign |
 | none yet | `sin`, `cos` and `tan` of what holds the variable, with other names |
@@ -239,6 +240,32 @@ piece,** and one place writes them (`roots.written_in_full`).
 - On the real line sinh, cosh and tanh of what is real are undone to their inverses where they are a number
   (`rows.undone_on_the_line`), and not to the logarithm that their powers of e make: that writes the number twice,
   and an exact solution of a cubic in one was past 50 operations.
+
+**Where a function is real is in its record (#606).** A record holds the stretch of the real line
+between whose two ends its function is real, whether it has a value at those (sin⁻¹ has at ±1, ln has none at 0),
+what it divides by, and the numbers at which it has a corner (|x| and ∛x at 0). A power has the record that its
+exponent gives it (`rows.of_power`).
+
+- `rows.needed` says what a function or a power asks of what is inside it to be real, and where it has no value.
+  `decide.real_where` and `decide.is_real_valued` are made of it, and `reals.py`, `members.py`, `gaps.py`, `tidy.py`,
+  `poles.py`, `areas.py`, `bounds.py`, `check.py` and `stands.py` read the record where each had a list of functions or a
+  rule of its own.
+- One question the record does not answer: whether 0 to a power with a name in it, as xᵃ, has a value. The record says of
+  such a power only that it is real above 0. `gaps.py` asks what the exponent is where its base is 0, as xˣ is 1 at 0, and
+  `stands.py` takes the power to be below 0 where it is written so.
+- A function that is 0 at an end of where it is real, as cos⁻¹ x and cosh⁻¹ x are at 1, is so to half the order of what
+  it is of: cos⁻¹ x is as √(2(1 − x)) there, so ∫₀¹ 1/cos⁻¹ x dx has a value and that of its square has none. `poles.py`
+  takes the ends in the record for places at which a line is not smooth.
+- Whether an expression in names is ever below 0 is asked by `decide.always` alone, which has the rules that `pieces.sign`
+  and `real_form.py` had beside those of `decide.asks`. What SymPy says of one part by itself is asked of SymPy. It takes
+  a^(2/3) for its principal power, which is never below 0 where it is real, and is not real for an a below 0.
+- With more parts shown to be real, SymPy's real solver is asked of more. Of a function of a cubic or more, as
+  ln(2 + tanh(x³ − x − 1)) = ½ has, the method is asked first (`reals.is_past_formulas_inside`): that solver did not end
+  in 60 s, and the method gives the root in 0.3 s.
+- What has no record is refused, or is not shown to be real: Γ, a Bessel function, a factorial, and a function that is
+  not defined.
+- What a function is undone by, which way it goes and how it is worked out are other questions, and keep
+  their own tables: `surds.UNDOES`, `decide.RISING`, `poles.RISING` and `check.ONE_VALUED`.
 
 **`reals._by_cases` went with #500.** An equation with an absolute value of what holds the variable
 left in it, once the variable is real, is not asked of SymPy's real solver. `reals.py` refuses it, and the

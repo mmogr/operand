@@ -35,7 +35,7 @@ power is above 0.
 
 import sympy
 
-from . import decimals, eliminate, rows, signs, sizes
+from . import decide, decimals, eliminate, rows, signs, sizes
 from .coding import Name, Refused
 from .sentences import Failed
 
@@ -126,8 +126,8 @@ def as_read(value, root=rows.odd_root):
 def is_real_power(base):
     """Whether the app may read a power of `base` to a fraction whose denominator is odd as the real power,
     and so otherwise than SymPy's own, the principal one: where it is a number that is not shown not to be
-    below 0, or is not shown never to be one whatever its names are (rows.is_never_below_0)."""
-    return _is_below_0(base) is not False if base.is_number else not rows.is_never_below_0(base)
+    below 0, or is not shown never to be one whatever its names are (decide.is_never_below_0)."""
+    return _is_below_0(base) is not False if base.is_number else not decide.is_never_below_0(base)
 
 
 def _join(product, whole=False):

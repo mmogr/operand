@@ -43,3 +43,4 @@
 500	"no solution" said where the variable drops out and names are left that may be 0, as every number solves the equation where they are: refused, but where they are 0 at no value	other
 580	sec, csc and cot are undone at any number, by the record of what each is 1 over, which SymPy's real solver is asked with and its answer read by	row
 581	a polynomial in a root of a line, times anything or not, is the method's where SymPy's formulas are past or it is a product: whether it is one is asked of it in the root alone	other
+606	what a function or a power asks to be real, its ends, its poles and its corners are in its record, read by one function, and whether a value is ever below 0 is asked of one	step

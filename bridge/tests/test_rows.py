@@ -11,7 +11,8 @@ import unittest
 
 import sympy
 
-from bridge import decide, limits, rows
+from bridge import build, check, decide, gaps, limits, members, rows
+from bridge.sentences import Failed
 from bridge.tests import patch
 
 HALF = sympy.pi / 2
@@ -147,6 +148,103 @@ class RootTests(unittest.TestCase):
                     self.assertEqual(row.undone(number), [number ** index])
 
 
+class RecordTests(unittest.TestCase):
+    """What a record says of where its function is real, held to SymPy's decimals of the function at points on both
+    sides of every number that may be an end, a pole or a corner, and at drawn ones. The points are of no record."""
+    X = sympy.Symbol("x")
+    POWERS = (0, 1, 2, 3, -1, -2, *(sympy.Rational(*count) for count in (
+        (1, 2), (3, 2), (-1, 2), (-3, 2), (1, 4), (1, 3), (2, 3), (4, 3), (5, 3), (-1, 3), (-2, 3))), sympy.sqrt(2), -sympy.pi)
+
+    def points(self):
+        drawn = check.Points(606)
+        beside = [place + side for place in (-1, 0, 1) for side in (0, sympy.Rational(1, 10**6), -sympy.Rational(1, 10**6))]
+        turns = [HALF * count + side for count in range(-3, 4) for side in (0, sympy.Rational(1, 10**6), -sympy.Rational(1, 10**6))]
+        return [*map(sympy.sympify, dict.fromkeys(beside + turns)), *(3 * drawn.draw() for _ in range(24))]
+
+    def value(self, made, point):
+        """The real number a function comes to, or None where it is none: past 10⁴⁰ it is at a pole."""
+        found = sympy.N(made(sympy.N(point, 80) if point else point), 70)
+        real = found.is_finite and found.is_real is not False and abs(found) < 10**40
+        return found if real else None
+
+    def is_smooth(self, made, point):
+        """Whether the slopes to the two sides of a point are near each other, and those of the slopes, however near the
+        points they are worked out by."""
+        step = sympy.Float(10, 70) ** -15
+        def slopes(way, count):
+            heights = [self.value(made, sympy.N(point, 70) + way * step * place) if place else self.value(made, point)
+                       for place in range(count + 1)]
+            return None if None in heights else sum(
+                (-1) ** (count - place) * sympy.binomial(count, place) * height for place, height in enumerate(heights)) / (way * step) ** count
+        for count in (1, 2):
+            one, other = slopes(1, count), slopes(-1, count)
+            if one is None or other is None:
+                return None
+            if abs(one - other) > sympy.Rational(1, 100) * (1 + abs(one)) or abs(one) > 10**5 and abs(point) < 10**-7:
+                return False
+        return True
+
+    def held(self, name, made, needed):
+        for point in self.points():
+            at = [decide.Asked(one.value.subs(self.X, point), one.relation, one.bound) for one in needed.bounds]
+            is_real = all(decide.asks(*one) == [] for one in at) \
+                and not any(decide.is_zero(sympy.sympify(apart).subs(self.X, point)) for apart in needed.apart)
+            with self.subTest(name, point=point):
+                self.assertEqual(is_real, self.value(made, point) is not None)
+                smooth = self.is_smooth(made, point) if is_real else None
+                if smooth is not None:
+                    self.assertEqual(smooth, not any(corner.subs(self.X, point) == 0 for corner in needed.corners))
+
+    def test_each_function_is_real_and_smooth_just_where_its_record_says(self):
+        for kind in rows.RECORDS:
+            if kind is not rows.OddRoot:
+                self.held(kind.__name__, kind, rows.needed(kind(self.X)))
+
+    def test_a_power_is_real_and_smooth_just_where_the_record_of_its_exponent_says(self):
+        for count in map(sympy.sympify, self.POWERS):
+            self.held(count, lambda under, count=count: sympy.Pow(under, count), rows.of_power(count).needed(self.X))
+            if count.is_Rational and count.q % 2:
+                self.held((count, "real"), lambda under, count=count: rows.OddRoot(under, count.q) ** count.p if count.q > 1
+                          else under ** count, rows.of_power(count, False).needed(self.X))
+        self.held("odd root", lambda under: rows.OddRoot(under, 3), rows.needed(rows.OddRoot(self.X, 3)))
+        # Of a power to a name it is told that it is real above 0, and nothing else.
+        name = sympy.Symbol("n")
+        self.assertFalse(rows.needed(self.X ** name).is_told)
+        self.assertTrue(decide.is_real_valued((self.X ** 2 + 1) ** name))
+        self.assertTrue(decide.is_unsaid(decide.real_where(self.X ** name)))
+
+    def test_the_ends_of_a_cut_off_the_real_line_belong_as_the_record_says(self):
+        for kind in (sympy.atan, sympy.asinh):
+            for end in (sympy.I, -sympy.I):
+                self.assertEqual(kind(end).has(*decide.NO_VALUE), 0 in rows.record(kind).without_a_value(end), (kind, end))
+
+    def test_every_function_the_app_has_is_told_of_or_refused(self):
+        own = {kind for kind in build.FUNCTIONS.values() if isinstance(kind, type)}
+        refused = {sympy.gamma, sympy.besselj}
+        self.assertEqual({kind for kind in own if kind not in rows.RECORDS}, refused)
+        for part in (sympy.gamma(self.X), sympy.besselj(0, self.X), sympy.factorial(self.X), sympy.Function("f")(self.X)):
+            self.assertIsNone(rows.needed(part))
+            self.assertTrue(decide.is_unsaid(decide.real_where(part)))
+            self.assertFalse(decide.is_real_valued(part))
+            equation = sympy.Eq(part, 1, evaluate=False)
+            for ask in (gaps.found, members.without_a_value):
+                with self.assertRaises(Failed):
+                    ask(equation, self.X)
+
+    def test_what_is_in_a_part_is_asked_as_its_record_says(self):
+        x, least, most = self.X, decide.GE, decide.LE
+        for part, expected in (
+                (sympy.asin(2 * x), [(x, least, -sympy.S.Half), (x, most, sympy.S.Half)]), (sympy.acosh(x), [(x, least, 1)]),
+                (sympy.atanh(x), [(x, decide.GT, -1), (x, decide.LT, 1)]), (sympy.atan(sympy.sqrt(x)), [(x, least, 0)]),
+                (x ** sympy.sqrt(2), [(x, least, 0)]), (sympy.acosh(-x ** 2), None), (sympy.tan(x), []), (sympy.erfi(x), [])):
+            self.assertEqual(decide.real_where(part), expected and [
+                decide.Asked(one[0], one[1], sympy.sympify(one[2])) for one in expected], part)
+        # Real wherever it has a value: ln |x| has none at 0. And cos ln x is not, as ln x is not real below 0.
+        for part, is_so in ((sympy.log(abs(x)), True), (sympy.log(x ** 2 + 1), True), (sympy.log(x), False),
+                            (sympy.asin(sympy.sin(x)), True), (sympy.sqrt(x ** 4 + x + 1), True), (sympy.cos(sympy.log(x)), False)):
+            self.assertIs(decide.is_real_valued(part), is_so, part)
+
+
 class RowsWithNoEndTests(unittest.TestCase):
     def test_an_odd_root_of_a_name_is_the_real_one_and_is_joined_with_no_other_power(self):
         a, third = sympy.Symbol("a"), sympy.Rational(1, 3)
@@ -191,7 +289,7 @@ class RowsWithNoEndTests(unittest.TestCase):
                  (a, False), (sympy.sqrt(a) - 1, False), (a ** 2 - 1, False), (sympy.sin(a), False)]
         for under, never in shown:
             with self.subTest(under):
-                self.assertIs(rows.is_never_below_0(under), never)
+                self.assertIs(decide.is_never_below_0(under), never)
                 self.assertEqual(rows.odd_root(under, 3).has(rows.OddRoot), not never)
         self.assertEqual(rows.odd_root(sympy.sqrt(a), 3), a ** (third / 2))
         # An odd root of a whole power of an odd root of what is real is that power of one root.

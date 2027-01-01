@@ -8,6 +8,7 @@ import sympy
 
 from bridge import decide, limits, rows
 from bridge.decide import GE, GT, LE, LT, NE, Asked
+from bridge.tests import patch
 
 A, B = sympy.Symbol("a"), sympy.Symbol("b")
 PI, E, I = sympy.pi, sympy.E, sympy.I
@@ -162,21 +163,52 @@ class StatementTests(unittest.TestCase):
                     if whole is not None and None not in said:
                         self.assertEqual(whole, all(said), (one, at, found))
 
+    def test_a_side_that_turns_on_a_number_that_is_not_decided_is_not_shown(self):
+        value = root(A) + PI - 3
+        self.assertTrue(decide.is_never_below_0(value))
+        decide.forget()
+        with patch.attribute(decide, "side", lambda number: None):
+            with self.assertRaises(rows.Declined):
+                decide.asks(value, LT)
+            self.assertIsNone(decide.always(value, LT))
+        decide.forget()
+
     def test_a_statement_that_no_rule_shortens_is_left_as_it_is(self):
         for one in (Asked(A ** 2, GT, sympy.Integer(4)), Asked(A + B, GT), Asked(sympy.sin(A), GT), Asked(A ** 2 - 3 * A + 1, GE)):
             self.assertEqual(decide.asks(*one), [one])
 
     def test_where_an_expression_is_real_is_said_of_its_names(self):
         for part, expected in ((root(A), [(A, GE)]), (sympy.log(A), [(A, GT)]), (root(A) + A, [(A, GE)]), (A / (B + 1), []),
-                               (sympy.exp(A), []), (sympy.log(A ** 2 + 1), []), (sympy.asinh(A), []), (sympy.log(-A ** 2), None)):
+                               (sympy.exp(A), []), (sympy.log(A ** 2 + 1), []), (sympy.asinh(A), []), (sympy.log(-A ** 2), None),
+                               (sympy.asin(A), [(A, GE, -1), (A, LE, 1)])):
             found = decide.real_where(part)
             self.assertEqual(found, expected and [Asked(*each) for each in expected], part)
         self.assertEqual(decide.real_where(sympy.log(A), known={Asked(A, GT)}), [])
         # A sum of two that are each not real may be real, and a product too.
-        for part in (sympy.log(A) + root(B), root(A) * root(B), sympy.asin(A)):
+        for part in (sympy.log(A) + root(B), root(A) * root(B), sympy.gamma(A)):
             self.assertTrue(decide.is_unsaid(decide.real_where(part)), part)
         self.assertTrue(decide.is_real_valued(A * B + 1))
         self.assertFalse(decide.is_real_valued(root(A)))
+
+    def test_which_side_of_0_a_value_is_always_on_is_so_at_every_value_of_its_names(self):
+        wave = sympy.sin(A)
+        shown = ((A ** 2 + A + 1, (True, True, False, False)), (-A ** 4 - A ** 2 - 1, (False, False, True, True)),
+                 (A ** 2 + A * B + B ** 2 + 1, (True, True, False, False)), (A ** 2, (True, None, None, False)),
+                 (-(A - B) ** 2 / (A ** 2 + 1), (None, False, None, None)), (root(A), (None, None, None, False)),
+                 (A ** 4 + A + 1, (True, True, False, False)), (wave ** 2 - 2 * wave + 1, (None, None, None, False)),
+                 (A ** 2 - B, (None,) * 4), (A ** 3 - 1, (None,) * 4), (sympy.cos(sympy.log(A)) - 1, (None,) * 4),
+                 (wave * B, (None,) * 4), (PI - 3, (True, True, False, False)), (I, (False,) * 4))
+        values = [sympy.Integer(value) for value in (-9, -2, -1, 0, 1, 2, 9)] + [THIRD, -THIRD, HALF]
+        for value, expected in shown:
+            found = tuple(decide.always(value, relation) for relation in (GE, GT, LE, LT))
+            for one, relation in zip(found, (GE, GT, LE, LT), strict=True):
+                with self.subTest(value, relation=relation):
+                    held = [is_met(Asked(value, relation), {A: first, B: second}) for first in values for second in values]
+                    self.assertTrue(one is None or all(each in (one, None) for each in held))
+            with self.subTest(value):
+                self.assertEqual([one for one, asked in zip(found, expected, strict=True) if asked is not None],
+                                 [asked for asked in expected if asked is not None])
+                self.assertEqual(decide.is_never_below_0(value), expected[3] is False)
 
 
 class TogetherTests(unittest.TestCase):

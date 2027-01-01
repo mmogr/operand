@@ -20,8 +20,10 @@ With names in w, which are read as real numbers, a row says what it asks of them
 with its bound (decide.Asked). Where w may be no real number the range is written of a w whose parts are
 known there (decide.Parted), and of any other nothing writes it (decide.UNSAID).
 
-RECORDS holds one record for each function, with its row and all else that the method knows of it. A
-function is added by its record alone.
+RECORDS holds one record for each function, with its row and all else that the method knows of it, and
+`of_power` gives that of a power, by its exponent. A function is added by its record alone. This is the one
+place that says where a function is real, where it has no value and where it has a corner: `needed` says it of
+a part of a line, and what has no record is told nothing of, and so is refused.
 """
 
 import sympy
@@ -329,19 +331,14 @@ def odd_root(under, index, turned=False):
     root, count = under.as_base_exp()
     if isinstance(root, OddRoot) and count.is_Integer and (count == 1 or decide.is_real_valued(root.args[0])):
         return number * odd_root(root.args[0], root.args[1] * index) ** count
-    return number * (under ** sympy.Rational(1, index) if is_never_below_0(under) else OddRoot(under, index))
+    # One of what is never below 0 is the principal one, SymPy's own power, wherever it has a value.
+    return number * (under ** sympy.Rational(1, index) if decide.is_never_below_0(under) else OddRoot(under, index))
 
 
 def is_told(under):
     """Whether anything can be shown of the sign of what is under a root: nothing of a name of which nothing
     is known, nor of what has no name and is no number, as f(2), either of which may be below 0."""
     return bool(under.free_symbols) and not (under.is_Symbol and under.is_extended_real is None)
-
-
-def is_never_below_0(under):
-    """Whether what has a name in it is shown to be a real number below 0 at no real value of its names: an
-    odd root of it is then the principal one, SymPy's own power, wherever it has a value."""
-    return is_told(under) and decide.asks(under, decide.LT) is None
 
 
 def reduced(value):
@@ -457,14 +454,54 @@ class Record:
     - `under`, the function it is 1 over wherever that has a value, as sec is 1/cos, and what SymPy undoes it by, of
       which the app has no key;
     - `cut`, the axis its cut runs along, 0 the real one and 1 the imaginary one, and the two numbers on
-      it between which it is not cut (stands.py)."""
+      it between which it is not cut (stands.py): along the real one it is real between them alone;
+    - `ends`, whether it has a value at those two, or None where that is not told;
+    - `corners`, the numbers at which it is real on both sides, and is not smooth: a corner, a cusp, or a
+      slope with no end, or one that turns with no end, as that of x^(4/3);
+    - `once`, whether it is no number twice, and so is real of nothing that is not real."""
 
     def __init__(self, row=None, on_the_line=None, of_e=None, turned=False, real=False, undoes=None,
-                 divides=None, under=None, cut=None):
+                 divides=None, under=None, cut=None, ends=False, corners=(), once=False):
         self.row, self.on_the_line, self.of_e, self.turned = row, on_the_line, of_e, turned
         self.real, self.undoes, self.divides, self.under, self.cut = real, undoes, divides, under, cut
+        self.ends, self.corners, self.once = ends, corners, once or isinstance(row, Strip)
+
+    def off_its_ends(self, inside):
+        """How far `inside`, any number, is off each end of the cut that has no value: i times the number of `cut`
+        where that is along the imaginary axis, as tan⁻¹ has none at ±i."""
+        ends = () if self.cut is None or self.ends else [end * sympy.I ** self.cut[0] for end in self.cut[1:] if end.is_finite]
+        return [inside - end if end else inside for end in ends]
+
+    def without_a_value(self, inside):
+        """What is 0 where the function of `inside`, any number, has no value."""
+        return self.off_its_ends(inside) + ([] if self.divides is None else [self.divides(inside)])
+
+    def needed(self, inside, *others):
+        """What it asks of `inside`, and of what else it is of, to be a real number (`Needed`)."""
+        bounds = [] if self.cut is None or self.cut[0] else [
+            decide.Asked(inside, relation if self.ends else decide.STRICT[relation], end)
+            for relation, end in zip((decide.GE, decide.LE), self.cut[1:]) if end.is_finite]
+        # ±i is no real number, and what tanh divides by, cosh, is 0 at none.
+        apart = self.off_its_ends(inside) if bounds else []
+        if self.divides is not None and self.divides(REAL).is_zero is not False:
+            apart.append(self.divides(inside))
+        return Needed([*others, *([] if self.real == ALWAYS else [inside])], bounds, self.once, self.ends is not None,
+                      apart, [inside - corner for corner in self.corners])
 
 
+class Needed:
+    """What a part asks to be a real number: that each of `insides` is real, and that each of `bounds`, statements of
+    them (decide.Asked), holds. `is_once` says that it is real of nothing that is not real, and `is_told` that it is
+    real nowhere else. `apart` is what is 0 at a real number at which it has no value, among them an end of the
+    bounds that does not belong, and `corners` what is 0 at a corner."""
+
+    def __init__(self, insides, bounds, is_once, is_told, apart, corners):
+        self.insides, self.bounds, self.is_once, self.is_told = insides, bounds, is_once, is_told
+        self.apart, self.corners = apart, corners
+
+
+# What stands for any real number.
+REAL = sympy.Dummy(real=True)
 UNKNOWN = Record()
 
 
@@ -478,19 +515,21 @@ def _difference(one):
 
 ONE = sympy.Integer(1)
 WAVE, PAST_ONE, PAST_I = Wave(), (0, -ONE, ONE), (1, -ONE, ONE)
+REALS_ABOVE_0 = (0, sympy.S.Zero, sympy.oo)
 RECORDS = {
-    sympy.log: Record(Strip(sympy.exp, True, -sympy.pi, sympy.pi, NEITHER, BOTH), cut=(0, sympy.S.Zero, sympy.oo)),
-    sympy.asin: Record(Strip(sympy.sin, False, -HALF, HALF, UP, DOWN), cut=PAST_ONE),
-    sympy.acos: Record(Strip(sympy.cos, False, sympy.S.Zero, sympy.pi, UP, DOWN), cut=PAST_ONE),
+    sympy.log: Record(Strip(sympy.exp, True, -sympy.pi, sympy.pi, NEITHER, BOTH), cut=REALS_ABOVE_0),
+    sympy.asin: Record(Strip(sympy.sin, False, -HALF, HALF, UP, DOWN), cut=PAST_ONE, ends=True),
+    sympy.acos: Record(Strip(sympy.cos, False, sympy.S.Zero, sympy.pi, UP, DOWN), cut=PAST_ONE, ends=True),
     sympy.atan: Record(Strip(sympy.tan, False, -HALF, HALF, (-1,), (1,)), real=True, cut=PAST_I),
-    sympy.asinh: Record(Strip(sympy.sinh, True, -HALF, HALF, DOWN, UP), real=True, cut=PAST_I),
+    sympy.asinh: Record(Strip(sympy.sinh, True, -HALF, HALF, DOWN, UP), real=True, cut=PAST_I, ends=True),
     sympy.atanh: Record(Strip(sympy.tanh, True, -HALF, HALF, (1,), (-1,)), cut=PAST_ONE),
     sympy.acosh: Record(Strip(sympy.cosh, True, -sympy.pi, sympy.pi, NEITHER, BOTH, right=True),
-                        cut=(0, ONE, sympy.oo)),
+                        cut=(0, ONE, sympy.oo), ends=True),
     sympy.exp: Record(Exponential(), real=True, undoes=sympy.log),
-    sympy.Abs: Record(Size(), real=ALWAYS),
-    OddRoot: Record(real=True),
+    sympy.Abs: Record(Size(), real=ALWAYS, corners=(sympy.S.Zero,)),
+    OddRoot: Record(real=True, corners=(sympy.S.Zero,), once=True),
     sympy.erf: Record(on_the_line=Rising(sympy.erfinv, -ONE, ONE), real=True),
+    sympy.erfi: Record(real=True),
     sympy.sinh: Record(of_e=lambda one: _difference(one) / 2, real=True, undoes=sympy.asinh),
     sympy.cosh: Record(of_e=lambda one: _sum(one) / 2, real=True, undoes=sympy.acosh),
     sympy.tanh: Record(of_e=lambda one: _difference(one) / _sum(one), real=True, undoes=sympy.atanh,
@@ -512,6 +551,33 @@ RECORDS = {
 def record(kind):
     """What is known of a function: its record, or one that says nothing of it, as of the gamma function."""
     return RECORDS.get(kind, UNKNOWN)
+
+
+def of_power(count, is_principal=True):
+    """The record of a power, by its exponent: a whole one is real of what is real, and so is one to a fraction
+    with an odd number below as the app reads it, by the real root (OddRoot). SymPy's own is the principal one,
+    which, as one with an even number below and one to what is no fraction, is real of what is not below 0. Of
+    one to what is not told to be a fraction or none, as uⁿ, it is told that it is real above 0 alone."""
+    once = bool((1 / count).is_Integer)
+    if count.is_Integer or count.is_Rational and count.q % 2 and not is_principal:
+        return Record(real=True, divides=(lambda base: base) if count.is_negative else None, once=once,
+                      corners=() if count.is_Integer or count.is_negative else (sympy.S.Zero,))
+    return Record(real=True, cut=REALS_ABOVE_0, ends=sympy.re(count).is_positive if count.is_rational is not None else None, once=once)
+
+
+def record_of(part):
+    """The record of what a part is, a function or a power, or None where it has none."""
+    if not part.is_Pow:
+        return RECORDS.get(type(part))
+    with sympy.evaluate(True):
+        return of_power(part.exp if part.exp.is_Rational else part.exp.doit())
+
+
+def needed(part):
+    """What a function or a power asks of what is inside it to be a real number (`Needed`), or None where it has no
+    record. This is the one question that says where a line is real, and where it is cut."""
+    known = record_of(part)
+    return known and known.needed(part.args[0], *([part.exp] if part.is_Pow else []))
 
 
 def undone_on_the_line(kind, value):

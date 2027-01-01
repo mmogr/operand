@@ -210,6 +210,40 @@ class RealsTests(unittest.TestCase):
         reply = solve('["eq",["abs",["add",["abs",["add",["log",["add",["pow","x",2],10]],-1]],["div",-1,4]]],["div",1,2]]')
         self.assertEqual(reply.count(b'"eq"'), 2)
 
+    def test_what_the_method_shows_is_not_asked_of_sympys_real_solver(self):
+        def refused(*_):
+            raise AssertionError("SymPy's real solver is asked, which did not end in 60 s for the first of these")
+        cubic = '["add",["pow","x",3],["mul",-1,"x"],-1]'
+        with patch.attribute(reals, "roots", refused):
+            for equation in ('["eq",["ln",["add",2,["tanh",%s]]],["div",1,2]]' % cubic, '["eq",["tanh",%s],["div",-1,3]]' % cubic,
+                             '["eq",["ln",["add",2,["tanh",["add",["pow","x",4],["mul",-1,"x"]]]]],["div",1,2]]'):
+                with self.subTest(equation):
+                    self.assertIn(b"real-solutions-only", solve(equation))
+
+    def test_a_flat_stretch_is_not_searched_for_a_dip(self):
+        # tanh 5x is 1 to a double past 4, and the foot of each of some 400 dips there was looked for in 70 steps.
+        x, asked, tanh = sympy.Symbol("x"), [], scan.OF_A_DOUBLE[sympy.tanh]
+
+        def counted(value):
+            asked.append(value)
+            return tanh(value)
+        with patch.entry(scan.OF_A_DOUBLE, sympy.tanh, counted):
+            self.assertFalse(scan.missed(sympy.Eq(sympy.acos(sympy.tanh(5 * x)), 2), x, [sympy.atanh(sympy.cos(2)) / 5]))
+            self.assertLess(len(asked), 5000)
+            self.assertTrue(scan.missed(sympy.Eq((sympy.tanh(5 * x) - sympy.Rational(1, 3)) ** 2, 0), x, []))
+
+    def test_a_function_of_a_double_is_sympys(self):
+        for kind, worked in scan.OF_A_DOUBLE.items():
+            for point in (-800.0, -3.7, -0.6, 0.0, 0.3, 0.9, 1.4, 5.2, 800.0):
+                wanted = kind(sympy.Float(point))
+                with self.subTest(kind, point=point):
+                    if not wanted.is_real:
+                        self.assertRaises((ArithmeticError, ValueError), worked, point)
+                    elif abs(float(wanted)) == scan.INFINITY:
+                        self.assertEqual(worked(point), float(wanted))
+                    else:
+                        self.assertAlmostEqual(worked(point), float(wanted), delta=1e-13 * (1 + abs(float(wanted))))
+
     def test_the_scan_finds_a_root_beside_a_pole_on_its_grid(self):
         x = sympy.Symbol("x")
         for left, right in ((abs(abs(1 / (x + 1)) - 4), 16), (abs(1 / abs(x - 2) - 2), 36), (1 / abs(x - 3), 10**6),

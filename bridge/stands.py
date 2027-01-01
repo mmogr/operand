@@ -590,14 +590,14 @@ def _asked_as_typed(equation, variable, root, known, needs):
     put in for them, as sin⁻¹x is a at sin a, where that is the root."""
     asked, is_built = [], decide.is_short(root) and sympy.count_ops(root) <= limits.MOST_BUILT
     for part in sympy.preorder_traversal(equation):
-        cut = rows.RECORDS[type(part)].cut if type(part) in rows.RECORDS else None
-        # The ends of a cut along the imaginary axis are i times what the record gives: tan⁻¹ has none at ±i.
-        ends = [end * sympy.I ** cut[0] for end in cut[1:] if end.is_finite] if cut else []
-        wanted = [part.args[0] - end for end in ends if type(part)(end).has(*decide.NO_VALUE)]
+        known_of = rows.record(type(part))
+        wanted = known_of.off_its_ends(part.args[0]) if known_of.cut else []
         if part.is_Pow:
             with sympy.evaluate(True):
-                below = part.exp.doit().as_coeff_Mul()[0].is_negative
-            wanted = [part.base] * bool(below)
+                power = part.exp.doit()
+            # The record is of a number, and a power with a name in it is taken to be below 0 where it is written so.
+            wanted = [part.base] * bool(power.as_coeff_Mul()[0].is_negative) if power.free_symbols \
+                else rows.of_power(power).without_a_value(part.base)
         for typed in wanted:
             inside = typed
             for mark in known:

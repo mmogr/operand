@@ -262,7 +262,9 @@ def _solve(checks, equation, variable, typed):
         raise Failed("cannot-solve")
     passed = len(checks.passed)
     try:
-        found = None if checks.over_reals else _by_the_method(checks, typed, variable, passed, is_in_one=True)
+        is_past = checks.over_reals and reals.is_past_formulas_inside(typed, variable)
+        found = None if checks.over_reals and not is_past \
+            else _by_the_method(checks, typed, variable, passed, is_in_one=not is_past)
         if found is None:
             found = _by_a_route(checks, equation, variable, typed, difference)
             _say_where(checks, typed, variable, found)
@@ -761,7 +763,7 @@ def _on_a_side(value, variable, sign):
         first = under.subs(above, 0)
         if first.free_symbols and not first.has(sympy.zoo, sympy.nan, sympy.oo):
             if part.is_Pow and under.has(sympy.I) and decide.is_real_valued(first) \
-                    and not rows.is_never_below_0(first) and not decide.is_real_valued(under):
+                    and not decide.is_never_below_0(first) and not decide.is_real_valued(under):
                 raise Failed("no-series")
             return (rows.odd_root(first, part.args[1]) if isinstance(part, rows.OddRoot) else first ** count) \
                 * (1 + (under - first) / first) ** count
@@ -800,7 +802,7 @@ def _on_a_side(value, variable, sign):
     there = there.replace(
         lambda part: isinstance(part, sympy.Abs) and not part.has(above) and part.free_symbols
         or part.is_Pow and is_root(part) and not part.has(above) and not part.base.is_number
-        and not (part.exp.q % 2 and decide.is_real_valued(part.base) and rows.is_never_below_0(part.base)),
+        and not (part.exp.q % 2 and decide.is_real_valued(part.base) and decide.is_never_below_0(part.base)),
         lambda part: names.setdefault(part, sympy.Dummy()), simultaneous=False)
 
     def series(order):
@@ -853,7 +855,7 @@ def _is_real_past_0_as_at_0(under, above):
         if part.is_Atom or not part.free_symbols:
             return part
         if not part.has(above) and part.is_Pow and part.exp.is_Rational \
-                and decide.is_real_valued(part.base) and rows.is_never_below_0(part.base):
+                and decide.is_real_valued(part.base) and decide.is_never_below_0(part.base):
             return names.setdefault(part, sympy.Dummy())
         return part.func(*map(named, part.args))
 
