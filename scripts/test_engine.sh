@@ -88,15 +88,17 @@ watch=$(cd "$(dirname "$0")" && pwd)/touch_watch.py
 first="TouchTests ClearingTouchTests"
 second="LicencesTouchTests ToolsTouchTests ClosingTouchTests"
 # The simulator `ui-ordinary` runs in, and its tests, each by its class and its
-# name: the keypad's tabs, the edited line kept in view, the bubble of tools,
-# the largest size of text, the bar's menu while a title is typed, Variables, a
-# line plotted, the graph in the keypad's place, a slider, and the phone turned.
-# In a simulator of an iPhone 17 on iOS 27.0 the ten took 176 s. A test that is
+# name: the keypad's tabs, the edited line kept in view, a touch between two keys
+# or at the edge of the bar, the bubble of tools, the largest size of text, the
+# bar's menu while a title is typed, Variables, a line plotted, the graph in the
+# keypad's place, a slider, and the phone turned.
+# In a simulator of an iPhone 17 on iOS 27.0 all but the third took 176 s. A test that is
 # renamed is renamed here too, as xcodebuild runs nothing for a name no test has
 # and says nothing of it; the self-test fails on such a name.
 ordinary="iPhone 17"
 some="TouchTests/testEachTabShowsItsKeysAndKeepsTheLine
 	TouchTests/testTheEditedLineIsShownWhenAKeyIsPressedAndWhenTheLinesHaveLessRoom
+	TouchTests/testATouchJustPastAKeyOrAButtonOfTheBarIsItsOwn
 	ToolsTouchTests/testTheBubbleIsBeneathTheFirstLineAndGoesWithItsLineAsTheLinesScroll
 	ToolsTouchTests/testAtTheLargestTextSizeEveryToolIsReached
 	TitleTouchTests/testTheBarsMenuOpensWhileATitleIsTyped

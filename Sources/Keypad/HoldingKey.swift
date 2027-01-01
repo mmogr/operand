@@ -16,15 +16,12 @@ struct HoldingKey: View {
 
     /// How long the finger is on the key before the row is shown.
     static let delay = Duration.milliseconds(300)
-    /// What a call's label leaves clear above it for what the key offers, in points,
-    /// as its brackets are as high as that at the key's side.
-    private static let offeredHeight = 11.0
-
     /// Where the finger is, from the key's top left, until it lifts or the
     /// system takes the touch.
     @GestureState private var finger: CGPoint?
     @State private var isOpen = false
-    @Environment(\.colorSchemeContrast) private var contrast
+    /// How large what it offers would be for the reader's text, in points.
+    @ScaledMetric(relativeTo: .footnote) private var wanted = OfferedMarks.usual
 
     var body: some View {
         GeometryReader { space in
@@ -32,10 +29,14 @@ struct HoldingKey: View {
             let keypad = space.bounds(of: .named(KeypadView.Space.keypad)) ?? bounds
             let row = HeldRow(held.count, over: bounds, within: keypad)
             let choice = finger.flatMap(row.choice)
+            let size = OfferedMarks.size(wanted: wanted, on: space.size.height, isOverASign: isOverASign)
             label
-                .padding(.top, clearance)
+                .padding(.top, clearance(of: size)).padding(.trailing, isBeside ? 6 : 0)
+                .frame(width: space.size.width, height: space.size.height)
+                .overlay(alignment: .topTrailing) {
+                    OfferedMarks(marks: held.map(\.mark), isSlanted: key.isCall, size: size)
+                }
                 .modifier(KeyGround(tone: KeyTone(key.action), isPressed: choice == .key))
-                .overlay(alignment: .topTrailing) { offered }
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .updating($finger) { touch, finger, _ in finger = touch.location }
@@ -63,24 +64,19 @@ struct HoldingKey: View {
         }
     }
 
-    /// What is left clear above the label. A power of e is clear of the corner at the
-    /// usual text size, and is where it would be with nothing there; its exponent gets
-    /// to the corner as it grows. A sign never does.
-    private var clearance: Double {
-        if key.isCall { return Self.offeredHeight }
-        return key.template == nil ? 0 : min(1, (label.growth - 1) * 2) * Self.offeredHeight
-    }
+    private var isOverASign: Bool { key.template == nil && !key.isCall }
 
-    /// What it holds, small in its corner.
-    private var offered: some View {
-        Text(held.map(\.mark).joined())
-            .font(.caption2)
-            .italic(key.isCall)
-            .dynamicTypeSize(...DynamicTypeSize.xLarge)
-            .foregroundStyle(.white.opacity(contrast == .increased ? 1 : 0.7))
-            .padding(.top, 1)
-            .padding(.trailing, 5)
-            .allowsHitTesting(false)
+    /// Whether its label is beside the one mark in its corner at the usual text size, a
+    /// little to the left, and level with those of the keys around it.
+    private var isBeside: Bool { held.count == 1 && !key.isCall }
+
+    /// What is left clear above the label for marks `size` points large. A call's brackets
+    /// are as tall as the room it has, and no other label is. One beside its mark gets to
+    /// it as it grows.
+    private func clearance(of size: Double) -> Double {
+        let marks = OfferedMarks.top + size * OfferedMarks.ground
+        if key.isCall { return marks }
+        return (marks - 3) * (isBeside ? min(1, (label.growth - 1) * 2) : 1)
     }
 
     private func lift(_ choice: HeldRow.Choice?) {
@@ -90,6 +86,42 @@ struct HoldingKey: View {
         case .offered, nil: break
         }
         isOpen = false
+    }
+}
+
+/// What a key offers while it is held, small at the top of it on a ground of its own,
+/// so it reads as more than the key's own label and not as a part of that.
+struct OfferedMarks: View {
+    let marks: [String]
+    let isSlanted: Bool
+    /// How large they are, in points.
+    let size: Double
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// How large they are at the usual text size, in points.
+    nonisolated static let usual = 13.0
+    /// How far beneath the key's top their ground begins, in points, and how many times as
+    /// tall as they are it is.
+    static let top = 2.0
+    static let ground = 1.1
+
+    /// How large they are on a key `height` points tall: as `wanted`, or as large
+    /// as leaves the key's own label half of it. A sign needs no more than that. A power or
+    /// a call has a little more, as it would otherwise get smaller as the text grows.
+    nonisolated static func size(wanted: Double, on height: Double, isOverASign: Bool) -> Double {
+        min(wanted, height * (isOverASign ? 0.4 : 0.34))
+    }
+
+    var body: some View {
+        Text(marks.joined())
+            .font(.system(size: size, weight: .medium)).italic(isSlanted).tracking(size / 13)
+            .lineLimit(1).minimumScaleFactor(0.5)
+            .padding(.horizontal, 5)
+            .frame(height: size * Self.ground)
+            .background(.white.opacity(contrast == .increased ? 0.25 : 0.12), in: Capsule())
+            .foregroundStyle(.white.opacity(contrast == .increased ? 1 : 0.85))
+            .padding(.top, Self.top).padding(.horizontal, 2)
+            .allowsHitTesting(false)
     }
 }
 

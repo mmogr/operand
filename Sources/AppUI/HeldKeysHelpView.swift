@@ -5,7 +5,7 @@ import SwiftUI
 /// from the keypad's own table.
 struct HeldKeysHelpView: View {
     nonisolated static let name = "Hold a key for more"
-    static let words = "Hold a key with small signs in its corner, slide up to one of those and lift."
+    static let words = "Hold a key with small signs at its top, slide up to one of those and lift."
 
     /// A key that offers others, as Help says it and as VoiceOver reads it.
     struct Entry: Hashable {

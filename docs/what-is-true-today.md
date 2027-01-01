@@ -1833,6 +1833,13 @@ the engine's queue over a scripted engine.
   lines have the rest of the height. The graph, where it has the keypad's
   place, has the same.
   <!-- test: KeypadTests.theKeypadsHeightIsThatOfItsKeys -->
+- A key takes a touch to halfway across the space around it, so one between two keys
+  is always on one of them. On the lowest screen, an iPhone SE's, a key is drawn 38.3
+  points tall and takes a touch 44.3 points tall, and the lines have 238 points. The
+  buttons of the bar are the system's: in one across the top they are drawn 36 points
+  tall and take a touch 44 points tall. `make test-ui-ordinary` touches a key and a button
+  beside where they are drawn.
+  <!-- test: AppUITests.onTheLowestScreenAKeyTakesATouchOfOver44PointsAndTheSignsAreAsLarge -->
 - A tab stays until another is chosen, whatever is typed, and a shift among
   the letters holds for one capital. Choosing a tab keeps the line, its cursor
   and its selection, so a function can be put around it.
@@ -1853,13 +1860,13 @@ the engine's queue over a scripted engine.
   <!-- test: ExpressionCoreTests.eachRowOfTheTableGivesItsTreeAndCursor -->
   <!-- test: KeypadTests.theOnlyEmptyCellsAreAtTheEndOfCalcAndOfMore -->
   <!-- test: KeypadTests.aCellWithNoKeyMovesNoOtherKey -->
-- `f(x)` shows a small g and h in its corner, and a press held on it offers
+- `f(x)` shows a small g and h at its top, and a press held on it offers
   `g(x)` and `h(x)` as one held on `=` offers `<`. VoiceOver calls the key "f of
   x", and has the actions "g of x" and "h of x" on it. `make test-ui` types
   `f(x) = x²` and `f(3)`, which is 9, and `g(x)` and `h(x)` by a held press.
   <!-- test: KeypadTests.theKeyForFOffersGAndHAndEachTypesWhatItSays -->
   <!-- test: KeypadTests.fHasAnActionForGAndHByItsNameAndAPressTypesF -->
-- `eˣ` shows a small e in its corner, and a press held on it offers the constant e
+- `eˣ` shows a small e at its top, and a press held on it offers the constant e
   in the same way, which has no other key. VoiceOver has the action "the constant e"
   on it. `ln` is beside it on Basic, and `exp` has no key: a saved line that has it
   opens, reads and is asked of the engine as it was. `make test-ui` types three
@@ -1933,7 +1940,11 @@ the engine's queue over a scripted engine.
   <!-- test: GraphTests.theLinesStayWhereTheyAreOnTheGraphAsItIsMovedAndZoomed -->
   <!-- test: GraphTests.theLinesAreAsFarApartAtAnyZoom -->
   <!-- test: AppUITests.whatIsQuietIsStrongerWithIncreaseContrast -->
-- `=` shows `<>≤≥` small in its corner. A quick press types `=`. A finger held
+- `=` shows `<>≤≥` small at its top, on a ground of their own, as each key that offers
+  others while it is held shows those. They are 13 points at the usual text size and
+  grow with the text as far as leaves half the key to its own label, which is to 15 on an
+  iPhone SE. Over `f(x)` and `eˣ`, whose labels would get smaller for that, they grow to
+  18 on a key 53 points tall, and on an iPhone SE do not. A quick press types `=`. A finger held
   on it for 0.3 s is shown a row of those four over the key, the one it is on
   in amber, and the one it lifts from is typed: a finger that has not left `=`
   types `=`, and one that lifts beside the row and the key types nothing.

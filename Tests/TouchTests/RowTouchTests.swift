@@ -1,6 +1,6 @@
 import XCTest
 
-/// Which row has a touch at its edge, and that the rows of a worksheet settle.
+/// Which row, key or button has a touch at its edge, and that the rows of a worksheet settle.
 extension TouchTests {
     /// The layout of a row must not go by what is measured in it. This worksheet once
     /// had a length that came out again in another last bit each time, was laid out
@@ -28,6 +28,26 @@ extension TouchTests {
         screen.expectEditedLineAnswered()
         screen.key(Screen.tools).coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).tap()
         screen.expect(screen.selected("path line"), "the button's near edge selects the line")
+    }
+
+    /// A key takes one that is between it and the next, and a button of the bar, drawn
+    /// 36 points tall, one 44 points tall: from 22 above its middle to just short of 22 beneath.
+    func testATouchJustPastAKeyOrAButtonOfTheBarIsItsOwn() {
+        let screen = Screen(worksheet: worksheet)
+        let five = screen.key("5")
+        for (across, down) in [(0.5, 0.0), (0.5, 1), (0, 0.5), (1, 0.5)] {
+            five.coordinate(withNormalizedOffset: CGVector(dx: across, dy: down))
+                .withOffset(CGVector(dx: 4 * across - 2, dy: 4 * down - 2)).tap()
+        }
+        screen.expect(screen.line("5555"), "a touch 2 points past each side of a key is on it")
+        for down in [-21.0, 21] {
+            screen.key("Variables").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .withOffset(CGVector(dx: 0, dy: down)).tap()
+            let title = screen.app.navigationBars["Variables"].firstMatch
+            screen.expect(title, "a touch \(down) points beneath the middle of a button is on it")
+            screen.press("Close")
+            XCTAssertTrue(title.waitForNonExistence(timeout: Screen.patience), "The panel is open")
+        }
     }
 
     /// Whether the screen has next to nothing on it but black, as before an app first
