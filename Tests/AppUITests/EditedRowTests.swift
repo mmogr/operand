@@ -72,6 +72,21 @@ struct EditedRowTests {
         #expect(!now.isShownAgain(after: edited(20).height, in: worksheet))
     }
 
+    /// A name tapped in Variables as the edited row has another height yet to come, which
+    /// the change of a text size can leave until then.
+    @Test func whoeverAskedLastWhereTheLinesAreToBeHasThemThere() {
+        let (now, worksheet, other) = (edited(50), Worksheet.started, LineID(line.value + 1))
+        now.isToBeShown()
+        now.isSent(to: other, editing: line)
+        #expect(now.isAway, "What was asked before the tap is still to be done")
+        #expect(!now.isShownAgain(after: edited(20).height, in: worksheet), "The lines went back to the edited one")
+        now.isToBeShown()
+        #expect(!now.isAway && now.isShownAgain(after: edited(20).height, in: worksheet), "A key did not show it")
+        now.scrolledByHand()
+        now.isSent(to: line, editing: line)
+        #expect(now.isShownAgain(after: edited(20).height, in: worksheet), "The line sent to is the edited one")
+    }
+
     /// A finger that went down, moved and lifted while the main thread was held up
     /// is told of only by the list going on after it.
     @available(macOS 15, *)

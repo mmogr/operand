@@ -282,7 +282,9 @@ import XCTest
         screen.expect(screen.text("Untitled section"), "a section of two has a heading, which the audit looks at")
         // To its full height, which `known` says why.
         let half = name.frame.midY
-        screen.app.swipeUp()
+        // By its bar and up to the top, as a flick on an app that is slow can leave it at half.
+        screen.app.navigationBars["Variables"].firstMatch.place(across: 0.5)
+            .drag(to: screen.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)), speed: 500)
         XCTAssertLessThan(name.frame.midY, half - 100, "The panel is not at its full height")
         audit(screen, "Variables")
         // Between its name and its value.

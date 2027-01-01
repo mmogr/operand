@@ -58,7 +58,6 @@ public struct WorksheetView: View {
     @TextScale private var textScale
     @Environment(\.horizontalSizeClass) private var widthClass
     @Environment(\.scenePhase) private var phase
-    @Environment(\.accessibilityReduceMotion) private var isStill
     @Environment(\.undoManager) private var undoManager
     /// The window's undo manager, kept to the session's history.
     @State private var systemUndo: SystemUndo
@@ -183,14 +182,7 @@ public struct WorksheetView: View {
                         .modifier(ContentHeight(session: session, room: edited.all))
                         .modifier(KeepsPlaces(session: session, edited: edited))
                     }
-                    .onChange(of: revealed) { _, line in
-                        guard let line else { return }
-                        if let row = RowID(of: line, in: session.history.present) {
-                            withAnimation(isStill ? nil : .default) { proxy.scrollTo(row, anchor: .center) }
-                        }
-                        revealed = nil
-                    }
-                    .modifier(ShowsEditedRow(session: session, edited: edited, proxy: proxy))
+                    .modifier(ShowsEditedRow(session: session, edited: edited, proxy: proxy, revealed: $revealed))
                     .modifier(KeepsItsLines(edited: edited, worksheet: session.history.present))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

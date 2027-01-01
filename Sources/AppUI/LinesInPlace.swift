@@ -118,7 +118,7 @@ import SwiftUI
         #if os(iOS)
             guard let list else { return change() }
             if list.isDragging || list.isDecelerating { edited.scrolledByHand() }
-            guard edited.isScrolledByHand else { return change() }
+            guard edited.isAway else { return change() }
             // The system puts right the heights it guessed for rows it had not
             // drawn, and how far down the list is only after that. The place is
             // read once it has done both.

@@ -2020,8 +2020,10 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.onlyTheEditedLinesAnswerIsAmber -->
 - The edited line is brought into view again as its answer comes and its row
   gets another height, and as that of a line above it comes and moves it, unless
-  the lines were scrolled by hand since. It is done at once and through the list
-  itself, so nothing is left that could undo a drag that begins just after.
+  the lines were scrolled by hand since, or sent to another line by a tap on a name
+  in Variables or by a point of the graph that is added to them. It is done at once
+  and through the list itself, so nothing is left that could undo a drag that begins
+  just after.
   Lines are scrolled by hand from when a finger begins to drag them, and as they
   go on after it lifts. The first whole row on screen of lines scrolled by hand
   stays where it is, to within a point and as far as the list goes, as each answer
@@ -2060,6 +2062,7 @@ the engine's queue over a scripted engine.
   with the answers and the app held back on purpose. VoiceOver's adjustment is
   made by the slider's own action, and has not been made by VoiceOver itself.
   <!-- test: AppUITests.aRowOfAnotherHeightIsShownAgainUnlessTheLinesWereScrolledByHand -->
+  <!-- test: AppUITests.whoeverAskedLastWhereTheLinesAreToBeHasThemThere -->
   <!-- test: AppUITests.aRowIsShownAgainByAsLittleAsShowsAllOfItAndFromItsTopWhereItIsTheTaller -->
   <!-- test: AppUITests.theEditedLineStaysInViewAsLinesAboveItGrow -->
   <!-- test: AppUITests.theLinesAreScrolledByHandAsAFingerMovesThemAndAsTheyGoOnAfterItAndNotByTheApp -->
