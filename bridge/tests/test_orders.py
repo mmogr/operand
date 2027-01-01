@@ -11,7 +11,7 @@ import sympy.core.random
 import sympy.ntheory.primetest
 
 import bridge
-from bridge import orders
+from bridge import orders, reals
 from bridge.tests import fixture, patch
 from bridge.tests.test_coding import request
 
@@ -150,19 +150,23 @@ class OrdersTests(unittest.TestCase):
         # y² = sin(k·a − c), solved for y: the bridge factored the equation
         # with e^(k·i·a) in it to see whether y stood in an exponent, which
         # took hundredths of a second or did not end by the points SymPy
-        # drew, and so by the seed. Nothing is factored now, at any seed.
+        # drew, and so by the seed. What looks for that is asked by itself,
+        # as solve comes to these roots without it, and it factors nothing.
+        shifts = ((6, 1), (15, 4), (7, 2), (9, 5), (11, 3), (13, 6), (16, 1), (17, 4), (18, 2), (19, 5), (20, 3), (14, 6))
+        y, a = sympy.symbols("y a")
+        with patch.attribute(sympy, "factor", lambda *_, **__: self.fail("factored")):
+            for rate, shift in shifts:
+                self.assertFalse(reals.may_be_short(sympy.Eq(y**2, sympy.sin(rate * a - shift)), y))
         solves = [request('["eq",["pow","y",2],["sin",["add",["mul",%d,"a"],%d]]]' % (rate, -shift), "solve", '"y"')
-                  for rate, shift in ((6, 1), (15, 4), (7, 2), (9, 5), (11, 3), (13, 6), (16, 1), (17, 4), (18, 2), (19, 5),
-                                      (20, 3), (14, 6))]
-        own = sympy.factor
+                  for rate, shift in shifts]
         for seed in (0, 4):
-            with patch.attribute(orders, "SEED", seed), patch.attribute(sympy, "factor", lambda *_, **__: self.fail("factored")):
+            with patch.attribute(orders, "SEED", seed):
                 before = sum(os.times()[:2])
                 for data in solves:
-                    self.assertIn(b'"forms":[{"expression":["list",["eq","y",["mul",-1,["sqrt",["sin",', bridge.reply(data))
+                    self.assertIn(b'"forms":[{"expression":["list",["eq","y",["sqrt",["sin",', bridge.reply(data))
                 self.assertLess(sum(os.times()[:2]) - before, len(solves))
         # One with the name in an exponent is still factored, to take out what is never 0.
-        asked = []
+        own, asked = sympy.factor, []
         with patch.attribute(sympy, "factor", lambda value, *more, **options: asked.append(value) or own(value, *more, **options)):
             bridge.reply(request('["eq",["mul",["add","x","a"],["exp","x"]],0]', "solve", '"x"'))
         self.assertTrue(asked)
