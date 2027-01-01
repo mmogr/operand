@@ -60,7 +60,7 @@ class FailureTests(unittest.TestCase):
         # With a parameter, a root's parts are not numbers.
         self.assertEqual(solve('["eq",["pow","x",2],"a"]'), roots('["sqrt","a"]', '["mul",-1,["sqrt","a"]]'))
         self.assertEqual(solve('["eq",["pow","x",2],["pow","a",2]]'), roots('"a"', '["mul",-1,"a"]'))
-        self.assertEqual(solve('["eq",["mul","a","x"],"b"]'), roots('["div","b","a"]'))
+        self.assertEqual(solve('["eq",["mul","a","x"],"b"]'), roots('["div","b","a"]')[:-1] + b',"only-where":[["ne","a",0]]}')
         self.assertEqual(solve('["eq",["abs","x"],-1]'), failed("no-solution"))
         self.assertEqual(solve('["eq","x",["add","x",1]]'), failed("no-solution"))
         self.assertEqual(solve('["eq","x","x"]'), failed("every-number"))

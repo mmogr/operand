@@ -102,8 +102,11 @@ by its own variable.
   the names a root with a value makes that 0, as a/3 does for a/x = 3 where a is
   0, the result says that such a value is no solution
   (NOT_WHERE_IT_DIVIDES_BY_ZERO), and it says so too where parameters.py does not
-  show that there are none. At other values the root as it is written may have no
-  value, as 3/a has none where a is 0, and of that nothing is said.
+  show that there are none.
+- All that the solutions of such an equation are under is kept beside them (`checks.needs`, stands.Needs), what
+  each has a value at too, as 3/a has where a ≠ 0. whole.py has the other cases of it, and writes where each holds.
+  A power with a name in its exponent is not told of: T = a·rⁿ⁻¹ gives T with nothing said, and rⁿ⁻¹, typed or shown,
+  has no value where r is 0 and n is below 1. No one statement of a name says that. Nor is Γ of a name, or a factorial.
 - An equation with another name in it and its variable in one square root, as T = 2π√(L/g), or
   in one whole power of a·x + b, as A = P(1 + r)⁵, and nowhere else, is asked of the method before
   any route (stands.solutions, `is_in_one`). The roots of the power are as powers.py writes them, the
@@ -276,6 +279,8 @@ def _solve(checks, equation, variable, typed):
         raise
     except Exception as error:  # noqa: BLE001 - one of SymPy's own is a refusal too; a cancel is no Exception
         if key(error, "solve") not in REFUSED:
+            if isinstance(error, Failed) and error.needs is None and typed.free_symbols != {variable}:
+                error.needs = _needs_of_none(typed, variable, error.key)
             raise
         if not isinstance(error, Failed):
             # SymPy raised partway, and may have left its state half done.
@@ -296,6 +301,18 @@ def _by_the_method(checks, typed, variable, passed, is_in_one=False):
     return None if shown is None else _as_shown(checks, shown, typed, variable, passed, is_in_one)
 
 
+def _needs_of_none(typed, variable, said):
+    """Every statement that an equation with other names in it has no solution under (stands.Needs), where a route says
+    that it has none and the method shows it; or None."""
+    try:
+        shown = _shown(typed, variable)
+    except Failed:
+        return None
+    if shown is None or shown[0] or shown[2] and said != "no-real-solution":
+        return stands.needs_of_numbers(typed, variable)
+    return shown[4]
+
+
 def _shown(typed, variable, is_in_one=False):
     """What solve's method shows of an equation (stands.solutions)."""
     try:
@@ -309,11 +326,12 @@ def _shown(typed, variable, is_in_one=False):
 
 def _as_shown(checks, shown, typed, variable, passed, is_in_one=False):
     """What `stands.solutions` shows, as solve gives it, or None where a decimal of it is not shown."""
-    found, only_where, real, leaves_out = shown
+    found, only_where, real, leaves_out, needs = shown
     remark, kept = checks.remark, checks.passed[passed:]
     del checks.passed[passed:]
     if not found:
-        raise Failed("no-real-solution" if real else "no-solution")
+        raise Failed("no-real-solution" if real else "no-solution", needs)
+    checks.needs = needs
     checks.remark = {REAL_ONLY} if real else {OTHERS_ARE_NOT_LISTED} if leaves_out else frozenset()
     checks.only_where = only_where or ()
     if only_where is None:
@@ -326,21 +344,38 @@ def _as_shown(checks, shown, typed, variable, passed, is_in_one=False):
         return [sympy.Eq(variable, root, evaluate=False) for root in roots.shown(checks, found, is_in_one)]
     except Failed:
         # A decimal that is not shown: the refusal is as it was.
-        checks.remark, checks.only_where, checks.passed[passed:] = remark, (), kept
+        checks.remark, checks.only_where, checks.needs, checks.passed[passed:] = remark, (), None, kept
         return None
 
 
 def _say_where(checks, typed, variable, found):
     """Has the roots of an equation with other names, as a route gives them, say exactly where they hold, in
     place of what says why they may not, where the method gives the same ones (stands.asked_of). Where it does not
-    they are refused if at numbers drawn for the names the equation has more than they are."""
+    they are refused if at numbers drawn for the names the equation has more than they are, and otherwise those of a
+    polynomial, or of a quotient of two, hold where what is over the line is of their degree and they have a value, and
+    of a quotient it is still said that one is none where it divides by 0. Of any other the names are said, but where
+    what may not be so is said beside them."""
     if typed.free_symbols == {variable} or checks.remark - WHERE - {REAL_ONLY}:
         return
-    only_where = stands.asked_of(typed, variable, [each.rhs for each in found], REAL_ONLY in checks.remark)
+    only_where, checks.needs = stands.asked_of(
+        typed, variable, [each.rhs for each in found], REAL_ONLY in checks.remark) or (None, None)
     if only_where is None and stands.has_more_at_a_point(typed, variable, len(found), REAL_ONLY in checks.remark):
         raise Failed("cannot-solve")
     if only_where is not None:
         checks.remark, checks.only_where = checks.remark - WHERE, only_where
+    elif not checks.remark - WHERE and all(side.is_rational_function(variable) for side in typed.args):
+        is_a_quotient = not all(side.is_polynomial(variable) for side in typed.args)
+        upper = sympy.fraction(sympy.together(typed.lhs - typed.rhs))[0] if is_a_quotient else typed.lhs - typed.rhs
+        times = sympy.LC(sympy.expand(upper), variable)
+        if decide.is_zero(times):
+            # The roots divide by it: sin² 1 + cos² 1 − 1 is 0, and SymPy takes what it is times for of the second degree.
+            raise Failed("cannot-solve")
+        checks.needs = stands.needs_of_every(typed, variable, [each.rhs for each in found], [times])
+        checks.remark = checks.remark if checks.needs is None or is_a_quotient else frozenset()
+    elif not checks.remark:
+        checks.needs = stands.needs_of_numbers(typed, variable)
+    if checks.needs is None and not checks.remark:
+        checks.only_where = [coding.Name(name) for name in sorted(map(str, typed.free_symbols - {variable}))]
 
 
 def _by_a_route(checks, equation, variable, typed, difference):
@@ -539,9 +574,13 @@ def _every_number(checks, entered, typed, equation, variable):
     if equation is not sympy.S.true and not (
             isinstance(equation, sympy.Equality) and simplified_to_zero(equation.lhs - equation.rhs)):
         raise Failed("cannot-solve")
-    found = gaps.found(entered, variable)
+    found, factors = gaps.found(entered, variable)
+    needs = stands.needs_of_every(entered, variable, found, factors) if typed.free_symbols != {variable} else None
+    if factors and needs is None:
+        raise Failed("cannot-solve")
     if not found:
-        raise Failed("every-number")
+        raise Failed("every-number", needs)
+    checks.needs = needs
     checks.remark = {EVERY_EXCEPT}
     checks.passed.append("symbolically")
     return [sympy.Eq(variable, gap, evaluate=False) for gap in found]

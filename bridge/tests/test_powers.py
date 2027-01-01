@@ -88,11 +88,10 @@ class PowerTests(unittest.TestCase):
                 if count % 2 == 0:
                     self.assertEqual(found[1], add(times(-12, plain), -12))
 
-    def test_the_principal_is_found_and_the_equation_is_not_said_to_divide_by_it(self):
-        # At P = 0 the equation as typed divides by nothing, and A/P has no value.
+    def test_the_principal_is_found_where_what_it_is_times_is_not_0(self):
         self.assertEqual(asked("A", times("P", power(RATE, 5)), "P"),
                          {"version": 6, "forms": [{"expression": ["eq", "P", over("A", power(add("r", 1), 5))],
-                                                   "approximate": False}], "checked": "symbolically"})
+                                                   "approximate": False}], "checked": "symbolically", "only-where": [["ne", "r", -1]]})
         self.holds(over("A", "P"), power(RATE, 5), "r", 5)
 
     def test_each_root_is_there_once_where_what_is_under_the_root_is_negative(self):
@@ -119,16 +118,16 @@ class PowerTests(unittest.TestCase):
                          times(5, "x"), 1)
         self.assertEqual(self.holds(multiplied, "a", "x", 5)[0], add(["root", "a", 5], -1))
 
-    def test_a_divisor_is_said_only_where_a_root_has_a_value_there(self):
+    def test_what_is_divided_by_is_said_as_what_is_not_to_be_0_or_as_a_remark(self):
         line = add(1, over("r", "m"))
         with patch.routes_alone():
-            found = self.holds("A", times("P", power(line, 4)), "r", 4, REMARK)
+            # Of a polynomial every statement is said, and of a quotient that it may divide by 0.
+            found = self.holds("A", times("P", power(line, 4)), "r", 4)
             self.assertEqual(found[0], add(times("m", ["root", over("A", "P"), 4]), times(-1, "m")))
-            # At A = 0 the root has no value, but at P = 0 it is −1, where P/0 is asked of it.
             self.holds("A", over("P", power(RATE, 5)), "r", 5, REMARK)
         # Beside solve's own method the reply says which name is not to be 0.
-        self.assertEqual(asked("A", times("P", power(line, 4)), "r")["only-where"], [["ne", "m", 0]])
-        self.assertEqual(asked("A", over("P", power(RATE, 5)), "r")["only-where"], [["ne", "P", 0]])
+        self.assertEqual(asked("A", times("P", power(line, 4)), "r")["only-where"], [["ne", "P", 0], ["ne", "m", 0]])
+        self.assertEqual(asked("A", over("P", power(RATE, 5)), "r")["only-where"], [["ne", "A", 0], ["ne", "P", 0]])
 
     def test_the_plain_root_is_first_and_its_opposite_after_it(self):
         half = over(1, 2)
@@ -178,7 +177,7 @@ class PowerTests(unittest.TestCase):
         found = asked("A", times("P", power(RATE, 360)), "r")
         self.assertEqual((roots(found, "r"), found["remarks"]), ([add(plain, -1), add(times(-1, plain), -1)], OTHERS))
         found = asked("A", times("P", power(add(1, over("r", "m")), 360)), "r")
-        self.assertEqual((len(roots(found, "r")), found["remarks"], found["only-where"]), (2, OTHERS, [["ne", "m", 0]]))
+        self.assertEqual((len(roots(found, "r")), found["remarks"], found["only-where"]), (2, OTHERS, [["ne", "P", 0], ["ne", "m", 0]]))
         found = asked(power("x", 201), "a")
         self.assertEqual((roots(found, "x"), found["remarks"]), ([["root", "a", 201]], OTHERS))
         found = asked(power(add("x", "b"), 121), -2)
@@ -193,7 +192,7 @@ class PowerTests(unittest.TestCase):
                 (times("a", power(less("x", "h"), 2)), 0, "x", "h", None),
                 (power(add("x", "b"), 5), 0, "x", times(-1, "b"), None),
                 (power(add(times("a", "x"), "b"), 2), 0, "x", over(times(-1, "b"), "a"), None),
-                (times("P", power(add(1, over("r", "m")), 12)), 0, "r", times(-1, "m"), REMARK),
+                (times("P", power(add(1, over("r", "m")), 12)), 0, "r", times(-1, "m"), None),
                 (power(add("x", "a"), 5), add(["ln", 4], times(-2, ["ln", 2])), "x", times(-1, "a"), None),
                 (add(power(add("x", "a"), 3), "b"), "b", "x", times(-1, "a"), None)):
             with self.subTest(left), patch.routes_alone():
@@ -220,10 +219,12 @@ class PowerTests(unittest.TestCase):
         far, line = power(over("x", "a"), 40), power(over("x", "c"), 32)
         for left in (over(far, add(far, power("b", 2), 1)), over(line, add(line, -1)), over(power("x", 2), add(power("x", 2), 1))):
             self.assertEqual(asked(left, 1).get("failed"), "no-solution", left)
-        # Where a is 0, or b, every x but 0 solves it.
+        # Where a name is 0, b of the first and a of the others, every x but 0 solves it.
         for left in (over(far, add(far, "b")), over(power("x", 2), add(power("x", 2), power("a", 31))),
                      over(power("x", -2), add(power("x", -2), power("a", 2)))):
-            self.assertEqual(asked(left, 1).get("failed"), "cannot-solve", left)
+            reply = asked(left, 1)
+            self.assertEqual(reply["failed"], "no-solution", left)
+            self.assertIn(["ne", "b" if left[2][-1] == "b" else "a", 0], reply["only-where"], left)
 
     def test_a_long_power_has_all_that_a_short_one_has(self):
         def not_0(value):
@@ -232,7 +233,7 @@ class PowerTests(unittest.TestCase):
         for left, right, count, only_where in (
                 (power(times(5, "x"), 48), "a", 48, None), (power(times(5, "x"), 48), add(power("a", 2), power("b", 2)), 48, None),
                 (power(times(2, "x"), 360), "a", 2, None), (power(line, 360), "b", 2, not_0("a")),
-                (power(over(shifted, add("a", "b")), 360), "m", 2, not_0(add("a", "b"))), (power(shifted, 200), "b", 200, None),
+                (power(over(shifted, add("a", "b")), 360), "m", 2, [["ne", "a", times(-1, "b")]]), (power(shifted, 200), "b", 200, None),
                 (power(line, 36), times(add("b", "c"), power(line, 12)), 25, not_0("a"))):
             reply = asked(left, right)
             self.assertEqual((len(roots(reply, "x")), reply.get("only-where")), (count, only_where), (left, right))
@@ -271,7 +272,8 @@ class PowerTests(unittest.TestCase):
                 reply = asked(over(upper, under), 0)
                 self.assertEqual((roots(reply, "x"), reply.get("only-where")), ([0], [["ne", name, 0]]))
         # It is 1 nowhere but where a is 0, as every number but 0 solves it there, and 2 at two numbers.
-        self.assertEqual(asked(over(square, less(square, power("a", 2))), 1).get("failed"), "cannot-solve")
+        self.assertEqual(asked(over(square, less(square, power("a", 2))), 1),
+                         {"version": 6, "failed": "no-solution", "only-where": [["ne", "a", 0]]})
         self.assertEqual(asked(over(square, less(square, add(power("a", 2), 1))), 1).get("failed"), "no-solution")
         self.assertEqual(asked(over(square, less(square, power("a", 2))), 2).get("only-where"), [["ne", "a", 0]])
 

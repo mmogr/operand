@@ -107,7 +107,9 @@ sum, a product, a limit or a derivative comes to is worked out as it is for one 
 (`bridge/templates.py`), and as there it is said that others are not given where it has a
 letter in it that it does not run over: no case turns on such a letter. A power to a
 decimal, as e^(−0.693), is one symbol while a polynomial is taken apart, by
-`bridge/shared.py` with `bridge/factors.py`, which are no part of the path of solve.
+`bridge/shared.py` with `bridge/factors.py`, which solve nothing: SymPy takes it as the
+693rd power of a root of e. What is asked of the names is factored by them too, in
+`decide.py` and `stands.py`.
 
 The method is to stay small, or it is the routes again under one name. Its six
 modules are `bridge/inner.py`, `rows.py`, `rewrites.py`, `stands.py`,
@@ -137,6 +139,7 @@ list. These are the steps, those of issue #457 and #606, and nothing else is one
 | #474 | a polynomial of numbers, in the variable or in a piece, has all its roots, and a list of SymPy's is given only where it is shown to be whole |
 | #500 | over the real numbers the method undoes an absolute value, and the route that took one by its signs goes |
 | #606 | where a function is real, its ends, its poles and its corners are in its record, and one function reads it |
+| #600 | an answer to an equation with other names is given in every case of them |
 | none yet | the last route the method replaces is removed |
 | #463 | one test of whether a number is 0, and of which sign |
 | none yet | `sin`, `cos` and `tan` of what holds the variable, with other names |
@@ -181,14 +184,42 @@ asked of the method first (`inner.Method`, `is_in_one`), before any route.
   method or by a route after it, as (a − 1)⁴ of `√x = −(a − 1)²`, which is one where
   a is 1 alone. The routes gave it, and said that a value that needs a square root to
   be negative is no solution.
-- The method says "no solution" where it is shown at every value of the names, so not of
-  `(a + 1)√x = −2a − 2`, as every number from 0 up solves it where a is −1. That was
-  answered with "no solution" by `radicals.read`, and is refused.
-- "No solution" is not said where every number at which the equation has a value solves it at some value of the
-  names: at b = 0 in `|2x| − 2|x| = b`, and where a is b in `x + a = x + b` and `ln(ax) = ln(bx)`. The method notes
-  what it took not to be 0 (`inner.Taken`), and which of those leaves a part of the equation 0 for every number.
-  It is still said where that is 0 at no value, as b² + 1. A name typed as a factor, as in `a·eˣ = 0` and `a/x = 0`,
-  is not noted so: these are said to have none, and wait for answers with cases.
+- The method notes what it took not to be 0 (`inner.Taken`), and which of those leaves a part of the equation 0 for
+  every number, as a + 1 does in `(a + 1)√x = −2a − 2`. "No solution" is said where that is not 0, since #600, and
+  what is so where it is 0 is a case of its own. It is said at every value of the names where that is 0 at none, as
+  b² + 1.
+
+**Since #600 an answer is given in every case of the other names.** `stands.py` gives every statement that the
+solutions are under and drops none (`stands.Needs`): what the method took not to be 0, what the equation as typed
+divides by, tan a among them where cos a is 0, what a solution divides by as it is written, and each bound.
+`bridge/whole.py` makes the cases of them.
+
+- Where a part is 0, the name that makes it so is put into the equation as it was typed, and solve is asked of that, by
+  the way any request goes. So `0·x = b` says what it says when it is typed, and the cases of that are cases of the
+  first. It goes 3 names deep, to 8 cases, and asks solve at most 16 times. That count is what bounds the work, as the
+  bridge has no clock: `a/(x − b) + c/(x − d) + g/(x − h) = 0` is asked 13 times more and takes 8 times as long. Where
+  the app stops it, the first case is given.
+- Where a bound fails that every solution is under, there is none, as of `eˣ = a` where a ≤ 0. That needs no asking,
+  and is said only where the value of the bound is always a number.
+- No two cases hold together. Those with one answer where a name is 0 or another number are one case, a case shown to be
+  met by no real numbers is none, and a statement that what is 0 in the same case decides is not said, as k ≠ 0
+  where k = 1.
+- A line is said to have no value only where that is so at every value of the names. `1 − 0⁻ⁿ` has one where n is
+  below 0, though SymPy takes it for none, so of a line with 0 to a power with a name in it that is not said, and the
+  case that makes one is not given: `M = Pr/(1 − (1 + r)⁻ⁿ)` says r ≠ −1, and at r = −1 that others are not given.
+- That a power with a name in its exponent has a value is not told of, nor that Γ or a factorial of a name has.
+  `T = a·rⁿ⁻¹` gives T with nothing said, and that has no value where r is 0 and n is below 1.
+- What is not worked out is said to be left out (`"others":"not-given"`): a part that no one name makes 0, as a² − 2, a
+  bound whose other side is not told, as `A/P > 0`, a case past those counts, and one that fails or is stopped. None of
+  that is a fault of the first case, which is given as it is.
+- Where a route answers and the method does not have the same solutions, a polynomial's are under what its highest power
+  is times and what they divide by. So are those of a quotient of two, by what is over the line, as
+  `S = a(1 − r³)/(1 − r)` has two where a ≠ 0, and its remark still says that one is none where it divides by 0. Of any
+  other nothing shows where they hold, and the answer says the names alone.
+
+*Why it is a module of its own.* A row or a rewrite says how one equation is solved. This solves none: it says of which
+equations solve is asked again, and what is made of the answers, and it has no rule for any kind of equation. It is not
+in `stands.py`, which is asked for the solutions of one equation and does not know what solve is.
 
 **Since #502 and #474 a polynomial past the second degree has all its roots, in the variable itself and in a
 piece,** and one place writes them (`roots.written_in_full`).
@@ -304,7 +335,7 @@ absolute value is never below 0 or off the real line, and over the real numbers 
   logarithm has no value: `e^(2 ln x) = b` asks that b is not 0.
 - A single value of a name at which two solutions are one number can be left out, as before: `||x| − b| = 2` holds
   where b ≥ 2, and with the same four solutions where b is 0. A statement that is so there too is b²(b − 2) ≥ 0, which
-  is harder to read than what it mends. That is left for an answer with cases.
+  is harder to read than what it mends. The answer says that other cases are not given.
 
 **What `is_in_one` is.** The method asked first, for one class of equations, while
 other routes remain. It differs from the method asked last in these:
@@ -336,11 +367,15 @@ those used.
 
 The judge has no code of the bridge's or of SymPy's. It finds the solutions
 from the structure of the equation, taken apart in numbers of 50 digits, and
-by a search that knows no structure, and holds each reply to them:
+by a search that knows no structure, and holds each reply to them. An answer in cases is held case by case
+(`solving/cases.py`): at numbers that meet what a case says, at those that make each statement of it just hold or just
+fail, and where the names are 0 or alike. What it says is to be so there, no two cases are to hold at one of them, and
+none is to hold at one only where the answer says that some are left out:
 
 - **false**: a solution listed that is none, one left out with nothing said, a
   "no solution" where there is one, or a reply whose every solution holds at
-  no numbers tried for the other names;
+  no numbers tried for the other names; and of an answer in cases, two that hold together, or none that does with
+  nothing said;
 - **never**: a solution that is one of several and holds at no numbers tried;
 - **narrow**: an answer whose statements of the other names leave out values at
   which its solutions are all there are and each is one;

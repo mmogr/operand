@@ -78,10 +78,14 @@ class GapsTests(unittest.TestCase):
     def test_one_whose_gaps_are_not_all_known_cannot_be_solved(self):
         self.held([(equation, coding.failure("cannot-solve")) for equation in (
             itself('["tan","x"]'), itself('["div",1,["sin","x"]]'), itself('["gamma","x"]'),
-            # SymPy lists the zeros of (3/2)ˣ − 1 short; a·x is 0 for a = 0 too.
-            itself('["div",1,["add",["pow",["div",3,2],"x"],-1]]'), '["eq",["div",["mul","a","x"],["mul","a","x"]],1]',
+            # SymPy lists the zeros of (3/2)ˣ − 1 short.
+            itself('["div",1,["add",["pow",["div",3,2],"x"],-1]]'),
             itself('["div",1,["add",["pow","x",3],["mul",-3,"x"],1]]'),
             itself('["integral",["div",1,"t"],"t",1,"x"]'), itself('["derivative",["abs","x"],"x"]'))])
+
+    def test_a_name_that_is_a_factor_of_what_is_divided_by_is_not_to_be_0(self):
+        self.held([('["eq",["div",["mul","a","x"],["mul","a","x"]],1]',
+                    every_number_except("0")[:-1] + b',"only-where":[["ne","a",0]]}')])
 
     def test_the_roots_of_a_cubic_or_a_quartic_with_i_in_it_are_not_asked_for(self):
         def refused(*_):
@@ -92,7 +96,7 @@ class GapsTests(unittest.TestCase):
                 '["add",["pow","x",4],"x"]', '["add",["pow","x",3],"x",1]', '["add",["pow","x",3],["mul",-3,"x"]]')])
         for value, count in ((x ** 4 + sympy.I, 4), (x ** 4 + sympy.I * x ** 2 + 1, 4), ((x + 1) ** 4 - sympy.I, 4), (x ** 3 - sympy.I * x, 3)):
             with self.subTest(value):
-                found = gaps._zeros(value, x)
+                found = gaps._zeros(value, x, [])
                 self.assertEqual((len(found), all(map(roots.exact, found))), (count, True))
 
 

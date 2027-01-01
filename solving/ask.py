@@ -15,7 +15,7 @@ import signal
 import time
 from collections import namedtuple
 
-from . import text
+from . import cases, text
 
 LATE = "late"
 CRASHED = "crashed"
@@ -56,12 +56,7 @@ def replies(questions):
     written for, by name."""
     import bridge
     from bridge import coding, state
-    try:
-        from bridge.tests.replies import said
-    except ImportError:
-        def said(_, answer):
-            """A bridge from before an answer was cases says it as `text` has it."""
-            return answer
+    said = _reader()
 
     state.record()
     signal.signal(signal.SIGPROF, _stop)
@@ -69,7 +64,7 @@ def replies(questions):
     for asked, limit in questions:
         # A bridge asked beside this one may read another version of the encoded form.
         request = text.request(*text.question(asked), coding.VERSION)
-        found, seconds = _limited(lambda: text.reply(json.loads(said(request, bridge.reply(request)))), limit, state)
+        found, seconds = _limited(lambda: said(request, bridge.reply(request)), limit, state)
         yield "! " + found if found in (LATE, CRASHED) else found, seconds, _unforeseen(method)
 
 
@@ -86,6 +81,26 @@ def of_systems(questions, limit):
         request = text.request(asked, argument, coding.VERSION)
         found, seconds = _limited(lambda: bridge.reply(request).decode("utf-8"), limit, state)
         yield found, seconds
+
+
+def _reader():
+    """What gives the text of a reply to a request (cases.py), as the bridge asked writes replies."""
+    try:
+        from bridge.tests.replies import each
+    except ImportError:
+        # A bridge from before an answer was several cases says one as `text` has it, or with its own reader.
+        try:
+            from bridge.tests.replies import said
+        except ImportError:
+            def said(_, answer):
+                return answer
+        return lambda request, answer: text.reply(json.loads(said(request, answer)))
+
+    def read(request, answer):
+        if b'"cases"' not in answer[:30]:
+            return text.reply(json.loads(answer))
+        return cases.written(*each(request, answer))
+    return read
 
 
 def reasons(questions):

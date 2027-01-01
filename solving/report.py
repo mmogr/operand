@@ -3,7 +3,7 @@
 import os
 from collections import Counter, namedtuple
 
-from . import text
+from . import cases, text
 from .ask import CRASHED, FINDS, LATE, NO_METHOD
 from .judge import NONE
 from .values import names
@@ -222,9 +222,9 @@ def over(counts, held):
 
 
 def is_lost(before, after):
-    """Whether a true "no solution" is said no more, or only of the real ones."""
-    said, now = before[2:], after[2:]
-    return now not in NONE or said == NONE[0] and now != said
+    """Whether a true "no solution" is said no more of the first case, or only of the real ones."""
+    said, now = cases.none(before), cases.none(after)
+    return now is None or said == NONE[0] and now != said
 
 
 def changes(rows, differences, marks):

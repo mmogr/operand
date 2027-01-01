@@ -574,13 +574,14 @@ class SolveTests(unittest.TestCase):
 
     def test_with_names_no_solution_is_said_where_each_candidate_is_none_whatever_they_are(self):
         # Each is solved by 0 alone but where a is 0, and has no value there. Where the name is typed as a factor, as in
-        # the last three, every number at which it has a value is a solution where that is 0, which is not said yet.
+        # the last three, every number at which it has a value is a solution where that is 0, which is a case of its own.
         for left, right in ((ln(times("a", "x")), ln(times(2, "a", "x"))), (over(1, times("a", "x")), over(2, times("a", "x"))),
                             (over(times("b", root("x")), "x"), 0), (times("a", power(E, "x")), 0), (over("a", "x"), 0)):
             self.assertEqual(self.failure(left, right), "no-solution", (left, right))
-        self.assertEqual(self.failure(times(add("a", 1), root("x")), less(times(-2, "a"), 2)), "cannot-solve")
+        self.assertEqual(asked(times(add("a", 1), root("x")), less(times(-2, "a"), 2)),
+                         {"version": 6, "failed": "no-solution", "only-where": [["ne", "a", -1]]})
 
-    def test_with_names_no_solution_is_not_said_where_the_sides_differ_by_a_name_alone(self):
+    def test_with_names_no_solution_is_said_only_where_the_sides_differ_by_what_is_not_0(self):
         # At b = 0 every number at which both sides have a value is a solution, and at every other b none is.
         self.assert_differ_by((
             (less(size(times(2, "x")), times(2, size("x"))), "b"),
@@ -608,7 +609,8 @@ class SolveTests(unittest.TestCase):
         # b is 0 or 1/3.
         for left, right in ((ln(times("a", "x")), ln(times("b", "x"))), (add(times("a", power(E, "x")), times("b", power(E, "x"))), 0),
                             (over(add(times("b", "x"), "b"), add("x", 1)), 0), (over(power("x", 2), times(3, "b", "x")), "x")):
-            self.assertEqual(self.failure(left, right), "cannot-solve", (left, right))
+            reply = asked(left, right)
+            self.assertEqual((reply["failed"], [one[0] for one in reply["only-where"]]), ("no-solution", ["ne"]), (left, right))
         # What is left is 0 at no value of the name.
         for left, right in ((less(size(times(2, "x")), times(2, size("x"))), add(power("b", 2), 1)),
                             (less(ln("x"), ln("x")), power(E, "b"))):
@@ -617,12 +619,13 @@ class SolveTests(unittest.TestCase):
     def assert_differ_by(self, equations):
         name = sympy.Symbol("b")
         for left, right in equations:
-            self.assertEqual(self.failure(left, right), "cannot-solve", (left, right))
-            equation = typed(["eq", left, right])
+            reply, equation = asked(left, right), typed(["eq", left, right])
+            self.assertIn(reply.get("failed"), ("no-solution", "no-real-solution"), (left, right))
             for value in (0, 1, -2, sympy.Rational(7, 3)):
                 apart = [abs(sympy.N((equation.lhs - equation.rhs).subs({X: at, name: value}), 30))
                          for at in (sympy.Rational(-17, 5), sympy.Rational(3, 7), sympy.Rational(9, 2))]
                 self.assertEqual([bool(one < 1e-20) for one in apart], [value == 0] * 3, (left, right, value))
+                self.assertEqual(all(is_met(one, {name: value}) for one in reply["only-where"]), value != 0, (left, right, value))
 
     def test_an_answer_that_solve_gives_is_as_it_was(self):
         self.assertEqual(asked(["asin", "x"], "a")["forms"][0]["expression"], ["eq", "x", ["sin", "a"]])
@@ -808,7 +811,7 @@ class NamedTests(unittest.TestCase):
         reply = asked(*GROWTH, "t")
         self.assertEqual(reply["forms"][0]["expression"], ["eq", "t", ["div", ["ln", ["div", "A", "P"]], "r"]])
         self.assertEqual((reply["checked"], reply["remarks"], reply["only-where"]),
-                         ("symbolically", ["real-solutions-only"], [["gt", over("A", "P"), 0]]))
+                         ("symbolically", ["real-solutions-only"], [["gt", over("A", "P"), 0], ["ne", "r", 0]]))
         self.assertEqual(listed(asked(*GROWTH, "r")), [["div", ["ln", ["div", "A", "P"]], "t"]])
         self.assertEqual(named(e_to("x"), "a"), ([sympy.log(A)], [["gt", "a", 0]], True))
         # N = M·2^(t/d) divides by d, and d·ln(N/M)/ln 2 has a value where d is 0.
@@ -820,9 +823,9 @@ class NamedTests(unittest.TestCase):
     def test_a_power_with_names_in_its_base_is_asked_to_be_of_what_is_above_0(self):
         reply = asked("A", times("P", power(add(1, "r"), "t")), "t")
         self.assertEqual(listed(reply), [over(ln(over("A", "P")), ln(add("r", 1)))])
-        # 1 + r is asked to be above 0, and not to be 1 it is not, as ln 1 is divided by.
-        self.assertEqual(reply["only-where"], [["gt", add("r", 1), 0], ["gt", over("A", "P"), 0]])
-        self.assertEqual(where(power("a", "x"), "b"), [["gt", "a", 0], ["gt", "b", 0]])
+        # 1 + r is asked to be above 0, and not to be 1, as ln 1 is divided by.
+        self.assertEqual(reply["only-where"], [["gt", add("r", 1), 0], ["gt", over("A", "P"), 0], ["ne", "r", 0]])
+        self.assertEqual(where(power("a", "x"), "b"), [["gt", "a", 0], ["gt", "b", 0], ["ne", "a", 1]])
         # 0 solves aˣ = 1 where a is below 0 too, and no statement is given that leaves that out.
         self.assertEqual(where(power("a", "x"), 1), "cannot-solve")
 
@@ -852,7 +855,7 @@ class NamedTests(unittest.TestCase):
             self.assertIn(asked(left, at).get("failed"), ("no-solution", "no-real-solution"), (left, at))
 
     def test_nothing_is_said_of_a_power_that_is_never_0_and_a_pair_that_is_never_real_is_left_out(self):
-        self.assertIsNone(asked(over(less(["atan", times("m", "x")], 1), power(2, "x")), 0).get("only-where"))
+        self.assertEqual(asked(over(less(["atan", times("m", "x")], 1), power(2, "x")), 0)["only-where"], [["ne", "m", 0]])
         reply = asked(times("a", ["sinh", power("x", 2)]), 1)
         self.assertEqual((len(listed(reply)), reply["only-where"]), (2, [["gt", "a", 0]]))
 
@@ -861,36 +864,36 @@ class NamedTests(unittest.TestCase):
         self.assertEqual(named(e_to(times("b", "x")), 1), ([0], [["ne", "b", 0]], True))
         self.assertEqual(where(times(less("x", "b"), add(times("a", e_to("x")), "a"))), [["ne", "a", 0]])
         self.assertEqual(where(over("a", "x"), 3), [["ne", "a", 0]])
-        # No number solves a·(eˣ + 1) = 0, but where a is 0, and there is nothing to say that of.
-        self.assertIsNone(named(times("a", add(e_to("x"), 1))))
-        # b/a and 1/b have no value where a and b are 0, so that is not said.
+        # No number solves a·(eˣ + 1) = 0, but where a is 0.
+        self.assertEqual(named(times("a", add(e_to("x"), 1))), ([], [["ne", "a", 0]], True))
+        # b/a and 1/b have no value where a and b are 0, so that is said of the equation and not among what the solutions ask.
         self.assertEqual(named(times("a", e_to("x")), "b"), ([sympy.log(B / A)], [["gt", over("b", "a"), 0]], True))
         self.assertEqual(named(over(1, less(e_to("x"), "a")), "b"),
                          ([sympy.log(A + 1 / B)], [["gt", add("a", over(1, "b")), 0]], True))
         # sinh(a/∛a) is written sinh(a^(2/3)), which has a value where a is 0, and there every number solves it.
         self.assertEqual(where(times(["asinh", "x"], ["root", "a", 3]), "a"), [["ne", "a", 0]])
-        self.assertEqual(where(times(["asinh", "x"], ["root", "a", 3]), "b"), [])
+        self.assertEqual(where(times(["asinh", "x"], ["root", "a", 3]), "b"), [["ne", "a", 0]])
         # What is divided by on the way to a candidate that a range leaves out is asked of nothing.
         self.assertEqual(named(root(add(times("p", ["sinh", less(9, "x")]), 7)), -2, "p"), ([], [], False))
         # a·sin⁻¹ x = a·sin⁻¹(x + 3) has no solution, but where a is 0, and there every number solves it.
-        self.assertIsNone(named(times("a", ["asin", "x"]), times("a", ["asin", add("x", 3)])))
+        self.assertEqual(named(times("a", ["asin", "x"]), times("a", ["asin", add("x", 3)])), ([], [["ne", "a", 0]], False))
         for left, right, said in ((times("a", ["asinh", add("x", 1)]), times("a", ["asinh", times(2, "x")]), "a"),
                                   (times("c", ln("x")), times("c", ln(power("x", 2))), "c"),
                                   (times(less("b", "c"), ["root", add("x", "b"), 3]),
-                                   times(less("b", "c"), ["root", times(2, "x"), 3]), less("b", "c"))):
-            self.assertEqual(where(left, right), [["ne", said, 0]], (left, right))
+                                   times(less("b", "c"), ["root", times(2, "x"), 3]), "b")):
+            self.assertEqual(where(left, right), [["ne", said, "c" if said == "b" else 0]], (left, right))
         self.assertEqual(named(["asinh", add("x", "a")], ["asinh", times(2, "x")]), ([A], [], False))
 
-    def test_a_power_to_a_name_that_a_solution_divides_by_is_not_asked_not_to_be_0(self):
+    def test_a_power_to_a_name_that_a_solution_divides_by_is_asked_not_to_be_0(self):
         grown, other = power(add(1, "r"), "t"), power("b", "t")
         for left in (times("x", grown), times("x", grown, other), times("m", "x", grown), add(times("x", grown), "c"),
                      times(power("x", 2), grown), times(less("x", "c"), grown)):
-            self.assertIsNone(asked(left, "a").get("only-where"), left)
+            self.assertIn(["ne", power(add("r", 1), "t"), 0], asked(left, "a")["only-where"], left)
         self.assertEqual(asked(times(e_to("x"), other), "a")["only-where"], [["gt", over("a", other), 0]])
         # a·(1 + r)ᵗ has a value where that power is 0, and the equation has none there.
         self.assertEqual(asked(over("x", grown), "a")["only-where"], [["ne", power(add("r", 1), "t"), 0]])
         # b/a has one where the power is 0, and there every number solves the equation.
-        self.assertEqual(asked(times(less(times("a", "x"), "b"), other), 0)["only-where"], [["ne", other, 0]])
+        self.assertEqual(asked(times(less(times("a", "x"), "b"), other), 0)["only-where"], [["ne", "a", 0], ["ne", other, 0]])
 
     def test_where_the_equation_as_typed_divides_by_0_at_a_solution_is_asked(self):
         # Each piece as it is at the solution, and not worked out again: sin⁻¹x is w at sin w, where w is in its range,
@@ -909,8 +912,9 @@ class NamedTests(unittest.TestCase):
         # ln x has no value at 0, which ln b is where b is 1.
         self.assertEqual(where(times(less(ln("x"), "a"), less(e_to("x"), "b")), 0), [["gt", "b", 0], ["ne", "b", 1]])
         self.assertEqual(named(times(less("x", "a"), less(e_to("x"), "b"))), ([A, sympy.log(B)], [["gt", "b", 0]], True))
-        # k = A·e^(−e/(R·x)) divides by R·x, which is −e/ln(k/A) at the solution and never 0.
-        self.assertEqual(where("k", times("A", e_to(over(times(-1, E), times("R", "x"))))), [["gt", over("k", "A"), 0]])
+        # k = A·e^(−e/(R·x)) divides by R·x, which is −e/ln(k/A) at the solution and never 0, and has none where A is k.
+        self.assertEqual(where("k", times("A", e_to(over(times(-1, E), times("R", "x"))))),
+                         [["gt", over("k", "A"), 0], ["ne", "A", "k"], ["ne", "R", 0]])
 
     def test_a_solution_is_written_shorter_only_where_that_is_the_same_whatever_the_names_are(self):
         self.assertEqual(stands._written(sympy.sqrt(4 * A ** 2 + 4) / 2), sympy.sqrt(A ** 2 + 1))
@@ -972,10 +976,10 @@ class NamedTests(unittest.TestCase):
         self.assertEqual(where(times(less("x", over(1, "b")), less(e_to("x"), "a")), 0), [["gt", "a", 0], ["ne", "b", 0]])
         # e to a power and e to less that are one name and 1 over it: P has no value where what is under K is 0.
         grown = over("K", add(1, times(over(less("K", "M"), "M"), e_to(times(-1, "r", "t")))))
-        self.assertEqual(where("P", grown, "P"), [["ne", "M", 0]])
+        self.assertEqual(where("P", grown, "P"), [["ne", "K", add(times(-1, "M", ["exp", times("r", "t")]), "M")], ["ne", "M", 0]])
         # tanh⁻¹(tanh w) is w, and leaves the cube root of a cube.
         cubed = ["root", add(times("b", ["atanh", less(times(-1, "a"), "x")]), times("a", "c")), 3]
-        self.assertEqual(where(["ln", add(cubed, "a")], "a"), [])
+        self.assertEqual(where(["ln", add(cubed, "a")], "a"), [["ne", "b", 0]])
         # The two of cosh x = 1 are one number, and nothing leaves one of them out where a is another.
         self.assertEqual(named(power(["cosh", "x"], 4), "a")[1], [["ge", "a", 1]])
         self.assertEqual(len(named(power(["cosh", "x"], 4), "a")[0]), 2)
@@ -1140,10 +1144,10 @@ class NamedTests(unittest.TestCase):
             raise AssertionError
 
         with patch.attribute(sympy, "factor_list", refused), patch.attribute(sympy, "factor_terms", refused):
-            self.assertIs(stands._is_none_at([A], long), False)
-            self.assertIs(stands._is_none_at([long + 1], long), False)
+            self.assertIs(stands.is_none_at([A], long), False)
+            self.assertIs(stands.is_none_at([long + 1], long), False)
             # What is a factor of the other as it stands is seen without that.
-            self.assertIs(stands._is_none_at([(A + B) * long], long), True)
+            self.assertIs(stands.is_none_at([(A + B) * long], long), True)
             self.assertEqual(stands._written(long), long)
 
     def test_more_candidates_with_names_than_are_held_are_declined(self):

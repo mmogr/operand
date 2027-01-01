@@ -30,7 +30,7 @@ question has three answers: shown to be so, shown not to be, and None where neit
 
 import sympy
 
-from . import check, decimals, limits, rows
+from . import check, decimals, limits, rows, shared
 
 # How near 0 a part of a number is not to be told from it by its decimals, beside the number where that
 # is past 1; and the digits they are worked out to.
@@ -346,6 +346,8 @@ def _asks(one):
     if number.is_real and number != 1:
         turned = MIRRORED.get(relation, relation) if number.is_negative else relation
         return asks(rest, turned, bound / number)
+    if relation == NE and (found := _of_a_root_to_be(value, bound)) is not None:
+        return found
     # (−1 − √3·i)·⁶√(1/b)/2 is a sum of two terms as it is multiplied out, and is not 0 where ⁶√(1/b) is not.
     is_a_number_of = relation == NE and bound == 0 and number != 1 and _is_so(number, NE)
     if number.is_real is not True and (not value.is_Add or is_a_number_of):
@@ -371,6 +373,25 @@ def _asks(one):
     if value.is_Add:
         return _of_a_sum(one)
     return _of_a_function(one) if value.args else [one]
+
+
+def _of_a_root_to_be(value, bound):
+    """What is asked of a number times a root of names for it not to be a number, where one of the two numbers is not
+    real: a principal root is the one of what it is to that power, and so ⁴√a is never i, and an odd root of what is
+    real is real. None of any other, and where a number is not decided."""
+    plain, rest = value.as_independent(*value.free_symbols, as_Add=True)
+    times, root = rest.as_independent(*value.free_symbols, as_Add=False)
+    number, (under, count) = bound - plain, _base(root)
+    if number == 0 or count.p != 1 or count.q == 1 or times.is_real and number.is_real:
+        return None
+    number = number / times
+    whole = sympy.expand(number ** count.q)
+    if isinstance(root, rows.OddRoot):
+        if real_where(under) != []:
+            return None
+        return [] if side(number) == NOT_REAL else asks(under, NE, whole) if side(number) is not None else None
+    found = side(whole ** count - number)
+    return None if found is None else [] if found in SIDES[NE] else asks(under, NE, whole)
 
 
 def _with_powers_out(part):
@@ -561,9 +582,9 @@ def _of_a_sum(one):
         # Of e to a power as of a name, as of a·b·eᶜ − a·b.
         named = {power: sympy.Dummy() for power in upper.atoms(sympy.exp)}
         if named and upper.xreplace(named).is_polynomial():
-            factors = [factor.xreplace({name: power for power, name in named.items()})
-                       for factor, _ in sympy.factor_list(upper.xreplace(named))[1]]
-            return both(*(asks(factor, NE) for factor in factors)) if len(factors) > 1 else [one]
+            parts = [factor.xreplace({name: power for power, name in named.items()})
+                     for factor, _ in shared.factor_list(upper.xreplace(named))[1]]
+            return both(*(asks(factor, NE) for factor in parts)) if len(parts) > 1 else [one]
     if not upper.is_polynomial(*value.free_symbols) or under.free_symbols and relation != NE:
         return [one]
     polynomial = sympy.Poly(upper, *value.free_symbols)
@@ -581,13 +602,13 @@ def _of_a_sum(one):
     is_told = all(times.is_Rational for times in polynomial.coeffs())
     if not is_told and relation != NE:
         return [one]
-    number, factors = sympy.factor_list(upper)
-    if not is_told and len(factors) == 1 and factors[0][1] == 1:
+    number, found = shared.factor_list(upper)
+    if not is_told and len(found) == 1 and found[0][1] == 1:
         return [one]
-    if relation == NE and (len(factors) > 1 or factors[0][1] > 1 or under.free_symbols):
-        return both(*(asks(factor, NE) for factor, _ in factors))
-    if any(count > 1 for _, count in factors):
-        return asks(number / under * sympy.Mul(*(factor ** count for factor, count in factors)), relation)
+    if relation == NE and (len(found) > 1 or found[0][1] > 1 or under.free_symbols):
+        return both(*(asks(factor, NE) for factor, _ in found))
+    if any(count > 1 for _, count in found):
+        return asks(number / under * sympy.Mul(*(factor ** count for factor, count in found)), relation)
     return [one]
 
 
@@ -870,13 +891,13 @@ def settled(those):
     for one in those:
         real = real_where(one.value) or [] if one.relation in MIRRORED else []
         others = {*(other for other in those if other != one), *([] if is_unsaid(real) else real)}
-        plain = {part: part.base.base for part in one.value.atoms(sympy.Pow)
-                 if part.exp == sympy.S.Half and part.base.is_Pow and part.base.exp == 2
-                 and is_shown([Asked(part.base.base, GE)], others)}
+        plain = {part: part.base.base for part in one.value.atoms(sympy.Pow) if part.exp == sympy.S.Half
+                 and part.base.is_Pow and part.base.exp == 2 and is_shown([Asked(part.base.base, GE)], others)}
         if plain and one.relation != UNSAID:
             found.append(asks(one.value.xreplace(plain), *one[1:]))
             continue
         parts = [part for part in one.value.atoms(sympy.log, sympy.Pow) if one.relation != UNSAID and part.free_symbols
+                 and (not part.is_Pow or part.exp.is_Rational and part.exp.q % 2 == 0)  # 1/ln a is of any sign
                  and part != one.value and real_where(part) and is_shown(real_where(part), others)]
         there = _with_named(one, parts) if parts else [one]
         found += [there] if there in (None, [one]) else [there, [] if is_unsaid(real) else real]
@@ -922,7 +943,7 @@ def joined(those):
     of one thing as one, with the statement of its least in the place of a value. One that follows from the
     others goes. None where nothing writes one, or they are too many to compare, and where they are shown not
     to hold together, or at no more than one value of a thing."""
-    if len(those) > limits.MOST_JOINED or is_unsaid(those) or any(one.value.has(sympy.I) for one in those) \
+    if len(those) > limits.MOST_JOINED or is_unsaid(those) or any(one.value.has(sympy.I) for one in those if one.relation != NE) \
             or is_never(those):
         return None
     apart, bounds = [one for one in those if one.relation == NE], []
@@ -934,6 +955,10 @@ def joined(those):
             same = [other for other in apart if not sympy.cancel(upper / (other.value - other.bound)).free_symbols]
             apart = [other for other in apart if other not in same]
             bounds.append(bounded(one.related(STRICT.get(one.relation, one.relation)) if same else one))
+    # Before one that follows from the others goes: c ≥ 0 and c ≤ 0 leave one value, whatever else shows c ≥ 0.
+    between = [sympy.expand(over + other) for (over, _, _), (other, _, _) in _pairs(bounds)]
+    if any(not each.free_symbols and not _is_so(each, GT) for each in between):
+        return None
     kept, said, faced = [], [], []
     for place, bound in enumerate(bounds):
         if not _follows(*bound[:2], kept + bounds[place + 1:]):
@@ -941,13 +966,14 @@ def joined(those):
     for over, _, one in kept:
         facing = [(sympy.expand(over + other), two) for other, _, two in kept if two is not one]
         facing = [(between, two) for between, two in facing if not between.free_symbols]
-        if facing and not _is_so(facing[0][0], GT):
-            return None
         if one not in faced:
             said.append(_chain(one, facing[0][1]) if facing else one)
             faced += [two for _, two in facing]
     apart = [one for place, one in enumerate(apart) if not any(
         sympy.expand(one.value - one.bound + other.value - other.bound) == 0 for other in apart[:place])]
+    # A power is 0 only where what is raised is.
+    apart = [one for one in apart if one.bound or not one.value.is_Pow or not any(
+        one.value.base in (part, -part) for part in (sympy.expand(other.value - other.bound) for other in apart))]
     return said + [one for one in apart if not _is_apart(one, kept)]
 
 
@@ -966,9 +992,17 @@ def _follows(over, strict, others):
 
 
 def where_0(part):
-    """Where a part is 0, as what one name in it is, of which it is a number times and a sum; None of any other."""
-    name = next((name for name in sorted(part.free_symbols, key=str) if not part.diff(name).free_symbols), None)
-    return name and {name: sympy.expand(name - part / part.diff(name))}
+    """Where a part is 0, as what one name in it is, which is in it once, times a number or a power of e, as b is in
+    b·eᵃ − 1; None of any other."""
+    for name in sorted(part.free_symbols, key=str):
+        times = part.diff(name)
+        if name not in times.free_symbols and all(
+                isinstance(factor, sympy.exp) or not factor.free_symbols for factor in sympy.Mul.make_args(times)):
+            beside = -part.xreplace({name: sympy.S.Zero}) / times
+            # One number is written one way, as (√3 + 9)/6 and √3/6 + 3/2 are not two, and ln 4 stays as it was typed.
+            beside = beside if beside.free_symbols else sympy.expand(beside, log=False)
+            return {name: min(sympy.expand(beside, log=False), sympy.together(beside), key=sympy.count_ops)}
+    return None
 
 
 def _is_apart(one, kept):
@@ -983,7 +1017,7 @@ def _is_apart(one, kept):
         return True
     for over, strict, _ in kept:
         upper, under = sympy.fraction(sympy.together(over))
-        if any(whole.is_polynomial(*part.free_symbols) and part.is_polynomial(*part.free_symbols)
+        if any(part in sympy.Mul.make_args(whole) or whole.is_polynomial(*part.free_symbols) and part.is_polynomial(*part.free_symbols)
                and sympy.rem(whole, part, *sorted(part.free_symbols, key=str)) == 0
                for whole in (upper,) * strict + (under,)):
             return True

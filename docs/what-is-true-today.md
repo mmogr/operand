@@ -575,9 +575,9 @@ in the README, that names a test that does not exist or a check that
 - Ten equations in ten unknowns that take seconds are stopped by a cancel, and the engine takes the
   next request, in less than a second of the processor's time.
   <!-- test: SymPyEngineTests.tenEquationsInTenUnknownsAreStoppedByACancelWithinASecond -->
-- The answer to an equation for one name is of one case, shown as it is said in the claims below. One to an equation with
-  another letter in it, and any that holds for only some values, says that others are not
-  given. An answer of more cases, of more unknowns, with a number left free or with a
+- The answer to an equation of numbers for one name is of one case, shown as it is said in the claims below, and one to
+  an equation with another letter in it is of every case of the letters, or says that others are not given, as the claims
+  on solve say. An answer of more cases, of more unknowns, with a number left free or with a
   stretch of values is drawn by its cases, as the claims on lines say. Where a part of one
   cannot be written as maths, or there are not so many letters as numbers in it, no part
   of it is shown and its line says "The answer cannot be written here."
@@ -3085,11 +3085,11 @@ the engine's queue over a scripted engine.
   <!-- test: SymPyEngineTests.anAbsoluteValueIsUndoneWhereverItStandsAndHoweverSmallItIs -->
   <!-- test: AppUITests.aListOfTheRealSolutionsOnlySaysSoOnScreenAndToVoiceOver -->
   <!-- test: WorksheetTests.aResultKeepsItsRemarkAsItsOtherFormsAreTakenInAndInTheSavedForm -->
-- An answer of solve that the engine's own method finds, or finds the same solutions as, says at which
-  values of the other names it holds, where that is not wherever it has a value, as the claim on equations
-  with other names below says. An answer of another route, where that method declines, says nothing of
-  them but a remark, as the known limits below say. It is said beneath the solutions,
-  before what else is said of them: "Only where" and up to three
+- An answer of solve says at which values of the other names it holds, where that is not at every one, as the claim on
+  equations with other names below says. Where the engine's own method does not have the solutions that another of its
+  ways gives, those of a polynomial or a quotient of two say it too, and any other says the names alone, or in a remark
+  that a solution may be none where the equation divides by 0 or a root is negative. It is said beneath the solutions,
+  before what else is said of them: "Only where" and up to eight
   statements in maths, with "and" between them, as `A/P > 0`, `a ≠ 0` or `−π/2 ≤ a ≤ π/2`; or, of a
   condition too long to read, the names it turns on, as "This holds only for some values of a and b."
   The statements come in one order whatever order they were found in, an inequality before what is not
@@ -3150,15 +3150,15 @@ the engine's queue over a scripted engine.
   <!-- test: SymPyEngineTests.aCubicAnEquationComesToHasItsRoots -->
 - An equation with other names in it that no route of solve answers is given the solutions of that
   method too, as a formula solved for one of its names, and says exactly at which values of the names they
-  hold. `A = P(1 + r)ᵗ` gives `t = ln(A/P)/ln(1 + r)`, "Only where A/P > 0 and r + 1 > 0". `A = P·e^(r·t)`
-  gives `t = ln(A/P)/r` where A/P > 0, `N = M·2^(t/d)` gives `t = d·ln(N/M)/ln 2` where N/M > 0 and d ≠ 0,
+  hold. `A = P(1 + r)ᵗ` gives `t = ln(A/P)/ln(1 + r)`, "Only where A/P > 0 and r + 1 > 0 and r ≠ 0". `A = P·e^(r·t)`
+  gives `t = ln(A/P)/r` where A/P > 0 and r ≠ 0, `N = M·2^(t/d)` gives `t = d·ln(N/M)/ln 2` where N/M > 0 and d ≠ 0,
   `|x − a| = b` gives a − b and a + b where b ≥ 0, `sinh x = ln a` its solution where a > 0, and
   `y = tanh(ax + b)` its solution where −1 < y < 1. The names are read as real numbers. At values of them at
   which every solution listed has a value and what is said holds, the solutions listed are all there are, or
   all the real ones where the answer says that only those are listed, and each is one; and where what is said
   does not hold that is not so, but at single values at which two of the solutions are one number, as the known
   limits below say. A solution that has no value at some values of the names, as ln(A/P)/ln(1 + r)
-  has none where r is 0, says nothing of those. What is said is worked out from the way each solution was
+  has none where r is 0, says that r ≠ 0 as well. What is said is worked out from the way each solution was
   found, by rules that are so at every real value, and never from values that were tried. Of two bounds of
   one thing one statement is made, as −1 < y < 1, and one that follows from another is not said. What holds
   at every real value of the names is not said either: `∛x = a` gives `x = a³`, `ln x + ln(x + a) = b` one
@@ -3172,6 +3172,17 @@ the engine's queue over a scripted engine.
   joined to one that reads otherwise where a is below 0, is refused.
   <!-- test: SymPyEngineTests.anAnswerSaysExactlyWhereItHolds -->
   <!-- test: SymPyEngineTests.anEquationWithOtherNamesThatNoRouteAnswersHasItsSolutionsGiven -->
+- Where what an answer to an equation with other names says of them does not hold is a case of the answer too. `a·x = b`
+  gives b/a where a ≠ 0, no solution where a = 0 and b ≠ 0, and says that every number is one where a and b are 0.
+  `a·eˣ = 0` has no solution where a ≠ 0 and is solved by every number where a = 0, and `a/x = 0` by every number but 0.
+  `a·x² + b·x + c = 0` has four cases, the last of them that a, b and c are 0. The value of a name at which a statement
+  fails is put into the equation as it was typed, and solve is asked of that: up to three names one in another, and up to
+  eight cases. Where a bound fails that the solutions are under there is none, as of `√x = a` where a < 0. No two cases
+  hold together, those with one answer where a name is 0 are one, and one shown to be met by no real numbers is not
+  there. What is not worked out is not passed over: the answer says that other cases are not given, as of `A = P·e^(r·t)`, which has ln(A/P)/r, no
+  solution where r = 0 and A ≠ P, any number where r = 0 and A = P, and no word of A/P ≤ 0. A case that the engine
+  cannot solve, that fails or that is stopped is one not given, and the others stand.
+  <!-- test: SymPyEngineTests.anEquationWithOtherNamesIsAnsweredInEveryCaseOfThem -->
 - An equation whose real solutions have no end gives them as families, each
   an offset plus a step times any whole number: Solve for x on `sin x = 0`
   gives `x = kπ` and says "Here k is any whole number." beneath, and
@@ -3427,10 +3438,9 @@ the engine's queue over a scripted engine.
   equation's as the names are in general. Where at some values of the names one
   of them makes the equation divide by 0, the answer says which names are not to be 0,
   as the claim on equations with other names above says: `a/x = 3` holds "Only where a ≠ 0", as a/3
-  is no root of it where a is 0, `R = V/I` solved for I where V ≠ 0, and `1/f = 1/u + 1/v`
-  solved for f where u ≠ 0 and v ≠ 0. It says nothing where a root as it is written has no
-  value wherever the equation divides by 0 there, as `1/x = a`, whose root is 1/a,
-  `1/x + x = a` and S = a(1 − r³)/(1 − r) solved for a. The same is said of equations with x in no
+  is no root of it where a is 0, `R = V/I` solved for I where V ≠ 0 and R ≠ 0, and `1/f = 1/u + 1/v`
+  solved for f where u ≠ 0, v ≠ 0 and u ≠ −v. So does an answer whose root as it is written has no value there, as
+  `1/x = a`, whose root is 1/a where a ≠ 0, and `1/x + x = a`, which has two roots at every a, says nothing. The same is said of equations with x in no
   denominator that divide by another name, as `x/a = 3`, `R = V/I` solved for V,
   x^(a/a) = 2 and `(x − √b)/a = 0`. Where the engine's own method does not give the same roots, the
   answer says "A value that makes the equation divide by 0 is not a solution." beneath them in
@@ -3440,7 +3450,7 @@ the engine's queue over a scripted engine.
   A root of the first or second degree is given to a length of 150 operations, so
   the lens maker's formula is solved for n.
   <!-- test: SymPyEngineTests.aFormulaIsSolvedForANameBeneathALine -->
-  <!-- test: SymPyEngineTests.nothingIsSaidWhereEachRootWithAValueIsOne -->
+  <!-- test: SymPyEngineTests.aRootThatIsOneOverANameIsOneWhereThatIsNotZero -->
   <!-- test: AppUITests.whatIsSaidOfTheOtherNamesIsBeneathTheSolutionsAndReadAfterThem -->
   <!-- test: AppUITests.aTapOnSolutionsShowsTheirDecimalsAndTheNextTheExactOnesAgain -->
   <!-- test: WorksheetTests.whatIsSaidOfTheOtherNamesIsSavedAndAnAnswerSavedWithoutItOpensAsItWas -->
@@ -3497,10 +3507,10 @@ the engine's queue over a scripted engine.
   a square root to be negative is not a solution.", or "A value that makes the equation divide by 0, or needs
   a square root to be negative, is not a solution." in the condition's place. VoiceOver reads each after the
   roots, and each is saved, opened and kept at a tap as the one above is. Where the root is to be a number, it is
-  settled once for all: `√(ax) = 3` gives `x = 9/a` and says nothing, and `√(ax) = −3`
+  settled once for all: `√(ax) = 3` gives `x = 9/a` where a ≠ 0, and `√(ax) = −3`
   has no solution. So is one shown to be a number though it is written with a name.
-  Where every number from 0 up solves the equation at one value of a name, as of √x·(a·sin 2 + 1) = −2a·sin 1·cos 1 − 1,
-  and nothing does at the others, the answer says it cannot be solved.
+  Where every number solves the equation at one value of a name and nothing does at the others, as of
+  √x·(a·sin 2 + 1) = −2a·sin 1·cos 1 − 1 at a = −1/sin 2, the answer says both.
   The same is said of the roots other equations with x under a square, fourth or other
   even root had already, as of ⁴√x = b − a, which holds where −a + b ≥ 0. Nothing is said of `√x = eᵃ`,
   ⁴√x = a² and `√x = √a`, whose roots are ones at every real a at which they have a value. `√x = x − a`,
@@ -3811,16 +3821,18 @@ the engine cannot tell is real at every real x, as |√x| = 2 and
 (−2)ˣ = 4 have, or a root of x in it that the engine's own method does not undo, as
 2^(√x·√x) = 1/8 has, which SymPy's real solver can list short, and when it has a real root that a scan
 of real points finds and the solver does not
-list. a·x = b gives only b/a, with no word that a must not be 0, where b/a has no
-value; and a/x = 0 says there is no solution, though at a = 0 every number but 0
-is one. That is where a name is typed as a factor. Of others that every number at which they have a value
-solves at some value of the names, as x + a = x + b, ln(ax) = ln(bx), sin² x + cos² x = a and |2x| − 2|x| = b, it says
-that it cannot solve them. In a product that is left out: (|2x| − 2|x| + b)(x − 1) = 0 gives x = 1 and does
-not say that b is not to be 0.
+list. An answer to an equation with other names says in many of them that other cases are not given.
+A part that no one name makes 0, as a² − 2 or a·b − c², has no case where it is 0; and where a
+bound fails that is of a quotient, as A/P > 0, or that the equation is read by, as a > 0 in aˣ = b, what is so there is
+not told. Of |x| = b where b < 0, and of tanh x = a where a = −1, it says that there is no real solution, where there is
+none at all. In a product a part that is 0 at every number is not seen: (|2x| − 2|x| + b)(x − 1) = 0 gives x = 1 for
+only some values of b, and does not say that every number solves it at b = 0. It does not say where a power with a name in
+its exponent has no value, or Γ or a factorial of a name: T = a·rⁿ⁻¹ solved for T is given with nothing said of r, and
+has none where r is 0 and n is below 1. Where a name that is 0 makes that a power of 0, as r = −1 does in M = Pr/(1 − (1 + r)⁻ⁿ), what is so there is
+said not to be given.
 What an answer says of the names can leave out a single value of one at which two of its solutions are the
 same number: `||x| − b| = 2` gives ±(b − 2) and ±(b + 2), "Only where b ≥ 2", and where b is 0 those are −2 and 2,
-which solve it too. What is said there is too little and never false. a·√x = −3a,
-which has a solution only where a is 0, says that it cannot be solved. What an answer says of the names is said of real ones: x = a² is
+which solve it too. What is said there is too little and never false, and other cases are said not to be given. What an answer says of the names is said of real ones: x = a² is
 no solution of √x = a at some a that are not real either, as −1 + i and −i, and the
 words do not say so. √x + √(x + a) = b, with x under two different roots,
 says that it cannot be solved. An equation with x in a denominator and other
@@ -3837,17 +3849,15 @@ An equation with other names whose solutions are ones at no values of them that 
 refused, though each says what it asks: it draws three at a time, sixty times, out to 2²⁸ either way, and some a
 little to each side of the end of a bound, so eˣ = 1 + ai is, whose one solution asks that a is 0, and √x = −(a − 1)²,
 whose one asks that a is 1. So is one whose solutions
-are found divided by a name, and are left with none, as tanh x = a² + 1, which has no solution at any real
-a, and (a + 1)√x = −2a − 2, which every number from 0 up solves where a is −1. Two solutions that are one number where what is said holds are both listed where nothing shows that they
+are found divided by a name, and are left with none that is shown to be none. Two solutions that are one number where what is said holds are both listed where nothing shows that they
 are: (eˣ − a)(e^(2x) − a²) = 0 gives ln a and ln(a²)/2. Of values at which what is said does not hold, two
 kinds have the solutions all the same, and nothing says so: where two of those listed are one number, as of
 (√x − a)² = 4, which says a ≥ 2 and has 4 alone where a is 0; and where a base is below 0, as
 A = P(1 + r)ᵗ with A = P has t = 0 whatever r is, and |7cʸ + q| = 6 can have a solution for y that is not
 listed. An equation that a route of solve answers and the engine's method declines has its answer with
-nothing said of the other names, or a remark that names none, though it is wrong at some values of them:
-sin⁻¹(ax) = sin⁻¹a gives 1, and every number solves it where a is 0; e^(ln x − a) = b gives b·eᵃ, which is
-no solution where b is 0; (sinh⁻¹x)² − b·sinh⁻¹x = a, and the same of tanh⁻¹, gives two that are none where
-a is −5 and b is 1/10; and (sinh⁻¹x)³ = b² + 1 gives three, of which two are none where b is 5.
+the names alone, for only some values of them, or a remark that names none, and not which values those are:
+sin⁻¹(ax) = sin⁻¹a gives 1, and every number solves it where a is 0; and (sinh⁻¹x)³ = b² + 1 gives three, of which two
+are none where b is 5. It says so too of some that hold at every value, as nothing shows that they do.
 An answer says the names alone in many cases in which
 its condition has a writing: √x + √(x − p) = 7 does, whose solution holds where −49 ≤ p ≤ 49. A long list of
 solutions with names takes seconds, and the method gives none past thirty but of one whole power of ax + b: the thirty

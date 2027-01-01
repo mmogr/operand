@@ -22,7 +22,7 @@ import sys
 root, engine, part, arguments = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
 sys.path[:0] = [root, os.path.join(engine, "sympy"), os.path.join(engine, "mpmath")]
 
-from solving import ask, draws, forms, judge, report, same, several, systems, text  # noqa: E402
+from solving import ask, cases, draws, forms, judge, report, several, systems, text  # noqa: E402
 
 HERE = os.path.join(root, "solving")
 SAVED, SEEDS, HELD, MENDED = (os.path.join(HERE, name + ".txt") for name in ("saved", "seeds", "held", "mended"))
@@ -105,7 +105,7 @@ def _joined(raised, reason):
 
 
 def _judged(question, reply):
-    return judge.timed(*text.question(question), text.read_reply(reply), JUDGED)
+    return judge.timed(*text.question(question), reply, JUDGED, cases.judged)
 
 
 def judged(equations, out, index, *replies):
@@ -166,7 +166,7 @@ def reported(chosen, seed, equations, write, verdicts, *trees):
 
 
 def _difference(before, after):
-    return "" if before == after else same.difference(text.read_reply(before), text.read_reply(after))
+    return "" if before == after else cases.difference(before, after)
 
 
 def _over(fresh):
@@ -192,7 +192,7 @@ def _rewritten(saved, marks):
         if now == "! " + ask.LATE:
             now = one.replies[0]
         elif verdict:
-            none = now[2:] in judge.NONE
+            none = cases.none(now)
             mark = {"false": "false", "right": (mark if mark in TRUE else "none") if none else "",
                     "unjudged": mark if none else ""}.get(verdict.kind, "")
         lines.append("\t".join([mark, one.question, now]) + "\n")

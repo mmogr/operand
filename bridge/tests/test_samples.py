@@ -123,7 +123,8 @@ class SampleTests(unittest.TestCase):
             (add(power(E, times("100", X)), "1"), power(E, times("100", X))),
         ])
         # Every number solves it where a is b.
-        self.assert_solve("cannot-solve", [('"a"', '"b"')])
+        self.assertEqual(replies.reply(request('["eq","a","b"]', "solve", X)),
+                         b'{"version":6,"failed":"no-solution","only-where":[["ne","a","b"]]}')
 
 
 if __name__ == "__main__":
