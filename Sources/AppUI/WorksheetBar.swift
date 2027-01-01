@@ -13,12 +13,12 @@ struct WorksheetBar<Content: View>: View {
     let edited: EditedRow
     let systemUndo: SystemUndo
     @Binding var showsGraph: Bool
+    @Binding var showsHelp: Bool
     let dropOnGraph: ([LiftedLine]) -> Bool
     let reveal: (LineID) -> Void
     let choose: (KeypadTab) -> Void
     @ViewBuilder let content: Content
     /// What is open, and whether it is asked if the worksheet is to be cleared.
-    @State private var showsHelp = false
     @State private var showsLicences = false
     @State private var showsVariables = false
     @State private var asksToClear = false

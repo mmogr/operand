@@ -2004,6 +2004,17 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.theListIsMadeAgainOnceNoRowIsLeftFromTheFirstDrawnOn -->
   <!-- test: AppUITests.theMenusLabelIsNoTabs -->
   <!-- test: KeypadTests.aHoldIsNoPressAsTheFingerLiftsAndTheNextTouchIsAPress -->
+- A worksheet with nothing in it says "Type a sum, or an equation to solve." over
+  its one line, in the size and grey of what is said beside a line, with Help, a
+  button that opens it, at the end of that row, or beneath the words where they do
+  not fit on one. Both go at the first key and come back with an empty worksheet, by
+  backspace, an undo or a clear, and no line moves, as the lines are at the foot of
+  their list. VoiceOver reads the line first. They are not there while the graph has
+  the keypad's place. `make test-ui` opens Help from there, types a key and takes it
+  back.
+  <!-- test: AppUITests.anEmptyWorksheetSaysWhatCanBeTypedAndTheFirstKeyTakesThatAwayAndMovesNoLine -->
+  <!-- test: AppUITests.itIsSaidOnlyWithNothingElseInTheWorksheetAndTheKeypadThere -->
+  <!-- test: AppUITests.voiceOverReadsItAfterTheLineAndHelpIsAButtonAfterIt -->
 - Where a line and its answer do not fit side by side, the answer is on the
   right of the row beneath. A sentence in place of an answer is beside its line
   while that leaves it half the row, and a width that grows with the reader's text

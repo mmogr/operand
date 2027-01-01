@@ -204,7 +204,8 @@ and the [log of the engine trial](adr/log-0003.md).
   only line under a divider takes the divider with it, and the last line left is
   kept, empty. "Clear worksheet" leaves one empty line, and asks first, saying
   how many lines go, as undo does not outlast the app being closed. Each is one
-  step to undo.
+  step to undo. A worksheet with nothing in it says what can be typed, beside a
+  button that opens Help, until something is typed.
 - The Variables panel lists each section's names and values.
 - A matrix is built by touch: a grid of slots, and tools beside the line that
   add and remove a row or a column.
