@@ -59,11 +59,12 @@ extension Line {
     }
 
     /// What the line says as it was typed, or defines its name as, with the signs of
-    /// its fractions before them; `nil` where it does not read.
+    /// its fractions before them and a power of e as an answer has it; `nil` where it does
+    /// not read.
     private var valueTyped: Structure? {
         guard let structure = try? expression.read(with: names) else { return nil }
         let value = if case .operation(.define, let parts) = structure { parts[1] } else { structure }
-        return value.withSignsBeforeFractions
+        return value.withPowersOfE.withSignsBeforeFractions
     }
 }
 

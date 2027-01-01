@@ -65,10 +65,12 @@ extension Origin {
 
     /// What was put in place of what, as the equation `x = 2`, for an
     /// operation that does so, as its name alone does not say it. It is not
-    /// a definition, `x := 2`, as the lines below the line do not see it.
+    /// a definition, `x := 2`, as the lines below the line do not see it. It is as it
+    /// was typed.
     public var replacement: ExpressionTree? {
         guard let index = replacementIndex, let name = variables.first else { return nil }
-        return LineState.tree(.operation(.equation, [.name(name), arguments[index]]))
+        return try? ExpressionTree(
+            writing: .operation(.equation, [.name(name), arguments[index]]), ids: IdentitySource())
     }
 
     private var taken: [(Operation.Parameter, Structure)] {

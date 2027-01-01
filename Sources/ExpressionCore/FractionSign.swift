@@ -88,7 +88,7 @@ extension Structure {
     }
 
     /// The parts this holds, in order.
-    private var held: [Structure] {
+    var held: [Structure] {
         switch self {
         case .whole, .decimal, .name, .constant: []
         case .operation(_, let items), .function(_, let items): items
@@ -97,7 +97,7 @@ extension Structure {
     }
 
     /// This with `parts` in place of the parts it holds, as many as they are.
-    private func holding(_ parts: [Structure]) -> Structure {
+    func holding(_ parts: [Structure]) -> Structure {
         switch self {
         case .whole, .decimal, .name, .constant: return self
         case .operation(let head, _): return .operation(head, parts)

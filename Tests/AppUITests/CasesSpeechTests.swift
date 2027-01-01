@@ -71,7 +71,7 @@ struct CasesSpeechTests {
         x equals k pi. Here k is any whole number except 0.
         """,
         "an integral at all but one value of a letter": """
-        start fraction, exponential of open bracket a x close bracket, over a, end fraction. Only where a is \
+        start fraction, the constant e to the power a x, end power, over a, end fraction. Only where a is \
         not equal to 0.
         """,
         "only for some values of two letters": """

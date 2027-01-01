@@ -105,7 +105,7 @@ extension Worksheet {
     ) throws(ChangeRefusal) {
         guard let (section, index) = place(of: source) else { throw .noSuchLine(source) }
         guard lineCount < Self.maximumLines else { throw .tooManyLines }
-        let pair = Structure.operation(.tuple, [across, height].map(\.shown))
+        let pair = Structure.operation(.tuple, [across, height].map(\.shown)).withPowersOfE
         let tree: ExpressionTree
         do {
             tree = try ExpressionTree(writing: pair, ids: IdentitySource())

@@ -111,7 +111,8 @@ cursor and its selection as they are.
 A letter is drawn in italic and a constant upright, on its key as in the
 worksheet, so the letter e and the constant e are told apart where they are
 typed. The key for eˣ types the constant, and there is no key for `exp`, which is the
-same. A line that has it is read as before.
+same. A line that has it is read as before, and an answer has a power of e as the key
+types it.
 
 Every atom, template, constant and function that is meant to be typed has a
 key, or is offered by one, and a test fails when one has none.
