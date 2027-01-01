@@ -123,6 +123,18 @@ def of_one(asked, forms, checked, remark=(), only_where=()):
     return encoded(asked, [case], is_whole=not (turns_on or names or where))
 
 
+def of_several(asked, found, is_whole, checked):
+    """The reply to `asked` of the cases `found`, each the statements it holds under, in any order, and what is so there:
+    a solution, or the key of a sentence; and how the solutions were checked. The statements are put in their order here."""
+    said = []
+    for where, answer in found:
+        case = {"where": _in_order([_statement(one) for one in where])} if where else {}
+        case.update({"failed": answer} if isinstance(answer, str) else {
+            "checked": checked, "forms": [{"expression": answer, "approximate": False}]})
+        said.append(case)
+    return encoded(asked, said, is_whole)
+
+
 def of_a_sentence(asked, key):
     """The reply that says `key` of what was asked, whatever its letters are."""
     return encoded(asked, [{"failed": key}], is_whole=not letters(*asked))

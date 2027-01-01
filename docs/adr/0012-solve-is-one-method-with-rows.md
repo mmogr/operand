@@ -97,7 +97,17 @@ An equation of the class that is refused is mended by a row or a rewrite, for
 its whole kind, and never for that equation. **A new module on the path of
 solve needs a reason, written in its change, why no row and no rewrite would
 do.** Those known are families of solutions without end, their members with no
-value, and a decimal proved to be a root.
+value, and a decimal proved to be a root. Linear equations in several unknowns are
+another: a row and a rewrite each undo one equation for one name, and say nothing of
+two together. They have three modules, `bridge/systems.py`, which reads the equations and
+works out the cases of their letters, `bridge/asked.py`, which says what a number in them
+asks of those to have a value, and `bridge/linear.py`,
+which eliminates; an equation for one unknown alone asks none of them. What an integral, a
+sum, a product, a limit or a derivative comes to is worked out as it is for one unknown
+(`bridge/templates.py`), and as there it is said that others are not given where it has a
+letter in it that it does not run over: no case turns on such a letter. A power to a
+decimal, as e^(−0.693), is one symbol while a polynomial is taken apart, by
+`bridge/shared.py` with `bridge/factors.py`, which are no part of the path of solve.
 
 The method is to stay small, or it is the routes again under one name. Its six
 modules are `bridge/inner.py`, `rows.py`, `rewrites.py`, `stands.py`,

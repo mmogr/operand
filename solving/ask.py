@@ -73,6 +73,21 @@ def replies(questions):
         yield "! " + found if found in (LATE, CRASHED) else found, seconds, _unforeseen(method)
 
 
+def of_systems(questions, limit):
+    """The reply to each question, a structure and the unknowns it is asked for, as its bytes in text, and the
+    processor's seconds it took: LATE where that is past `limit`, and CRASHED where the bridge lets an exception out."""
+    import bridge
+    from bridge import coding, state
+
+    state.record()
+    signal.signal(signal.SIGPROF, _stop)
+    for asked, unknowns in questions:
+        argument = ["list", *unknowns] if len(unknowns) > 1 else unknowns[0]
+        request = text.request(asked, argument, coding.VERSION)
+        found, seconds = _limited(lambda: bridge.reply(request).decode("utf-8"), limit, state)
+        yield found, seconds
+
+
 def reasons(questions):
     """Why the method declines each question, given with its limit, asked once
     the replies are: FINDS where it does not, and NO_METHOD of a bridge that has

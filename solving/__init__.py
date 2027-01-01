@@ -11,6 +11,10 @@ adds up. `run.py` is what the scripts start, in a process for each part, so
 the judge never shares one with the engine. An equation and a reply are lines
 of text to all of them (`text.py`).
 
+Linear equations in several unknowns have parts of their own: `systems.py`
+draws them, `ranks.py` judges the answers by the rank of the equations at
+numbers put in for their letters, and `several.py` runs the parts and adds up.
+
 `make measure-solve` prints the figures, and `make test-solve` runs the tests
 of this folder and a short run; scripts/check_bridge.sh holds that no file but
 `ask.py` imports the bridge, and none SymPy.

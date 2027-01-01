@@ -65,12 +65,26 @@ CANCELS = ('["ln",["div",["add","a",1],["add","a","b"]]]', '["atan",["div",["mul
 NESTED = ('["sqrt",["add",5,["mul",2,["sqrt",6]]]]', '["mul","a",["root",["add",7,["mul",-5,["sqrt",2]]],3]]',
           '["sqrt",["add",10,["mul",2,["sqrt",6]],["mul",2,["sqrt",10]],["mul",2,["sqrt",15]]]]')
 
+# Linear equations in several unknowns: the kinds of number in them, the letters that decide and the unknowns are each
+# gone through in one order.
+SYSTEMS = (('["eq",["add",["mul","a","x"],["mul","b","y"]],1]', '["eq",["add",["mul","b","x"],["mul","a","y"]],1]'),
+           ('["eq",["add",["mul","a","x"],["mul","b","y"]],"c"]', '["eq",["add",["mul","d","x"],["mul","f","y"]],"g"]'),
+           ('["eq",["add",["mul",["sqrt",2],"x"],["mul",["root",2,3],"y"]],["ln",6]]',
+            '["eq",["add",["mul",["constant","pi"],"x"],["mul",-1,["ln",2],"y"]],["constant","e"]]'),
+           ('["eq",["add",["mul",["sin","a"],"x"],["mul",["cos","a"],"y"]],["ln","b"]]',
+            '["eq",["add",["mul",["cos","a"],"x"],["div","y","b"]],["sqrt",["add",3,["mul",2,["sqrt",2]]]]]'),
+           ('["eq",["add",["mul",["add","a",["pow",["constant","e"],["decimal",-693,3]]],"x"],'
+            '["mul",["pow",["constant","e"],["decimal",-231,3]],"y"]],["pow",10,["decimal",301,3]]]',
+            '["eq",["add",["mul",["pow",["constant","e"],["decimal",-125,3]],"x"],["mul","b","y"]],3]'),
+           ('["eq",["add",["mul",["sum",["div","b",["add","k","a"]],"k",1,2],"x"],"y"],["integral",["div",1,"a"],"a",1,2]]',
+            '["eq",["add","x",["mul","a","y"]],["limit",["div",1,"k"],"k","b"]]'))
+
 
 def asked():
     """The requests a reply is held to be one for: every worked example
     and other form of the fixtures, a curve's heights and its marked
     points, those whose reply turned on the order SymPy drew or stand
-    beside one that did, solves of solve's own method, lines with odd
+    beside one that did, solves of solve's own method, linear equations in two unknowns, lines with odd
     roots or a root in a root, and derivatives in which something cancels. scripts/one_reply.py asks them in fresh processes."""
     sections = fixture.sections()
     found = [values["request"] for _, values in sections["requests"] + sections["forms"]] + [SAMPLE, POINTS, *TURNED]
@@ -80,6 +94,7 @@ def asked():
     found += [request(line, operation) for line in ROOTS for operation in ("simplify", "expand")]
     found += [request(line) for line in NESTED]
     found += [request(line, "differentiate", '"a"') for line in ROOTS + CANCELS]
+    found += [request('["system",%s]' % ",".join(rows), "solve", '["list","x","y"]') for rows in SYSTEMS]
     return found + [request(equation, "solve", '"y"') for equation in SOLVES + OF_THE_METHOD]
 
 

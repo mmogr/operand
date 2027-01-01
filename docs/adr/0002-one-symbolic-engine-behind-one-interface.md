@@ -185,7 +185,8 @@ holds and what is so there, and says once whether some are left out:
   `["free",1]`, and any whole number, `["whole-number",1]`, are counted from 1 in each
   solution.
 - **Solve's argument** is a name, a list of names, or `["matrix-of","X",2,3]`. The engine
-  says yet that it cannot solve for more than one.
+  solves for several names where the equations are linear in them (#601), and says of any
+  others, and of a matrix, that it cannot solve them.
 - **Whether an answer is all there is.** The method that finds the roots of an equation
   does not say whether one with another letter has others at some values of it, so such an
   answer says `"others":"not-given"`, and so does any that holds for only some values.

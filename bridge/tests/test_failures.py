@@ -139,7 +139,8 @@ class FailureTests(unittest.TestCase):
         self.assertEqual(replies.reply(request('["pow",%s,14]' % terms, "expand")), failed("too-large"))
 
     def test_an_inequality_a_chain_and_a_system_are_refused_by_every_operation_and_as_a_curve(self):
-        # The app asks none of these: its lines say so before the engine is.
+        # The app asks none of these: its lines say so before the engine is. But for a system that solve is asked, which
+        # is what it is for (test_systems.py).
         given = {"solve": '"x"', "partial-fractions": '"x"', "differentiate": '"x"', "integrate": '"x"',
                  "series": '"x",4', "substitute": '"x",2', "approximate": "10"}
         held = ['["%s","x",1]' % head for head in ("lt", "gt", "le", "ge")]
@@ -147,6 +148,9 @@ class FailureTests(unittest.TestCase):
         for relation in held:
             for operation in coding.OPERATIONS:
                 with self.subTest(operation, relation=relation):
+                    if (operation, relation) == ("solve", held[-1]):
+                        self.assertIn(b'"cases":', replies.reply(request(relation, operation, given[operation])))
+                        continue
                     self.assertEqual(replies.reply(request(relation, operation, given.get(operation, ""))),
                                      failed("could-not-do-this"))
                     self.assertEqual(

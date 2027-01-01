@@ -7,6 +7,8 @@ archives are installed in, the part's name and its arguments:
     judge <equations> <verdicts> <index> <replies>...    the verdicts on a share, one for each bridge
     report <set> <seed> <equations> <write> <tree>=<replies>=<verdicts>...
 
+and the same for several unknowns together, whose parts are several.py's.
+
 The sets: `grammar`, `written`, `saved` and `held`, which is what `make
 test-solve` asks. A share is every line whose number leaves `index` when it is
 divided by SHARES. Lines hold their parts apart by tabs, as saved.txt does.
@@ -20,7 +22,7 @@ import sys
 root, engine, part, arguments = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
 sys.path[:0] = [root, os.path.join(engine, "sympy"), os.path.join(engine, "mpmath")]
 
-from solving import ask, draws, forms, judge, report, same, text  # noqa: E402
+from solving import ask, draws, forms, judge, report, same, several, systems, text  # noqa: E402
 
 HERE = os.path.join(root, "solving")
 SAVED, SEEDS, HELD, MENDED = (os.path.join(HERE, name + ".txt") for name in ("saved", "seeds", "held", "mended"))
@@ -198,5 +200,32 @@ def _rewritten(saved, marks):
         handle.writelines(lines)
 
 
+def _seed_and_count(chosen, seed, count):
+    if chosen == "held-systems":
+        return held()["systems-seed"], held()["systems-count"]
+    return int(seed) if seed else max(seeds()) + 1, int(count)
+
+
+def draw_systems(chosen, seed, count, out):
+    several.draw(systems.in_places() if chosen.endswith("templates") else systems.drawn(*_seed_and_count(chosen, seed, count)), out)
+
+
+def ask_systems(tree, questions, out, index):
+    sys.path[0] = tree
+    several.asked(questions, out, index)
+
+
+def report_systems(chosen, seed, questions, _, verdicts, *trees):
+    number, _ = _seed_and_count(chosen, seed, 0)
+    of = "in each place" if chosen.endswith("templates") else "seed %d%s" % (number, " (used before)" if number in seeds() else "")
+    print("%d systems, %s" % (len(rows(questions)), of))
+    counts = several.reported(questions, verdicts, chosen.removeprefix("held-"), *trees)
+    if chosen.startswith("held-"):
+        told, past = report.over(counts, held())
+        print("\n".join(told))
+        sys.exit(1 if past else 0)
+
+
 if __name__ == "__main__":
-    {"draw": draw, "ask": asked, "judge": judged, "report": reported}[part](*arguments)
+    {"draw": draw, "ask": asked, "judge": judged, "report": reported, "draw-systems": draw_systems, "ask-systems": ask_systems,
+     "judge-systems": several.judged, "report-systems": report_systems}[part](*arguments)

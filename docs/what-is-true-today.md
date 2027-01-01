@@ -553,8 +553,29 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineInterfaceTests.whereAResultHoldsDecodesAndEncodesAgainUnchangedAndWhatIsNoConditionIsRefused -->
   <!-- test: EngineInterfaceTests.whatIsAskedForIsNamesEachOnceOrAMatrix -->
   <!-- test: EngineHostTests.aReplyThatDoesNotAnswerWhatWasAskedIsTheGeneralSentenceAndOneThatDoesIsGivenWhole -->
-- The engine solves for one name today, and says of any more that it cannot solve it. Its
-  answer is of one case, shown as it is said in the claims below. One to an equation with
+- The engine solves linear equations together for up to ten unknowns that hang together, by elimination, in
+  exact numbers: any shape, with surds, π, e, logarithms and letters among the coefficients.
+  How many solutions there are is told by the rank. `x + y = 3, x − y = 1` is `x = 2, y = 1`,
+  `x + y = 3, x + y = 4` has no solution, and `x + y + z = 6, x − y = 2` leaves one number
+  free. Where a letter decides, each case is worked out: `x + y = 1, 2x + 2y = k`
+  has no solution where k ≠ 2, and where k = 2 has `x = 1 − t, y = t` for any t. A
+  case is given for where an equation has no value, as `x/a = 1` where a = 0. What an integral,
+  a sum, a product or a limit runs over is no letter: `x = ∫₁² 1/a da, y = a` is
+  `x = ln 2, y = a`. Where one of those has a letter in it that it does not run over, its value is used
+  as it is for one equation, no case is given for a number of that letter, and the answer says that others
+  are not given: at such a number it may be another, as the limit of (a²t + 1)/(at + 1) as t goes to
+  ∞ is a, and is 1 where a is 0. Where it holds on one side of a number alone, as the
+  integral of 1/(t + a) from 1 to 2, the whole is not solved. 0 to the power of 0 is 1. Where a case
+  cannot be worked out, as where sin a = 0, or there are more than an answer may
+  hold, it says that others are not given. A number that cannot be told from 0 refuses the
+  whole. Equations with too many kinds of number for their size, or an answer
+  too long to read, are too large. Equations that are not linear in the unknowns, and
+  a matrix, it says it cannot solve. In the app nothing asks for more than one unknown yet.
+  <!-- test: SymPyEngineTests.oneSolutionNoneAndNoEndOfThemComeBackEachAsItsCases -->
+- Ten equations in ten unknowns that take seconds are stopped by a cancel, and the engine takes the
+  next request, in less than a second of the processor's time.
+  <!-- test: SymPyEngineTests.tenEquationsInTenUnknownsAreStoppedByACancelWithinASecond -->
+- The answer to an equation for one name is of one case, shown as it is said in the claims below. One to an equation with
   another letter in it, and any that holds for only some values, says that others are not
   given. An answer of more cases, of more unknowns, with a number left free or with a
   stretch of values is drawn by its cases, as the claims on lines say. Where a part of one
