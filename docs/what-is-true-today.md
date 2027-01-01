@@ -2797,6 +2797,14 @@ the engine's queue over a scripted engine.
   simplified as any line is, and is in this form where it is shorter: `d/dx x/(x² + 1)` is `(1 − x²)/(x² + 1)²`.
   <!-- test: SymPyEngineTests.aDerivativeIsOneQuotientWithWhatCancelsCancelled -->
   <!-- test: SymPyEngineTests.aDerivativeSaysWhichValueWhatCancelsLeavesOut -->
+- The integral of a power of a bracket keeps the bracket, where that is shorter to read than what SymPy gives, whether it
+  stands alone or beside a multiple of the slope of what is in it: `∫ (2x + 3)⁴ dx` is `(2x + 3)⁵/10`,
+  `∫ x²(x³ + 4)⁶ dx` is `(x³ + 4)⁷/21` and `∫ (eˣ + 1)³eˣ dx` is `(eˣ + 1)⁴/4`. That its slope is the line is shown
+  exactly. `∫ (ax + b)⁴ dx` is `(ax + b)⁵/(5a)`, "Only where a ≠ 0", and with 0 put for a in the line it is `b⁴x`. A letter
+  that the line itself divides by is not said. A polynomial typed multiplied out, `∫ (x² + 1)³ dx`, which has no slope
+  beside it, and an integral from one number to another are as they were.
+  <!-- test: SymPyEngineTests.theIntegralOfAPowerOfABracketKeepsTheBracket -->
+  <!-- test: SymPyEngineTests.oneWithALetterBeforeTheVariableSaysThatItIsNot0 -->
 - An integral from one number to another is held to that integral worked out in
   numbers, wherever the line is real from the one end to the other. Each other name in it is tried on both sides of 0, on four
   scales from about a hundredth of the size of the ends to sixteen times it, and where something in the line of the
@@ -3584,6 +3592,10 @@ as √(a²) is a on one side of 0 alone; and a sum is not seen to have a factor 
 it. A derivative typed in a longer line, as 1 + d/dx x/(x² + 1), is simplified with the rest and may have its bracket
 multiplied out. Simplify, which a typed derivative goes through, says nothing of a value that it cancels, as it says
 nothing of x in x/x.
+
+The integral of a power of a bracket keeps the bracket only where it is the whole line: in a longer line, as
+1 + ∫ (2x + 3)⁴ dx, it is multiplied out. So is (tan x + 1)³/cos² x, whose slope is not seen to be there, and a
+line with more than three letters to say something of. That of (2x + 3)⁻² is −1/(4x + 6), which is as short as with the bracket.
 
 Points marked on a curve are not all of them, and nothing says that some are
 missing. One the engine cannot prove is left out: a root at which the curve's

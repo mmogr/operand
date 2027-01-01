@@ -164,6 +164,9 @@ by its own variable.
 - differentiate gives the derivative as it is written by hand where that is shorter: over one bottom, with what is on
   both the top and the bottom cancelled, and with the values that leaves out said (tidy.py, `_by_hand`). So does
   simplify of a line that is a derivative as it is typed.
+- integrate keeps the bracket of a power of a bracket that stands alone or beside a multiple of its slope, where that is
+  shorter, and says which letters it divides by are not to be 0 (brackets.py, `_by_hand`). So does simplify of a line
+  that is an indefinite integral as it is typed.
 - integrate gives an antiderivative with no constant, and differentiates it
   and compares before it is given, on both sides of 0 for each name. One SymPy
   hands back undone says no-antiderivative, and one of SymPy's that is not the
@@ -207,8 +210,8 @@ by its own variable.
 import sympy
 
 from . import (
-    build, coding, decide, decimals, families, gaps, isolate, lengths, matrices, parameters, pieces, quotients, radicals,
-    reals, roots, rows, samples, stands, state, tidy, undone, write)
+    brackets, build, coding, decide, decimals, families, gaps, isolate, lengths, matrices, parameters, pieces, quotients,
+    radicals, reals, roots, rows, samples, stands, state, tidy, undone, write)
 from .check import divides_by_zero, same_at_points, simplified_to_zero
 from .remarks import (
     EVERY_EXCEPT, NOT_WHERE_A_ROOT_IS_NEGATIVE, NOT_WHERE_IT_DIVIDES_BY_ZERO, OTHERS_ARE_NOT_LISTED, REAL_ONLY)
@@ -1054,29 +1057,60 @@ def work(operation, expression, arguments, checks, typed):
 
 
 def _by_hand(checks, operation, found, settled, expression, arguments):
-    """`found` as it is written by hand where that is no longer: of a derivative, asked for or typed as the whole line,
-    one quotient with what cancels cancelled (tidy.py), and what is said of the values that leaves out. Where something
-    is said of the names already, nothing is left out besides. Of a typed one what SymPy simplifies it to stands
-    but where the other is shorter, and leaves out no value that has one there."""
-    is_typed = operation == "simplify" and isinstance(expression, sympy.Derivative)
-    if not is_typed and operation != "differentiate":
-        return found
+    """`found` as it is written by hand where that is shorter: of a derivative one quotient with what cancels cancelled
+    (tidy.py), and of an integral each power of a bracket kept (brackets.py), with what is said of the values either
+    leaves out. It is so of one asked for and of one typed as the whole line."""
+    try:
+        if operation == "differentiate" or operation == "simplify" and isinstance(expression, sympy.Derivative):
+            return _tidied(checks, operation, found, settled, expression, arguments)
+        if operation == "integrate" or operation == "simplify" and isinstance(expression, sympy.Integral):
+            return _in_brackets(checks, operation, found, settled, expression, arguments)
+    except Exception:  # noqa: BLE001 - what SymPy fails at here leaves the answer as it was found
+        state.restore()
+    return found
+
+
+def _tidied(checks, operation, found, settled, expression, arguments):
+    """A derivative as one quotient. Where something is said of the names already, nothing is left out besides. Of a
+    typed one what SymPy simplifies it to stands but where the other is shorter, and leaves out no value that has one
+    there."""
+    is_typed = operation == "simplify"
     # What comes of a derivative in the line may be fractions of one quotient, and is taken as one term.
     slope, line, by = found, None if expression.has(sympy.Derivative) else settled, arguments[0] if arguments else None
     if is_typed or _is_own_template(operation, expression, arguments):
         slope, line, by = settled, expression.expr, expression.variables[0]
         line = line if len(expression.variables) == 1 and not line.has(*TEMPLATES) else None
-    try:
-        made, said = tidy.derivative(slope, line, by)
-    except Exception:  # noqa: BLE001 - what SymPy fails at here leaves the derivative as it found it
-        state.restore()
-        return found
+    made, said = tidy.derivative(slope, line, by)
     if is_typed:
         is_given = made not in (slope, found) and isinstance(found, sympy.Expr) and lengths.is_shorter(made, found)
         said = tidy.left_out(found, made) if is_given else None
     if said is None or said and (is_typed or checks.only_where or checks.asked):
         return found
     checks.only_where = [*checks.only_where, *said]
+    return made
+
+
+def _in_brackets(checks, operation, found, settled, expression, arguments):
+    """An antiderivative with its brackets kept. That a letter it divides by is not 0 is said, unless the line divides by
+    it too: it then has no value there itself."""
+    line, by = settled, arguments[0] if arguments else None
+    if operation == "simplify" or _is_own_template(operation, expression, arguments):
+        line, (by, *ends) = _joined(expression.function), expression.limits[0]
+        if ends or len(expression.limits) > 1:
+            return found
+    if line.has(*TEMPLATES) or checks.asked or (made := brackets.antiderivative(line, by, checks.points)) is None:
+        return found
+    made, clauses = pieces.main(made) or (made, None)
+    if clauses is None or not lengths.is_shorter(made, found):
+        return found
+    only_where = pieces.where(made, clauses, {by})
+    if only_where is None:
+        return found
+    of_the_line = pieces.where(line, [], {by}) or ()
+    only_where = [one for one in only_where if one not in of_the_line or one in checks.only_where]
+    if only_where and not checks.is_told_in_pieces:
+        return found
+    checks.only_where = only_where
     return made
 
 
