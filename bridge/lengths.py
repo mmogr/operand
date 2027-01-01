@@ -34,6 +34,30 @@ def is_shorter(one, other):
     return mine is not None and its is not None and mine != its and all(ours <= theirs for ours, theirs in zip(mine, its))
 
 
+def is_as_short(one, other):
+    """Whether one form is drawn with fewer marks than another, or with as many and no more parts, where the bar that a
+    root has over a sum is counted as two, as brackets round it are: x(√2 + √3) has as many of those as x·√(5 + 2√6)."""
+    try:
+        mine, its = (_drawn(write.write(value, True)) for value in (one, other))
+    except Failed:
+        return False
+    return mine <= its
+
+
+def _drawn(structure):
+    parts, marks, _ = _of(structure)
+    return marks + 2 * _bars(structure), parts
+
+
+def _bars(structure):
+    """How many roots in a structure are of a sum."""
+    if not isinstance(structure, list) or structure[0] in ("constant", "decimal"):
+        return 0
+    if structure[0] == "matrix":
+        return sum(_bars(entry) for row in structure[1:] for entry in row)
+    return (structure[0] in ("sqrt", "root") and _is_sum(structure[1])) + sum(map(_bars, structure[1:]))
+
+
 def shortest(values):
     """The first of the shortest of `values` that has a writing, by its marks and then by its parts, or None."""
     found = [(length[::-1], place) for place, length in enumerate(map(of, values)) if length is not None]
