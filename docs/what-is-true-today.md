@@ -577,7 +577,9 @@ in the README, that names a test that does not exist or a check that
   <!-- test: SymPyEngineTests.tenEquationsInTenUnknownsAreStoppedByACancelWithinASecond -->
 - The answer to an equation of numbers for one name is of one case, shown as it is said in the claims below, and one to
   an equation with another letter in it is of every case of the letters, or says that others are not given, as the claims
-  on solve say. An answer of more cases, of more unknowns, with a number left free or with a
+  on solve say. The cases of one linear equation are those it has with another beside it, but where solve and the
+  elimination differ in what they ask: with `w = 1` beside it `x = ∫₀¹ t/c dt` says that others are not given, and alone
+  that it has no value where c = 0. An answer of more cases, of more unknowns, with a number left free or with a
   stretch of values is drawn by its cases, as the claims on lines say. Where a part of one
   cannot be written as maths, or there are not so many letters as numbers in it, no part
   of it is shown and its line says "The answer cannot be written here."
@@ -3822,7 +3824,7 @@ the engine cannot tell is real at every real x, as |√x| = 2 and
 2^(√x·√x) = 1/8 has, which SymPy's real solver can list short, and when it has a real root that a scan
 of real points finds and the solver does not
 list. An answer to an equation with other names says in many of them that other cases are not given.
-A part that no one name makes 0, as a² − 2 or a·b − c², has no case where it is 0; and where a
+A part that is 0 where no name in it is found by the others, as a² + b² or sin a, has no case where it is 0; and where a
 bound fails that is of a quotient, as A/P > 0, or that the equation is read by, as a > 0 in aˣ = b, what is so there is
 not told. Of |x| = b where b < 0, and of tanh x = a where a = −1, it says that there is no real solution, where there is
 none at all. In a product a part that is 0 at every number is not seen: (|2x| − 2|x| + b)(x − 1) = 0 gives x = 1 for

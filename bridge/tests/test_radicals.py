@@ -45,7 +45,7 @@ FORMULAS = (
     ("q", root(add(times(power("p", 2), power("c", 2)), times(power("m", 2), power("c", 4)))), "c", 4, [("ge", "q"), ("ne", "m")]),
     # A root as the formula of the third degree writes it divides by the cube root of what is not to be 0.
     (root(add(power("x", 3), times("a", "x"))), "b", "x", 3, [("ge", "b"), ("ne", add(
-        times(-9, power("b", 2)), times(root(3), root(add(times(4, power("a", 3)), times(27, power("b", 4)))))))]),
+        times(9, power("b", 2)), times(-1, root(3), root(add(times(4, power("a", 3)), times(27, power("b", 4)))))))]),
     (root(add(power("x", 6), times("a", power("x", 3)))), "b", "x", 6, [("ge", "b")]),
     # The square root is written twice, or as a power.
     (times("a", root("x")), add("b", root("x")), "x", 1, [("ge", over("b", add("a", -1)))]),

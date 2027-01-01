@@ -9,7 +9,8 @@ be all there are, each with a value and each one, or there is to be none, or eve
 is to have no value at any. At numbers at which two cases hold, the answer is false, as they are never to hold together;
 and at numbers at which none does it is false too, unless it says that some are not given. The numbers are those that
 `judge.py` draws; those at which each letter, each two and all are 0, or are equal or opposite; and of each case numbers
-that meet it, and those on the edge of each statement of it and a little to each side.
+that meet it, and those on the edge of each statement of it and a little to each side. A letter on an edge that no decimal
+is, as ∛2 + e, is taken for the edge itself, to the digits there are; any other number is what it is.
 
 It has no code of the engine's, and what a case says is not worked out again from the equation: it is held to it.
 """
@@ -188,7 +189,9 @@ class _Answer:
         """Every number, but those listed, is said to solve the equation, and at those it is to have no value."""
         for one in part.listed:
             try:
-                if self._solves(value(one, at), at) is not None:
+                value(one, at)
+                # −7/12 is where (x + 1/3)/0.25 is −1 to the digits there are, and to more.
+                if truth.is_blank(self.equation, self.name, one, at) is not True:
                     self._say("left out, and the equation has a value there", at)
             except NoValue:
                 self._say("a number left out has no value", at)
@@ -249,8 +252,9 @@ def _with_equal(statements, at):
         found = [z.real for z in found if truth.is_real(z)]
         if not found:
             return at
-        # What is worked out is as near what it says as the digits there are.
-        at = {**at, last: found[0], ON_AN_EDGE: at.get(ON_AN_EDGE, False) or bool(names(right)) or not isinstance(left, str)}
+        # What is worked out is as near what it says as the digits there are, as ∛2 + e is; and 0, 3 and 1/4 are what they are.
+        is_exact = isinstance(left, str) and not names(right) and mp.isint(found[0] * 2 ** 20)
+        at = {**at, last: found[0], ON_AN_EDGE: at.get(ON_AN_EDGE, False) or not is_exact}
     return at
 
 

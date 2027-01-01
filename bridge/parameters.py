@@ -77,9 +77,9 @@ def _is_divided_by(power):
 class Reading:
     """`factors` are the polynomials whose roots are those of the difference: SymPy
     expressions with the variable in each, no two with a root in common and none with
-    one twice. There are none where the equation has no root whatever the names are.
-    In their place is None where they are not shown, and where the names at some
-    values make every number a root and at others none."""
+    one twice. There are none where the equation has no root whatever the names are, but
+    for those at which a factor with no variable in it is 0, where every number is one.
+    In their place is None where they are not shown."""
 
     def __init__(self, difference, variable, names, factored=None):
         self.variable, self.names = variable, names
@@ -128,10 +128,6 @@ class Reading:
                     return None, None
                 conditions[-1].update(part for part, _ in self._polynomial(condition.as_expr()).factor_list()[1]
                                       if part.as_expr().has(*self.names))
-        # A factor with other names alone in it is 0 at some values of theirs, where
-        # every number is a root.
-        if not kept and any(factor.as_expr().has(*self.names) for factor in without):
-            return None, conditions
         return [self._with_numbers(factor) for factor in kept], conditions
 
     def may_be_none(self, found):

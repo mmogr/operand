@@ -20,6 +20,22 @@ RIGHT = """
     ln(a*x) = 0 ; x | x = 1/a ; symbolically ; only where a ≠ 0 || ! not-defined ; only where a = 0
 """
 
+# Right too, at letters that no decimal is: each was called false for what 50 digits of one leave.
+AT_A_BOUND = """
+    ln(p - root(2, 3) - ℯ)*x = 1 ; x | x = 1/ln(p - ℯ - root(2, 3)) ; symbolically ; only where p ≠ 1 + root(2, 3) + ℯ and p ≠ root(2, 3) + ℯ || ! no-solution ; only where p = 1 + root(2, 3) + ℯ || ! not-defined ; only where p = root(2, 3) + ℯ
+    (ℯ^(a/(x + p)) - 4)*(sqrt(m*x) - 8) = 0 ; x | x = 64/m ; symbolically ; only where a = 0 and m ≠ 0 and m*p ≠ -64 || ! no-solution ; only where a = 0 and m = (-64)/p || others not given
+    k*atanh((x + 1/3)/0.25) = b ; x | ! no-solution ; only where k = 0 and b ≠ 0 || x = (-7)/12, x = (-1)/12 ; symbolically ; every-number-except ; only where b = 0 and k = 0 || others not given
+"""
+
+# Each as one of those, and wrong at the bound or a millionth beside it.
+FALSE_AT_A_BOUND = """
+    ln(p - root(2, 3) - ℯ)*x = 1 ; x | x = 1/ln(p - ℯ - root(2, 3)) ; symbolically ; only where p ≠ 1 + root(2, 3) + ℯ and p ≠ root(2, 3) + ℯ || ! every-number ; only where p = 1 + root(2, 3) + ℯ || ! not-defined ; only where p = root(2, 3) + ℯ | every number said
+    ln(p - root(2, 3) - ℯ)*x = 1 ; x | ! no-solution ; only where p = 1.000001 + root(2, 3) + ℯ || others not given | no-solution said, and there is
+    (ℯ^(a/(x + p)) - 4)*(sqrt(m*x) - 8) = 0 ; x | x = 64/m ; symbolically ; only where a = 0 and m ≠ 0 || others not given | a solution listed is none
+    (ℯ^(a/(x + p)) - 4)*(sqrt(m*x) - 8) = 0 ; x | ! no-solution ; only where a = 0 and m = (-64.000001)/p || others not given | no-solution said, and there is
+    k*atanh((x + 1/3)/0.25) = b ; x | x = (-7)/12, x = (-1)/13 ; symbolically ; every-number-except ; only where b = 0 and k = 0 || others not given | has a value there
+"""
+
 FALSE = """
     a*x = b ; x | x = b/a ; symbolically || others not given | has no value
     a*exp(x) = 0 ; x | ! no-solution || others not given | every number solves it
@@ -59,6 +75,16 @@ class CasesTests(unittest.TestCase):
                 found = judged(question, reply.replace("\t", " || "))
                 self.assertEqual(found.kind, "false")
                 self.assertTrue(any(why in each for each in found.why), found.why)
+
+    def test_an_answer_at_a_bound_that_no_decimal_is_is_held_to_the_bound_itself(self):
+        for question, reply in lines(AT_A_BOUND):
+            with self.subTest(question):
+                found = judged(question, reply.replace("\t", " || "))
+                self.assertEqual((found.kind, found.why), ("right", ()))
+        for question, reply, why in lines(FALSE_AT_A_BOUND):
+            with self.subTest(question, reply=reply):
+                found = judged(question, reply.replace("\t", " || "))
+                self.assertTrue(any(why in each for each in found.why), found)
 
     def test_a_case_no_numbers_meet_is_counted(self):
         found = judged("a*x = b ; x", "x = b/a ; symbolically ; only where a ≠ 0 || ! no-solution ; only where a = 0 and a > 1 || others not given")

@@ -100,7 +100,7 @@ do.** Those known are families of solutions without end, their members with no
 value, and a decimal proved to be a root. Linear equations in several unknowns are
 another: a row and a rewrite each undo one equation for one name, and say nothing of
 two together. They have three modules, `bridge/systems.py`, which reads the equations and
-works out the cases of their letters, `bridge/asked.py`, which says what a number in them
+says what they come to at a place, `bridge/asked.py`, which says what a number in them
 asks of those to have a value, and `bridge/linear.py`,
 which eliminates; an equation for one unknown alone asks none of them. What an integral, a
 sum, a product, a limit or a derivative comes to is worked out as it is for one unknown
@@ -140,6 +140,7 @@ list. These are the steps, those of issue #457 and #606, and nothing else is one
 | #500 | over the real numbers the method undoes an absolute value, and the route that took one by its signs goes |
 | #606 | where a function is real, its ends, its poles and its corners are in its record, and one function reads it |
 | #600 | an answer to an equation with other names is given in every case of them |
+| #638 | the cases of one equation and those of several are found, joined and written by one way |
 | none yet | the last route the method replaces is removed |
 | #463 | one test of whether a number is 0, and of which sign |
 | none yet | `sin`, `cos` and `tan` of what holds the variable, with other names |
@@ -192,13 +193,14 @@ asked of the method first (`inner.Method`, `is_in_one`), before any route.
 **Since #600 an answer is given in every case of the other names.** `stands.py` gives every statement that the
 solutions are under and drops none (`stands.Needs`): what the method took not to be 0, what the equation as typed
 divides by, tan a among them where cos a is 0, what a solution divides by as it is written, and each bound.
-`bridge/whole.py` makes the cases of them.
+`bridge/whole.py` asks for the cases of them.
 
-- Where a part is 0, the name that makes it so is put into the equation as it was typed, and solve is asked of that, by
-  the way any request goes. So `0·x = b` says what it says when it is typed, and the cases of that are cases of the
-  first. It goes 3 names deep, to 8 cases, and asks solve at most 16 times. That count is what bounds the work, as the
-  bridge has no clock: `a/(x − b) + c/(x − d) + g/(x − h) = 0` is asked 13 times more and takes 8 times as long. Where
-  the app stops it, the first case is given.
+- Where a part is 0, what makes it so is put into the equation as it was typed: −√2 and √2 for a of a² − 2, and of
+  a·b − c² what a is by the others, c²/b, and 0 for both b and c. Solve is asked of that, by the way any request goes.
+  So `0·x = b` says what it says when it is typed, and the cases of that are cases of the first. It goes 3 names deep, to
+  8 cases, and asks solve at most 16 times. That count is what bounds the work, as the bridge has no clock:
+  `a/(x − b) + c/(x − d) + g/(x − h) = 0` is asked 13 times more and takes 8 times as long. Where the app stops it, the
+  first case is given.
 - Where a bound fails that every solution is under, there is none, as of `eˣ = a` where a ≤ 0. That needs no asking,
   and is said only where the value of the bound is always a number.
 - No two cases hold together. Those with one answer where a name is 0 or another number are one case, a case shown to be
@@ -209,7 +211,7 @@ divides by, tan a among them where cos a is 0, what a solution divides by as it 
   case that makes one is not given: `M = Pr/(1 − (1 + r)⁻ⁿ)` says r ≠ −1, and at r = −1 that others are not given.
 - That a power with a name in its exponent has a value is not told of, nor that Γ or a factorial of a name has.
   `T = a·rⁿ⁻¹` gives T with nothing said, and that has no value where r is 0 and n is below 1.
-- What is not worked out is said to be left out (`"others":"not-given"`): a part that no one name makes 0, as a² − 2, a
+- What is not worked out is said to be left out (`"others":"not-given"`): a part that no name is found to make 0, as a² + b², a
   bound whose other side is not told, as `A/P > 0`, a case past those counts, and one that fails or is stopped. None of
   that is a fault of the first case, which is given as it is.
 - Where a route answers and the method does not have the same solutions, a polynomial's are under what its highest power
@@ -220,6 +222,15 @@ divides by, tan a among them where cos a is 0, what a solution divides by as it 
 *Why it is a module of its own.* A row or a rewrite says how one equation is solved. This solves none: it says of which
 equations solve is asked again, and what is made of the answers, and it has no rule for any kind of equation. It is not
 in `stands.py`, which is asked for the solutions of one equation and does not know what solve is.
+
+**Since #638 one equation is a system of one.** `whole.py` and `systems.py` each had rules for which name makes a part 0,
+which cases are one, what a case decides and how "not 0" is written, and gave one equation other cases than the same with
+`y = 1` beside it. Those four are now in `bridge/places.py` and nowhere else. Each of the two says only what its equations
+come to at a place, `whole.py` by asking solve and `systems.py` by elimination, and whether two answers are one.
+Where there is no solution, what the equation asks to have a value is said too: `√8/a + x = x + a` has none at a = 0.
+What is no real number under the bounds of a case is not said there not to be 0: of `(eˣ − p)/(x + q) = 0` where p ≤ 0
+there is no solution, and that q is not −ln p, which has no value at p = 0, is not said. Where a statement has no value in
+its own case and that is not a case beside it, the answer says that others are not given.
 
 **Since #502 and #474 a polynomial past the second degree has all its roots, in the variable itself and in a
 piece,** and one place writes them (`roots.written_in_full`).
