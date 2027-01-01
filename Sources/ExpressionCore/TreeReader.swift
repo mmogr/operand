@@ -11,7 +11,11 @@ extension ExpressionTree {
     /// there is none, with `names` for what the definitions above the line
     /// give each name (`NameMeaning`).
     public func read(with names: [Name: NameMeaning] = [:]) throws(ReadingRefusal) -> Structure {
-        try TreeReader(tree: self, names: names).line().structure
+        do throws(ReadingRefusal) {
+            return try TreeReader(tree: self, names: names).line().structure
+        } catch {
+            throw error.said(in: self, with: names)
+        }
     }
 
     /// The structure to speak the tree by: what `read()` gives, except that a

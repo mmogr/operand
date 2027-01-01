@@ -46,7 +46,7 @@ struct InequalityTests {
         let worksheet = try await Worksheet().typing(Self.system)
         let blank = try await worksheet.changing(
             .editLine(worksheet.lines[0].id, try Typed.withABlankRow(Self.system)))
-        #expect(blank.lines[0].state.sentence == "A box here is empty.")
+        #expect(blank.lines[0].state.sentence == "This box is empty.")
         #expect(blank.asking.isEmpty)
         #expect(try Worksheet(saved: blank.saved()).lines[0].expression == blank.lines[0].expression)
     }
@@ -56,7 +56,7 @@ struct InequalityTests {
     @Test func aRowThatStartsAsAFunctionDoesDefinesNothing() async throws {
         let held = Slot([Node(id: NodeID(3), kind: .name(Name("x")!))])
         for (sign, sentence) in [
-            (NodeKind.equals, "This name before brackets"), (.defines, "A row of a system defines no name."),
+            (NodeKind.equals, "Put × after f"), (.defines, "Nothing is defined beside a brace."),
         ] {
             let row = Slot([
                 Node(id: NodeID(1), kind: .name(Name("f")!)), Node(id: NodeID(2), kind: .brackets(held)),
@@ -85,9 +85,9 @@ struct InequalityTests {
                 case .significantDigits, .order, .replacement: ten
                 }
             }
-            let inequalities = Self.heads.map { (#"["\#($0)","x",2]"#, LineError.takesNoInequality, "inequality") }
+            let inequalities = Self.heads.map { (#"["\#($0)","x",2]"#, LineError.takesNoInequality, "an inequality") }
             for (expression, refusal, kind) in inequalities + [
-                (Self.chain, .takesNoInequality, "inequality"), (Self.system, .takesNoSystem, "system"),
+                (Self.chain, .takesNoInequality, "an inequality"), (Self.system, .takesNoSystem, "a system"),
             ] {
                 let typed = try await Worksheet().typing(#"["add",["pow","x",2],-1]"#)
                 let source = typed.lines[0]
@@ -100,7 +100,7 @@ struct InequalityTests {
                 let edited = try made.applying(
                     .editLine(made.lines[1].id, try Typed.tree(expression)))
                 #expect(edited.lines[1].state == .refused(refusal), "\(operation.id) \(expression)")
-                #expect(edited.lines[1].state.sentence == "This operation takes no \(kind).")
+                #expect(edited.lines[1].state.sentence == "This cannot be done to \(kind).")
                 #expect(!edited.asking.map(\.line).contains(made.lines[1].id))
             }
         }

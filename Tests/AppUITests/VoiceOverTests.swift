@@ -44,7 +44,7 @@ struct VoiceOverTests {
             try WorkingSessionTests.request(): .result(try WorkingSessionTests.result())
         ])
         let session = try SessionTests.typed(["x", "plus"], over: engine)
-        #expect(session.said(of: session.lines[0]) == "This operator has nothing on one side of it.")
+        #expect(session.said(of: session.lines[0]) == "Something is missing after +.")
         session.press(try LineTests.key("1"))
         #expect(session.said(of: session.lines[0]) == nil, "A line that waits says something")
         await session.settle()

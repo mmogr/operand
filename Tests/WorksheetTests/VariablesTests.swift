@@ -33,8 +33,8 @@ struct VariablesTests {
         #expect(names.allSatisfy { $0.value == nil })
         #expect(
             names.map(\.sentence) == [
-                "This divides by zero.", "The name z is defined in terms of itself.",
-                "The name sin is a function already, so it cannot be defined.",
+                "This divides by zero.", "z is defined in terms of itself.",
+                "sin is a function already. Use another name.",
             ])
     }
 

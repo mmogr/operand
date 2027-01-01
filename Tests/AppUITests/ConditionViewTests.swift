@@ -112,11 +112,10 @@ struct ConditionViewTests {
         #expect(try ScreenLayoutTests.pane(in: image, across: 10, down: 5) == "graph")
     }
 
-    /// The maths is amber on every line, and the words white; the sentence of the
-    /// names is neither.
+    /// The maths is amber on every line, and the words as quiet as any sentence.
     @Test func theStatementsAreInAmber() async throws {
         let statement = try #require(try Self.state(#"["eq","x",0]"#, onlyWhere: #"[["ge","b",0]]"#).condition)
-        #expect(try await LineGroundTests.inks(of: ConditionView(condition: statement)) == [true, true])
+        #expect(try await LineGroundTests.inks(of: ConditionView(condition: statement)) == [true, false])
         let names = try #require(try Self.state(#"["eq","x",0]"#, onlyWhere: #"["b"]"#).condition)
         #expect(try await LineGroundTests.inks(of: ConditionView(condition: names)) == [false, false])
     }

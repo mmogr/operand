@@ -49,7 +49,7 @@ struct RecalculationTests {
         #expect(settled.lines[1].state == .answered(.failed(.notDefined), for: second))
         #expect(settled.lines[1].state.sentence == "This is not defined.")
         #expect(settled.lines[2].state == .refused(.inputFailed(try VariableTests.name("b"))))
-        #expect(settled.lines[2].state.sentence == "The line that defines b has no value.")
+        #expect(settled.lines[2].state.sentence == "The line above that defines b has no value.")
     }
 
     @Test func aLineChangedWhileTheEngineWorksSupersedesWhatItAskedAndShowsNoEarlierValue() async throws {

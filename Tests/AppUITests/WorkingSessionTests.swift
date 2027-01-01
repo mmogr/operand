@@ -51,7 +51,7 @@ struct WorkingSessionTests {
         await engine.release(request)
         await session.settle()
         #expect(session.lines[0].state == .stopped(request))
-        #expect(session.lines[0].state.sentence == "Cancelled before it was worked out.")
+        #expect(session.lines[0].state.sentence == "This was cancelled. Change it to work it out again.")
         #expect(session.lines[0].expression == typed && session.editor.tree == typed)
         #expect(session.shown.form(of: session.lines[0]) == nil)
         #expect(session.canUndo == couldUndo && !session.canRedo)
@@ -113,7 +113,7 @@ struct WorkingSessionTests {
         await clock.waitUntilSleeping(1)
         await clock.move(by: LineProgress.delay)
         await Self.until { session.progress(of: session.lines[0]) == .loading }
-        #expect(session.progress(of: session.lines[0])?.sentence == "The engine is loading.")
+        #expect(session.progress(of: session.lines[0])?.sentence == "Getting ready to work this out.")
         #expect(session.progress(of: session.lines[1]) == nil)
         await engine.load(.ready)
         await session.settle()
@@ -154,7 +154,7 @@ struct WorkingSessionTests {
         #expect(session.loadingSentence == nil)
         await clock.move(by: .milliseconds(1))
         await Self.until { session.loadIsLong }
-        #expect(session.loadingSentence == "The engine is loading.")
+        #expect(session.loadingSentence == "Getting ready to work this out.")
         session.cancel(session.lines[0].id)
         #expect(session.loadingSentence == nil)
         for name in ["backspace", "1"] { session.press(try LineTests.key(name)) }

@@ -20,7 +20,7 @@ struct StoppingTests {
         await engine.wait(for: .began(asked))
         let stopped = typed.stopping(typed.lines[0].id, asked)
         #expect(stopped.lines[0].state == .stopped(asked))
-        #expect(stopped.lines[0].state.sentence == "Cancelled before it was worked out.")
+        #expect(stopped.lines[0].state.sentence == "This was cancelled. Change it to work it out again.")
         #expect(stopped.lines[1].state == .refused(.inputFailed(try VariableTests.name("a"))))
         #expect(stopped.asking.isEmpty)
         #expect(await recalculation.follow(stopped).isEmpty)

@@ -4,6 +4,9 @@
 public struct ReadingRefusal: Error, Hashable, Sendable {
     public let reason: Reason
     public let place: Selection
+    /// What the line says, once the whole tree has been read
+    /// (`ExpressionTree.read(with:)`).
+    public let sentence: String
 
     /// Each name a refusal has, with why the row is not read.
     public enum Reason: String, Hashable, Sendable, CaseIterable {
@@ -114,8 +117,9 @@ public struct ReadingRefusal: Error, Hashable, Sendable {
         case tooDeep
     }
 
-    init(_ reason: Reason, _ place: Selection) {
+    init(_ reason: Reason, _ place: Selection, says sentence: String = Said.somethingMissing) {
         self.reason = reason
         self.place = place
+        self.sentence = sentence
     }
 }

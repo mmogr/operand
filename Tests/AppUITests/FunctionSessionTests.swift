@@ -62,7 +62,7 @@ struct FunctionSessionTests {
         #expect(!session.offers.isEmpty)
         session.apply(.removeLine(session.lines[0].id))
         #expect(session.editor.selection != nil && session.offers.isEmpty)
-        #expect(session.lines[0].state.sentence?.contains("define it above") == true)
+        #expect(session.lines[0].state.sentence?.contains("define f as a function on a line above") == true)
     }
 
     @Test func aCallGoesInPlaceOfAName() async throws {

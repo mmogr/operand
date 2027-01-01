@@ -38,10 +38,10 @@ struct ReplacementRow: View {
             if let refusal {
                 // It scrolls where it is taller than what is left above the keypad.
                 ViewThatFits(in: .vertical) {
-                    Text(refusal.sentence).fixedSize(horizontal: false, vertical: true)
-                    ScrollView { Text(refusal.sentence).frame(maxWidth: .infinity, alignment: .leading) }
+                    SaidOfALine(refusal.sentence).fixedSize(horizontal: false, vertical: true)
+                    ScrollView { SaidOfALine(refusal.sentence).frame(maxWidth: .infinity, alignment: .trailing) }
                 }
-                .font(.callout).foregroundStyle(Quiet.words)
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .padding(.horizontal)

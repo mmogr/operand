@@ -61,7 +61,7 @@ struct AnswerView: View {
                 drawn(form).allowsHitTesting(false)
             }
         } else if let sentence {
-            Text(sentence).font(.callout).foregroundStyle(Quiet.words)
+            SaidOfALine(sentence)
         }
     }
 
@@ -69,7 +69,7 @@ struct AnswerView: View {
     private func drawn(_ form: AnswerForm) -> some View {
         VStack(alignment: .trailing, spacing: pointSize / 8) {
             if remark.leads {
-                Text(Self.text(remark, wholeNumber)).font(.callout).foregroundStyle(Quiet.words)
+                SaidOfALine(Self.text(remark, wholeNumber))
             }
             if Self.count(form) > 1 {
                 ViewThatFits(in: .horizontal) {
@@ -86,8 +86,7 @@ struct AnswerView: View {
             }
             if let condition { ConditionView(condition: condition).padding(.top, pointSize / 8).opacity(strength) }
             if !remark.isEmpty, !remark.leads {
-                Text(Self.text(remark, wholeNumber)).font(.caption).foregroundStyle(Quiet.words)
-                    .multilineTextAlignment(.trailing)
+                SaidOfALine(Self.text(remark, wholeNumber))
             }
         }
         .accessibilityElement(children: .ignore)
@@ -113,7 +112,7 @@ struct AnswerView: View {
         let count = Self.count(form)
         return VStack(alignment: .leading, spacing: pointSize / 3) {
             if !remark.leads {
-                Text(Self.counted(form, remark)).font(.caption).foregroundStyle(Quiet.words)
+                SaidOfALine(Self.counted(form, remark))
             }
             ForEach(0..<count, id: \.self) { index in
                 SidewaysScroll { _ in

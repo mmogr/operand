@@ -105,7 +105,7 @@ struct WorksheetModelTests {
         #expect(worksheet.lines[0].state.sentence == "This divides by zero.")
         #expect(worksheet.lines[1].state.sentence == "This is too large to work out.")
         let unfinished = try await worksheet.changing(.editLine(worksheet.lines[2].id, try Typed.unfinished()))
-        #expect(unfinished.lines[2].state.sentence == "This operator has nothing on one side of it.")
+        #expect(unfinished.lines[2].state.sentence == "Something is missing after +.")
         #expect(unfinished.lines[2].state.unreadablePart == Selection(slot: .root, range: 1..<2))
         #expect(unfinished.lines[0].state.unreadablePart == nil)
     }
@@ -116,7 +116,7 @@ struct WorksheetModelTests {
         let sentences = unfinished.lines.compactMap(\.state.sentence)
         #expect(sentences.count == 3)
         for text in sentences {
-            #expect(text.count <= Sentence.maximumLength && !text.contains("\n"), "\(text)")
+            #expect(text.count <= Said.maximumLength && !text.contains("\n"), "\(text)")
             #expect(text.first?.isUppercase == true && text.last == ".", "\(text)")
         }
     }

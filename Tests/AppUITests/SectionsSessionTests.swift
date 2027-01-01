@@ -23,7 +23,7 @@ struct SectionsSessionTests {
         let sections = session.history.present.sections
         #expect(sections.count == 2 && sections.map(\.lines.count) == [1, 1])
         #expect(session.editing == sections[1].lines[0].id)
-        #expect(sections[1].lines[0].state.sentence == "The engine could not do this.")
+        #expect(sections[1].lines[0].state.sentence == "This could not be worked out.")
         session.undo()
         session.undo()
         session.undo()

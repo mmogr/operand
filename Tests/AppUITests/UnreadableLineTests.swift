@@ -9,7 +9,7 @@ import Testing
 @testable import Worksheet
 
 /// A line that does not read says what is wrong and marks where: `(×)² − 1`,
-/// a times typed for an x, says an operator has nothing beside it, and its
+/// a times typed for an x, says that something is missing beside it, and its
 /// `×` is underlined.
 @MainActor @Suite(.timeLimit(.minutes(1)))
 struct UnreadableLineTests {
@@ -19,7 +19,7 @@ struct UnreadableLineTests {
         ])
         await session.settle()
         let line = session.lines[0]
-        #expect(line.state.sentence == "This operator has nothing on one side of it.")
+        #expect(line.state.sentence == "Something is missing on each side of ×.")
         let mark = try #require(line.state.unreadablePart)
         let marked = try #require(line.expression.slot(mark.slot)?.nodes[mark.range])
         #expect(marked.map(\.kind) == [.times])

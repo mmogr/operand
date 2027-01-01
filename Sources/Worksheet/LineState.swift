@@ -45,12 +45,12 @@ public enum LineState: Hashable, Sendable {
     public var sentence: String? {
         switch self {
         case .empty, .waiting, .waitingForInput, .asTyped, .answered(.number, _): nil
-        case .answered(.result, _): forms.isEmpty ? "The result cannot be written as maths." : nil
-        case .answered(.failed(let sentence), _): sentence.text
-        case .answered(.divisionByZero, _): "This divides by zero."
-        case .answered(.tooLarge, _): "This is too large to work out."
+        case .answered(.result, _): forms.isEmpty ? Said.notWritten : nil
+        case .answered(.failed(let sentence), let request): request.sentence(after: sentence)
+        case .answered(.divisionByZero, _): Said.dividesByZero
+        case .answered(.tooLarge, _): Said.tooLarge
         case .refused(let error): error.sentence
-        case .stopped: "Cancelled before it was worked out."
+        case .stopped: Said.stopped
         }
     }
 
@@ -89,8 +89,10 @@ public enum Answer: Hashable, Sendable {
 public enum LineError: Error, Hashable, Sendable {
     /// The line does not read as maths, as `1 +` part way through being
     /// typed; the refusal says why, in its sentence, and where, the part
-    /// of the line it is about (`LineState.unreadablePart`).
-    case unreadable(ReadingRefusal)
+    /// of the line it is about (`LineState.unreadablePart`). It is held apart, as
+    /// what replaces names in a line calls itself once a level, and has room for an
+    /// error at each.
+    indirect case unreadable(ReadingRefusal)
     /// The line defines a name a line above it in the section defines. As
     /// `f(x) := 7` it is drawn `f(x) = 7`, as the equation is that `=` would make
     /// it there.
@@ -158,40 +160,28 @@ public enum LineError: Error, Hashable, Sendable {
     /// What the line says.
     public var sentence: String {
         switch self {
-        case .unreadable(let refusal): refusal.reason.sentence
+        case .unreadable(let refusal): refusal.sentence
         case .definedTwice(let name, let isDrawnAsEquation):
-            "The name \(name.text) is defined already in this section."
-                + (isDrawnAsEquation ? " To make this an equation, delete the = and type it again." : "")
-        case .definesItself(let name): "The name \(name.text) is defined in terms of itself."
-        case .inputFailed(let name): "The line that defines \(name.text) has no value."
-        case .holdsRounded(let name):
-            "The name \(name.text) has a rounded number in it, so it cannot be used here."
-        case .definitionRefused(let name):
-            "The line above that defines \(name.text) is refused, so \(name.text) cannot be used here."
-        case .variableIsDefined(let name):
-            "The name \(name.text) is defined in this section, so it cannot be a variable here."
-        case .captured(let name, let variable):
-            "The name \(name.text) depends on \(variable.text), which a template here takes as its own variable."
-        case .capturedByParameter(let name, let parameter):
-            "The name \(name.text) depends on \(parameter.text), which is a parameter here."
+            Said.definedTwice(name, isDrawnAsEquation: isDrawnAsEquation)
+        case .definesItself(let name): Said.definesItself(name)
+        case .inputFailed(let name): Said.inputFailed(name)
+        case .holdsRounded(let name): Said.holdsRounded(name)
+        case .definitionRefused(let name): Said.definitionRefused(name)
+        case .variableIsDefined(let name): Said.variableIsDefined(name)
+        case .captured(let name, let variable): Said.captured(name, variable: variable)
+        case .capturedByParameter(let name, let parameter): Said.capturedByParameter(name, parameter: parameter)
         case .argumentCaptured(let parameter, let function, let variable):
-            "What \(function.text) is given for \(parameter.text) holds \(variable.text), "
-                + "which the definition of \(function.text) has as a variable of its own."
-        case .definedBelow(let name, let later):
-            "The name \(name.text) depends on \(later.text), which is defined only below \(name.text)."
-        case .functionIsBuiltIn(let name): "The name \(name.text) is a function already, so it cannot be defined."
-        case .functionNotDefined(let name): "No line above this one in its section defines the function \(name.text)."
-        case .notDefinedAbove(let name, let isEquation):
-            "No line above defines \(name.text)."
-                + (isEquation ? " To define it here, delete the = and type it again." : "")
-        case .definedOnALineBelow(let name): "\(name.text) is defined on a line below this one."
-        case .parameterIsVariable(let parameter, let function):
-            "The definition of \(function.text) has a derivative or an indefinite integral by \(parameter.text), "
-                + "so nothing else can go in place of \(parameter.text)."
-        case .takesNoInequality: "This operation takes no inequality."
-        case .takesNoSystem: "This operation takes no system."
-        case .notAnExpression: "Only an expression can go in place of a name."
-        case .tooLarge: "This is too large to work out once its names are given their values."
+            Said.argumentCaptured(parameter: parameter, function: function, variable: variable)
+        case .definedBelow(let name, let later): Said.definedBelow(name, uses: later)
+        case .functionIsBuiltIn(let name): Said.functionIsBuiltIn(name)
+        case .functionNotDefined(let name): Said.notDefinedAbove(name)
+        case .notDefinedAbove(let name, let isEquation): Said.notDefinedAbove(name, isEquation: isEquation)
+        case .definedOnALineBelow(let name): Said.definedOnALineBelow(name)
+        case .parameterIsVariable(let parameter, let function): Said.parameterIsVariable(parameter, function: function)
+        case .takesNoInequality: Said.notToAnInequality
+        case .takesNoSystem: Said.notToASystem
+        case .notAnExpression: Said.notAnExpression
+        case .tooLarge: Said.tooLargeWithValues
         }
     }
 }

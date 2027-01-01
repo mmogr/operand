@@ -159,7 +159,7 @@ struct DefiningSignKeptTests {
         let worksheet = await (try Worksheet().pressing(["f(x)=x^2", "f(x)=4", "f(3)"])).settled
         let deleted = try History(worksheet).applying(.removeLine(worksheet.lines[0].id))
         let refused = await DefiningSignTests.readings(deleted.present)
-        #expect(refused[0] == .says("No line above defines f. To define it here, delete the = and type it again."))
+        #expect(refused[0] == .says("f is not defined above. To define it here, delete the = and type it again."))
         #expect(FunctionTests.unreadable(deleted.present.lines[1].state) == .nameBeforeBrackets)
         #expect(deleted.undone()?.present.lines == worksheet.lines)
         let moved = try worksheet.applying(
@@ -191,7 +191,7 @@ struct DefiningSignKeptTests {
         #expect(
             await DefiningSignTests.readings(opened) == [
                 .defines, .equation, .other,
-                .says("No line above defines g. To define it here, delete the = and type it again."),
+                .says("g is not defined above. To define it here, delete the = and type it again."),
                 .says("f is defined on a line below this one."), .defines,
             ])
         #expect(FunctionTests.value(of: await opened.settled.lines[2].state) == (try Typed.number("9")))

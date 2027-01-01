@@ -66,7 +66,7 @@ struct SessionDefiningSignTests {
         #expect(session.editor.tree.root.nodes[2].kind == .equals)
         #expect(
             session.replacementRefusal?.sentence
-                == "This name before brackets could be a function or a product. Put × between them, or define it above."
+                == "Put × after f, or define f as a function on a line above."
         )
         let defined = try SessionTests.typed(Self.head + ["equals", "x", "execute"] + SessionTests.squareLessOne)
         try SessionTests.selectAll(defined)

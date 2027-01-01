@@ -18,12 +18,12 @@ import Intervals
 ///   the next starts on the state there was before.
 /// - A call still running `interruptFor` after its cancel may be one that
 ///   never stops: until it ends and is settled and restored, the state is
-///   failed with "The engine is still stopping a calculation.", and each
+///   failed with `Sentence.engineBusy`, and each
 ///   request waiting and each new one fails at once with it. When it ends,
 ///   the state is ready again.
 /// - A cancelled request throws `.cancelled` even if its reply came. A call
 ///   interrupted or failed with no cancel, and a reply that is not the
-///   encoded form, are said as "The engine could not do this."; a failure
+///   encoded form, are said as `Sentence.couldNotDoThis`; a failure
 ///   the bridge names is said as its sentence.
 /// - If the state cannot be restored, the engine is no longer trusted: its
 ///   state becomes failed, and every request after says so.

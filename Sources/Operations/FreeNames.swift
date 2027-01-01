@@ -10,7 +10,7 @@ extension Structure {
     ///
     /// The structure is walked with a list of its own, so a structure at
     /// the encoded form's depth bound is walked on a small stack.
-    var freeNames: [Name] {
+    public var freeNames: [Name] {
         var names: [Name] = []
         var seen: Set<Name> = []
         var pending: [(Structure, bound: Set<Name>)] = [(self, [])]

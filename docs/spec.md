@@ -277,7 +277,7 @@ and the [log of the engine trial](adr/log-0003.md).
   or a jump. While the window moves the last drawing moves with it, until a
   coarse one of the new window is ready, and a fine one is drawn once it rests.
   Where a fine one would be too close together to draw, the last drawing stays
-  and the line says "This is too detailed to draw in this window." No points are
+  and the line says "This is too detailed to draw here. A closer view may show it." No points are
   marked on it.
 - Its line has the curve's mark, and an inequality's a small filled square of its
   colour, with the edge dashed for < and > and solid for ≤ and ≥, as the region's

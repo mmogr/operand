@@ -180,11 +180,11 @@ import XCTest
         screen.expectTouch(on: end, "The end of the tools is not reached")
         screen.expectTouch(on: screen.key("Delete"), "Delete scrolled away")
         // Why it does not read is beneath it, and the two are as tall as the list.
-        screen.press("1", "plus", Screen.tools)
-        let refused = screen.line("1 plus").frame
+        screen.press("x", "brackets", "3", Screen.tools)
+        let refused = screen.line("x open bracket 3 close bracket").frame
         screen.expect(screen.key("path line"), "a line that is refused has its tools")
         XCTAssertGreaterThanOrEqual(screen.key("Delete").frame.minY, refused.maxY, "The tools are over their line")
         // The maths takes a touch 9 points beneath itself, and the words take none.
-        XCTAssertGreaterThanOrEqual(screen.text(beginning: "This operator").frame.minY, refused.maxY - 9)
+        XCTAssertGreaterThanOrEqual(screen.text(beginning: "Put × after x").frame.minY, refused.maxY - 9)
     }
 }

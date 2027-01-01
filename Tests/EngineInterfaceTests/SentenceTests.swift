@@ -14,7 +14,7 @@ struct SentenceTests {
         // A remark may be several sentences, each no longer than one of the table may be.
         let said = remarks.flatMap { $0.replacing(". ", with: ".\n").split(separator: "\n").map(String.init) }
         for text in Sentence.allCases.map(\.text) + said {
-            #expect(text.count <= Sentence.maximumLength, "\(text)")
+            #expect(text.count <= Said.maximumLength, "\(text)")
             #expect(text.first?.isUppercase == true && text.last == ".", "\(text)")
             #expect(text.unicodeScalars.allSatisfy(Self.isAllowed), "\(text)")
         }
@@ -91,7 +91,7 @@ struct SentenceTests {
         ]
         for message in messages {
             #expect(Sentence(key: message) == .couldNotDoThis, "\(message)")
-            #expect(Sentence(key: message).text == "The engine could not do this.")
+            #expect(Sentence(key: message).text == "This could not be worked out.")
         }
     }
 

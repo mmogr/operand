@@ -14,7 +14,7 @@ struct LineToolsButton: View {
     static let name = "Tools for this line"
     /// The space between it and what is before it.
     static let gap = 8.0
-    private static let touch = 44.0
+    nonisolated static let touch = 44.0
 
     var body: some View {
         ZStack {
@@ -37,7 +37,33 @@ struct LineToolsButton: View {
         .frame(width: width, height: width)
     }
 
+    /// How far from halfway down a row `height` points tall the button is, for all of
+    /// its touch to be in the part of the row that is in `space`, which is in points
+    /// from the row's top. Halfway down a line taller than the lines' space is off the
+    /// screen while its last rows are typed, so the button stops at the edge, and goes
+    /// no further than the row does.
+    nonisolated static func shift(inRow height: Double, within space: ClosedRange<Double>) -> Double {
+        let (middle, half) = (height / 2, min(touch, height) / 2)
+        let inView = min(max(middle, space.lowerBound + touch / 2), space.upperBound - touch / 2)
+        return min(max(inView, half), height - half) - middle
+    }
+
     /// How wide the circle is beside maths `pointSize` points tall, as the
     /// reader's text size scales it.
     static func width(pointSize: Double) -> Double { min(touch, pointSize * 1.1) }
+}
+
+extension View {
+    /// Puts the button at the end of a row, halfway down it or as near to that as is in
+    /// view (`LineToolsButton.shift`). It moves with the lines as they scroll, and
+    /// takes no room.
+    func toolsButton(_ button: LineToolsButton?) -> some View {
+        overlay(alignment: .trailing) {
+            button.frame(maxHeight: .infinity).visualEffect { button, row in
+                let space = row.bounds(of: .named(BesideLine.Space.lines))
+                return button.offset(
+                    y: space.map { LineToolsButton.shift(inRow: row.size.height, within: $0.minY...$0.maxY) } ?? 0)
+            }
+        }
+    }
 }

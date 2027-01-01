@@ -12,7 +12,7 @@ struct LineProgressTests {
     @Test func theDelayIsThreeHundredMilliseconds() {
         #expect(LineProgress.delay == .milliseconds(300))
         #expect(LineProgress.working.sentence == "Being worked out.")
-        #expect(LineProgress.loading.sentence == "The engine is loading.")
+        #expect(LineProgress.loading.sentence == "Getting ready to work this out.")
     }
 
     @Test func aLineShowsItIsWorkingOnlyOnceTheDelayHasPassedForWhatItWaitsFor() async throws {
