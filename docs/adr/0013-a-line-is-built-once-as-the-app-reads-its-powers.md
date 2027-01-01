@@ -71,10 +71,10 @@ operation works on the line so read, but those named below.**
      SymPy makes on the way is read as written. An odd root of what is
      real at 0 and is not shown to be real just past it has no series, but
      where the line's first term is past the order and the series is 0.
-  5. Simplify: what it gives of a line with a root past the square root is
-     held to the line at points, each worked out by itself in decimals,
-     and is the line where the two differ there. SymPy's simplify has
-     rules that hold of no root.
+  5. Simplify: what it gives of any line is held to the line at points,
+     each worked out by itself in decimals, and is the line where the two
+     differ there. SymPy's simplify has rules that hold of no root, and
+     makes cosh π + i·sinh π another number.
 
 These work with SymPy's own powers throughout, and their answers are read
 as the app reads them:

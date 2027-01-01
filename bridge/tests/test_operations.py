@@ -468,6 +468,27 @@ class ReadingTests(unittest.TestCase):
         product = ["product", ["mul", "a", ["root", ["mul", "a", "n"], 15]], "n", -3, "m"]
         self.assertEqual(self.given("simplify", product)[1], ["pow", "a", ["add", "m", 4]])
 
+    def test_what_simplify_gives_of_any_line_is_held_to_the_line(self):
+        # SymPy has √2·cosh(5π/4) for the first, which is 35.9 and not 11.6 + 11.5i.
+        pi, i = ["constant", "pi"], ["constant", "i"]
+        for angle in (pi, ["div", pi, 2], ["div", pi, 3], ["mul", 2, pi]):
+            for sign in (1, -1):
+                turned = ["mul", *([-1] if sign < 0 else []), i, ["sinh", angle]]
+                pair = ["add", ["cosh", angle], turned]
+                with self.subTest(pair):
+                    self.assertEqual(self.given("simplify", pair), pair)
+        pair = ["add", ["cosh", pi], ["mul", i, ["sinh", pi]]]
+        self.assertEqual(self.given("simplify", ["mul", "a", pair]), ["mul", "a", pair])
+        self.assertEqual(self.given("simplify", ["matrix", [pair, 1], [0, "a"]]), ["matrix", [pair, 1], [0, "a"]])
+        # However small the number is, it is held by its size.
+        self.assertNotIn("sqrt", str(self.given("simplify", ["mul", ["pow", 10, -30], pair])))
+        # What it gives rightly is given: of what comes to 0 SymPy knows no digit.
+        for line, wanted in ((["add", ["sinh", 1], ["cosh", 1], ["mul", -1, ["constant", "e"]]], 0),
+                             (["mul", ["exp", -200], ["add", ["pow", ["sin", 2], 2], ["pow", ["cos", 2], 2]]], ["exp", -200]),
+                             (["add", ["pow", ["cosh", "x"], 2], ["mul", -1, ["pow", ["sinh", "x"], 2]]], 1)):
+            with self.subTest(line):
+                self.assertEqual(self.given("simplify", line), wanted)
+
     def test_an_antiderivative_is_held_to_the_line_as_it_is_read(self):
         def integrated(line):
             return asked("integrate", line, '"x"')

@@ -20,7 +20,8 @@ never has one fails. So the same request is checked at the same points
 every time. Of a line with a root past the square root in it, the
 difference at a point is a number written with roots, which SymPy takes long
 to work out and to tell from 0: there the two that are to be equal are each
-worked out in decimals by itself, and compared (`same_at_points`). An
+worked out in decimals by itself, and compared (`same_at_points`), as what
+simplify gives of any line is. An
 antiderivative, which SymPy may find for a variable above 0 alone, is held to
 its line in decimals too, however it passed, on both sides of 0 for the
 variable and each other name (`same_on_each_side`). A root given as a decimal
@@ -139,11 +140,13 @@ def numerically_zero(value, points):
     return False
 
 
-def same_at_points(one, other, points):
+def same_at_points(one, other, points, is_by_size=False):
     """Whether two expressions are one number at the points drawn for their names, each worked out by
     itself in decimals of DIGITS significant digits, the point's among them: within TOLERANCE of each
     other, by the size of the first where that is past 1, at AGREEING points. A point where either has no
     finite value is passed over, for at most TRIES draws, and two that never have one are not the same.
+    `is_by_size`, the two are held by the size of the larger however small it is, as 10⁻³⁰·cosh π is, and by
+    what SymPy says it knows of each decimal, which of one that comes to 0 is nothing.
     Neither is made an exact number at a point, nor their difference worked out as one, as
     `numerically_zero` does: of lines with a root past the square root in them that is a number written
     with roots, of which SymPy takes seconds to say whether it is real, and searches for the polynomial it
@@ -165,7 +168,11 @@ def same_at_points(one, other, points):
             first, second = (sympy.N(each.xreplace(counts), DIGITS, subs=at) for each in (one, other))
             if all(found.is_number and not found.has(sympy.nan, sympy.zoo, sympy.oo, -sympy.oo)
                    for found in (first, second)):
-                if abs(first - second) > TOLERANCE * max(1, abs(first)):
+                within = TOLERANCE * max(abs(second) if is_by_size else 1, abs(first))
+                if is_by_size:
+                    within += sum(abs(part) * sympy.Float(2) ** (1 - part._prec)
+                                  for found in (first, second) for part in found.atoms(sympy.Float))
+                if abs(first - second) > within:
                     return False
                 agreed += 1
                 if agreed == AGREEING or not names:

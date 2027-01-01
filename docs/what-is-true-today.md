@@ -2714,11 +2714,13 @@ the engine's queue over a scripted engine.
   `a^(2/3)` for its `∛(a²)`, which is that as the app reads it and is not as the principal power, and that
   of `1/(∛(x + 1) − 1)` is `3/x + 1 − 2x/9`; the cube root
   of the integral of `∛x` from −8 to 0, which is −12, is `−∛12`; and `∛((1 + i)²·i)`, of whose −2 SymPy
-  tells no sign, is `−∛2`. What Simplify gives of a line with a root past the square root is held to the
-  line at points: `∛(⁴√(eᵇ − 1))·√a` is `√a·¹²√(eᵇ − 1)`, where SymPy's simplify has a root of −1 times
+  tells no sign, is `−∛2`. What Simplify gives of any line is held to the line at points, by the size of the
+  number however small it is: `cosh π + i·sinh π` stays as it is, where SymPy's simplify has `√2·cosh(5π/4)`,
+  another number, and `∛(⁴√(eᵇ − 1))·√a` is `√a·¹²√(eᵇ − 1)`, where it has a root of −1 times
   `¹²√(1 − eᵇ)`. An odd root of what is 0 at every value, as `∛(√(x⁴) − x²)`, is expanded as any line is.
   Where an operation is known not to give the line is said among the limits below.
   <!-- test: SymPyEngineTests.simplifyingJoinsNoOddRootWithAPowerThatWouldBeReadOtherwise -->
+  <!-- test: SymPyEngineTests.whatALineIsSimplifiedToIsTheLine -->
   <!-- test: SymPyEngineTests.everyOperationWorksOnALineAsTheAppReadsItsRoots -->
   <!-- test: SymPyEngineTests.aPowerSymPyMakesOnceTheLineIsBuiltIsReadAsTheLineIs -->
 - An integral from one number to another is held to that integral worked out in
@@ -3630,9 +3632,10 @@ beside 0, as `|a + i·x|`. Two powers with a name in their exponent are joined a
 x)²` has `1/a^(2b)` for its first term, which with 1/6 for b is 1/∛a, and not the line where a is below 0. A
 series such as that of `√(b + √a·x)`, where the i is hidden in √a, holds on one side of 0 only where a and b
 are below 0. A series of an inverse function about what is i times a number past 1, as of `tan⁻¹(√(−a) + x)`
-where a is above 1, is that of one side of 0. What Simplify would make of a line with a root past the square
-root, where it is not the line at a point, is not given, and the line as it is read is: `∛(⁴√(eᵇ − 1))·√a`
-comes back with its two roots joined and no more. Where what is under an odd root is 0 at every value and
+where a is above 1, is that of one side of 0. What Simplify would make of a line, where it is not the line at a point, is
+not given, and the line as it is read is, not made shorter: `cosh π + i·sinh π` comes back as typed, and
+`∛(⁴√(eᵇ − 1))·√a` with its two roots joined and no more. With letters that is held at points and not shown.
+What Expand and Factor give is not held to the line. Where what is under an odd root is 0 at every value and
 SymPy
 does not make it 0, as in `∛(√(x⁴) − x²)`, it stays under the root. A limit, a sum, a product and an
 integral from one number to another are worked out as SymPy builds their powers, each as it was: the limit
