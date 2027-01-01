@@ -40,4 +40,17 @@ import XCTest
         bar.drag(to: bar.withOffset(CGVector(dx: 0, dy: screen.app.frame.height * 0.7)), speed: 1500)
         XCTAssertTrue(help.waitForNonExistence(timeout: Screen.patience), "A drag down left Help open")
     }
+
+    /// A tool's example, which a long press on the tool shows, is two lines: its sheet
+    /// is as tall as those, and not half the screen.
+    func testAnExamplesSheetIsAsTallAsTheExample() {
+        let screen = Screen(worksheet: worksheet, opening: ["12-x"])
+        screen.expectAnswers(1)
+        screen.press(Screen.tools)
+        screen.key("badge Plot").press(forDuration: 1)
+        let sheet = screen.app.scrollViews.containing(.staticText, identifier: "Plot").firstMatch
+        screen.expect(sheet, "a long press on a tool shows its example")
+        let whole = screen.app.frame.height
+        XCTAssertGreaterThan(sheet.frame.minY, whole * 0.5, "The sheet is taller than its example")
+    }
 }

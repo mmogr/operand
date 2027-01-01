@@ -8,8 +8,9 @@ import SwiftUI
 /// much shorter while it shows (`EditedRow`, `LinesInPlace.stay`). Where the
 /// sentence would leave the lines too little room, as in the largest text on a
 /// closed phone, its words are drawn smaller, down to half their size, before any
-/// is left out. VoiceOver is told of the sentence as it comes, and of another that
-/// takes its place.
+/// is left out. It grows with the text to the second of the largest sizes and no
+/// further, as its sign takes width from the words and is not drawn smaller with them.
+/// VoiceOver is told of the sentence as it comes, and of another that takes its place.
 struct SavingNotice: View {
     let session: Session
     let pointSize: Double
@@ -22,6 +23,7 @@ struct SavingNotice: View {
             if let sentence = session.savingSentence {
                 NoticeRow(sentence: sentence, dismiss: nil)
                     .minimumScaleFactor(0.5)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                     .padding(.horizontal).padding(.vertical, pointSize / 4)
                 Rectangle().fill(Quiet.rule).frame(height: 1).padding(.horizontal, LineGround.margin)
                     .accessibilityHidden(true)

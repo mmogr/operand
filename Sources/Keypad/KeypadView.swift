@@ -106,7 +106,8 @@ extension KeypadView {
         let names = KeyTable.keys.filter { $0.letter == .function }.map(\.label)
         let margins = 2 * KeyLabel.margin
         let sizes = WordSize(names: names, room: column - margins, growth: growth, width: drawing.nameWidth)
-        return sizes.size(ofWidth: drawing.nameWidth(key.label), in: width - margins)
+        return sizes.size(
+            of: key.label, width: drawing.nameWidth(key.label), in: width - margins, isOnTwoColumns: width > column)
     }
 
     /// A key, which a tap presses; one that offers others while it is held; and

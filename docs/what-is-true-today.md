@@ -1831,7 +1831,10 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.theKeypadTakesItsShareWhereItHasSixRowsAndNoMoreThanItNeedsWhereItHasFour -->
 - The keypad is as tall as its rows of keys and the space around each, and the
   lines have the rest of the height. The graph, where it has the keypad's
-  place, has the same.
+  place, has the same, and no tab is amber while it does, as no key is shown. Beneath
+  a bar across the top the lines fade out over 12 points where there are more above,
+  and a line that is scrolled to is whole beneath that. Both are seen in pictures and
+  held by no test.
   <!-- test: KeypadTests.theKeypadsHeightIsThatOfItsKeys -->
 - A key takes a touch to halfway across the space around it, so one between two keys
   is always on one of them. On the lowest screen, an iPhone SE's, a key is drawn 38.3
@@ -1896,12 +1899,13 @@ the engine's queue over a scripted engine.
   shows it upright in the same font, so the letters e and i are told from
   the constants. No other key is drawn so: the times key keeps an upright
   `×`. A letter and a constant grow with the reader's text size as the digits do. The
-  functions' names grow as far as the widest of three letters has room for, all of
-  them that have room at that size alike, and the longer ones are alike too. A longer
-  one at most a tenth wider than those, as erfi, is of their size.
-  <!-- test: KeypadTests.aLongerNameLittleWiderThanTheShortOnesIsOfTheirSize -->
-  <!-- test: KeypadTests.eachShortNameIsAsLargeAsTheWidestOfThemHasRoomFor -->
-  <!-- test: KeypadTests.theLongerNamesAreAllOfOneSizeAndALongOneOnAWideKeyIsAsTheShortOnes -->
+  functions' names grow by how many letters they have, up to three, four, or more: all
+  of as many are of one size, the largest they have room for, and none is more than a
+  quarter larger than those a letter longer, as sin is beside asin. A long name on a key
+  of two columns is as large as the short ones.
+  <!-- test: KeypadTests.eachNameIsAsLargeAsOneOfAsManyLettersAndNoMoreThanAQuarterLargerThanTheNext -->
+  <!-- test: KeypadTests.eachIsNoLargerThanItsKeyHasRoomFor -->
+  <!-- test: KeypadTests.aLongNameOnAKeyOfTwoColumnsIsAsTheShortOnes -->
   <!-- test: KeypadTests.noNameIsLargerThanTheTextNorSmallerThanAtTheUsualSize -->
   <!-- test: KeypadTests.onlyTheKeysThatTypeANameAConstantOrAFunctionAreLettersAndTimesIsNotOne -->
   <!-- test: KeypadTests.eachTabsLettersAreDrawnByTheCallerItalicForANameAndUprightForAConstant -->
@@ -2472,8 +2476,8 @@ the engine's queue over a scripted engine.
   unfolds it. A title is at one size, as it is typed and as
   the worksheet opens, and in the largest text; one wider than its row takes as many
   rows as it needs, and so does what is in the place of none. Return ends a title, and
-  what is pasted on more than one row is one. A tap beside a short title folds the
-  section. `make test-ui`
+  what is pasted on more than one row is one. The rule begins after a title's letters,
+  and a tap on it folds the section, which leaves the title where it was. `make test-ui`
   types, opens and taps them. In the largest text how many lines a section holds
   is beneath its title, which is seen in pictures and held by no test.
   <!-- test: AppUITests.aFieldHasRoomBesideATitleThatFitsAndTheRowForOneThatDoesNot -->
@@ -2686,7 +2690,7 @@ the engine's queue over a scripted engine.
 - Help, opened from the toolbar's menu, says how a function is defined and called,
   with "defines f" beside the definition as its line has it, and what each key
   offers while it is held, as "eˣ offers e", then lists every operation of the table as its worked examples, then Plot as a plotted line, and a long press on a badge
-  shows its own. Each operation's
+  shows its own, on a sheet as tall as that is, which `make test-ui` opens. Each operation's
   is drawn by the views a worksheet line is drawn by: the operation's name,
   the expression, and the answer the table gives, so none waits for the
   engine. Substitute also shows what is put in place of the name, as
@@ -3445,7 +3449,8 @@ the engine's queue over a scripted engine.
   and of another that takes its place, in an announcement made at once.
   Where it would leave the lines too little room, as in the largest text on
   a closed phone, its words are drawn smaller, down to half their size,
-  before any is left out. `make test-ui` has a save fail in a simulator of a
+  before any is left out. It grows with the text to the second of the largest
+  sizes. `make test-ui` has a save fail in a simulator of a
   closed phone, upright, and finds the sentence on screen above lines that
   were dragged down; that it is said aloud was not heard, and it was not
   seen on a phone on its side or opened, nor in the largest text by a test.

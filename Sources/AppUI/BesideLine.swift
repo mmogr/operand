@@ -21,6 +21,7 @@ struct BesideLine: ViewModifier {
 
     /// The bands of a phone's folds, in the worksheet's space.
     @Environment(\.folds) private var folds
+    @Environment(\.linesFade) private var fade
 
     /// The space the lines have, the row that asks what goes in place of a name
     /// among them, and that of the lines, the keypad and the graph.
@@ -48,12 +49,13 @@ struct BesideLine: ViewModifier {
             }
         content
             .backgroundPreferenceValue(MathsPlace.self) { maths in
-                Color.clear.onGeometryChange(for: Row?.self) { [folds] row in
+                Color.clear.onGeometryChange(for: Row?.self) { [folds, fade] row in
                     guard let lines = row.bounds(of: .named(Space.lines)) else { return nil }
                     let corner = row.bounds(of: .named(Space.worksheet))?.origin ?? .zero
                     return Row(
                         size: row.size, maths: maths.map { row[$0] }.map { $0.minY...$0.maxY },
-                        lines: lines.minY...lines.maxY, folds: folds.map { $0.offsetBy(dx: corner.x, dy: corner.y) })
+                        lines: min(lines.minY + fade, lines.maxY)...lines.maxY,
+                        folds: folds.map { $0.offsetBy(dx: corner.x, dy: corner.y) })
                 } action: {
                     row = $0
                 }

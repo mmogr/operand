@@ -79,9 +79,9 @@ import Worksheet
     /// beneath it, as in the last rows of a brace; and otherwise as near as shows all
     /// of it, which is `nil`.
     func anchor(for line: LineID) -> UnitPoint? {
-        guard let height, height.line == line, height.points > room else { return nil }
-        guard let caret = height.caretToShow, caret.upperBound > room else { return .top }
-        return UnitPoint(x: 0.5, y: min(1, (caret.upperBound - room) / (height.points - room)))
+        guard let height, height.line == line, height.points > seen else { return nil }
+        guard let caret = height.caretToShow, caret.upperBound > seen else { return .top }
+        return UnitPoint(x: 0.5, y: min(1, (caret.upperBound - seen) / (height.points - seen)))
     }
 
     /// How far a list that shows what it scrolls from `first` to `last` points down
@@ -203,7 +203,10 @@ import Worksheet
     }
 
     /// Whether the row is taller than the list.
-    var isTaller: Bool { height.map { $0.points > room } == true }
+    var isTaller: Bool { height.map { $0.points > seen } == true }
+
+    /// How much of the list a line can be seen in: not what its lines fade in.
+    private var seen: Double { places?.inView.map { $0.upperBound - $0.lowerBound } ?? room }
 
     /// Whether the row is where it `was` and as tall, with its caret elsewhere.
     func hasOnlyItsCaretMoved(since was: Height?) -> Bool {

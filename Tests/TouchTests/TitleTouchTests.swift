@@ -193,8 +193,10 @@ import XCTest
         let title = "Loan repayments"
         let screen = try holdTheSizeOfATitle(title, more: " over thirty years at two rates", textIsLargest: false)
         let field = screen.app.textFields.matching(NSPredicate(format: "value == %@", title)).firstMatch
+        let start = field.frame.minX
         field.place(across: 1).withOffset(CGVector(dx: 40, dy: 0)).tap()
         screen.expect(screen.text("1 line folded"), "a tap beside a title folds its section")
+        XCTAssertEqual(field.frame.minX, start, accuracy: 0.1, "The title moved as its section was folded")
     }
 
     /// A title too long for its row, in the largest text: it is on more rows, whose

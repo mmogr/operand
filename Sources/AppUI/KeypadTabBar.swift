@@ -13,6 +13,9 @@ import SwiftUI
 /// run, there is no tab bar.
 struct KeypadTabBar<Bar: ToolbarContent, Content: View>: View {
     let chosen: KeypadTab
+    /// Whether the keypad is on screen. Without it no tab is amber, as none of their
+    /// keys is there to be pressed.
+    let showsKeys: Bool
     /// Takes a tap on a tab, on the one that is chosen too.
     let choose: (KeypadTab) -> Void
     @ToolbarContentBuilder let toolbar: Bar
@@ -27,14 +30,14 @@ struct KeypadTabBar<Bar: ToolbarContent, Content: View>: View {
             TabView(selection: Binding(get: { chosen }, set: { choose($0) })) {
                 ForEach(KeypadTab.allCases, id: \.self) { tab in
                     Tab(value: tab) {
-                        // The toolbar is white, and only the tab chosen is amber.
+                        // The toolbar is white, and only the tab whose keys show is amber.
                         NavigationStack { empty.toolbar { toolbar } }.tint(.white)
                     } label: {
                         Image(uiImage: Self.picture(of: tab)).accessibilityLabel(Text(tab.name))
                     }
                 }
             }
-            .tint(KeypadView.amber)
+            .tint(showsKeys ? KeypadView.amber : .white)
             .onGeometryChange(for: EdgeInsets.self) {
                 $0.safeAreaInsets
             } action: {

@@ -31,9 +31,9 @@ struct SliderRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if textSize.isAccessibilitySize {
-                HStack {
+                HStack(spacing: 12) {
                     value
-                    Spacer()
+                    Spacer(minLength: 0)
                     field(.lower)
                     Text("to").foregroundStyle(Quiet.words).accessibilityHidden(true)
                     field(.upper)

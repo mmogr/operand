@@ -61,19 +61,16 @@ struct SectionsSessionTests {
     }
 
     /// Of a row 300 points wide: a title that fits, whatever is left of the row, one
-    /// that does not, one shorter than the placeholder, and none in larger text,
-    /// where the placeholder is wider than the row.
+    /// that does not, and a short one, after whose letters the rule begins.
     @Test func aFieldHasRoomBesideATitleThatFitsAndTheRowForOneThatDoesNot() {
-        func widths(_ title: Double, placeholder: Double = 126) -> [Double] {
-            let widths = TitleRoom.widths(title: title, placeholder: placeholder, room: 300)
+        func widths(_ title: Double) -> [Double] {
+            let widths = TitleRoom.widths(title: title, room: 300)
             return [widths.taken, widths.drawn]
         }
         #expect(widths(160) == [160, 176])
         #expect(widths(300) == [300, 316])
         #expect(widths(301) == [300, 300])
-        #expect(widths(50) == [126, 126])
-        #expect(widths(150, placeholder: 370) == [300, 300])
-        #expect(widths(370, placeholder: 370) == [300, 300])
+        #expect(widths(50) == [50, 66] && widths(10) == [10, 44])
     }
 
     /// Return ends the title and leaves it, at its end and in the middle of it, and

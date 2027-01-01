@@ -19,9 +19,13 @@ struct DividerRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: isFolded ? "chevron.right" : "chevron.down")
-                .foregroundStyle(KeypadView.amber)
-                .accessibilityHidden(true)
+            // As wide folded as not, so the title stays where it is.
+            ZStack {
+                Image(systemName: "chevron.down").hidden()
+                Image(systemName: isFolded ? "chevron.right" : "chevron.down")
+            }
+            .foregroundStyle(KeypadView.amber)
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 TitleRoom {
                     field
@@ -30,7 +34,6 @@ struct DividerRow: View {
                     Text(title.isEmpty ? Self.untitled : title).font(.headline).foregroundStyle(Quiet.words)
                         .padding(.vertical, 0.8)  // About what a field has over its letters and beneath.
                         .opacity(title.isEmpty ? 1 : 0).allowsHitTesting(false).accessibilityHidden(true)
-                    Text(Self.untitled).font(.headline).hidden()
                 }
                 if isFolded, textSize.isAccessibilitySize { folded }
             }
@@ -93,10 +96,9 @@ struct DividerRow: View {
     }
 }
 
-/// A field as wide as its title, up to the width there is, and no narrower than its
-/// placeholder, so that a tap beside a short title is not on it, and as tall as the
-/// rows the title takes. It is given the field, then its title, or the placeholder
-/// where there is none, and the placeholder, both as text.
+/// A field as wide as its title, up to the width there is, so that the rule begins
+/// after its letters, and as tall as the rows the title takes. It is given the field,
+/// then its title, or the placeholder where there is none, as text.
 ///
 /// The widths and the height are those of the text. The field takes all the width it
 /// is given, and is a row taller for a moment as it is given the return key's new
@@ -106,17 +108,18 @@ struct TitleRoom: Layout {
     /// no more than the two spaces around the rule, or the margin of the row. One just
     /// as wide as its title has been seen to put the last word on another row.
     static let beside = 16.0
+    /// The least it is drawn, over what is after it, so a finger finds a title of one
+    /// letter.
+    static let least = 44.0
 
     /// How wide the field is in the row, and how wide it is drawn, of a title
     /// `title` points wide where there are `room`.
-    nonisolated static func widths(title: Double, placeholder: Double, room: Double) -> (taken: Double, drawn: Double) {
-        let taken = min(max(title, placeholder), room)
-        return (taken, title <= room ? max(taken, title + beside) : taken)
+    nonisolated static func widths(title: Double, room: Double) -> (taken: Double, drawn: Double) {
+        title <= room ? (title, max(least, title + beside)) : (room, room)
     }
 
     private func widths(in room: CGFloat?, _ subviews: Subviews) -> (taken: Double, drawn: Double) {
-        let (title, placeholder) = (subviews[1].sizeThatFits(.unspecified), subviews[2].sizeThatFits(.unspecified))
-        return Self.widths(title: title.width, placeholder: placeholder.width, room: room.map(Double.init) ?? .infinity)
+        Self.widths(title: subviews[1].sizeThatFits(.unspecified).width, room: room.map(Double.init) ?? .infinity)
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

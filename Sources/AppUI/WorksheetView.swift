@@ -183,12 +183,13 @@ public struct WorksheetView: View {
                                 self.section(section, size: size, layout: layout)
                             }
                         }
-                        .padding(.vertical)
+                        .modifier(LinesMargin())
                         .modifier(ContentHeight(session: session, room: edited.all))
                         .modifier(KeepsPlaces(session: session, edited: edited))
                     }
                     .modifier(ShowsEditedRow(session: session, edited: edited, proxy: proxy, revealed: $revealed))
                     .modifier(KeepsItsLines(edited: edited, worksheet: session.history.present))
+                    .modifier(LinesFade())
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .besides(in: edited.all)
