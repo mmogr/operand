@@ -36,6 +36,9 @@ struct AnswerView: View {
     /// What is drawn in place of the form where that is wider than its space, if
     /// anything is.
     var instead: Instead?
+    /// Whether one that a tap does not turn takes a drag along it, where it is wider
+    /// than its space. In a row that is a button it is the row that has the touch.
+    var isScrolled = false
     /// How far outside itself it takes the tap that turns it.
     var reach = EdgeInsets()
     /// The answer's font size in points at the default text size.
@@ -68,7 +71,7 @@ struct AnswerView: View {
                     .accessibilityHint(Text("Turns the result to its next form."))
                     .accessibilityAction { turn() }
             } else {
-                drawn(form).allowsHitTesting(false)
+                drawn(form).allowsHitTesting(isScrolled)
             }
         } else if let sentence {
             SaidOfALine(sentence)

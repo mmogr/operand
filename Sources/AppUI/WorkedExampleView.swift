@@ -41,6 +41,6 @@ struct WorkedExampleView: View {
     }
 
     private func answer(_ example: WorkedExample) -> some View {
-        AnswerView(form: example.answer, sentence: nil, pointSize: pointSize, turn: nil)
+        AnswerView(form: example.answer, sentence: nil, isScrolled: true, pointSize: pointSize, turn: nil)
     }
 }

@@ -51,14 +51,20 @@ extension View {
     }
 }
 
-/// Keeps the height of the lines in `room`, and whether a slider is dragged.
+/// Keeps the height of the lines in `room`, with the margin of the list in which they
+/// fade out, and whether a slider is dragged.
 struct ContentHeight: ViewModifier {
     let session: Session
     let room: LinesRoom
+    @Environment(\.linesFade) private var fade
 
     func body(content: Content) -> some View {
         content
-            .onGeometryChange(for: CGFloat.self, of: \.size.height) { room.take(lines: $0) }
+            .onGeometryChange(for: Double.self) { [fade] in
+                $0.size.height + fade
+            } action: {
+                room.take(lines: $0)
+            }
             .onChange(of: session.isSliding, initial: true) { room.isSliding = $1 }
     }
 }

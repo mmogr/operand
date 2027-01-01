@@ -23,9 +23,12 @@ struct WorksheetBar<Content: View>: View {
     @State private var showsVariables = false
     @State private var asksToClear = false
     @State private var isAtTheSide = false
+    @Environment(\.horizontalSizeClass) private var widthClass
 
     var body: some View {
-        KeypadTabBar(chosen: session.editor.face.tab, choose: choose) {
+        KeypadTabBar(
+            chosen: session.editor.face.tab, showsKeys: !showsGraph || widthClass == .regular, choose: choose
+        ) {
             WorksheetToolbar(
                 canUndo: session.canUndo, canRedo: session.canRedo, undo: systemUndo.undo, redo: systemUndo.redo,
                 canClear: session.history.present.canClear, clear: { asksToClear = true },
@@ -35,6 +38,7 @@ struct WorksheetBar<Content: View>: View {
                 showsGraph: $showsGraph, dropOnGraph: dropOnGraph)
         } content: {
             content
+                .environment(\.linesFade, isAtTheSide ? 0 : LinesFade.height)
                 .onGeometryChange(for: Bool.self) {
                     WorksheetToolbar.isAtTheSide($0.safeAreaInsets)
                 } action: {
