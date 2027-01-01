@@ -103,7 +103,7 @@ class PieceTests(unittest.TestCase):
 
     def test_a_definite_one_of_a_power_is_given_only_where_what_it_is_of_is_shown_never_to_be_0(self):
         def given(base, exponent, low, high, beside=1):
-            return reply(["integral", ["mul", beside, ["pow", base, exponent]], "x", low, high]) != REFUSED
+            return "forms" in reply(["integral", ["mul", beside, ["pow", base, exponent]], "x", low, high])
 
         # That of xᵃ from 0 is 1/(a + 1) where a is above −1 alone, and each of the others has a pole between its ends
         # at some whole power, and an answer with a value there, which no numbers drawn for the names show.

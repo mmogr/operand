@@ -15,6 +15,7 @@ from bridge.tests.test_coding import request
 from bridge.tests.test_operations import Draws, value
 
 A, B, X, Y = sympy.symbols("a b x y")
+UNTOLD = ["div", ["mul", "a", ["sin", "x"]], "x"]
 SQUARES = ["add", ["pow", "x", 2], ["pow", "a", 2]]
 
 
@@ -197,7 +198,11 @@ class DefiniteTests(unittest.TestCase):
             with self.subTest(a=a):
                 self.assertAlmostEqual(value(found["forms"][0]["expression"], {"a": a}), summed(line, 1, 3, {"a": a}), 5)
         line = ["div", ["pow", "x", 3], ["add", ["mul", "a", ["pow", "x", 2]], "b"]]
-        self.assertEqual(reply(["integral", line, "x", 0, "a"]), {"version": 5, "failed": "check-failed"})
+        found = reply(["integral", line, "x", 0, "a"])
+        self.assertEqual(found["only-where"], [["gt", ["mul", "b", ["add", ["pow", "a", 3], "b"]], 0]])
+        for names in ({"a": 2, "b": 3}, {"a": -1, "b": 4}, {"a": -2, "b": -1}):
+            with self.subTest(names):
+                self.assertAlmostEqual(value(found["forms"][0]["expression"], names), summed(line, 0, names["a"], names), 5)
 
     def test_one_mended_has_no_integral_left_undone_in_it(self):
         # SymPy does not do it with x − a multiplied out.
@@ -253,7 +258,7 @@ class DefiniteTests(unittest.TestCase):
                 self.assertAlmostEqual(float(found) / summed(line, low, high, at), 1, 6)
 
     def test_a_line_is_checked_no_further_than_each_integral_in_it(self):
-        told, untold = ["integral", ["mul", ["sqrt", "a"], "x"], "x", 0, 1], ["integral", ["pow", ["add", "x", "a"], -2], "x", 0, 3]
+        told, untold = ["integral", ["mul", ["sqrt", "a"], "x"], "x", 0, 1], ["integral", UNTOLD, "x", 0, ["constant", "infinity"]]
         plain = ["integral", "x", "x"]
         for line, checked in ((told, "numerically"), (untold, "no"), (["add", told, untold], "no"), (["add", plain, untold], "no"),
                               (["add", plain, told], "numerically"), (["add", plain, ["integral", ["mul", "a", "x"], "x", 0, 1]], "symbolically")):
@@ -262,13 +267,14 @@ class DefiniteTests(unittest.TestCase):
         # An antiderivative worked out by Integrate, and a solution put back into its equation, have checks of their own.
         inner = ["integral", ["div", 1, ["add", "x", "y"]], "x", 0, 1]
         for line in (inner, ["integral", inner, "y"]):
-            self.assertEqual(reply(line, "integrate", '"y"')["checked"], "symbolically")
-        self.assertEqual(reply(["integral", inner, "y"])["checked"], "no")
-        self.assertEqual(reply(["eq", ["integral", ["div", 1, ["add", "x", "a"]], "x", 0, 1], 1], "solve", '"a"')["checked"], "symbolically")
+            self.assertEqual(reply(line, "integrate", '"y"')["checked"], "numerically")
+        self.assertEqual(reply(["integral", ["mul", "y", untold], "y"], "integrate", '"y"')["checked"], "symbolically")
+        self.assertEqual(reply(["integral", ["mul", "y", untold], "y"])["checked"], "no")
+        self.assertEqual(reply(["eq", untold, 1], "solve", '"a"')["checked"], "symbolically")
 
     def test_what_is_not_told_says_it_was_not_checked(self):
-        # Where a is between −1 and 0 the line has a pole.
-        self.assertEqual(reply(["integral", ["div", 1, ["add", "x", "a"]], "x", 0, 1])["checked"], "no")
+        # The numbers of one that swings all the way to ∞ do not settle.
+        self.assertEqual(reply(["integral", UNTOLD, "x", 0, ["constant", "infinity"]])["checked"], "no")
         self.assertEqual(reply(["integral", ["pow", "x", "a"], "x", 0, 1]), {"version": 5, "failed": "could-not-do-this"})
 
     def test_one_with_no_name_is_the_lines_or_is_not_given(self):
