@@ -81,7 +81,7 @@ class StatementTests(unittest.TestCase):
         ((A + root(A ** 2 + 1), GT), [], [0]), ((A - root(A ** 2 + 1), GT), None, [0]), ((A - root(A ** 2 - 1), GT), [(A, GE, 1)], [1, -1]),
         ((A + root(A ** 2 - 1), GT), [(A, GE, 1)], [1, -1]), ((1 - root(1 - A), GT), [(A, LE, 1), (A, GT, 0)], [0, 1]),
         ((1 - root(A), GE), [(A, GE, 0), (A, LE, 1)], [0, 1]), ((1 - root(A), NE), [(A, NE, 1)], [1]), ((1 + root(A), NE), [], [1, 0]),
-        ((I + root(A), NE), [], [-1]), ((I - root(A), NE), [(A + 1, NE, 0)], [-1]),
+        ((I + root(A), NE), [], [-1]), ((I - root(A), NE), [(A, NE, -1)], [-1]),
         (((root(1 - A) - 1) / A, GT), None, [0, 1]),
         ((A + root(A ** 2 - 1), GE, 1), [(A, GE, 1)], [1, -1]),
         ((A - root(A ** 2 - 1), GE, 1), [(A, LE, 1), (A, GE, 1), (A ** 2, GE, 1)], [1, -1]),

@@ -375,6 +375,9 @@ class Checks:
         # The condition the result holds under, as cases.of_one takes it: none
         # for one that holds wherever it has a value.
         self.only_where = ()
+        # Every statement of the letters that the solutions of an equation are under (stands.Needs), or None where
+        # they are not told.
+        self.needs = None
         # What each template worked out so far came to (templates.py), and
         # the checks their working passed.
         self.worked = {}

@@ -25,13 +25,13 @@ def root(under):
 SQUARES = root(add(power("a", 2), power("b", 2)))
 MEETS = {"ge": lambda value: value >= 0, "gt": lambda value: value > 0, "le": lambda value: value <= 0,
             "ne": lambda value: value != 0}
-# Each side, the variable, the count of its roots and what they ask of the names, each beside 0.
+# Each side, the variable, the count of its roots and what they ask of the names, each beside 0 or the number given.
 FORMULAS = (
     (root("x"), "a", "x", 1, [("ge", "a")]), (root(add("x", "a")), "b", "x", 1, [("ge", "b")]),
     ("T", times(2, PI, root(over("L", "g"))), "L", 1, [("ge", "T"), ("ne", "g")]),
     ("T", times(2, PI, root(over("L", "g"))), "g", 1, [("gt", "T"), ("ne", "L")]),
-    ("v", root(times(2, "g", "h")), "h", 1, [("ge", "v")]), ("c", SQUARES, "a", 2, [("ge", "c")]),
-    ("f", over(1, times(2, PI, root(times("L", "C")))), "C", 1, [("gt", "f")]),
+    ("v", root(times(2, "g", "h")), "h", 1, [("ge", "v"), ("ne", "g")]), ("c", SQUARES, "a", 2, [("ge", "c")]),
+    ("f", over(1, times(2, PI, root(times("L", "C")))), "C", 1, [("gt", "f"), ("ne", "L")]),
     ("r", root(over("A", PI)), "A", 1, [("ge", "r")]),
     ("v", root(over(times("G", "M"), "r")), "r", 1, [("gt", "v"), ("ne", "G"), ("ne", "M")]),
     (root(less(1, over(power("v", 2), power("c", 2)))), "t", "v", 2, [("ge", "t"), ("ne", "c")]),
@@ -39,11 +39,13 @@ FORMULAS = (
     (add(times("a", root("x")), "b"), "c", "x", 1, [("ge", over(add(times(-1, "b"), "c"), "a"))]),
     (over("a", root("x")), "b", "x", 1, [("gt", over("a", "b"))]),
     (over(add(root("x"), "a"), less(root("x"), "b")), "c", "x", 1,
-     [("le", over(add("a", times("b", "c")), less(1, "c"))), ("ne", add("a", "b"))]),
-    (root(over(less("x", "a"), less("x", "b"))), "c", "x", 1, [("ge", "c"), ("ne", less("a", "b"))]),
+     [("le", over(add("a", times("b", "c")), less(1, "c"))), ("ne", "a", times(-1, "b"))]),
+    (root(over(less("x", "a"), less("x", "b"))), "c", "x", 1, [("ge", "c"), ("ne", "a", "b"), ("ne", "c", 1)]),
     # What is under the root is past the second degree.
-    ("q", root(add(times(power("p", 2), power("c", 2)), times(power("m", 2), power("c", 4)))), "c", 4, [("ge", "q")]),
-    (root(add(power("x", 3), times("a", "x"))), "b", "x", 3, [("ge", "b")]),
+    ("q", root(add(times(power("p", 2), power("c", 2)), times(power("m", 2), power("c", 4)))), "c", 4, [("ge", "q"), ("ne", "m")]),
+    # A root as the formula of the third degree writes it divides by the cube root of what is not to be 0.
+    (root(add(power("x", 3), times("a", "x"))), "b", "x", 3, [("ge", "b"), ("ne", add(
+        times(-9, power("b", 2)), times(root(3), root(add(times(4, power("a", 3)), times(27, power("b", 4)))))))]),
     (root(add(power("x", 6), times("a", power("x", 3)))), "b", "x", 6, [("ge", "b")]),
     # The square root is written twice, or as a power.
     (times("a", root("x")), add("b", root("x")), "x", 1, [("ge", over("b", add("a", -1)))]),
@@ -51,17 +53,16 @@ FORMULAS = (
     # It is met at every value of a.
     (root("x"), power("a", 2), "x", 1, []), (root(power("x", 2)), power("a", 2), "x", 2, []),
     # What the root is to be has no name in it.
-    (root(times("a", "x")), 3, "x", 1, []), (root(times("a", "x")), UNIT, "x", 1, []),
-    (root(times("a", "x")), add(1, times(root(2), UNIT)), "x", 1, []), (root(add("x", "a")), 0, "x", 1, []),
+    (root(times("a", "x")), 3, "x", 1, [("ne", "a")]), (root(times("a", "x")), UNIT, "x", 1, [("ne", "a")]),
+    (root(times("a", "x")), add(1, times(root(2), UNIT)), "x", 1, [("ne", "a")]), (root(add("x", "a")), 0, "x", 1, []),
     (root(over("a", "x")), 3, "x", 1, [("ne", "a")]), (add(root("x"), "a"), add("a", 3), "x", 1, []),
     (over(root("x"), less(root("x"), "a")), 0, "x", 1, [("ne", "a")]),
     (over(1, root(add("x", "a"))), 3, "x", 1, []),
     # The variable is under two roots, or beside one, or under one of another index.
     (root("x"), root("a"), "x", 1, []), (root("x"), ["abs", "a"], "x", 1, []),
-    (times("x", root(less("x", "a"))), 0, "x", 2, []), (root(add("x", 1)), root(times("a", "x")), "x", 1, []),
-    (root(add(times(2, "x"), "a")), times(2, root(add(times("b", "x"), "c"))), "x", 1, []),
+    (times("x", root(less("x", "a"))), 0, "x", 2, []), (root(add("x", 1)), root(times("a", "x")), "x", 1, [("ne", "a", 1)]),
     (root(less(power("x", 2), "a")), times(3, root(power("a", 2))), "x", 2, []),
-    (["root", over(less("x", "a"), "b"), 4], ["root", "x", 4], "x", 1, [("ne", "b")]),
+    (["root", over(less("x", "a"), "b"), 4], ["root", "x", 4], "x", 1, [("ne", "b"), ("ne", "b", 1)]),
     (power("x", over(over("a", "a"), 2)), 3, "x", 1, [("ne", "a")]),
 )
 
@@ -89,9 +90,12 @@ class ReplyTests(unittest.TestCase):
                 reply = asked(left, right, variable)
                 self.assertNotIn("failed", reply)
                 self.assertEqual((len(listed(reply)), reply.get("only-where", []), reply.get("remarks"), reply["checked"]),
-                                 (count, [[relation, part, 0] for relation, part in said], None, "symbolically"))
+                                 (count, [[relation, part, *(bound or (0,))] for relation, part, *bound in said], None, "symbolically"))
                 self.holds(typed(["eq", left, right]), sympy.Symbol(variable),
-                           [built(value) for value in listed(reply)], said)
+                           [built(value) for value in listed(reply)], [(one[0], less(one[1], one[2]) if one[2:] else one[1]) for one in said])
+        # Where the method declines the names are given: b is not to be 1/2.
+        reply = asked(root(add(times(2, "x"), "a")), times(2, root(add(times("b", "x"), "c"))))
+        self.assertEqual((len(listed(reply)), reply["only-where"]), (1, ["a", "b", "c"]))
 
     def holds(self, equation, variable, found, said):
         """Puts each root back at values of the other names: that it solves the equation where what is said
@@ -130,7 +134,7 @@ class ReplyTests(unittest.TestCase):
             for left in (root(times("a", "x")), root(over("x", "a"))):
                 with self.subTest(left=left, value=value):
                     self.assertEqual(asked(left, value).get("failed"), "no-solution")
-        # Nor is one given of √x + a = a − 3.
+        # At a = 0 the first has a side of 0 alone and the second no value, and neither is −3. Nor is one given of √x + a = a − 3.
         self.assertEqual(asked(add(root("x"), "a"), less("a", 3)).get("failed"), "no-solution")
 
     def test_a_name_in_what_the_root_is_to_be_does_not_make_it_vary(self):
@@ -139,8 +143,9 @@ class ReplyTests(unittest.TestCase):
                            (["ln", 6], add(LN2, ["ln", 3])), (["ln", 4], times(2, LN2))):
             left = times(root("x"), add(times("a", one), 1))
             with self.subTest(one):
-                # It is to be −1, but where both sides are 0, and every number from 0 up is a root there.
-                self.assertEqual(asked(left, less(-1, times("a", other))).get("failed"), "cannot-solve")
+                # It is to be −1, but where both sides are 0, and every number is a root there.
+                reply = asked(left, less(-1, times("a", other)))
+                self.assertEqual((reply["failed"], [part[0] for part in reply["only-where"]]), ("no-solution", ["ne"]))
                 reply = asked(left, add(1, times("a", other)))
                 self.assertEqual((listed(reply), [part[0] for part in reply["only-where"]]), ([1], ["ne"]))
         # With cos π/7 it varies, and at a where both sides are 0 every number from 0 up is a root.
@@ -217,7 +222,7 @@ class ReplyTests(unittest.TestCase):
         for left, right, variable, said in (
                 (root("x"), "a", "x", [["ge", "a", 0]]), (root("x"), power("a", 2), "x", None),
                 (root(over("a", "x")), 3, "x", [["ne", "a", 0]]), (power("x", over(-1, 2)), "a", "x", [["gt", "a", 0]]),
-                ("v", root(times(2, "g", "h")), "h", [["ge", "v", 0]]),
+                ("v", root(times(2, "g", "h")), "h", [["ge", "v", 0], ["ne", "g", 0]]),
                 (root("x"), add("a", "b"), "x", [["ge", add("a", "b"), 0]]),
                 (over("a", root("x")), "b", "x", [["gt", over("a", "b"), 0]]), (["root", "x", 4], power("a", 2), "x", None),
                 (times(root("x"), root("b")), root("a"), "x", ["a", "b"])):
@@ -229,24 +234,24 @@ class ReplyTests(unittest.TestCase):
         square, over_square = lambda name: power(name, 2), lambda one, other: over(power(one, 2), power(other, 2))
         ellipse = add(over_square("x", "a"), over_square("y", "b"))
         for left, right, variable, said in (
-                (root(square("x")), "a", "x", [["ge", "a", 0]]), (ellipse, 1, "x", [["ne", "a", 0]]),
-                ("Z", root(add(square("R"), square(times("w", "L")))), "L", [["ge", "Z", 0]]),
+                (root(square("x")), "a", "x", [["ge", "a", 0]]), (ellipse, 1, "x", [["ne", "a", 0], ["ne", "b", 0]]),
+                ("Z", root(add(square("R"), square(times("w", "L")))), "L", [["ge", "Z", 0], ["ne", "w", 0]]),
                 ("A", times(["constant", "pi"], "r", root(add(square("r"), square("h")))), "h", [["ge", over("A", "r"), 0]]),
                 # Three of b·∛c, one quotient, and what a logarithm is of.
-                (over("b", "c"), power(over("x", less("a", "m")), 3), "x", [["ne", less("a", "m"), 0]]),
-                (power(over("a", "x"), 3), times(18, "m"), "x", [["ne", "a", 0]]),
-                (add(over(1, power("x", 3)), "b"), 1, "x", None),
-                (add(over(1, add("x", "m")), over("b", "m")), "b", "x", [["ne", "m", 0]]),
+                (over("b", "c"), power(over("x", less("a", "m")), 3), "x", [["ne", "a", "m"], ["ne", "c", 0]]),
+                (power(over("a", "x"), 3), times(18, "m"), "x", [["ne", "a", 0], ["ne", "m", 0]]),
+                (add(over(1, power("x", 3)), "b"), 1, "x", [["ne", "b", 1]]),
+                (add(over(1, add("x", "m")), over("b", "m")), "b", "x", [["ne", "b", 0], ["ne", "m", 0], ["ne", "m", 1]]),
                 (add(["ln", less(square("x"), times("c", "x"))], ["ln", less("x", "k")]), 9, "k",
                  [["gt", add(times(-1, "c", "x"), square("x")), 0]])):
             reply = asked(left, right, variable)
             self.assertEqual((reply.get("only-where"), reply.get("remarks")), (said, None), (left, right))
         # What is said is of the values at which the route's writing has one, though the method's has none there.
         for left, right, variable, said in (
-                (over(1, "v"), add(over("k", times("m", "s")), over(1, "m")), "s", [["ne", "k", 0], ["ne", "m", 0], ["ne", "v", 0]]),
+                (over(1, "v"), add(over("k", times("m", "s")), over(1, "m")), "s", [["ne", "k", 0], ["ne", "m", 0], ["ne", "m", "v"], ["ne", "v", 0]]),
                 ("w", root(less(over("k", "m"), power(over("b", times(2, "m")), 2))), "b", [["ge", "w", 0], ["ne", "m", 0]]),
                 (over(times(add("x", 1), less(times("b", "x"), "b")), "b"), "a", "x", [["ne", "b", 0]]),
-                (over(1, "x"), "a", "x", None)):
+                (over(1, "x"), "a", "x", [["ne", "a", 0]])):
             reply = asked(left, right, variable)
             self.assertEqual((reply.get("only-where"), reply.get("remarks")), (said, None), (left, right))
         # The two of ln x = ±c·√a are those of ±√(a·c²), and with one of them alone it turns on the sign of c.
@@ -260,7 +265,8 @@ class ReplyTests(unittest.TestCase):
         # Those with another sum of a power are others.
         x, a = sympy.Symbol("x"), sympy.Symbol("a")
         equation = sympy.Eq(sympy.sqrt(x ** 2), a, evaluate=False)
-        self.assertEqual(stands.asked_of(equation, x, [a, -a], False), stands.solutions(equation, x)[1])
+        (said, needs), (_, theirs, _, _, alone) = stands.asked_of(equation, x, [a, -a], False), stands.solutions(equation, x)
+        self.assertEqual((said, vars(needs)), (theirs, vars(alone)))
         for given in ([a, a], [a + 1, 1 - a], [2 * a, -a / 2], [2 * a, -2 * a]):
             self.assertIsNone(stands.asked_of(equation, x, given, False), given)
 

@@ -135,7 +135,11 @@ class ReplyTests(unittest.TestCase):
                     reply = asked(left, right, variable)
                 self.assertNotIn("failed", reply)
                 found = [built(value) for value in listed(reply)]
-                self.assertEqual((len(found), reply.get("remarks")), (count, REMARK if is_said else None))
+                # Of a polynomial the statements are said in place of the remark, whatever finds its roots, and of a
+                # quotient beside it.
+                is_all_said = "only-where" in reply and all(
+                    side.is_polynomial(sympy.Symbol(variable)) for side in typed(["eq", left, right]).args)
+                self.assertEqual((len(found), reply.get("remarks")), (count, REMARK if is_said and not is_all_said else None))
                 self.assertEqual(reply["checked"], "symbolically")
                 self.holds(typed(["eq", left, right]), sympy.Symbol(variable), found, is_said)
 
@@ -213,7 +217,7 @@ class ReplyTests(unittest.TestCase):
         reply = asked("R", over("V", "I"), "V")
         self.assertEqual((listed(reply), reply["only-where"]), ([times("I", "R")], [["ne", "I", 0]]))
         self.assertNotIn("remarks", reply)
-        self.assertEqual(set(asked(times("a", "x"), 3)), {"version", "forms", "checked"})
+        self.assertEqual(set(asked(times("a", "x"), 3)), {"version", "forms", "checked", "only-where"})
 
     def test_roots_with_no_other_name_beside_one_that_cancels_are_found_as_any_are(self):
         # 1/x + x⁴ + a − a = 3 has five roots with no exact form.

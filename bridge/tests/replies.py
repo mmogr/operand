@@ -1,10 +1,10 @@
-"""A reply as the tests of what the bridge works out say it: of an answer of one case, its forms, how they were
+"""A reply as the tests of what the bridge works out say it: of its first case, the forms, how they were
 checked, what is said beside them and where they hold, in the bytes a reply was written in before an answer was cases
 (docs/adr/0002). Each reply is first read back as the app reads one (bridge/cases.py), and held to saying that it may
-not be all there is where it holds for only some values and wherever solve is asked with another letter. The answer to a
-system, or for several unknowns, was in no other bytes before, and is read back and given as it is. What an answer
-says of where it holds is all given, so a test that states a reply sees each statement and name of it. solving/ask.py
-reads replies by this too.
+not be all there is where it is one case that holds for only some values. The answer to a system, or for several
+unknowns, was in no other bytes before, and is read back and given as it is. What a case says of where it holds is all
+given, so a test that states a reply sees each statement and name of it. An equation with letters in it may have other
+cases, which `each` gives and test_whole.py states. solving/ask.py reads replies by this too.
 """
 
 import json
@@ -26,18 +26,31 @@ def said(data, answer):
     if not answer.startswith(b'{"version":%d,"cases":' % coding.VERSION):
         return answer
     asked = coding.request(bytes(data))
-    found, is_whole = cases.decoded(asked, answer)
     if asked[0] == "solve" and (asked[1][0] == "system" or len(cases.unknowns(asked[2][0])[0]) > 1):
+        cases.decoded(asked, answer)
         return answer
-    (case,) = found
-    letters = cases.letters(*asked)
-    where = case.get("where", [])
-    if is_whole != (not letters and not where):
+    (case, *others), is_whole = each(data, answer)
+    if is_whole and "only-where" in case and not others \
+            or not (is_whole or "only-where" in case or cases.letters(*asked)):
         raise AssertionError("whether it is all there is: %s" % answer)
-    if "failed" in case:
-        if where:
-            raise AssertionError("a sentence of some values: %s" % answer)
+    if case == {"version": coding.VERSION, "failed": case.get("failed")}:
         return coding.failure(case["failed"])
+    return ("{%s}" % ",".join('"%s":%s' % (key, _written(key, value)) for key, value in case.items())).encode("utf-8")
+
+
+def each(data, answer):
+    """Each case of the reply `answer` to the request `data`, decoded as said above, and whether they are all there are."""
+    found, is_whole = cases.decoded(coding.request(bytes(data)), answer)
+    return [_said_of(case, answer) for case in found], is_whole
+
+
+def _said_of(case, answer):
+    where = case.get("where", [])
+    said = [one for one in where if one[0] != "some"] + [name for one in where if one[0] == "some" for name in one[1:]]
+    found = {"version": coding.VERSION}
+    if "failed" in case:
+        found["failed"] = case["failed"]
+        return {**found, "only-where": said} if said else found
     kinds, forms = [], []
     for form in case["forms"]:
         structure, families = _of_one_family(form["expression"])
@@ -46,13 +59,10 @@ def said(data, answer):
     if len(kinds) > 1:
         raise AssertionError("two families held to different numbers: %s" % answer)
     beside = case.get("remarks", [])
-    found = {"version": coding.VERSION, "forms": forms, "checked": case["checked"]}
+    found.update(forms=forms, checked=case["checked"])
     if kinds + beside:
         found["remarks"] = beside[:1] + kinds if beside[:1] == [remarks.EVERY_EXCEPT] else kinds + beside
-    if where:
-        found["only-where"] = [one for one in where if one[0] != "some"] + [
-            name for one in where if one[0] == "some" for name in one[1:]]
-    return ("{%s}" % ",".join('"%s":%s' % (key, _written(key, value)) for key, value in found.items())).encode("utf-8")
+    return {**found, "only-where": said} if said else found
 
 
 def _of_one_family(form):

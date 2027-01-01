@@ -20,7 +20,9 @@ class ReportTests(unittest.TestCase):
         everywhere, real = "! no-solution", "! no-real-solution"
         for before, after, lost in [(everywhere, everywhere, False), (real, real, False), (real, everywhere, False),
                                     (everywhere, real, True), (everywhere, "! cannot-solve", True), (real, "! late", True),
-                                    (everywhere, "x = 1 ; symbolically", True)]:
+                                    (everywhere, "x = 1 ; symbolically", True),
+                                    (everywhere, everywhere + " ; only where a ≠ 0 || ! every-number ; only where a = 0", False),
+                                    (everywhere, "x = 1/a ; symbolically ; only where a ≠ 0 || " + everywhere + " ; only where a = 0", True)]:
             self.assertEqual(report.is_lost(before, after), lost, (before, after))
 
     def test_the_table_counts_each_verdict_by_kind_and_by_names(self):

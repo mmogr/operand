@@ -10,8 +10,9 @@ known. That the equation is true at every other is not
 looked at here: samples.py and operations.py hold it to that first. An
 equation
 with a part of another kind, as tan x, whose gaps have no end, with one whose
-zeros SymPy may list short, as (3/2)ˣ − 1, or with one whose zeros depend on
-another name's being 0, as a·x, says cannot-solve instead.
+zeros SymPy may list short, as (3/2)ˣ − 1, says cannot-solve instead. One that
+is 0 where a factor with other names in it is, as a·x is, has none at any number
+there: those factors are given beside the gaps, which are where none of them is 0.
 """
 
 import sympy
@@ -24,8 +25,9 @@ TEMPLATES = (sympy.Derivative, sympy.Integral, sympy.Sum, sympy.Product, sympy.L
 
 def found(typed, variable):
     """The gaps of the equation `typed`, built with nothing worked out, least
-    first, as an answer's roots are ordered."""
-    gaps = []
+    first, as an answer's roots are ordered, and the factors of other names in what
+    it divides by."""
+    gaps, factors = [], []
 
     def is_new(gap):
         # By decimals first: SymPy's simplify of what two roots of a cubic differ by may not end.
@@ -47,15 +49,15 @@ def found(typed, variable):
         pending += part.args
         new = []
         if isinstance(part, sympy.Pow):
-            new = _of_a_power(part, variable)
+            new = _of_a_power(part, variable, factors)
         elif isinstance(part, sympy.Function):
             known = rows.record_of(part)
             if known is None:
                 raise Failed("cannot-solve")
-            new = [gap for zero in known.without_a_value(part.args[0]) for gap in _zeros(zero, variable)]
+            new = [gap for zero in known.without_a_value(part.args[0]) for gap in _zeros(zero, variable, factors)]
         for gap in new:
             gaps += [gap] if is_new(gap) else []
-    return roots.ordered(gaps)
+    return roots.ordered(gaps), factors
 
 
 def _worked(part):
@@ -81,16 +83,16 @@ def _of_polynomials(template):
         raise Failed("cannot-solve")
 
 
-def _of_a_power(power, variable):
+def _of_a_power(power, variable, factors):
     """The numbers at which `power` is one of 0 to an exponent not above 0,
     other than 0⁰, which is 1. To a number that is as its record says
-    (rows.of_power), and to what has a name in it as that is there."""
+    (rows.of_power), and to what has a name in it as that is there. `factors` is as `_zeros` has it."""
     exponent = _worked(power.exp)
     if not exponent.free_symbols:
-        return [gap for zero in rows.of_power(exponent).without_a_value(power.base) for gap in _zeros(zero, variable)]
+        return [gap for zero in rows.of_power(exponent).without_a_value(power.base) for gap in _zeros(zero, variable, factors)]
     if exponent.is_nonnegative:
         return []
-    zeros = _zeros(power.base, variable)
+    zeros = _zeros(power.base, variable, factors)
     if exponent.is_negative:
         return zeros
     gaps = []
@@ -104,24 +106,26 @@ def _of_a_power(power, variable):
     return gaps
 
 
-def _zeros(value, variable):
-    """Every number at which `value` is 0, or cannot-solve."""
+def _zeros(value, variable, factors):
+    """Every number at which `value` is 0, or cannot-solve, where none of the `factors` is 0: what has other names in it
+    and not the variable is added to them."""
     value = _worked(value)
     if not value.has(variable):
-        if value.is_zero is not False:
+        if value.is_zero is not False and (value.is_zero or not value.free_symbols):
             raise Failed("cannot-solve")
+        factors += [value] if value.free_symbols else []
         return []
     if isinstance(value, sympy.exp) or isinstance(value, sympy.Pow) and not value.base.has(variable) \
             and value.base.is_zero is False:
         return []
     if isinstance(value, sympy.Abs) or isinstance(value, sympy.Pow) and value.exp.is_positive:
-        return _zeros(value.args[0], variable)
+        return _zeros(value.args[0], variable, factors)
     if isinstance(value, sympy.Pow) and value.exp.is_negative:
         return []
     if isinstance(value, sympy.Mul):
-        return [zero for item in value.args for zero in _zeros(item, variable)]
+        return [zero for item in value.args for zero in _zeros(item, variable, factors)]
     if isinstance(value, sympy.log):
-        return _zeros(value.args[0] - 1, variable)
+        return _zeros(value.args[0] - 1, variable, factors)
     over = sympy.numer(sympy.together(value))
     if not over.is_polynomial(variable) or not sympy.LC(over, variable).is_number:
         raise Failed("cannot-solve")

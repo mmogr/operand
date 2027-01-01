@@ -19,7 +19,7 @@ their exact forms and `meets.py` for where it meets another.
 from . import orders  # noqa: I001 - the one import whose place matters
 from . import (
     binomials, build, cases, check, coding, decide, meets, operations, points, reals, rows, sample, searches, sentences, signs,
-    solutions, solved, state, systems, templates, write)
+    solutions, solved, stands, state, systems, templates, whole, write)
 
 
 def reply(data):
@@ -77,6 +77,8 @@ def reply(data):
                 if found is None:
                     raise
                 written = [(write.write(found, True), not found.is_Rational)]
+        if cases.letters(*asked) and checks.needs is not None and not checks.asked:
+            return _kept(_in_every_case(asked, whole.Said(cases.content(written, checks.how(), checks.remark), checks.needs)))
         return _kept(cases.of_one(asked, written, checks.how(), checks.remark, checks.only_where))
     except coding.Refused as refused:
         # Refused as the request was read or built into SymPy's objects,
@@ -86,8 +88,9 @@ def reply(data):
         return coding.failure(refused.key)
     except sentences.Failed as failed:
         # The bridge's own answer, once SymPy's work had ended.
+        answer = _said(asked, failed.key, failed.needs)
         state.keep()
-        return _said(asked, failed.key)
+        return answer
     except Exception as error:  # noqa: BLE001 - every failure leaves as a key
         # SymPy raised partway, and may have left its state half done.
         state.restore()
@@ -102,12 +105,54 @@ def _kept(answer):
     return answer
 
 
-def _said(asked, key):
+def _said(asked, key, needs=None):
     """The reply that says `key`: a failure, or an answer where Solve says by it that there is no solution, or that
-    every number is one."""
-    if asked is not None and cases.says(asked[0], key):
-        return cases.of_a_sentence(asked, key)
-    return coding.failure(key)
+    every number is one, in every case of its letters."""
+    key = key if asked is None else _shown(key, *asked[:2])
+    if asked is None or not cases.says(asked[0], key):
+        return coding.failure(key)
+    return _in_every_case(asked, _sentence(key, needs)) if cases.letters(*asked) \
+        else cases.of_a_sentence(asked, key)
+
+
+def _shown(key, operation, expression):
+    """The key of a sentence, where solve says it and it is so at every value of the names: that a line has no value is not
+    shown where a power of 0 turns on one, as in x/(1 − 0^(−n))."""
+    is_shown = operation != "solve" or key != "not-defined" \
+        or not build.has_a_power_of_0(expression, {*cases.free_names(expression)})
+    return key if is_shown else sentences.CANNOT[operation]
+
+
+def _sentence(key, needs):
+    """What solve says by a key that is shown. A line with no value, as 1/0 has none, has none whatever its letters are."""
+    return whole.Said({"failed": key}, stands.Needs() if key == "not-defined" else needs)
+
+
+def _in_every_case(asked, said):
+    """The reply to an equation with letters in it, of which solve says what is `said`: that, and what it says at the other
+    values of the letters (whole.py)."""
+    operation, expression, arguments = asked
+
+    def ask(there):
+        # An equation with no letter left in it is under nothing.
+        nothing = None if cases.letters(operation, there, arguments) else stands.Needs()
+        checks = check.Checks(check.Points(check.SEED))
+        decide.forget()
+        try:
+            written, checks = _done(operation, there, arguments, checks)
+        except sentences.Failed as failed:
+            if not cases.says(operation, _shown(failed.key, operation, there)):
+                raise
+            return _sentence(failed.key, nothing or failed.needs)
+        return whole.Said(cases.content(written, checks.how(), checks.remark), None if checks.asked else nothing or checks.needs)
+
+    found, is_whole = whole.cases(expression, said, cases.letters(*asked), ask)
+    try:
+        answer = cases.of_every(asked, found, is_whole)
+        return answer if len(answer) <= coding.MAXIMUM_BYTES else cases.of_every(asked, found[:1], False)
+    except ValueError:
+        # One of the others has no place in the encoded form.
+        return cases.of_every(asked, found[:1], False)
 
 
 def _done(operation, expression, arguments, checks):

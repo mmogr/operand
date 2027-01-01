@@ -118,17 +118,17 @@ struct NoSolutionIsShownTests {
         }
     }
 
-    @Test func noSolutionIsNotSaidWhereTheSidesDifferByANameAlone() async throws {
+    @Test func noSolutionIsSaidWhereTheSidesDifferByANameThatIsNotZero() async throws {
         // Every number solves |2x| − 2|x| = b and x − x = b where b is 0. Of b² + 1 no value is.
         let queue = EngineQueue(EngineContractTests.engine)
         let sizes = #"["add",["abs",["mul",2,"x"]],["mul",-2,["abs","x"]]]"#
         for equation in [#"["eq",\#(sizes),"b"]"#, #"["eq",["add","x",["mul",-1,"x"]],"b"]"#] {
-            await #expect(throws: EngineError.failed(.cannotSolve), "\(equation)") {
-                try await queue.submit(try Self.solve(equation), for: Self.owner).result
-            }
+            let result = try await queue.submit(try Self.solve(equation), for: Self.owner).result
+            #expect(result.cases.count == 2 && result.isWhole, "\(equation)")
+            #expect(result.first.onlyWhere == (try Self.condition(#"[["ne","b",0]]"#)), "\(equation)")
         }
         let none = try Self.solve(#"["eq",\#(sizes),["add",["pow","b",2],1]]"#)
-        #expect(try await queue.submit(none, for: Self.owner).result == EngineResult(.noSolution, isWhole: false))
+        #expect(try await queue.submit(none, for: Self.owner).result == EngineResult(.noSolution))
     }
 
     /// What is said of the names, from its encoded form.
@@ -142,27 +142,27 @@ struct NoSolutionIsShownTests {
         // A = P·e^(r·x) gives ln(A/P)/r, which is no real number where A/P is below 0.
         let growth = try await queue.submit(
             try Self.solve(#"["eq","A",["mul","P",["pow",["constant","e"],["mul","r","x"]]]]"#), for: Self.owner
-        ).result
+        ).result.first
         let formula = try Self.structure(#"["eq","x",["div",["ln",["div","A","P"]],"r"]]"#)
         #expect(
             growth
                 == EngineResult(
                     EngineResult.Form(formula), check: .symbolic, remark: [.realSolutionsOnly],
-                    onlyWhere: try Self.condition(#"[["gt",["div","A","P"],0]]"#)))
+                    onlyWhere: try Self.condition(#"[["gt",["div","A","P"],0],["ne","r",0]]"#)))
         // √(eˣ + a) = b has no solution where b is below 0, nor a real one where b² is not past a.
         let root = try await queue.submit(
             try Self.solve(#"["eq",["sqrt",["add",\#(power),"a"]],"b"]"#), for: Self.owner
-        ).result
+        ).result.first
         #expect(root.remark == [.realSolutionsOnly])
         let above = #"["gt",["add",["mul",-1,"a"],["pow","b",2]],0]"#
         #expect(root.onlyWhere == (try Self.condition(#"[["ge","b",0],\#(above)]"#)))
         // eˣ = −a² − 1 has no real solution whatever a is.
         let none = try Self.solve(#"["eq",\#(power),["add",["mul",-1,["pow","a",2]],-1]]"#)
-        #expect(try await queue.submit(none, for: Self.owner).result == EngineResult(.noRealSolution, isWhole: false))
+        #expect(try await queue.submit(none, for: Self.owner).result == EngineResult(.noRealSolution))
         // 0 has a value where b is 0, and there every number solves e^(b·x) = 1.
         let every = try await queue.submit(
             try Self.solve(#"["eq",["pow",["constant","e"],["mul","b","x"]],1]"#), for: Self.owner
-        ).result
+        ).result.first
         #expect(every.forms.first?.expression == (try Self.structure(#"["eq","x",0]"#)))
         #expect(every.onlyWhere == (try Self.condition(#"[["ne","b",0]]"#)))
     }

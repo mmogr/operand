@@ -344,6 +344,23 @@ def build(structure, held=False, root=rows.odd_root):
     return sympy.Function(str(head))(*built)
 
 
+def has_a_power_of_0(structure, free):
+    """Whether what is raised to a power with one of the `free` names in it is 0 in a structure, or is not shown not to be.
+    SymPy takes 0^(−n) for no value, and what holds it with it, and it is 0 where n is below 0."""
+    if isinstance(structure, (Name, int)) or structure[0] in ("constant", "decimal"):
+        return False
+    rows = structure[1:] if structure[0] == "matrix" else [structure[1:]]
+    if any(has_a_power_of_0(child, free) for row in rows for child in row):
+        return True
+    if structure[0] != "pow" or not names(structure[2]) & free:
+        return False
+    try:
+        return decide.is_zero(build(structure[1])) is not False
+    except Failed:
+        # It has no value itself, whatever it is raised to.
+        return False
+
+
 def _with_a_value(made, parts):
     """`made`, which was made of `parts`, where it has a value or is an
     infinity that one of them brought, as the docstring above says: Failed

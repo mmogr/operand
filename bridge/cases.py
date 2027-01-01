@@ -102,10 +102,9 @@ def of_one(asked, forms, checked, remark=(), only_where=()):
 
     That any whole number of a family but 0 gives a solution is said of the number, on
     the solution. That a solution is none at some values of the letters is said by its
-    remark alone. The method that finds the roots does not say whether an equation with
-    another letter has others at some values of it, and so the answer to one is not said
-    to be all there is. The statements and the names are put in their order here, and a
-    solution given twice is given once."""
+    remark alone. An equation with another letter in it is given in cases sooner
+    (`of_every`), and one that comes here is not said to be all there is. The statements and
+    the names are put in their order here, and a solution given twice is given once."""
     remark, only_where = set(remark), list(only_where)
     if remarks.WHOLE_BUT_ZERO in remark:
         forms = [(_held_to_not_zero(form), approximate) for form, approximate in forms]
@@ -115,24 +114,38 @@ def of_one(asked, forms, checked, remark=(), only_where=()):
     where = _in_order([_statement(item) for item in only_where if not isinstance(item, str)])
     if names and where:
         raise ValueError("statements and names together: %s" % (only_where,))
-    turns_on = letters(*asked)
     case = {"where": where + ([["some"] + names] if names else [])} if names or where else {}
-    case.update(checked=checked, forms=[{"expression": form, "approximate": approximate} for form, approximate in forms])
-    if remark:
-        case["remarks"] = remarks.in_order(remark)
-    return encoded(asked, [case], is_whole=not (turns_on or names or where))
+    case.update(content(forms, checked, remark))
+    return encoded(asked, [case], is_whole=not (letters(*asked) or names or where))
+
+
+def content(forms, checked, remark):
+    """What a case says, but for where it holds, of the forms of its solutions."""
+    said = {"checked": checked, "forms": [{"expression": form, "approximate": approximate} for form, approximate in forms]}
+    return {**said, "remarks": remarks.in_order(remark)} if remark else said
+
+
+def of_every(asked, found, is_whole):
+    """The reply to `asked` of its cases, whose statements are put in their order here."""
+    each = []
+    for case in found:
+        where = case.get("where", [])
+        some = [one for one in where if one[0] == "some"]
+        stated = _in_order([_statement(one) for one in where if one[0] != "some"])
+        each.append({**case, "where": stated + some} if where else case)
+    return encoded(asked, each, is_whole)
 
 
 def of_several(asked, found, is_whole, checked):
     """The reply to `asked` of the cases `found`, each the statements it holds under, in any order, and what is so there:
-    a solution, or the key of a sentence; and how the solutions were checked. The statements are put in their order here."""
+    a solution, or the key of a sentence; and how the solutions were checked."""
     said = []
     for where, answer in found:
-        case = {"where": _in_order([_statement(one) for one in where])} if where else {}
+        case = {"where": where} if where else {}
         case.update({"failed": answer} if isinstance(answer, str) else {
             "checked": checked, "forms": [{"expression": answer, "approximate": False}]})
         said.append(case)
-    return encoded(asked, said, is_whole)
+    return of_every(asked, said, is_whole)
 
 
 def of_a_sentence(asked, key):

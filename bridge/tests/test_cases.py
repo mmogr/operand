@@ -121,7 +121,7 @@ class CasesTests(unittest.TestCase):
             return coding.encoded_request("solve", equation, [X])
         for equation, reply in (
                 (["eq", X, ["add", X, 1]], b'{"version":6,"cases":[{"failed":"no-solution"}]}'),
-                (["eq", ["add", X, A], ["add", X, A]], b'{"version":6,"cases":[{"failed":"every-number"}],"others":"not-given"}'),
+                (["eq", ["add", X, A], ["add", X, A]], b'{"version":6,"cases":[{"failed":"every-number"}]}'),
                 (["eq", X, ["div", 1, 0]], b'{"version":6,"cases":[{"failed":"not-defined"}]}')):
             with self.subTest(equation):
                 self.assertEqual(asked(equation), reply)

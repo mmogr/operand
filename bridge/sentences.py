@@ -26,13 +26,14 @@ CANNOT = {"solve": "cannot-solve", "integrate": "no-antiderivative", "partial-fr
 
 class Failed(Exception):
     """A request that has no result, and the key of the sentence that says
-    why."""
+    why. Of an equation with letters in it that has no solution, or that every
+    number solves, `needs` is what that is under (stands.Needs), or None where that is not told."""
 
-    def __init__(self, key):
+    def __init__(self, key, needs=None):
         if key not in KEYS:
             raise ValueError("not a key the bridge gives: %s" % key)
         super().__init__(key)
-        self.key = key
+        self.key, self.needs = key, needs
 
 
 def key(error, operation):

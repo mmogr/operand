@@ -39,6 +39,7 @@ NONE = ("no-solution", "no-real-solution")
 LARGE = "a solution too large to be held"
 MISSING = "a solution is missing"
 REAL_ONLY = "real-solutions-only"
+SAYS_LESS = "said to hold for some values alone, and the solutions hold at every one tried"
 # How far the members of a family are held, and how far it is to reach.
 SPAN, HELD, COVERED = 70, 12, 6
 # Sets of numbers for the names: real ones, ones found the other way round,
@@ -81,7 +82,7 @@ def stop(*_):
     raise OutOfTime
 
 
-def timed(equation, name, reply, seconds):
+def timed(equation, name, reply, seconds, judged=judged):
     """The verdict of `judged`, or "unjudged" where it takes more than `seconds` of the processor's time."""
     return within(seconds, lambda: judged(equation, name, reply), Verdict("unjudged", ("out of time",)))
 
@@ -214,7 +215,7 @@ class _Case:
         if not named and True not in self.seen:
             self.wrong.append("the solutions listed hold together at no value tried")
         if named and False not in self.seen:
-            self.wrong.append("said to hold for some values alone, and the solutions hold at every one tried")
+            self.wrong.append(SAYS_LESS)
 
     def _stands(self, at, meets):
         """Whether the solutions listed are all there are at these numbers, each one and real where the reply

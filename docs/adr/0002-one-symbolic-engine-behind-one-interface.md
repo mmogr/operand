@@ -178,8 +178,8 @@ holds and what is so there, and says once whether some are left out:
   and no remark says it.
 - **A case with no `where` holds always, but for what its remarks say.** That a solution is
   none where it divides by 0, or where a root is negative, is its remark's to say, with
-  `"others":"not-given"`. `["some","a"]` is there only where an answer is said to hold for
-  only some values of a, which may be so beside such a remark, and is always shown.
+  `"others":"not-given"`. `["some","a"]` is there where an answer holds for only some values
+  of a and nothing writes which, or where it is not shown which, and is always shown.
 - **A list means "or", and a system "and".** Several unknowns are a system of equations,
   one for each, in the order they were asked for. The numbers an answer leaves free,
   `["free",1]`, and any whole number, `["whole-number",1]`, are counted from 1 in each
@@ -187,9 +187,9 @@ holds and what is so there, and says once whether some are left out:
 - **Solve's argument** is a name, a list of names, or `["matrix-of","X",2,3]`. The engine
   solves for several names where the equations are linear in them (#601), and says of any
   others, and of a matrix, that it cannot solve them.
-- **Whether an answer is all there is.** The method that finds the roots of an equation
-  does not say whether one with another letter has others at some values of it, so such an
-  answer says `"others":"not-given"`, and so does any that holds for only some values.
+- **Whether an answer is all there is.** An answer to an equation with other letters gives
+  every case of them, or says `"others":"not-given"`: where a case is not worked out, and
+  where it says that it holds for only some values and not which.
 - **What a name stands for below.** The answer, where it is one case that holds always and
   is all there is, and otherwise what was typed.
 - **Saved worksheets.** An answer that an app of before can say is written as it was, in

@@ -372,6 +372,8 @@ class Method:
         # ((x + c)/b)³⁶ is read as (x + c)³⁶/b³⁶, and is a power of (x + c)/b as it was typed.
         under = _under_each(rest, letter, count)
         rest = rest.subs(letter, letter * under ** count) if under != 1 else rest
+        # So is 4b²/(x + c)², which every x solves as 0 where b is 0.
+        self.is_zero(under, True)
         line, upper, factors = found[0].base / under, sympy.fraction(sympy.together(rest))[0], [rest]
         self.reading.pieces[letter] = Piece(None, line, None, count)
         degree, times = sympy.degree(upper, letter), sympy.LC(upper, letter)
