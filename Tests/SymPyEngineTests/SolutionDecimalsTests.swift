@@ -26,7 +26,9 @@ struct SolutionDecimalsTests {
     ) {
         let solved = try await queue.submit(try solve(equation), for: owner).result
         let first = try #require(solved.forms.first)
-        return (first, try await queue.submit(FormsRequest(first.expression), for: owner).result.forms)
+        // Asked as the reply wrote it, with the number of a family's whole number.
+        guard case .forms(let given, _, _) = solved.cases[0].content else { return (first, []) }
+        return (first, try await queue.submit(FormsRequest(given[0].expression), for: owner).result.forms)
     }
 
     @Test func eachSolutionThatIsNotRationalHasItsDecimalAndTheOthersStayAsTheyAre() async throws {

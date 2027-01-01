@@ -20,7 +20,7 @@ struct PiecesTests {
     ) throws -> EngineRequest {
         let asked = #""operation":"\#(operation)","expression":\#(expression)"#
         return try EngineRequest(
-            encoded: Array(#"{"version":5,\#(asked),"arguments":[\#(arguments.joined(separator: ","))]}"#.utf8))
+            encoded: Array(#"{"version":6,\#(asked),"arguments":[\#(arguments.joined(separator: ","))]}"#.utf8))
     }
 
     @Test func anIntegralInPiecesSaysWhichValuesItLeavesOut() async throws {
@@ -34,7 +34,7 @@ struct PiecesTests {
             (try Self.request("simplify", #"["add",1,\#(whole)]"#), longer, #"[["ne","a",0]]"#),
         ] {
             let result = try await queue.submit(request, for: Self.owner).result
-            let said = try EngineResult.Condition.decode(in: Array(condition.utf8), at: 0).condition
+            let said = try EngineResult.Condition.decode(in: Array(condition.utf8), at: 0, .before).condition
             #expect(
                 result == EngineResult(.init(try Self.structure(form)), check: .numeric, onlyWhere: said), "\(form)")
         }

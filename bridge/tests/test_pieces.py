@@ -14,7 +14,7 @@ from bridge.tests.test_operations import value
 
 A, B, N, X = sympy.symbols("a b n x")
 POWER = ["exp", ["mul", "a", "x"]]
-REFUSED = {"version": 5, "failed": "could-not-do-this"}
+REFUSED = {"version": 6, "failed": "could-not-do-this"}
 NOT_0 = [["ne", "a", 0]]
 
 
@@ -157,7 +157,7 @@ class PieceTests(unittest.TestCase):
                      ["integral", ["integral", inner, "x", 0, 1], "y", 1, 2]):
             with self.subTest(line):
                 self.assertEqual(reply(line), REFUSED)
-        self.assertEqual(reply(["eq", definite, "b"], "solve", '"b"'), {"version": 5, "failed": "cannot-solve"})
+        self.assertEqual(reply(["eq", definite, "b"], "solve", '"b"'), {"version": 6, "failed": "cannot-solve"})
 
     def test_what_is_put_in_for_the_name_picks_the_piece(self):
         whole = ["integral", POWER, "x"]

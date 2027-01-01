@@ -85,9 +85,6 @@ extension Structure {
         if case .operation(.integral, let parts) = self { parts.count == 4 } else { false }
     }
 
-    /// Whether it is ∞ or has it in it, as −∞ does.
-    fileprivate var isInfinite: Bool { holds { $0 == .constant(.infinity) } }
-
     /// Whether it, or a part of it, `isOne`.
     fileprivate func holds(_ isOne: (Structure) -> Bool) -> Bool {
         var pending = [self]

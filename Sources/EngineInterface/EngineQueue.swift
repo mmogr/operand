@@ -130,7 +130,7 @@ public actor EngineQueue {
         return enqueue(for: owner, refusal: refusal) { engine throws(EngineError) in
             let result = try await engine.calculate(request)
             // An answer that could not be confirmed is not given.
-            if result.check == .unchecked, Self.mustBeChecked.contains(request.operation) {
+            if result.holdsUnchecked, Self.mustBeChecked.contains(request.operation) {
                 throw .failed(.checkFailed)
             }
             return result

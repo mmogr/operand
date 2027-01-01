@@ -29,7 +29,7 @@ Of each reply it counts:
 
 import json
 
-import bridge
+from bridge.tests import replies
 import sympy
 
 DIGITS = (4000, 6000)
@@ -302,7 +302,7 @@ def judged(structure, approximate, true, is_nothing):
 
 
 def ask(body):
-    return bridge.reply(body.encode("utf-8")).decode("utf-8")
+    return replies.reply(body.encode("utf-8")).decode("utf-8")
 
 
 def run(count, seed=20261223, forms=True):
@@ -317,9 +317,9 @@ def run(count, seed=20261223, forms=True):
     for kind, structure, is_nothing in numbers(Draws(seed), count):
         true = value(structure)
         encoded = json.dumps(structure, separators=(",", ":"), ensure_ascii=False)
-        asked = given(ask('{"version":5,"operation":"approximate","expression":%s,"arguments":[%d]}'
+        asked = given(ask('{"version":6,"operation":"approximate","expression":%s,"arguments":[%d]}'
                           % (encoded, DIGITS_ASKED)))
-        others = given(ask('{"version":5,"forms":%s}' % encoded))[1:] if forms else []
+        others = given(ask('{"version":6,"forms":%s}' % encoded))[1:] if forms else []
         if isinstance(asked[0], str):
             there = "with a value" if true is not None and any(part != 0 for part in true) else "with none known"
             count_one("refused, %s: %s" % (there, asked[0]))
@@ -366,7 +366,7 @@ def roots(count, seed=20261223):
         terms = [["mul", coefficient, ["pow", "x", degree - place]] if place < degree else coefficient
                  for place, coefficient in enumerate(coefficients) if coefficient]
         encoded = json.dumps(["eq", add(*terms), 0], separators=(",", ":"))
-        found = given(ask('{"version":5,"operation":"solve","expression":%s,"arguments":["x"]}' % encoded))[0]
+        found = given(ask('{"version":6,"operation":"solve","expression":%s,"arguments":["x"]}' % encoded))[0]
         verdict = _roots_judged(coefficients, found)
         counts[verdict.split(":")[0]] = counts.get(verdict.split(":")[0], 0) + 1
         if verdict not in ("right", "exact"):

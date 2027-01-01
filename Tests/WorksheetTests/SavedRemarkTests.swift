@@ -67,7 +67,10 @@ struct SavedRemarkTests {
                     Issue.record("the line does not ask the engine")
                     return
                 }
-                let form = EngineResult.Form(try Typed.structure(#"["eq","x",3]"#))
+                // What is said of a whole number is said of one that is there.
+                let isOfAFamily = !said.kinds.isDisjoint(with: [.anyWholeNumber, .anyWholeNumberButZero])
+                let form = EngineResult.Form(
+                    try Typed.structure(isOfAFamily ? #"["eq","x",["constant","whole-number"]]"# : #"["eq","x",3]"#))
                 worksheet = worksheet.answering(
                     line.id, request, with: .result(EngineResult(form, check: .symbolic, remark: said)))
             }

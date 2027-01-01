@@ -29,7 +29,8 @@ extension Worksheet {
     /// version 4 on.
     private var savedVersion: Int {
         let lines = sections.flatMap(\.lines)
-        if lines.contains(where: \.expression.holdsASystemOrAChain) { return SavedForm.version }
+        if lines.contains(where: \.savesCases) { return SavedForm.version }
+        if lines.contains(where: \.expression.holdsASystemOrAChain) { return SavedForm.versionWithNoCases }
         if lines.contains(where: \.savesACondition) { return SavedForm.versionWithNoSystem }
         if lines.contains(where: \.savesKindsOfARemark) { return SavedForm.versionWithNoCondition }
         if lines.contains(where: \.expression.holdsAComparison) { return SavedForm.versionWithNamedRemarks }
@@ -43,17 +44,25 @@ extension Line {
     /// it keeps while it waits for an input. One asked with a name in an
     /// argument replaced by its value is not kept, as it would be read
     /// back as the answer to the argument as it is written.
-    fileprivate var savedAnswer: (answer: Answer, asked: Structure)? {
+    fileprivate var savedAnswer: (answer: Answer, request: EngineRequest)? {
         if case .answered(let answer, let request) = state {
-            return request.arguments == origin?.arguments ?? [] ? (answer, request.expression) : nil
+            return request.arguments == origin?.arguments ?? [] ? (answer, request) : nil
         }
         guard case .answered(let answer, let request) = saved else { return nil }
-        return (answer, request.expression)
+        return (answer, request)
+    }
+
+    /// Whether its answer is one that a version before 10 would not say, or say as
+    /// another, or it solves for more than one name.
+    fileprivate var savesCases: Bool {
+        if origin?.asksForMoreThanAName == true { return true }
+        guard case (.result(let result), let request)? = savedAnswer else { return false }
+        return !result.isSaidBefore(of: request)
     }
 
     /// Whether its answer says where it holds, which no version before 8 does.
     fileprivate var savesACondition: Bool {
-        guard case .result(let result) = savedAnswer?.answer else { return false }
+        guard case (.result(let result), _)? = savedAnswer else { return false }
         return result.onlyWhere != nil
     }
 
@@ -95,37 +104,49 @@ private struct SavedFormWriter {
             }
             append("],\"source\":\(origin.source.value)}")
         }
-        if let (answer, asked) = line.savedAnswer { try write(answer, asked: asked) }
+        if let (answer, request) = line.savedAnswer { try write(answer, to: request) }
         append("}")
     }
 
     /// An answer of the engine, after a line's other keys; nothing for an
     /// answer the native arithmetic gave.
-    private mutating func write(_ answer: Answer, asked: Structure) throws(SavedFormRefusal) {
+    private mutating func write(_ answer: Answer, to request: EngineRequest) throws(SavedFormRefusal) {
         switch answer {
         case .result(let result):
             append(",\"answer\":{\"asked\":")
-            try append(asked)
-            append(",\"forms\":[")
-            for (index, form) in result.forms.enumerated() {
-                append(index > 0 ? ",{\"expression\":" : "{\"expression\":")
-                try append(form.expression)
-                append(",\"approximate\":\(form.isApproximate)}")
+            try append(request.expression)
+            append(",")
+            if version >= 10 {
+                do { bytes += try result.encodedCases() } catch { throw .structureTooLarge }
+            } else if let sentence = result.sentence {
+                append("\"failed\":\"\(sentence.rawValue)\"")
+            } else {
+                try writeBefore(result)
             }
-            append("],\"checked\":\"\(result.check.rawValue)\"")
-            if version >= 7 {
-                if !result.remark.isEmpty { append(",\"remarks\":\(result.remark.encoded)") }
-            } else if let name = result.remark.savedName {
-                append(",\"remark\":\"\(name)\"")
-            }
-            if let condition = result.onlyWhere { try append(condition) }
             append("}")
         case .failed(let sentence) where !SavedForm.notKept.contains(sentence):
             append(",\"answer\":{\"asked\":")
-            try append(asked)
+            try append(request.expression)
             append(",\"failed\":\"\(sentence.rawValue)\"}")
         case .number, .divisionByZero, .tooLarge, .failed: break
         }
+    }
+
+    /// A result as a version before 10 says it, of one case.
+    private mutating func writeBefore(_ result: EngineResult) throws(SavedFormRefusal) {
+        append("\"forms\":[")
+        for (index, form) in result.forms.enumerated() {
+            append(index > 0 ? ",{\"expression\":" : "{\"expression\":")
+            try append(form.expression)
+            append(",\"approximate\":\(form.isApproximate)}")
+        }
+        append("],\"checked\":\"\(result.check.rawValue)\"")
+        if version >= 7 {
+            if !result.remark.isEmpty { append(",\"remarks\":\(result.remark.encoded)") }
+        } else if let name = result.remark.savedName {
+            append(",\"remark\":\"\(name)\"")
+        }
+        if let condition = result.onlyWhere { try append(condition) }
     }
 
     mutating func append(_ text: String) {
@@ -147,7 +168,7 @@ private struct SavedFormWriter {
     private mutating func append(_ condition: EngineResult.Condition) throws(SavedFormRefusal) {
         append(",\"only-where\":")
         do {
-            bytes += try condition.encoded()
+            bytes += try condition.encoded(.before)
         } catch {
             throw .structureTooLarge
         }
@@ -159,5 +180,14 @@ private struct SavedFormWriter {
             if scalar == "\\" || scalar == "\"" { bytes.append(UInt8(ascii: "\\")) }
             bytes += String(scalar).utf8
         }
+    }
+}
+
+extension Origin {
+    /// Whether it solves for a matrix, or for names together, which no app that saves
+    /// a version before 10 asks for.
+    var asksForMoreThanAName: Bool {
+        guard operation == .solve else { return false }
+        return arguments.contains { if case .name = $0 { false } else { Unknowns($0) != nil } }
     }
 }

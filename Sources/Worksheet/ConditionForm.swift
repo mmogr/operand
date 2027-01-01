@@ -34,12 +34,14 @@ public enum ConditionForm: Hashable, Sendable {
 
     /// The condition as it is shown. One with a side that cannot be written gives
     /// its names, as to leave a statement out would say that the answer holds
-    /// where it does not.
+    /// where it does not; and so does one that holds only for some values of a letter
+    /// besides what it states.
     init(_ condition: EngineResult.Condition) {
-        guard case .statements(let statements) = condition.content else {
+        guard condition.some.isEmpty else {
             self = .names(condition.names)
             return
         }
+        let statements = condition.statements
         let shown = statements.compactMap { statement -> Statement? in
             let sides = statement.sides.compactMap(Side.init)
             return sides.count == statement.sides.count ? Statement(sides: sides, relations: statement.relations) : nil

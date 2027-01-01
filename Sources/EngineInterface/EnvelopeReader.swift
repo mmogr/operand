@@ -12,6 +12,11 @@ struct EnvelopeReader {
         self.bytes = bytes
     }
 
+    /// Reads on from `position` in bytes whose count is the caller's to hold.
+    init(_ bytes: [UInt8], at position: Int) {
+        (self.bytes, self.position) = (bytes, position)
+    }
+
     /// The opening `{"version":` and the version, refused unless it is the
     /// one this code reads.
     mutating func version() throws(EngineCodingError) {
@@ -87,28 +92,31 @@ struct EnvelopeReader {
         return value
     }
 
-    /// A result's forms and how it was checked, inside its braces.
-    mutating func forms() throws(EngineCodingError) -> ([EngineResult.Form], EngineResult.Check) {
+    /// The forms of a result, from `"forms":` on.
+    mutating func forms(ofAnAnswer: Bool) throws(EngineCodingError) -> [EngineResult.Form] {
         try expect(#""forms":"#)
-        let forms = try list(allowsNone: false) { reader throws(EngineCodingError) in
+        return try list(allowsNone: false) { reader throws(EngineCodingError) in
             try reader.expect(#"{"expression":"#)
-            let expression = try reader.structure()
+            let expression = try reader.structure(ofAnAnswer: ofAnAnswer)
             try reader.expect(#","approximate":"#)
             let approximate = try reader.bool()
             try reader.expect("}")
             return EngineResult.Form(expression, isApproximate: approximate)
         }
-        try expect(#","checked":"#)
+    }
+
+    /// How a result was checked.
+    mutating func check() throws(EngineCodingError) -> EngineResult.Check {
         let start = position
         guard let check = EngineResult.Check(rawValue: try string()) else { throw .unreadable(start) }
-        return (forms, check)
+        return check
     }
 
     private static let numeric = Set("0123456789+-.e".utf8)
 
-    mutating func structure() throws(EngineCodingError) -> Structure {
+    mutating func structure(ofAnAnswer: Bool = false) throws(EngineCodingError) -> Structure {
         do {
-            let (structure, end) = try Structure.decodeExpression(in: bytes, at: position)
+            let (structure, end) = try Structure.decodeExpression(in: bytes, at: position, ofAnAnswer: ofAnAnswer)
             position = end
             return structure
         } catch {

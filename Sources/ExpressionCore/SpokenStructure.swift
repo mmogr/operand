@@ -100,7 +100,9 @@ private struct StructureSpeaker {
             case .system:
                 return speaker.system(held, areEquations: items.allSatisfy { !$0.isInequality })
             case .list: return speaker.say(.list, speaker.list(held))
-            case .tuple: return speaker.bracketed(speaker.list(held))
+            // The rest only an answer has, and none of it is spoken as it stands: its
+            // letters are put in first (`Structure.naming(wholeNumber:)`).
+            case .tuple, .matrixOf, .free, .anyWhole, .holding, .notEqual: return speaker.bracketed(speaker.list(held))
             case .integral: return speaker.integral(held.count == 4 ? (held[2], held[3]) : nil, held[0], held[1])
             case .sum, .product: return speaker.sum(head, held[1], held[2], held[3], held[0])
             case .limit, .limitFromLeft, .limitFromRight:

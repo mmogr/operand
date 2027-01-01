@@ -47,6 +47,9 @@ public enum StructureCases {
         case .limit, .limitFromLeft, .limitFromRight:
             return [[.operation(.div, [.function(Name("sin")!, [variable]), variable]), variable, whole("0")]]
         case .derivative: return [[.operation(.pow, [variable, whole("2")]), variable]]
+        case .matrixOf: return [[name("X"), whole("2"), whole("3")]]
+        // Each stands in an answer alone, and `ReplyCases` has answers with every one.
+        case .free, .anyWhole, .notEqual, .holding: return []
         }
     }
 

@@ -6,8 +6,8 @@ import unittest
 
 import sympy
 
-import bridge
 from bridge import build, coding, rows, write
+from bridge.tests import replies
 
 X, Y = sympy.Symbol("x"), sympy.Symbol("y")
 INFINITY = ["constant", "infinity"]
@@ -17,8 +17,8 @@ TWICE = ["mul", -2, "x"]
 def reply(operation, expression, *arguments):
     """The first form of the reply to a request."""
     written = [json.dumps(value, separators=(",", ":")) for value in (expression, list(arguments))]
-    data = '{"version":5,"operation":"%s","expression":%s,"arguments":%s}' % (operation, *written)
-    return json.loads(bridge.reply(data.encode("utf-8")))["forms"][0]["expression"]
+    data = '{"version":6,"operation":"%s","expression":%s,"arguments":%s}' % (operation, *written)
+    return json.loads(replies.reply(data.encode("utf-8")))["forms"][0]["expression"]
 
 
 class WriteTests(unittest.TestCase):

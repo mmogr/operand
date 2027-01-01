@@ -4,12 +4,11 @@ about bear it out."""
 
 import unittest
 
-import bridge
 import sympy
 
 from bridge import build, coding, samples, sentences, sides, write
 from bridge.sentences import Failed
-from bridge.tests import patch
+from bridge.tests import patch, replies
 from bridge.tests.test_coding import request
 
 INFINITY = '["constant","infinity"]'
@@ -18,11 +17,11 @@ x = sympy.Symbol("x")
 
 
 def limit(side, body, target="0"):
-    return bridge.reply(request('["limit-%s",%s,"x",%s]' % (side, body, target), "limit"))
+    return replies.reply(request('["limit-%s",%s,"x",%s]' % (side, body, target), "limit"))
 
 
 def exact(structure):
-    return ('{"version":5,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}' % structure).encode("utf-8")
+    return ('{"version":6,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}' % structure).encode("utf-8")
 
 
 def over(top, bottom):
@@ -322,7 +321,7 @@ class SidesTests(unittest.TestCase):
         self.assertNotIsInstance(both, build.OneSided)
         self.assertEqual(write.write(both)[0], "limit")
         asked = request('["limit",%s,"x",%s]' % (over("1", '"x"'), imaginary), "limit")
-        self.assertEqual(bridge.reply(asked), exact("0"))
+        self.assertEqual(replies.reply(asked), exact("0"))
         for side in ("left", "right"):
             self.assertEqual(limit(side, over("1", '"x"'), imaginary), coding.failure("could-not-do-this"))
 
@@ -344,7 +343,7 @@ class SidesTests(unittest.TestCase):
         for body, target, expected in cases:
             with self.subTest(body=body, target=target):
                 reply = coding.failure(expected) if expected in sentences.KEYS else exact(expected)
-                self.assertEqual(bridge.reply(request('["limit",%s,"x",%s]' % (body, target), "limit")), reply)
+                self.assertEqual(replies.reply(request('["limit",%s,"x",%s]' % (body, target), "limit")), reply)
 
     def test_a_limit_from_both_sides_is_given_when_both_sides_have_it(self):
         e = '["constant","e"]'
@@ -624,9 +623,9 @@ class SidesTests(unittest.TestCase):
 
     def test_a_limit_from_one_side_is_worked_out_inside_any_expression(self):
         inside = '["add",1,["limit-right",%s,"x",0]]' % over('["abs","x"]', '"x"')
-        self.assertEqual(bridge.reply(request(inside)), exact("2"))
-        self.assertEqual(bridge.reply(request('["limit-left","x",1,0]', "limit")), coding.failure("could-not-do-this"))
-        self.assertEqual(bridge.reply(request('["limit-left","x","x"]', "limit")), coding.failure("could-not-do-this"))
+        self.assertEqual(replies.reply(request(inside)), exact("2"))
+        self.assertEqual(replies.reply(request('["limit-left","x",1,0]', "limit")), coding.failure("could-not-do-this"))
+        self.assertEqual(replies.reply(request('["limit-left","x","x"]', "limit")), coding.failure("could-not-do-this"))
 
 
 if __name__ == "__main__":

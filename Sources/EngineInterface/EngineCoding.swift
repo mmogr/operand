@@ -7,45 +7,42 @@ import Operations
 /// `false` for a flag, and every structure written as `StructureCoding.swift`
 /// writes the expression inside its version (`E` below).
 ///
-///     {"version":5,"operation":"solve","expression":E,"arguments":[E,...]}
-///     {"version":5,"forms":E}
-///     {"version":5,"forms":[{"expression":E,"approximate":false},...],"checked":"symbolically"}
-///     {"version":5,"forms":[...],"checked":"symbolically","remarks":["any-whole-number","real-solutions-only"]}
-///     {"version":5,"forms":[...],"checked":"symbolically","only-where":[["ge",E,E],["ne",E,E]]}
-///     {"version":5,"failed":"no-solution"}
-///     {"version":5,"sample":E,"variable":"x","values":[["a",1.5],...],"points":[0.5,...]}
-///     {"version":5,"sample":E,"variable":"x","values":[...],"points":[0.5,...],"upward":"y","rises":[1.5,...]}
-///     {"version":5,"heights":[0.25,null,...]}
-///     {"version":5,"points":E,"variable":"x","places":[[0.5,1.5],...]}
-///     {"version":5,"points":E,"variable":"x","places":[[0.5,1.5],...],"solved":"roots"}
-///     {"version":5,"points":E,"meets":E,"variable":"x","places":[[0.5,1.5],...]}
-///     {"version":5,"looked":1,"points":[{"kinds":["root"],"across":C,"height":C},...]}
-///     {"version":5,"looked":2,"same":[1],"points":[]}
+///     {"version":6,"operation":"solve","expression":E,"arguments":[E,...]}
+///     {"version":6,"forms":E}
+///     {"version":6,"cases":[{"checked":"symbolically","forms":[{"expression":E,"approximate":false},...]}]}
+///     {"version":6,"cases":[{"where":[["ne","k",2]],"failed":"no-solution"},...],"others":"not-given"}
+///     {"version":6,"failed":"cannot-solve"}
+///     {"version":6,"sample":E,"variable":"x","values":[["a",1.5],...],"points":[0.5,...]}
+///     {"version":6,"sample":E,"variable":"x","values":[...],"points":[0.5,...],"upward":"y","rises":[1.5,...]}
+///     {"version":6,"heights":[0.25,null,...]}
+///     {"version":6,"points":E,"variable":"x","places":[[0.5,1.5],...]}
+///     {"version":6,"points":E,"variable":"x","places":[[0.5,1.5],...],"solved":"roots"}
+///     {"version":6,"points":E,"meets":E,"variable":"x","places":[[0.5,1.5],...]}
+///     {"version":6,"looked":1,"points":[{"kinds":["root"],"across":C,"height":C},...]}
+///     {"version":6,"looked":2,"same":[1],"points":[]}
 ///
 /// A request names its operation by `OperationID`'s raw value, and has one
 /// argument for each of the operation's parameters in `OperationTable`, so
-/// none, as `[]`, for most; or it asks for the other forms of a result's
-/// first form (`FormsRequest`). A reply is a result, with one or more forms in
-/// the order a tap turns through them and how it was checked, as
-/// `EngineResult.Check`'s raw value writes it, then, if anything is said beside
-/// it, the kinds of what is, as `EngineResult.Remark.Kind`'s raw values write
-/// them, each once and in the order of its cases, then, if it does not hold
-/// wherever it has a value, where it does, as `EngineResult.Condition` writes
-/// it; or a failure, which names a sentence
+/// none, as `[]`, for most, and for Solve what it is to find (`Unknowns`); or it
+/// asks for the other forms of a result's first form (`FormsRequest`). A reply is a
+/// result, which is one case or several (`EngineCases.swift`), each with one or more
+/// forms in the order a tap turns through them; or a failure, which names a sentence
 /// of the fixed table (`Sentence`) by its key and carries no text of its
 /// own. A key the table does not have is read as `could-not-do-this`, never
-/// as the key's text, and is so not written back as it came.
+/// as the key's text, and is so not written back as it came. That an equation has no
+/// solution is no failure: a case says it, and a reply that fails with it is refused.
 /// The three with heights ask for those of a curve, or for an expression's
 /// value at places in the plane, and give them (`HeightsRequest`), and the last
 /// five ask for the points marked on one, for the exact forms of those of a
-/// kind, or for where it meets another, and give them (`PointsRequest`): `C` is a coordinate, a result's
+/// kind, or for where it meets another, and give them (`PointsRequest`): `C` is a coordinate,
 /// `{"forms":[...],"checked":"..."}`, a height may be `null`, and `same` names
 /// places by number and is there when `meets` was. The points,
 /// the values, the places and the heights alone are doubles, each written in
 /// as many digits as read back to it, and no other request or reply holds one.
 /// `fixtures/expressions.json` holds a case of every kind of structure,
-/// every worked example of the operation table, and every key of the
-/// table, in this form, for the Swift tests and the engine's own to read.
+/// every worked example of the operation table, every key of the
+/// table, and answers written by hand of every kind there is, in this form, for the
+/// Swift tests and the engine's own to read.
 ///
 /// Versions follow the structure's policy (`StructureCoding.swift`): until
 /// the app's first release, a version may gain an operation, a head, a
@@ -55,7 +52,8 @@ import Operations
 /// own, where version 2 gave a number's decimal with it. Version 4 writes each
 /// kind of what is said beside a result by itself, under `remarks`, where
 /// version 3 had one name for each set of them it could say, under `remark`.
-/// Version 5 says where a result holds, under `only-where`.
+/// Version 5 says where a result holds, under `only-where`. Version 6 has cases,
+/// where every version before it had one, and more than one unknown.
 /// After that release, a change to this form, or to the structure's encoded form
 /// inside it, which carries no version of its own here, is a new
 /// version of this form. The reader refuses more than `maximumEncodedBytes`
@@ -64,7 +62,7 @@ import Operations
 /// request whose decimals have more than 99,999 places between them, the
 /// most the reader takes of one.
 public enum EngineCoding {
-    public static let version = 5
+    public static let version = 6
     /// The most bytes a request or a reply may take: what one structure may.
     public static let maximumEncodedBytes = Structure.maximumEncodedBytes
 }
@@ -83,7 +81,7 @@ public enum EngineCodingError: Error, Hashable, Sendable {
     case unreadable(Int)
     case unknownOperation(String)
     /// A request without one argument for each of its operation's
-    /// parameters.
+    /// parameters, or to solve for what is no unknown.
     case argumentsDoNotFit
     /// A request for heights at more points than it may have, with a point or
     /// a value that is not finite, or without one rise for each point.
@@ -93,8 +91,12 @@ public enum EngineCodingError: Error, Hashable, Sendable {
     /// one ahead of it.
     case placesDoNotFit
     /// Where a result holds is no statement, or more of them than there may be, or
-    /// statements and names together, or one of them twice.
+    /// one of them twice.
     case conditionDoesNotFit
+    /// The cases of a result are not the one way to say it (`AnswerShape.swift`).
+    case casesDoNotFit
+    /// The reply is none to what was asked, as one that solves for another name.
+    case doesNotAnswer
     case structure(StructureCodingError)
 }
 
@@ -147,24 +149,9 @@ extension EngineReply {
     public func encoded() throws(EngineCodingError) -> [UInt8] {
         var bytes = Array(#"{"version":\#(EngineCoding.version),"#.utf8)
         switch self {
-        case .result(let result):
-            bytes += Array(#""forms":["#.utf8)
-            for (index, form) in result.forms.enumerated() {
-                if index > 0 { bytes.append(UInt8(ascii: ",")) }
-                bytes += Array(#"{"expression":"#.utf8) + (try EngineRequest.expression(form.expression))
-                bytes += Array(#","approximate":\#(form.isApproximate)}"#.utf8)
-            }
-            bytes += Array(#"],"checked":"\#(result.check.rawValue)""#.utf8)
-            if !result.remark.isEmpty { bytes += Array(#","remarks":\#(result.remark.encoded)"#.utf8) }
-            if let condition = result.onlyWhere {
-                do {
-                    bytes += Array(#","only-where":"#.utf8) + (try condition.encoded())
-                } catch {
-                    throw .structure(error)
-                }
-            }
-            bytes.append(UInt8(ascii: "}"))
+        case .result(let result): bytes += try result.encodedCases() + Array("}".utf8)
         case .failed(let sentence):
+            guard !Self.saidByACase.contains(sentence) else { throw .casesDoNotFit }
             bytes += Array(#""failed":"\#(sentence.rawValue)"}"#.utf8)
         }
         guard bytes.count <= EngineCoding.maximumEncodedBytes else { throw .tooManyBytes(bytes.count) }
@@ -177,25 +164,35 @@ extension EngineReply {
         try reader.version()
         try reader.expect(",")
         if reader.take(#""failed":"#) {
-            let key = try reader.string()
+            let sentence = Sentence(key: try reader.string())
             try reader.end()
-            self = .failed(Sentence(key: key))
+            guard !Self.saidByACase.contains(sentence) else { throw .casesDoNotFit }
+            self = .failed(sentence)
             return
         }
-        let (forms, check) = try reader.forms()
-        var remark: EngineResult.Remark = []
-        if reader.take(#","remarks":"#) {
-            let start = reader.position
-            let kinds = try reader.list(allowsNone: false) { reader throws(EngineCodingError) in
-                try reader.string()
-            }
-            guard let read = EngineResult.Remark(rawValues: kinds) else { throw .unreadable(start) }
-            remark = read
-        }
-        let condition = reader.take(#","only-where":"#) ? try reader.condition() : nil
+        let result = try reader.cases()
         try reader.end()
-        self = .result(
-            EngineResult(
-                forms[0], otherForms: Array(forms.dropFirst()), check: check, remark: remark, onlyWhere: condition))
+        self = .result(result)
     }
+
+    /// The reply to `request` that `bytes` encode, or why there is none: one that does
+    /// not answer it is no reply to it, though it may be one to something else.
+    public init(encoded bytes: [UInt8], to request: EngineRequest) throws(EngineCodingError) {
+        try self.init(encoded: bytes)
+        switch self {
+        case .result(let result): guard result.answers(request) else { throw .doesNotAnswer }
+        // That an equation has no value anywhere is said by a case.
+        case .failed(let sentence):
+            guard request.unknowns == nil || sentence != .notDefined else { throw .doesNotAnswer }
+        }
+    }
+
+    /// The same of a request for the other forms of a result.
+    public init(encoded bytes: [UInt8], to _: FormsRequest) throws(EngineCodingError) {
+        try self.init(encoded: bytes)
+        if case .result(let result) = self, !result.isOtherForms { throw .doesNotAnswer }
+    }
+
+    /// How many solutions there are where none is listed, which is an answer.
+    private static let saidByACase: Set<Sentence> = [.noSolution, .noRealSolution, .everyNumber]
 }

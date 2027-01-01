@@ -10,7 +10,7 @@ import bridge
 import sympy
 
 from bridge import build, coding, sizes, state
-from bridge.tests import patch
+from bridge.tests import patch, replies
 from bridge.tests.test_coding import request
 from bridge.tests.test_state import stopped
 
@@ -28,20 +28,21 @@ E_LESS = "271828182845904523536028733544"
 
 
 def asked(operation, expression, arguments=""):
-    """The reply, and the seconds of the processor's time it took."""
-    data = ('{"version":5,"forms":%s}' % expression).encode("utf-8") if operation == "forms" \
+    """The reply as replies.py says it, and the seconds of the processor's time the bridge took to give it."""
+    data = ('{"version":6,"forms":%s}' % expression).encode("utf-8") if operation == "forms" \
         else request(expression, operation, arguments)
     before = sum(os.times()[:2])
     reply = bridge.reply(data)
-    return reply, sum(os.times()[:2]) - before
+    seconds = sum(os.times()[:2]) - before
+    return replies.said(data, reply), seconds
 
 
 def exact(structure):
-    return ('{"version":5,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}' % structure).encode("utf-8")
+    return ('{"version":6,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}' % structure).encode("utf-8")
 
 
 def approximately(structure):
-    return ('{"version":5,"forms":[{"expression":%s,"approximate":true}],"checked":"no"}' % structure).encode("utf-8")
+    return ('{"version":6,"forms":[{"expression":%s,"approximate":true}],"checked":"no"}' % structure).encode("utf-8")
 
 
 def near(places):

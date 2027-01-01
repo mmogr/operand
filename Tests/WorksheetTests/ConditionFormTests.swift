@@ -14,16 +14,16 @@ struct ConditionFormTests {
         arguments: [
             (#"[["ge","b",0]]"#, "Only where b is greater than or equal to 0."),
             (
-                #"[["gt",["div","A","P"],0],["gt",["add",1,"r"],0]]"#,
-                "Only where A over P is greater than 0 and 1 plus r is greater than 0."
+                #"[["gt",["add",1,"r"],0],["gt",["div","A","P"],0]]"#,
+                "Only where 1 plus r is greater than 0 and A over P is greater than 0."
             ),
             (
                 #"[["le",["le",["div",["mul",-1,["constant","pi"]],2],"a"],["div",["constant","pi"],2]]]"#,
                 "Only where negative pi over 2 is less than or equal to a is less than or equal to pi over 2."
             ),
             (
-                #"[["ne","a",0],["lt","b",1],["lt","c",2]]"#,
-                "Only where a is not equal to 0 and b is less than 1 and c is less than 2."
+                #"[["lt","b",1],["lt","c",2],["ne","a",0]]"#,
+                "Only where b is less than 1 and c is less than 2 and a is not equal to 0."
             ),
             (#"["a"]"#, "This holds only for some values of a."),
             (#"["a","b"]"#, "This holds only for some values of a and b."),
@@ -43,11 +43,11 @@ struct ConditionFormTests {
             (#"["div",["mul",["div","a","b"],"c"],2]"#, []), (#"["div","a",-2]"#, []), (#"["add",1,"r"]"#, []),
         ])
     func aQuotientIsWrittenWithASlashWhereThatReadsTheSame(side: String, slashed: [String]) throws {
-        guard case .statements(let statements) = try Self.form(#"[["ne",\#(side),"x"]]"#) else {
+        guard case .statements(let statements) = try Self.form(#"[["ne","x",\#(side)]]"#) else {
             Issue.record("it has no statements")
             return
         }
-        let shown = statements[0].sides[0]
+        let shown = statements[0].sides[1]
         #expect(try shown.tree.read() == Typed.tree(side).read())
         let drawn = try (slashed.isEmpty ? [side] : slashed).map { try Typed.tree($0).read() }
         #expect(try shown.drawn.map { try $0.read() } == drawn)
@@ -56,7 +56,7 @@ struct ConditionFormTests {
     /// A tree holds an angle on a number alone, so this side has none. To leave the
     /// statement out would say that the answer holds where b is 0.
     @Test func aConditionWithASideThatCannotBeWrittenGivesItsNames() throws {
-        let condition = #"[["ne","b",0],["gt",["degrees","a"],0]]"#
+        let condition = #"[["gt","b",0],["gt",["degrees","a"],0]]"#
         #expect(try Self.form(condition) == .names([Name("b")!, Name("a")!]))
     }
 

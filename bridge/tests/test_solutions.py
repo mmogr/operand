@@ -6,6 +6,7 @@ import json
 import unittest
 
 import bridge
+from bridge.tests import replies
 from bridge.tests.test_forms import alone, forms
 
 ROOT = ["sqrt", 2]
@@ -26,7 +27,7 @@ def given(*values):
 
 def solved(equation):
     """The first form of what solve gives for `equation` in x."""
-    reply = bridge.reply(('{"version":5,"operation":"solve","expression":%s,"arguments":["x"]}'
+    reply = replies.reply(('{"version":6,"operation":"solve","expression":%s,"arguments":["x"]}'
                           % spelt(equation)).encode("utf-8"))
     return json.loads(reply)["forms"][0]["expression"]
 
@@ -82,9 +83,16 @@ class SolutionsTests(unittest.TestCase):
         self.assert_alone(given(typed))
 
     def test_a_family_and_a_solution_beside_one_are_given_alone(self):
-        family = ["mul", ["constant", "whole-number"], ["constant", "pi"]]
-        self.assert_alone(given(family))
-        self.assert_alone(given(ROOT, family))
+        whole = ["whole-number", 1]
+        family = ["mul", whole, ["constant", "pi"]]
+        for first in (given(family), given(ROOT, family), ["where", given(family), ["ne", whole, 0]],
+                      given(["mul", ["free", 1], ROOT])):
+            with self.subTest(first):
+                self.assertEqual(json.loads(bridge.reply(('{"version":6,"forms":%s}' % spelt(first)).encode())), {
+                    "version": 6, "cases": [{"checked": "no", "forms": [{"expression": first, "approximate": False}]}]})
+        # Past what an answer is there is none.
+        self.assertEqual(forms(spelt(given(["mul", ["whole-number", 2], ROOT]))),
+                         b'{"version":6,"failed":"could-not-do-this"}')
 
     def test_a_solution_that_building_would_write_another_way_stays_as_it_was_sent(self):
         first = solved(["eq", ["pow", "x", 5], 1])

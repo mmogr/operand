@@ -35,9 +35,10 @@ extension Line {
         switch state {
         case .answered(.result(let result), let request):
             if result.check == .unchecked, reading.holdsAnIndefiniteIntegral { return .none(.unchecked) }
+            guard let form = result.forms.first else { return .none(nil) }
             let (names, differentiated) = (namesAsked(by: request), nameDifferentiatedBy(request))
             return Self.curve { () throws(PlotRefusal) in
-                try Plot.height(ofAnswer: result.forms[0].expression, toQuestionIn: names, by: differentiated)
+                try Plot.height(ofAnswer: form.expression, toQuestionIn: names, by: differentiated)
             }
         case .waiting: return .waiting
         case .asTyped:

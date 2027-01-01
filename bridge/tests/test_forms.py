@@ -3,16 +3,16 @@ alone: which results have them, in what order, and which have none."""
 
 import unittest
 
-import bridge
 from bridge import coding
+from bridge.tests import replies
 
 
 def forms(expression):
-    return bridge.reply(('{"version":5,"forms":%s}' % expression).encode("utf-8"))
+    return replies.reply(('{"version":6,"forms":%s}' % expression).encode("utf-8"))
 
 
 def alone(expression):
-    return ('{"version":5,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}'
+    return ('{"version":6,"forms":[{"expression":%s,"approximate":false}],"checked":"no"}'
             % expression).encode("utf-8")
 
 
@@ -46,9 +46,9 @@ class FormsTests(unittest.TestCase):
         self.assertEqual(forms(power), alone(power))
 
     def test_a_request_for_forms_in_another_spelling_is_refused(self):
-        for data in (b'{"version":5,"forms":"x" }', b'{"forms":"x","version":5}', b'{"version":5,"forms":1.5}'):
+        for data in (b'{"version":6,"forms":"x" }', b'{"forms":"x","version":6}', b'{"version":6,"forms":1.5}'):
             with self.subTest(data):
-                self.assertEqual(bridge.reply(data), coding.failure("could-not-do-this"))
+                self.assertEqual(replies.reply(data), coding.failure("could-not-do-this"))
 
 
 if __name__ == "__main__":

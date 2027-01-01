@@ -7,8 +7,8 @@ import unittest
 
 import sympy
 
-import bridge
 from bridge import bounds, build, coding, points
+from bridge.tests import replies
 from bridge.coding import Name
 
 from .test_bounds import DIGITS, Chance, NoValue, drawn, value
@@ -20,7 +20,7 @@ EXP = ["constant", "e"]
 
 
 def request(structure, places, variable="x"):
-    return ('{"version":5,"points":%s,"variable":"%s","places":%s}' % (
+    return ('{"version":6,"points":%s,"variable":"%s","places":%s}' % (
         json.dumps(structure, separators=(",", ":")), variable,
         json.dumps(places, separators=(",", ":")))).encode("utf-8")
 
@@ -30,7 +30,7 @@ def asked(structure, places=PLACES):
     again for the places left."""
     found, left = [], list(places)
     while left:
-        reply = json.loads(bridge.reply(request(structure, left)))
+        reply = json.loads(replies.reply(request(structure, left)))
         if "failed" in reply:
             return reply["failed"]
         found, left = found + reply["points"], left[reply["looked"]:]
@@ -267,12 +267,12 @@ class PointsTests(Held):
     def test_a_request_that_is_not_one_is_refused(self):
         for places in ([[1, 2]], [[1.0, 1.0]], [[2.0, 1.0]], [[1.0]], [[0.0, 2.0], [1.0, 3.0]], [1.0], "x",
                        [[float(place), place + 1.0] for place in range(points.MOST_PLACES + 1)]):
-            self.assertEqual(json.loads(bridge.reply(request("x", places)))["failed"], "could-not-do-this", places)
-        for data in (b'{"version":5,"points":"x","variable":"x"}',
-                     b'{"version":5,"points":"x","variable":"1","places":[]}',
-                     b'{"version":5,"points": "x","variable":"x","places":[]}',
-                     b'{"version":5,"points":"x","variable":"x","places":[[0.0,NaN]]}'):
-            self.assertEqual(json.loads(bridge.reply(data))["failed"], "could-not-do-this", data)
+            self.assertEqual(json.loads(replies.reply(request("x", places)))["failed"], "could-not-do-this", places)
+        for data in (b'{"version":6,"points":"x","variable":"x"}',
+                     b'{"version":6,"points":"x","variable":"1","places":[]}',
+                     b'{"version":6,"points": "x","variable":"x","places":[]}',
+                     b'{"version":6,"points":"x","variable":"x","places":[[0.0,NaN]]}'):
+            self.assertEqual(json.loads(replies.reply(data))["failed"], "could-not-do-this", data)
 
     def test_a_root_so_flat_that_doubles_do_not_tell_it_from_0_about_it_is_one(self):
         for name in ("sin", "tan", "atan"):
@@ -463,7 +463,7 @@ class PointsTests(Held):
             self.assertEqual(len(asked("x", places)), count, places)
 
     def test_a_place_with_no_end_of_points_gives_some_and_the_next_place_is_still_looked_in(self):
-        reply = json.loads(bridge.reply(request(["sin", ["div", 1, "x"]], [[-0.4, 0.6]])))
+        reply = json.loads(replies.reply(request(["sin", ["div", 1, "x"]], [[-0.4, 0.6]])))
         self.assertEqual(reply["looked"], 1)
         self.assertGreater(len(reply["points"]), 10)
         found = asked(["sin", ["div", 1, "x"]])
@@ -471,7 +471,7 @@ class PointsTests(Held):
 
     def test_a_request_stops_after_so_much_work_and_says_how_far_it_came(self):
         structure = ["add"] + [["sin", ["mul", number, "x"]] for number in range(2, 14)]
-        reply = json.loads(bridge.reply(request(structure, PLACES)))
+        reply = json.loads(replies.reply(request(structure, PLACES)))
         self.assertTrue(1 <= reply["looked"] < len(PLACES), reply["looked"])
         for part in (structure, ["sin", ["div", 1, "x"]], ["cos", ["csc", "x"]]):
             search = points.Search(named(part), Name("x"))

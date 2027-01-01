@@ -4,23 +4,22 @@ so, and what it leaves unsolved rather than list short."""
 
 import unittest
 
-import bridge
 import sympy
 
 from bridge import coding, reals, scan
-from bridge.tests import patch
+from bridge.tests import patch, replies
 from bridge.tests.test_coding import request
 
 
 def solve(equation):
-    return bridge.reply(request(equation, "solve", '"x"'))
+    return replies.reply(request(equation, "solve", '"x"'))
 
 
 def real(*roots, checked="symbolically", approximate="false"):
     """The reply that lists `roots` as the real solutions only."""
     items = ['["eq","x",%s]' % root for root in roots]
     listed = items[0] if len(items) == 1 else '["list",%s]' % ",".join(items)
-    return ('{"version":5,"forms":[{"expression":%s,"approximate":%s}],"checked":"%s",'
+    return ('{"version":6,"forms":[{"expression":%s,"approximate":%s}],"checked":"%s",'
             '"remarks":["real-solutions-only"]}' % (listed, approximate, checked)).encode("utf-8")
 
 
@@ -148,7 +147,7 @@ class RealsTests(unittest.TestCase):
             ('["eq",["div","x",["abs","x"]],0]', coding.failure("no-solution")),
         ])
         reply = solve('["eq",["mul",["add","x",-1],["add",["abs","x"],1]],0]')
-        self.assertEqual(reply, b'{"version":5,"forms":[{"expression":["eq","x",1],"approximate":false}],'
+        self.assertEqual(reply, b'{"version":6,"forms":[{"expression":["eq","x",1],"approximate":false}],'
                                 b'"checked":"symbolically"}')
 
     def test_what_the_real_solver_takes_for_real_the_method_does_too(self):
@@ -264,7 +263,7 @@ class RealsTests(unittest.TestCase):
         self.assertEqual(solve('["eq",["abs","x"],"a"]'),
                          real('["mul",-1,"a"]', '"a"')[:-1] + b',"only-where":[["ge","a",0]]}')
         self.assertEqual(solve('["eq",["pow","x",["div",2,3]],4]'),
-                         b'{"version":5,"forms":[{"expression":["list",["eq","x",-8],["eq","x",8]],'
+                         b'{"version":6,"forms":[{"expression":["list",["eq","x",-8],["eq","x",8]],'
                          b'"approximate":false}],"checked":"symbolically"}')
         self.held([('["eq",["pow",["abs","x"],["div",2,3]],4]', real("-8", "8")),
                    ('["eq",["root","x",3],["abs","x"]]', real("0", "1"))])

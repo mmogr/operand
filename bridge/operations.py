@@ -83,7 +83,7 @@ by its own variable.
   where that is what it shows. An equation that is true wherever it has a value, or divides by a number
   that is 0 or is not told from it, is not asked of it.
 - One with another name in it is given the method's solutions in the same place. The names are read as real
-  numbers, and the result says exactly where it holds (`checks.only_where`, which coding.result writes): at
+  numbers, and the result says exactly where it holds (`checks.only_where`, which cases.of_one writes): at
   each value of them where what it says holds and every solution listed has a value, the solutions listed
   are all there are, or all the real ones where REAL_ONLY is said, and where it does not hold they are not.
   So A = P(1 + r)ᵗ gives ln(A/P)/ln(1 + r) for t, only where A/P > 0 and 1 + r > 0, and e^(bx) = 1 gives 0,

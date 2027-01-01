@@ -56,6 +56,12 @@ def replies(questions):
     written for, by name."""
     import bridge
     from bridge import coding, state
+    try:
+        from bridge.tests.replies import said
+    except ImportError:
+        def said(_, answer):
+            """A bridge from before an answer was cases says it as `text` has it."""
+            return answer
 
     state.record()
     signal.signal(signal.SIGPROF, _stop)
@@ -63,7 +69,7 @@ def replies(questions):
     for asked, limit in questions:
         # A bridge asked beside this one may read another version of the encoded form.
         request = text.request(*text.question(asked), coding.VERSION)
-        found, seconds = _limited(lambda: text.reply(json.loads(bridge.reply(request))), limit, state)
+        found, seconds = _limited(lambda: text.reply(json.loads(said(request, bridge.reply(request)))), limit, state)
         yield "! " + found if found in (LATE, CRASHED) else found, seconds, _unforeseen(method)
 
 

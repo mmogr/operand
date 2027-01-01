@@ -9,7 +9,14 @@ public enum RemarkCases {
         return sets.compactMap(EngineResult.Remark.init).filter { !$0.isEmpty }
     }()
 
+    /// Those a case of a reply says: what is said of a family's whole number is in the
+    /// form, and is a remark only where the answer is shown.
+    public static let ofACase = all.filter {
+        $0.kinds.isDisjoint(with: [.anyWholeNumber, .anyWholeNumberButZero])
+    }
+
     /// Those of one kind, in the order of the kinds, then those of two. Which
     /// kinds contradict one another is said of two at a time, so these say it all.
-    static let ofOneAndTwo = all.filter { $0.kinds.count == 1 } + all.filter { $0.kinds.count == 2 }
+    public static let ofOneAndTwo =
+        ofACase.filter { $0.kinds.count == 1 } + ofACase.filter { $0.kinds.count == 2 }
 }

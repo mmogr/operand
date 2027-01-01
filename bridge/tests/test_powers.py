@@ -8,10 +8,9 @@ import unittest
 
 import sympy
 
-import bridge
 from bridge import check, coding, inner, powers, stands
 from bridge.roots import factors_with_powers
-from bridge.tests import patch
+from bridge.tests import patch, replies
 from bridge.tests.test_coding import request
 from bridge.tests.test_parameters import REMARK, add, asked, less, over, power, times, typed
 
@@ -92,7 +91,7 @@ class PowerTests(unittest.TestCase):
     def test_the_principal_is_found_and_the_equation_is_not_said_to_divide_by_it(self):
         # At P = 0 the equation as typed divides by nothing, and A/P has no value.
         self.assertEqual(asked("A", times("P", power(RATE, 5)), "P"),
-                         {"version": 5, "forms": [{"expression": ["eq", "P", over("A", power(add("r", 1), 5))],
+                         {"version": 6, "forms": [{"expression": ["eq", "P", over("A", power(add("r", 1), 5))],
                                                    "approximate": False}], "checked": "symbolically"})
         self.holds(over("A", "P"), power(RATE, 5), "r", 5)
 
@@ -318,7 +317,7 @@ class PowerTests(unittest.TestCase):
     def test_the_other_forms_of_the_roots_keep_their_order(self):
         reply = asked(power(add("x", "b"), 3), 2)
         form = json.dumps(reply["forms"][0]["expression"], separators=(",", ":"))
-        others = json.loads(bridge.reply(('{"version":5,"forms":%s}' % form).encode("utf-8")))["forms"]
+        others = json.loads(replies.reply(('{"version":6,"forms":%s}' % form).encode("utf-8")))["forms"]
         for other in others:
             given = roots({"forms": [other]}, "x")
             for one, two in zip(given, roots(reply, "x")):
@@ -335,7 +334,7 @@ class PowerTests(unittest.TestCase):
         # Nor is one whose first coefficient is 0 though it is not written so: it is 1 = a, which every number solves
         # where a is 1, and nothing shows that there is no solution.
         hidden = add(["ln", 4], times(-2, ["ln", 2]))
-        self.assertEqual(asked(power(add(times(hidden, "x"), 1), 3), "a"), {"version": 5, "failed": "cannot-solve"})
+        self.assertEqual(asked(power(add(times(hidden, "x"), 1), 3), "a"), {"version": 6, "failed": "cannot-solve"})
         # A power written as one of another is one.
         self.holds(power(power(add("x", 1), -2), -3), "a", "x", 6)
 

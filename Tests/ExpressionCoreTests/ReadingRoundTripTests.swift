@@ -56,8 +56,11 @@ struct ReadingRoundTripTests {
                 let tree = try ExpressionTree(writing: structure, ids: IdentitySource())
                 #expect(try tree.read() == structure.withSignsBeforeFractions, "\(name)")
             } catch let refusal as WritingRefusal {
-                #expect(refusal == .listNotHeld, "\(name)")
-                if case .operation(.list, _) = structure {} else { Issue.record("\(name) refused: \(refusal)") }
+                switch structure {
+                case .operation(.list, _): #expect(refusal == .listNotHeld, "\(name)")
+                case .operation(.matrixOf, _): #expect(refusal == .onlyInAnAnswer, "\(name)")
+                default: Issue.record("\(name) refused: \(refusal)")
+                }
             }
         }
     }

@@ -104,11 +104,8 @@ private struct SavedFormReader {
             let start = position
             position = try span()
             var answer = AnswerReader(bytes: bytes, position: start, end: position, version: version)
-            if let kept = answer.answer(), !Self.isNative(kept.asked, origin) {
-                let request = EngineRequest(
-                    operation: origin?.operation ?? .simplify, expression: kept.asked,
-                    arguments: origin?.arguments ?? [])
-                line.saved = .answered(kept.answer, for: request)
+            if let kept = answer.answer(of: origin), !Self.isNative(kept.request.expression, origin) {
+                line.saved = .answered(kept.answer, for: kept.request)
             }
         }
         try expect("}")
@@ -192,7 +189,9 @@ private struct SavedFormReader {
         let source = try number(in: 1...Worksheet.maximumIdentity)
         guard source < next else { throw .unreadable(position) }
         try expect("}")
-        return Origin(operation: operation, arguments: arguments, source: LineID(source))
+        let origin = Origin(operation: operation, arguments: arguments, source: LineID(source))
+        guard version >= 10 || !origin.asksForMoreThanAName else { throw .unreadable(start) }
+        return origin
     }
 
     private mutating func structure() throws(SavedFormRefusal) -> Structure {

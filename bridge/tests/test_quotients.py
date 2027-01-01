@@ -7,9 +7,8 @@ import unittest
 
 import sympy
 
-import bridge
 from bridge import build, check, coding, quotients, roots, sentences
-from bridge.tests import patch
+from bridge.tests import patch, replies
 from bridge.tests.test_coding import request
 from bridge.tests.test_polynomials import X, built, power, solved
 
@@ -34,7 +33,7 @@ def less(*terms):
 
 def asked(left, right=0):
     """The reply to solve for left = right, SymPy free to simplify."""
-    return json.loads(bridge.reply(request(json.dumps(["eq", left, right], separators=(",", ":")), "solve", '"x"')))
+    return json.loads(replies.reply(request(json.dumps(["eq", left, right], separators=(",", ":")), "solve", '"x"')))
 
 
 class NumeratorTests(unittest.TestCase):

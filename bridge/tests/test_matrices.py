@@ -4,8 +4,8 @@ matrix's shape or its determinant does not allow it."""
 
 import unittest
 
-import bridge
 from bridge import coding
+from bridge.tests import replies
 from bridge.tests.test_coding import request
 
 SINGULAR = '["matrix",[1,2],[2,4]]'
@@ -18,11 +18,11 @@ HIDDEN_ZERO = '["add",%s,["mul",-1,%s]]' % (PI_SUMMED, PI)
 
 
 def reply(expression, operation="simplify", arguments=""):
-    return bridge.reply(request(expression, operation, arguments))
+    return replies.reply(request(expression, operation, arguments))
 
 
 def given(structure, checked="no", approximate="false"):
-    return ('{"version":5,"forms":[{"expression":%s,"approximate":%s}],"checked":"%s"}'
+    return ('{"version":6,"forms":[{"expression":%s,"approximate":%s}],"checked":"%s"}'
             % (structure, approximate, checked)).encode("utf-8")
 
 

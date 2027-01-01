@@ -317,12 +317,16 @@ def build(structure, held=False, root=rows.odd_root):
         return sympy.Rational(children[0], 10 ** children[1])
     if head == "matrix":
         return sympy.ImmutableMatrix([[build(entry, held, root) for entry in row] for row in children])
+    if head == "whole-number" and children == [1]:
+        return WHOLE_NUMBER
     if head == "define":
         raise Refused("a definition is not something to work out")
     if head in ("lt", "gt", "le", "ge"):
         raise Refused("no operation takes an inequality")
     if head == "system":
         raise Refused("no operation takes a system")
+    if head == "matrix-of":
+        raise Refused("the unknown of an equation is not something to work out")
     root = None if len(children) == OWN.get(head) else root
     built = [build(child, held, root) for child in children]
     if head in OF_A_HELD and isinstance(built[0], sizes.Kept):

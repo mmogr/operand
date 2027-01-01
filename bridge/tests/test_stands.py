@@ -87,9 +87,9 @@ class WrongRowTests(unittest.TestCase):
     def test_solve_says_that_the_check_failed(self):
         wide = rows.Strip(sympy.cosh, True, -sympy.pi, sympy.pi, rows.NEITHER, rows.BOTH)
         equation = (power(add(times(5, ["acosh", "x"]), 1), 7), -2)
-        self.assertEqual(asked(*equation), {"version": 5, "failed": "no-solution"})
+        self.assertEqual(asked(*equation), {"version": 6, "failed": "no-solution"})
         with patch.attribute(rows.RECORDS[sympy.acosh], "row", wide):
-            self.assertEqual(asked(*equation), {"version": 5, "failed": "check-failed"})
+            self.assertEqual(asked(*equation), {"version": 6, "failed": "check-failed"})
 
 
 class SizeTests(unittest.TestCase):
@@ -163,7 +163,7 @@ class DeclineTests(unittest.TestCase):
 
         with patch.attribute(stands, "_of_numbers", raises):
             self.assertEqual(shown(ln("x"), 2), (None, False))
-            self.assertEqual(asked(power(add(ln("x"), 1), 7), 2), {"version": 5, "failed": "cannot-solve"})
+            self.assertEqual(asked(power(add(ln("x"), 1), 7), 2), {"version": 6, "failed": "cannot-solve"})
         self.assertEqual(stands.UNFORESEEN, ["ZeroDivisionError"] * 2)
         del stands.UNFORESEEN[:]
         with patch.attribute(stands, "_of_numbers", lambda *_: (_ for _ in ()).throw(KeyboardInterrupt())), \
@@ -821,8 +821,8 @@ class NamedTests(unittest.TestCase):
         reply = asked("A", times("P", power(add(1, "r"), "t")), "t")
         self.assertEqual(listed(reply), [over(ln(over("A", "P")), ln(add("r", 1)))])
         # 1 + r is asked to be above 0, and not to be 1 it is not, as ln 1 is divided by.
-        self.assertEqual(reply["only-where"], [["gt", over("A", "P"), 0], ["gt", add("r", 1), 0]])
-        self.assertEqual(where(power("a", "x"), "b"), [["gt", "b", 0], ["gt", "a", 0]])
+        self.assertEqual(reply["only-where"], [["gt", add("r", 1), 0], ["gt", over("A", "P"), 0]])
+        self.assertEqual(where(power("a", "x"), "b"), [["gt", "a", 0], ["gt", "b", 0]])
         # 0 solves aˣ = 1 where a is below 0 too, and no statement is given that leaves that out.
         self.assertEqual(where(power("a", "x"), 1), "cannot-solve")
 

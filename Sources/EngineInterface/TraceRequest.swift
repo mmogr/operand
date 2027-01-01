@@ -102,7 +102,8 @@ extension Engine {
         do throws(EngineError) {
             let isDrawn = try await heights(request.heights).contains { $0 != nil }
             guard let digits = request.digits else { return .notKnown }
-            return TracedHeight(try await calculate(digits).forms[0], isDrawn: isDrawn)
+            guard let form = try await calculate(digits).forms.first else { return .notKnown }
+            return TracedHeight(form, isDrawn: isDrawn)
         } catch {
             switch error {
             case .failed(.notDefined), .failed(.notFinite): return .noValue

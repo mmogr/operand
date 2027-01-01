@@ -7,8 +7,8 @@ import unittest
 
 import sympy
 
-import bridge
 from bridge import decimals
+from bridge.tests import replies
 
 X = "x"
 I = ["constant", "i"]
@@ -21,8 +21,8 @@ LOW, MIDDLE, HIGH = (["decimal", -187938524157181676810821855465, 29], ["decimal
 def solved(left, right=0):
     """What solve gives for left = right: the values, and the reply."""
     equation = json.dumps(["eq", left, right], separators=(",", ":"))
-    reply = json.loads(bridge.reply((
-        '{"version":5,"operation":"solve","expression":%s,"arguments":["x"]}' % equation).encode("utf-8")))
+    reply = json.loads(replies.reply((
+        '{"version":6,"operation":"solve","expression":%s,"arguments":["x"]}' % equation).encode("utf-8")))
     listed = reply["forms"][0]["expression"]
     return [value for _, _, value in (listed[1:] if listed[0] == "list" else [listed])], reply
 
@@ -64,8 +64,8 @@ class RationalRootTests(unittest.TestCase):
 
     def test_an_eigenvalue_that_is_rational_is_exact_as_often_as_it_is_listed(self):
         rows = [[1, 0, 0, 0, 0], [0, 1, 0, 0, 0], [0, 0, 1, 2, 3], [0, 0, 2, 4, 5], [0, 0, 3, 5, 6]]
-        reply = json.loads(bridge.reply((
-            '{"version":5,"operation":"eigenvalues","expression":%s,"arguments":[]}'
+        reply = json.loads(replies.reply((
+            '{"version":6,"operation":"eigenvalues","expression":%s,"arguments":[]}'
             % json.dumps(["matrix"] + rows, separators=(",", ":"))).encode("utf-8")))
         values = reply["forms"][0]["expression"][1:]
         self.assertEqual((len(values), marks(values).count(1), marks(values).count(None)), (5, 2, 3))

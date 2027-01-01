@@ -82,7 +82,7 @@ extension EngineResult {
     /// The result with none of its forms said to be exact: its decimal alone,
     /// if it has one.
     fileprivate var approximate: Self {
-        let form = forms.first(where: \.isApproximate) ?? forms[0]
+        guard let form = forms.first(where: \.isApproximate) ?? forms.first else { return self }
         return Self(.init(form.expression, isApproximate: true), check: check)
     }
 }

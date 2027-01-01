@@ -4,20 +4,20 @@ solved."""
 
 import unittest
 
-import bridge
 
 from bridge import coding
+from bridge.tests import replies
 from bridge.tests.test_coding import request
 
 
 def solve(equation):
-    return bridge.reply(request(equation, "solve", '"x"'))
+    return replies.reply(request(equation, "solve", '"x"'))
 
 
 def every_number_except(*gaps):
     items = ['["eq","x",%s]' % gap for gap in gaps]
     listed = items[0] if len(items) == 1 else '["list",%s]' % ",".join(items)
-    return ('{"version":5,"forms":[{"expression":%s,"approximate":false}],"checked":"symbolically",'
+    return ('{"version":6,"forms":[{"expression":%s,"approximate":false}],"checked":"symbolically",'
             '"remarks":["every-number-except"]}' % listed).encode("utf-8")
 
 

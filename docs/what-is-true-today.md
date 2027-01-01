@@ -537,6 +537,31 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineInterfaceTests.everyRequestAndReplyDecodesAndEncodesAgainUnchanged -->
   <!-- test: EngineInterfaceTests.everyRequestForOtherFormsAndItsReplyDecodesAndEncodesAgainUnchanged -->
   <!-- test: EngineInterfaceTests.everyKeyOfTheTableOfSentencesIsAReplyThatDecodesAndEncodesAgainUnchanged -->
+- An answer is one case or several, each with where it holds and what is so there:
+  solutions, or that there is none, no real one, that every number is one, or that there
+  is no value. It says whether some cases are left out. Solve is asked for one name,
+  several, or a matrix of so many rows and columns, and an answer gives each unknown it
+  was asked for and no other, with any number it leaves free by its count. Of the ways to
+  say one thing that are told apart by how they are written, one is taken: no solution is
+  in a list twice, nor a place in two cases, and what is to hold is in one order, each
+  once, with a number alone on the right of a relation, two bounds of one thing as a chain,
+  and no end at infinity. That 2a > 0 is a > 0, or b < a is a > b, is not told.
+  `fixtures/expressions.json` holds an answer of each kind, which the app and the bridge
+  each read and write again the same, and replies each one change from one of those, which
+  neither takes: the line then says that the engine could not do this.
+  <!-- test: EngineInterfaceTests.everyAnswerWrittenByHandReadsAndIsWrittenAgainAndNoOtherIsTaken -->
+  <!-- test: EngineInterfaceTests.whereAResultHoldsDecodesAndEncodesAgainUnchangedAndWhatIsNoConditionIsRefused -->
+  <!-- test: EngineInterfaceTests.whatIsAskedForIsNamesEachOnceOrAMatrix -->
+  <!-- test: EngineHostTests.aReplyThatDoesNotAnswerWhatWasAskedIsTheGeneralSentenceAndOneThatDoesIsGivenWhole -->
+- The engine solves for one name today, and says of any more that it cannot solve it. Its
+  answer is of one case, shown as it is said in the claims below. One to an equation with
+  another letter in it, and any that holds for only some values, says that others are not
+  given. An answer of more cases, of more unknowns, or with a number left free has no way
+  to be drawn yet: its line says "The result cannot be written as maths.", and no part of
+  it is shown.
+  <!-- test: EngineInterfaceTests.aFamilySaysItsWholeNumberInItsFormAndIsReadAsItAlwaysWas -->
+  <!-- test: EngineInterfaceTests.anAnswerOfSeveralCasesOrWithNumbersOfItsOwnHasNoFormsToShow -->
+  <!-- test: WorksheetTests.anAnswerIsShownWholeOrTheLineSaysItCannotBe -->
 
 - The engine runs over an interpreter that holds the bridge, each request
   and reply crossing in the encoded form. It loads once, when it is told to
@@ -1193,6 +1218,21 @@ in the README, that names a test that does not exist or a check that
   <!-- test: WorksheetTests.onlyAWorksheetThatHoldsAChainOrASystemIsWrittenInVersionNine -->
   <!-- test: WorksheetTests.anEarlierVersionHoldsNoSystemAndAChainInOneIsOpened -->
   <!-- test: WorksheetTests.aRowThatDefinesIsHeldAndTheWorksheetIsOpened -->
+- A worksheet with an answer that no earlier version says is written in version 10, as
+  `fixtures/worksheet-version-10.json` is, which holds one of every kind there is, and any
+  other in the version it was. In version 10 each answer is written as its reply writes it.
+  One that is none, or not to what its line asks, is let go whole, and the line is as one
+  with no answer. An earlier version that asks for more than one name is refused.
+  <!-- test: WorksheetTests.theVersionTenFixtureReadsAsTheWorksheetItSaves -->
+  <!-- test: WorksheetTests.everyAnswerIsReadBackAndAnEarlierVersionIsWrittenWhereItSaysTheSame -->
+  <!-- test: WorksheetTests.anEarlierFileIsWrittenInVersionTenOnlyWhileItHoldsSuchAnAnswer -->
+  <!-- test: WorksheetTests.whatIsNoAnswerIsLetGoAndItsLineIsAsOneWithNone -->
+  <!-- test: WorksheetTests.aVersionHoldsNoAnswerOfAnother -->
+- An answer saved before version 10 does not say whether it is all there is. One to an
+  equation with another letter is read as not known to be, and is shown, and saved again,
+  as it was. Nothing is asked again.
+  <!-- test: WorksheetTests.anAnswerSavedBeforeIsShownAsItWasAndNotTakenForTheWhole -->
+  <!-- test: EngineInterfaceTests.anAnswerOfBeforeToAnEquationWithAnotherLetterIsNotKnownToBeWhole -->
 - A saved file past 32,000,000 bytes is refused before anything in it is
   read; within that, one of a newer version is refused with a sentence
   before anything else in it is read, and its bytes are only read. A file
@@ -2914,13 +2954,16 @@ the engine's queue over a scripted engine.
   what that is a power of is shown not to be 0 anywhere from the one end to the other, whatever the names are: `∫₁² xᵃ dx`
   is given, and `∫₀¹ xᵃ dx`, `∫₁ᵗ xⁿ dx` and `∫₀¹ (x + a)ⁿ dx` are refused, as each has no value at some powers.
   <!-- test: SymPyEngineTests.oneOfAPowerIsGivenOnlyWhereItIsShownToHaveNoPole -->
-- A name whose line's answer says where it holds stands for what was typed on the lines below, where any other stands
-  for its answer: after `F := ∫ e^(ax) dx` the line `F + 1` is worked out with the integral in it and says "Only where
+- A name stands on the lines below for its line's answer where that is of one case that holds always and is all
+  there is, and otherwise for what was typed, never for one of several cases. So one whose answer says where it holds
+  stands for what was typed: after `F := ∫ e^(ax) dx` the line `F + 1` is worked out with the integral in it and says "Only where
   a ≠ 0", as does a line that uses F through another name, and `a·F` is refused as `a·∫ e^(ax) dx` is. It is so in a
   saved worksheet opened again.
   <!-- test: WorksheetTests.aLineThatUsesSuchANameAsksWithWhatWasTypedAndSaysWhereItHolds -->
   <!-- test: WorksheetTests.aWorksheetOpenedAgainKeepsTheConditionsAndALineTypedThenAsksTheSame -->
   <!-- test: WorksheetTests.itIsSoOfAnyAnswerWithAConditionAndOfNoneWithout -->
+  <!-- test: WorksheetTests.aNameStandsForAWholeAnswerOfOneCaseAndElseForWhatWasTyped -->
+  <!-- test: WorksheetTests.aNameWhoseLineHasNoValueOrARoundedOneIsNotUsed -->
   <!-- test: SymPyEngineTests.aLineThatUsesANameWithAConditionSaysWhereItHoldsOrIsRefused -->
 - An equation true wherever it has a value names the numbers at which, as
   typed, it has none: Solve for x on `x/x = 1` says "Every number except
@@ -2960,9 +3003,11 @@ the engine's queue over a scripted engine.
   before what else is said of them: "Only where" and up to three
   statements in maths, with "and" between them, as `A/P > 0`, `a ≠ 0` or `−π/2 ≤ a ≤ π/2`; or, of a
   condition too long to read, the names it turns on, as "This holds only for some values of a and b."
+  The statements come in one order whatever order they were found in, an inequality before what is not
+  equal, and a file saved with another is read in that one.
   A row breaks between statements and not inside one, and a statement wider than the row, as in the
   largest text, scrolls sideways. VoiceOver reads it after the solutions, and it stays as a tap turns them
-  to their decimals. A reply whose condition is no such statement, or has more than three, is refused.
+  to their decimals. A reply whose condition is no such statement, or has more than eight, is refused.
   <!-- test: AppUITests.whereAnAnswerHoldsIsBeneathItAndReadAfterItAndBeforeWhatElseIsSaid -->
   <!-- test: AppUITests.theNamesAnAnswerTurnsOnAreInOneSentenceAfterIt -->
   <!-- test: AppUITests.aRowBreaksBetweenStatementsAndNeverInOne -->
@@ -2970,6 +3015,7 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.aLineSolvedSaysWhereItsAnswerHoldsAndATapToItsDecimalsKeepsThat -->
   <!-- test: WorksheetTests.itIsReadInTheWordsForItsRelationsAndNames -->
   <!-- test: WorksheetTests.aConditionWithASideThatCannotBeWrittenGivesItsNames -->
+  <!-- test: EngineInterfaceTests.whatWasSavedInAnotherOrderIsReadAsWhatACaseSays -->
   <!-- test: EngineInterfaceTests.whatIsNoConditionIsRefusedByWhatIsWrongWithIt -->
   <!-- test: EngineInterfaceTests.whereAResultHoldsDecodesAndEncodesAgainUnchangedAndWhatIsNoConditionIsRefused -->
 - An equation of which SymPy lists no solution is asked of a method of the engine's own before it says
@@ -3072,7 +3118,7 @@ the engine's queue over a scripted engine.
   answer is shown it is written as the first of k, n, m, j and then the
   other small letters that no line of the worksheet uses, so with `k := 3`
   on a line, or for Solve for k on `sin k = 0`, the family reads `nπ`. The
-  saved worksheet holds the constant. A family has no other form, so a tap
+  saved worksheet holds the constant, or, in version 10, the number the reply has. A family has no other form, so a tap
   on it shows no decimal.
   <!-- test: WorksheetTests.theLetterIsKUntilALineUsesItAndThenTheNextNoLineUses -->
   <!-- test: WorksheetTests.aLineInKHasItsFamilyShownWithAnotherLetter -->

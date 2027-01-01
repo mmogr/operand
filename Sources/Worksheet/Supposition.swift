@@ -20,12 +20,14 @@ struct Supposition {
             guard line.origin == nil else { return .waiting(request) }
             return .answered(.result(EngineResult(.init(request.expression), check: .symbolic)), for: request)
         }
-        guard case .result(let result) = answer else { return .answered(answer, for: request) }
+        guard case .result(let result) = answer, let first = result.forms.first else {
+            return .answered(answer, for: request)
+        }
         let one = Substitution.Value(PlainNumber.one.structure)
         var substitution = Substitution(
             values: Dictionary(uniqueKeysWithValues: names.map { ($0, one) }), functions: [:], defined: Set(names))
         do throws(LineError) {
-            let form = EngineResult.Form(try substitution.apply(to: result.forms[0].expression))
+            let form = EngineResult.Form(try substitution.apply(to: first.expression))
             return .answered(
                 .result(EngineResult(form, check: result.check, onlyWhere: result.onlyWhere)), for: request)
         } catch {

@@ -14,7 +14,7 @@ A, B, X, Y = sympy.symbols("a b x y")
 SINE, COSINE = ["sin", "x"], ["cos", "x"]
 PI = ["constant", "pi"]
 FAR = (1, 4, 7, -4, -10, 13.5)
-FAILED = {"version": 5, "failed": "check-failed"}
+FAILED = {"version": 6, "failed": "check-failed"}
 
 
 def said(statements):
@@ -80,7 +80,7 @@ class JumpTests(unittest.TestCase):
                           ["gt", ["mul", ["cos", "a"], ["cos", "b"]], 0]])
         for line, low, high in ((["tan", ["add", 5, ["mul", -1, "x"]]], 0, half), (["div", 1, COSINE], "a", ["add", "a", 4])):
             with self.subTest(line):
-                self.assertEqual(reply(["integral", line, "x", low, high]), {"version": 5, "failed": "does-not-converge"})
+                self.assertEqual(reply(["integral", line, "x", low, high]), {"version": 6, "failed": "does-not-converge"})
 
     def test_one_that_is_its_own_inverse_half_a_turn_on_has_the_poles_of_the_line_alone(self):
         def over(wave):
@@ -96,7 +96,7 @@ class JumpTests(unittest.TestCase):
         for b, holds in ((0, True), (-3, True), (0.5, True), (0.6, False), (1.5, False), (1.6, True)):
             with self.subTest(b=b):
                 self.assertIs(value(answer["only-where"][0][1], {"b": b}).real > 0, holds)
-        self.assertEqual(reply(["integral", over(SINE), "x", 0, 2]), {"version": 5, "failed": "does-not-converge"})
+        self.assertEqual(reply(["integral", over(SINE), "x", 0, 2]), {"version": 6, "failed": "does-not-converge"})
 
     def test_a_condition_that_never_holds_is_not_said(self):
         # That cos²a is past 1 is what the line having no pole at all would ask.
@@ -110,7 +110,7 @@ class JumpTests(unittest.TestCase):
         area = ["integral", ["tan", "x"], "x", 0, "a"]
         self.assertEqual(reply(["add", 1, area])["only-where"], reply(area)["only-where"])
         self.assertNotIn("only-where", reply(area, "substitute", '"a",1'))
-        self.assertEqual(reply(area, "substitute", '"a",4'), {"version": 5, "failed": "does-not-converge"})
+        self.assertEqual(reply(area, "substitute", '"a",4'), {"version": 6, "failed": "does-not-converge"})
         self.assertEqual(reply(area, "substitute", '"a","b"')["only-where"][0][1][2], "b")
         # Its area is 1 at π/4, and at that and a half turn more there is a pole on the way.
         self.assertEqual(reply(["eq", ["integral", ["pow", COSINE, -2], "x", 0, "a"], 1], "solve", '"a"'), FAILED)
@@ -125,7 +125,7 @@ class JumpTests(unittest.TestCase):
     def test_one_with_a_jump_in_its_floors_is_not_given_where_there_is_no_other(self):
         with patch.attribute(waves.Quotient, "between", lambda *_: None):
             self.assertEqual(reply(["integral", ["div", 1, ["add", 2, COSINE]], "x", 0, "a"]),
-                             {"version": 5, "failed": "could-not-do-this"})
+                             {"version": 6, "failed": "could-not-do-this"})
 
 
 class QuotientTests(unittest.TestCase):

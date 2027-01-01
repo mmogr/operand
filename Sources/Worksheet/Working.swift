@@ -59,8 +59,6 @@ extension Line {
     /// question, or the number it is; otherwise it waits.
     func working(_ structure: Structure, arguments: [Structure]) -> LineState {
         if origin == nil, structure.isShownAsTyped { return .asTyped }
-        if structure.isInequality { return .refused(.takesNoInequality) }
-        if case .operation(.system, _) = structure { return .refused(.takesNoSystem) }
         let request = EngineRequest(
             operation: origin?.operation ?? .simplify, expression: structure, arguments: arguments)
         if case .answered(_, let asked) = state, asked == request { return state }
@@ -69,6 +67,9 @@ extension Line {
             return .answered(.number(number), for: request)
         }
         if let saved, case .answered(_, let asked) = saved, asked == request { return saved }
+        // Once no answer is kept, as one an app that solves more has saved is.
+        if structure.isInequality { return .refused(.takesNoInequality) }
+        if case .operation(.system, _) = structure { return .refused(.takesNoSystem) }
         return .waiting(request)
     }
 }

@@ -15,7 +15,7 @@ struct ConditionViewTests {
     private static func state(
         _ form: String, onlyWhere condition: String?, remark: EngineResult.Remark = []
     ) throws -> LineState {
-        let held = try condition.map { try EngineResult.Condition.decode(in: Array($0.utf8), at: 0).condition }
+        let held = try condition.map { try EngineResult.Condition.decode(in: Array($0.utf8), at: 0, .before).condition }
         let result = EngineResult(
             .init(try SessionTests.structure(form)), check: .symbolic, remark: remark, onlyWhere: held)
         let request = EngineRequest(
@@ -39,8 +39,8 @@ struct ConditionViewTests {
     nonisolated private static let three = [
         (
             #"["eq","t",["div",["ln",["div","A","P"]],["ln",["add",1,"r"]]]]"#,
-            #"[["gt",["div","A","P"],0],["gt",["add",1,"r"],0]]"#,
-            "Only where A over P is greater than 0 and 1 plus r is greater than 0."
+            #"[["gt",["add",1,"r"],0],["gt",["div","A","P"],0]]"#,
+            "Only where 1 plus r is greater than 0 and A over P is greater than 0."
         ),
         (
             #"["list",["eq","x",["add","a","b"]],["eq","x",["add","a",["mul",-1,"b"]]]]"#, #"[["ge","b",0]]"#,
@@ -128,7 +128,7 @@ struct ConditionViewTests {
         let form = EngineResult.Form(try SessionTests.structure(#"["eq","x",["mul",["sqrt",2],"a"]]"#))
         let other = EngineResult.Form(
             try SessionTests.structure(#"["eq","x",["mul",["decimal",15,1],"a"]]"#), isApproximate: true)
-        let condition = try EngineResult.Condition.decode(in: Array(#"[["ne","a",0]]"#.utf8), at: 0).condition
+        let condition = try EngineResult.Condition.decode(in: Array(#"[["ne","a",0]]"#.utf8), at: 0, .before).condition
         let engine = ScriptedEngine(
             script: [solve: .result(EngineResult(form, check: .symbolic, onlyWhere: condition))],
             forms: [

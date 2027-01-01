@@ -81,16 +81,37 @@ public enum Head: String, Hashable, Sendable, CaseIterable {
     case limitFromRight = "limit-right"
     /// A body and the variable it is differentiated by.
     case derivative
+    /// The unknown of a matrix equation, in what Solve is asked for: its name,
+    /// its rows and its columns.
+    case matrixOf = "matrix-of"
+    /// A number an answer leaves free, by its number in the answer (`ofAnswers`).
+    case free
+    /// Any whole number an answer has, by its number in the answer.
+    case anyWhole = "whole-number"
+    /// A solution, and one or more statements about the free and whole numbers in
+    /// it, all of which are to hold.
+    case holding = "where"
+    /// Two sides that are not equal, as a statement of an answer says.
+    case notEqual = "ne"
+
+    /// The heads that stand in an answer alone, and are typed by no key. Three of
+    /// them spell a name, so a structure read for anything else has a function by
+    /// that name in their place (`Structure.decodeExpression(in:at:ofAnAnswer:)`),
+    /// as an answer has where nothing but a function could be meant, so that what a
+    /// person calls one changes nothing.
+    public static let ofAnswers: Set<Self> = [.free, .anyWhole, .holding, .notEqual]
 
     /// The counts of children the head takes.
     var arities: ClosedRange<Int> {
         switch self {
-        case .add, .mul, .list, .tuple, .system: 2...Int.max
-        case .div, .pow, .root, .equation, .less, .greater, .lessOrEqual, .greaterOrEqual, .define, .derivative: 2...2
-        case .sqrt, .abs, .factorial, .degrees: 1...1
+        case .add, .mul, .list, .tuple, .system, .holding: 2...Int.max
+        case .div, .pow, .root, .equation, .less, .greater, .lessOrEqual, .greaterOrEqual, .define, .derivative,
+            .notEqual:
+            2...2
+        case .sqrt, .abs, .factorial, .degrees, .free, .anyWhole: 1...1
         case .integral: 2...4
         case .sum, .product: 4...4
-        case .limit, .limitFromLeft, .limitFromRight: 3...3
+        case .limit, .limitFromLeft, .limitFromRight, .matrixOf: 3...3
         }
     }
 
@@ -99,8 +120,9 @@ public enum Head: String, Hashable, Sendable, CaseIterable {
         arities.contains(count) && (self != .integral || count != 3)
     }
 
-    /// Every word the encoded form uses as a head. A function with one of
-    /// these names would read as that head, so reading refuses it; a head
-    /// with a hyphen in it is no name, and no function is spelt as it.
-    static let reserved: Set<String> = Set(allCases.map(\.rawValue) + ["constant", "decimal", "matrix"])
+    /// Every word the encoded form of what is typed uses as a head. A function
+    /// with one of these names would read as that head, so reading refuses it; a
+    /// head with a hyphen in it is no name, and no function is spelt as it.
+    static let reserved: Set<String> = Set(
+        allCases.filter { !ofAnswers.contains($0) }.map(\.rawValue) + ["constant", "decimal", "matrix"])
 }

@@ -53,10 +53,8 @@ struct TakenForZeroTests {
             #expect(result.forms.first?.expression == (try Self.structure(found)), "\(found)")
         }
         // x + acosh(1.0000000001) = x, which the engine said it cannot solve.
-        await #expect(throws: EngineError.failed(.noSolution)) {
-            let equation = try Self.structure(#"["eq",["add","x",["acosh",\#(Self.above)]],"x"]"#)
-            let request = EngineRequest(operation: .solve, expression: equation, arguments: [name])
-            return try await queue.submit(request, for: Self.owner).result
-        }
+        let equation = try Self.structure(#"["eq",["add","x",["acosh",\#(Self.above)]],"x"]"#)
+        let request = EngineRequest(operation: .solve, expression: equation, arguments: [name])
+        #expect(try await queue.submit(request, for: Self.owner).result == EngineResult(.noSolution))
     }
 }

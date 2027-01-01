@@ -8,7 +8,9 @@ import TestSupport
 /// and the same worksheet saved in version 6, with an inequality, and in each
 /// earlier version, without what that version does not have. In version 7 what is
 /// said beside an answer is what no earlier one has a name for, in version 8 it
-/// says where it holds too, and version 9 has a chain and two systems.
+/// says where it holds too, of letters its question has none of, version 9 has a chain
+/// and two systems, and version 10 has an answer of every kind there is
+/// (`ReplyCases.held`), each on a line of its own.
 enum SavedExample {
     /// What the answer to the equation says in version 7.
     static let unnamed: EngineResult.Remark = [.realSolutionsOnly, .notWhereARootIsNegative]
@@ -71,7 +73,8 @@ enum SavedExample {
     /// number before it was √2, has a slider's range, and the last line holds a
     /// point of the graph, its height rounded. In version 6 an inequality
     /// is typed below it, and in version 9 a function defined with `=`, a chain, a
-    /// system of an equation and a chain, and one with a blank row.
+    /// system of an equation and a chain, and one with a blank row, and in version 10
+    /// each question of `ReplyCases.held` with its answer.
     static func worksheet(asIn version: Int = 5) async throws -> Worksheet {
         var worksheet = try await Worksheet().typing(
             #"["define","x",["div",1,2]]"#, #"["define","a",["sqrt",2]]"#, #"["add","a","x"]"#, "7",
@@ -121,7 +124,8 @@ enum SavedExample {
             let last = worksheet.lines[worksheet.lines.count - 1]
             worksheet = try await worksheet.changing(.editLine(last.id, try Typed.withABlankRow(system)))
         }
-        return await worksheet.settled
+        return try version >= 10
+            ? ReplyCases.held.reduce(await worksheet.settled) { try $0.answered($1) } : await worksheet.settled
     }
 
     /// The engine's answer to each request of the example, but `y + 1`'s,
@@ -143,7 +147,7 @@ enum SavedExample {
             return .result(
                 EngineResult(
                     try exact(#"["eq","y",2]"#), check: .symbolic, remark: version >= 7 ? unnamed : [],
-                    onlyWhere: version >= 8 ? try Typed.condition(condition) : nil))
+                    onlyWhere: 8...9 ~= version ? try Typed.condition(condition) : nil))
         case spelt(#"["sin",["degrees",30]]"#):
             return .result(
                 EngineResult(.init(try Typed.structure(#"["decimal",5,1]"#), isApproximate: true), check: .unchecked))
@@ -172,5 +176,33 @@ enum SavedExample {
             case .structureTooLarge: "structureTooLarge"
             }
         }
+    }
+}
+
+extension Worksheet {
+    /// The worksheet with what `example` asks typed last, and, where it is asked of an
+    /// operation, a line the operation made below it, which has its answer.
+    func answered(_ example: ReplyCases.Case) throws -> Worksheet {
+        let request = try EngineRequest(encoded: example.request)
+        guard case .result(let result) = try EngineReply(encoded: example.reply, to: request) else { return self }
+        return try answered(request, with: result)
+    }
+
+    /// The same of what `request` asks and its `result`.
+    func answered(_ request: EngineRequest, with result: EngineResult) throws -> Worksheet {
+        let last = sections.count - 1
+        let tree = try ExpressionTree(writing: request.expression, ids: IdentitySource())
+        var made = try applying(
+            .insertLine(tree, origin: nil, section: sections[last].id, index: sections[last].lines.count))
+        if request.operation != .simplify {
+            let source = made.lines[made.lines.count - 1].id
+            made = try made.applying(
+                .insertLine(
+                    tree, origin: Origin(operation: request.operation, arguments: request.arguments, source: source),
+                    section: sections[last].id, index: made.sections[last].lines.count))
+        }
+        let index = made.sections[last].lines.count - 1
+        made.sections[last].lines[index].state = .answered(.result(result), for: request)
+        return made
     }
 }

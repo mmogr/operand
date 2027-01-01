@@ -6,8 +6,8 @@ import unittest
 
 import sympy
 
-import bridge
 from bridge import bounds, build, check, meets, points, sentences, solved
+from bridge.tests import replies
 from bridge.coding import Name
 
 from . import patch
@@ -18,7 +18,7 @@ from .test_sample import named
 
 def request(first, second, places=PLACES, solving=False):
     first, second, places = (json.dumps(part, separators=(",", ":")) for part in (first, second, places))
-    return ('{"version":5,"points":%s,"meets":%s,"variable":"x","places":%s%s}' % (
+    return ('{"version":6,"points":%s,"meets":%s,"variable":"x","places":%s%s}' % (
         first, second, places, ',"solved":"roots"' if solving else "")).encode("utf-8")
 
 
@@ -27,7 +27,7 @@ def meeting(first, second, places=PLACES, solving=False):
     the two are the same, or the sentence said."""
     found, same, looked = [], [], 0
     while looked < len(places):
-        reply = json.loads(bridge.reply(request(first, second, places[looked:], solving)))
+        reply = json.loads(replies.reply(request(first, second, places[looked:], solving)))
         if "failed" in reply:
             return reply["failed"]
         assert all(point["kinds"] == ["intersection"] for point in reply["points"])
@@ -206,7 +206,7 @@ class MeetsTests(unittest.TestCase):
         places = [[(number - 32) / 8, (number - 31) / 8] for number in range(64)]
         self.assertGreater(2 * cost * len(places), points.MOST_WORK)
         for pair in ((first, second), (["abs", first], ["abs", first])):
-            reply = json.loads(bridge.reply(request(*pair, places)))
+            reply = json.loads(replies.reply(request(*pair, places)))
             self.assertGreaterEqual(reply["looked"], 1, pair)
 
     def test_a_part_with_no_bounds_or_too_long_a_pair_cannot_be_marked(self):
@@ -216,17 +216,17 @@ class MeetsTests(unittest.TestCase):
 
     def test_a_request_that_is_not_one_is_refused(self):
         good = request("x", 1, solving=True)
-        self.assertNotIn("failed", json.loads(bridge.reply(good)))
+        self.assertNotIn("failed", json.loads(replies.reply(good)))
         for old, new in ((b'"roots"', b'"turns"'), (b'"meets":1', b'"meets": 1'), (b'"meets":1', b'"meets":["no",1]'),
                          (b'"meets":1,"variable":"x"', b'"variable":"x","meets":1'),
                          (b'"points":"x","meets":1', b'"points":"x","meet":1')):
             self.assertIn(old, good)
-            self.assertIn("failed", json.loads(bridge.reply(good.replace(old, new))), new)
+            self.assertIn("failed", json.loads(replies.reply(good.replace(old, new))), new)
 
     def test_the_places_not_looked_in_are_left_for_another_request(self):
         wave = ["sin", ["div", 1, "x"]]
         places = [[number / 64, (number + 1) / 64] for number in range(-16, 16)]
-        reply = json.loads(bridge.reply(request(wave, ["div", "x", 9], places)))
+        reply = json.loads(replies.reply(request(wave, ["div", "x", 9], places)))
         self.assertTrue(0 < reply["looked"] < len(places))
 
     def test_every_meeting_of_curves_drawn_at_random_is_on_both(self):

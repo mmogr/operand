@@ -1,4 +1,4 @@
-"""fixtures/expressions.json, read as data: its seven sections, each case's
+"""fixtures/expressions.json, read as data: its nine sections, each case's
 encoded values as the bytes the file holds."""
 
 import json
@@ -17,4 +17,4 @@ def sections():
         found = json.load(handle)
     return {section: [(case["name"], {key: _bytes(value) for key, value in case.items() if key != "name"})
                       for case in found[section]] for section in ("structures", "requests", "forms", "remarks", "conditions",
-                                                          "not-conditions", "failures")}
+                                                          "not-conditions", "answers", "not-answers", "failures")}

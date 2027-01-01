@@ -243,7 +243,7 @@ class ReplyTests(unittest.TestCase):
             self.assertEqual((reply.get("only-where"), reply.get("remarks")), (said, None), (left, right))
         # What is said is of the values at which the route's writing has one, though the method's has none there.
         for left, right, variable, said in (
-                (over(1, "v"), add(over("k", times("m", "s")), over(1, "m")), "s", [["ne", "v", 0], ["ne", "k", 0], ["ne", "m", 0]]),
+                (over(1, "v"), add(over("k", times("m", "s")), over(1, "m")), "s", [["ne", "k", 0], ["ne", "m", 0], ["ne", "v", 0]]),
                 ("w", root(less(over("k", "m"), power(over("b", times(2, "m")), 2))), "b", [["ge", "w", 0], ["ne", "m", 0]]),
                 (over(times(add("x", 1), less(times("b", "x"), "b")), "b"), "a", "x", [["ne", "b", 0]]),
                 (over(1, "x"), "a", "x", None)):

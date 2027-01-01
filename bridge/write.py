@@ -4,7 +4,7 @@ never by hash. A quotient is a `div`, a square root a `sqrt`, a root of
 index n a `root`, and a float a `decimal` of the digits SymPy prints for it.
 A whole power of an odd root as the app reads one (rows.OddRoot) is the power
 to that fraction.
-Any whole number (build.WHOLE_NUMBER) is the constant `whole-number`.
+Any whole number (build.WHOLE_NUMBER) is the first of an answer's, `["whole-number",1]`.
 
 What the form has no place for, or what passes its bounds, is refused with
 the key of the sentence that says so.
@@ -13,10 +13,11 @@ the key of the sentence that says so.
 import sympy
 
 from . import coding, rows
-from .build import CONSTANTS, FUNCTIONS, OneSided, as_powers, is_real_power
+from .build import CONSTANTS, FUNCTIONS, WHOLE_NUMBER, OneSided, as_powers, is_real_power
 from .sentences import Failed
 
 _CONSTANTS = {value: ["constant", name] for name, value in CONSTANTS.items()}
+_CONSTANTS[WHOLE_NUMBER] = ["whole-number", 1]
 # SymPy's function for each name the app has, but `log`, which SymPy writes
 # as a quotient of natural logarithms.
 _FUNCTIONS = {function: name for name, function in FUNCTIONS.items() if name != "log"}
@@ -49,7 +50,7 @@ def write(value, read=False):
     rooted = any(isinstance(part, sympy.Basic) and part.has(rows.OddRoot) for part in parts)
     structure = _write(value, 1, (read, rooted))
     try:
-        coding.structure(_plain(structure))
+        coding.structure(_plain(structure), of_an_answer=True)
     except coding.Refused:
         raise Failed("too-large") from None
     if len(coding.encoded_structure(structure)) > coding.MAXIMUM_BYTES:

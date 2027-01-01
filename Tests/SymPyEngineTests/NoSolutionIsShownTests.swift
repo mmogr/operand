@@ -122,19 +122,18 @@ struct NoSolutionIsShownTests {
         // Every number solves |2x| − 2|x| = b and x − x = b where b is 0. Of b² + 1 no value is.
         let queue = EngineQueue(EngineContractTests.engine)
         let sizes = #"["add",["abs",["mul",2,"x"]],["mul",-2,["abs","x"]]]"#
-        for (equation, sentence) in [
-            (#"["eq",\#(sizes),"b"]"#, Sentence.cannotSolve), (#"["eq",["add","x",["mul",-1,"x"]],"b"]"#, .cannotSolve),
-            (#"["eq",\#(sizes),["add",["pow","b",2],1]]"#, .noSolution),
-        ] {
-            await #expect(throws: EngineError.failed(sentence), "\(equation)") {
+        for equation in [#"["eq",\#(sizes),"b"]"#, #"["eq",["add","x",["mul",-1,"x"]],"b"]"#] {
+            await #expect(throws: EngineError.failed(.cannotSolve), "\(equation)") {
                 try await queue.submit(try Self.solve(equation), for: Self.owner).result
             }
         }
+        let none = try Self.solve(#"["eq",\#(sizes),["add",["pow","b",2],1]]"#)
+        #expect(try await queue.submit(none, for: Self.owner).result == EngineResult(.noSolution, isWhole: false))
     }
 
     /// What is said of the names, from its encoded form.
     private static func condition(_ encoded: String) throws -> EngineResult.Condition {
-        try EngineResult.Condition.decode(in: Array(encoded.utf8), at: 0).condition
+        try EngineResult.Condition.decode(in: Array(encoded.utf8), at: 0, .before).condition
     }
 
     @Test func anEquationWithOtherNamesThatNoRouteAnswersHasItsSolutionsGiven() async throws {
@@ -158,10 +157,8 @@ struct NoSolutionIsShownTests {
         let above = #"["gt",["add",["mul",-1,"a"],["pow","b",2]],0]"#
         #expect(root.onlyWhere == (try Self.condition(#"[["ge","b",0],\#(above)]"#)))
         // eˣ = −a² − 1 has no real solution whatever a is.
-        await #expect(throws: EngineError.failed(.noRealSolution)) {
-            let equation = #"["eq",\#(power),["add",["mul",-1,["pow","a",2]],-1]]"#
-            return try await queue.submit(try Self.solve(equation), for: Self.owner).result
-        }
+        let none = try Self.solve(#"["eq",\#(power),["add",["mul",-1,["pow","a",2]],-1]]"#)
+        #expect(try await queue.submit(none, for: Self.owner).result == EngineResult(.noRealSolution, isWhole: false))
         // 0 has a value where b is 0, and there every number solves e^(b·x) = 1.
         let every = try await queue.submit(
             try Self.solve(#"["eq",["pow",["constant","e"],["mul","b","x"]],1]"#), for: Self.owner
@@ -197,9 +194,8 @@ struct NoSolutionIsShownTests {
             #"["eq",\#(logarithm),["ln",["add","x",1]]]"#,
             #"["eq",["sec","x"],0]"#,
         ] {
-            await #expect(throws: EngineError.failed(.noSolution), "\(equation)") {
-                try await queue.submit(try Self.solve(equation), for: Self.owner).result
-            }
+            let result = try await queue.submit(try Self.solve(equation), for: Self.owner).result
+            #expect(result == EngineResult(.noSolution), "\(equation)")
         }
     }
 }

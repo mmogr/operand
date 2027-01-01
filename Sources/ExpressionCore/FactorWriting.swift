@@ -71,6 +71,7 @@ extension TreeWriter {
             case .add, .mul: return [try node(.brackets(Slot(try row(index))))]
             case .equation, .less, .greater, .lessOrEqual, .greaterOrEqual, .define: throw .relationInsideASlot
             case .system: throw .systemNotWhole
+            case .matrixOf, .free, .anyWhole, .holding, .notEqual: throw .onlyInAnAnswer
             case .list: throw .listNotHeld
             case .tuple: return [try node(.brackets(Slot(try list(held, equations: true))))]
             case .div: return [try node(.fraction(numerator: try slot(held[0]), denominator: try slot(held[1])))]

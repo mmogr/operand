@@ -4,12 +4,11 @@ for 0. ∞ that is typed, and the ∞ a limit comes to, are still worked with.""
 
 import unittest
 
-import bridge
 import sympy
 
 from bridge import build, check, coding, state, templates
 from bridge.sentences import Failed
-from bridge.tests import patch
+from bridge.tests import patch, replies
 from bridge.tests.test_coding import request
 
 INFINITY = '["constant","infinity"]'
@@ -21,11 +20,11 @@ NO_VALUE, NOT_FINITE = coding.failure("not-defined"), coding.failure("not-finite
 
 
 def asked(operation, expression, arguments=""):
-    return bridge.reply(request(expression, operation, arguments))
+    return replies.reply(request(expression, operation, arguments))
 
 
 def exact(structure, checked="no"):
-    return ('{"version":5,"forms":[{"expression":%s,"approximate":false}],"checked":"%s"}'
+    return ('{"version":6,"forms":[{"expression":%s,"approximate":false}],"checked":"%s"}'
             % (structure, checked)).encode("utf-8")
 
 
@@ -61,7 +60,7 @@ class NoValueTests(unittest.TestCase):
         # x + 1/(1/0) = 1 was solved by x = 1.
         self.assertEqual(asked("solve", '["eq",["add","x",["div",1,["div",1,0]]],1]', '"x"'), NO_VALUE)
         self.assertEqual(asked("solve", '["eq",["add","x",["div",1,0]],["add","x",["div",1,0]]]', '"x"'), NO_VALUE)
-        self.assertEqual(bridge.reply(('{"version":5,"forms":%s}' % OVER_NOTHING).encode("utf-8")), NO_VALUE)
+        self.assertEqual(replies.reply(('{"version":6,"forms":%s}' % OVER_NOTHING).encode("utf-8")), NO_VALUE)
         self.assertEqual(asked("simplify", '["matrix",[1,["div",1,["div",1,0]]],[0,1]]'), NO_VALUE)
         self.assertEqual(asked("determinant", '["matrix",[1,["div",1,["div",1,0]]],[0,1]]'), NO_VALUE)
 
@@ -326,7 +325,7 @@ class NoValueTests(unittest.TestCase):
             # though SymPy's state is put back between.
             tried, reply = count("solve", '["eq",["abs","y"],["sum",["pow",2,["mul",-1,"n"]],"n",1,%s]]' % INFINITY, '"y"')
             self.assertEqual(tried, 1)
-            self.assertEqual(reply, b'{"version":5,"forms":[{"expression":["list",["eq","y",-1],["eq","y",1]],'
+            self.assertEqual(reply, b'{"version":6,"forms":[{"expression":["list",["eq","y",-1],["eq","y",1]],'
                              b'"approximate":false}],"checked":"symbolically","remarks":["real-solutions-only"]}')
             # The arguments are counted before anything is worked out.
             self.assertEqual(count("differentiate", '["add",1,%s]' % first), (0, coding.failure("arguments-do-not-fit")))

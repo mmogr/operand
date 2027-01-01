@@ -6,9 +6,8 @@ import unittest
 
 import sympy
 
-import bridge
 from bridge import build, coding, parameters, searches
-from bridge.tests import patch
+from bridge.tests import patch, replies
 from bridge.tests.test_coding import request
 from bridge.tests.test_polynomials import built, refused
 
@@ -52,7 +51,7 @@ def typed(structure):
 
 
 def asked(left, right=0, variable="x"):
-    return json.loads(bridge.reply(request(
+    return json.loads(replies.reply(request(
         json.dumps(["eq", left, right], separators=(",", ":")), "solve", '"%s"' % variable)))
 
 
@@ -270,8 +269,8 @@ class ReplyTests(unittest.TestCase):
     def test_the_other_form_of_such_roots_has_their_decimals(self):
         reply = asked(over(times(less(power("x", 2), 2), less("x", "a")), "x"))
         first = reply["forms"][0]["expression"]
-        again = json.loads(bridge.reply(
-            ('{"version":5,"forms":%s}' % json.dumps(first, separators=(",", ":"))).encode("utf-8")))
+        again = json.loads(replies.reply(
+            ('{"version":6,"forms":%s}' % json.dumps(first, separators=(",", ":"))).encode("utf-8")))
         self.assertEqual([form["approximate"] for form in again["forms"]], [False, True])
 
 

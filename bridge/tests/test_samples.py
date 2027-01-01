@@ -4,7 +4,7 @@ is never given as every-number or no-solution."""
 
 import unittest
 
-import bridge
+from bridge.tests import replies
 from bridge.tests.test_coding import request
 from bridge.tests.test_failures import failed
 from bridge.tests.test_gaps import every_number_except
@@ -45,7 +45,7 @@ class SampleTests(unittest.TestCase):
     def assert_solve(self, key, equations):
         for left, right in equations:
             with self.subTest(left=left, right=right):
-                self.assertEqual(bridge.reply(request('["eq",%s,%s]' % (left, right), "solve", X)), failed(key))
+                self.assertEqual(replies.reply(request('["eq",%s,%s]' % (left, right), "solve", X)), failed(key))
 
     def test_an_equation_false_of_some_numbers_is_not_said_to_be_solved_by_every_one(self):
         square = power(X, "2")
@@ -65,7 +65,7 @@ class SampleTests(unittest.TestCase):
     def assert_every_number_except(self, equations):
         for left, right, *gaps in equations:
             with self.subTest(left=left, right=right):
-                self.assertEqual(bridge.reply(request('["eq",%s,%s]' % (left, right), "solve", X)), every_number_except(*gaps))
+                self.assertEqual(replies.reply(request('["eq",%s,%s]' % (left, right), "solve", X)), every_number_except(*gaps))
 
     def test_an_equation_true_but_where_it_has_no_value_names_the_numbers_it_has_none_at(self):
         self.assert_every_number_except([
