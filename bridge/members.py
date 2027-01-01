@@ -18,7 +18,7 @@ which a factor is 0 are found exactly (`lost`):
   of π, from one member of each of the classes of k the factor repeats over.
 
 Anything else, as a factor that mixes the two, says cannot-solve. A function
-other than those of DEFINED is refused too.
+that has no record (rows.py) is refused too.
 
 Whether a member solves the equation (`solves`) is worked out as typed, from
 the innermost part outwards, in decimals of LOW and then of HIGH digits: the
@@ -35,16 +35,12 @@ only at one class in nine.
 
 import sympy
 
+from . import rows
 from .check import simplified_to_zero
 from .sentences import Failed
 
-# The functions with a value at every real number.
-DEFINED = (sympy.sin, sympy.cos, sympy.exp, sympy.sinh, sympy.cosh, sympy.tanh, sympy.atan, sympy.asinh, sympy.erf)
-# The functions that repeat every 2π, and those among them with no value
-# where the cosine, or the sine, of what they hold is 0.
+# The functions that repeat every 2π.
 WAVES = (sympy.sin, sympy.cos, sympy.tan, sympy.cot, sympy.sec, sympy.csc)
-OVER_COSINE = (sympy.tan, sympy.sec)
-OVER_SINE = (sympy.cot, sympy.csc)
 TEMPLATES = (sympy.Derivative, sympy.Integral, sympy.Sum, sympy.Product, sympy.Limit)
 DIGITS = 60
 # How far from a whole number, or from 0, a decimal of DIGITS digits is for
@@ -84,20 +80,14 @@ def without_a_value(typed, variable):
         if isinstance(part, TEMPLATES):
             raise Failed("cannot-solve")
         pending += part.args
-        if isinstance(part, sympy.Pow):
-            exponent = _worked(part.exp)
+        if isinstance(part, (sympy.Pow, sympy.Function)):
+            needed = rows.needed(part)
+            if needed is None:
+                raise Failed("cannot-solve")
             # reals.py lets the variable into an exponent only over a base
             # that is above 0.
-            if not exponent.has(variable) and exponent.is_nonnegative is not True:
-                found.append(part.base)
-        elif isinstance(part, sympy.log):
-            found.append(part.args[0])
-        elif isinstance(part, OVER_COSINE):
-            found.append(sympy.cos(part.args[0]))
-        elif isinstance(part, OVER_SINE):
-            found.append(sympy.sin(part.args[0]))
-        elif isinstance(part, sympy.Function) and not isinstance(part, DEFINED):
-            raise Failed("cannot-solve")
+            if not (isinstance(part, sympy.Pow) and _worked(part.exp).has(variable)):
+                found += needed.apart
     return found
 
 

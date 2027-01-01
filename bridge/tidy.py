@@ -31,14 +31,6 @@ MOST_SIDES = 8
 # The square of each of these is 1, or −1, and a multiple of the square of the other.
 SQUARES = {sympy.cos: (sympy.sin, 1, -1), sympy.sin: (sympy.cos, 1, -1),
            sympy.cosh: (sympy.sinh, 1, 1), sympy.sinh: (sympy.cosh, -1, 1)}
-# What each of these is of has no value where what is given for it is 0.
-ENDS = {sympy.log: lambda under: (under,), sympy.tan: lambda under: (sympy.cos(under),),
-        sympy.sec: lambda under: (sympy.cos(under),), sympy.cot: lambda under: (sympy.sin(under),),
-        sympy.csc: lambda under: (sympy.sin(under),), sympy.coth: lambda under: (sympy.sinh(under),),
-        sympy.csch: lambda under: (sympy.sinh(under),), sympy.atanh: lambda under: (1 - under, 1 + under)}
-# What has a value at every number.
-WHOLE = (sympy.exp, sympy.sin, sympy.cos, sympy.sinh, sympy.cosh, sympy.tanh, sympy.asin, sympy.acos, sympy.atan,
-         sympy.asinh, sympy.acosh, sympy.erf, sympy.erfi, sympy.Abs, sympy.sign, rows.OddRoot)
 
 
 def derivative(found, line, variable):
@@ -322,15 +314,13 @@ def _at_numbers(factor):
 
 
 def _divided_by(value):
-    """What `value` has no value at a 0 of, and each part of it that has none at numbers that are not known here."""
+    """What `value` has no value at a 0 of, as its records say (rows.py), and each part of it of which none says that."""
     found, unknown = set(), set()
     for part in sympy.preorder_traversal(value):
-        if part.is_Pow and part.exp.is_Rational:
-            found |= {part.base} if part.exp.is_negative else set()
-        elif type(part) in ENDS:
-            found.update(ENDS[type(part)](*part.args))
-        elif part.is_Pow and not part.base.is_positive or isinstance(part, (sympy.Function, sympy.Derivative)) \
-                and not isinstance(part, WHOLE):
+        needed = rows.needed(part)
+        if needed is not None and (needed.is_told or part.base.is_positive):
+            found.update(needed.apart)
+        elif part.is_Pow or isinstance(part, (sympy.Function, sympy.Derivative)):
             unknown.add(part)
     return {part for part in found if part.free_symbols}, unknown
 

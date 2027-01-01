@@ -263,23 +263,8 @@ def _factors(value):
 
 def sign(value):
     """1 where `value` is shown to be above 0 whatever real numbers its names are, −1 where it is shown to be below 0,
-    and None where neither is, as of one that is 0 at some. By what decide.py shows of it; and of a polynomial, by its
-    having no real root, or, where it is of the second degree in one of several names, by its discriminant's being
-    below 0: it is then 0 nowhere, and so on the one side of 0 that it is on with 0 for each name."""
-    if value.is_number:
-        return {decide.ABOVE: 1, decide.BELOW: -1}.get(decide.side(value))
-    for relation, way in ((decide.GT, 1), (decide.LT, -1)):
-        if decide.asks(value, relation) == []:
-            return way
-    names = sorted(value.free_symbols, key=lambda name: name.name)
-    if not value.is_polynomial(*names) or not all(times.is_Rational for times in sympy.Poly(value, *names).coeffs()):
-        return None
-    if len(names) == 1:
-        is_never_0 = sympy.Poly(value, *names).count_roots() == 0
-    else:
-        is_never_0 = any(sympy.degree(value, name) == 2 and sign(sympy.expand(sympy.discriminant(value, name))) == -1
-                         for name in names)
-    return sign(value.subs(dict.fromkeys(names, 0))) if is_never_0 else None
+    and None where neither is, as of one that is 0 at some."""
+    return next((way for relation, way in ((decide.GT, 1), (decide.LT, -1)) if decide.always(value, relation)), None)
 
 
 def _least(clauses):

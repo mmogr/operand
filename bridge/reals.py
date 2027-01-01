@@ -21,7 +21,7 @@ too (`operations._in_place_of`).
 
 import sympy
 
-from . import members, rows, scan
+from . import decide, members, rows, scan
 from .roots import NUMBERS_FOR_NAMES, is_a_moved_power
 from .sentences import Failed
 
@@ -35,8 +35,6 @@ NO_WAY = (NotImplementedError, ValueError, TypeError)
 MOST_BY_FORMULA, MOST_OF_FRACTIONS, MOST_OF_NUMBERS = 4, 3, 2
 # The letter of a root of the variable (`_in_one_root`).
 ROOT = sympy.Dummy("z")
-# The functions real wherever they have a value at a real number: those whose record says so (rows.py).
-REAL = tuple(function for function, record in rows.RECORDS.items() if record.real)
 
 
 class TryReals(Exception):
@@ -122,6 +120,14 @@ def is_past_formulas(equation, variable):
                for each in dict.fromkeys((above, _in_one_root(above, variable))))
 
 
+def is_past_formulas_inside(equation, variable):
+    """The same of what a function in an equation is of, less the number that undoes it: SymPy's real solver writes the
+    roots of the cubic in tanh(x³ − x − 1) = −1/3 by its formula, and did not then end in 60 s. Two numbers are tried,
+    as a cubic less one may factor."""
+    inside = [part.exp if part.is_Pow else part.args[0] for part in equation.atoms(sympy.Function, sympy.Pow)]
+    return any(_is_past(line - count * sympy.log(2), variable, False) for line in inside if line.has(variable) for count in (1, 2))
+
+
 def _is_past(above, variable, has_names):
     """Whether a sum is past what `is_past_formulas` has SymPy asked of, in the letters SymPy has for it."""
     try:
@@ -189,44 +195,18 @@ def _number(part):
         return part.doit()
 
 
+def _with_numbers(part, variable):
+    """A side as typed, with each part of it that has no variable in it worked out: a is in 8a/a, which is 8."""
+    if not part.has(variable) or not part.args:
+        return part if part == variable else _number(part)
+    with sympy.evaluate(False):
+        return part.func(*(_with_numbers(inside, variable) for inside in part.args))
+
+
 def _real(part, variable):
-    """Whether `part` is real at every real number at which it has a value,
-    and holds no root of the variable. False where that is not known."""
-    if part == variable:
-        return True
-    if not part.has(variable):
-        return _number(part).is_real is True
-    if isinstance(part, (sympy.Add, sympy.Mul)):
-        return all(_real(item, variable) for item in part.args)
-    if isinstance(part, sympy.Pow):
-        if part.exp.has(variable):
-            return _positive(part.base, variable) and _real(part.exp, variable)
-        return isinstance(_number(part.exp), sympy.Integer) and _real(part.base, variable)
-    if isinstance(part, sympy.log):
-        return _not_negative(part.args[0], variable)
-    return isinstance(part, REAL) and _real(part.args[0], variable)
-
-
-def _not_negative(part, variable):
-    """Whether `part` is real and never below 0. False where not known."""
-    if not part.has(variable):
-        return _number(part).is_nonnegative is True
-    if isinstance(part, (sympy.Add, sympy.Mul)):
-        return all(_not_negative(item, variable) for item in part.args)
-    if isinstance(part, sympy.Pow) and not part.exp.has(variable):
-        return _real(part, variable) and (_number(part.exp) % 2 == 0 or _not_negative(part.base, variable))
-    return isinstance(part, sympy.Abs) and _real(part, variable) or _positive(part, variable)
-
-
-def _positive(part, variable):
-    """Whether `part` is real and above 0. False where not known."""
-    if not part.has(variable):
-        return _number(part).is_positive is True
-    if isinstance(part, sympy.Add):
-        return all(_not_negative(item, variable) for item in part.args) \
-            and any(_positive(item, variable) for item in part.args)
-    if isinstance(part, sympy.Mul):
-        return all(_positive(item, variable) for item in part.args)
-    if isinstance(part, sympy.Pow):
-        return _positive(part.base, variable) and _real(part.exp, variable)
-    return isinstance(part, (sympy.exp, sympy.cosh)) and _real(part, variable)
+    """Whether a side is real at every real number at which it has a value (decide.is_real_valued), and has no other
+    name and no root of the variable in it. False where that is not known."""
+    part = _with_numbers(part, variable)
+    return part.free_symbols <= {variable} and decide.is_real_valued(part) and not any(
+        power.base.has(variable) and not power.exp.has(variable) and not power.exp.is_Integer
+        for power in part.atoms(sympy.Pow))

@@ -3,9 +3,10 @@ which, as typed, it has none, as 0 for x/x = 1.
 
 Every part of the equation as typed that can be without a value is looked
 at: a power of 0 to an exponent that is not above 0, a quotient among them,
-and the logarithm of 0. The numbers may be complex, as solve's are. One is a
-gap only when such a part has no value there, and the gaps are given only
-when all of them are known. That the equation is true at every other is not
+and a function where its record says it has none (rows.py), as the logarithm
+of 0. The numbers may be complex, as solve's are. One is a gap only when such
+a part has no value there, and the gaps are given only when all of them are
+known. That the equation is true at every other is not
 looked at here: samples.py and operations.py hold it to that first. An
 equation
 with a part of another kind, as tan x, whose gaps have no end, with one whose
@@ -15,11 +16,9 @@ another name's being 0, as a·x, says cannot-solve instead.
 
 import sympy
 
-from . import roots
+from . import decide, roots, rows
 from .sentences import Failed
 
-# The functions with a value at every number, real or complex.
-DEFINED_EVERYWHERE = (sympy.sin, sympy.cos, sympy.exp, sympy.sinh, sympy.cosh, sympy.Abs)
 TEMPLATES = (sympy.Derivative, sympy.Integral, sympy.Sum, sympy.Product, sympy.Limit)
 
 
@@ -27,6 +26,14 @@ def found(typed, variable):
     """The gaps of the equation `typed`, built with nothing worked out, least
     first, as an answer's roots are ordered."""
     gaps = []
+
+    def is_new(gap):
+        # By decimals first: SymPy's simplify of what two roots of a cubic differ by may not end.
+        told = [decide.is_zero(gap - other) for other in gaps]
+        if None in told or not roots.exact(gap):
+            raise Failed("cannot-solve")
+        return True not in told
+
     pending = [typed.lhs, typed.rhs]
     while pending:
         part = pending.pop()
@@ -38,15 +45,16 @@ def found(typed, variable):
             _of_polynomials(part)
             continue
         pending += part.args
-        if isinstance(part, (sympy.Pow, sympy.log)):
-            new = _of_a_power(part, variable) if isinstance(part, sympy.Pow) else _zeros(part.args[0], variable)
-            for gap in new:
-                if all(sympy.simplify(gap - other) != 0 for other in gaps):
-                    gaps.append(gap)
-        elif isinstance(part, sympy.Function) and not isinstance(part, DEFINED_EVERYWHERE):
-            raise Failed("cannot-solve")
-    if not all(roots.exact(gap) for gap in gaps):
-        raise Failed("cannot-solve")
+        new = []
+        if isinstance(part, sympy.Pow):
+            new = _of_a_power(part, variable)
+        elif isinstance(part, sympy.Function):
+            known = rows.record_of(part)
+            if known is None:
+                raise Failed("cannot-solve")
+            new = [gap for zero in known.without_a_value(part.args[0]) for gap in _zeros(zero, variable)]
+        for gap in new:
+            gaps += [gap] if is_new(gap) else []
     return roots.ordered(gaps)
 
 
@@ -75,9 +83,12 @@ def _of_polynomials(template):
 
 def _of_a_power(power, variable):
     """The numbers at which `power` is one of 0 to an exponent not above 0,
-    other than 0⁰, which is 1."""
+    other than 0⁰, which is 1. To a number that is as its record says
+    (rows.of_power), and to what has a name in it as that is there."""
     exponent = _worked(power.exp)
-    if exponent.is_nonnegative or exponent.is_number and sympy.re(exponent).is_positive:
+    if not exponent.free_symbols:
+        return [gap for zero in rows.of_power(exponent).without_a_value(power.base) for gap in _zeros(zero, variable)]
+    if exponent.is_nonnegative:
         return []
     zeros = _zeros(power.base, variable)
     if exponent.is_negative:
@@ -114,7 +125,21 @@ def _zeros(value, variable):
     over = sympy.numer(sympy.together(value))
     if not over.is_polynomial(variable) or not sympy.LC(over, variable).is_number:
         raise Failed("cannot-solve")
+    if _is_past_writing(over, variable):
+        raise Failed("cannot-solve")
     zeros = sympy.solveset(over, variable, sympy.S.Complexes)
     if not isinstance(zeros, sympy.FiniteSet) and zeros is not sympy.S.EmptySet:
         raise Failed("cannot-solve")
     return list(zeros)
+
+
+def _is_past_writing(over, variable):
+    """Whether a polynomial with ⅈ in it, as x⁴ + x + ⅈ where tan⁻¹(x⁴ + x) has no value, has a factor whose roots are not
+    written short enough to give: by SymPy's formulas for a cubic and a quartic they are not, and some did not end in
+    15 s. A power beside a number, and a quadratic in x², have their roots all the same."""
+    whole = sympy.Poly(over, variable)
+    if not (whole.domain.is_ZZ_I or whole.domain.is_QQ_I):
+        return False
+    factors = [factor for factor, _ in whole.factor_list()[1]]
+    return any(factor.degree() > 2 and len(factor.monoms()) > 2 and [power for power, in factor.monoms()] != [4, 2, 0]
+               and not roots.is_a_moved_power(factor.as_expr(), variable) for factor in factors)

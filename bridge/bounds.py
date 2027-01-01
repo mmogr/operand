@@ -27,7 +27,7 @@ test_bounds.py holds the bounds to SymPy's values of more digits.
 
 import sympy
 
-from . import sample
+from . import rows, sample
 from .coding import Name
 
 INFINITY = float("inf")
@@ -37,9 +37,6 @@ HEADS = tuple(sample.HEADS)
 MOST_FACTORIAL = 170
 # The largest exponent of e, and the largest power, that are worked out.
 MOST_EXPONENT = 100_000
-# The functions with a value only as far as 1 and -1, where the slope has no
-# end: the sign 1 less the square of what is under it has, and its ends.
-ENDS = {"asin": (1, (-1, 1)), "acos": (1, (-1, 1)), "acosh": (-1, (1, INFINITY))}
 
 
 class Undefined(Exception):
@@ -158,6 +155,12 @@ _PRECISE = {
     "sinh": sympy.sinh, "cosh": sympy.cosh, "tanh": sympy.tanh, "asinh": sympy.asinh, "acosh": sympy.acosh,
     "atanh": sympy.atanh, "exp": sympy.exp, "ln": sympy.log,
 }
+# The two numbers each function with a value on one stretch alone has it between, and whether it has one at
+# them (rows.py).
+BETWEEN = {name: (*(int(end) if end.is_finite else INFINITY for end in record.cut[1:]), record.ends)
+           for name, record in ((name, rows.RECORDS[kind]) for name, kind in _PRECISE.items())
+           if record.cut is not None and record.cut[0] == 0}
+BETWEEN["log"] = BETWEEN["ln"]
 DOUBLE = Double()
 # The bounds of a part that is 0, or 1, whatever the variable is, told by
 # being these two objects: a bound that comes to (0, 0) in a span may be of a
@@ -384,6 +387,12 @@ class Rules:
     def of(self, name, inner):
         """The bounds of the function `name` of what has the bounds `inner`."""
         bound = inner[0]
+        if name in BETWEEN:
+            low, high, has_ends = BETWEEN[name]
+            def is_off(least, most):
+                return least < most or not has_ends and least <= most
+            if is_off(bound[0], low) or high < INFINITY and is_off(high, bound[1]):
+                raise Undefined(is_off(bound[1], low) or high < INFINITY and is_off(high, bound[0]))
         if name == "sin":
             value, slope = self.wave(bound, "sin"), self.wave(bound, "cos")
             return self.chain(inner, value, slope, _less(value))
@@ -418,8 +427,6 @@ class Rules:
 
     def _logarithm(self, name, inner):
         bound = inner[0]
-        if bound[0] <= 0:
-            raise Undefined(bound[1] <= 0)
         slope, bend = self.power(bound, -1), _less(self.power(bound, -2))
         if name == "log":
             scale = self.power(self.rising("ln", (10, 10)), -1)
@@ -432,12 +439,8 @@ class Rules:
         bound = inner[0]
         square = self.power(bound, 2)
         if name in ("asin", "acos", "atanh"):
-            if bound[0] < -1 or bound[1] > 1 or name == "atanh" and (bound[0] <= -1 or bound[1] >= 1):
-                raise Undefined(bound[0] > 1 or bound[1] < -1)
             under = self._positive(self.add(ONE, _less(square)))
         elif name == "acosh":
-            if bound[0] < 1:
-                raise Undefined(bound[1] < 1)
             under = self._positive(self.add(square, (-1, -1)))
         else:
             under = self.add(ONE, square)
@@ -580,9 +583,11 @@ class Expression:
         if head == "degrees":
             turn = rules.mul(rules.wide(self._arithmetic.pi, self._arithmetic.pi), rules.ratio(1, 180))
             return lambda x: rules.product([first(x), (turn, ZERO, ZERO)])
-        if head in ENDS:
+        if head in BETWEEN and BETWEEN[head][2]:
+            # At each end the slope has none, and 1 less the square of what is under it is 0.
+            *ends, _ = BETWEEN[head]
             square = ["add", 1, ["mul", -1, ["pow", children[0], 2]]]
-            return self._edged(structure, square, first, lambda inner: rules.of(head, inner), *ENDS[head])
+            return self._edged(structure, square, first, lambda inner: rules.of(head, inner), 1 if ends[1] < INFINITY else -1, ends)
         if head in FUNCTIONS:
             return lambda x: rules.of(head, first(x))
         exponent = power_of(head, children)

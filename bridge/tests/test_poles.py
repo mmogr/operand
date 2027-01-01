@@ -90,6 +90,19 @@ class ReplyTests(unittest.TestCase):
         found = reply(["integral", ["div", 1, under], "x", 0, 2], "substitute", '"a",1')["forms"][0]["expression"]
         self.assertAlmostEqual(value(found, {}).real, summed(["div", 1, ["add", SQUARE, ["mul", -1, "x"], 1]], 0, 2, {}), 5)
 
+    def test_a_0_at_an_end_of_where_a_function_is_real_is_of_half_the_order(self):
+        # ∫₀¹ 1/cos⁻¹x is 1.37…, and that of its square has no value: cos⁻¹x is as √(2(1 − x)) beside 1.
+        turned = ["add", ["asin", "x"], ["div", ["mul", -1, ["constant", "pi"]], 2]]
+        for line, low, high in ((["div", 1, ["acos", "x"]], 0, 1), (["div", 1, ["acos", "x"]], -1, 1), (["div", 1, ["acosh", "x"]], 1, 2),
+                                (["div", "x", ["acosh", "x"]], 1, 2), (["div", 1, turned], 0, 1),
+                                (["div", 1, ["acos", ["add", 1, ["mul", -1, "x"]]]], 0, 1)):
+            with self.subTest(line):
+                self.assertNotEqual(integral(line, low, high), NONE)
+        for line, low, high in ((["div", 1, ["pow", ["acos", "x"], 2]], 0, 1), (["div", 1, ["pow", ["acosh", "x"], 2]], 1, 2),
+                                (["div", 1, ["acos", ["add", 1, ["mul", -1, SQUARE]]]], 0, 1), (["div", 1, ["asin", "x"]], 0, 1)):
+            with self.subTest(line):
+                self.assertEqual(integral(line, low, high), NONE)
+
     def test_one_that_converges_is_answered_as_it_was(self):
         for line, low, high, wanted in ((["div", ["sin", "x"], "x"], 0, INFINITY, ["div", ["constant", "pi"], 2]),
                                         (["div", 1, ["sqrt", "x"]], 0, 1, 2), (["div", "x", ["abs", "x"]], -1, 1, 0),
@@ -227,6 +240,8 @@ class AskTests(unittest.TestCase):
                              (sympy.sqrt(X ** 2 + 1), (1, (1, 0))), (sympy.log(X) / X, (1, (-1, 1))), (1 / (X * sympy.log(X) ** 2), (1, (-1, -2))),
                              (sympy.atan(X) / X, (sympy.pi / 2, (-1, 0))), (sympy.exp(1 / X), (1, (0, 0))), (sympy.sin(1 / X), (1, (-1, 0))),
                              (sympy.exp(-A * X), None), (sympy.sin(X) / X, None), (sympy.sqrt(X + 1) - sympy.sqrt(X), None), (sympy.gamma(X), None),
+                             (sympy.acos(1 - 1 / X), (sympy.sqrt(2), (-HALF, 0))), (sympy.acosh(1 + 3 / X ** 2), (sympy.sqrt(6), (-1, 0))),
+                             (sympy.asin(1 - 1 / X), (sympy.pi / 2, (0, 0))), (sympy.acos(1 + 1 / X), None), (sympy.acosh(1 - 1 / X), None),
                              (sympy.exp(-X ** 2) / X, (1, poles.UNDER)), ((-1) ** X / X, None), (2 ** X, (1, poles.PAST))):
             with self.subTest(line):
                 found = poles.leading(line, X)

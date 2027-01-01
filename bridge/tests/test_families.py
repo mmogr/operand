@@ -128,6 +128,9 @@ class FamiliesTests(unittest.TestCase):
             (eq(of("sin"), over("1", "3")),
              given(plus(of("asin", over("1", "3")), TWO_K_PI),
                    plus(PI, times("-1", of("asin", over("1", "3"))), TWO_K_PI))),
+            # sin x and cos x are from −1 to 1, where their inverses are real.
+            (eq(of("asin", of("sin")), "1"), given(plus("1", TWO_K_PI), plus("-1", PI, TWO_K_PI), remarks=REAL_ONLY)),
+            (eq(of("acos", of("cos")), "1"), given(plus("1", TWO_K_PI), plus("-1", times("2", PI), TWO_K_PI), remarks=REAL_ONLY)),
         ])
 
     def test_the_whole_number_is_a_constant_and_never_the_name_k(self):

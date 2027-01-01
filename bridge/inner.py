@@ -107,6 +107,17 @@ class Piece:
         record = rows.record(self.kind)
         return record.row or real and record.on_the_line or None
 
+    def record(self):
+        """Its record, or None where it has none."""
+        return rows.of_power(sympy.Rational(1, self.index), False) if self.kind == ROOT else RECORDS.get(self.kind)
+
+    def is_never_below_0(self):
+        """Whether it is so of any real number that it is real of, as eˣ, |x| and √x are."""
+        if self.kind != ROOT:
+            return decide.is_never_below_0(self.kind(rows.REAL))
+        # An odd root has the sign of what it is of, as the app reads it.
+        return self.index % 2 == 0
+
 
 def constant(part):
     """What a part with no variable in it is worth, as the app reads it, by the rule a line is built by
@@ -162,7 +173,7 @@ class Reading:
     letter a piece. The same piece is the same letter wherever it stands."""
 
     def __init__(self, variable, real=False):
-        self.variable, self.real, self.pieces, self._letters = variable, real, {}, {}
+        self.variable, self.real, self.pieces, self._letters, self._real = variable, real, {}, {}, {}
         # What the equation asks of the names for it to be read, whatever its solutions are (decide.Asked).
         self.asks = []
         # Whether a function of the inverse of another is written with roots, and whether one was (`function`).
@@ -291,21 +302,16 @@ class Reading:
         its pieces are."""
         def of_letter(letter):
             piece = self.pieces.get(letter)
-            if piece is None:
-                return True
-            if piece.kind is sympy.log:
-                return self.is_never_below_0(piece.inside)
-            real = piece.index % 2 == 1 if piece.kind == ROOT else rows.record(piece.kind).real
-            return bool(real) and self.is_real(piece.inside)
+            known = piece and piece.record()
+            return piece is None or known is not None and decide.is_met(
+                known.needed(piece.inside), self.is_real, self.asks, self._as_real)
         return decide.is_real_valued(part, of_letter, self.asks)
 
-    def is_never_below_0(self, part):
-        """Whether a part is shown to be 0 or above at every real value of the variable and the names, where it has one,
-        as eˣ, |x| and x² are: its logarithm is then real wherever it has a value."""
-        letters = {letter: sympy.Dummy(
-            real=True, nonnegative=letter in self.pieces and self.pieces[letter].kind in (sympy.exp, sympy.Abs) or None)
-            for letter in part.free_symbols}
-        return self.is_real(part) and part.xreplace(letters).is_nonnegative is True
+    def _as_real(self, part):
+        """A part with each letter in it a real one, which is not below 0 where its piece is not, as eˣ and |x| are."""
+        for letter in part.free_symbols & set(self.pieces) - set(self._real):
+            self._real[letter] = sympy.Dummy(real=True, nonnegative=self.pieces[letter].is_never_below_0() or None)
+        return part.xreplace(self._real)
 
 
 class Method:

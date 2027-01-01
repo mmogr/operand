@@ -295,21 +295,21 @@ def _is_zero_on_a_side(value):
 
 
 def _has_no_break(value):
-    """Whether nothing in `value` has a break or an end at any real values of its names: a root and a logarithm are of what
-    is above 0, and an inverted tangent of what is divided by nothing that may be 0."""
+    """Whether nothing in `value` has a break or an end at any real values of its names. A function of more than one value,
+    as a root, a logarithm and an inverted tangent are, is to be of what its record (rows.needed) shows to be past each end
+    of where it is real, at no corner of it, and divided by nothing that may be 0."""
     # Asked for here, as that module reads this one as it is loaded.
-    from . import rows
+    from . import decide, rows
     if is_one_valued(value):
         return True
-    if value.is_Pow and not value.exp.is_Integer or isinstance(value, sympy.log):
-        return value.args[0].is_positive is True and all(map(_has_no_break, value.args))
-    if isinstance(value, rows.OddRoot):
-        return value.args[0].is_extended_nonzero is True and _has_no_break(value.args[0])
-    if isinstance(value, (sympy.atan, sympy.asinh)):
-        return _has_no_break(value.args[0]) and not value.args[0].has(sympy.tan, sympy.cot, sympy.coth) \
-            and all(power.exp.is_positive or power.base.is_positive for power in value.args[0].atoms(sympy.Pow))
-    return (value.is_Add or value.is_Mul or value.is_Pow or isinstance(value, ONE_VALUED)) \
-        and all(map(_has_no_break, value.args))
+    if value.is_Add or value.is_Mul or isinstance(value, ONE_VALUED) or value.is_Pow and value.exp.is_Integer:
+        return all(map(_has_no_break, value.args))
+    parts = [rows.needed(part) for part in sympy.preorder_traversal(value) if part.is_Pow or part.is_Function]
+    if None in parts or not all(map(_has_no_break, value.args)):
+        return False
+    return all((one.value - one.bound).is_positive if one.relation in (decide.GE, decide.GT) else
+               (one.value - one.bound).is_negative for one in parts[0].bounds) \
+        and all(each.is_extended_nonzero for each in (*parts[0].corners, *(each for part in parts for each in part.apart)))
 
 
 def _is_exactly_0(value):

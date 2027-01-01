@@ -22,7 +22,7 @@ import sympy
 from sympy.functions.elementary.hyperbolic import HyperbolicFunction
 from sympy.functions.elementary.trigonometric import TrigonometricFunction
 
-from . import check, pieces, rows
+from . import check, decide, pieces
 
 # What is written with ⅈ: a sum over the roots of a polynomial, which are not all real, is once it is worked out.
 WITH_I = (sympy.I, sympy.RootSum)
@@ -259,29 +259,11 @@ def of_names(value, sizes):
 
 
 def _is_never_above_0(value):
-    """Whether `value` is shown to be above 0 at no real number: by what decide.py shows of it; or as a quotient of
-    polynomials of the second degree in a name, whose square there has nothing above 0 before it, and whose
-    discriminant is never above 0; or as one in the sine or the cosine of one thing, which is from −1 to 1, that is 0
-    at no number between them."""
-    if value.free_symbols and rows.is_never_below_0(-value) or pieces.sign(value) == -1:
-        return True
-    if value.is_rational_function(*value.free_symbols):
-        above, under = sympy.fraction(sympy.together(value))
-        value = sympy.expand(above * under)
-        return any(sympy.degree(value, name) == 2 and _is_never_above_0(sympy.Poly(value, name).LC())
-                   and _is_never_above_0(sympy.expand(sympy.discriminant(value, name))) for name in value.free_symbols)
-    waves = value.atoms(sympy.sin, sympy.cos)
-    if len(waves) != 1:
-        return False
-    wave, = waves
-    of_wave = sympy.Dummy()
-    value = value.xreplace({wave: of_wave})
-    if value.free_symbols != {of_wave} or not value.is_polynomial(of_wave):
-        return False
-    polynomial = sympy.Poly(value, of_wave)
-    if not all(number.is_Rational for number in polynomial.coeffs()) or not polynomial.eval(0) < 0:
-        return False
-    return polynomial.count_roots(-1, 1) == sum(polynomial.eval(end) == 0 for end in (-1, 1))
+    """Whether `value` is shown to be above 0 at no real number at which what its sines and cosines are of is one: cos(ln x)
+    is, at −1, and a line with it is asked of where ln x is real."""
+    turns = {wave.args[0]: sympy.Dummy(real=True) for wave in value.atoms(sympy.sin, sympy.cos)
+             if not decide.is_real_valued(wave.args[0])}
+    return decide.is_never_below_0(-value.xreplace(turns))
 
 
 def _is_above_0(value, line, variable):

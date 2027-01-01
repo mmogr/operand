@@ -56,6 +56,17 @@ class NumericTests(unittest.TestCase):
             with self.subTest(value):
                 self.assertIs(check.is_zero_throughout(value), wanted)
 
+    def test_what_has_a_break_is_as_the_records_say(self):
+        a, b = sympy.symbols("a b", real=True)
+        above = sympy.Symbol("c", positive=True)
+        for value, wanted in ((sympy.log(above), True), (sympy.log(a), False), (sympy.sqrt(a ** 2 + 1), True), (sympy.sqrt(a), False),
+                              (sympy.asin(sympy.exp(-a ** 2 - 1) / 2), False), (sympy.acosh(a ** 2 + 2), True), (sympy.acosh(a ** 2 + 1), False),
+                              (sympy.Abs(a), False), (sympy.Abs(a ** 2 + 1) + a, True), (rows.OddRoot(a, sympy.Integer(3)), False),
+                              (sympy.atan(a * b), True), (sympy.atan(1 / a), False), (sympy.atan(sympy.tan(a)), False), (sympy.asinh(1 / above), True),
+                              (sympy.gamma(above), False)):
+            with self.subTest(value):
+                self.assertIs(check._has_no_break(value), wanted)
+
     def test_a_difference_is_zero_within_the_tolerance_at_the_points_drawn(self):
         points = check.Points(check.SEED)
         self.assertTrue(check.numerically_zero(sympy.sin(X) ** 2 + sympy.cos(X) ** 2 - 1, points))

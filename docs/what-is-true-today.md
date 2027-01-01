@@ -2968,7 +2968,9 @@ the engine's queue over a scripted engine.
   <!-- test: SymPyEngineTests.anIntegralOfWavesSaysWhichEndsHaveNoPoleBetweenThem -->
 - An integral with a pole between its ends whatever its letters are, or whose line is too large far off where an end is ∞,
   says that it does not converge, as do `∫₀¹ cos((x − 1/2)²)/(x − 1/2) dx`, `∫₁^∞ x²/(x² + b²) dx` and
-  `∫₁^∞ (a·x + b)/(x² + 2) dx`. No answer has ∞ beside another term. `∫₀^∞ sin x/x dx` is π/2 as it was.
+  `∫₁^∞ (a·x + b)/(x² + 2) dx`. So does `∫₀¹ 1/(cos⁻¹ x)² dx`, whose line is as `1/(2(1 − x))` beside 1, and not
+  `∫₀¹ 1/cos⁻¹ x dx`, which has a value and is refused. No answer has ∞ beside another term. `∫₀^∞ sin x/x dx` is π/2 as
+  it was.
   <!-- test: SymPyEngineTests.anIntegralOverAPoleOrTooLargeFarOffDoesNotConverge -->
 - One that has a pole between its ends for some values of its letters says for which it has none: `∫₀¹⁰ 1/(x − a)² dx` is
   `10/(a·(a − 10))` only where a·(a − 10) > 0, and `∫₀¹ 1/(x + a) dx` is `ln(a + 1) − ln a` only where a·(a + 1) > 0.
@@ -3033,7 +3035,8 @@ the engine's queue over a scripted engine.
 - An equation true wherever it has a value names the numbers at which, as
   typed, it has none: Solve for x on `x/x = 1` says "Every number except
   x = 0.", and on `(x² − 1)/(x² − 1) = 1` every number except x = −1 and
-  x = 1. VoiceOver reads the whole sentence. When those numbers cannot all be
+  x = 1. `tan⁻¹ x = tan⁻¹ x` leaves out −i and i, and `tanh⁻¹ x = tanh⁻¹ x` leaves
+  out −1 and 1. VoiceOver reads the whole sentence. When those numbers cannot all be
   found, as for `tan x = tan x`, it says the engine cannot solve it.
   <!-- test: SymPyEngineTests.anEquationTrueWhereverItHasAValueNamesTheNumbersItLeavesOut -->
   <!-- test: AppUITests.theNumbersAnEquationLeavesOutAreNamedInOneSentenceOnScreenAndToVoiceOver -->
@@ -3154,7 +3157,8 @@ the engine's queue over a scripted engine.
   VoiceOver reads it after the family. `cos x = 0` gives `x = π/2 + kπ`,
   `sin x = ½` gives `x = π/6 + 2kπ, x = 5π/6 + 2kπ`, `tan x = 1` gives
   `x = π/4 + kπ`, `sin 2x = 0` and `2 sin x cos x = 0` give `x = kπ/2`,
-  `sin² x = 1` gives `x = π/2 + kπ`, and `x·sin x = 0` gives `x = kπ`.
+  `sin² x = 1` gives `x = π/2 + kπ`, `sin⁻¹(sin x) = 1` gives `x = 1 + 2kπ, x = −1 + π + 2kπ`,
+  and `x·sin x = 0` gives `x = kπ`.
   Families whose members are shown to be evenly spaced are given as one,
   least offset first, after any root that belongs to none, as `x = 1, x = kπ`
   for `(x − 1)·sin x = 0`; families not shown to be are given apart. An

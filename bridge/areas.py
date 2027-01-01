@@ -30,7 +30,7 @@ a pole at a place that is not read off the line.
 
 import sympy
 
-from . import build, check, decide, pieces, sample, searches, write
+from . import build, check, decide, pieces, rows, sample, searches, write
 from .sentences import Failed
 
 # What an answer is found to be: the integral at each point; not it at one; the integral at each point where the
@@ -64,8 +64,6 @@ MOST_PLACES, INSIDE, OUTSIDE = 3, (0.35,), (-0.15, 1.15)
 # How many parts an answer may have to be worked out at points: one of 10,649 took 2.6 s at each, and of 2,124 0.06.
 LONGEST = 4000
 INFINITE, INFINITIES = float("inf"), (sympy.oo, -sympy.oo)
-# What is without a value at some number, of what check.is_one_valued passes.
-POLED = (sympy.tan, sympy.cot, sympy.tanh, sympy.coth)
 SIDES = {1: (0.0, INFINITE), -1: (-INFINITE, 0.0)}
 
 
@@ -223,7 +221,8 @@ def is_so_for_all(found, template):
     (_, low, high), = template.limits
     whole = template.function, low, high
     return all(map(check.is_one_valued, (found, *whole))) and not any(
-        part in INFINITIES or isinstance(part, POLED) or part.is_Pow and not part.exp.is_nonnegative
+        part in INFINITIES or part.is_Pow and not part.exp.is_nonnegative
+        or part.is_Function and (rows.record_of(part) is None or rows.record_of(part).divides)
         for each in whole for part in sympy.preorder_traversal(each))
 
 
