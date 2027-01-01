@@ -20,7 +20,7 @@ import XCTest
     ]
 
     private func open(textIsLargest: Bool) -> Screen {
-        let screen = Screen(worksheet: worksheet, opening: ["7"], textIsLargest: textIsLargest)
+        let screen = Screen(worksheet: worksheet, opening: ["7"], textIsLargest: textIsLargest, opensMenus: true)
         screen.press(Screen.menu, "Licences")
         screen.expect(screen.app.navigationBars["Licences"], "Licences is in the menu")
         return screen

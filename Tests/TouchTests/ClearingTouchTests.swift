@@ -18,7 +18,7 @@ import XCTest
     }
 
     func testALineIsDeletedAndTheWorksheetClearedAndEachIsUndone() {
-        let screen = Screen(worksheet: worksheet, opening: ["7", "8-x", "9-x"])
+        let screen = Screen(worksheet: worksheet, opening: ["7", "8-x", "9-x"], opensMenus: true)
         screen.selectLine()
         screen.press("Delete")
         XCTAssertTrue(screen.line("9 minus x").waitForNonExistence(timeout: Screen.patience), "Delete left the line")
@@ -41,7 +41,7 @@ import XCTest
     /// a first run, and the second is touched where it was, with nothing looked for
     /// until the worksheet is cleared and typed on.
     func testWhatIsTypedIsSeenOnceAWorksheetLongerThanTheScreenIsCleared() {
-        let screen = Screen(worksheet: worksheet, opening: (1...24).map { "\($0)+1" })
+        let screen = Screen(worksheet: worksheet, opening: (1...24).map { "\($0)+1" }, opensMenus: true)
         var touches = [CGVector]()
         func note(_ name: String) {
             screen.expect(screen.key(name), "\(name) is there to be touched")
@@ -54,7 +54,7 @@ import XCTest
         note("Clear")
         screen.press("Cancel")
         note("7")
-        let app = Screen.launched(on: worksheet, opening: [])
+        let app = Screen.launched(on: worksheet, opening: [], opensMenus: true)
         for touch in touches { app.coordinate(withNormalizedOffset: .zero).withOffset(touch).tap() }
         screen.expect(screen.line("7"), "what is typed once the worksheet is cleared is seen")
         XCTAssertTrue(screen.line("7").isHittable, "The line is not on screen")

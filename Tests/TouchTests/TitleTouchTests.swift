@@ -15,7 +15,7 @@ import XCTest
     /// system's keyboard goes, so the keypad has its place to itself once the
     /// graph is put away.
     func testTheBarsMenuOpensWhileATitleIsTyped() {
-        let screen = Screen(worksheet: worksheet, opening: ["1"], ["2"])
+        let screen = Screen(worksheet: worksheet, opening: ["1"], ["2"], opensMenus: true)
         let keyboard = screen.app.keyboards.firstMatch
         let graphHasRoom = screen.graphButton.waitForExistence(timeout: 5)
         let graphStays = screen.barIsAcrossTheTop
