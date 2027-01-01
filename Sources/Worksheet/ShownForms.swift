@@ -16,13 +16,17 @@ public struct ShownForms: Hashable, Sendable {
         let state: LineState
         let index: Int
     }
+    /// Each line whose other cases are shown, with what the line held then, so that
+    /// an answer that comes again as a slider moves a value leaves them open.
+    private var opened: [LineID: ExpressionTree] = [:]
 
     public init() {}
 
     /// The form `line` is shown in, or `nil` when its answer has none, with
-    /// `wholeNumber` for any whole number in it (`LineState.forms`).
-    public func form(of line: Line, wholeNumber: Name? = nil) -> AnswerForm? {
-        let forms = line.answerForms(wholeNumber: wholeNumber)
+    /// `wholeNumber` for any whole number in it, or letters of its own that are not in
+    /// `used` (`LineState.forms`).
+    public func form(of line: Line, wholeNumber: Name? = nil, avoiding used: Set<Name> = []) -> AnswerForm? {
+        let forms = line.answerForms(wholeNumber: wholeNumber, avoiding: used)
         guard !forms.isEmpty else { return nil }
         return forms[index(of: line) % forms.count]
     }
@@ -30,9 +34,18 @@ public struct ShownForms: Hashable, Sendable {
     /// The form the value of a name that `line` defines is shown in where the line is
     /// not beside it: the one the line was turned to, or else the first of its answer,
     /// as √2 for a line that says only ≈ 1.414213562 after its own √2.
-    func value(of line: Line, wholeNumber: Name? = nil) -> AnswerForm? {
+    func value(of line: Line, wholeNumber: Name? = nil, avoiding used: Set<Name> = []) -> AnswerForm? {
         index(of: line) > 0
-            ? form(of: line, wholeNumber: wholeNumber) : line.state.forms(wholeNumber: wholeNumber).first
+            ? form(of: line, wholeNumber: wholeNumber, avoiding: used)
+            : line.state.forms(wholeNumber: wholeNumber, avoiding: used).first
+    }
+
+    /// Whether the cases of `line`'s answer that are not shown at first are.
+    public func showsOtherCases(of line: Line) -> Bool { opened[line.id] == line.expression }
+
+    /// Shows them, or no longer does.
+    public mutating func toggleOtherCases(of line: Line) {
+        opened[line.id] = showsOtherCases(of: line) ? nil : line.expression
     }
 
     /// Turns `line` to its answer's next form, or after its last to its

@@ -11,9 +11,12 @@ extension LineState {
     /// a family of solutions, which has no other form: a decimal of
     /// `x = kπ` would be of no one member. Nor does one whose remark leads,
     /// as "Every number except x = √2.", ask: what is left out is that
-    /// number alone, and not one near it.
+    /// number alone, and not one near it. An answer of several cases or unknowns asks
+    /// for the decimals of all its numbers at once.
     public var formsToAsk: FormsRequest? {
-        guard case .answered(.result(let result), _) = self, result.forms.count == 1, !result.forms[0].isApproximate,
+        guard case .answered(.result(let result), _) = self else { return nil }
+        if result.forms.isEmpty { return forms.isEmpty ? nil : result.decimalsToAsk }
+        guard result.forms.count == 1, !result.forms[0].isApproximate,
             !result.forms[0].expression.holdsWholeNumber, !result.remark.leads
         else { return nil }
         return FormsRequest(result.forms[0].expression)

@@ -178,6 +178,34 @@ extension Said {
     public static let othersLeftOut = "There are other solutions, which are not listed."
     public static let onlyWhere = "Only where"
 
+    /// Of an answer of cases or of several unknowns: the words between its parts, before
+    /// where a case holds and before what a number in it is held to, which VoiceOver
+    /// reads as more of a sentence.
+    public static let whereOneHolds = "where"
+    public static let whereOneHoldsSpoken = "Where"
+    public static let ofANumber = "for"
+    public static let ofANumberSpoken = "for which"
+    public static let orElse = "or"
+    public static let and = "and"
+    /// The button that opens the cases that are not shown, what is said of them where
+    /// there is no button, and that some are not known.
+    public static let otherCases = "Other cases"
+    public static let thereAreOtherCases = "There are other cases."
+    public static let otherCasesNotGiven = "Other cases are not given."
+
+    public static func anyNumber(_ letters: [String]) -> String {
+        letters.count == 1 ? "Here \(letters[0]) is any number." : "Here \(listed(letters)) are any numbers."
+    }
+    public static func anyWholeNumbers(_ letters: [String]) -> String {
+        letters.count == 1
+            ? anyWholeNumber(letters[0], butZero: false) : "Here \(listed(letters)) are any whole numbers."
+    }
+    /// "a", "a and b", or "a, b and c".
+    private static func listed(_ letters: [String]) -> String {
+        guard let last = letters.last, letters.count > 1 else { return letters.first ?? "" }
+        return letters.dropLast().joined(separator: ", ") + " and " + last
+    }
+
     public static func anyWholeNumber(_ letter: String, butZero: Bool) -> String {
         "Here \(letter) is any whole number\(butZero ? " except 0" : "")."
     }
@@ -189,9 +217,7 @@ extension Said {
     public static let rootOfANegative = "needs a square root to be negative"
 
     public static func onlySomeValues(of names: [Name]) -> String {
-        let first = names.dropLast().map(\.text).joined(separator: ", ")
-        let last = names.last?.text ?? ""
-        return "This holds only for some values of \(first.isEmpty ? last : "\(first) and \(last)")."
+        "This holds only for some values of \(listed(names.map(\.text)))."
     }
 
     public static let whatToType = "Type a sum, or an equation to solve."

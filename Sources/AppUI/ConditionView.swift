@@ -6,9 +6,31 @@ import Worksheet
 
 /// Where an answer holds, beneath it: "Only where" and its statements in amber
 /// maths with "and" between them, on as many rows as they need and no statement on
-/// two; or that it holds only for some values of the names.
+/// two; or that it holds only for some values of the names. Of one case of several it
+/// is all in quiet words, after "where".
 struct ConditionView: View {
     let condition: ConditionForm
+    var isOfACase = false
+
+    var body: some View {
+        switch condition {
+        case .names(let names): SaidOfALine(ConditionForm.sentence(of: names))
+        case .statements(let statements):
+            if isOfACase {
+                StatementsView(lead: Said.whereOneHolds, statements: statements, colour: Quiet.words)
+            } else {
+                StatementsView(lead: Said.onlyWhere, statements: statements, colour: KeypadView.amber)
+            }
+        }
+    }
+}
+
+/// `lead` and then statements in maths, as `ConditionView` says.
+struct StatementsView<Colour: ShapeStyle>: View {
+    let lead: String
+    let statements: [ConditionForm.Statement]
+    /// The maths's own.
+    let colour: Colour
     /// The size of its words, which are those of a remark, in points.
     @ScaledMetric(relativeTo: .footnote) private var words = 13.0
     /// How far `ExpressionView` scales the size it is given, which is less than
@@ -19,21 +41,16 @@ struct ConditionView: View {
     private var maths: Double { words * 1.3 }
 
     var body: some View {
-        switch condition {
-        case .names(let names):
-            SaidOfALine(ConditionForm.sentence(of: names))
-        case .statements(let statements):
-            WrappedRow(gap: words / 3, spacing: words / 4) {
-                SaidOfALine(Said.onlyWhere)
-                ForEach(statements.indices, id: \.self) { index in
-                    if index > 0 { SaidOfALine("and") }
-                    // One wider than the row is alone on its own and scrolls along it.
-                    ViewThatFits(in: .horizontal) {
-                        drawn(statements[index])
-                        SidewaysScroll { _ in drawn(statements[index]) }
-                    }
-                    .foregroundStyle(KeypadView.amber)
+        WrappedRow(gap: words / 3, spacing: words / 4) {
+            SaidOfALine(lead)
+            ForEach(statements.indices, id: \.self) { index in
+                if index > 0 { SaidOfALine(Said.and) }
+                // One wider than the row is alone on its own and scrolls along it.
+                ViewThatFits(in: .horizontal) {
+                    drawn(statements[index])
+                    SidewaysScroll { _ in drawn(statements[index]) }
                 }
+                .foregroundStyle(colour)
             }
         }
     }

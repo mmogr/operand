@@ -31,6 +31,19 @@ struct LineAndAnswerTests {
         #expect(height(90, 100) == 30 && height(91, 100) == 55 && height(500, 100) == 55)
     }
 
+    /// The line of one that grows and shrinks beneath it is at the top, whatever is under it.
+    @Test func whatIsAlwaysBeneathItsLineIsNotBesideItWhereItFits() {
+        func height(_ answer: Double, isBeneath: Bool) -> Int? {
+            let view = LineAndAnswer(gap: 10, spacing: 5, wraps: nil, end: 0, isEdited: false) {
+                Color.red.frame(width: 20, height: 20)
+                Color.blue.frame(width: 20, height: answer).isBeneathLine(isBeneath)
+            }
+            return ImageRenderer(content: view.frame(width: 200)).cgImage?.height
+        }
+        #expect(height(30, isBeneath: false) == 30 && height(30, isBeneath: true) == 55)
+        #expect(height(90, isBeneath: true) == 115)
+    }
+
     /// The edited line's button has 40 points at the end. A line of 60 and an
     /// answer of 90 fit beside each other with the 10 between and those, whether
     /// or not the line is edited, and one of 61 does not.

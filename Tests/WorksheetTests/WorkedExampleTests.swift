@@ -22,7 +22,7 @@ struct WorkedExampleTests {
                 case .maths(let tree): #expect(try tree.read() == example.result, "\(operation.id)")
                 case .list(let trees):
                     #expect(try .operation(.list, trees.map { try $0.read() }) == example.result, "\(operation.id)")
-                case .solutions: Issue.record("\(operation.id) has a rounded solution")
+                case .solutions, .cases: Issue.record("\(operation.id) has a rounded solution, or cases")
                 case .text: #expect(line.answer.isApproximate, "\(operation.id)")
                 }
             }

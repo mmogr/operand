@@ -51,10 +51,11 @@ extension Session {
         if line.state.isWaiting { return line.sentence }
         if line.answerRepeatsTheLine { return SameMark.words }
         let wholeNumber = history.present.wholeNumberName(for: line)
-        if let form = shown.form(of: line, wholeNumber: wholeNumber) {
+        let form = form(of: line, wholeNumber: wholeNumber)
+        if let form {
             return AnswerView.spoken(
                 form, remark: line.state.remark, condition: line.state.condition, wholeNumber: wholeNumber)
         }
-        return line.sentence
+        return sentence(of: line, shownAs: form)
     }
 }

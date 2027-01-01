@@ -20,7 +20,8 @@ import Worksheet
 /// `wholeNumber`. A tap on it
 /// sends `turn`, which turns it to its next form; with no `turn`, as in an
 /// example, it is not a button. With no form it shows the line's sentence,
-/// if it has one.
+/// if it has one. A form of cases is `CasesView`'s, which says of each where it holds
+/// and what is beside it.
 struct AnswerView: View {
     let form: AnswerForm?
     let sentence: String?
@@ -39,6 +40,8 @@ struct AnswerView: View {
     /// Whether one that a tap does not turn takes a drag along it, where it is wider
     /// than its space. In a row that is a button it is the row that has the touch.
     var isScrolled = false
+    /// What opens the cases of the form that are not shown at first.
+    var others: CasesView.Others?
     /// How far outside itself it takes the tap that turns it.
     var reach = EdgeInsets()
     /// The answer's font size in points at the default text size.
@@ -61,7 +64,15 @@ struct AnswerView: View {
 
     var body: some View {
         if let form {
-            if let turn {
+            if case .cases(let cases) = form.content {
+                CasesView(
+                    form: cases, isAccent: isAccent, strength: strength, others: others, pointSize: pointSize,
+                    turn: turn
+                )
+                .contentShape(Rectangle())
+                .onTapGesture { turn?() }
+                .allowsHitTesting(turn != nil)
+            } else if let turn {
                 drawn(form)
                     .padding(reach)
                     .contentShape(Rectangle())
@@ -167,6 +178,7 @@ struct AnswerView: View {
         case .list(let trees): maths(trees[index])
         case .solutions(let solutions): solution(solutions[index])
         case .text(let text): number(text)
+        case .cases: EmptyView()
         }
     }
 
@@ -222,9 +234,10 @@ struct AnswerView: View {
     }
 
     /// The mark drawn before the form: ≈ when it is approximate, but for
-    /// solutions, each of which has its own.
+    /// solutions and cases, each of which has its own.
     nonisolated static func mark(_ form: AnswerForm) -> String? {
         if marksEach(form) { return nil }
+        if case .cases = form.content { return nil }
         return form.isApproximate ? approximate : nil
     }
 
@@ -254,6 +267,7 @@ struct AnswerView: View {
             case .list(let trees): joined(trees.map { $0.spokenForm() }, remark: remark)
             case .solutions(let solutions): joined(solutions.map(spoken), remark: remark)
             case .text(let text): text
+            case .cases(let cases): cases.spokenForm
             }
         let value = mark(form) == nil ? read : "approximately " + read
         if remark.isEmpty, condition == nil { return value }

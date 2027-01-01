@@ -142,6 +142,10 @@ keypad view draws that table and holds no key of its own.
   A number that is as simple as it can be, as √2 or ln 2, shows its decimal at
   once, as its exact form is the line itself.
   There is no global exact or decimal switch.
+- **Answers in cases.** An answer that holds only for some values of the letters shows
+  its usual case, with where it holds in quiet words, and a button that opens the others.
+  What several unknowns are is on one row, and another solution on the next. No answer is
+  shown in part without saying so.
 - **Angles** are radians. The degree key marks a number as degrees.
 - **Whole numbers and fractions** are worked natively and at once, without
   the engine. Everything symbolic goes to the engine.

@@ -64,9 +64,10 @@ public enum LineState: Hashable, Sendable {
         return result.remark
     }
 
-    /// Where the line says its result holds, or `nil` when it says nothing of it.
+    /// Where the line says its result holds, or `nil` when it says nothing of it. An
+    /// answer of cases says it of each, in its own form.
     public var condition: ConditionForm? {
-        guard case .answered(.result(let result), _) = self, !forms.isEmpty else { return nil }
+        guard case .answered(.result(let result), _) = self, !result.forms.isEmpty, !forms.isEmpty else { return nil }
         return result.onlyWhere.map(ConditionForm.init)
     }
 }

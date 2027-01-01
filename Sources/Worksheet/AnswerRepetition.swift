@@ -35,7 +35,7 @@ extension Line {
         switch state {
         case .answered(.number, _): return true
         case .answered(.result(let result), _):
-            let first = result.forms[0]
+            guard let first = result.forms.first else { return false }
             if case .matrix = first.expression { return false }
             guard case .maths = state.forms.first?.content else { return false }
             return !first.isApproximate && !first.expression.holdsName
@@ -49,10 +49,10 @@ extension Line {
     /// what the line shows for it, as ≈ 1.414213562 beside √2, and √2 is not drawn a
     /// second time. The number is what it was: the lines that use a name defined as
     /// it are given the first form of the state.
-    func answerForms(wholeNumber: Name? = nil) -> [AnswerForm] {
-        let forms = state.forms(wholeNumber: wholeNumber)
+    func answerForms(wholeNumber: Name? = nil, avoiding used: Set<Name> = []) -> [AnswerForm] {
+        let forms = state.forms(wholeNumber: wholeNumber, avoiding: used)
         guard origin == nil, forms.count > 1, state.condition == nil, case .answered(.result(let result), _) = state,
-            !result.forms[0].expression.holdsName, forms[1].isApproximate,
+            let first = result.forms.first, !first.expression.holdsName, forms[1].isApproximate,
             let typed = valueTyped, forms[0].reads(as: typed, with: names)
         else { return forms }
         return Array(forms.dropFirst())

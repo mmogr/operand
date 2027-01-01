@@ -6,7 +6,7 @@ extension AnswerView {
     /// How many items `form` lists, one for a form that is no list.
     nonisolated static func count(_ form: AnswerForm) -> Int {
         switch form.content {
-        case .maths, .text: 1
+        case .maths, .text, .cases: 1
         case .list(let trees): trees.count
         case .solutions(let solutions): solutions.count
         }
