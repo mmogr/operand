@@ -65,15 +65,16 @@ struct WideKeypadTests {
         #expect(abs(foot - KeypadView.spacing) <= 0.5 && abs(top - (height - KeypadView.spacing)) <= 0.5)
     }
 
-    /// The tab Calc has a cell with no key, and each of its keys is where Basic's
-    /// is in the same cell, and as large.
-    @Test(arguments: [382.0, 669])
-    func theCellWithNoKeyMovesNoOtherKey(_ width: Double) async throws {
+    /// The tab Calc has a cell with no key and More two, and each of their keys is where
+    /// Basic's is in the same cell, and as large.
+    @Test(arguments: [382.0, 669], [(KeypadTab.calculus, 1), (.more, 2)])
+    func aCellWithNoKeyMovesNoOtherKey(_ width: Double, _ tab: (tab: KeypadTab, empty: Int)) async throws {
         let arrangement = KeypadArrangement(width: width)
         let basic = try await Drawn(KeypadFace(), width: width, height: arrangement.height)
-        let calculus = try await Drawn(KeypadFace(tab: .calculus), width: width, height: arrangement.height)
-        #expect(calculus.keys.count == basic.keys.count - 1)
-        for (key, frame) in calculus.keys.map({ ($0.key, $0.frame) }) {
+        let other = try await Drawn(KeypadFace(tab: tab.tab), width: width, height: arrangement.height)
+        let columns = other.keys.map(\.key.place.width).reduce(0, +)
+        #expect(columns == basic.keys.map(\.key.place.width).reduce(0, +) - tab.empty)
+        for (key, frame) in other.keys.map({ ($0.key, $0.frame) }) where key.place.width == 1 {
             let other = try #require(
                 basic.keys.first { $0.key.place.cell(in: arrangement) == key.place.cell(in: arrangement) }
             ).frame
@@ -98,7 +99,10 @@ struct WideKeypadTests {
 }
 
 /// A keypad in a window that is not shown, with where each key is, up from the
-/// foot of the keypad, and what presses of them send.
+/// foot of the keypad, and what presses of them send. A key's edges are rounded to a
+/// display's pixels, two keys' edges in one place not always alike, so it is laid out
+/// with two pixels to a point, whatever the Mac's display has: with one, two edges
+/// can be a whole point apart.
 @MainActor
 private struct Drawn {
     final class Sent {
@@ -116,7 +120,8 @@ private struct Drawn {
 
     init(_ face: KeypadFace, width: Double, height: Double, fold: ClosedRange<Double>? = nil) async throws {
         let sent = sent
-        let host = NSHostingView(rootView: KeypadView(face: face, fold: fold) { sent.actions.append($0) })
+        let keypad = KeypadView(face: face, fold: fold) { sent.actions.append($0) }
+        let host = NSHostingView(rootView: keypad.environment(\.displayScale, 2))
         host.frame = CGRect(x: 0, y: 0, width: width, height: height)
         window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false

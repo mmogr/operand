@@ -53,6 +53,19 @@ struct KeyTableTests {
         }
     }
 
+    /// The key and the one it offers type what the two keys of Basic did, and ln what
+    /// More's did.
+    @Test func theKeyForAPowerOfEOffersEAndLnIsBesideIt() throws {
+        let basic = KeypadArrangement.tall.rows(KeypadFace())[1].compactMap(\.key)
+        #expect(basic.map(\.action)[1...2] == [.edit(.insertPowerOfE), .edit(.insertTemplate(.function(Name("ln")!)))])
+        #expect(basic[2].name == "natural log")
+        let held = KeyTable.held(on: basic[1])
+        #expect(held.map(\.action) == [.edit(.insert(.constant(.euler)))])
+        #expect(held.map(\.name) == ["the constant e"] && held.map(\.mark) == ["e"] && held[0].template == nil)
+        #expect(held[0].letter == .constant)
+        #expect(!KeyTable.keys.contains { $0.action == .edit(.insertTemplate(.function(Name("exp")!))) })
+    }
+
     @Test func theMatrixKeyInsertsATwoByTwoOfEmptyCells() throws {
         let matrix = try #require(KeyTable.keys.first { $0.name == "matrix" })
         #expect(matrix.action == .edit(.insertTemplate(.matrix(MatrixSize(rows: 2, columns: 2)!))))
@@ -107,7 +120,7 @@ struct KeyTableTests {
                 "is less than", "is greater than", "is less than or equal to", "is greater than or equal to",
             ])
         #expect(held.map(\.mark) == held.map(\.label))
-        #expect(KeyTable.keys.filter { !KeyTable.held(on: $0).isEmpty }.map(\.label) == ["f(x)", "="])
+        #expect(KeyTable.keys.filter { !KeyTable.held(on: $0).isEmpty }.map(\.label) == ["eˣ", "f(x)", "="])
     }
 }
 

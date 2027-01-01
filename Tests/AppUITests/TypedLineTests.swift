@@ -9,7 +9,7 @@ import Testing
 @MainActor
 struct TypedLineTests {
     /// The line after the keys and the tabs named, each key found on the tab
-    /// that shows by then.
+    /// that shows by then, or offered by one on it.
     private static func typed(_ names: [String]) throws -> Line {
         var line = Line()
         for name in names {
@@ -18,7 +18,9 @@ struct TypedLineTests {
                 continue
             }
             let shown = KeypadArrangement.tall.rows(line.face).flatMap { $0 }.compactMap(\.key)
-            line.press(try #require(shown.first { $0.name == name }, "\(name) is not shown").action)
+            line.press(
+                try #require((shown + shown.flatMap(KeyTable.held)).first { $0.name == name }, "\(name) is not shown")
+                    .action)
         }
         return line
     }
@@ -27,6 +29,7 @@ struct TypedLineTests {
         (["Letters", "a", "Basic", "defined as", "5"], #"["define","a",5]"#),
         (["e to a power", "x"], #"["pow",["constant","e"],"x"]"#),
         (["the constant e", "power", "x"], #"["pow",["constant","e"],"x"]"#),
+        (["natural log", "x", "next slot", "plus", "the constant e"], #"["add",["ln","x"],["constant","e"]]"#),
         (["Letters", "e", "Basic", "power", "x"], #"["pow","e","x"]"#),
         (["Calculus", "the imaginary unit i", "Basic", "power", "2"], #"["pow",["constant","i"],2]"#),
         (["5", "Calculus", "factorial"], #"["factorial",5]"#),

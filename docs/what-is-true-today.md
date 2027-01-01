@@ -1779,7 +1779,8 @@ the engine's queue over a scripted engine.
   <!-- test: ExpressionCoreTests.eachRowOfTheTableGivesItsTreeAndCursor -->
 - Every kind of atom and of template has a key, as have the constants π, e,
   i and ∞, each Latin letter and θ in both cases, and each of the 22 functions the
-  engine's bridge names. A test fails when one of them has none.
+  engine's bridge names but exp, which eˣ types. A test fails when one of them has
+  none.
   <!-- test: KeypadTests.everyAtomHasAKey -->
   <!-- test: KeypadTests.everyTemplateHasAKey -->
   <!-- test: KeypadTests.everyConstantTheEngineTakesHasAKey -->
@@ -1815,20 +1816,31 @@ the engine's queue over a scripted engine.
   one by one would and as one step to undo. Over a selection it puts f and
   brackets around it. It always says f, whatever the section defines, and is
   never dimmed. The key is one cell wide. The last of the tab's twelve cells has
-  no key, and every other key is where Basic's is in the same cell and as large.
+  no key, nor have the last two of More's, and every key one cell wide is where
+  Basic's is in the same cell and as large.
   <!-- test: AppUITests.aFunctionIsDefinedByItsKeyAndCalledOnTheNextLine -->
   <!-- test: AppUITests.itTypesWhatItShowsAnywhereInALineInOneStep -->
   <!-- test: AppUITests.overASelectionItPutsFAroundItInOneStep -->
   <!-- test: AppUITests.itAlwaysTypesFAndIsNeverDim -->
   <!-- test: ExpressionCoreTests.eachRowOfTheTableGivesItsTreeAndCursor -->
-  <!-- test: KeypadTests.oneCellIsEmptyAndItIsAtTheEndOfTheTabCalc -->
-  <!-- test: KeypadTests.theCellWithNoKeyMovesNoOtherKey -->
+  <!-- test: KeypadTests.theOnlyEmptyCellsAreAtTheEndOfCalcAndOfMore -->
+  <!-- test: KeypadTests.aCellWithNoKeyMovesNoOtherKey -->
 - `f(x)` shows a small g and h in its corner, and a press held on it offers
   `g(x)` and `h(x)` as one held on `=` offers `<`. VoiceOver calls the key "f of
   x", and has the actions "g of x" and "h of x" on it. `make test-ui` types
   `f(x) = x²` and `f(3)`, which is 9, and `g(x)` and `h(x)` by a held press.
   <!-- test: KeypadTests.theKeyForFOffersGAndHAndEachTypesWhatItSays -->
   <!-- test: KeypadTests.fHasAnActionForGAndHByItsNameAndAPressTypesF -->
+- `eˣ` shows a small e in its corner, and a press held on it offers the constant e
+  in the same way, which has no other key. VoiceOver has the action "the constant e"
+  on it. `ln` is beside it on Basic, and `exp` has no key: a saved line that has it
+  opens, reads and is asked of the engine as it was. `make test-ui` types three
+  powers of e by three quick presses, e by a held one, and ln.
+  <!-- test: KeypadTests.theKeyForAPowerOfEOffersEAndLnIsBesideIt -->
+  <!-- test: KeypadTests.aPowerOfEHasAnActionForEByItsNameAndAPressTypesThePower -->
+  <!-- test: AppUITests.eachTypesWhatItShowsAnywhereInALineInOneStep -->
+  <!-- test: AppUITests.lnAndThePowerOfETakeTheSelection -->
+  <!-- test: AppUITests.aSavedLineWithExpOpensAsItWas -->
 - Typed key by key, `a := 5`, eˣ, 5!, the sum of 1/k² from 1 to ∞, the limit
   of 1/x at ∞ and at 0 from the right, and asin(½) read as they say. Two
   letters one after the other are two names, and read as their product.
@@ -1850,7 +1862,9 @@ the engine's queue over a scripted engine.
   the constants. No other key is drawn so: the times key keeps an upright
   `×`. A letter and a constant grow with the reader's text size as the digits do. The
   functions' names grow as far as the widest of three letters has room for, all of
-  them that have room at that size alike, and the longer ones are alike too.
+  them that have room at that size alike, and the longer ones are alike too. A longer
+  one at most a tenth wider than those, as erfi, is of their size.
+  <!-- test: KeypadTests.aLongerNameLittleWiderThanTheShortOnesIsOfTheirSize -->
   <!-- test: KeypadTests.eachShortNameIsAsLargeAsTheWidestOfThemHasRoomFor -->
   <!-- test: KeypadTests.theLongerNamesAreAllOfOneSizeAndALongOneOnAWideKeyIsAsTheShortOnes -->
   <!-- test: KeypadTests.noNameIsLargerThanTheTextNorSmallerThanAtTheUsualSize -->
@@ -2596,8 +2610,8 @@ the engine's queue over a scripted engine.
   <!-- test: WorksheetTests.theLineIsSavedAndReopenedWithWhatWasPutInPlaceAndItsAnswer -->
   <!-- test: SymPyEngineTests.whatGoesInPlaceOfANameGoesThereOnceAndIsNotBoundByATemplate -->
 - Help, opened from the toolbar's menu, says how a function is defined and called,
-  with "defines f" beside the definition as its line has it,
-  then lists every operation of the table as its worked examples, then Plot as a plotted line, and a long press on a badge
+  with "defines f" beside the definition as its line has it, and what each key
+  offers while it is held, as "eˣ offers e", then lists every operation of the table as its worked examples, then Plot as a plotted line, and a long press on a badge
   shows its own. Each operation's
   is drawn by the views a worksheet line is drawn by: the operation's name,
   the expression, and the answer the table gives, so none waits for the
@@ -2607,6 +2621,7 @@ the engine's queue over a scripted engine.
   Help, Licences, each licence in it and Variables have the system's close button at
   the end of their bar, which VoiceOver reads as Close, and a drag down closes them
   too. `make test-ui` closes each by its button, and Help by a drag.
+  <!-- test: AppUITests.helpSaysWhatEachHeldKeyOffers -->
   <!-- test: WorksheetTests.everyExampleOfTheTableIsShownWithItsInputAndItsResult -->
   <!-- test: WorksheetTests.piIsApproximatedToTheBadgesTenDigits -->
   <!-- test: WorksheetTests.substituteShowsWhatIsPutInPlaceOfTheName -->

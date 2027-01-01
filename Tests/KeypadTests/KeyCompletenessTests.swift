@@ -99,7 +99,7 @@ struct KeyCompletenessTests {
     }
 
     /// The functions with a key are those `FUNCTIONS` names in the engine's
-    /// bridge, no more and no fewer.
+    /// bridge, no more and no fewer but exp, which the key for a power of e types.
     @Test func everyFunctionTheEngineTakesHasAKey() throws {
         let source = String(bytes: try CommittedFile.bytes("bridge/build.py"), encoding: .utf8)
         let table = try #require(
@@ -107,6 +107,6 @@ struct KeyCompletenessTests {
         ).1
         let taken = table.matches(of: /"([a-z]+)":/).map { String($0.1) }
         let typed = Self.templates.compactMap { if case .function(let name) = $0 { name.text } else { nil } }
-        #expect(taken.count == 22 && typed.count == taken.count && Set(typed) == Set(taken))
+        #expect(taken.count == 22 && typed.count == 21 && Set(typed) == Set(taken).subtracting(["exp"]))
     }
 }

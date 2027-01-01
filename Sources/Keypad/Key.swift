@@ -19,6 +19,9 @@ public struct Key: Hashable, Sendable {
     /// is held, that it is there: a call's name alone, and any other key's label.
     var mark: String { if case .edit(.insertCall(let function, _)) = action { function.text } else { label } }
 
+    /// Whether it types a call of a function, as `f(x)`.
+    var isCall: Bool { if case .edit(.insertCall) = action { true } else { false } }
+
     /// How the worksheet draws what the key types, if it is a letter, the sign
     /// of a constant or a function's name, or `nil` for any other key: the
     /// label is drawn so too, which tells the letter e from the constant.

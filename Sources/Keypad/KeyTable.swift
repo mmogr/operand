@@ -16,13 +16,15 @@ import ExpressionCore
 /// the selection; the matrix key's template is a 2×2 of empty cells, which the
 /// tools beside the line then grow or shrink. The degree key marks the number
 /// before the cursor as degrees, and `f(x)` types what it says, or puts f around
-/// the selection. A press held on `f(x)` offers g and h, and one held on `=` the
-/// signs of an inequality.
+/// the selection. A press held on `f(x)` offers g and h, one held on `=` the signs
+/// of an inequality, and one held on `eˣ` the constant e. No key types `exp`, as
+/// `eˣ` is what it is.
 public enum KeyTable {
     public static let keys: [Key] =
         basic + calculus + trigonometry + more + digits
         + letters("abcdefghijklmnopqrstuvwxyz", theta: "θ", .letters)
         + letters("ABCDEFGHIJKLMNOPQRSTUVWXYZ", theta: "Θ", .capitals, prefix: "capital ") + last + inequalities + calls
+        + [euler]
 
     /// The brace, which puts in a system and adds its rows. No keypad has it until an
     /// operation takes a system, as it would lead nowhere: its cell, the last of
@@ -30,8 +32,11 @@ public enum KeyTable {
     public static let system = key(
         "{", "system of equations", cell(.tab(.calculus), 1, 5), edit(.insertSystem))
 
+    /// The keys that offer others while they are held.
+    public static let holding = keys.filter { !held(on: $0).isEmpty }
+
     /// The keys a press held on `key` offers, from the left.
-    static func held(on key: Key) -> [Key] {
+    public static func held(on key: Key) -> [Key] {
         keys.filter { $0.place.part == .held(key.action) }.sorted { $0.place.tall.column < $1.place.tall.column }
     }
 
@@ -81,8 +86,8 @@ public enum KeyTable {
         key(")", "close brackets", cell(.tab(.basic), 0, 5), .keypad(.leaveBrackets)),
         key("|□|", "absolute value", cell(.tab(.basic), 1, 0), edit(.insertTemplate(.absoluteValue))),
         key("eˣ", "e to a power", cell(.tab(.basic), 1, 1), edit(.insertPowerOfE)),
-        key("π", "pi", cell(.tab(.basic), 1, 2), edit(.insert(.constant(.pi)))),
-        key("e", "the constant e", cell(.tab(.basic), 1, 3), edit(.insert(.constant(.euler)))),
+        function("ln", "natural log", .basic, 1, 2),
+        key("π", "pi", cell(.tab(.basic), 1, 3), edit(.insert(.constant(.pi)))),
         key("°", "degrees", cell(.tab(.basic), 1, 4), edit(.insert(.degree))),
         key(",", "comma", cell(.tab(.basic), 1, 5), edit(.insert(.comma))),
     ]
@@ -119,13 +124,12 @@ public enum KeyTable {
     ]
 
     static let more: [Key] = [
-        function("ln", "natural log", .more, 0, 0), function("log", "log", .more, 0, 1),
-        function("exp", "exponential", .more, 0, 2), function("cot", "cotangent", .more, 0, 3),
-        function("sec", "secant", .more, 0, 4), function("csc", "cosecant", .more, 0, 5),
-        function("gamma", "gamma function", .more, 1, 0), function("erf", "error function", .more, 1, 1),
-        function("erfi", "imaginary error function", .more, 1, 2),
-        function("besselj", "Bessel function", .more, 1, 3, width: 2),
-        key("§", "section divider", cell(.tab(.more), 1, 5), .keypad(.insertDivider)),
+        function("log", "log", .more, 0, 0), function("cot", "cotangent", .more, 0, 1),
+        function("sec", "secant", .more, 0, 2), function("csc", "cosecant", .more, 0, 3),
+        function("gamma", "gamma function", .more, 0, 4), function("erf", "error function", .more, 0, 5),
+        function("erfi", "imaginary error function", .more, 1, 0),
+        function("besselj", "Bessel function", .more, 1, 1, width: 2),
+        key("§", "section divider", cell(.tab(.more), 1, 3), .keypad(.insertDivider)),
     ]
 
     static let digits: [Key] =
@@ -167,6 +171,10 @@ public enum KeyTable {
     static let calls: [Key] = ["g", "h"].enumerated().map { column, name in
         call(name, cell(.held(call("f", cell(.tab(.calculus), 1, 4)).action), 0, column))
     }
+
+    /// The constant e alone, over the key for a power of it.
+    static let euler = key(
+        "e", "the constant e", cell(.held(edit(.insertPowerOfE)), 0, 0), edit(.insert(.constant(.euler))))
 
     private static func call(_ name: String, _ place: KeyPlace) -> Key {
         key("\(name)(x)", "\(name) of x", place, edit(.insertCall(Name(name)!, argument: Name("x")!)))
