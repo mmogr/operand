@@ -118,8 +118,10 @@ extension LineState {
         return shown.count == solutions.count ? AnswerForm(content: .solutions(shown), isApproximate: true) : nil
     }
 
+    /// The tree an answer, or a part of one, is shown as: a power of e as the eˣ key types
+    /// it (`Structure.withPowersOfE`).
     static func tree(_ structure: Structure) -> ExpressionTree? {
-        try? ExpressionTree(writing: structure, ids: IdentitySource())
+        try? ExpressionTree(writing: structure.withPowersOfE, ids: IdentitySource())
     }
 }
 

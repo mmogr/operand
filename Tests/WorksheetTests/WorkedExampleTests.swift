@@ -4,7 +4,8 @@ import Testing
 
 @testable import Worksheet
 
-/// Each worked example of the operation table as the worksheet shows it.
+/// Each worked example of the operation table as the worksheet shows it, with a power of e
+/// as its key types it.
 struct WorkedExampleTests {
     private static func operation(_ id: OperationID) throws -> Operation {
         try #require(OperationTable.operations.first { $0.id == id })
@@ -16,7 +17,7 @@ struct WorkedExampleTests {
             #expect(shown.count == operation.examples.count, "\(operation.id)")
             for (example, line) in zip(operation.examples, shown) {
                 #expect(line.name.hasPrefix(operation.name), "\(operation.id)")
-                #expect(try line.expression.read() == example.input, "\(operation.id)")
+                #expect(try line.expression.read() == example.input.withPowersOfE, "\(operation.id)")
                 #expect((line.replacement != nil) == operation.parameters.contains(.replacement), "\(operation.id)")
                 switch line.answer.content {
                 case .maths(let tree): #expect(try tree.read() == example.result, "\(operation.id)")

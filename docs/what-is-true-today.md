@@ -1921,6 +1921,23 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.eachTypesWhatItShowsAnywhereInALineInOneStep -->
   <!-- test: AppUITests.lnAndThePowerOfETakeTheSelection -->
   <!-- test: AppUITests.aSavedLineWithExpOpensAsItWas -->
+- An answer has a power of e as that key types it, `e²`, and `(eˣ)²` with brackets where a
+  power is taken of one, wherever it stands: in a sum, a quotient, an exponent, a root, a
+  function, a matrix, a solution, where an answer holds, a point of the graph or a worked
+  example. VoiceOver reads it as it reads a typed one. The engine still gives it as
+  `exp( )`, which is what is saved, asked, and put in place of a name below, so a saved
+  answer is drawn so with nothing asked again. A line typed or saved with `exp( )` stays as
+  it was typed. e² as a line of its own is as simple as it can be, so it shows its decimal,
+  and eˣ the mark of a line given back as it was.
+  <!-- test: ExpressionCoreTests.aPowerOfEIsWrittenAsItsKeyTypesItInEachPlace -->
+  <!-- test: ExpressionCoreTests.whatIsDrawnReadsBackAsTheStructureItWasWrittenFrom -->
+  <!-- test: ExpressionCoreTests.aStructureAtItsBoundsIsWorkedOnASmallStackAndIsNeverRefusedForIt -->
+  <!-- test: WorksheetTests.theAnswerAndWhereItHoldsHaveItAsItIsTyped -->
+  <!-- test: WorksheetTests.solutionsHaveItWhetherTheyAreListedOrRounded -->
+  <!-- test: WorksheetTests.anAnswerOfThePowerThatWasTypedRepeatsTheLine -->
+  <!-- test: WorksheetTests.itIsSavedAndStoodForAsTheEngineGaveIt -->
+  <!-- test: WorksheetTests.aPointOfTheGraphHasItAsItIsTyped -->
+  <!-- test: WorksheetTests.everyExampleOfTheTableIsShownWithItsInputAndItsResult -->
 - Typed key by key, `a := 5`, eˣ, 5!, the sum of 1/k² from 1 to ∞, the limit
   of 1/x at ∞ and at 0 from the right, and asin(½) read as they say. Two
   letters one after the other are two names, and read as their product.
