@@ -116,7 +116,7 @@ import XCTest
             title.place(across: 0.1).tap()
             screen.expect(keyboard, "a tap on a title brings up the system's keyboard")
             screen.app.typeText(words)
-            XCTAssertEqual(title.value as? String, words)
+            screen.expectTyped(words, in: title)
             XCTAssertEqual(title.frame.minY, untouched, accuracy: 1, "\(words) is not where it was as it is typed")
             screen.endTyping()
             XCTAssertTrue(keyboard.waitForNonExistence(timeout: Screen.patience), "Return left the keyboard up")
@@ -228,5 +228,33 @@ import XCTest
 
     func testATitleThatFitsItsRowIsAtItsFullSizeInTheLargestText() throws {
         _ = try holdTheSizeOfATitle("Loans", more: " over thirty years", textIsLargest: true)
+    }
+
+    /// The system's keyboard, which types a title, takes room from the lines, and
+    /// the keypad, which does not, gives them its own until the title is typed.
+    func testATitleIsShownWhileItIsTypedFarFromTheEditedLine() {
+        let screen = Screen(worksheet: worksheet, opening: (11...24).map(String.init), ["9"])
+        let lines = screen.app.scrollViews.firstMatch
+        let title = screen.app.textFields["Section title"].firstMatch
+        for _ in 0..<10 where !screen.line("11").isHittable {
+            let top = lines.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.2))
+            top.drag(to: top.withOffset(CGVector(dx: 0, dy: 160)), speed: 1000)
+        }
+        let untouched = title.frame.midY
+        // Its words, as a tap on the rule beside them folds the section.
+        title.place(across: 0.1).tap()
+        title.typeText("Rents")
+        screen.expectTyped("Rents", in: title)
+        screen.expectTouch(on: title, "The title is out of view while it is typed")
+        XCTAssertEqual(
+            title.frame.midY, untouched, accuracy: 1, "The title is not where it was before the tap and the keyboard")
+        let seven = screen.key("7")
+        XCTAssertTrue(seven.waitForNonExistence(timeout: Screen.patience), "The keypad is drawn while a title is typed")
+        screen.endTyping()
+        screen.expect(seven, "the keypad comes back once the title is typed")
+        XCTAssertEqual(title.frame.midY, untouched, accuracy: 1, "The lines moved as the keypad came back")
+        screen.press("7")
+        screen.expect(screen.line("97"), "a key types in the edited line")
+        screen.expectTouch(on: screen.line("97"), "A key did not show the edited line")
     }
 }
