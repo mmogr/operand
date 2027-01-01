@@ -14,12 +14,12 @@ struct VariablesPanelTests {
             "x", "defined as", "2", "execute", "y", "defined as", "1", "divide", "0", "execute", "x", "plus", "1",
         ])
         await session.settle()
-        let sections = session.history.present.variables
+        let sections = session.history.present.variables()
         let names = try #require(sections.first).names
         #expect(names.map(\.name.text) == ["x", "y"])
         #expect(names[0].value?.content == (try WorksheetSessionTests.number("2")))
         #expect(names[1].value == nil && names[1].sentence == "This divides by zero.")
-        #expect(names.map { VariablesPanel.spoken($0) } == ["2", "This divides by zero."])
+        #expect(names.map { VariableRow.spoken($0) } == ["2", "This divides by zero."])
         var revealed: [LineID] = []
         let panel = VariablesPanel(sections: sections) { revealed.append($0) }
         for name in names { panel.choose(name) }

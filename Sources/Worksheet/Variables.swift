@@ -1,3 +1,4 @@
+import EngineInterface
 import ExpressionCore
 
 /// The names a section defines, as the Variables panel lists them
@@ -18,22 +19,31 @@ public struct Variable: Hashable, Sendable {
     public let parameters: [Name]
     /// The line that defines it, the first in its section to.
     public let line: LineID
-    /// Its value: the first form of the line's answer, or what it, or the
-    /// function, is defined as when the line asks nothing and is shown as
-    /// typed, approximate if that is a point with a rounded coordinate;
+    /// Its value, in the form the line is turned to (`ShownForms.value(of:wholeNumber:)`),
+    /// or what it, or the function, is defined as when the line asks nothing and is
+    /// shown as typed, approximate if that is a point with a rounded coordinate;
     /// `nil` while the line waits, or when it failed.
     public let value: AnswerForm?
+    /// Whether `value` is one exact number, and its decimal if that is known, which
+    /// is shown for it where the number is too wide.
+    public let isExactNumber: Bool
+    public let decimal: AnswerForm?
+    /// What the line says beside its value and where it says the value holds, with
+    /// the letter in it for any whole number.
+    public let remark: EngineResult.Remark
+    public let condition: ConditionForm?
+    public let wholeNumber: Name?
     /// Why the definition failed, as its line says, or `nil`.
     public let sentence: String?
 }
 
 extension Worksheet {
-    /// Each section with the names its lines define, in order. A name is
-    /// listed once, from the first line in the section that defines it,
-    /// which is the definition that stands; a second is an error on its own
-    /// line and is not listed. A line that does not read, or that an
+    /// Each section with the names its lines define, in order, each value in the form
+    /// `shown` has its line in. A name is listed once, from the first line in the
+    /// section that defines it, which is the definition that stands; a second is an
+    /// error on its own line and is not listed. A line that does not read, or that an
     /// operation made, defines nothing.
-    public var variables: [SectionNames] {
+    public func variables(in shown: ShownForms = ShownForms()) -> [SectionNames] {
         sections.map { section in
             var seen: Set<Name> = []
             let names = section.lines.compactMap { line -> Variable? in
@@ -41,9 +51,15 @@ extension Worksheet {
                     case .operation(.define, let parts)? = try? line.expression.read(with: line.names),
                     let (name, parameters) = Self.defined(by: parts[0]), seen.insert(name).inserted
                 else { return nil }
+                let wholeNumber = wholeNumberName(for: line)
+                let value =
+                    line.state == .asTyped
+                    ? Self.typed(line, as: parts[1]) : shown.value(of: line, wholeNumber: wholeNumber)
                 return Variable(
-                    name: name, parameters: parameters, line: line.id, value: Self.value(of: line, as: parts[1]),
-                    sentence: line.state.sentence)
+                    name: name, parameters: parameters, line: line.id, value: value,
+                    isExactNumber: value?.isApproximate == false && line.isAnsweredByAnExactNumber,
+                    decimal: line.state.forms.first(where: \.isApproximate), remark: line.state.remark,
+                    condition: line.state.condition, wholeNumber: wholeNumber, sentence: line.state.sentence)
             }
             return SectionNames(section: section.id, title: section.title, names: names)
         }
@@ -60,9 +76,8 @@ extension Worksheet {
         }
     }
 
-    private static func value(of line: Line, as right: Structure) -> AnswerForm? {
-        guard line.state == .asTyped else { return line.state.forms.first }
-        return (try? ExpressionTree(writing: right, ids: IdentitySource())).map {
+    private static func typed(_ line: Line, as right: Structure) -> AnswerForm? {
+        (try? ExpressionTree(writing: right, ids: IdentitySource())).map {
             AnswerForm(content: .maths($0), isApproximate: !line.rounded.isEmpty)
         }
     }

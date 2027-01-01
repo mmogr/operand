@@ -83,7 +83,7 @@ struct FunctionSessionTests {
 
     @Test func theVariablesPanelNamesAFunctionWithItsParameters() throws {
         let session = try SessionTests.typed(Self.square)
-        let variable = try #require(session.history.present.variables[0].names.first)
-        #expect(VariablesPanel.title(variable) == "f(x)")
+        let variable = try #require(session.history.present.variables()[0].names.first)
+        #expect(VariableRow.title(variable) == "f(x)")
     }
 }

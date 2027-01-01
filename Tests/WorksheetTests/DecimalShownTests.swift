@@ -64,7 +64,7 @@ struct DecimalShownTests {
                     EngineRequest(
                         operation: .simplify, expression: try Typed.structure(#"["pow",\#(Self.root),2]"#),
                         arguments: [])))
-        let value = taken.variables[0].names[0].value
+        let value = taken.variables()[0].names[0].value
         #expect(value == AnswerForm(content: .maths(try Typed.tree(Self.root)), isApproximate: false))
     }
 

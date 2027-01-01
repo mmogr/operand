@@ -27,6 +27,14 @@ public struct ShownForms: Hashable, Sendable {
         return forms[index(of: line) % forms.count]
     }
 
+    /// The form the value of a name that `line` defines is shown in where the line is
+    /// not beside it: the one the line was turned to, or else the first of its answer,
+    /// as √2 for a line that says only ≈ 1.414213562 after its own √2.
+    func value(of line: Line, wholeNumber: Name? = nil) -> AnswerForm? {
+        index(of: line) > 0
+            ? form(of: line, wholeNumber: wholeNumber) : line.state.forms(wholeNumber: wholeNumber).first
+    }
+
     /// Turns `line` to its answer's next form, or after its last to its
     /// first. A line with fewer than two forms is not turned.
     public mutating func turn(_ line: Line) {

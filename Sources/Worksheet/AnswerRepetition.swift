@@ -30,6 +30,19 @@ extension Line {
         return forms
     }
 
+    /// Whether the line's answer is one exact number, with no name in it.
+    var isAnsweredByAnExactNumber: Bool {
+        switch state {
+        case .answered(.number, _): return true
+        case .answered(.result(let result), _):
+            let first = result.forms[0]
+            if case .matrix = first.expression { return false }
+            guard case .maths = state.forms.first?.content else { return false }
+            return !first.isApproximate && !first.expression.holdsName
+        default: return false
+        }
+    }
+
     /// The forms the line's answer is shown in, in the order a tap turns through
     /// them: those of its state (`LineState.forms(wholeNumber:)`), but for an exact
     /// number that says only the line again, where its decimal comes next. That is

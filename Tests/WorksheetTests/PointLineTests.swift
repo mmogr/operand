@@ -145,7 +145,7 @@ struct PointLineTests {
         #expect(
             worksheet.lines[2].state.sentence
                 == "p is rounded, so it has no exact value to use here.")
-        #expect(worksheet.variables[0].names.first?.value?.isApproximate == true)
+        #expect(worksheet.variables()[0].names.first?.value?.isApproximate == true)
         let read = try Worksheet(saved: try worksheet.saved())
         #expect(read.lines[1].rounded == line.rounded && read.lines[2].state == worksheet.lines[2].state)
     }
