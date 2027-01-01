@@ -65,6 +65,15 @@ def asks(line, variable, low, high):
     return [] if found is None and _is_real_nowhere(line, variable, low, high) else found
 
 
+def asks_not_0(value, variable, low, high):
+    """What is asked of the letters for `value` not to be 0 between `low` and `high`, as where 1 over it has no pole; or
+    None where that is not told, or it is 0 there whatever they are."""
+    try:
+        return asks(1 / value, variable, low, high)
+    except Diverges:
+        return None
+
+
 def _is_real_nowhere(line, variable, low, high):
     """Whether a line with numbers alone in it, as 1/(x·(ln x)²) from −2 to −1, is real at none of some places between two
     ends: no numbers it is held to would say anything of it."""

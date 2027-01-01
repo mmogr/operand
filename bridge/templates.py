@@ -12,7 +12,9 @@ could not do is never given as though it were an answer.
   found. A definite
   integral is held to that integral worked out in numbers, on both sides of
   0 too for each other name in it (areas.py), and says check-failed where
-  nothing found is it. One whose value is infinite or undefined, or only
+  nothing found is it. One that is right for some values of its letters, as
+  its antiderivative jumps between the ends for others (jumps.py), says for
+  which, or is not given. One whose value is infinite or undefined, or only
   bounded, as for sin x from 0 to infinity or 1/(x − 1) from 0 to 2, says
   does-not-converge, as does one whose line has a pole between the ends
   whatever its letters are, or is too large far off (poles.py). One that
@@ -74,7 +76,7 @@ request is answered as it was.
 
 import sympy
 
-from . import areas, build, check, pieces, poles, real_form, rows, sides, state, waves, write
+from . import areas, build, check, decide, jumps, pieces, poles, real_form, rows, sides, state, waves, write
 from .build import TEMPLATES, OneSided
 from .coding import Name, Refused
 from .sentences import Failed
@@ -302,6 +304,55 @@ def _over(difference):
     return sympy.expand(rows.reduced(sympy.expand(over)))
 
 
+class _Keeping(sympy.Integral):
+    """An integral that keeps the antiderivative SymPy finds of its line as it is worked out from one number to another,
+    which it says nothing of, with the name it is in."""
+    kept = []
+
+    def _eval_integral(self, f, x, **hints):
+        found = super()._eval_integral(f, x, **hints)
+        # What it asks of parts of a line comes before what it has of the whole.
+        self.kept[:] = [(found, x)]
+        return found
+
+
+class _Whole:
+    """An integral from one number to another, and the antiderivative that SymPy has it by."""
+
+    def __init__(self, template):
+        self.template, self._kept, self._found, self.is_never_real = template, None, None, False
+        (self.variable, *_), = template.limits
+
+    def doit(self):
+        """What SymPy gives for the integral, with the antiderivative it has it by kept."""
+        _Keeping.kept.clear()
+        found = _Keeping(self.template.function, *self.template.limits).doit()
+        if _Keeping.kept:
+            (kept, name), = _Keeping.kept
+            self._kept = None if kept is None else kept.xreplace({name: self.variable})
+        return found.replace(_Keeping, sympy.Integral) if found.has(_Keeping) else found
+
+    def found(self):
+        """SymPy's antiderivative as the app reads it, with its logarithms of what is one but for a number as one, and as
+        it was, in a list; or none."""
+        if self._found is None:
+            found = _of_sympy(self.template.function, self.variable) if self._kept is None else \
+                None if self._kept.has(sympy.Integral, *_NO_VALUE) else build.as_read(self._kept)
+            self._found = [] if found is None else \
+                list(dict.fromkeys([jumps.with_one_logarithm(found, self.template.function, self.variable), found]))
+        return self._found
+
+
+def _of_sympy(line, variable):
+    """SymPy's antiderivative of a line, as the app reads it; or None."""
+    try:
+        found = sympy.Integral(build.as_powers(line), variable).doit()
+    except Exception:  # noqa: BLE001 - what SymPy fails at here leaves nothing told
+        state.restore()
+        return None
+    return None if found.has(sympy.Integral, *_NO_VALUE) else build.as_read(found)
+
+
 def _integral(template, checks):
     if len(template.limits[0]) == 1:
         return antiderivative(template.function, template.limits[0][0], checks)
@@ -321,7 +372,8 @@ def _integral(template, checks):
                 state.restore()
             found = _held_or_failed(without_jumps, template, checks)
     left = pieces.left_to_ask(checks.asks or (), checks.runs)
-    if left is None:
+    if left is None or left and any(isinstance(one, str) for one in pieces.said(left)):
+        # That it holds for some values of a letter, and not for which, is no answer.
         raise Failed("check-failed")
     checks.asked += left
     return found
@@ -329,7 +381,7 @@ def _integral(template, checks):
 
 def _by_sympy(template, checks):
     """What an integral from one number to another comes to as SymPy finds it, once it is held (`_held`)."""
-    found = template.doit()
+    found = checks.whole_of(template, _Whole).doit()
     if found.has(sympy.Integral) and not template.free_symbols:
         raise Failed("no-antiderivative")
     if _no_value(found):
@@ -372,7 +424,7 @@ def _asked(template):
 def _held_or_failed(found, template, checks):
     """What an integral comes to by an antiderivative that has the line for its slope, once it is that in numbers at the
     points tried."""
-    borne = _borne(found, template, checks)
+    borne = areas.bears_out(found, template, checks.ranges, checks.asks)
     if borne == areas.WRONG:
         raise Failed("check-failed")
     return _recorded(found, borne, template, checks)
@@ -396,6 +448,19 @@ def _held(found, template, checks):
         if found.has(sympy.Integral):
             raise Failed("no-antiderivative")
         return _recorded(found, borne, template, checks)
+    if not areas.is_written(found, True) and not found.has(sympy.Piecewise):
+        if template.free_symbols:
+            try:
+                others = (other for ways in (_others, _real_others) for other in ways(found, template, checks))
+                borne, other = _mended(others, template, checks)
+                if borne == areas.HELD:
+                    return _recorded(other, borne, template, checks)
+            except Failed:
+                pass
+        # What it is simplified to may have a writing, and is what is given and held then.
+        found = sympy.simplify(found)
+        if template.free_symbols and not areas.is_written(found, True):
+            raise Failed("check-failed")
     whole = pieces.main(found)
     given = whole[0] if whole else found
     # One that has no writing is no answer, and can be long to simplify.
@@ -406,7 +471,7 @@ def _held(found, template, checks):
         return found
     borne = _borne(found, template, checks)
     if borne == areas.WRONG:
-        borne, found = _mended(_others(found, template, checks), template, checks)
+        borne, found = _mended_or_where(found, template, checks)
     elif not is_written_real:
         borne, found = _written_real(found, borne, template, checks)
     return _recorded(found, borne, template, checks)
@@ -432,16 +497,17 @@ def _recorded(found, borne, template, checks):
 def _borne(found, template, checks):
     """What areas.bears_out says of `found`, or, where it is in pieces, of the piece that is given."""
     whole = pieces.main(found)
-    return areas.bears_out(whole[0] if whole else found, template, checks.ranges, checks.asks)
+    return areas.bears_out(whole[0] if whole else found, template, checks.ranges, checks.asks, checks.whole_of(template, _Whole))
 
 
 def _mended(others, template, checks):
     """The first of `others` that is held, or the first that is but for where nothing is told, and which it is. One
     with an integral left undone in it, which would be held to itself, or with no value is passed over."""
-    partly = None
+    partly, tried = None, set()
     for other in others:
-        if other.has(sympy.Integral) or _no_value(other):
+        if other.has(sympy.Integral) or other in tried or _no_value(other):
             continue
+        tried.add(other)
         borne = _borne(other, template, checks)
         if borne == areas.HELD:
             return borne, other
@@ -450,6 +516,31 @@ def _mended(others, template, checks):
     if partly is None:
         raise Failed("check-failed")
     return areas.PARTLY, partly
+
+
+def _mended_or_where(found, template, checks):
+    """What `_mended` gives of what else may be the integral, where that is held; or `found` with what is asked of the
+    letters for it to be that: that what an antiderivative may have a break where it is 0 is on one side of 0 from the
+    one end to the other. What is asked is asked of as few of those as it takes for it to be held."""
+    failed, partly = None, None
+    try:
+        partly = _mended(_others(found, template, checks), template, checks)
+        if partly[0] == areas.HELD:
+            return partly
+    except Failed as one:
+        failed = one
+    if template.free_symbols and checks.asks is not None:
+        (variable, low, high), before = *template.limits, checks.asks
+        for under in jumps.breaks(sympy.Tuple(template.function, *checks.whole_of(template, _Whole).found()), variable):
+            asked = poles.asks_not_0(under, variable, low, high)
+            if asked and under.has(variable):
+                checks.asks = decide.both(before, asked)
+                if checks.asks is not None and _borne(found, template, checks) == areas.HELD:
+                    return areas.HELD, found
+        checks.asks = before
+    if partly is None:
+        raise failed
+    return partly
 
 
 def _written_real(found, borne, template, checks):
@@ -470,7 +561,9 @@ def _real_others(found, template, checks):
     """What else such an integral may be. What an antiderivative with names in it comes to at ∞ is not told, as
     tan⁻¹(∞/a) is not, and none is looked for there. Of a line with no root of the variable a real form alone is tried
     first, for which SymPy is not asked for that of any names: it has just found the integral by it, and takes as long
-    again. That of a quotient of polynomials is looked for in no other way."""
+    again. That of a quotient of polynomials is looked for in no other way. Of a line that is never real there is none."""
+    if checks.whole_of(template, _Whole).is_never_real:
+        return
     variable, line = template.limits[0][0], template.function
     is_quotient = line.is_rational_function(variable)
     ways = (True,) if is_quotient else (False,) if line.is_algebraic_expr(variable) else (True, False)
@@ -494,8 +587,7 @@ def _between(template, checks, is_real=False):
         return None
     if whole is None:
         return None
-    found = whole.subs(variable, high) - whole.subs(variable, low)
-    return None if found.free_symbols and found.has(*_NO_VALUE) else found
+    return _from_end_to_end(whole, template)
 
 
 def _others(found, template, checks):
@@ -503,9 +595,32 @@ def _others(found, template, checks):
     not it on the other side: what it may be by itself or by its terms, and what an antiderivative held to the line
     on both sides comes to between the ends."""
     yield from _by_terms(found, template)
+    for whole in checks.whole_of(template, _Whole).found():
+        whole = _from_end_to_end(whole, template)
+        if whole is not None:
+            yield whole
     found = _between(template, checks)
     if found is not None:
         yield found
+
+
+def _from_end_to_end(whole, template):
+    """What an antiderivative comes to at the one end of an integral less what it comes to at the other, or what it goes to
+    beside an end that is a number and where it has no value, as (x − a)·ln(a − x) has none at a; or None."""
+    (variable, *ends), = template.limits
+    if whole.has(sympy.meijerg, sympy.hyper):
+        return None
+    try:
+        values = [whole.subs(variable, end) for end in ends]
+        for place, (end, side) in enumerate(zip(ends, "+-")):
+            if values[place].has(*_NO_VALUE):
+                if end in areas.INFINITIES:
+                    return None
+                values[place] = sympy.limit(whole, variable, end, side)
+    except Exception:  # noqa: BLE001 - what SymPy fails at here is no answer
+        state.restore()
+        return None
+    return None if any(value.has(sympy.Limit, *_NO_VALUE) for value in values) else values[1] - values[0]
 
 
 def _by_terms(found, template):

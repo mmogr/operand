@@ -320,7 +320,8 @@ def is_told_from_0(value):
 def is_shown_not_zero(value):
     """Whether `value`, a number, is shown not to be 0: two workings of it,
     to FEWEST digits and DIGITS more and to twice that, show FEWEST digits
-    of its real part or of its imaginary part by the rule above. The
+    of its real part or of its imaginary part by the rule above, whether
+    or not the other part is known. The
     whole of it is not put to the proof that it is exactly 0: shown to be
     0 or shown nothing of, it is not shown not to be 0. Nothing is shown
     of one written past LARGEST, which is not worked out: the difference
@@ -345,7 +346,7 @@ def is_shown_not_zero(value):
                 return False
         while not value.is_Rational:
             workings.spared = value
-            told = _pair(value, low, 2 * low, workings)
+            told = _pair(value, low, 2 * low, workings, True)
             if not isinstance(told, sympy.Basic):
                 break
             # A node of it that is shown to be 0 is 0 in what holds it.
@@ -479,11 +480,12 @@ class _Workings:
         return self.shown[value]
 
 
-def _pair(value, low, high, workings):
+def _pair(value, low, high, workings, is_either=False):
     """What two workings of `value`, to `low` digits and to `high`, show:
     for its real part and its imaginary part, the digits shown, or None for
     a part that is 0. None where a node of it is not shown, and a node
-    itself where that node is shown to be exactly 0."""
+    itself where that node is shown to be exactly 0. Where `is_either`, one
+    part of `value` itself may be as good as 0 and not shown to be."""
     told, alike = None, []
     for node in _nodes(value):
         (before, lost), (after, gone) = workings.of(node, low), workings.of(node, high)
@@ -498,7 +500,7 @@ def _pair(value, low, high, workings):
             return None
         for place, found in enumerate(told):
             if found is not None and found < 1:
-                if not small[place] or not _is_zero_part(node, place, workings):
+                if not small[place] or not (is_either and node is value) and not _is_zero_part(node, place, workings):
                     return None
                 told[place] = None
         if any(found is not None and _is_same(one, other) for found, one, other in zip(told, before, after)):

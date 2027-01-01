@@ -125,7 +125,7 @@ class JumpTests(unittest.TestCase):
     def test_one_with_a_jump_in_its_floors_is_not_given_where_there_is_no_other(self):
         with patch.attribute(waves.Quotient, "between", lambda *_: None):
             self.assertEqual(reply(["integral", ["div", 1, ["add", 2, COSINE]], "x", 0, "a"]),
-                             {"version": 6, "failed": "could-not-do-this"})
+                             {"version": 6, "failed": "check-failed"})
 
 
 class QuotientTests(unittest.TestCase):

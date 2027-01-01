@@ -96,9 +96,14 @@ class AreaTests(unittest.TestCase):
         self.assertEqual(held(whole, sympy.sqrt(X + A), 1, 4), areas.HELD)
         self.assertEqual(held(whole * sympy.sqrt(A ** 2) / A, sympy.sqrt(X + A), 1, 4), areas.WRONG)
 
+    def test_one_of_a_line_that_is_real_nowhere_is_told_too(self):
+        integral = sympy.Integral(A * sympy.sqrt(X), (X, -1, 0))
+        self.assertEqual(areas.bears_out(A, integral, {}), areas.WRONG)
+        self.assertEqual(areas.bears_out(2 * sympy.I * A / 3, integral, {}), areas.HELD)
+
     def test_what_cannot_be_told_is_not_taken_for_right_or_for_wrong(self):
         for found, line, low, high in (
-                (sympy.S.One, sympy.besselj(0, A * X), 0, 1), (A, A * sympy.sqrt(X), -1, 0),
+                (sympy.S.One, sympy.besselj(0, A * X), 0, 1),
                 (sum(abs(A) ** power for power in range(2000)), abs(A) * X, 0, 1),
                 (A, sympy.exp(-X), 0, abs(A) * sympy.oo), (sympy.Function("f")(A), X * A, 0, 1),
                 (sympy.Piecewise((A, A > 0), (1, True)), X * A, 0, 1)):
