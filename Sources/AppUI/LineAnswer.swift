@@ -23,6 +23,7 @@ struct LineAnswer: View {
 
     var body: some View {
         let progress = held == nil || session.held.moving == nil ? session.progress(of: line) : nil
+        let hasOthers = session.form(of: held?.line ?? line, wholeNumber: nil)?.hasOthers == true
         ZStack(alignment: .trailing) {
             result(of: held?.line ?? line)
                 .opacity(held.map { $0.isMoving || progress != nil } == true ? 0 : 1)
@@ -30,6 +31,8 @@ struct LineAnswer: View {
                 .accessibilityHidden(held != nil)
             if let progress { WaitingView(progress: progress) { session.cancel(line.id) } }
         }
+        // Set on the outermost view, which is the one the row lays out.
+        .isBeneathLine(hasOthers)
     }
 
     @ViewBuilder
@@ -40,11 +43,13 @@ struct LineAnswer: View {
             SameMark()
         } else {
             let wholeNumber = session.history.present.wholeNumberName(for: line)
+            let form = session.form(of: line, wholeNumber: wholeNumber)
             AnswerView(
-                form: session.shown.form(of: line, wholeNumber: wholeNumber), sentence: line.sentence,
+                form: form, sentence: session.sentence(of: line, shownAs: form),
                 remark: line.state.remark, condition: line.state.condition, wholeNumber: wholeNumber,
                 isAccent: line.id == session.editing,
                 isPassed: held != nil,
+                others: .init(isShown: session.shown.showsOtherCases(of: line)) { session.toggleOtherCases(of: line) },
                 reach: TouchReach.ofAnswer(
                     pointSize: pointSize, side: TouchReach.side(fontSize: pointSize * textScale)),
                 pointSize: pointSize

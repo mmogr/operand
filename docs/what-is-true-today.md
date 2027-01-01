@@ -556,12 +556,14 @@ in the README, that names a test that does not exist or a check that
 - The engine solves for one name today, and says of any more that it cannot solve it. Its
   answer is of one case, shown as it is said in the claims below. One to an equation with
   another letter in it, and any that holds for only some values, says that others are not
-  given. An answer of more cases, of more unknowns, or with a number left free has no way
-  to be drawn yet: its line says "The result cannot be written as maths.", and no part of
-  it is shown.
+  given. An answer of more cases, of more unknowns, with a number left free or with a
+  stretch of values is drawn by its cases, as the claims on lines say. Where a part of one
+  cannot be written as maths, or there are not so many letters as numbers in it, no part
+  of it is shown and its line says "The answer cannot be written here."
   <!-- test: EngineInterfaceTests.aFamilySaysItsWholeNumberInItsFormAndIsReadAsItAlwaysWas -->
   <!-- test: EngineInterfaceTests.anAnswerOfSeveralCasesOrWithNumbersOfItsOwnHasNoFormsToShow -->
   <!-- test: WorksheetTests.anAnswerIsShownWholeOrTheLineSaysItCannotBe -->
+  <!-- test: WorksheetTests.theLettersForItsNumbersAreInUseNowhere -->
 
 - The engine runs over an interpreter that holds the bridge, each request
   and reply crossing in the encoded form. It loads once, when it is told to
@@ -2107,10 +2109,56 @@ the engine's queue over a scripted engine.
   <!-- test: AppUITests.solutionsThatAreRoundedAndTheNumbersLeftOutAreOnRowsToo -->
   <!-- test: AppUITests.aListOnRowsSaysHowManyItHolds -->
   <!-- test: AppUITests.aRowTallerThanTheListIsShownFromItsTop -->
+- What gives several unknowns is on one row, as `x = 1, y = 2`, and never on two. Another
+  solution is on a row of its own, with "or" before it and how many there are above, and
+  one with i in it is after those without. Solutions of one unknown, and stretches of its
+  values, as `1 < x ≤ 3`, are on one row with "or" between them where they fit. A row too
+  wide scrolls sideways.
+  <!-- test: AppUITests.whatOneSolutionGivesIsOnOneRow -->
+  <!-- test: AppUITests.solutionsOnRowsAreCounted -->
+  <!-- test: AppUITests.everyAnswerIsDrawnInTheWidthOfANarrowPhone -->
+  <!-- test: AppUITests.anAnswerGivenTheRoomItAskedForIsDrawnAsItAsked -->
+  <!-- test: WorksheetTests.realSolutionsAreBeforeTheRest -->
+- An answer of several cases shows the usual one: the only one that asks no more of the
+  letters than ≠, <, >, ≤ or ≥. Beneath it, in grey, is where it holds, as "where a ≠ 0",
+  and beside that a button, "Other cases", which opens the others beneath and closes them.
+  It takes a touch 44 points tall and wide, changes no line, makes no step to undo and is
+  not saved. The answer is then on a row beneath its line, which stays where it is. Where
+  no case is the usual one, or two are, all are shown. "Other cases are not given." is last
+  among the others, or in place of the button where there is none to open. In Variables,
+  whose rows are buttons, "There are other cases." is in its place. `make test-ui` opens the
+  other cases, closes them, and turns the answer at the largest text size.
+  <!-- test: WorksheetTests.theUsualCaseIsShownAndTheOthersCanBe -->
+  <!-- test: WorksheetTests.theOtherCasesAreOpenUntilTheyAreClosedOrTheLineChanges -->
+  <!-- test: AppUITests.theButtonOpensTheOtherCasesAndClosesThemAndNothingElseChanges -->
+  <!-- test: AppUITests.theButtonTakesATouchFortyFourPointsTall -->
+  <!-- test: AppUITests.whereACaseHoldsIsQuiet -->
+  <!-- test: AppUITests.whatIsAlwaysBeneathItsLineIsNotBesideItWhereItFits -->
+  <!-- test: AppUITests.theLineStaysWhereItIsAsItsOtherCasesOpen -->
+- A number an answer leaves free is written t, s, r and then other letters, and any whole
+  number in such an answer k, m, n and then others, but never as a letter that a line of
+  the worksheet has. Beneath the solutions is what each is, as "Here t is any number.", or
+  beside one what it is held to, as "for t ≤ 3".
+  <!-- test: WorksheetTests.theLettersForItsNumbersAreInUseNowhere -->
+  <!-- test: WorksheetTests.freeAndWholeNumbersHaveLettersOfTheirOwn -->
+- A tap turns every number of such an answer to its decimal, in all its cases, and the next
+  turns them back. They are asked for in one request, and kept in the saved worksheet. What
+  has a letter in it, or a number left free, stays as it is, and so does where a case holds.
+  <!-- test: EngineInterfaceTests.everyNumberIsAskedForOnceAndTurnsWhereverItStands -->
+  <!-- test: EngineInterfaceTests.eachCaseHasTheDecimalsOfItsOwnAndWhereItHoldsIsAsItWas -->
+  <!-- test: EngineInterfaceTests.nothingIsAskedOrTakenWhereThereIsNone -->
+  <!-- test: AppUITests.aTapTurnsEveryCaseToItsDecimalsAndTheNextTurnsThemBack -->
+- VoiceOver reads each case whole, where it holds first: "Where k equals 2. x equals 1 minus
+  t, y equals t. Here t is any number." It has "Other cases" as a button, which says whether
+  they are shown. As an answer comes the case that is shown is read, and that there are others.
+  <!-- test: AppUITests.eachAnswerIsReadWholeWithWhereItHoldsFirst -->
+  <!-- test: AppUITests.anAnswerThatIsNotAllThereIsSaysSo -->
+  <!-- test: AppUITests.eachRoundedNumberIsReadAsOne -->
 - The line being edited is in a card, a little lighter than the ground, with
   its caption, its curve's mark and its answer, which is amber. Every other
   answer is white, and a sentence in place of an answer, a remark and the check
-  mark are grey. The maths that says where an answer holds is amber on every line, and its words are grey.
+  mark are grey. A sentence that is what is so in one case of an answer is white. The maths that says
+  where an answer holds is amber on every line, and its words are grey; of one case of several both are grey.
   A thin rule is between one line and the next in a section, and
   not at the card. A row is as tall, and its maths in the same place, in the
   card as out of it.

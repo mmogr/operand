@@ -51,8 +51,10 @@ extension EngineResult {
     public var standsForItsLine: Form? { isWhole && onlyWhere == nil ? forms.first : nil }
 
     /// The answer with the other forms the engine gave of its only one (`FormsRequest`),
-    /// or `nil` where this has others already, or they are of another.
+    /// or `nil` where this has others already, or they are of another. One that `forms`
+    /// has none of is given its decimals (`AnswerDecimals.swift`).
     public func taking(formsOf found: Self) -> Self? {
+        if forms.isEmpty { return takingDecimals(of: found) }
         guard cases.count == 1, case .forms(let held, let check, let remark) = cases[0].content, held.count == 1,
             found.cases.count == 1, case .forms(let all, _, _) = found.cases[0].content, all.first == held.first
         else { return nil }

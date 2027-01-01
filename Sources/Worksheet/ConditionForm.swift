@@ -13,6 +13,14 @@ public enum ConditionForm: Hashable, Sendable {
         public let sides: [Side]
         /// One fewer than the sides.
         public let relations: [Relation]
+
+        /// The statement as it is shown, each side with `naming` done to it, or `nil` for
+        /// one with a side that cannot be written.
+        init?(_ statement: EngineResult.Condition.Statement, naming: (Structure) -> Structure = { $0 }) {
+            sides = statement.sides.compactMap { Side(naming($0)) }
+            relations = statement.relations
+            guard sides.count == statement.sides.count else { return nil }
+        }
     }
 
     /// A side of a statement: its tree, which is read, and what is drawn of it, on
@@ -41,12 +49,8 @@ public enum ConditionForm: Hashable, Sendable {
             self = .names(condition.names)
             return
         }
-        let statements = condition.statements
-        let shown = statements.compactMap { statement -> Statement? in
-            let sides = statement.sides.compactMap(Side.init)
-            return sides.count == statement.sides.count ? Statement(sides: sides, relations: statement.relations) : nil
-        }
-        self = shown.count == statements.count ? .statements(shown) : .names(condition.names)
+        let shown = condition.statements.compactMap { Statement($0) }
+        self = shown.count == condition.statements.count ? .statements(shown) : .names(condition.names)
     }
 
     /// What is said of the names: "This holds only for some values of a, b and c."
@@ -56,17 +60,21 @@ public enum ConditionForm: Hashable, Sendable {
 
     /// The condition as it is read after the answer: "Only where a is greater than
     /// 0 and b is not equal to 0."
-    public var spokenForm: String {
+    public var spokenForm: String { spoken(as: Said.onlyWhere) }
+
+    /// The same as what `lead` begins.
+    public func spoken(as lead: String) -> String {
         switch self {
         case .names(let names): return Self.sentence(of: names)
         case .statements(let statements):
-            return Said.onlyWhere + " " + statements.map(\.spokenForm).joined(separator: " and ") + "."
+            return lead + " " + statements.map(\.spokenForm).joined(separator: " and ") + "."
         }
     }
 }
 
 extension ConditionForm.Statement {
-    fileprivate var spokenForm: String {
+    /// "a is not equal to 0".
+    public var spokenForm: String {
         zip(relations, sides.dropFirst()).reduce(sides[0].tree.spokenForm()) { said, next in
             "\(said) \(next.0.spokenForm()) \(next.1.tree.spokenForm())"
         }

@@ -11,6 +11,25 @@ extension Name {
         ["k", "n", "m", "j"].compactMap(Name.init)
         + "abcdefghilopqrstuvwxyz".compactMap { Name(String($0)) }
 
+    /// The letters for the numbers an answer leaves free, and for the whole numbers of one
+    /// that can have more than one: those they are written with by hand, then the
+    /// others, less e and i, which read as numbers.
+    private static let freeCandidates = letters("tsruvwpqabcdfghjklmnoxyz")
+    private static let countedCandidates = letters("kmnjpqrabcdfghlostuvwxyz")
+
+    private static func letters(_ first: String) -> [Name] {
+        (first + "ABCDEFGHIJKLMNOPQRSTUVWXYZ").compactMap { Name(String($0)) }
+    }
+
+    /// A letter for each of `free` numbers and of `whole` ones, none twice and none among
+    /// `used`, or `nil` where there are not so many.
+    public static func forNumbers(free: Int, whole: Int, avoiding used: Set<Name>) -> (free: [Name], whole: [Name])? {
+        let frees = Array(freeCandidates.lazy.filter { !used.contains($0) }.prefix(free))
+        let wholes = Array(
+            countedCandidates.lazy.filter { !used.contains($0) && !frees.contains($0) }.prefix(whole))
+        return frees.count == free && wholes.count == whole ? (frees, wholes) : nil
+    }
+
     /// The first candidate not among `used`; `k` when every one is used.
     public static func wholeNumber(avoiding used: Set<Name>) -> Name {
         wholeNumberCandidates.first { !used.contains($0) } ?? wholeNumberCandidates[0]

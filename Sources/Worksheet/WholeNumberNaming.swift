@@ -13,11 +13,25 @@ extension Worksheet {
         guard case .answered(.result(let result), _) = line.state,
             result.forms.contains(where: { $0.expression.holdsWholeNumber })
         else { return nil }
+        return .wholeNumber(avoiding: namesInUse)
+    }
+
+    /// The names that no letter for a number in `line`'s answer may be, where the answer
+    /// is one shown by its cases, or has numbers left free in it: those of every line.
+    /// None for any other answer, which needs no more than `wholeNumberName(for:)`.
+    public func namesToAvoid(for line: Line) -> Set<Name> {
+        guard case .answered(.result(let result), _) = line.state, result.numbers != (0, 0), result.forms.isEmpty
+        else { return [] }
+        return namesInUse
+    }
+
+    /// Each name a line holds, in its expression or in what its operation took.
+    private var namesInUse: Set<Name> {
         var used: Set<Name> = []
         for line in sections.flatMap(\.lines) {
             used.formUnion(line.expression.names)
             for argument in line.origin?.arguments ?? [] { used.formUnion(argument.names) }
         }
-        return .wholeNumber(avoiding: used)
+        return used
     }
 }

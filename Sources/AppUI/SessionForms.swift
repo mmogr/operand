@@ -1,4 +1,5 @@
 import EngineInterface
+import ExpressionCore
 import Worksheet
 
 /// The other forms of an exact result the engine gave alone, which are asked for
@@ -76,5 +77,29 @@ extension Session {
                 then(error)
             }
         }
+    }
+}
+
+/// How the answer of a line is shown.
+extension Session {
+    /// The form it is in, with `wholeNumber` for any whole number in it, or letters no
+    /// line of the worksheet has.
+    func form(of line: Worksheet::Line, wholeNumber: Name?) -> AnswerForm? {
+        shown.form(of: line, wholeNumber: wholeNumber, avoiding: history.present.namesToAvoid(for: line))
+    }
+
+    /// What the line says in place of an answer, `form` being the one it has: that it cannot be
+    /// written, where every letter for a number in it is in use.
+    func sentence(of line: Worksheet::Line, shownAs form: AnswerForm?) -> String? {
+        if let sentence = line.sentence { return sentence }
+        guard form == nil, case .answered = line.state else { return nil }
+        return Said.notWritten
+    }
+
+    /// Shows the cases of the answer of `line` that are not shown at first, or no longer
+    /// does. Its row gets another height, so it is taken in as an answer is, and the
+    /// edited line stays in view.
+    func toggleOtherCases(of line: Worksheet::Line) {
+        takingIn { shown.toggleOtherCases(of: line) }
     }
 }

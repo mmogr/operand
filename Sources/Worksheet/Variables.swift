@@ -54,7 +54,8 @@ extension Worksheet {
                 let wholeNumber = wholeNumberName(for: line)
                 let value =
                     line.state == .asTyped
-                    ? Self.typed(line, as: parts[1]) : shown.value(of: line, wholeNumber: wholeNumber)
+                    ? Self.typed(line, as: parts[1])
+                    : shown.value(of: line, wholeNumber: wholeNumber, avoiding: namesToAvoid(for: line))
                 return Variable(
                     name: name, parameters: parameters, line: line.id, value: value,
                     isExactNumber: value?.isApproximate == false && line.isAnsweredByAnExactNumber,

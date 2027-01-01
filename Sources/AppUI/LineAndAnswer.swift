@@ -10,6 +10,9 @@ import SwiftUI
 /// and may go on over what is at its right. So a number a slider moves has
 /// no say in how tall the row is.
 ///
+/// A view marked `isBeneathLine` is on a row beneath whether or not it fits, so that
+/// the line stays where it is as that one grows and shrinks.
+///
 /// The edited line has a button after both, in the `end` points at the right.
 /// Whether the two fit side by side goes by what those leave of the row in every
 /// line, so none gets another height as it begins to be edited or no longer is.
@@ -42,6 +45,11 @@ struct LineAndAnswer: Layout {
         static let defaultValue = false
     }
 
+    /// Marks what is always beneath the line.
+    struct BeneathLine: LayoutValueKey {
+        static let defaultValue = false
+    }
+
     private struct Placed {
         let isBeside: Bool
         let line: CGSize
@@ -60,7 +68,8 @@ struct LineAndAnswer: Layout {
         let width = width - end
         let isBeside =
             answer == 0
-            || Self.isBeside(line: ideals[0].width, answer: answer, gap: gap, width: width, wraps: wraps)
+            || !subviews[1][BeneathLine.self]
+                && Self.isBeside(line: ideals[0].width, answer: answer, gap: gap, width: width, wraps: wraps)
         return Placed(
             isBeside: isBeside, line: line, answer: size(1, within: isBeside ? max(0, width - line.width - gap) : width)
         )
@@ -100,5 +109,10 @@ extension View {
     /// Puts this over the line of a `LineAndAnswer`, with no room of its own.
     func isOverLine() -> some View {
         layoutValue(key: LineAndAnswer.OverLine.self, value: true)
+    }
+
+    /// Puts this on the row beneath the line of a `LineAndAnswer`, if `isBeneath`.
+    func isBeneathLine(_ isBeneath: Bool) -> some View {
+        layoutValue(key: LineAndAnswer.BeneathLine.self, value: isBeneath)
     }
 }

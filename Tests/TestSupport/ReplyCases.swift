@@ -9,6 +9,10 @@ public enum ReplyCases {
         public let name: String
         public let request: [UInt8]
         public let reply: [UInt8]
+
+        public init(name: String, request: [UInt8], reply: [UInt8]) {
+            (self.name, self.request, self.reply) = (name, request, reply)
+        }
     }
 
     /// What is asked: an operation, what it is of and its argument, if it has one.

@@ -11,6 +11,9 @@ public struct AnswerForm: Hashable, Sendable {
     /// or a form the engine gave as approximate.
     public let isApproximate: Bool
 
+    /// Whether it has cases that are not shown at first (`CasesForm.others`).
+    public var hasOthers: Bool { if case .cases(let cases) = content { !cases.others.isEmpty } else { false } }
+
     public enum Content: Hashable, Sendable {
         case maths(ExpressionTree)
         /// Two or more items, each drawn from its tree, with a comma
@@ -24,6 +27,8 @@ public struct AnswerForm: Hashable, Sendable {
         /// A decimal, as `0.3333333333` or `9.332621544×10^157`, or a mixed
         /// number, as `3 1/2`, without the mark.
         case text(String)
+        /// An answer of several cases, of several unknowns, or with numbers left free.
+        case cases(CasesForm)
     }
 
     /// One of `solutions`.
@@ -55,11 +60,12 @@ extension LineState {
     /// A form that holds the constant for any whole number, as a family of
     /// solutions does, is written with `wholeNumber` in its place
     /// (`Structure.naming(wholeNumber:)`), and with the constant itself when
-    /// that is `nil`.
-    public func forms(wholeNumber: Name?) -> [AnswerForm] {
+    /// that is `nil`. An answer of cases is written with letters of its own for its
+    /// numbers, none of them in `used` (`CasesForm`).
+    public func forms(wholeNumber: Name?, avoiding used: Set<Name> = []) -> [AnswerForm] {
         switch self {
         case .answered(.number(let number), _): number.forms.compactMap(Self.form)
-        case .answered(.result(let result), _): result.answerForms(wholeNumber: wholeNumber)
+        case .answered(.result(let result), _): result.answerForms(wholeNumber: wholeNumber, avoiding: used)
         default: []
         }
     }
@@ -120,8 +126,9 @@ extension LineState {
 extension EngineResult {
     /// The forms the result is shown in, as those of a line's answer are
     /// (`LineState.forms(wholeNumber:)`).
-    public func answerForms(wholeNumber: Name? = nil) -> [AnswerForm] {
-        forms.compactMap { LineState.form($0, wholeNumber: wholeNumber) }
+    public func answerForms(wholeNumber: Name? = nil, avoiding used: Set<Name> = []) -> [AnswerForm] {
+        if forms.isEmpty { return CasesForm.forms(of: self, avoiding: used) }
+        return forms.compactMap { LineState.form($0, wholeNumber: wholeNumber) }
     }
 }
 
@@ -137,7 +144,7 @@ extension Structure {
         return found.count == items.count ? found : nil
     }
 
-    fileprivate var holdsDecimal: Bool {
+    var holdsDecimal: Bool {
         switch self {
         case .decimal: true
         case .whole, .name, .constant: false
