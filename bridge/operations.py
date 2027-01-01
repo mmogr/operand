@@ -26,8 +26,8 @@ by its own variable.
   what a series makes of a root (`_on_a_side`).
 - simplify, expand and factor give what SymPy makes of the line so read. Expand and factor work by rules
   that hold of an odd root as of any name: ∛a·⁶√a stays as it is, and ∛a·⁵√a is a^(8/15). Simplify has
-  rules that do not hold of a root, so what it gives of a line with a root past the square root in it is
-  held to the line at points, and is the line as it is read where the two differ there (`_simplify`).
+  rules that do not hold of every line, so what it gives of any is held to the line at points, and is the
+  line as it is read where the two differ there (`_simplify`).
   Where SymPy fails at a line with an odd root in it, or gives what cannot be written, the result is the
   line as it was typed, which is equal to itself: a line that had an answer is not refused for the root.
   One with an integral, a sum, a product, a limit or a derivative typed in it is refused as it was, as
@@ -542,9 +542,12 @@ def _every_number(checks, entered, typed, equation, variable):
 
 def _simplify(checks, value):
     """What SymPy simplifies `value` to, each entry of a matrix by itself. Not every rule of its simplify
-    holds of a root: to it ¹²√(eᵇ − 1) is ¹²√(−1)·¹²√(1 − eᵇ). So of a line with a root past the square root
-    in it, what it gives is held to the line at points drawn for the names (check.same_at_points), and
-    where the two are not found equal there the result is the line as it is read."""
+    holds: to it ¹²√(eᵇ − 1) is ¹²√(−1)·¹²√(1 − eᵇ), and cosh π + i·sinh π is √2·cosh(5π/4). So what it gives
+    is held to the line at points drawn for the names (check.same_at_points), and where the two are not found
+    equal there the result is the line as it is read. A line with a name in it is held as a number is, since
+    a·(cosh π + i·sinh π) has the same fault, and it took 0.6 s of the 13.3 s that 577 such drawn at random
+    took. What expand and factor give is not held: of 4,800 lines each neither made another number of one, and
+    it would take expand of those 577 twice as long and factor half as long again."""
     found = sympy.simplify(value)
     if isinstance(value, sympy.MatrixBase) and isinstance(found, sympy.MatrixBase) and found.shape == value.shape:
         return type(found)(*value.shape, [_held_to(checks, *each) for each in zip(found, value)])
@@ -552,17 +555,15 @@ def _simplify(checks, value):
 
 
 def _held_to(checks, found, line):
-    """`found` where it is the line, or the line holds no root past the square root, and otherwise where the
-    two are equal at points; the line where they are not. What has no writing is no result, and is not
-    worked out at points, which can take long of what an integral came to."""
-    if found == line or not isinstance(line, sympy.Expr) or not isinstance(found, sympy.Expr) or not (
-            line.has(rows.OddRoot) or any(power.exp.is_Rational and power.exp.q > 2 for power in line.atoms(sympy.Pow))):
+    """`found` where it is the line, or the two are equal at points; the line where they are not. What has no
+    writing is no result, and is not worked out at points, which can take long of what an integral came to."""
+    if found == line or not isinstance(line, sympy.Expr) or not isinstance(found, sympy.Expr):
         return found
     try:
         write.write(found, True)
     except Failed:
         return found
-    return found if same_at_points(found, line, checks.points) else line
+    return found if same_at_points(found, line, checks.points, is_by_size=True) else line
 
 
 def _expand(_, value):

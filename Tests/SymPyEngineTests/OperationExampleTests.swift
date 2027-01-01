@@ -47,6 +47,20 @@ struct OperationExampleTests {
         #expect(operations.count == 18)
     }
 
+    @Test func whatALineIsSimplifiedToIsTheLine() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        // SymPy has √2·cosh(5π/4) for the first, which is another number.
+        let pair = #"["add",["cosh",["constant","pi"]],["mul",["constant","i"],["sinh",["constant","pi"]]]]"#
+        let squares = #"["add",["pow",["sin",2],2],["pow",["cos",2],2]]"#
+        for (line, simplified) in [
+            (pair, pair), (#"["mul","a",\#(pair)]"#, #"["mul","a",\#(pair)]"#), (squares, "1"),
+        ] {
+            let request = EngineRequest(operation: .simplify, expression: try Self.structure(line), arguments: [])
+            let result = try await queue.submit(request, for: Self.owner).result
+            #expect(result.forms.first?.expression == (try Self.structure(simplified)), "\(line)")
+        }
+    }
+
     @Test func anOddRootOfANameIsItsRealRoot() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         for (equation, root) in [(#"["eq",["root","x",3],-2]"#, "-8"), (#"["eq",["root","x",3],2]"#, "8")] {
