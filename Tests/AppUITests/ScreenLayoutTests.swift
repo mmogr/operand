@@ -1,9 +1,9 @@
-import Keypad
 import SwiftUI
 import TestSupport
 import Testing
 
 @testable import AppUI
+@testable import Keypad
 
 /// The graph goes where the width class and the shape of the space say: in
 /// the keypad's place in compact width, until a line is touched, and beside
@@ -68,6 +68,26 @@ struct ScreenLayoutTests {
         ] {
             #expect(abs(layout.keypadHeight(width: width, height: height) - keypad) < 0.01, "\(width)")
         }
+    }
+
+    /// The space of an iPhone SE, between its bars. The keys are 38.3 points tall there, and
+    /// the lines have 238.
+    @Test func onTheLowestScreenAKeyTakesATouchOfOver44PointsAndTheSignsAreAsLarge() {
+        let (width, height) = (375.0, 510.0)
+        let keypad = ScreenLayout.linesOverKeypad.keypadHeight(width: width, height: height)
+        let key = CGSize(
+            width: KeypadArrangement(width: width).columns(in: width).after,
+            height: (keypad - 7 * KeypadView.spacing) / 6)
+        let touch = KeyTouch().path(in: CGRect(origin: .zero, size: key)).boundingRect
+        #expect(touch.width > 44 && touch.height > 44 && height - keypad > 238)
+        // To where the next key's begins, and no further.
+        #expect(touch.maxX == key.width + KeypadView.spacing / 2 && touch.maxY == key.height + KeypadView.spacing / 2)
+        #expect(OfferedMarks.size(wanted: 13, on: key.height, isOverASign: true) == 13)
+        let largest = OfferedMarks.size(wanted: 31, on: key.height, isOverASign: true)
+        #expect(largest > 15, "They do not grow with the text")
+        // Where the label is as tall as its room, the text does not make it smaller here.
+        #expect(13...13.1 ~= OfferedMarks.size(wanted: 31, on: key.height, isOverASign: false))
+        #expect(OfferedMarks.size(wanted: 31, on: 53, isOverASign: false) > 18)
     }
 
     @Test func aGraphInTheKeypadsPlaceHasWhatTheLinesLeaveAndNoLessThanTheKeypad() {

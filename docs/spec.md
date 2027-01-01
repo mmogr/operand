@@ -99,10 +99,10 @@ between, so the keypad is four rows high and leaves the lines more room:
   last row, with backspace and the next-slot key where the digits have them.
 
 A press held on `=` offers `<`, `>`, `≤` and `≥` in a row over it, and what the
-finger lifts from is typed. `=` shows the four small in its corner, and has an
+finger lifts from is typed. `=` shows the four small at its top, and has an
 action for each in VoiceOver. A quick press types `=`. A press held on `f(x)`
-offers `g(x)` and `h(x)` in the same way, and has g and h in its corner. One held
-on `eˣ` offers e, which it has in its corner.
+offers `g(x)` and `h(x)` in the same way, and has g and h at its top. One held
+on `eˣ` offers e, which it has at its top.
 
 The tabs, `Basic`, `Calc`, `Trig`, `More` and `abc`, are the system's tab bar.
 A tab stays until another is chosen, and choosing one leaves the line, its

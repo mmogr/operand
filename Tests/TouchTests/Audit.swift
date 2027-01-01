@@ -34,7 +34,7 @@ extension TouchTestCase {
         (.hitRegion, .beginning("Worked out, the same as the line")), (.hitRegion, .beginning("Legend, ")),
         // Which element is too small is not said. Those that are named are looked at.
         (.hitRegion, .none),
-        // The signs on = and the e on eˣ. They are in a corner of their key, and grow as
+        // The signs on = and the e on eˣ. They are at the top of their key, and grow as
         // far as it has room. A press held on the key shows each at its full size, with its
         // name. The e is matched whole, as other labels begin with one.
         (.dynamicType, .beginning("<>≤≥")), (.dynamicType, .exactly("e")),

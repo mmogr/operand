@@ -196,8 +196,16 @@ struct KeyGround: ViewModifier {
                 if isStrong { RoundedRectangle(cornerRadius: 10).strokeBorder(tone.edge) }
             }
             .opacity(isEnabled ? 1 : KeyTone.dimmed(isStrong: isStrong))
-            .contentShape(Rectangle())
+            .contentShape(KeyTouch())
+            .contentShape(.accessibility, Rectangle())
     }
+}
+
+/// Where a key takes a touch: to halfway across the space around it, so there is none
+/// between two keys that does nothing. On an iPhone SE a key is 38.5 points tall, and
+/// takes one 44.3 points tall.
+struct KeyTouch: Shape {
+    func path(in key: CGRect) -> Path { Path(key.insetBy(dx: -KeypadView.spacing / 2, dy: -KeypadView.spacing / 2)) }
 }
 
 #Preview {
