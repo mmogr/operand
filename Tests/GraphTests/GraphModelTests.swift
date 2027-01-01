@@ -59,6 +59,21 @@ struct GraphModelTests {
         #expect(Self.isNear(model.window.across, -12...8) && Self.isNear(model.window.upward, -4...6))
     }
 
+    /// The window is 20 across 400 points, and 10 up 200.
+    @Test func aDragBeginsWithWhatTheFingerMovedPastTheFirstTenPoints() {
+        for (moved, past) in [
+            (CGSize(width: -6, height: 7), CGSize.zero), (CGSize(width: 12, height: 0), CGSize(width: 2, height: 0)),
+            (CGSize(width: -110, height: 0), CGSize(width: -100, height: 0)),
+            (CGSize(width: 30, height: -40), CGSize(width: 24, height: -32)),
+        ] {
+            let (begun, panned) = (Self.model(), Self.model())
+            begun.beginPan(by: moved)
+            panned.pan(by: past)
+            let (now, due) = (begun.window, panned.window)
+            #expect(Self.isNear(now.across, due.across) && Self.isNear(now.upward, due.upward), "\(moved)")
+        }
+    }
+
     @Test func aPinchZoomsAboutTheFingersAndADoubleTapShowsTheStartingWindow() {
         let model = Self.model()
         let start = model.window

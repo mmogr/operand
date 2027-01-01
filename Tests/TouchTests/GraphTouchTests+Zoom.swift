@@ -18,6 +18,25 @@ extension GraphTouchTests {
         return (screen, screen.dot("Minimum, x 3"))
     }
 
+    /// The app is held up for a second from the finger's touch of the graph, as a
+    /// busy one is, so the drag is over by the time it is told of it. The finger rests
+    /// before it lifts, and the last step of it is one the app may not be told of.
+    func testADragOfTheGraphWhileTheAppIsHeldUpMovesItAsFarAsTheFinger() throws {
+        let screen = Screen(worksheet: worksheet, opening: [Self.parabola], plotted: true, heldUp: 1)
+        screen.graphButton.tap()
+        let graph = screen.graph("1 curve")
+        screen.expect(graph, "the graph draws the curve")
+        // Away from the curve, which a finger held on it traces.
+        let start = graph.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.8))
+        start.press(
+            forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 100, dy: 0)), withVelocity: 600,
+            thenHoldForDuration: 0.2)
+        let said = try XCTUnwrap(graph.value as? String, "The graph says nothing").replacing("minus ", with: "-")
+        let from = try XCTUnwrap(said.firstMatch(of: /x from (\S+) to/).flatMap { Double($0.1) }, "It says \(said)")
+        let moved = (-10 - from) / 20 * graph.frame.width
+        XCTAssertTrue(75...92 ~= moved, "A drag of 100 points moved the graph by \(moved)")
+    }
+
     /// How far the graph's window reaches across and upward, as the graph says it.
     private func reach(of graph: XCUIElement) throws -> (across: Double, upward: Double) {
         let said = try XCTUnwrap(graph.value as? String, "The graph says nothing")

@@ -1635,11 +1635,14 @@ the engine's queue over a scripted engine.
   <!-- test: GraphTests.aDoubleTapShowsItAgainFromFarAwayAndANewCurveInAGraphWithNoneHasItsOwn -->
 - A drag moves the window with the finger, a pinch
   scales it about the place between the fingers, and a double tap shows the
-  starting window. The tests named here make these moves in code.
-  `make test-ui-graph` makes the pinch, about a marked point away from the
-  graph's middle, and the double tap by touch, in a simulator; of a drag it
-  shows only that the window moves.
+  starting window. A drag of one finger moves it as far as the finger has moved since
+  it went down, less the 10 points before the system takes it for a drag, also where
+  the app was busy and is told of it only once it is over. The tests named here
+  make these moves in code. `make test-ui-graph` makes the pinch, about a marked point
+  away from the graph's middle, the double tap, and a drag while the app is held up
+  for the whole of it, by touch, in a simulator.
   <!-- test: GraphTests.aDragMovesTheWindowWithTheFinger -->
+  <!-- test: GraphTests.aDragBeginsWithWhatTheFingerMovedPastTheFirstTenPoints -->
   <!-- test: GraphTests.aPinchZoomsAboutTheFingersAndADoubleTapShowsTheStartingWindow -->
   <!-- test: GraphTests.noGestureMakesAWindowThatIsNotOne -->
   <!-- test: GraphTests.aViewOfAnotherShapeKeepsTheMiddleAndTheUnitsAlike -->
