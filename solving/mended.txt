@@ -45,3 +45,4 @@
 581	a polynomial in a root of a line, times anything or not, is the method's where SymPy's formulas are past or it is a product: whether it is one is asked of it in the root alone	other
 606	what a function or a power asks to be real, its ends, its poles and its corners are in its record, read by one function, and whether a value is ever below 0 is asked of one	step
 600	an answer to an equation with other names is given in every case of them: every statement it is under is kept, and where one fails the equation is asked again with that put in	step
+638	one equation is a system of one: which name makes a part 0, which cases are one, what a case decides and how it is written that a part is not 0 are each found by one way	step

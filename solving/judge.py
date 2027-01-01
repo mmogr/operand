@@ -292,12 +292,21 @@ class _Case:
         found = truth.truth(self.equation, self.name, at, self.draws)
         self.unread = self.unread or not found.read and bool(found.solutions)
         self.large = self.large or found.large
-        wanted = found.solutions
+        wanted = [z for z in found.solutions if not (at.get(ON_AN_EDGE) and self._is_beside_none(z, at))]
         if self.real_only or self.family:
             wanted = [z for z in wanted if truth.is_real(z)] if real else []
         self._hold(at, wanted, wrong, "")
         if found.endless and real and not (self.failed or self.real_only or self.partly or self.family):
             wrong.append("given as every solution, and they have no end")
+
+    def _is_beside_none(self, z, at):
+        """Whether the equation divides by 0 at a number, but for the last digits of one found by Newton's method on an
+        edge: 0/(x + p) has no value at −p, and is 0 at 10⁻³⁸ from it. Of two solutions that are one, as x²/x = 0 has at
+        0, half the digits are found."""
+        try:
+            return any(abs(value(under, {**at, self.name: z})) <= mp.sqrt(EDGE) * (1 + abs(z)) for under in _divided_by(self.equation))
+        except (NoValue, Unread):
+            return False
 
     def _hold(self, at, wanted, wrong, where):
         if self.failed:

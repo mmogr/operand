@@ -297,7 +297,8 @@ class ReadTests(unittest.TestCase):
                 (over(less(square, power("a", 2)), less("x", "a")), 0, ([x + a], [{a}])),
                 (over(over("x", "x"), "a"), 0, ([], [])),
                 # 0 at a = 0, where every x is a root, and nowhere else.
-                (over("a", "x"), 0, (None, [])),
+                # No number solves it where a is not 0, and it has no value at 0.
+                (over("a", "x"), 0, ([], [])),
                 (over(1, times("a", "x")), "b", ([a * b * x - 1], [{a}])),
                 # π is a letter, and ln 4 − 2 ln 2 is not shown to be other than 0.
                 (over("a", "x"), PI, ([sympy.pi * x - a], [{a}])),

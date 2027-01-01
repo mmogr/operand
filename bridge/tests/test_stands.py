@@ -610,7 +610,7 @@ class SolveTests(unittest.TestCase):
         for left, right in ((ln(times("a", "x")), ln(times("b", "x"))), (add(times("a", power(E, "x")), times("b", power(E, "x"))), 0),
                             (over(add(times("b", "x"), "b"), add("x", 1)), 0), (over(power("x", 2), times(3, "b", "x")), "x")):
             reply = asked(left, right)
-            self.assertEqual((reply["failed"], [one[0] for one in reply["only-where"]]), ("no-solution", ["ne"]), (left, right))
+            self.assertEqual((reply["failed"], {one[0] for one in reply["only-where"]}), ("no-solution", {"ne"}), (left, right))
         # What is left is 0 at no value of the name.
         for left, right in ((less(size(times(2, "x")), times(2, size("x"))), add(power("b", 2), 1)),
                             (less(ln("x"), ln("x")), power(E, "b"))):
@@ -888,12 +888,12 @@ class NamedTests(unittest.TestCase):
         grown, other = power(add(1, "r"), "t"), power("b", "t")
         for left in (times("x", grown), times("x", grown, other), times("m", "x", grown), add(times("x", grown), "c"),
                      times(power("x", 2), grown), times(less("x", "c"), grown)):
-            self.assertIn(["ne", power(add("r", 1), "t"), 0], asked(left, "a")["only-where"], left)
-        self.assertEqual(asked(times(e_to("x"), other), "a")["only-where"], [["gt", over("a", other), 0]])
+            self.assertIn(["ne", "r", -1], asked(left, "a")["only-where"], left)
+        self.assertEqual(asked(times(e_to("x"), other), "a")["only-where"], [["gt", over("a", other), 0], ["ne", "b", 0]])
         # a·(1 + r)ᵗ has a value where that power is 0, and the equation has none there.
-        self.assertEqual(asked(over("x", grown), "a")["only-where"], [["ne", power(add("r", 1), "t"), 0]])
+        self.assertEqual(asked(over("x", grown), "a")["only-where"], [["ne", "r", -1]])
         # b/a has one where the power is 0, and there every number solves the equation.
-        self.assertEqual(asked(times(less(times("a", "x"), "b"), other), 0)["only-where"], [["ne", "a", 0], ["ne", other, 0]])
+        self.assertEqual(asked(times(less(times("a", "x"), "b"), other), 0)["only-where"], [["ne", "a", 0], ["ne", "b", 0]])
 
     def test_where_the_equation_as_typed_divides_by_0_at_a_solution_is_asked(self):
         # Each piece as it is at the solution, and not worked out again: sin⁻¹x is w at sin w, where w is in its range,
@@ -904,7 +904,7 @@ class NamedTests(unittest.TestCase):
         self.assertEqual(where(over(add(times(over(1, 2), ln("x")), over(1, 3)), add(ln("x"), "p")), over(9, 4)), [["ne", "p", over(2, 3)]])
         # The c of (9s + 3)/(s + c) = c, s being sin⁻¹(x + 9): the two are −3 and −s where s is −1/3.
         inside = ["asin", add("x", 9)]
-        self.assertEqual(where(over(add(times(9, inside), 3), add(inside, "c")), "c", "c"), [["ne", inside, ["div", -1, 3]]])
+        self.assertEqual(where(over(add(times(9, inside), 3), add(inside, "c")), "c", "c"), [["ne", times(3, inside), -1]])
         quotient = over(ln("x"), less(ln("x"), "a"))
         self.assertEqual(named(quotient, 2), ([sympy.exp(2 * A)], [["ne", "a", 0]], False))
         # ln(e^(1/a)) is 1/a, which is never 0.

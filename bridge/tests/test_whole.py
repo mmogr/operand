@@ -76,6 +76,29 @@ WORKED = [
     (["pow", 2, "x"], "a", "x", [
         ([["gt", "a", 0]], [over(["ln", "a"], ["ln", 2])]), ([["le", "a", 0]], NOT_REAL)]),
     (["sqrt", "x"], "a", "x", [([["ge", "a", 0]], [["pow", "a", 2]]), ([["lt", "a", 0]], NONE)]),
+    # Where the solution is a number that the equation divides by 0 at there is none, however that number is written: it is
+    # (3·ln a − 4·ln 4)/(4·ln a), which is 0 at 4^(4/3).
+    (over(add(["pow", "a", add(over(3, 4), mul(-1, "x"))], -4), "x"), 0, "x", [
+        ([["gt", "a", 0], ne("a", 1), ne("a", mul(4, ["pow", 2, over(2, 3)]))],
+         [over(add(mul(3, ["ln", "a"]), mul(-4, ["ln", 4])), mul(4, ["ln", "a"]))]),
+        ([eq("a", 1)], NONE), ([eq("a", mul(4, ["pow", 2, over(2, 3)]))], NOT_REAL), OTHERS]),
+    # Where p ≤ 0, that q is not −ln p has no value at p = 0 and is so at every other p, and is not said.
+    (over(add(e_to("x"), mul(-1, "p")), add("x", "q")), 0, "x", [
+        ([["gt", "p", 0], ne("q", mul(-1, ["ln", "p"]))], [["ln", "p"]]), ([["le", "p", 0]], NOT_REAL),
+        ([eq("q", mul(-1, ["ln", "p"]))], NOT_REAL)]),
+    # At c = 1 the bound has no value to be told by, which leaves out no case but its own.
+    (over(1, ["tanh", "x"]), "c", "x", [
+        ([["gt", over(add("c", 1), add("c", -1)), 0]], [["ln", ["sqrt", over(add("c", 1), add("c", -1))]]]),
+        ([eq("c")], NONE), OTHERS]),
+    # What b = 0 comes to is not told but where k = 2, which is a case of k = 2.
+    (over(add(mul("b", "x"), "b"), add(mul("k", "x"), 2)), 0, "x", [
+        ([ne("b"), ne("k", 2)], [-1]), ([eq("k", 2), ne("b")], NONE), ([eq("b"), eq("k", 2)], ["every-number-except", -1]), OTHERS]),
+    # Nor is all that makes b³ − m² 0, and b = 1/4 with m = 1/8 does, which is a case of b = 2m.
+    (over(add(mul(["pow", "b", 2], "x"), "b"), add(mul("m", "x"), over(1, 2))), over("m", "b"), "x", [
+        ([ne("b"), ne("b", mul(2, "m")), ne(add(["pow", "b", 3], mul(-1, ["pow", "m", 2])))],
+         [over(add(mul(-2, ["pow", "b", 2]), "m"), add(mul(2, ["pow", "b", 3]), mul(-2, ["pow", "m", 2])))]),
+        ([eq("b")], NO_VALUE), ([eq("b", mul(2, "m")), ne("m"), ne("m", over(1, 8))], NONE),
+        ([eq("b", over(1, 4)), eq("m", over(1, 8))], ["every-number-except", -4]), OTHERS]),
     # What always holds is not said: x² = a has the two at every a, and a² + 1 is never 0.
     (mul(add(["pow", "a", 2], 1), "x"), "b", "x", [([], [over("b", add(["pow", "a", 2], 1))])]),
     # The cases with one answer are one, by the product that is 0.
@@ -95,7 +118,7 @@ WORKED = [
         ([ne("a", "b")], [over("c", add("a", mul(-1, "b")))]),
         ([eq("a", "b"), ne("c")], NONE), ([eq("a", "b"), eq("c")], EVERY)]),
     ("A", mul("P", add(1, mul("r", "t"))), "P", [
-        ([ne(add(mul("r", "t"), 1))], [over("A", add(mul("r", "t"), 1))]),
+        ([ne(mul("r", "t"), -1)], [over("A", add(mul("r", "t"), 1))]),
         ([eq("r", over(-1, "t")), ne("A")], NONE), ([eq("A"), eq("r", over(-1, "t"))], EVERY)]),
     # An equation with nothing to find is one of its letters.
     ("a", "b", "x", [([ne("a", "b")], NONE), ([eq("a", "b")], EVERY)]),
@@ -120,9 +143,16 @@ WORKED = [
         ([ne("a")], [over(["ln", 2], "a")]), ([eq("a")], NONE)]),
     ("x", ["integral", over("t", "c"), "t", 0, 1], "x", [
         ([ne("c")], [over(1, mul(2, "c"))]), ([eq("c")], NO_VALUE)]),
-    # What no one letter makes 0 is not worked out, and that is said.
+    # Each real number that makes a part 0 is a case, and where a letter is times another part, so are those with both 0.
     (mul(add(["pow", "a", 2], -2), "x"), 1, "x", [
-        ([ne(["pow", "a", 2], 2)], [over(1, add(["pow", "a", 2], -2))]), OTHERS]),
+        ([ne(["pow", "a", 2], 2)], [over(1, add(["pow", "a", 2], -2))]),
+        ([eq("a", ["sqrt", 2])], NONE), ([eq("a", mul(-1, ["sqrt", 2]))], NONE)]),
+    (mul(add(mul("a", "b"), "c"), "x"), "c", "x", [
+        ([ne("c", mul(-1, "a", "b"))], [over("c", add(mul("a", "b"), "c"))]),
+        ([eq("c", mul(-1, "a", "b")), ne("a"), ne("b")], NONE), ([eq("c"), eq(mul("a", "b"))], EVERY)]),
+    # What no one letter makes 0 is not worked out, and that is said.
+    (mul(add(["pow", "a", "b"], ["pow", "b", "a"]), "x"), 1, "x", [
+        ([ne(add(["pow", "a", "b"], ["pow", "b", "a"]))], [over(1, add(["pow", "a", "b"], ["pow", "b", "a"]))]), OTHERS]),
     # What is over the line is of the second degree in r where a is not 0, and each is none where r is 1.
     ("S", over(mul("a", add(1, mul(-1, ["pow", "r", 2]))), add(1, mul(-1, "r"))), "r", [
         ([ne("a")], [over(add("S", mul(-1, "a")), "a")]), ([eq("a"), ne("S")], NONE),
@@ -169,7 +199,7 @@ def powers_of_0():
         (over("x", add(1, mul(-1, turned))), "c", [ne("a"), ne(power, 1)], [root]),
         (add(mul("a", "x"), power), 0, [ne("a")], [over(mul(-1, power), "a")]),
         (add(mul("a", "x"), power), 1, [ne("a")], [over(add(1, mul(-1, power)), "a")]),
-        (mul(["pow", "a", add("n", -1)], "x"), 1, [ne(["pow", "a", add("n", -1)])], [["pow", "a", add(1, mul(-1, "n"))]]),
+        (mul(["pow", "a", add("n", -1)], "x"), 1, [ne("a")], [["pow", "a", add(1, mul(-1, "n"))]]),
     ]
 
 
@@ -212,7 +242,7 @@ class WorkedTests(unittest.TestCase):
         # b ≠ c·sin c − p − 2(sin c)/c is past one line, and what it was before a letter was taken out is not.
         left = over(add(mul("c", "x"), ["sin", "c"]), add(mul(add(["pow", "c", 2], -2), "x"), add("p", "b")))
         self.assertEqual(reply(left, 0, "x")[0][0], [ne("c"), ne(add(
-            "b", "p", over(mul(-1, add(["pow", "c", 2], -2), ["sin", "c"]), "c")))])
+            mul("b", "c"), mul(-1, ["pow", "c", 2], ["sin", "c"]), mul("c", "p"), mul(2, ["sin", "c"])))])
 
     def test_solutions_that_are_all_ones_at_one_point_alone_say_the_letters(self):
         # |b − x| = |x + 1|/5 + k has four roots by the signs, all of them roots only where b = −1 and k = 0.
@@ -288,11 +318,20 @@ class LimitTests(unittest.TestCase):
                 self.assertEqual(reply(mul("a", "x"), "b", "x"), [
                     ([ne("a")], [over("b", "a")]), ([eq("a"), ne("b")], NONE), OTHERS])
 
-    def test_a_statement_with_no_writing_is_not_left_out_of_the_first_case(self):
-        # The letters are said in its place, and there is no case where it fails.
-        wide = add(*(["pow", letter, power] for letter in "abcd" for power in (5, 7)))
+    def test_a_long_statement_is_not_left_out_of_the_first_case(self):
+        # There is no case where it fails, and that is said.
+        wide = add(*(["pow", letter, power] for letter in "abcd" for power in (7, 5)))
         found = reply(mul(wide, "x"), 1, "x")
-        self.assertEqual(found[0][0], [["some", "a", "b", "c", "d"]])
+        self.assertEqual(found[0][0], [ne(wide)])
+        self.assertEqual(found[1:], [OTHERS])
+
+    def test_a_solution_that_comes_to_a_number_that_is_divided_by_is_none(self):
+        # Of x/x·(…) = 3b + 4 it is a − 1 − (3b + 4)/(2a(a + b)), which is 0 in the case that has it so, though it is not
+        # seen to be as it is written. No equation has a value where it divides by 0.
+        left = mul(add("x", "x"), add("a", "b"), over("a", "x"), add("a", -2, mul(-1, add("x", -1))))
+        found = reply(left, add(mul(3, "b"), 4), "x")
+        self.assertEqual([len(said) for _, said in found[:1]], [1])
+        self.assertEqual([said for _, said in found[1:-1]], [NONE, ["every-number-except", 0]])
         self.assertEqual(found[-1], OTHERS)
 
     def test_solve_is_asked_no_more_often_than_it_may_be(self):

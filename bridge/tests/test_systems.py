@@ -4,7 +4,7 @@ import json
 import unittest
 
 import bridge
-from bridge import cases, coding, decide, linear, state, systems
+from bridge import cases, coding, decide, linear, places, state, systems
 from bridge.tests import fixture, patch
 from bridge.tests.test_state import stopped
 
@@ -154,8 +154,13 @@ class SystemsTests(unittest.TestCase):
     def test_the_cases_not_worked_out_are_said_to_be_left_out(self):
         found = asked([eq('["mul",["sin","a"],"x"]', 1), eq(Y, 1)])
         self.assertEqual(found, [("sin(a) ≠ 0", "(1/sin(a)), 1"), "others"])
-        with patch.attribute(systems, "MOST_WORKED", 1):
+        with patch.attribute(places, "MOST_WORKED", 1):
             self.assertEqual(asked([eq(term(A, "x"), 1), eq(Y, 1)]), [("a ≠ 0", "(1/a), 1"), "others"])
+
+    def test_a_line_with_0_to_a_power_with_a_letter_in_it_is_not_said_to_have_no_value(self):
+        # x/(1 − 0⁻ⁿ) = c is x = c where n is below 0.
+        turned = '["pow",0,["mul",-1,"n"]]'
+        self.assertEqual(asked([eq('["div","x",["add",1,["mul",-1,%s]]]' % turned, '"c"'), eq(Y, 1)]), "cannot-solve")
 
     def test_what_is_not_linear_in_the_unknowns_is_not_solved(self):
         for one in ('["mul","x","y"]', '["pow","x",2]', '["div","x","y"]', '["sqrt","x"]', '["sin","y"]', '["pow",2,"x"]',
