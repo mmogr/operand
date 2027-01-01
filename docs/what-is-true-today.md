@@ -2474,8 +2474,14 @@ the engine's queue over a scripted engine.
 - Variables, drawn as a list and read by VoiceOver as Variables, opens a
   panel that lists each section's names and values, by section, a name
   whose definition failed with its sentence; a tap on a name scrolls the
-  worksheet to the line that defines it. VoiceOver reads each row as one button, the
-  name and its value or why it has none. The panel has the app's background, as an
+  worksheet to the line that defines it. A value is in the form its line was turned
+  to, and beneath it is what the line says of it, as "Only where c ≠ 0". A number
+  too wide for its row is its decimal there, as `≈ 1498.876313` for a fraction of
+  hundreds of digits, which is asked for where the engine gave the number alone;
+  until it comes, or where there is none, the number fades out at the row's end, as a
+  long value with letters in it does. Its line goes on showing it as it did.
+  VoiceOver reads each row as one button, the name and its value as it is shown, with
+  what is beneath it, or why it has none. The panel has the app's background, as an
   entry of Help over the lines has, so nothing of the keypad shows through it. A
   section's heading is its title, or that it has none, but the one section of a
   worksheet has no heading while it has no title. A name, its value and a heading grow
@@ -2483,6 +2489,10 @@ the engine's queue over a scripted engine.
   an iPhone that does not fold, have the system's accessibility audit look at the
   panel at its full height.
   <!-- test: AppUITests.theNamesTypedAreListedWithTheirValuesAndATapSendsTheirLine -->
+  <!-- test: WorksheetTests.aValueIsInTheFormItsLineIsTurnedTo -->
+  <!-- test: AppUITests.aNumberWiderThanItsRowIsShownAsItsDecimal -->
+  <!-- test: AppUITests.theDecimalOfANumberTheEngineGaveIsAskedForWhereTheNumberIsTooWide -->
+  <!-- test: AppUITests.whereAValueHoldsIsReadAfterItAsAtItsLine -->
   <!-- test: AppUITests.theVariablesButtonIsAListLabelledVariables -->
   <!-- test: AppUITests.aSectionWithNoTitleIsHeadedAsUntitledButNotOneAlone -->
 - The maths of a line takes a touch above and beneath itself to the edges of its row,

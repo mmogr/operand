@@ -41,7 +41,7 @@ struct WholeNumberNamingTests {
         #expect(used.wholeNumberName(for: used.lines[0]) == Name("m"))
         // The definition of k is not what the answer's whole number is.
         #expect(used.lines[0].state.remark == [.anyWholeNumber])
-        #expect(used.variables[0].names.map(\.name) == [Name("k")])
+        #expect(used.variables()[0].names.map(\.name) == [Name("k")])
         // A line with no whole number in its answer has no letter.
         #expect(used.wholeNumberName(for: used.lines[1]) == nil)
         #expect(used.wholeNumberName(for: used.lines[2]) == nil)

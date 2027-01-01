@@ -33,6 +33,9 @@ struct AnswerView: View {
     /// dimmed, as where it holds is. What is said beside it is quiet already and
     /// stays as it is.
     var isPassed = false
+    /// What is drawn in place of the form where that is wider than its space, if
+    /// anything is.
+    var instead: Instead?
     /// How far outside itself it takes the tap that turns it.
     var reach = EdgeInsets()
     /// The answer's font size in points at the default text size.
@@ -45,6 +48,13 @@ struct AnswerView: View {
     /// How strong a dimmed form is: about as faint as amber can be on the edited
     /// line's card and still be read.
     nonisolated static func dimmed(isStrong: Bool) -> Double { isStrong ? 0.8 : 0.66 }
+
+    /// What takes the place of a form too wide for its space, the form itself while
+    /// there is no other, and what is told whether it has.
+    struct Instead {
+        let form: AnswerForm?
+        let isShown: (Bool) -> Void
+    }
 
     var body: some View {
         if let form {
@@ -75,6 +85,11 @@ struct AnswerView: View {
                 ViewThatFits(in: .horizontal) {
                     inColour(marked(form))
                     rows(form)
+                }
+            } else if let instead {
+                ViewThatFits(in: .horizontal) {
+                    inColour(marked(form)).onAppear { instead.isShown(false) }
+                    SidewaysScroll { _ in inColour(marked(instead.form ?? form)) }.onAppear { instead.isShown(true) }
                 }
             } else if case .text = form.content {
                 // As tall as its digits, as maths is, and not as a row of text: the row

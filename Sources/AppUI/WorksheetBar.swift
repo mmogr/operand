@@ -56,7 +56,9 @@ struct WorksheetBar<Content: View>: View {
         }
         .sheet(isPresented: $showsVariables) {
             NavigationStack {
-                VariablesPanel(sections: session.history.present.variables) { line in
+                VariablesPanel(
+                    sections: session.history.present.variables(in: session.shown), needsDecimal: session.askForDecimal
+                ) { line in
                     showsVariables = false
                     reveal(line)
                 }

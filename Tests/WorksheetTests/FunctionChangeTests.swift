@@ -76,7 +76,7 @@ struct FunctionChangeTests {
 
     @Test func aFunctionIsListedAmongTheNamesWithItsParametersAndWhatItIs() async throws {
         let worksheet = try await Worksheet().keying("f(x):x^2", "a:f(3)", "g(x,y):f(x)+y")
-        let names = worksheet.variables[0].names
+        let names = worksheet.variables()[0].names
         #expect(names.map(\.name.text) == ["f", "a", "g"])
         #expect(names.map { $0.parameters.map(\.text) } == [["x"], [], ["x", "y"]])
         #expect(names[0].value == (try VariablesTests.maths(#"["pow","x",2]"#)))

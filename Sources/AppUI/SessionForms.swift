@@ -43,6 +43,16 @@ extension Session {
         }
     }
 
+    /// Asks for the other forms of the answer of the line `id`, a number whose
+    /// decimal is shown where the number is too wide, as in the Variables panel. The
+    /// line goes on showing it as it did.
+    func askForDecimal(of id: LineID) {
+        guard let line = history.present.line(id), let forms = line.state.formsToAsk else { return }
+        ask(for: forms, of: line) { [self] error in
+            if error != nil, formsAsked[id] == forms { formsAsked[id] = nil }
+        }
+    }
+
     /// Asks the engine for `forms`, those of the answer of `line`, unless that
     /// answer has asked already, and takes them in, and says once it has or why
     /// there were none.
