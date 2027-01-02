@@ -2,6 +2,7 @@ import EngineInterface
 import TestSupport
 
 @testable import AppUI
+@testable import Graph
 @testable import Worksheet
 
 /// The sessions the tests make: each over a test clock, which never moves
@@ -22,5 +23,11 @@ extension Session {
     /// The worksheet `opening` holds, over `engine`, saved through `saving`.
     convenience init(_ opening: Opening, engine: any Engine, saving: any WorksheetSaving) {
         self.init(opening, engine: engine, clock: TestClock(), saving: saving)
+    }
+
+    /// Whether the mark of a plotted line says that all it is of is drawn.
+    func isDrawn(_ line: Worksheet::Line) -> Bool {
+        let marks = marks(of: line)
+        return !marks.isEmpty && marks.allSatisfy(\.isDrawn)
     }
 }

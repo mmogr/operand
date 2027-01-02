@@ -23,6 +23,13 @@ extension Plot {
         } catch {
             guard error == .notAHeight else { return nil }
         }
+        return try places(of: structure)
+    }
+
+    /// What is drawn of `structure` where it has no height, and of a row of a system
+    /// though it may have one, as `y = 2x`: each row is then drawn over x and y, and
+    /// where it is true.
+    public static func places(of structure: Structure) throws(PlotRefusal) -> CurvePlane {
         let names = structure.freeNames
         guard case .operation(let head, let sides) = structure, head == .equation || head.comparison != nil,
             axes.contains(where: names.contains),

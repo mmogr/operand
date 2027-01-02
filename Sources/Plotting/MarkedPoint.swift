@@ -11,6 +11,9 @@ public struct MarkedPoint: Identifiable, Hashable, Sendable {
         let curves: [RequestOwner]
         // periphery:ignore - likewise
         let across: EngineResult
+        // periphery:ignore - likewise
+        /// The height too of a solution of a system, as two may be as far across.
+        var height: EngineResult?
     }
 
     public let id: Identity
@@ -33,6 +36,16 @@ public struct MarkedPoint: Identifiable, Hashable, Sendable {
         kinds = point.kinds
         across = point.across
         height = point.height
+        self.place = place
+        self.curves = curves
+    }
+
+    /// A solution of the system whose rows have the `curves`, drawn at `place`.
+    init(across: EngineResult, height: EngineResult, on curves: [RequestOwner], at place: Curve.Point) {
+        id = Identity(curves: curves, across: across, height: height)
+        kinds = [.intersection]
+        self.across = across
+        self.height = height
         self.place = place
         self.curves = curves
     }

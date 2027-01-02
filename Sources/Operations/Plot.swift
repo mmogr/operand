@@ -160,4 +160,14 @@ public enum PlotRefusal: Error, Hashable, Sendable {
         case .unchecked: Said.answerNotChecked
         }
     }
+
+    /// The same of a row of a system. Plot gives no letter in one a value, as it is what
+    /// the system may be solved for.
+    public var sentenceOfARow: String {
+        switch self {
+        case .notAHeight: Said.rowNotInXAndY
+        case .withoutValues(let names, _): Said.rowWithoutValues(names)
+        default: sentence
+        }
+    }
 }

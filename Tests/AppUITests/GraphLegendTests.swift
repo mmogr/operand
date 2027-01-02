@@ -24,7 +24,7 @@ struct GraphLegendTests {
     @Test func eachCurveIsOnceInItWithTheMarkItsLineHas() async throws {
         let session = try await Self.plotted()
         let entries = GraphLegend.entries(session)
-        #expect(entries.map(\.id) == [0, 2, 3].map { session.lines[$0].id })
+        #expect(entries.map(\.id) == [0, 2, 3].map { session.lines[$0].id.value })
         #expect(entries.map(\.mark.style) == (0..<3).map(CurveStyle.init(slot:)))
         #expect(entries.map(\.mark.comparison) == [nil, nil, .less] && entries.allSatisfy(\.mark.isDrawn))
         #expect(entries.first?.label == "Legend, Curve, amber, solid")
@@ -39,7 +39,8 @@ struct GraphLegendTests {
         try SessionTests.selectAll(session)
         session.run(try #require(session.offers.first { $0.badge == "Differentiate by x" }))
         let line = try #require(session.lines.first { $0.origin != nil })
-        let entry = GraphLegend.Entry(line: line, mark: CurveMark(CurveStyle(slot: 0), isDrawn: true))
+        let entry = GraphLegend.Entry(
+            id: 1, line: line, typed: line.expression, mark: CurveMark(CurveStyle(slot: 0), isDrawn: true))
         #expect(entry.spoken == "Differentiate by x, \(line.expression.spokenForm())")
     }
 
@@ -57,7 +58,7 @@ struct GraphLegendTests {
         #expect(try height() > 10 + 16)
         let marked = session.lines.filter { $0.plot != nil }
         session.unplot(marked[1].id)
-        #expect(GraphLegend.entries(session).map(\.id) == [marked[0].id, marked[2].id])
+        #expect(GraphLegend.entries(session).map(\.id) == [marked[0].id.value, marked[2].id.value])
         session.unplot(marked[0].id)
         session.unplot(marked[2].id)
         #expect(GraphLegend.entries(session).isEmpty)

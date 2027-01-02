@@ -1,3 +1,4 @@
+import EngineInterface
 import ExpressionCore
 import SwiftUI
 
@@ -8,7 +9,7 @@ public struct PlottedCurve: Identifiable, Hashable, Sendable {
     /// Which curve it is, however what it draws changes.
     public let id: Int
     public let style: CurveStyle
-    /// The line it is of, as typed, whatever values its names have.
+    /// The line it is of, or the row of a system, as typed, whatever values its names have.
     public let line: ExpressionTree
     /// The height it draws, or `nil` where it has none: it is of a plane, or a
     /// value it uses is being worked out.
@@ -58,4 +59,18 @@ public struct PlottedCurve: Identifiable, Hashable, Sendable {
     /// The line it is drawn with: its style's, but for the edge of a region,
     /// whose dash says whether the edge is in it.
     var stroke: StrokeStyle { plane?.comparison.map(CurveStyle.edge) ?? style.stroke }
+}
+
+/// A system of equations whose rows are among the curves a graph is asked to draw.
+public struct PlottedSystem: Identifiable, Hashable, Sendable {
+    /// Which it is, however its rows change: a number no curve has.
+    public let id: Int
+    /// Its rows that are drawn, two or more, by `PlottedCurve.id`.
+    public let curves: [Int]
+    /// What asks for its solutions, which are where the rows cross.
+    public let request: EngineRequest
+
+    public init(id: Int, curves: [Int], request: EngineRequest) {
+        (self.id, self.curves, self.request) = (id, curves, request)
+    }
 }

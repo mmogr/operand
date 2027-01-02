@@ -250,6 +250,10 @@ and the [log of the engine trial](adr/log-0003.md).
   definition that uses it and that the line, or one below it, is worked out
   from, and otherwise straight above the line. It does so when it is tapped and never while a line is
   typed; a plotted line that has lost a value can be plotted again.
+- "Plot" on a system of equations draws each row that is an equation in x and y,
+  in a colour and a dash of its own, and marks the solutions "Solve" gives where the
+  rows cross. It gives no letter of one a value. A row that is not drawn, and a system
+  with a solution that is not marked, say why.
 - "Plot" is not offered, and a plotted line says why, where a name it needs
   is x or y, is defined on a line below, is what the line differentiates or
   integrates by, or is one that, with a value, would cost another plotted line

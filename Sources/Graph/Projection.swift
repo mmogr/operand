@@ -19,6 +19,11 @@ struct Projection {
 
     private static func held(_ part: Double) -> Double { min(max(part, -1e9), 1e9) }
 
+    /// Where a place is in the view, or outside it.
+    func place(of place: Curve.Point) -> CGPoint {
+        CGPoint(x: across(place.across) * size.width, y: down(place.height) * size.height)
+    }
+
     /// The place at a point of the view.
     func place(at point: CGPoint) -> Curve.Point {
         Curve.Point(

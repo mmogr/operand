@@ -13,7 +13,7 @@ import Testing
 @MainActor @Suite(.timeLimit(.minutes(1)))
 struct SolvedSystemSessionTests {
     /// `x + y = 3, x − y = 1`.
-    private static let two = [
+    static let two = [
         "system of equations", "x", "plus", "y", "equals", "3", "next slot", "x", "minus", "y", "equals", "1",
     ]
     /// `y = a·x + b, y = 0`.
@@ -27,19 +27,19 @@ struct SolvedSystemSessionTests {
         try #require(tools(session).first { $0.text == text }).action()
     }
 
-    /// With the caret in it and with the whole of it selected, and first in both. Nothing
-    /// that cannot be done to a system is there.
+    /// With the caret in it and with the whole of it selected, and first in both, with
+    /// Plot after it. Nothing that cannot be done to a system is there.
     @Test func solveIsTheFirstToolOfASystem() throws {
         let session = try SessionTests.typed(Self.two)
         #expect(Self.tools(session).isEmpty)
         session.openTools()
-        #expect(Self.tools(session).map(\.text) == ["Solve for x and y", "Add row", "Select line"])
+        #expect(Self.tools(session).map(\.text) == ["Solve for x and y", "Plot", "Add row", "Select line"])
         session.selectLine()
-        #expect(Self.tools(session).filter { $0.kind == .action }.map(\.text) == ["Solve for x and y"])
+        #expect(Self.tools(session).filter { $0.kind == .action }.map(\.text) == ["Solve for x and y", "Plot"])
         let named = try SessionTests.typed(Self.line)
         named.openTools()
         #expect(
-            Self.tools(named).map(\.text) == ["Solve for x and y", "Other letters…", "Add row", "Select line"])
+            Self.tools(named).map(\.text) == ["Solve for x and y", "Other letters…", "Plot", "Add row", "Select line"])
         #expect(Self.tools(named)[1].name == "Solve for other letters")
         // A row not typed yet has nothing to solve.
         let blank = try SessionTests.typed(Array(Self.two.prefix(7)))

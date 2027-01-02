@@ -8,7 +8,7 @@ import SwiftUI
 public struct CurveMark: View {
     let style: CurveStyle
     let isDrawn: Bool
-    let comparison: Comparison?
+    public let comparison: Comparison?
 
     @Environment(\.colorSchemeContrast) private var contrast
     /// How long the line is, in points: it grows with the reader's text size, to no

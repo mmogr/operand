@@ -45,6 +45,9 @@ extension GraphModel {
         guard let size else { return }
         let isSampled = drawn.values.allSatisfy { $0.request.window.isWorthDrawing(in: Self.square) }
         start = isSampled ? .shown(size) : .opening
-        show(Self.starting(for: isSampled ? drawn.keys.sorted().compactMap { drawn[$0]?.curve } : [], in: size))
+        let rows = Set(systems.flatMap(\.curves))
+        let crossings = points.filter { !rows.isDisjoint(with: $0.curves) }.map(\.place)
+        let curves = isSampled ? drawn.keys.sorted().compactMap { drawn[$0]?.curve } : []
+        show(Self.starting(for: curves, crossing: crossings, in: size))
     }
 }
