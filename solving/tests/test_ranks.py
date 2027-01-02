@@ -152,6 +152,11 @@ class RanksTests(unittest.TestCase):
         # One past what the digits hold is no number to try.
         with mp.workdps(ranks.DIGITS):
             self.assertEqual(ranks._roots(ranks.PLACES, [(place - 3) * (place / mp.mpf(10) ** 40 + 1) for place in ranks.PLACES]), [3])
+        # Nor is a number that a letter is given: ln b is −221 at one that is no 0, and at 0 it has no value.
+        rows, found = ["x*ln(b) = 0 - 221*x"], [("b ! 0,b ! exp(0 - 221)", "0"), ("b = exp(0 - 221)", "every")]
+        self.assertEqual(self.right(rows, [*found, ("b = 0", "undefined")], "x").unmet, 1)
+        self.false("it is not said", rows, [*found, ("b = 0", "none")], "x")
+        self.false("no case holds", rows, found, "x")
         # A side that is small is not 0 for it.
         self.right(("x + y = 1/10^39", "x + y = 0"), [("", "none")])
         self.false("there is none", ("x + y = 1/10^39", "x + y = 0"), [("", "0 - T; T")])

@@ -58,10 +58,8 @@ def reply(data):
             if len(arguments) != operations.ARGUMENTS[operation] or operation == "solve" and unknowns is None:
                 # Before a template is worked out for an operation that will not run.
                 raise sentences.Failed("arguments-do-not-fit")
-            if operation == "solve" and unknowns[1]:
-                raise sentences.Failed("cannot-solve")
-            if operation == "solve" and (len(unknowns[0]) > 1 or isinstance(expression, list) and expression[0] == "system"):
-                return _kept(cases.of_several(asked, *systems.solve(expression, unknowns[0], checks)))
+            if operation == "solve" and (len(unknowns[0]) > 1 or unknowns[1] or templates.holds(expression, ("system", "matrix"))):
+                return _kept(cases.of_several(asked, *systems.solve(expression, *unknowns, checks)))
             try:
                 written, checks = _done(operation, expression, arguments, checks)
             except coding.Refused:

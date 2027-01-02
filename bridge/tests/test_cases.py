@@ -138,9 +138,12 @@ class CasesTests(unittest.TestCase):
                 self.assertIsNone(cases.unknowns(argument))
                 self.assertEqual(bridge.reply(coding.encoded_request("solve", ["eq", X, 2], [argument])),
                                  coding.failure("arguments-do-not-fit"))
-        # A matrix is asked for as it is to be, and is not solved for yet.
-        self.assertEqual(bridge.reply(coding.encoded_request("solve", ["eq", X, A], [["matrix-of", X, 2, 2]])),
-                         coding.failure("cannot-solve"))
+        # One matrix is an answer for a matrix of its size alone.
+        matrix = ["matrix", [1, 2], [3, 4]]
+        self.assertIn(b'["eq","x",["matrix",[1,2],[3,4]]]',
+                      bridge.reply(coding.encoded_request("solve", ["eq", X, matrix], [["matrix-of", X, 2, 2]])))
+        self.assertEqual(bridge.reply(coding.encoded_request("solve", ["eq", X, matrix], [["matrix-of", X, 2, 3]])),
+                         coding.failure("shapes-do-not-fit"))
 
     def test_a_reply_that_says_a_thing_another_way_leaves_as_a_sentence(self):
         def given(form, remark=(), only_where=()):

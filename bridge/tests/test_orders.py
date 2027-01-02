@@ -78,14 +78,18 @@ SYSTEMS = (('["eq",["add",["mul","a","x"],["mul","b","y"]],1]', '["eq",["add",["
             '["eq",["add",["mul",["pow",["constant","e"],["decimal",-125,3]],"x"],["mul","b","y"]],3]'),
            ('["eq",["add",["mul",["sum",["div","b",["add","k","a"]],"k",1,2],"x"],"y"],["integral",["div",1,"a"],"a",1,2]]',
             '["eq",["add","x",["mul","a","y"]],["limit",["div",1,"k"],"k","b"]]'))
+# An inverse with a letter in it, and an unknown on both sides, with numbers left free.
+MATRICES = ('["eq",["mul",["pow",["matrix",["a",["sqrt",2]],[1,"b"]],-1],"X"],["matrix",[["constant","pi"],"a"],["b",1]]]',
+            '["eq",["mul",["matrix",["a","b"],[1,2]],"X"],["mul","X",["matrix",["a","b"],[1,2]]]]')
 
 
 def asked():
     """The requests a reply is held to be one for: every worked example
     and other form of the fixtures, a curve's heights and its marked
     points, those whose reply turned on the order SymPy drew or stand
-    beside one that did, solves of solve's own method, linear equations in two unknowns, lines with odd
-    roots or a root in a root, and derivatives in which something cancels. scripts/one_reply.py asks them in fresh processes."""
+    beside one that did, solves of solve's own method, linear equations in two unknowns and in a
+    matrix, lines with odd roots or a root in a root, and derivatives in which something cancels.
+    scripts/one_reply.py asks them in fresh processes."""
     sections = fixture.sections()
     found = [values["request"] for _, values in sections["requests"] + sections["forms"]] + [SAMPLE, POINTS, *TURNED]
     for number in NUMBERS:
@@ -95,6 +99,7 @@ def asked():
     found += [request(line) for line in NESTED]
     found += [request(line, "differentiate", '"a"') for line in ROOTS + CANCELS]
     found += [request('["system",%s]' % ",".join(rows), "solve", '["list","x","y"]') for rows in SYSTEMS]
+    found += [request(equation, "solve", '["matrix-of","X",2,2]') for equation in MATRICES]
     return found + [request(equation, "solve", '"y"') for equation in SOLVES + OF_THE_METHOD]
 
 

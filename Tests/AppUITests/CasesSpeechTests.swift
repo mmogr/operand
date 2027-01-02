@@ -114,6 +114,12 @@ struct CasesSpeechTests {
         Where y is not equal to 2. There is no solution. There are other cases.
         Where y equals 2. x equals 1.
         """,
+        "a case where any matrix is one": """
+        Where a is not equal to 0. X equals the 1 by 2 matrix, row 1: 0 comma 0, end matrix. There are \
+        other cases.
+        Where a equals 0. X equals the 1 by 2 matrix, row 1: t comma s, end matrix. Here t and s are any \
+        numbers.
+        """,
     ]
 
     @Test func eachAnswerIsReadWholeWithWhereItHoldsFirst() throws {

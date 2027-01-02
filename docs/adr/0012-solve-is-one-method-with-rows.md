@@ -102,7 +102,9 @@ another: a row and a rewrite each undo one equation for one name, and say nothin
 two together. They have three modules, `bridge/systems.py`, which reads the equations and
 says what they come to at a place, `bridge/asked.py`, which says what a number in them
 asks of those to have a value, and `bridge/linear.py`,
-which eliminates; an equation for one unknown alone asks none of them. What an integral, a
+which eliminates; an equation for one unknown alone asks none of them, but one of matrices does.
+An unknown matrix is its entries, each an unknown: `bridge/systems.py` multiplies the sides out in
+the order typed, each entry is one equation, and there is no list of forms. What an integral, a
 sum, a product, a limit or a derivative comes to is worked out as it is for one unknown
 (`bridge/templates.py`), and as there it is said that others are not given where it has a
 letter in it that it does not run over: no case turns on such a letter. A power to a

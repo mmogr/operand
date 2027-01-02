@@ -77,7 +77,7 @@ def of_systems(questions, limit):
     state.record()
     signal.signal(signal.SIGPROF, _stop)
     for asked, unknowns in questions:
-        argument = ["list", *unknowns] if len(unknowns) > 1 else unknowns[0]
+        argument = unknowns if unknowns[0] == "matrix-of" else ["list", *unknowns] if len(unknowns) > 1 else unknowns[0]
         request = text.request(asked, argument, coding.VERSION)
         found, seconds = _limited(lambda: bridge.reply(request).decode("utf-8"), limit, state)
         yield found, seconds

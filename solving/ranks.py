@@ -28,6 +28,8 @@ from .values import RUNS, NoValue, Unread, Untold, names, tidy, value
 NEAR, DIGITS = mp.mpf(10) ** -28, 150
 # A pivot is 0 where it is below the first of these, and is one where it is not below the second.
 NOTHING, SOMETHING = mp.mpf(10) ** -38, mp.mpf(10) ** -18
+# The same where numbers have DIGITS: a letter's number that is a root is known to 90 of them.
+NOTHING_THERE, SOMETHING_THERE = mp.mpf(10) ** -80, mp.mpf(10) ** -45
 # A column whose largest number is below this is not told from what rounding leaves, and roots nearer than this are one.
 ROUNDED, TOGETHER = mp.mpf(10) ** -42, mp.mpf(10) ** -12
 # What is below this, beside 1, is none of what is left of a letter's number of 50 digits, and is no 0.
@@ -74,14 +76,22 @@ class _Judge:
 
     def verdict(self):
         for at in self._sets():
-            self._hold(at)
+            try:
+                self._hold(at)
+            except False_:
+                # Terms that cancel leave their rounding, which can be more than what is left. So it is held again with more
+                # digits, and is false unless they show that it holds.
+                with mp.workdps(DIGITS):
+                    if not self._hold(at):
+                        raise
         if not self.sizes and not self.valueless:
             raise Unread("nothing is told at any numbers tried")
         return Verdict("right", "", len(self.cases) - len(self.met), self.others, tuple(sorted(self.sizes)))
 
     def _number(self):
         """A number for a letter: small, and as often below 0 as above it."""
-        return mp.mpf(self.draws.choice((-1, 1)) * self.draws.randint(1, 40)) / self.draws.choice((1, 2, 3, 7))
+        with mp.workdps(DIGITS):
+            return mp.mpf(self.draws.choice((-1, 1)) * self.draws.randint(1, 40)) / self.draws.choice((1, 2, 3, 7))
 
     def _sets(self):
         if not self.letters:
@@ -116,7 +126,7 @@ class _Judge:
                         continue
                     found = _roots(PLACES, values)
                 for number in found:
-                    at = self._of_case(case, {**others, name: mp.mpf(number)})
+                    at = self._of_case(case, {**others, name: number})
                     if at:
                         yield at
 
@@ -128,7 +138,8 @@ class _Judge:
             for one in case.get("where", []):
                 if one[0] == "eq" and isinstance(one[1], str):
                     try:
-                        at[one[1]] = value(one[2], at).real
+                        with mp.workdps(DIGITS):
+                            at[one[1]] = value(one[2], at).real
                     except NoValue:
                         return None
         return at
@@ -138,27 +149,33 @@ class _Judge:
         found = []
         for columns in ([*range(len(self.unknowns))], [*range(len(self.unknowns) + 1)]):
             with mp.workdps(DIGITS):
-                try:
-                    tables = [self._table({**others, name: place}) for place in PLACES]
-                except (NoValue, Untold):
-                    continue
-                size = max((_rank([[line[column] for column in columns] for line in table]) or (0,))[0] for table in tables)
+                places, tables, without = [], [], []
+                for place in PLACES:
+                    try:
+                        tables.append(self._table({**others, name: place}))
+                        places.append(place)
+                    except NoValue:
+                        without.append(place)
+                    except Untold:
+                        pass
+                if len(places) > len(without):
+                    # Something is divided by 0 at each.
+                    found += without
+                size = max(((_rank([[line[column] for column in columns] for line in table]) or (0,))[0] for table in tables), default=0)
                 if not size:
                     continue
                 # A determinant of sums of the rows and of the columns, as many of each as the rank: it is 0 where the
                 # rank is less.
-                left = [[self.draws.randint(-3, 3) for _ in self.rows] for _ in range(size)]
+                left = [[self.draws.randint(-3, 3) for _ in tables[0]] for _ in range(size)]
                 right = [[self.draws.randint(-3, 3) for _ in range(size)] for _ in columns]
-                if size == len(self.rows):
+                if size == len(tables[0]):
                     left = [[int(row == column) for column in range(size)] for row in range(size)]
                 if size == len(columns):
                     right = [[int(row == column) for column in range(size)] for row in range(size)]
-                values = [_determinant([[mp.fsum(one[row] * table[row][column] * other[place]
-                                                  for row in range(len(self.rows)) for place, column in enumerate(columns)
-                                                  for other in [[line[at] for line in right]])
-                                         for at in range(size)] for one in left]) for table in tables]
-                found += _roots(PLACES, values)
-        return [mp.mpf(number) for number in found]
+                values = [self._under({**others, name: place}, size) * _determinant(_between(left, table, columns, right))
+                          for place, table in zip(places, tables)]
+                found += _roots(places, values)
+        return found
 
     def _table(self, at):
         """What each unknown is times in each equation, and what their sum is equal to, as numbers. NoValue where one has no
@@ -166,36 +183,55 @@ class _Judge:
         table, nothing = [], {**at, **dict.fromkeys(self.unknowns, mp.mpf(0))}
         # At numbers for the unknowns drawn apart, as where all are 0 what is x/x has no value.
         there = {name: mp.mpf(self.draws.randint(2, 50)) / 7 for name in self.unknowns}
-        for _, one, other in self.rows:
-            def of(numbers):
-                return value(one, {**nothing, **numbers}) - value(other, {**nothing, **numbers})
-            alone = of({})
-            line = [of({name: mp.mpf(1)}) - alone for name in self.unknowns]
+        for row in self.rows:
+            table += self._lines(row, nothing, there)
+        return table
+
+    def _apart(self, row, numbers):
+        """The two sides of an equation at numbers for every name, for each equation that it is: one, but of matrices."""
+        return [(value(row[1], numbers), value(row[2], numbers))]
+
+    def _lines(self, row, nothing, there):
+        """The lines of the table for one equation."""
+        def differences(numbers):
+            return [one - other for one, other in self._apart(row, {**nothing, **numbers})]
+        table, every = [], [differences({name: mp.mpf(1)}) for name in self.unknowns]
+        for place, (alone, drawn) in enumerate(zip(differences({}), differences(there))):
+            def of(numbers, at=place):
+                return differences(numbers)[at]
+            line = [each[place] - alone for each in every]
             size = max([abs(alone), 1, *map(abs, line)])
             if size > LARGEST ** 2:
                 raise Untold("a number so large that 1 beside it is lost")
             line = [tidy(times, size) for times in line]
-            if 0 in line and any(_has_a_power_to(self.letters, side) for side in (one, other)):
-                self._no_less_than_rounding(of, line, size, NEAR if "'product'" in str([one, other]) else LOST)
+            if not any(line) and abs(alone) < ROUNDED * size:
+                # What rounding leaves of 0 = 0, and no equation with no solution.
+                alone = mp.mpc(0)
+            if 0 in [*line, alone] and any(_has_a_power_to(self.letters, side) for side in row[1:]):
+                self._no_less_than_rounding(of, line, size, NEAR if "'product'" in str(row) else LOST)
             made = alone + mp.fsum(times * there[name] for times, name in zip(line, self.unknowns))
-            if abs(of(there) - made) > NEAR * size * 1000:
+            if abs(drawn - made) > NEAR * size * 1000:
                 raise False_("it is answered, and is not linear")
             table.append(line + [-alone])
         return table
 
     def _no_less_than_rounding(self, of, line, size, least):
-        """Untold where what an unknown is times is no 0, and is less than what the numbers for the letters leave of one: at
-        b = −417 it is so of 2^b, and at a = 13 of 1 over the product of 60 of a, which is any that is less than `least`."""
+        """Untold where what an unknown is times, or what the sum is equal to, is no 0, and is less than what the numbers for
+        the letters leave of one: at b = −417 it is so of 2^b, and at a = 13 of 1 over the product of 60 of a, which is any
+        that is less than `least`."""
         with mp.workdps(2 * DIGITS):
             alone = of({})
-            for name, times in zip(self.unknowns, line):
-                if times == 0 and mp.mpf(10) ** (20 - 2 * DIGITS) < abs(of({name: mp.mpf(1)}) - alone) / size < least:
+            for times in [alone, *(of({name: mp.mpf(1)}) - alone for name, times in zip(self.unknowns, line) if times == 0)]:
+                if mp.mpf(10) ** (20 - 2 * DIGITS) < abs(times) / size < least:
                     raise Untold("a number too small to tell")
 
     def _hold(self, at):
-        """Holds the answer to the equations at numbers for the letters."""
+        """Holds the answer to the equations at numbers for the letters, and gives whether they show anything."""
         told = " at %s" % ", ".join("%s = %s" % (name, mp.nstr(at[name], 12)) for name in self.letters) if at else ""
-        those = [place for place, case in enumerate(self.cases) if all(self._is_met(one, at) for one in case.get("where", []))]
+        try:
+            those = [place for place, case in enumerate(self.cases) if all(self._is_met(one, at) for one in case.get("where", []))]
+        except Untold:
+            return False
         if len(those) > 1:
             raise False_("two cases hold%s" % told)
         if not those and not self.others:
@@ -203,33 +239,56 @@ class _Judge:
         try:
             table = self._table(at)
         except Untold:
-            return
+            return False
         except NoValue:
             if those and self.cases[those[0]].get("failed") != "not-defined":
                 raise False_("the equations have no value, and it is not said%s" % told) from None
             self.met.update(those)
             self.valueless = True
-            return
+            return True
         inside, whole = _rank([line[:-1] for line in table]), _rank(table)
+        if None not in (inside, whole) and (whole[0] < min(len(table), len(table[0])) or inside[0] < whole[0]):
+            # A determinant of 1 among numbers of 10²¹ is as near to 0 as rounding leaves one that is 0.
+            with mp.workdps(DIGITS):
+                try:
+                    table = self._table(at)
+                except (NoValue, Untold):
+                    return False
+                inside, whole = _rank([line[:-1] for line in table]), _rank(table)
         if None in (inside, whole):
             # Numbers this near to where the rank is less show nothing.
-            return
+            return False
         inside, whole = inside[0], whole[0]
         self.sizes.add("none" if whole > inside else "one" if inside == len(self.unknowns) else "no end")
         self.met.update(those)
         if not those:
-            return
+            return True
         case, free = self.cases[those[0]], len(self.unknowns) - inside
         if "failed" in case:
-            wanted = "no-solution" if whole > inside else "every-number" if not inside else None
+            wanted = "no-solution" if whole > inside else "every-number" if not inside and self.has_every_number else None
             if case["failed"] != wanted:
                 raise False_("%s is said, and there %s%s" % (case["failed"], "is %s" % wanted if wanted else "are solutions", told))
-            return
+            return True
         if whole > inside:
             raise False_("a solution is given, and there is none%s" % told)
         if len(case["forms"]) != 1:
             raise False_("more than one form")
         self._solves(case["forms"][0]["expression"], at, free, told)
+        return True
+
+    def _values(self, form):
+        """What a solution says that each unknown is."""
+        solved = form[1:] if form[0] == "system" else [form]
+        if [one[:2] for one in solved] != [["eq", name] for name in self.unknowns]:
+            raise False_("not a value for each unknown in order")
+        return [one[2] for one in solved]
+
+    # Whether "every number is a solution" is what is said where each is.
+    has_every_number = True
+
+    def _under(self, _at, _size):
+        """What a determinant of so many of the equations is to be times to be a polynomial in a letter."""
+        return 1
 
     def _is_met(self, one, at):
         if one[0] not in RELATIONS:
@@ -239,13 +298,15 @@ class _Judge:
         except NoValue:
             # What is said of a letter has no value where another is 0, as b/a: the case that asks it does not hold there.
             return False
-        return (abs(left - right) <= NEAR * max(1, abs(left))) == RELATIONS[one[0]]
+        if isinstance(one[1], str) and 0 < abs(left) < NEAR:
+            raise Untold("a number too small to tell")
+        # A number that is small is not 0 for it: ln b is −221 at b = e^(−221), which is 10⁻⁹⁶.
+        size = abs(right) if 0 < abs(right) < NEAR and not names(one[2]) else max(1, abs(left))
+        return (abs(left - right) <= NEAR * size) == RELATIONS[one[0]]
 
     def _solves(self, form, at, free, told):
-        solved = form[1:] if form[0] == "system" else [form]
-        if [one[:2] for one in solved] != [["eq", name] for name in self.unknowns]:
-            raise False_("not a value for each unknown in order")
-        numbers = sorted(_free(form))
+        solved = self._values(form)
+        numbers = sorted(set().union(*map(_free, solved)))
         if numbers != list(range(1, len(numbers) + 1)):
             raise False_("the numbers left free are not counted from 1")
         if len(numbers) != free:
@@ -255,16 +316,16 @@ class _Judge:
             # All 0, each alone 1, and drawn.
             put = {number: mp.mpf(index == number) if index <= len(numbers) else self._number() for number in numbers}
             try:
-                there = [value(_put(one[2], put), at) for one in solved]
+                there = [value(_put(one, put), at) for one in solved]
             except NoValue:
                 raise False_("a solution has no value%s" % told) from None
             found.append(there)
             numbers_there = {**at, **dict(zip(self.unknowns, there))}
-            for _, one, other in self.rows:
-                left, right = value(one, numbers_there), value(other, numbers_there)
-                size = max(1, abs(left), abs(right), *map(abs, there))
-                if abs(left - right) > NEAR * size:
-                    raise False_("a solution does not solve %s%s" % ([one, other], told))
+            for row in self.rows:
+                for left, right in self._apart(row, numbers_there):
+                    size = max(1, abs(left), abs(right), *map(abs, there))
+                    if abs(left - right) > NEAR * size:
+                        raise False_("a solution does not solve %s%s" % (row[1:], told))
         apart = [[one - none for one, none in zip(there, found[0])] for there in found[1:len(numbers) + 1]]
         if apart and (_rank(apart) or (len(numbers),))[0] < len(numbers):
             raise False_("two numbers left free give one solution%s" % told)
@@ -311,18 +372,25 @@ def _rank(rows):
         return None
     rows = [[entry / size for entry, size in zip(row, sizes)] for row in rows]
     rows = [[entry / max(map(abs, row)) for entry in row] for row in rows if any(row)]
+    nothing, something = (NOTHING_THERE, SOMETHING_THERE) if mp.mp.dps >= DIGITS else (NOTHING, SOMETHING)
     count = 0
     while rows and rows[0]:
         size, place, column = max((abs(entry), place, column) for place, row in enumerate(rows)
                                   for column, entry in enumerate(row))
-        if size <= NOTHING:
+        if size <= nothing:
             break
-        if size < SOMETHING:
+        if size < something:
             return None
         pivot = rows.pop(place)
         rows = [[entry - row[column] / pivot[column] * beside for entry, beside in zip(row, pivot)] for row in rows]
         count += 1
     return (count,)
+
+
+def _between(left, table, columns, right):
+    """Sums of the rows of a table and of some of its columns, by what each is times in each."""
+    sums = [[mp.fsum(row[column] * line[at] for column, line in zip(columns, right)) for at in range(len(right[0]))] for row in table]
+    return [[mp.fsum(times * row[at] for times, row in zip(one, sums)) for at in range(len(right[0]))] for one in left]
 
 
 def _determinant(rows):

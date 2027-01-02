@@ -109,6 +109,8 @@ class Place:
             raise Failed("could-not-do-this")
         found = Place({letter: value})
         fixed = {one: cancelled(found.put(other)) for one, other in self.fixed.items()}
+        # One that is a number now is written as one: −6, and not (−2250 − 600√14)/(375 + 100√14).
+        fixed = {one: other if other.free_symbols else short(other) for one, other in fixed.items()}
         if any(cancelled(found.put(need)) == 0 for other in self.fixed.values() for need in stands.needs_of(other)):
             # q is 1/ln p nowhere at p = 0, where that has no value.
             raise Never

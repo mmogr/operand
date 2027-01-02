@@ -90,6 +90,10 @@ extension ReplyCases {
         one("a matrix as the value of a name", product, always(#"["eq","x",["matrix",[1]]]"#)),
         one("a matrix of another size", matrix, always(#"["eq","X",["matrix",[1],[2]]]"#)),
         one("a value for a matrix", matrix, always(#"["eq","X",1]"#)),
+        one(
+            "every number, of a matrix", scaled,
+            scaledIsNone + #"{"where":[["eq","a",0]],"failed":"every-number"}]"#
+        ),
         one("a stretch with the unknown last", stretches, always(#"["lt",5,"x"]"#)),
         one("a stretch from its greatest down", stretches, always(#"["gt",["ge",3,"x"],1]"#)),
         one("a stretch with the unknown at an end", stretches, always(#"["lt",["lt","x",1],3]"#)),
