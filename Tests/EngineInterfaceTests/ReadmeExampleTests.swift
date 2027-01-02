@@ -20,9 +20,8 @@ struct ReadmeExampleTests {
     /// The row an example has in the README: what is selected, its badge, and the
     /// answer.
     private static func row(_ example: ExampleRequest) throws -> String {
-        let operation = try #require(OperationTable.operations.first { $0.id == example.request.operation })
-        let variable = operation.parameters.first == .variable ? example.request.arguments.first : nil
-        let badge = ([operation.name] + [variable].compactMap { $0.map(text) }).joined(separator: " ")
+        let badge = try #require(
+            OperationTable.badge(of: example.request.operation, arguments: example.request.arguments))
         let answer = example.result.forms.first.map { text($0.expression) } ?? ""
         return "| `\(text(example.request.expression))` | \(badge) | `\(answer)` |"
     }

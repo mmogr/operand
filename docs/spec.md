@@ -124,6 +124,7 @@ keypad view draws that table and holds no key of its own.
 
 - **Select, then act.** With a node selected, the bubble beside the line shows the
   operations that apply to it as badges: "Solve for x" on an equation,
+  "Solve for x and y" on a system,
   "Determinant" and "Eigenvalues" on a square matrix, "Plot" on a whole line
   in one variable. A tap on a badge adds a new line holding the result; it
   never rewrites the line it acted on. Plot has no result, so it adds no
@@ -156,7 +157,7 @@ keypad view draws that table and holds no key of its own.
 - **Errors are sentences.** No engine trace reaches the screen.
 - **Help** for an operation is its worked example, shown as the app would
   show it. The same example runs as a test. Help begins with how a function
-  is defined and called.
+  is defined and called, and how equations are solved together.
 - **Licences** names Operand, its licence and where its source is, then each
   thing the app carries with its version, and shows the licence of each whole.
 
@@ -197,8 +198,12 @@ and the [log of the engine trial](adr/log-0003.md).
   row to each, and is a line of its own. It is shown as typed with no answer.
   One key puts it in, around the relation a line holds or on an empty line, and
   adds its rows; backspace takes a blank row away, and tools beside the line add and
-  remove one. The key is put on the keypad with the first operation that takes a
-  system.
+  remove one. Solve takes one of equations alone, and picks its unknowns by one rule: a
+  letter alone on the left of a row, one for each row; then x, y and z, while a row
+  that holds one has no unknown of its own; then other letters, the first in each row with
+  none of its own and then in order, until there are as many as rows. The tool says which
+  they are, and others can be chosen. A letter with a value above is that number,
+  and the line says so.
 - A change to a line recalculates the lines that depend on it. A line whose
   inputs failed says which input, and shows no stale value.
 - Undo and redo cover every change, and a slider drag is one step. Each puts the

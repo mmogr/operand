@@ -65,9 +65,9 @@ struct WideKeypadTests {
         #expect(abs(foot - KeypadView.spacing) <= 0.5 && abs(top - (height - KeypadView.spacing)) <= 0.5)
     }
 
-    /// The tab Calc has a cell with no key and More two, and each of their keys is where
+    /// The tab More has two cells with no key, and each key of it and of Calc is where
     /// Basic's is in the same cell, and as large.
-    @Test(arguments: [382.0, 669], [(KeypadTab.calculus, 1), (.more, 2)])
+    @Test(arguments: [382.0, 669], [(KeypadTab.calculus, 0), (.more, 2)])
     func aCellWithNoKeyMovesNoOtherKey(_ width: Double, _ tab: (tab: KeypadTab, empty: Int)) async throws {
         let arrangement = KeypadArrangement(width: width)
         let basic = try await Drawn(KeypadFace(), width: width, height: arrangement.height)

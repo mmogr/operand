@@ -74,20 +74,24 @@ struct InequalityTests {
         }
     }
 
-    /// The operations are the table's, so one added to it is held to this.
-    @Test func everyOperationRefusesAnInequalityAChainAndASystemAndAsksNothing() async throws {
+    /// The operations are the table's, so one added to it is held to this. A system with an
+    /// inequality in it is refused by Solve for that, and by the others as a system.
+    @Test func everyOperationRefusesAnInequalityAChainAndASystemWithOneAndAsksNothing() async throws {
         let ten = try Typed.structure("10")
         let variable = try Typed.structure(#""x""#)
         for operation in OperationTable.operations {
             let arguments = operation.parameters.map { parameter in
                 switch parameter {
-                case .variable: variable
+                case .variable, .unknowns: variable
                 case .significantDigits, .order, .replacement: ten
                 }
             }
             let inequalities = Self.heads.map { (#"["\#($0)","x",2]"#, LineError.takesNoInequality, "an inequality") }
+            let takesSystems = operation.id == .solve
+            let ofASystem = takesSystems ? LineError.takesNoInequality : .takesNoSystem
             for (expression, refusal, kind) in inequalities + [
-                (Self.chain, .takesNoInequality, "an inequality"), (Self.system, .takesNoSystem, "a system"),
+                (Self.chain, .takesNoInequality, "an inequality"),
+                (Self.system, ofASystem, takesSystems ? "an inequality" : "a system"),
             ] {
                 let typed = try await Worksheet().typing(#"["add",["pow","x",2],-1]"#)
                 let source = typed.lines[0]

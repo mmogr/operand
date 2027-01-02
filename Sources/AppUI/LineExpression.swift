@@ -17,7 +17,7 @@ struct LineExpression: View {
 
     var body: some View {
         let isEdited = was == nil && line.id == session.editing
-        let cursor = isEdited && session.replacing == nil && showsCaret ? session.editor.cursor : nil
+        let cursor = isEdited && !session.isAsking && showsCaret ? session.editor.cursor : nil
         let outset = ExpressionView.outset(fontSize: pointSize * textScale)
         let reach = TouchReach.row(pointSize: pointSize)
         SidewaysScroll(outset: outset) { isWide in

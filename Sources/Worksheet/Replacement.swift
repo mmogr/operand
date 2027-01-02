@@ -50,17 +50,13 @@ public struct Replacement: Hashable, Sendable {
 }
 
 extension Origin {
-    /// The names the operation takes as its variable.
-    var variables: [Name] {
-        taken.compactMap { parameter, argument in
-            if parameter == .variable, case .name(let name) = argument { name } else { nil }
-        }
-    }
+    /// The names the operation takes as its variable, or solves for.
+    var variables: [Name] { row?.names(taken: arguments) ?? [] }
 
     /// The place among the arguments of the expression the operation puts
     /// in place of its variable, if it takes one.
     var replacementIndex: Int? {
-        taken.firstIndex { $0.0 == .replacement }
+        zip(row?.parameters ?? [], arguments).map(\.0).firstIndex(of: .replacement)
     }
 
     /// What was put in place of what, as the equation `x = 2`, for an
@@ -73,8 +69,5 @@ extension Origin {
             writing: .operation(.equation, [.name(name), arguments[index]]), ids: IdentitySource())
     }
 
-    private var taken: [(Operation.Parameter, Structure)] {
-        let row = OperationTable.operations.first { $0.id == operation }
-        return Array(zip(row?.parameters ?? [], arguments))
-    }
+    private var row: Operation? { OperationTable.operations.first { $0.id == operation } }
 }

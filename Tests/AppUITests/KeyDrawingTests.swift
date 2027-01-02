@@ -28,7 +28,7 @@ struct KeyDrawingTests {
     }
 
     @Test func everyTemplatesKeyIsDrawnByTheMathsLayoutAtOneSizeAndFitsIt() throws {
-        #expect(Set(templates.map(\.name)).count == 16)
+        #expect(Set(templates.map(\.name)).count == 17)
         for key in templates {
             let whole = MathLayout.Layout(try #require(key.template), metrics: setting.metrics).pieces
             let closed = try face(key, in: Self.closed)
@@ -49,7 +49,7 @@ struct KeyDrawingTests {
         let slots = [
             "definite integral": 2, "integral": 0, "sum": 3, "product": 3, "limit": 2, "derivative": 1, "matrix": 4,
             "fraction": 2, "root": 2, "power": 1, "square root": 1, "absolute value": 1, "e to a power": 1,
-            "f of x": 0, "g of x": 0, "h of x": 0,
+            "f of x": 0, "g of x": 0, "h of x": 0, "system of equations": 2,
         ]
         var shown: [[PieceKind]: String] = [:]
         for key in templates {

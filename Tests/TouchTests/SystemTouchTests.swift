@@ -1,8 +1,7 @@
 import XCTest
 
-/// A system typed from its first row to its tenth with the key of the brace, which the
-/// test puts on the keypad. The row that is typed is in view all the while, and the tools
-/// are not over it.
+/// A system typed from its first row to its tenth with the key of the brace. The row that
+/// is typed is in view all the while, and the tools are not over it.
 @MainActor final class SystemTouchTests: TouchTestCase {
     func testASystemOfTwoAndOfTenAreTypedWithTheRowThatIsTypedInView() { typeASystem(textIsLargest: false) }
 
@@ -10,7 +9,7 @@ import XCTest
     func testAtTheLargestTextSizeTheRowOfASystemThatIsTypedIsInView() { typeASystem(textIsLargest: true) }
 
     private func typeASystem(textIsLargest: Bool) {
-        let screen = Screen(worksheet: worksheet, textIsLargest: textIsLargest, hasBrace: true)
+        let screen = Screen(worksheet: worksheet, textIsLargest: textIsLargest)
         screen.press("Calculus", "system of equations")
         let blank = screen.line(beginning: "System of 2 ")
         screen.expect(blank, "the key gives two rows")

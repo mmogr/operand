@@ -13,7 +13,8 @@ struct TemplateKeyTests {
             switch key.action {
             case .edit(.insertTemplate(.function)), .edit(.insertTemplate(.brackets)):
                 #expect(key.template == nil, "\(key.name)")
-            case .edit(.insertTemplate), .edit(.insertTemplateOverOperand), .edit(.insertPowerOfE):
+            case .edit(.insertTemplate), .edit(.insertTemplateOverOperand), .edit(.insertPowerOfE),
+                .edit(.insertSystem):
                 let tree = try #require(key.template, "\(key.name)")
                 #expect(tree.root.nodes.count == 1, "\(key.name)")
             case .edit(.insertCall):

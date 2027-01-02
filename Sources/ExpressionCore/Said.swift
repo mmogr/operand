@@ -201,7 +201,7 @@ extension Said {
             ? anyWholeNumber(letters[0], butZero: false) : "Here \(listed(letters)) are any whole numbers."
     }
     /// "a", "a and b", or "a, b and c".
-    private static func listed(_ letters: [String]) -> String {
+    public static func listed(_ letters: [String]) -> String {
         guard let last = letters.last, letters.count > 1 else { return letters.first ?? "" }
         return letters.dropLast().joined(separator: ", ") + " and " + last
     }
@@ -220,10 +220,20 @@ extension Said {
         "This holds only for some values of \(listed(names.map(\.text)))."
     }
 
+    /// Of the letters of a system that lines above give values: each with its number, or not.
+    public static func fromAbove(_ numbers: [(name: Name, text: String)]) -> String {
+        "\(listed(numbers.map { "\($0.name.text) is \($0.text)" })), from above"
+    }
+    public static func haveValuesAbove(_ names: [Name]) -> String {
+        "\(listed(names.map(\.text))) \(names.count == 1 ? "has a value" : "have values") above"
+    }
+
     public static let whatToType = "Type a sum, or an equation to solve."
     public static let loading = "Getting ready to work this out."
     public static let working = "Being worked out."
-    public static let systemIsKept = "A system is kept as it is typed."
+    public static let systemWithAnInequalityIsNotSolved = "A brace with an inequality is not solved."
+    public static let noLetterToFind = "There is no letter here to solve for."
+    public static let everyLetterHasAValue = "Every letter here has a value above."
     public static let inequalityIsKept = "An inequality is kept as it is typed."
 }
 

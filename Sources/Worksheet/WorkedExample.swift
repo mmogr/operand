@@ -23,8 +23,10 @@ public struct WorkedExample: Hashable, Sendable {
 
     private init?(_ example: Operation.Example, of operation: Operation) {
         let form = EngineResult.Form(example.result, isApproximate: operation.id == .approximate)
+        // A result of several unknowns is an answer and not one form of maths.
+        let result = EngineResult(form, check: .unchecked)
         guard let name = OperationTable.badge(of: operation.id, arguments: example.arguments),
-            let expression = LineState.tree(example.input), let answer = LineState.form(form)
+            let expression = LineState.tree(example.input), let answer = result.answerForms().first
         else { return nil }
         self.name = name
         self.expression = expression

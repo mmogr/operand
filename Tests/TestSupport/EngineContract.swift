@@ -47,6 +47,11 @@ public enum EngineContract {
         for example in examples {
             let result = try await queue.submit(example.request, for: one).result
             try require(result.forms.first?.expression == example.result.forms.first?.expression, example.name)
+            // An answer of several unknowns is no one form.
+            if example.result.forms.isEmpty {
+                try require(result == example.result, example.name)
+                continue
+            }
             // A decimal is asked for; a solution and an antiderivative are
             // checked before they are given.
             let approximate = example.request.operation == .approximate

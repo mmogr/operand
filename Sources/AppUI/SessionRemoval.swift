@@ -8,14 +8,14 @@ extension Session {
     /// Whether backspace removes the line the keypad edits: it is empty and
     /// is not the only one. In place of a name backspace removes no line.
     var removesLine: Bool {
-        replacing == nil && editor.tree.root.nodes.isEmpty && history.present.canRemove(editing)
+        !isAsking && editor.tree.root.nodes.isEmpty && history.present.canRemove(editing)
     }
 
     /// A press held on backspace: what the keypad edits is emptied, a line
     /// or what goes in place of a name. On an empty line it does what a tap
     /// does.
     public func emptyLine() {
-        guard !editor.tree.root.nodes.isEmpty else { return press(.edit(.backspace)) }
+        guard choosing == nil, !editor.tree.root.nodes.isEmpty else { return press(.edit(.backspace)) }
         step {
             editor = Line(editing: .empty, face: editor.face, names: editor.names)
             commit()
@@ -26,7 +26,7 @@ extension Session {
     /// Whether the bubble beside the line shows Delete: the whole of the line
     /// is selected.
     public var offersDelete: Bool {
-        guard replacing == nil, let selection = editor.selection else { return false }
+        guard !isAsking, let selection = editor.selection else { return false }
         return selection == editor.path.last?.selection
     }
 
@@ -35,7 +35,7 @@ extension Session {
     /// when it was the first.
     public func delete(_ id: LineID) {
         guard history.present.canRemove(id) else { return }
-        cancelReplacement()
+        stopAsking()
         let next = history.present.neighbour(of: id)
         step {
             apply(.removeLine(id))
@@ -52,7 +52,7 @@ extension Session {
     /// Clears the worksheet: one empty line is left, which the keypad edits.
     public func clear() {
         guard history.present.canClear else { return }
-        cancelReplacement()
+        stopAsking()
         step {
             apply(.clear)
             if let line = lines.last { edit(line.id) }

@@ -26,20 +26,18 @@ import XCTest
     /// the size the simulator has or at the largest there is. With `heldUp` the app
     /// is held up for that many seconds from each touch of its lines, as a busy one
     /// is, and is told only then of what the finger did meanwhile. If it `turns`, it
-    /// asks the system to turn it on its side. Its keypad has the key of the brace, which
-    /// it has not otherwise, if it `hasBrace`. A test that `opensMenus` of the bar has
+    /// asks the system to turn it on its side. A test that `opensMenus` of the bar has
     /// the system draw them with no animation: the first that a slow app opens can go
     /// on being animated until it is closed, and XCTest waits a minute for that before
     /// and after a touch. On GitHub's machine 19 of 20 did, and left it so slow that the
     /// app often could not be ended.
     init(
         worksheet: URL, opening lines: [String]..., plotted: Bool = false, textIsLargest: Bool = false,
-        heldUp: Double? = nil, turns: Bool = false, plotting: Set<String> = [], hasBrace: Bool = false,
-        opensMenus: Bool = false
+        heldUp: Double? = nil, turns: Bool = false, plotting: Set<String> = [], opensMenus: Bool = false
     ) {
         let app = Self.launched(
             on: worksheet, opening: lines, plotted: plotted, textIsLargest: textIsLargest, heldUp: heldUp,
-            turns: turns, plotting: plotting, hasBrace: hasBrace, opensMenus: opensMenus)
+            turns: turns, plotting: plotting, opensMenus: opensMenus)
         self.init(app)
     }
 
@@ -52,8 +50,7 @@ import XCTest
     /// The app as it is started, which may show nothing yet.
     static func launched(
         on worksheet: URL, opening lines: [[String]], plotted: Bool = false, textIsLargest: Bool = false,
-        heldUp: Double? = nil, turns: Bool = false, plotting: Set<String> = [], hasBrace: Bool = false,
-        opensMenus: Bool = false
+        heldUp: Double? = nil, turns: Bool = false, plotting: Set<String> = [], opensMenus: Bool = false
     ) -> XCUIApplication {
         if !lines.isEmpty {
             do {
@@ -69,7 +66,6 @@ import XCTest
         app.launchEnvironment["OPERAND_WORKSHEET_FOLDER"] = worksheet.path(percentEncoded: false)
         if let heldUp { app.launchEnvironment["OPERAND_HELD_UP"] = "\(heldUp)" }
         if turns { app.launchEnvironment["OPERAND_TURNED"] = "1" }
-        if hasBrace { app.launchEnvironment["OPERAND_BRACE_KEY"] = "1" }
         if opensMenus { app.launchEnvironment[stillMenus] = "1" }
         app.launch()
         return app

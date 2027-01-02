@@ -76,9 +76,9 @@ in the README, that names a test that does not exist or a check that
   in what is typed for a name to be replaced with, and in a full brace, it is dim and a
   press changes nothing. A definition is no relation there, whether by `:=` or as
   `f(x) = x²` where that defines f, since no row defines and the lines below would
-  lose f. **The key is on no keypad yet**, as no operation takes a system: its cell,
-  the last of Calc's, is empty, and only a test puts it there.
-  <!-- test: KeypadTests.theBraceIsOnNoKeypadAndItsCellIsEmpty -->
+  lose f. The key is on the tab Calc, beside `f(x)`, and is drawn as a brace before two
+  blank rows.
+  <!-- test: KeypadTests.theBraceIsBesideTheFunctionAndDrawnWithTwoRows -->
   <!-- test: ExpressionCoreTests.theKeyPutsInASystemAndAddsARowBelowTheCursors -->
   <!-- test: ExpressionCoreTests.aLineThatIsOneRelationIsTheFirstRowAndAnyOtherTakesNoSystem -->
   <!-- test: ExpressionCoreTests.theRelationIsMovedIntoTheRowAsItIs -->
@@ -472,6 +472,27 @@ in the README, that names a test that does not exist or a check that
   <!-- test: OperationsTests.badgesComeInTheTablesOrderAndThenTheOrderTheNamesFirstAppear -->
   <!-- test: OperationsTests.aBoundVariableIsNotOffered -->
   <!-- test: OperationsTests.aSelectionWithNoMeaningIsOfferedNothing -->
+- A system whose every row is an equation is offered Solve and nothing else, once, for the
+  letters one rule picks, which gives each row one of its own: (1) a letter alone on the left of a row, one for each row; (2) then x, y
+  and z, while a row that holds one has none of its own; (3) then other letters, until there are
+  as many as rows, the first in each row with none of its own yet and then in the order
+  they come. So `x + y = s, x − y = d` is for x and y, `y = m·x + c, y = 0` for x and y, and
+  `y = 2x + c, c = 3` for y and c. A letter with a value above is a number, and is not picked.
+  The rule is held to sixty systems, with what is wanted of each written down before there
+  was a rule. It gives that for 56, and for the other four what it does give is written
+  beside: `x + y + z + w = 10, x − y = 2, z = w` leaves w a letter, `Q = a − b·P, Q = c + d·P`
+  is for Q and c, not Q and P, `T − m·g = m·a, M·g − T = M·a` for T and M, not T and a, and
+  `x = v·t, y = 0, y = h − 5t²` for x, y and h, not t.
+  <!-- test: OperationsTests.theRulePicksWhatAPersonWants -->
+  <!-- test: OperationsTests.theyComeInTheOrderAnAnswerIsWritten -->
+  <!-- test: OperationsTests.eachRowHasAnUnknownOfItsOwn -->
+  <!-- test: OperationsTests.aLetterWithAValueAboveIsNotFound -->
+  <!-- test: OperationsTests.tenRowsHaveTen -->
+  <!-- test: OperationsTests.aSystemOfEquationsIsOfferedSolveAloneForWhatItIsSolvedFor -->
+- A system can be solved for any of its letters that has no value above, one or more, and for
+  nothing else.
+  <!-- test: OperationsTests.aSystemCanBeSolvedForAnyOfItsLetters -->
+  <!-- test: WorksheetTests.anOfferForWhatTheSystemHasNotIsRefused -->
 
 ## Engine
 
@@ -570,7 +591,9 @@ in the README, that names a test that does not exist or a check that
   hold, it says that others are not given. A number that cannot be told from 0 refuses the
   whole. Equations with too many kinds of number for their size, or an answer
   too long to read, are too large. Equations that are not linear in the unknowns it says it
-  cannot solve. In the app nothing asks for more than one unknown yet.
+  cannot solve: `x + y = 3, x·y = 2` says "No way to solve this was found.", with nothing
+  named to try.
+  <!-- test: EngineInterfaceTests.ofASystemNotSolvedNothingIsNamedToTry -->
   <!-- test: SymPyEngineTests.oneSolutionNoneAndNoEndOfThemComeBackEachAsItsCases -->
 - An unknown matrix X of a size that is asked for is solved for by the same elimination, as its entries. The sides are
   multiplied out in the order typed, and each entry is one equation, so A·X = B, X·A = B, A·X·C + D = B and
@@ -885,17 +908,18 @@ in the README, that names a test that does not exist or a check that
   of one selected is offered Plot alone, where it has one sign and x or y, and else the
   bubble beside the line says "An inequality is kept as it is typed."; a line an
   operation made that is edited to say one says "This cannot be done to an inequality." and asks the engine nothing; and
-  the bridge refuses one it is sent. A system is the same: it has no answer, no
-  badge and no curve, and the sentences are "A system is kept as it is typed." and
-  "This cannot be done to a system.". A row of one never defines a name, though it
-  starts `f(x) =`.
+  the bridge refuses one it is sent. A system with an inequality in it is the same, and the
+  bubble says "A brace with an inequality is not solved."; a line that is solved, edited
+  to hold one, says "This cannot be done to an inequality.", and one any other operation
+  made, edited to a system, "This cannot be done to a system.". A system has no curve. A row
+  of one never defines a name, though it starts `f(x) =`.
   <!-- test: WorksheetTests.anInequalityIsShownAsTypedAndAsksNothing -->
   <!-- test: WorksheetTests.aChainAndASystemAreShownAsTypedAndAskNothing -->
   <!-- test: WorksheetTests.aSystemWithABlankRowSaysThatABoxIsEmptyAndAsksNothing -->
   <!-- test: WorksheetTests.aRowThatStartsAsAFunctionDoesDefinesNothing -->
-  <!-- test: WorksheetTests.everyOperationRefusesAnInequalityAChainAndASystemAndAsksNothing -->
-  <!-- test: OperationsTests.aChainAndASystemAreOfferedNothingAndASentenceSaysSo -->
-  <!-- test: AppUITests.aChainAndASystemHaveNoBadgeAndSayWhy -->
+  <!-- test: WorksheetTests.everyOperationRefusesAnInequalityAChainAndASystemWithOneAndAsksNothing -->
+  <!-- test: OperationsTests.aChainAndASystemWithOneAreOfferedNothingAndASentenceSaysSo -->
+  <!-- test: AppUITests.aChainAndASystemWithOneHaveNoBadgeAndSayWhy -->
   <!-- test: OperationsTests.anInequalityIsOfferedNothingAndASentenceSaysSo -->
   <!-- test: AppUITests.anInequalitySelectedWholeIsOfferedPlotAloneOrSaysThatNoOperationTakesOne -->
   <!-- test: OperationsTests.whatIsNotAHeightOverOneNameSaysWhy -->
@@ -1929,15 +1953,14 @@ the engine's queue over a scripted engine.
   place in a line and in what goes in place of a name, as its four parts typed
   one by one would and as one step to undo. Over a selection it puts f and
   brackets around it. It always says f, whatever the section defines, and is
-  never dimmed. The key is one cell wide. The last of the tab's twelve cells has
-  no key, nor have the last two of More's, and every key one cell wide is where
-  Basic's is in the same cell and as large.
+  never dimmed. The key is one cell wide. The last two of More's twelve cells have
+  no key, and every key one cell wide is where Basic's is in the same cell and as large.
   <!-- test: AppUITests.aFunctionIsDefinedByItsKeyAndCalledOnTheNextLine -->
   <!-- test: AppUITests.itTypesWhatItShowsAnywhereInALineInOneStep -->
   <!-- test: AppUITests.overASelectionItPutsFAroundItInOneStep -->
   <!-- test: AppUITests.itAlwaysTypesFAndIsNeverDim -->
   <!-- test: ExpressionCoreTests.eachRowOfTheTableGivesItsTreeAndCursor -->
-  <!-- test: KeypadTests.theOnlyEmptyCellsAreAtTheEndOfCalcAndOfMore -->
+  <!-- test: KeypadTests.theOnlyEmptyCellsAreAtTheEndOfMore -->
   <!-- test: KeypadTests.aCellWithNoKeyMovesNoOtherKey -->
 - `f(x)` shows a small g and h at its top, and a press held on it offers
   `g(x)` and `h(x)` as one held on `=` offers `<`. VoiceOver calls the key "f of
@@ -2788,6 +2811,45 @@ the engine's queue over a scripted engine.
   it first.
   <!-- test: OperationsTests.anOperationWithItsArgumentsIsCalledWhatItsBadgeSays -->
   <!-- test: AppUITests.aLineABadgeMadeSaysItsOperationAndALineTypedSaysNone -->
+- Solve is the first tool of a system, for the whole of it, whether the caret is in it, once the
+  button at the line's end is touched, or it is selected. It says what it finds, "Solve for x and y",
+  which is also what VoiceOver reads and the name of the line it makes. That line holds the
+  system as it was typed and shows what every unknown is, in one step to undo. The tools then go,
+  with the selection if the system was selected, and the list shows that line with its answer until a key,
+  a touch or a drag, though the system goes out of view for it, as in the largest text. A system with a
+  blank row has no such tool, and one with no letter to find says so. `make test-ui` types a
+  system of two and one of three, solves each and undoes it.
+  <!-- test: AppUITests.solveIsTheFirstToolOfASystem -->
+  <!-- test: AppUITests.aSystemIsSolvedInOneStepAndUndoneInOne -->
+  <!-- test: AppUITests.theLineThatSolvesASystemIsShownUntilAKeyOrATouch -->
+  <!-- test: AppUITests.theLineThatSolvesASystemIsInViewOrItsAnswerIs -->
+  <!-- test: AppUITests.aSystemBeingSolvedIsStoppedByACancel -->
+  <!-- test: WorksheetTests.theEngineIsAskedForTheLettersTogetherOrForOneByItsName -->
+  <!-- test: WorksheetTests.aSystemThatCannotBeSolvedIsOfferedNothing -->
+  <!-- test: OperationsTests.aSystemWithNoLetterToFindSaysSo -->
+  <!-- test: WorksheetTests.aFunctionInARowIsWhatItIsDefinedAs -->
+- "Other letters…", which VoiceOver reads as "Solve for other letters", is after Solve where a
+  system has a letter that is not solved for, or more unknowns than rows. It opens a row above
+  the keypad with a key for each letter, ringed and in amber while it is on, those Solve picks to
+  begin with, under the name the line will have. Solve or `EXE` adds the line, in one step; neither does anything
+  while no letter is on. The other keys are dim, as nothing is typed. Cancel, a touch on a line and an undo
+  close the row and add nothing, as they do the row of Substitute. The letters are on one row with the buttons
+  where they fit, and otherwise on one of their own that scrolls sideways.
+  <!-- test: WorksheetTests.otherLettersAreForASystemThatHasThem -->
+  <!-- test: AppUITests.otherLettersAreTurnedOnAndOffAndTheKeypadSolvesForThem -->
+  <!-- test: AppUITests.theChoiceIsClosedWithNothingAdded -->
+  <!-- test: AppUITests.theRowOfLettersRenders -->
+- A letter of a system that a line above gives a value is that number, and the system's line
+  says so where an answer would be, as "x is 2, from above", and the line that solves it
+  beside its name. Up to three are said with their numbers; more, or one that is no number of
+  up to 8 characters, are said to have values above. A letter that is solved for and is
+  defined above later refuses the line, and says that it cannot be the variable.
+  <!-- test: WorksheetTests.aLetterWithAValueAboveIsThatNumberAndTheLineSaysSo -->
+  <!-- test: WorksheetTests.anUnknownThatIsDefinedLaterRefusesTheLine -->
+  <!-- test: AppUITests.aLetterWithAValueAboveIsNotOffered -->
+- A system that is solved is saved with its letters and its answer, and is as it was once it is
+  opened: for two letters or more in version 10 of the file, and for one in version 9.
+  <!-- test: WorksheetTests.aSystemSolvedIsSavedAndReadBackWithItsAnswer -->
 - A tap on "Substitute for x" asks what goes in place of `x`: a row above
   the keypad shows `x =` and an empty slot, which the keypad fills in the
   editor a line is typed in, and the line acted on stays as it is. `EXE`
@@ -2827,7 +2889,8 @@ the engine's queue over a scripted engine.
   <!-- test: WorksheetTests.theLineIsSavedAndReopenedWithWhatWasPutInPlaceAndItsAnswer -->
   <!-- test: SymPyEngineTests.whatGoesInPlaceOfANameGoesThereOnceAndIsNotBoundByATemplate -->
 - Help, opened from the toolbar's menu, says how a function is defined and called,
-  with "defines f" beside the definition as its line has it, and what each key
+  with "defines f" beside the definition as its line has it, how equations are solved
+  together, and what each key
   offers while it is held, as "eˣ offers e", then lists every operation of the table as its worked examples, then Plot as a plotted line, and a long press on a badge
   shows its own, on a sheet as tall as that is, which `make test-ui` opens. Each operation's
   is drawn by the views a worksheet line is drawn by: the operation's name,

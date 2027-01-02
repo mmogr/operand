@@ -1,5 +1,4 @@
 import ExpressionCore
-import Operations
 import Worksheet
 
 /// Selecting by touch on the session. Each gesture on a line other than the
@@ -32,16 +31,17 @@ extension Session {
 
     /// What the bubble beside the line says of the selected level when nothing,
     /// Plot among it, is offered on it for a reason worth saying
-    /// (`OperationTable.sentence(for:)`).
+    /// (`Line.sentence(for:)`).
     public var noOffers: String? {
-        guard replacing == nil, !offersPlot, let selection = editor.selection else { return nil }
-        return editor.path.first { $0.selection == selection }.flatMap(OperationTable.sentence(for:))
+        guard !isAsking, !offersPlot, let selection = editor.selection, let line = history.present.line(editing)
+        else { return nil }
+        return editor.path.first { $0.selection == selection }.flatMap { line.sentence(for: $0) }
     }
 
     /// Makes the line `id` the one the keypad edits, if it is not; `false`
     /// when the worksheet has no such line.
     private func open(_ id: LineID) -> Bool {
-        cancelReplacement()
+        stopAsking()
         guard id != editing else { return true }
         guard let line = history.present.line(id) else { return false }
         editing = id

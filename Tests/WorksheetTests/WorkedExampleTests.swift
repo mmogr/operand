@@ -1,3 +1,4 @@
+import EngineInterface
 import ExpressionCore
 import Operations
 import Testing
@@ -9,6 +10,19 @@ import Testing
 struct WorkedExampleTests {
     private static func operation(_ id: OperationID) throws -> Operation {
         try #require(OperationTable.operations.first { $0.id == id })
+    }
+
+    /// What an answer of one case with one solution says, as a system of what it gives.
+    private static func meaning(of cases: CasesForm) throws -> Structure? {
+        guard cases.shown.count == 1, cases.others.isEmpty, !cases.leavesSomeOut,
+            case .solutions(let solutions) = cases.shown[0].content, solutions.count == 1
+        else { return nil }
+        return .operation(
+            .system,
+            try solutions[0].parts.flatMap(\.pieces).map { piece in
+                guard case .maths(let tree) = piece else { throw EngineError.cancelled }
+                return try tree.read()
+            })
     }
 
     @Test func everyExampleOfTheTableIsShownWithItsInputAndItsResult() throws {
@@ -23,7 +37,9 @@ struct WorkedExampleTests {
                 case .maths(let tree): #expect(try tree.read() == example.result, "\(operation.id)")
                 case .list(let trees):
                     #expect(try .operation(.list, trees.map { try $0.read() }) == example.result, "\(operation.id)")
-                case .solutions, .cases: Issue.record("\(operation.id) has a rounded solution, or cases")
+                case .cases(let cases):
+                    #expect(try Self.meaning(of: cases) == example.result, "\(operation.id)")
+                case .solutions: Issue.record("\(operation.id) has a rounded solution")
                 case .text: #expect(line.answer.isApproximate, "\(operation.id)")
                 }
             }

@@ -67,7 +67,7 @@ struct SelectingSessionTests {
 
     /// `1 < x ≤ 3` is not drawn as a region, so it has no badge at all; and a
     /// system neither, though its rows are added and removed as a matrix's are.
-    @Test func aChainAndASystemHaveNoBadgeAndSayWhy() throws {
+    @Test func aChainAndASystemWithOneHaveNoBadgeAndSayWhy() throws {
         let chain = try SessionTests.typed(["1", "is less than", "x", "is less than or equal to", "3"])
         try SessionTests.selectAll(chain)
         #expect(try chain.editor.tree.read().chain != nil && chain.lines[0].state == .asTyped)
@@ -85,6 +85,8 @@ struct SelectingSessionTests {
         system.tap(line.id, at: Cursor(slot: .slot(.row(1), template: line.expression.root.nodes[0].id), offset: 1))
         #expect(system.editor.matrixEdits == [.addRow] && line.state == .asTyped)
         try SessionTests.selectAll(system)
-        #expect(system.offers.isEmpty && !system.offersPlot && system.noOffers == "A system is kept as it is typed.")
+        #expect(
+            system.offers.isEmpty && !system.offersPlot
+                && system.noOffers == "A brace with an inequality is not solved.")
     }
 }
