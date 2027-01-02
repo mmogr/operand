@@ -62,19 +62,19 @@ class CasesTests(unittest.TestCase):
         self.assertEqual(one(OTHER, A, (), [["ne", B, 0]])["others"], "not-given")
 
     def test_the_names_an_answer_holds_for_only_some_values_of_are_said_beside_why(self):
-        # Of ∫₀¹ 1/(t + a⁴ − 2a³ + 5a² − 3a + 7) dt = a(1 − r²)/(1 − r) the names are said by the integral,
-        # which is too long to say more of, and the remark is of what the root is divided by.
-        whole = ["add", ["pow", A, 4], ["mul", -2, ["pow", A, 3]], ["mul", 5, ["pow", A, 2]], ["mul", -3, A], 7]
-        r, t = coding.Name("r"), coding.Name("t")
-        equation = ["eq", ["integral", ["div", 1, ["add", t, whole]], t, 0, 1],
-                    ["div", ["mul", A, ["add", 1, ["mul", -1, ["pow", r, 2]]]], ["add", 1, ["mul", -1, r]]]]
-        data = coding.encoded_request("solve", equation, [r])
-        found = json.loads(bridge.reply(data))
+        divided, asked = "not-where-it-divides-by-zero", ("solve", ["eq", ["mul", B, X], A], [X])
+        answer = cases.of_one(asked, [(["eq", X, ["div", A, B]], False)], "symbolically", {divided}, [A])
+        found = json.loads(answer)
         self.assertEqual(found["cases"][0]["where"], [["some", "a"]])
-        self.assertEqual(found["cases"][0]["remarks"], ["not-where-it-divides-by-zero"])
+        self.assertEqual(found["cases"][0]["remarks"], [divided])
         # And a test that states a reply sees both.
-        stated = json.loads(replies.reply(data))
-        self.assertEqual((stated["only-where"], stated["remarks"]), (["a"], ["not-where-it-divides-by-zero"]))
+        stated = json.loads(replies.said(coding.encoded_request(*asked), answer))
+        self.assertEqual((stated["only-where"], stated["remarks"]), (["a"], [divided]))
+        # An integral that can say no more than the names is not given, and no equation with it is solved.
+        whole = ["add", ["pow", A, 4], ["mul", -2, ["pow", A, 3]], ["mul", 5, ["pow", A, 2]], ["mul", -3, A], 7]
+        t = coding.Name("t")
+        equation = ["eq", ["integral", ["div", 1, ["add", t, whole]], t, 0, 1], X]
+        self.assertEqual(json.loads(bridge.reply(coding.encoded_request("solve", equation, [X])))["failed"], "check-failed")
 
     def test_what_is_to_hold_is_written_in_one_order_each_thing_once(self):
         root, pi = ["div", B, A], ["constant", "pi"]

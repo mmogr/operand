@@ -2956,6 +2956,21 @@ the engine's queue over a scripted engine.
   stays, and `√(2 + √2)` has no other writing.
   <!-- test: SymPyEngineTests.aRootOfANumberWithARootIsWrittenWithoutTheOuterOne -->
   <!-- test: SymPyEngineTests.anIntegralWhoseTermsCancelForItIsGivenInOne -->
+- An integral whose line is not real all the way, as a root or a logarithm of what goes below 0 is not, is held to the
+  integral of the line in complex numbers along the real ones, whatever the antiderivative it is made of does between the
+  ends: `∫₁ᵉ (7 − 3x)·√(6 − 5x) dx` begins with 188/375, where SymPy has −188/375 of an antiderivative whose slope is the
+  line below 6/5 and minus the line above it. One of numbers alone that nothing shows, as `∫₋₃¹ ln(ln x) dx`, says "The
+  answer could not be confirmed, so it is not shown." No form without i is looked for of a line that is not real, as one
+  held to a hundred-thousandth of the size of the whole line can have lost a part that is small beside it: that of
+  `7000000x² + ln(6 − 3x)` from 2 to 4 has 2π·i. With a letter it is held so at numbers for the letter in each stretch
+  of its values between two at which something in it may break: `∫₁ᵉ ln(p − x) dx` is right for a p between 1 and e as for
+  any other. Where no antiderivative is right for every value, the answer says for which it is, as that of
+  `eˣ·cos x − x²/√(x² + b)` from 0 to π holds only where b·(b + π²) > 0; and where it cannot say which, as for
+  `∫₀⁴ ln(x² + bx + 5) dx`, it is not given.
+  A part that is less than a hundred-thousandth of the size of the whole line is not seen to be wrong: for b below −6
+  `∫ ln((b − 3x)/(−3x − 1)) + eˣ dx` from −2 to b² is given 7.33i, where it is 5π/3·i beside a real part of 10²¹.
+  <!-- test: SymPyEngineTests.anIntegralWhoseAntiderivativeJumpsIsTheLines -->
+  <!-- test: SymPyEngineTests.anIntegralWithALetterIsRightWhereItsAntiderivativeWouldJump -->
 - An integral from one number to another is held to that integral worked out in
   numbers, wherever the line is real from the one end to the other. Each other name in it is tried on both sides of 0, on four
   scales from about a hundredth of the size of the ends to sixteen times it, and where something in the line of the
@@ -2998,7 +3013,7 @@ the engine's queue over a scripted engine.
 - One that has a pole between its ends for some values of its letters says for which it has none: `∫₀¹⁰ 1/(x − a)² dx` is
   `10/(a·(a − 10))` only where a·(a − 10) > 0, and `∫₀¹ 1/(x + a) dx` is `ln(a + 1) − ln a` only where a·(a + 1) > 0.
   Where what is over it is 0 at the same place there is no pole to say: `∫₀⁴ (x − a²)/(√x − a) dx` is `4a + 16/3` for every a.
-  Where what is asked is too long to say, as of `1/(x² − a·x + 1)` from 0 to 2, the letters alone are said.
+  Where what is asked is too long to say, as of `1/(x² − a·x + 1)` from 0 to 2, it is not given.
   <!-- test: SymPyEngineTests.anIntegralWithALetterSaysWhereItHasNoPole -->
 - An integral of a line that is real is given in a form that is real, with no i in it: `∫ 1/(x² + a²) dx` is
   `tan⁻¹(x/a)/a`, `∫ √(a² − x²) dx` is `a²·sin⁻¹(x/|a|)/2 + x·√(a² − x²)/2`, `∫ 1/cos x dx` is
@@ -3994,7 +4009,9 @@ the wrong reason. What holds an integral with another name in it to its line is 
 an answer that is wrong only in a stretch of the name's values that no number tried is in is given as checked, and
 so can one whose line has a pole between the ends for some of them be, where it is divided by what is not of the
 first or the second degree and turns more than once: the names are given numbers at which that is 0 a third of the
-way along, and at no other place. A point is passed over where the line is too large or too small for a double, as a
+way along, and at no other place. Where a break of the line or
+of an antiderivative comes to an end, or two of them come together, they are given numbers on each side, but two such
+places nearer to one another than a fifth of either may be taken for none. A point is passed over where the line is too large or too small for a double, as a
 normal curve is far from its middle. An integral to a letter
 of a line that is no quotient in the sines and cosines of one angle is refused where what SymPy has for it jumps, as
 those of `x + 1/(2 + cos x)` and `1/(2 + cos(a·x))` are. A name at which the answer divides by 0, as that of `ln(x + a)` from −1 to 1 has

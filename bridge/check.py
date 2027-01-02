@@ -393,8 +393,16 @@ class Checks:
         # What each integral worked out so far asks of the other names to be what it came to (templates.py), and what
         # the one being worked out does.
         self.asked, self.asks = [], []
+        # The antiderivatives of the one being worked out (templates._Whole).
+        self.whole = None
         # Whether what is asked holds of what Substitute puts in for a name.
         self.is_met = True
+
+    def whole_of(self, template, made):
+        """What `made` makes of `template`, once for as long as that is the one being worked out."""
+        if self.whole is None or self.whole.template != template:
+            self.whole = made(template)
+        return self.whole
 
     def over_reals_again(self):
         """New checks for the same request asked again over the real

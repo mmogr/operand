@@ -18,6 +18,17 @@ part and of its two halves, and of the halves' halves, until the two agree. So
 a kink, and a root of 0 at an end, is halved down to. A pole, and a line that
 swings for ever, does not come to agree, and there nothing is told.
 
+A line that is not real all the way, as √(6 − 5x) from 1 to 2, is integrated by the same rule in complex numbers
+along the same real numbers, cut where it may break. That has no antiderivative in it, so an answer is right where it
+is the same whatever the antiderivative it is made of does on the way. One that is far smaller than the line's size is
+asked for closer (`_closer`).
+
+With letters an answer may be right for some and not for others, as one with ln(p − x) in it is where p is not between
+the ends. What parts its values is where a break of the line or of an antiderivative comes to an end, or two of them
+come together, and where the answer has a break itself (jumps.edges). Each letter is given a number near each end of
+every stretch between two of those that are next to one another, and near the outermost and far past it, with
+each other letter in the middle of every stretch of its own (`_in_each_stretch`).
+
 An answer is said not to be the integral only where both numbers are known well
 enough to say so (`_differs`): the integral of finer parts, of a line whose
 doubles are its values, and the answer worked out with more digits until it
@@ -30,7 +41,7 @@ a pole at a place that is not read off the line.
 
 import sympy
 
-from . import build, check, decide, pieces, rows, sample, searches, write
+from . import build, check, decide, jumps, pieces, rows, sample, searches, write
 from .sentences import Failed
 
 # What an answer is found to be: the integral at each point; not it at one; the integral at each point where the
@@ -64,6 +75,13 @@ MOST_PLACES, INSIDE, OUTSIDE = 3, (0.35,), (-0.15, 1.15)
 # How many parts an answer may have to be worked out at points: one of 10,649 took 2.6 s at each, and of 2,124 0.06.
 LONGEST = 4000
 INFINITE, INFINITIES = float("inf"), (sympy.oo, -sympy.oo)
+# Where an integral is no more than SMALL of the size of its line, how near its halves and an answer are to be to it.
+SMALL, CLOSER = 1e-3, (1e-11, 1e-9)
+# How many places of what may break a row of a letter's values is looked at for, how many values are in it, and how far
+# into a stretch it is given a number from each end, against the stretch.
+MOST_EDGES, ROW, NEAR_AN_END = 24, 19, 0.06
+# How many points at which the line is not real are tried on each side, beside those in each stretch.
+MOST_NOT_REAL = 6
 SIDES = {1: (0.0, INFINITE), -1: (-INFINITE, 0.0)}
 
 
@@ -157,21 +175,26 @@ def _parts(start, end, fine):
     return zip(places, places[1:])
 
 
-def bears_out(found, template, ranges, asked=()):
-    """Whether `found` is what `template`, an integral from one number to another, comes to: WRONG where it is not
-    at a point, HELD where it is on each scale of each name, for each choice of sides, but for where the line is not
-    real, or is too large or too small, at each point tried; PARTLY where it is at each that is told and the numbers
-    did not settle at one; and UNTOLD where none is told, or it is too long (LONGEST), or of what has no writing or no
-    decimals. `ranges` is as `ranges_in` gives it. Nothing is told at a point where one of the statements `asked`
-    (decide.Asked) does not hold. Where that is None, as it is not told where the line has a pole, it is tried where what
-    it is divided by is 0 between the ends too."""
-    if any(count > LONGEST for count, _ in enumerate(sympy.preorder_traversal(found))):
+def bears_out(found, template, ranges, asked=(), whole=None):
+    """Whether `found` is what `template`, an integral from one number to another, comes to: WRONG where it is not at a
+    point, HELD where it is on each scale of each name, for each choice of sides, but for where the line is too large
+    or too small, at each point tried; PARTLY where it is at each that is told and the numbers did not settle at one;
+    and UNTOLD where none is told, or it is of what has no writing or no decimals, or has letters and is too long
+    (LONGEST). One whose line is not real, of which nothing is told, is WRONG, as poles.py looks for no pole in it.
+    `ranges` is as `ranges_in` gives it. `whole` (templates._Whole) has the antiderivatives, and is told where the line
+    is never real. Nothing is told at a point where one of `asked` (decide.Asked) does not hold. Where that is None, as
+    it is not told where the line has a pole, it is tried where what it is divided by is 0 between the ends too."""
+    names = template.free_symbols
+    if names and any(count > LONGEST for count, _ in enumerate(sympy.preorder_traversal(found))):
+        return UNTOLD
+    has_a_writing = is_written(found, True)
+    if names and not has_a_writing:
         return UNTOLD
     try:
-        write.write(found, True)
-        integral = _Asked(found, template, ranges, asked)
+        integral = _Asked(found, template, ranges, asked, whole.found() if whole and names else ())
     except (Failed, sample.Unsampled):
         return UNTOLD
+    integral.has_a_writing = has_a_writing
     searches.refuse()
     try:
         told, untold = False, False
@@ -180,6 +203,10 @@ def bears_out(found, template, ranges, asked=()):
                 if said == WRONG:
                     return WRONG
                 told, untold = told or said == HELD, untold or said == UNTOLD
+        if whole and told and not integral.is_real:
+            whole.is_never_real = True
+        if integral.not_real and not told:
+            return WRONG
         return (PARTLY if untold else HELD) if told else UNTOLD
     except sample.Unsampled:
         return UNTOLD
@@ -229,8 +256,9 @@ def is_so_for_all(found, template):
 class _Asked:
     """An integral and what it may come to, to be asked of at points."""
 
-    def __init__(self, found, template, ranges, asked=()):
+    def __init__(self, found, template, ranges, asked=(), whole=()):
         (variable, low, high), = template.limits
+        self.symbol, self.not_real, self._cuts, self.has_a_writing, self.is_real = variable, 0, None, True, False
         self.asked = asked or ()
         self.found, self.variable = build.as_read(found), variable.name
         self.line = build.as_read(template.function)
@@ -241,7 +269,10 @@ class _Asked:
         self.between = {name: tuple(map(float, ranges[name])) for name in self.names if ranges.get(name)}
         self.loose = [name for name in self.names if name not in self.between]
         # Where a pole is not told of, a name is given numbers that put one between the ends, if any do.
-        self.places = (_Divided.each_in(self.line, variable) if asked is None else []) + _places(self.line, variable)
+        poles = _Divided.each_in(self.line, variable) if asked is None else []
+        self.places, self.may_have_a_pole = poles + _places(self.line, variable), bool(poles)
+        self.edges = [write.write(edge) for edge in jumps.edges([self.line, *whole], self.found, variable, (low, high))
+                      if is_written(edge)][:MOST_EDGES] if self.names else []
         sizes = [abs(float(end)) for end in (low, high) if end.is_number and end.is_finite]
         self.reach = max(sizes, default=0.0) or 1.0
         if low.free_symbols | high.free_symbols:
@@ -257,14 +288,18 @@ class _Asked:
         then with each place of the line between the ends; and, where the line was real at none, outside them."""
         sides = dict(zip(self.loose, sides))
         between = self.between | {name: SIDES[side] for name, side in sides.items()}
-        real = 0
+        real, self.not_real = 0, 0
         for number in range(TRIES if self.names else 1):
             scales = [(name, sides.get(name), (number + place * (1 + number // len(SCALES))) % len(SCALES))
                       for place, name in enumerate(self.names)]
             if real >= ON_EACH and not any(self.left.get(each, 1) for each in scales):
                 continue
-            said = self.at({name: self._drawn(SCALES[scale], *between[name]) for name, _, scale in scales})
-            if said is not None:
+            before = self.not_real
+            said = self.at({name: self._drawn(SCALES[scale], *between[name]) for name, _, scale in scales},
+                           self.not_real < MOST_NOT_REAL)
+            if said is not None and self.not_real > before:
+                yield said
+            elif said is not None:
                 real += 1
                 yield said
                 for each in scales:
@@ -277,13 +312,73 @@ class _Asked:
                         break
                     near = {each: self._drawn(1, *between[each]) for each in self.names}
                     put = self._put(place, along, name, near, *between[name])
-                    said = self.at(put) if put else None
-                    if said == UNTOLD and isinstance(place, _Divided) and not self._is_real(put):
-                        said = None
+                    said = (self._at_a_place(put) if isinstance(place, _Divided) else self.at(put)) if put else None
                     if said is not None:
                         self.put.add(tried)
                         yield said
                         break
+        # By numbers of their own, so that those above are the same whatever edges there are.
+        self.points, points = check.Points(check.SEED), self.points
+        for name in self.names if self.edges else ():
+            near = {each: self._drawn(1, *between[each]) for each in self.names}
+            for number in self._in_each_stretch(name, near, *between[name]):
+                for put in self._with_each_other({**near, name: number}, name, between):
+                    said = self._at_a_place(put)
+                    if said is not None:
+                        yield said
+        self.points = points
+
+    def _at_a_place(self, values):
+        """What `at` tells, but None where the numbers did not settle, unless the line may have a pole there and the answer is
+        a real number all the same."""
+        said = self.at(values)
+        return None if said == UNTOLD and not (self.may_have_a_pole and self._is_real(values)) else said
+
+    def _with_each_other(self, values, name, between):
+        """`values`, where `name` is the only letter; or those with each other letter in the middle of every stretch of its
+        own, as an answer can be wrong where two are in one stretch each and nowhere else."""
+        if len(self.names) == 1:
+            yield values
+        for other in self.names:
+            if other != name:
+                for number in self._in_each_stretch(other, values, *between[other], along=(0.5,)):
+                    yield {**values, other: number}
+
+    def _in_each_stretch(self, name, values, low, high, along=(NEAR_AN_END, 1 - NEAR_AN_END)):
+        """Numbers for `name` from `low` to `high`, `along` every stretch that those at which an edge is 0 part it into, and
+        as far past the outermost."""
+        ends = sorted({end for end in (low, high) if abs(end) < INFINITE} | self._where_0(name, values, low, high))
+        if not ends:
+            return []
+        apart = [one for one, other in zip(ends, ends[1:]) if other - one > 1e-9 * self.reach] + ends[-1:]
+        found = []
+        for one, other in zip(apart, apart[1:]):
+            found += [one + (other - one) * part for part in along]
+        for end, way, is_open in ((apart[-1], 1, high == INFINITE), (apart[0], -1, low == -INFINITE)):
+            if is_open:
+                found += [end + way * out * max(self.reach, abs(end)) for out in along]
+        return found
+
+    def _where_0(self, name, values, low, high):
+        """Where between `low` and `high` one of the edges goes past 0 as `name` does, with the other `values`."""
+        row = [low + (high - low) * step / (4 * ROW) for step in range(4 * ROW + 1)] if low > -INFINITE and high < INFINITE else \
+            [(1 if high == INFINITE else -1) * self.reach * 2.0 ** (step / 4) + (low if high == INFINITE else high)
+             for step in range(-2 * ROW, 2 * ROW)]
+        others, found = {each.name: value for each, value in values.items() if each != name}, set()
+        for edge in self.edges:
+            height = _or_none(sample.function(edge, name.name, others))
+            heights = [height(number) for number in row]
+            for first, second, one, other in zip(row, row[1:], heights, heights[1:]):
+                if one is None or other is None or one * other > 0 or one == other:
+                    continue
+                for _ in range(50):
+                    middle = (first + second) / 2
+                    value = height(middle)
+                    if value is None:
+                        break
+                    first, second = (middle, second) if value * one > 0 else (first, middle)
+                found.add(second)
+        return found
 
     def _drawn(self, scale, low, high):
         """A number between `low` and `high`, one of them finite at least: a half to twice `scale` times the size
@@ -345,31 +440,33 @@ class _Asked:
         numbers = self._doubles(values)
         return [end if isinstance(end, float) else sample.function(end, "", numbers)(0.0) for end in self.ends]
 
-    def at(self, values):
+    def at(self, values, is_any=True):
         """What is told with a number for each name: HELD, WRONG or UNTOLD; "" where the line is too large or too
-        small to tell of; and None where it is not real all the way, or what is asked does not hold."""
+        small to tell of; and None where what is asked does not hold, or, but for where `is_any`, the line is not real all
+        the way."""
         if not all(is_met(one, values) for one in self.asked):
             return None
         numbers = self._doubles(values)
-        cuts = [0.0, *(way * value for value in numbers.values() for way in (1, -1))]
-        for place in self.places:
-            if isinstance(place, _Divided):
-                continue
-            try:
-                cuts += _at_place(place, numbers)
-            except sample.NO_VALUE:
-                continue
+        cuts = [0.0, *(way * value for value in numbers.values() for way in (1, -1)), *_all_at(self.places, numbers)]
+        exactly = {name: sympy.Rational(value) for name, value in values.items()}
         try:
             start, end = self._ends(values)
             line = sample.function(self.written, self.variable, numbers)
             wanted, size = area(line, start, end, cuts)
+            self.is_real = True
         except ValueError:
-            return None
+            return self._where_not_real(values, exactly, cuts) if is_any else None
         except Untold:
             return UNTOLD
         except (Beyond, ArithmeticError):
             return ""
-        exactly = {name: sympy.Rational(value) for name, value in values.items()}
+        return self._against(wanted, size, exactly, line, (start, end, cuts))
+
+    def _against(self, wanted, size, exactly, line, stretch):
+        """What is told of the answer against an integral of a line and its size, worked out over a `stretch`."""
+        if not self.has_a_writing:
+            # Decimals of what has no writing can take SymPy long.
+            return UNTOLD
         given = sympy.N(self.found, check.DIGITS, subs=exactly)
         if not given.is_number:
             raise sample.Unsampled("an answer with no decimals")
@@ -379,7 +476,41 @@ class _Asked:
             again = sympy.N(self.found, check.DIGITS, subs=exactly, maxn=MORE_DIGITS[0])
             if abs(again - wanted) <= CLOSE * size:
                 return HELD
-        return self._differs(given, exactly, line, (start, end, cuts))
+        return self._differs(given, exactly, line, stretch)
+
+    def _where_not_real(self, values, exactly, cuts):
+        """What is told where the line is not real all the way."""
+        self.not_real += 1
+        if self._cuts is None:
+            self._cuts = _coefficients(jumps.breaks(self.line, self.symbol), self.symbol)
+        numbers = self._doubles(values)
+        cuts = [*cuts, *_all_at(self._cuts, numbers)]
+        try:
+            start, end = self._ends(values)
+            line = sample.function(self.written, self.variable, numbers, tables=sample.COMPLEX)
+            wanted, size = area(line, start, end, cuts)
+            said = self._against(wanted, size, exactly, line, (start, end, cuts))
+            return self._closer(wanted, size, exactly, line, (start, end, cuts)) if said == HELD else said
+        except (Untold, sample.Unsampled):
+            return UNTOLD
+        except ValueError:
+            # An end that is not real.
+            return None
+        except (Beyond, ArithmeticError):
+            return ""
+
+    def _closer(self, wanted, size, exactly, line, stretch):
+        """HELD, but for an integral that is small beside its line's size: WRONG where that is not the answer closer to, and
+        UNTOLD where it does not settle closer."""
+        if abs(wanted) > SMALL * size:
+            return HELD
+        settled, close = CLOSER
+        try:
+            wanted, size = area(line, *stretch, settled=settled)
+        except (Untold, Beyond, *sample.NO_VALUE):
+            return UNTOLD
+        given = sympy.N(self.found, check.DIGITS, subs=exactly, maxn=MORE_DIGITS[0])
+        return HELD if abs(given - wanted) <= close * size else WRONG
 
     def _differs(self, given, exactly, line, stretch):
         """What is told where `given`, the answer's decimals, is not the integral in numbers: WRONG where that is
@@ -441,9 +572,32 @@ class _Divided:
             return None
 
 
+def is_written(value, *how):
+    """Whether a value has a writing."""
+    try:
+        write.write(value, *how)
+    except Failed:
+        return False
+    return True
+
+
+def _or_none(function):
+    """A function of a number that is None where it has no value."""
+    def value(number):
+        try:
+            return function(number)
+        except sample.NO_VALUE:
+            return None
+    return value
+
+
 def is_met(asked, values):
     """Whether a statement (decide.Asked) holds with a number for each name."""
-    value, bound = (sympy.N(each, 15, subs=values) for each in (asked.value, asked.bound))
+    try:
+        value, bound = (sympy.N(each, 15, subs=values) for each in (asked.value, asked.bound))
+    except ValueError:
+        # SymPy's way of saying that a part of it has no value.
+        return False
     return bool(value.is_real and bound.is_real) and decide.RELATIONS[asked.relation](value, bound) is sympy.S.true
 
 
@@ -456,20 +610,35 @@ def _turns(line, variable):
 def _places(line, variable):
     """What of `line` is of the first or the second degree in the variable, and is under a power or in a function:
     the coefficients of each, written, from the variable's own power down."""
-    found = {}
+    inside = {}
     for part in sympy.preorder_traversal(line):
-        inside = () if not part.has(variable) else (part.base, part.exp) if part.is_Pow else \
-            part.args if isinstance(part, sympy.Function) else ()
-        for each in inside:
-            for factor in sympy.Mul.make_args(each):
-                if factor.has(variable) and factor != variable and factor.is_polynomial(variable):
-                    coefficients = sympy.Poly(factor, variable).all_coeffs()
-                    if len(coefficients) <= 3 and any(coefficient.free_symbols for coefficient in coefficients):
-                        try:
-                            found[factor] = [write.write(coefficient) for coefficient in coefficients]
-                        except Failed:
-                            continue
-    return list(found.values())
+        for each in () if not part.has(variable) else (part.base, part.exp) if part.is_Pow else \
+                part.args if isinstance(part, sympy.Function) else ():
+            inside |= dict.fromkeys(factor for factor in sympy.Mul.make_args(each)
+                                    if factor != variable and factor.free_symbols - {variable})
+    return _coefficients(inside, variable)
+
+
+def _coefficients(values, variable):
+    """The coefficients, written, of each of some values that is of the first or the second degree in the variable."""
+    found = []
+    for each in values:
+        if each.has(variable) and each.is_polynomial(variable):
+            coefficients = sympy.Poly(each, variable).all_coeffs()
+            if len(coefficients) <= 3 and all(map(is_written, coefficients)):
+                found.append([write.write(coefficient) for coefficient in coefficients])
+    return found
+
+
+def _all_at(places, numbers):
+    """Where each of some places of a line is, and turns, but for those that are not told."""
+    found = []
+    for place in places:
+        try:
+            found += () if isinstance(place, _Divided) else _at_place(place, numbers)
+        except sample.NO_VALUE:
+            continue
+    return found
 
 
 def _at_place(coefficients, numbers):

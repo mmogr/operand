@@ -98,6 +98,36 @@ struct DefiniteIntegralTests {
         #expect(try found.forms == Self.result(#"["div",\#(Self.halfTurn),2]"#, nil).forms)
     }
 
+    /// The first is by an antiderivative whose slope is minus the line below 2, and its real part had the other sign.
+    @Test func anIntegralWhoseAntiderivativeJumpsIsTheLines() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let under = #"["add",6,["mul",-3,"x"]]"#
+        for (line, low, high, form) in [
+            (
+                #"["mul",["add",8,["mul",-4,"x"]],["sqrt",\#(under)]]"#, "1", "4",
+                #"["add",["div",["mul",8,["sqrt",3]],5],["div",["mul",-32,["sqrt",6],["constant","i"]],5]]"#
+            ),
+            (#"["ln","x"]"#, "-1", "1", #"["add",-2,["mul",["constant","i"],\#(Self.halfTurn)]]"#),
+        ] {
+            let found = try await queue.submit(try Self.integral(line, low, high), for: Self.owner).result
+            #expect(try found.forms == Self.result(form, nil).forms, "\(line)")
+        }
+        let untold = try Self.integral(#"["ln",["ln","x"]]"#, "-3", "1")
+        await #expect(throws: EngineError.failed(.checkFailed)) {
+            try await queue.submit(untold, for: Self.owner).result
+        }
+    }
+
+    @Test func anIntegralWithALetterIsRightWhereItsAntiderivativeWouldJump() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let line = #"["ln",["add","p",["mul",-1,"x"]]]"#
+        let found = try await queue.submit(try Self.integral(line, "1", "3"), for: Self.owner).result
+        let (near, far) = (#"["ln",["add","p",-1]]"#, #"["ln",["add","p",-3]]"#)
+        let form =
+            #"["add",["mul",-1,"p",\#(far)],["mul","p",\#(near)],["mul",3,\#(far)],["mul",-1,\#(near)],-2]"#
+        #expect(try found == Self.result(form, nil))
+    }
+
     @Test func anIntegralWithALetterSaysWhereItHasNoPole() async throws {
         let queue = EngineQueue(EngineContractTests.engine)
         let apart = #"["add","a",-10]"#
@@ -119,11 +149,11 @@ struct DefiniteIntegralTests {
             let found = try await queue.submit(try Self.integral(line, "0", high), for: Self.owner).result
             #expect(try found == Self.result(form, condition), "\(line)")
         }
-        // Where this has one between 0 and 2 is no short statement, and the letter is named in its place.
+        // Where this has one between 0 and 2 is no short statement, and what cannot say where it holds is refused.
         let under = #"["add",\#(Self.square),["mul",-1,"a","x"],1]"#
         let long = try Self.integral(#"["div",1,\#(under)]"#, "0", "2")
-        let named = try await queue.submit(long, for: Self.owner).result
-        #expect(
-            try named.onlyWhere == EngineResult.Condition.decode(in: Array(#"["a"]"#.utf8), at: 0, .before).condition)
+        await #expect(throws: EngineError.failed(.checkFailed)) {
+            try await queue.submit(long, for: Self.owner).result
+        }
     }
 }

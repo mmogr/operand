@@ -233,17 +233,147 @@ def _exact_power(base, over, under):
     return power
 
 
-def function(structure, variable, values, upward=None):
+def _by_its_size(function, otherwise, is_inside=lambda number: True):
+    """`function` of a complex number that is real and inside what it is real of, and what it is `otherwise`, with a
+    number just under the real line that is on it but for −0.0 taken for one on it."""
+    def value(number):
+        number = complex(number)
+        if number.imag == 0 and is_inside(number.real):
+            return complex(function(number.real))
+        return otherwise(complex(number.real, number.imag + 0.0))
+    return value
+
+
+def _raised(number):
+    size = _exp(number.real)
+    return complex(size * math.cos(number.imag), size * math.sin(number.imag)) if size else 0j
+
+
+def _logarithm(number):
+    return complex(math.log(abs(number)), math.atan2(number.imag, number.real))
+
+
+def _to(base, exponent):
+    """The principal power of a complex number."""
+    base, exponent = complex(base), complex(exponent)
+    if base == 0:
+        if exponent.real > 0:
+            return 0j
+        return 1 / base if exponent else 1 + 0j
+    if exponent.imag == 0:
+        if base.imag == 0 and base.real > 0:
+            return complex(_power(base.real, exponent.real))
+        if exponent.real.is_integer() and abs(exponent.real) <= 100:
+            return base ** int(exponent.real)
+    return EXP(exponent * LN(base))
+
+
+def _exact_to(base, over, under):
+    """The power over/under of a complex number: of a real one the real one, for an odd `under`."""
+    exponent = _double(over) if under == 1 else over / under
+    real = _exact_power(lambda x: x, over, under)
+
+    def power(x):
+        value = complex(base(x))
+        return complex(real(value.real)) if under % 2 and under > 1 and value.imag == 0 else _to(value, exponent)
+    return power
+
+
+def _root_of(radicand, index):
+    if complex(radicand).imag == 0 and complex(index).imag == 0:
+        radicand, index = complex(radicand).real, complex(index).real
+        if radicand < 0 and _is_odd(index):
+            return complex(_root(radicand, index))
+    return _to(radicand, 1 / index)
+
+
+def _over(over, under):
+    # What is over one too large for a double is 0.
+    return 0j if math.isinf(complex(under).real) and abs(over) < math.inf else over / under
+
+
+def _sine(number):
+    across, up = number.real, number.imag
+    return complex(math.sin(across) * math.cosh(up), math.cos(across) * math.sinh(up))
+
+
+def _cosine(number):
+    across, up = number.real, number.imag
+    return complex(math.cos(across) * math.cosh(up), -math.sin(across) * math.sinh(up))
+
+
+def _tangent(number):
+    # Past 20 up it is i to more digits than a double has.
+    return math.copysign(1, number.imag) * 1j if abs(number.imag) > 20 else _sine(number) / _cosine(number)
+
+
+def _root_2(number):
+    return _to(number, 0.5)
+
+
+def _error_function(number):
+    """erf of a complex number, by the one of its two series whose terms do not cancel, or far out by its first terms there."""
+    if number.real < 0:
+        return -_error_function(-number)
+    square = number * number
+    if abs(number) > 4.5:
+        rest = term = 1
+        for count in range(1, 12):
+            term *= (1 - 2 * count) / (2 * square)
+            rest += term
+        return 1 - _raised(-square) / (number * math.sqrt(math.pi)) * rest
+    is_across, total, term, count = number.real > abs(number.imag), 0j, number, 0
+    while abs(term) > 1e-17 * abs(total) and count < 1000:
+        count += 1
+        total += term if is_across else term / (2 * count - 1)
+        term *= 2 * square / (2 * count + 1) if is_across else -square / count
+    return 2 / math.sqrt(math.pi) * total * (_raised(-square) if is_across else 1)
+
+
+def _no_more(number):
+    raise Unsampled("a function that is worked out of real numbers alone")
+
+
+EXP, LN = _by_its_size(_exp, _raised), _by_its_size(math.log, _logarithm, lambda number: number >= 0)
+SIN, COS, TAN = _by_its_size(math.sin, _sine), _by_its_size(math.cos, _cosine), _by_its_size(math.tan, _tangent)
+ASIN = _by_its_size(math.asin, lambda z: -1j * LN(1j * z + _root_2(1 - z * z)), lambda number: abs(number) <= 1)
+# Each function, and each head, of complex numbers: what is not real by its value in logarithms, on a cut from the side
+# that SymPy takes it from.
+COMPLEX_FUNCTIONS = {
+    "sin": SIN, "cos": COS, "tan": TAN,
+    "cot": lambda z: COS(z) / SIN(z), "sec": lambda z: 1 / COS(z), "csc": lambda z: 1 / SIN(z),
+    "asin": ASIN, "acos": lambda z: math.pi / 2 - ASIN(z),
+    "atan": _by_its_size(math.atan, lambda z: 0.5j * (LN(1 - 1j * z) - LN(1 + 1j * z))),
+    "sinh": _by_its_size(_sinh, lambda z: -1j * _sine(1j * z)), "cosh": _by_its_size(FUNCTIONS["cosh"], lambda z: _cosine(1j * z)),
+    "tanh": _by_its_size(math.tanh, lambda z: -1j * _tangent(1j * z)),
+    "asinh": _by_its_size(math.asinh, lambda z: LN(z + _root_2(z * z + 1)) if z.real >= 0 else -LN(_root_2(z * z + 1) - z)),
+    "acosh": _by_its_size(math.acosh, lambda z: LN(z + _root_2(z + 1) * _root_2(z - 1)), lambda number: number >= 1),
+    "atanh": _by_its_size(math.atanh, lambda z: (LN(1 + z) - LN(1 - z)) / 2, lambda number: abs(number) < 1),
+    "exp": EXP, "ln": LN, "log": lambda z: LN(z) / math.log(10),
+    "gamma": _by_its_size(_gamma, _no_more), "erf": _by_its_size(math.erf, _error_function),
+}
+COMPLEX_HEADS = {
+    "add": _add, "mul": _mul, "div": _of(_over), "pow": _of(_to), "root": _of(_root_of), "sqrt": _of(_root_2),
+    "abs": _of(lambda z: complex(abs(z))), "degrees": _of(lambda z: z * (math.pi / 180)),
+    "factorial": _of(lambda z: COMPLEX_FUNCTIONS["gamma"](z + 1)),
+}
+# What `_made` makes the parts with: the heads, the functions, e to a power, a power that is a fraction, and i.
+REAL = HEADS, FUNCTIONS, _exp, _exact_power, _nowhere
+COMPLEX = COMPLEX_HEADS, COMPLEX_FUNCTIONS, EXP, _exact_to, lambda x: 1j
+
+
+def function(structure, variable, values, upward=None, tables=REAL):
     """The function of a double that `structure` is of `variable`, or, with
     `upward`, of a pair of doubles that it is of the two, with each other name
     the double `values` gives it. It gives a double, not always a finite one,
-    or raises one of NO_VALUE."""
+    or raises one of NO_VALUE. With the `tables` COMPLEX it gives a complex
+    number, for areas.py: a curve is over the real numbers."""
     if upward is None:
-        return _made(structure, {variable: lambda x: x}, values)[0]
-    return _made(structure, {variable: lambda place: place[0], upward: lambda place: place[1]}, values)[0]
+        return _made(structure, {variable: lambda x: x}, values, tables)[0]
+    return _made(structure, {variable: lambda place: place[0], upward: lambda place: place[1]}, values, tables)[0]
 
 
-def _made(structure, variables, values):
+def _made(structure, variables, values, tables):
     """The function of a structure, and whether it depends on one of the
     `variables`, each with the function that gives its value: a part that does
     not is worked out once."""
@@ -260,26 +390,27 @@ def _made(structure, variables, values):
         return _constant(_decimal(*children)), False
     if head == "constant":
         if children[0] == "i":
-            # A part that is not real, so no point has a value.
-            return _nowhere, False
+            # A part that is not real, so no point of a curve has a value.
+            return tables[4], False
         if children[0] not in CONSTANTS:
             raise Unsampled("a constant that is not a number")
         return _constant(CONSTANTS[children[0]]), False
-    if head not in HEADS and head not in FUNCTIONS:
+    heads, functions_of, exp, exact_power, _ = tables
+    if head not in heads and head not in functions_of:
         raise Unsampled("a head the tables leave out")
-    parts = [_made(child, variables, values) for child in children]
+    parts = [_made(child, variables, values, tables) for child in children]
     functions, varies = [part for part, _ in parts], any(varies for _, varies in parts)
     ratio = None
     if head in ("pow", "root") and len(children) == 2:
         ratio = exact(children[1] if head == "pow" else ["div", 1, children[1]], values)
     if head == "pow" and children[0] == ["constant", "e"]:
-        made = _of(_exp)(functions[1:])
+        made = _of(exp)(functions[1:])
     elif ratio is not None:
-        made = _exact_power(functions[0], *ratio)
-    elif head in HEADS:
-        made = HEADS[head](functions)
+        made = exact_power(functions[0], *ratio)
+    elif head in heads:
+        made = heads[head](functions)
     elif len(functions) == 1:
-        made = _of(FUNCTIONS[head])(functions)
+        made = _of(functions_of[head])(functions)
     else:
         raise Unsampled("a function of more than one number")
     if not varies:
