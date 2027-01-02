@@ -12,7 +12,7 @@ from . import sizes
 # a key of the table, through fixtures/expressions.json.
 KEYS = (
     "could-not-do-this", "too-large", "arguments-do-not-fit", "no-solution", "no-real-solution",
-    "every-number", "cannot-solve",
+    "every-number", "cannot-solve", "no-end-of-solutions",
     "no-antiderivative", "check-failed", "not-defined", "not-finite", "not-rational",
     "limit-does-not-exist", "does-not-converge", "no-series", "no-inverse", "not-square", "shapes-do-not-fit",
     "cannot-be-sampled", "cannot-be-marked",

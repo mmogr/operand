@@ -162,9 +162,9 @@ class SystemsTests(unittest.TestCase):
         turned = '["pow",0,["mul",-1,"n"]]'
         self.assertEqual(asked([eq('["div","x",["add",1,["mul",-1,%s]]]' % turned, '"c"'), eq(Y, 1)]), "cannot-solve")
 
-    def test_what_is_not_linear_in_the_unknowns_is_not_solved(self):
-        for one in ('["mul","x","y"]', '["pow","x",2]', '["div","x","y"]', '["sqrt","x"]', '["sin","y"]', '["pow",2,"x"]',
-                    '["pow",["add","x",1],-1]'):
+    def test_what_is_not_linear_in_the_unknowns_is_not_worked_as_linear(self):
+        # A polynomial is solved apart (test_together.py), and no other.
+        for one in ('["sqrt","x"]', '["sin","y"]', '["pow",2,"x"]'):
             with self.subTest(one):
                 self.assertEqual(asked([eq(one, 1), eq(PLUS, 3)]), "cannot-solve")
         self.assertEqual(asked(['["lt","x",1]', eq(PLUS, 3)]), "cannot-solve")

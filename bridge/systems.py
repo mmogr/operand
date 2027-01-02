@@ -3,7 +3,8 @@ a word that some are left out.
 
 Each equation is read as typed (`_Reader`): a polynomial in the unknowns whose coefficients are numbers, or have other
 names in them, which are letters and stand for real numbers. One that is not of the first degree in the unknowns
-together is said not to be solved, and so is one that divides by an unknown, or has one in a function.
+together, or that divides by an unknown, or has one in a function, is not solved here: all of them are then handed to
+polynomials.py as they were typed. Where a matrix is among them they are said not to be solved.
 
 An unknown matrix is its entries, each an unknown, and an equation of matrices is one for each entry. What an unknown is
 times there is a matrix, so a product is multiplied in the order typed, and nothing is asked of where the matrix stands.
@@ -30,7 +31,7 @@ that is so of the equations as they were asked there is no answer at all.
 
 import sympy
 
-from . import asked, build, cases, coding, decide, lengths, linear, nested, places, shared, templates, write
+from . import asked, build, cases, coding, decide, lengths, linear, nested, places, polynomials, shared, templates, write
 from .sentences import Failed
 
 # The most terms of an equation multiplied out as it is read, and of an entry of a matrix's power, and the marks one value
@@ -44,8 +45,14 @@ def solve(expression, names, size, checks):
     """The cases of an equation, or of a system of them, for `names`, the first a matrix of `size` where that is not None,
     as cases.of_several takes them, whether they are all there are and how they were checked; or Failed."""
     reader = _Reader(names, size, checks)
-    is_system = isinstance(expression, list) and expression[0] == "system"
-    lines = [one for line in (expression[1:] if is_system else [expression]) for one in reader.equations(line)]
+    those = expression[1:] if isinstance(expression, list) and expression[0] == "system" else [expression]
+    try:
+        lines = [one for line in those for one in reader.equations(line)]
+    except Failed as failed:
+        # What is handed on is read as numbers, and a matrix is none.
+        if failed.key == "cannot-solve" and not size and not templates.holds(expression, ("matrix",)):
+            return polynomials.solve(those, names, reader.number, checks)
+        raise
     taken = {str(name) for name in cases.free_names(expression)}
     for is_plain in (False, True):
         # Some cases of many are no answer to read: then those alone in which a letter is given by a number and no other.
@@ -101,7 +108,7 @@ class _Reader:
         if isinstance(part, coding.Name) and part in self.unknowns:
             return self.unknowns[part]
         if self._is_a_number(part):
-            return {(): self._number(part)}
+            return {(): self.number(part)}
         head, parts = part[0], part[1:]
         if head == "matrix":
             return self._matrix([list(map(self._read, row)) for row in parts])
@@ -110,9 +117,9 @@ class _Reader:
         if head == "mul":
             return self._product(map(self._read, parts))
         if head == "div" and self._is_a_number(parts[1]):
-            return self._product([self._read(parts[0]), {(): self._number(["div", 1, parts[1]])}])
+            return self._product([self._read(parts[0]), {(): self.number(["div", 1, parts[1]])}])
         if head == "degrees":
-            return self._product([self._read(parts[0]), {(): self._number([head, 1])}])
+            return self._product([self._read(parts[0]), {(): self.number([head, 1])}])
         if head == "pow" and isinstance(parts[1], int) and abs(parts[1]) <= MOST_READ:
             return self._power(self._read(parts[0]), parts[1])
         raise Failed("cannot-solve")
@@ -189,7 +196,7 @@ class _Reader:
         self._need(under, True)
         return sympy.ImmutableMatrix(columns).T, under
 
-    def _number(self, part):
+    def number(self, part):
         """A part with no unknown in it, worked out as the app reads it, once what it needs to have a value is noted."""
         those, before = asked.open_in(part), len(self.checks.asked)
         self.open.update(sympy.Symbol(str(name)) for one in those for name in cases.free_names(one))

@@ -68,10 +68,6 @@ struct LinearSystemTests {
             let result = try await queue.submit(request, for: Self.owner).result
             #expect(.result(result) == reply, "\(example.rows)")
         }
-        let product = try Self.request([Self.sum, #"["eq",["mul","x","y"],2]"#], ["x", "y"])
-        await #expect(throws: EngineError.failed(.cannotSolve)) {
-            try await queue.submit(product, for: Self.owner).result
-        }
     }
 
     @Test func anUnknownMatrixComesBackAsAMatrixInEachCase() async throws {

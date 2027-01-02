@@ -118,6 +118,10 @@ class UnknownMatrixTests(unittest.TestCase):
                      ["div", X, A], ["abs", X]):
             with self.subTest(left):
                 self.assertEqual(asked(left, A), "cannot-solve")
+        # With no matrix typed, X is none the less no number, and nor is one of numbers beside a matrix.
+        self.assertEqual(asked(["pow", X, 2], 0), "cannot-solve")
+        self.assertEqual(said(bridge.reply(request(times(["pow", "k", 2], A), B, "k"))), "cannot-solve")
+        self.assertEqual(said(bridge.reply(request(times("h", "k", A), B, ["list", "h", "k"]))), "cannot-solve")
         # What cancels is linear: (X + 1)² − X² is 2X + 1.
         self.assertEqual(asked(["add", ["pow", ["add", X, ONE], 2], times(-1, ["pow", X, 2])], A), [("", "0, 1; (3/2), (3/2)")])
 

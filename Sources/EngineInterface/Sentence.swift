@@ -22,6 +22,7 @@ public enum Sentence: String, Hashable, Sendable, CaseIterable {
     case noRealSolution = "no-real-solution"
     case everyNumber = "every-number"
     case cannotSolve = "cannot-solve"
+    case noEndOfSolutions = "no-end-of-solutions"
     case noAntiderivative = "no-antiderivative"
     case checkFailed = "check-failed"
     case notDefined = "not-defined"
@@ -48,6 +49,7 @@ public enum Sentence: String, Hashable, Sendable, CaseIterable {
         case .noRealSolution: Said.noRealSolution
         case .everyNumber: Said.everyNumber
         case .cannotSolve: Said.cannotSolve
+        case .noEndOfSolutions: Said.noEndOfSolutions
         case .noAntiderivative: Said.noAntiderivative
         case .checkFailed: Said.checkFailed
         case .notDefined: Said.notDefined

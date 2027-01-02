@@ -590,11 +590,27 @@ in the README, that names a test that does not exist or a check that
   cannot be worked out, as where sin a = 0, or there are more than an answer may
   hold, it says that others are not given. A number that cannot be told from 0 refuses the
   whole. Equations with too many kinds of number for their size, or an answer
-  too long to read, are too large. Equations that are not linear in the unknowns it says it
-  cannot solve: `x + y = 3, x·y = 2` says "No way to solve this was found.", with nothing
-  named to try.
-  <!-- test: EngineInterfaceTests.ofASystemNotSolvedNothingIsNamedToTry -->
+  too long to read, are too large.
   <!-- test: SymPyEngineTests.oneSolutionNoneAndNoEndOfThemComeBackEachAsItsCases -->
+- The engine solves polynomial equations together for up to four unknowns, and quotients of
+  polynomials, where each coefficient comes to a fraction. `x² + y² = 5, xy = 2` has the four
+  solutions `x = −2, y = −1`, `x = −1, y = −2`, `x = 1, y = 2` and `x = 2, y = 1`. How many
+  different solutions there are, those that are not real among them, is worked out first, in whole
+  numbers, and the answer has that many. Each is the root of one polynomial, and is shown in
+  fractions to solve the equations; an answer that is not is not shown. The real ones are first,
+  by the first unknown and then by the next. They are exact where each has a short form, and
+  otherwise are decimals of 30 digits, or of more where fewer do not tell two apart, but for
+  fractions: those of `(x² − 2)((x − 10⁻⁴⁰)² − 2) = 0, y = x` have 60. Where something typed
+  divides by 0 is no solution. No solution is said where that is proved. Where there is no end of
+  solutions a sentence says so, of complex ones too: `x² + y² = 0` has one real solution, and is
+  said to have no end of them. Equations with another letter in them, a coefficient that is no
+  fraction or an unknown in a function it says it cannot solve, and names nothing to try. More
+  than 25 solutions for two unknowns, or 18 for three or four, or numbers too long, are too large.
+  <!-- test: EngineInterfaceTests.ofASystemNotSolvedNothingIsNamedToTry -->
+  <!-- test: SymPyEngineTests.polynomialsInSeveralUnknownsComeBackWithEverySolutionOrASentence -->
+- Two equations of degree 5 in two unknowns, with 25 solutions, are stopped by a cancel, and the
+  engine takes the next request, in less than a second of the processor's time.
+  <!-- test: SymPyEngineTests.twoEquationsOfDegreeFiveAreStoppedByACancelWithinASecond -->
 - An unknown matrix X of a size that is asked for is solved for by the same elimination, as its entries. The sides are
   multiplied out in the order typed, and each entry is one equation, so A·X = B, X·A = B, A·X·C + D = B and
   A·X = X·A are one method, for matrices that need not be square, and the answer is a matrix. Where A has no

@@ -146,7 +146,7 @@ TEST_IMPORTS = IMPORTS + ["contextlib", "os", "sys", "unittest", "bridge", "symp
 # What measures solve, the one file of it that asks the bridge, and what they
 # may import.
 MEASURE, ASKS = "solving/", "solving/ask.py"
-MEASURE_IMPORTS = ["collections", "itertools", "json", "math", "os", "random", "re", "signal", "sys", "time", "unittest",
+MEASURE_IMPORTS = ["collections", "fractions", "itertools", "json", "math", "os", "random", "re", "signal", "sys", "time", "unittest",
                    "mpmath", "solving"]
 UNRUN = ["__import__", "__builtins__", "exec", "eval", "compile"]
 

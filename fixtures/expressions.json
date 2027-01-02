@@ -263,6 +263,7 @@
 {"name":"no-real-solution","reply":{"version":6,"cases":[{"failed":"no-real-solution"}]}},
 {"name":"every-number","reply":{"version":6,"cases":[{"failed":"every-number"}]}},
 {"name":"cannot-solve","reply":{"version":6,"failed":"cannot-solve"}},
+{"name":"no-end-of-solutions","reply":{"version":6,"failed":"no-end-of-solutions"}},
 {"name":"no-antiderivative","reply":{"version":6,"failed":"no-antiderivative"}},
 {"name":"check-failed","reply":{"version":6,"failed":"check-failed"}},
 {"name":"not-defined","reply":{"version":6,"failed":"not-defined"}},
