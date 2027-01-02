@@ -173,7 +173,8 @@ holds and what is so there, and says once whether some are left out:
   a > 0, that b < a is a > b, that two cases or two solutions share a value, or which of
   them is first.
 - **How many solutions there are is an answer.** That there is no solution, or that every number is one,
-  is a case's and no failure. What is said of a family's whole number is in the solution,
+  is a case's and no failure. Every number is said of numbers alone: where every matrix is a solution, the
+  answer is a matrix with each entry a number left free. What is said of a family's whole number is in the solution,
   as `["where",["eq","x",["mul",["whole-number",1],["constant","pi"]]],["ne",["whole-number",1],0]]`,
   and no remark says it.
 - **A case with no `where` holds always, but for what its remarks say.** That a solution is
@@ -185,8 +186,8 @@ holds and what is so there, and says once whether some are left out:
   `["free",1]`, and any whole number, `["whole-number",1]`, are counted from 1 in each
   solution.
 - **Solve's argument** is a name, a list of names, or `["matrix-of","X",2,3]`. The engine
-  solves for several names where the equations are linear in them (#601), and says of any
-  others, and of a matrix, that it cannot solve them.
+  solves for several names, or for a matrix, where the equations are linear in them (#601,
+  #603), and says of any others that it cannot solve them.
 - **Whether an answer is all there is.** An answer to an equation with other letters gives
   every case of them, or says `"others":"not-given"`: where a case is not worked out, and
   where it says that it holds for only some values and not which.

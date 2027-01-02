@@ -553,7 +553,7 @@ in the README, that names a test that does not exist or a check that
   <!-- test: EngineInterfaceTests.whereAResultHoldsDecodesAndEncodesAgainUnchangedAndWhatIsNoConditionIsRefused -->
   <!-- test: EngineInterfaceTests.whatIsAskedForIsNamesEachOnceOrAMatrix -->
   <!-- test: EngineHostTests.aReplyThatDoesNotAnswerWhatWasAskedIsTheGeneralSentenceAndOneThatDoesIsGivenWhole -->
-- The engine solves linear equations together for up to ten unknowns that hang together, by elimination, in
+- The engine solves linear equations together for several unknowns, by elimination, in
   exact numbers: any shape, with surds, π, e, logarithms and letters among the coefficients.
   How many solutions there are is told by the rank. `x + y = 3, x − y = 1` is `x = 2, y = 1`,
   `x + y = 3, x + y = 4` has no solution, and `x + y + z = 6, x − y = 2` leaves one number
@@ -569,9 +569,20 @@ in the README, that names a test that does not exist or a check that
   cannot be worked out, as where sin a = 0, or there are more than an answer may
   hold, it says that others are not given. A number that cannot be told from 0 refuses the
   whole. Equations with too many kinds of number for their size, or an answer
-  too long to read, are too large. Equations that are not linear in the unknowns, and
-  a matrix, it says it cannot solve. In the app nothing asks for more than one unknown yet.
+  too long to read, are too large. Equations that are not linear in the unknowns it says it
+  cannot solve. In the app nothing asks for more than one unknown yet.
   <!-- test: SymPyEngineTests.oneSolutionNoneAndNoEndOfThemComeBackEachAsItsCases -->
+- An unknown matrix X of a size that is asked for is solved for by the same elimination, as its entries. The sides are
+  multiplied out in the order typed, and each entry is one equation, so A·X = B, X·A = B, A·X·C + D = B and
+  A·X = X·A are one method, for matrices that need not be square, and the answer is a matrix. Where A has no
+  inverse there is no solution, or one with free numbers in it, counted along the rows. Where every matrix is a
+  solution, each entry is a free number, and no answer for a matrix says that every number is one. A letter that is
+  asked for as a number is solved for as one, so K·[1; 2] = [3; 6] has K = 3. A whole power of a matrix
+  without X is worked out, and where an inverse in it has none for some value of a letter, that case has no
+  value. The number 0 beside a matrix is nothing, so A·X = 0 may be typed, and any other number beside one says
+  that the sizes do not fit. X⁻¹ or X in a function says that it cannot be solved, and so does X·X, but where it cancels in a
+  matrix of no more than 5 by 5, as in (X + I)² − X². A power of a matrix past 400 it cannot solve either. In the app nothing asks for a matrix yet.
+  <!-- test: SymPyEngineTests.anUnknownMatrixComesBackAsAMatrixInEachCase -->
 - Ten equations in ten unknowns that take seconds are stopped by a cancel, and the engine takes the
   next request, in less than a second of the processor's time.
   <!-- test: SymPyEngineTests.tenEquationsInTenUnknownsAreStoppedByACancelWithinASecond -->

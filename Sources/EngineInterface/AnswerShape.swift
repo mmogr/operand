@@ -51,6 +51,8 @@ extension EngineResult {
             guard Set(answer.condition?.names ?? []).isSubset(of: held) else { return false }
             switch answer.content {
             case .sentence(let sentence):
+                // A matrix is no number: where each is a solution, it is one with free numbers.
+                if case .matrix = unknowns, sentence == .everyNumber { return false }
                 // Of anything else it is a failure, but where it is of some values alone.
                 return unknowns != nil || sentence == .notDefined && answer.condition != nil
             case .forms(let forms, _, let remark):
@@ -151,17 +153,16 @@ extension Structure {
         guard isASolution, let solved = alone.unknownsSolved, solved.map(\.name) == unknowns.names else { return false }
         let values = solved.flatMap(\.values)
         guard values.allSatisfy({ Set($0.freeNames).isDisjoint(with: unknowns.names) }) else { return false }
-        // Where every unknown is any number at all, that is said by a sentence, and where
-        // one alone is held to something, by its stretches.
-        let cells = values.flatMap { if case .matrix(let rows) = $0 { Array(rows.joined()) } else { [$0] } }
-        guard
-            !solved.allSatisfy(\.isEqual) || !cells.allSatisfy(\.isAFreeNumber) || Set(cells).count < cells.count
-                || !statements.isEmpty && cells.count > 1
-        else { return false }
         if case .matrix(_, let rows, let columns) = unknowns {
             guard case .matrix(let cells) = values[0], solved[0].isEqual else { return false }
             return cells.count == rows && cells[0].count == columns
         }
+        // Where every unknown is any number at all, that is said by a sentence, and where
+        // one alone is held to something, by its stretches.
+        guard
+            !solved.allSatisfy(\.isEqual) || !values.allSatisfy(\.isAFreeNumber) || Set(values).count < values.count
+                || !statements.isEmpty && values.count > 1
+        else { return false }
         return !values.contains { if case .matrix = $0 { true } else { false } }
     }
 

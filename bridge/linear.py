@@ -32,9 +32,14 @@ MOST_WORK = 8_000_000
 # The most dimensions of the field the roots are in, as √2, ∛2 and i have 12 between them. Past it each root is a kind of
 # its own, and whether a sum of them is 0 is asked of it as of any number.
 MOST_IN_FIELD = 16
-# The most binary digits an entry may have on the way. An answer of numbers longer than what is given (systems.py) comes
-# of fewer.
+# The most binary digits an entry may have on the way, by the size of the determinant it is. An answer of numbers longer
+# than what is given (systems.py) comes of fewer.
 MOST_BITS = 40_000
+# The most that elimination is let take by the length of its numbers: the entries there are, times the steps, times the
+# square of the binary digits that a determinant of them may have (`Kinds.length`). A·X − X·B = C, ten by ten, comes to
+# 3·10¹¹ with whole numbers of one digit, which takes 6 s, and to 5·10¹² with fractions of them, which takes 12 s and is
+# answered. With fractions of two digits it comes to 10¹⁴: worked out, that takes a minute and is too long to read.
+MOST_LENGTH = 10 ** 13
 
 SQUARES = ((sympy.cos, 1, sympy.sin), (sympy.cosh, -1, sympy.sinh))
 
@@ -122,9 +127,12 @@ class Kinds:
         if value in self._made:
             return self._made[value], one
         if value.is_Add:
-            over, under = self.ring.zero, one
+            # Those over one polynomial first, as the entries of an inverse all are over its determinant.
+            over, under, by_divisor = self.ring.zero, one, {}
             for first, second in map(self._quotient, value.args):
-                over, under = (over + first, under) if second == under else (over * second + first * under, under * second)
+                by_divisor[second] = by_divisor.get(second, self.ring.zero) + first
+            for second, first in by_divisor.items():
+                over, under = over * second + first * under, under * second
             return over, under
         if value.is_Mul:
             return self._product(map(self._quotient, value.args))
@@ -241,6 +249,20 @@ class Kinds:
         return min(min(by_kind, by_all) * max(len(beside), 1), by_product) * self.dimensions
 
     @staticmethod
+    def length(rows):
+        """About the most binary digits a number in a determinant of entries of `rows` may have. Each row, or each column,
+        gives it those of its longest number over what all of its numbers can be put over, and those of that."""
+        def of(line):
+            parts = [part for entry in line for number in entry.itercoeffs()
+                     for part in (number.to_list() if hasattr(number, "to_list") else [number])]
+            under = int(sympy.ilcm(1, 1, *(int(part.denominator) for part in parts))).bit_length()
+            over = max((int(part.numerator).bit_length() - int(part.denominator).bit_length() for part in parts), default=0)
+            return 2 * under + over
+
+        size = min(len(rows), len(rows[0]))
+        return min(sum(sorted(map(of, lines), reverse=True)[:size]) for lines in (rows, list(zip(*rows))))
+
+    @staticmethod
     def bits(entry):
         """The binary digits of the largest number in a polynomial."""
         def of(number):
@@ -261,7 +283,9 @@ class Worked:
     def __init__(self, kinds, rows, order):
         self.kinds, self.rows, self.order = kinds, [list(row) for row in rows], order
         size, most = min(len(rows), len(rows[0])), max(kinds.bits(entry) for row in rows for entry in row)
-        if len(rows) * len(rows[0]) * size * kinds.terms(rows) ** 2 > MOST_WORK or size * most > MOST_BITS:
+        steps = len(rows) * len(rows[0]) * size
+        if (steps * kinds.terms(rows) ** 2 > MOST_WORK or size * most > MOST_BITS
+                or steps * kinds.length(rows) ** 2 > MOST_LENGTH):
             raise Failed("too-large")
         self.pivots, self.divisor, waiting = [], kinds.ring.one, list(range(len(order)))
         while waiting and len(self.pivots) < len(rows):

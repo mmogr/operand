@@ -277,10 +277,12 @@ class SystemsTests(unittest.TestCase):
                     self.assertEqual(asked([one], unknowns), "arguments-do-not-fit")
         self.assertEqual(asked(["3", eq(X, 1)]), "arguments-do-not-fit")
 
-    def test_a_matrix_in_an_equation_is_not_solved(self):
-        for row in (eq('["matrix",[1,2]]', '["matrix",[1,2]]'), eq('["mul",["matrix",[1,2]],"x"]', 1), eq(X, '["matrix",[1]]')):
+    def test_an_equation_of_matrices_is_one_for_each_entry(self):
+        self.assertEqual(asked([eq('["mul",["matrix",[1,2]],"x"]', '["matrix",["y",6]]')]), [("", "3, 3")])
+        self.assertEqual(asked([eq('["matrix",[1,2]]', '["matrix",[1,2]]'), eq(Y, 1)]), [("", "t1, 1")])
+        for row in (eq('["mul",["matrix",[1,2]],"x"]', 1), eq(X, '["matrix",[1]]')):
             with self.subTest(row):
-                self.assertEqual(asked([row, eq(Y, 1)]), "cannot-solve")
+                self.assertEqual(asked([row, eq(Y, 1)]), "shapes-do-not-fit")
 
     def test_a_divisor_that_is_0_whatever_the_letter_is_has_no_value(self):
         nothing = '["add",["sin",["mul",2,"a"]],["mul",-2,["sin","a"],["cos","a"]]]'
@@ -303,10 +305,12 @@ class SystemsTests(unittest.TestCase):
         # What stands alone is given by the rest: y = 2x + 3 is not x = (y − 3)/2.
         self.assertEqual(asked([eq(Y, total(term(2, "x"), "3"))]), [("", "t1, ((2·t1) + 3)")])
 
-    def test_equations_past_the_size_are_refused(self):
+    def test_the_size_of_the_work_and_not_how_many_unknowns_there_are_is_what_is_too_large(self):
         names = "pqrsuvwxyzk"
         chain = [eq(total('"%s"' % one, '"%s"' % other), 1) for one, other in zip(names, names[1:])]
-        self.assertEqual(asked(chain, names), "too-large")
+        self.assertEqual(asked(chain, names), [("", ", ".join(["t1", "(1 + (-1·t1))"] * 5 + ["t1"]))])
+        with patch.attribute(linear, "MOST_WORK", 1_000):
+            self.assertEqual(asked(chain, names), "too-large")
         # Those that share no unknown are worked apart.
         self.assertEqual(asked([eq('"%s"' % name, 1) for name in names], names), [("", ", ".join("1" * 11))])
 

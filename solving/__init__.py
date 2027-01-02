@@ -14,6 +14,8 @@ of text to all of them (`text.py`).
 Linear equations in several unknowns have parts of their own: `systems.py`
 draws them, `ranks.py` judges the answers by the rank of the equations at
 numbers put in for their letters, and `several.py` runs the parts and adds up.
+So do equations with an unknown matrix: `matrices.py` draws them, and `tables.py`
+works each side out as a matrix of numbers for `ranks.py` to judge.
 
 `make measure-solve` prints the figures, and `make test-solve` runs the tests
 of this folder and a short run; scripts/check_bridge.sh holds that no file but

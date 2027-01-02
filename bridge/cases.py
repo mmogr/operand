@@ -516,6 +516,8 @@ def _check_against(asked, cases, is_whole):
                     or any(_is_of_solve_alone(form["expression"]) for form in case.get("forms", ())):
                 raise ValueError("an answer to Solve alone: %s" % (case,))
             continue
+        if case.get("failed") == "every-number" and of_solve[1]:
+            raise ValueError("every number, of a matrix")
         if remarks.OF_SOME_VALUES & set(case.get("remarks", ())) and letters(*asked) and is_whole:
             raise ValueError("a solution that is none at some values, and it is not said that others are left out")
         for form in case.get("forms", ()):
@@ -535,9 +537,9 @@ def _solves(solution, names, size):
     matrices = [value for value in values if isinstance(value, list) and value[0] == "matrix"]
     cells = [entry for value in values for entry in (
         [cell for row in value[1:] for cell in row] if value in matrices else [value])]
-    # Where every unknown is any number at all, that is said by a sentence, and where one alone
-    # is held to something, by its stretches.
-    if all(is_equal for *_, is_equal in solved) and all(_is_number(cell) and cell[0] == "free" for cell in cells) \
+    # Where every unknown is any number at all, that is said by a sentence, but of a matrix, which
+    # is none, and where one alone is held to something, by its stretches.
+    if size is None and all(is_equal for *_, is_equal in solved) and all(_is_number(cell) and cell[0] == "free" for cell in cells) \
             and not _has_two_the_same(cells) and not (held and len(cells) > 1):
         return False
     if size is None:

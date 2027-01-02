@@ -74,6 +74,44 @@ struct LinearSystemTests {
         }
     }
 
+    @Test func anUnknownMatrixComesBackAsAMatrixInEachCase() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let one = #"["matrix",[1,0],[0,1]]"#
+        let singular = #"["matrix",[1,2],[2,4]]"#
+        func solved(_ rows: String) -> String {
+            #""checked":"symbolically","forms":[{"expression":["eq","X",["matrix",\#(rows)]],"approximate":false}]"#
+        }
+        let free = (1...2).map { #"["add",\#($0),["mul",-2,["free",\#($0)]]]"# }.joined(separator: ",")
+        let examples = [
+            (#"["eq",["mul",["matrix",[1,2],[3,4]],"X"],["matrix",[5,6],[7,8]]]"#, [solved("[-3,-4],[4,5]")]),
+            (#"["eq",["mul","X",["matrix",[1,2],[3,4]]],["matrix",[5,6],[7,8]]]"#, [solved("[-1,2],[-2,3]")]),
+            (#"["eq",["mul",\#(singular),"X"],\#(one)]"#, [#""failed":"no-solution""#]),
+            (#"["eq",["mul",\#(singular),"X"],\#(singular)]"#, [solved(#"[\#(free)],[["free",1],["free",2]]"#)]),
+            (
+                #"["eq",["mul","a","X"],\#(one)]"#,
+                [
+                    #""where":[["ne","a",0]],"# + solved(#"[["div",1,"a"],0],[0,["div",1,"a"]]"#),
+                    #""where":[["eq","a",0]],"failed":"no-solution""#,
+                ]
+            ),
+        ]
+        func request(_ equation: String) throws -> EngineRequest {
+            let asked = #""expression":\#(equation),"arguments":[["matrix-of","X",2,2]]"#
+            return try EngineRequest(encoded: Array(#"{"version":6,"operation":"solve",\#(asked)}"#.utf8))
+        }
+        for (equation, cases) in examples {
+            let request = try request(equation)
+            let said = cases.map { "{\($0)}" }.joined(separator: ",")
+            let reply = try EngineReply(encoded: Array(#"{"version":6,"cases":[\#(said)]}"#.utf8), to: request)
+            let result = try await queue.submit(request, for: Self.owner).result
+            #expect(.result(result) == reply, "\(equation)")
+        }
+        let square = try request(#"["eq",["mul","X","X"],\#(one)]"#)
+        await #expect(throws: EngineError.failed(.cannotSolve)) {
+            try await queue.submit(square, for: Self.owner).result
+        }
+    }
+
     /// Ten equations in ten unknowns with √2, √3 and π in each number take
     /// seconds: a cancel stops them, and the engine takes the next request, in
     /// less than a second of the processor's time.

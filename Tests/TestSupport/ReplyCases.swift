@@ -53,6 +53,9 @@ public enum ReplyCases {
     static let root = Asked(#"["eq",["add",["sqrt","x"],"y"],3]"#, for: #"["list","x","y"]"#)
     static let matrix = Asked(
         #"["eq",["mul",["matrix",[1,1],[0,1]],"X"],["matrix",[1,2],[3,4]]]"#, for: #"["matrix-of","X",2,2]"#)
+    static let scaled = Asked(#"["eq",["mul","a","X"],0]"#, for: #"["matrix-of","X",1,2]"#)
+    /// The case of it with one solution, before another.
+    static let scaledIsNone = #""cases":[{"where":[["ne","a",0]],\#(gives(#"["eq","X",["matrix",[0,0]]]"#))},"#
     static let stretches = Asked(
         #"["ge",["div",["add","x",-3],["mul",["add","x",-1],["add","x",-5]]],0]"#, for: #""x""#)
     static let wave = Asked(#"["eq",["div",["sin","x"],"x"],0]"#, for: #""x""#)
@@ -194,6 +197,11 @@ public enum ReplyCases {
             Asked(#"["system",["eq",["add","x","y"],3],["eq",["add","x",-1],0]]"#, for: #""x""#),
             #""cases":[{"where":[["eq","y",2]],\#(gives(#"["eq","x",1]"#))},"#
                 + #"{"where":[["ne","y",2]],"failed":"no-solution"}]"#
+        ),
+        one(
+            "a case where any matrix is one", scaled,
+            scaledIsNone
+                + #"{"where":[["eq","a",0]],\#(gives(#"["eq","X",["matrix",[["free",1],["free",2]]]]"#))}]"#
         ),
     ]
 

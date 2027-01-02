@@ -92,6 +92,26 @@ class LinearTests(unittest.TestCase):
             worked([[10 ** 13_000, 1]])
         self.assertEqual(refused.exception.key, "too-large")
 
+    def test_numbers_that_would_get_long_are_too_large_before_the_first_step(self):
+        # A·X = X·A, ten by ten, with fractions of two digits in A, and with whole numbers of one.
+        def commuting(entry):
+            size = range(10)
+            return [[(entry(row, place) if column == other else 0) - (entry(other, column) if row == place else 0)
+                     for place in size for other in size] + [0] for row in size for column in size]
+
+        class Begun(Exception):
+            pass
+
+        def begins(*_):
+            raise Begun
+
+        with patch.attribute(linear.Worked, "_step", begins):
+            with self.assertRaises(Failed) as refused:
+                worked(commuting(lambda row, column: Rational(17 * row + column - 80, 7 * column + row + 11)))
+            self.assertEqual(refused.exception.key, "too-large")
+            with self.assertRaises(Begun):
+                worked(commuting(lambda row, column: (row * column + 3 * row) % 10 - 4))
+
     def test_no_entry_on_the_way_has_more_terms_than_was_said(self):
         rows = [[A + 1, B, 2, A], [B * A, 3, A - 1, 1], [1, A ** 2, B + 2, B]]
         kinds = linear.Kinds([sympy.sympify(entry) for row in rows for entry in row], {A, B})

@@ -8,7 +8,8 @@
 #
 # And of linear equations in several unknowns, on a seed of their own, how many
 # are refused, but for those that are not linear, and how many are false. And the
-# same of those of templates.txt in each place, which are asked as they are.
+# same of those of templates.txt in each place, which are asked as they are, and of
+# equations with an unknown matrix, but for those whose sizes do not fit as well.
 seed 100
 count 60
 refused 11
@@ -22,3 +23,7 @@ systems-refused 2
 systems-false 0
 templates-refused 407
 templates-false 0
+matrices-seed 603
+matrices-count 60
+matrices-refused 10
+matrices-false 0

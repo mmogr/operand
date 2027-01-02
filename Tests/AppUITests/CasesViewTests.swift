@@ -51,7 +51,7 @@ struct CasesViewTests {
                 if hasOthers { withOthers += 1 }
             }
         }
-        #expect(withOthers == 12)
+        #expect(withOthers == 14)
     }
 
     /// An answer is measured with all the room it asks for, and then given just that: it is

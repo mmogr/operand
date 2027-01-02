@@ -6,7 +6,7 @@ import unittest
 import sympy
 
 import bridge
-from bridge import build, cases, coding
+from bridge import build, cases, coding, places
 from bridge.tests.test_coding import request
 from bridge.tests.test_whole import OF_A_LOAN, WORKED, add, eq, mul, over
 
@@ -48,6 +48,14 @@ class BothWaysTests(unittest.TestCase):
             with self.subTest(left=left, right=right):
                 self.assertEqual(said(beside), said(replied(eq(left, right), variable)))
         self.assertGreater(taken, 15)
+
+
+class GivenTests(unittest.TestCase):
+    def test_a_letter_that_is_a_number_once_another_is_given_is_written_as_one(self):
+        # a = 2/(c − 1), and c = √3.
+        a, c = sympy.symbols("a c", real=True)
+        there = places.Place({a: 2 / (c - 1)}).giving(c, sympy.sqrt(3))
+        self.assertEqual(there.fixed, {a: 1 + sympy.sqrt(3), c: sympy.sqrt(3)})
 
 
 if __name__ == "__main__":
