@@ -189,6 +189,20 @@ class RootTests(unittest.TestCase):
             self.assertFalse(isolate.is_root_to_last_place(above, near, one * sympy.I))
         self.assertTrue(isolate.is_root_to_last_place(beside, (sympy.Integer(1), tiny), one + sympy.Float("1e-50", 30) * sympy.I))
 
+    def test_numbers_known_near_the_roots_are_made_nearer_and_are_not_believed(self):
+        for expression in (X**5 - X - 1, X**4 - 2, X**2 + 10**20 * X + 3, X**3 - 10**30 * X + 1):
+            factor = polynomial(expression)
+            known = [at for at, _ in isolate.discs(factor, DIGITS)]
+            fine = isolate.discs(factor, 200)
+            for near in (known, [known[0]] * len(known), [(one + 1, other) for one, other in known]):
+                with self.subTest(expression=expression, near=near):
+                    found = isolate.discs(factor, 200, near)
+                    self.assertEqual(len(found), len(fine))
+                    for (real, imaginary), radius in fine:
+                        beside = [one for (one, other), wide in found
+                                  if (one - real)**2 + (other - imaginary)**2 <= (radius + wide)**2]
+                        self.assertEqual(len(beside), 1)
+
     def test_the_decimal_of_a_span_is_the_one_both_ends_have(self):
         third = sympy.Rational(1, 3)
         for low, high, digits, expected in (

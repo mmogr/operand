@@ -22,9 +22,10 @@ struct SavedSentenceTests {
         #expect(
             Sentence.allCases.map(\.rawValue) == [
                 "could-not-do-this", "too-large", "arguments-do-not-fit", "engine-did-not-load", "engine-busy",
-                "no-solution", "no-real-solution", "every-number", "cannot-solve", "no-antiderivative", "check-failed",
-                "not-defined", "not-finite", "limit-does-not-exist", "does-not-converge", "no-inverse", "not-rational",
-                "no-series", "not-square", "shapes-do-not-fit", "cannot-be-sampled", "cannot-be-marked",
+                "no-solution", "no-real-solution", "every-number", "cannot-solve", "no-end-of-solutions",
+                "no-antiderivative", "check-failed", "not-defined", "not-finite", "limit-does-not-exist",
+                "does-not-converge", "no-inverse", "not-rational", "no-series", "not-square", "shapes-do-not-fit",
+                "cannot-be-sampled", "cannot-be-marked",
             ])
     }
 }

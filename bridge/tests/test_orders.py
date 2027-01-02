@@ -65,7 +65,7 @@ CANCELS = ('["ln",["div",["add","a",1],["add","a","b"]]]', '["atan",["div",["mul
 NESTED = ('["sqrt",["add",5,["mul",2,["sqrt",6]]]]', '["mul","a",["root",["add",7,["mul",-5,["sqrt",2]]],3]]',
           '["sqrt",["add",10,["mul",2,["sqrt",6]],["mul",2,["sqrt",10]],["mul",2,["sqrt",15]]]]')
 
-# Linear equations in several unknowns: the kinds of number in them, the letters that decide and the unknowns are each
+# Equations in several unknowns: the kinds of number in them, the letters that decide and the unknowns are each
 # gone through in one order.
 SYSTEMS = (('["eq",["add",["mul","a","x"],["mul","b","y"]],1]', '["eq",["add",["mul","b","x"],["mul","a","y"]],1]'),
            ('["eq",["add",["mul","a","x"],["mul","b","y"]],"c"]', '["eq",["add",["mul","d","x"],["mul","f","y"]],"g"]'),
@@ -77,7 +77,10 @@ SYSTEMS = (('["eq",["add",["mul","a","x"],["mul","b","y"]],1]', '["eq",["add",["
             '["mul",["pow",["constant","e"],["decimal",-231,3]],"y"]],["pow",10,["decimal",301,3]]]',
             '["eq",["add",["mul",["pow",["constant","e"],["decimal",-125,3]],"x"],["mul","b","y"]],3]'),
            ('["eq",["add",["mul",["sum",["div","b",["add","k","a"]],"k",1,2],"x"],"y"],["integral",["div",1,"a"],"a",1,2]]',
-            '["eq",["add","x",["mul","a","y"]],["limit",["div",1,"k"],"k","b"]]'))
+            '["eq",["add","x",["mul","a","y"]],["limit",["div",1,"k"],"k","b"]]'),
+           # And polynomial ones: their factors, and the roots of each.
+           ('["eq",["add",["pow","x",3],"y"],2]', '["eq",["add",["pow","y",3],"x"],1]'),
+           ('["eq",["add",["pow","x",2],["pow","y",2]],7]', '["eq",["div",["mul","x","y"],["add","x",1]],["decimal",15,1]]'))
 # An inverse with a letter in it, and an unknown on both sides, with numbers left free.
 MATRICES = ('["eq",["mul",["pow",["matrix",["a",["sqrt",2]],[1,"b"]],-1],"X"],["matrix",[["constant","pi"],"a"],["b",1]]]',
             '["eq",["mul",["matrix",["a","b"],[1,2]],"X"],["mul","X",["matrix",["a","b"],[1,2]]]]')

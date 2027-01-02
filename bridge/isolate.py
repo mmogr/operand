@@ -119,6 +119,32 @@ def roots(whole, digits):
     return found
 
 
+def placed(whole, digits):
+    """The roots of `whole` as `roots` gives them, each with the radius of a disc about the number near it that holds it
+    and no other root of the factor it is of."""
+    found = roots(whole, digits)
+    near = {}
+    for _, _, _, (factor, at) in found:
+        near.setdefault(factor, []).append(at)
+    radii = {(factor, at): radius for factor, those in near.items() for at, radius in zip(those, _radii(factor, those))}
+    return [(*one, radii[one[-1]]) for one in found]
+
+
+def discs(factor, digits, near=None):
+    """The number near each root of a factor that does not factor further, worked out with `digits` digits or with more,
+    and the radius of a disc about it that holds that root and no other. `near` is numbers near them that are known."""
+    exact = _with_rational_parts(factor)
+    if exact is not None:
+        return [(root.as_real_imag(), sympy.S.Zero) for root in exact]
+    while digits <= MOST:
+        near = _nearer(factor, near, digits) if near else _near(factor, digits)
+        radii = None if near is None else _radii(factor, near)
+        if radii is not None:
+            return list(zip(near, radii))
+        near, digits = None, 2 * digits
+    raise Failed("could-not-do-this")
+
+
 def held(factor):
     """The roots of a factor that does not factor further, each held as the one
     root near a number (decimals.Isolated). SymPy's own isolating of the roots
@@ -190,6 +216,26 @@ def _near(factor, count):
     except NoConvergence:
         # SymPy's steps did not settle.
         return None
+
+
+def _nearer(factor, near, count):
+    """What Newton's steps make of numbers near the roots, each to `count` digits. Nothing is taken as known of them."""
+    slopes, found = factor.diff(), []
+    for real, imaginary in near:
+        places = 4 * count + max(0, -_bits_above(abs(real) + abs(imaginary))) if real or imaginary else 4 * count
+        for _ in range(count.bit_length()):
+            slope = _value(slopes, (real, imaginary))
+            size = _size(slope)
+            if size == 0:
+                return None
+            over, across = _value(factor, (real, imaginary))
+            step = (over * slope[0] + across * slope[1]) / size, (across * slope[0] - over * slope[1]) / size
+            real, imaginary = (sympy.Rational(int(part.p) * 2 ** places // int(part.q), 2 ** places)
+                               for part in (real - step[0], imaginary - step[1]))
+            if all(abs(part) * 2 ** (2 * count) < 1 for part in step):
+                break
+        found.append((real, imaginary))
+    return found
 
 
 def _shown(factor, count, digits):

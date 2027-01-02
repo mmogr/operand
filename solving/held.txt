@@ -7,9 +7,11 @@
 # small: a change that raises it says why in its pull request.
 #
 # And of linear equations in several unknowns, on a seed of their own, how many
-# are refused, but for those that are not linear, and how many are false. And the
-# same of those of templates.txt in each place, which are asked as they are, and of
-# equations with an unknown matrix, but for those whose sizes do not fit as well.
+# are refused, but for those that are not linear, and how many are false. The
+# same of polynomial ones, with a few that have two divisors beside those drawn,
+# but for those drawn to be refused; of those of templates.txt in each place,
+# which are asked as they are; and of equations with an unknown matrix, but for
+# those that are not linear and those whose sizes do not fit.
 seed 100
 count 60
 refused 11
@@ -27,3 +29,7 @@ matrices-seed 603
 matrices-count 60
 matrices-refused 10
 matrices-false 0
+curves-seed 604
+curves-count 60
+curves-refused 0
+curves-false 0

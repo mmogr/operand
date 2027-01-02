@@ -22,7 +22,7 @@ import sys
 root, engine, part, arguments = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
 sys.path[:0] = [root, os.path.join(engine, "sympy"), os.path.join(engine, "mpmath")]
 
-from solving import ask, cases, draws, forms, judge, matrices, report, several, systems, text  # noqa: E402
+from solving import ask, cases, curves, draws, forms, judge, matrices, report, several, systems, text  # noqa: E402
 
 HERE = os.path.join(root, "solving")
 SAVED, SEEDS, HELD, MENDED = (os.path.join(HERE, name + ".txt") for name in ("saved", "seeds", "held", "mended"))
@@ -201,15 +201,19 @@ def _rewritten(saved, marks):
 
 
 def _seed_and_count(chosen, seed, count):
-    if chosen in ("held-systems", "held-matrices"):
+    if chosen.startswith("held-"):
         of = chosen.removeprefix("held-")
         return held()[of + "-seed"], held()[of + "-count"]
     return int(seed) if seed else max(seeds()) + 1, int(count)
 
 
 def draw_systems(chosen, seed, count, out):
-    of = matrices if chosen.endswith("matrices") else systems
-    several.draw(systems.in_places() if chosen.endswith("templates") else of.drawn(*_seed_and_count(chosen, seed, count)), out)
+    if chosen.endswith("templates"):
+        found = systems.in_places()
+    else:
+        by = {"curves": curves, "matrices": matrices}.get(chosen.removeprefix("held-"), systems)
+        found = by.drawn(*_seed_and_count(chosen, seed, count))
+    several.draw([*found, *(curves.DIVIDED if chosen == "held-curves" else ())], out)
 
 
 def ask_systems(tree, questions, out, index):
@@ -218,8 +222,11 @@ def ask_systems(tree, questions, out, index):
 
 
 def report_systems(chosen, seed, questions, _, verdicts, *trees):
-    number, _ = _seed_and_count(chosen, seed, 0)
-    of = "in each place" if chosen.endswith("templates") else "seed %d%s" % (number, " (used before)" if number in seeds() else "")
+    if chosen.endswith("templates"):
+        of = "in each place"
+    else:
+        number, _ = _seed_and_count(chosen, seed, 0)
+        of = "seed %d%s" % (number, " (used before)" if number in seeds() else "")
     print("%d systems, %s" % (len(rows(questions)), of))
     counts = several.reported(questions, verdicts, chosen.removeprefix("held-"), *trees)
     if chosen.startswith("held-"):

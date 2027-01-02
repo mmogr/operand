@@ -1,5 +1,5 @@
-"""The parts of a run that asks for several unknowns together (systems.py) or for a matrix (matrices.py), each started as
-run.py's own are:
+"""The parts of a run that asks for several unknowns together (systems.py and curves.py) or for a matrix (matrices.py), each
+started as run.py's own are:
 
     draw-systems <set> <seed> <count> <questions>    what is to be asked, a line each
     ask-systems <tree> <questions> <replies> <index>
@@ -15,7 +15,7 @@ import os
 import signal
 from collections import Counter
 
-from . import ask, judge, matrices, ranks, systems, tables, text
+from . import ask, curves, judge, matrices, meets, ranks, systems, tables, text
 
 # The processor's seconds one request is given, and one verdict.
 LIMIT, JUDGED = 10, 60
@@ -47,17 +47,19 @@ def asked(questions, out, index):
     _write(out, ([reply, "%.3f" % seconds] for reply, seconds in ask.of_systems(of, LIMIT)))
 
 
-def verdict(asked, unknowns, reply):
+def verdict(kind, asked, unknowns, reply):
     if reply in (ask.LATE, ask.CRASHED):
         return ranks.Verdict("refused" if reply == ask.LATE else "false", reply)
     late = ranks.Verdict("unjudged", "out of time")
-    return judge.within(JUDGED, lambda: tables.judged(asked, unknowns, json.loads(reply)), late)
+    is_of_numbers = "matrix" not in str([asked, unknowns])
+    by = meets if is_of_numbers and (kind == matrices.NOT_LINEAR or kind in dict(curves.KINDS)) else tables
+    return judge.within(JUDGED, lambda: by.judged(asked, unknowns, json.loads(reply)), late)
 
 
 def judged(questions, out, index, *replies):
     signal.signal(signal.SIGPROF, judge.stop)
-    _write(out, ([json.dumps(verdict(asked, unknowns, given[0])) for given in every]
-                 for (_, asked, unknowns), *every in zip(_share(questions, index), *map(_rows, replies))))
+    _write(out, ([json.dumps(verdict(kind, asked, unknowns, given[0])) for given in every]
+                 for (kind, asked, unknowns), *every in zip(_share(questions, index), *map(_rows, replies))))
 
 
 def reported(questions, verdicts, of_what, *trees):
@@ -83,13 +85,13 @@ def _gathered(path, count):
 
 
 def _is_not_to_be(one):
-    return matrices.SAID.get(one[0]) == one[-1].why
+    return {**matrices.SAID, curves.NOT_READ: "cannot-solve"}.get(one[0]) == one[-1].why
 
 
 def table(found):
     """The figures of one bridge: each a kind, a structure, the unknowns, the reply, its seconds and the verdict."""
     yield "%-24s %6s %6s %6s %6s %8s %6s %8s" % ("kind", "asked", "whole", "others", "refused", "late", "false", "unjudged")
-    for kind in [*dict(systems.KINDS + matrices.KINDS), *systems.PLACES, "all"]:
+    for kind in [*dict(systems.KINDS + matrices.KINDS), *systems.PLACES, *dict(curves.KINDS), "all"]:
         those = [one[-1] for one in found if kind in (one[0], "all")]
         if those:
             told = Counter("late" if one.why == ask.LATE else one.kind for one in those)
@@ -99,8 +101,8 @@ def table(found):
     why = Counter(one[-1].why for one in found if one[-1].kind == "refused")
     yield "refused: " + ", ".join("%s %d" % each for each in sorted(why.items()))
     sizes = Counter(size for one in found if one[-1].kind == "right" for size in one[-1].sizes)
-    yield "at numbers for the letters, answers with one solution, none and no end of them: %d, %d, %d" % (
-        sizes["one"], sizes["none"], sizes["no end"])
+    yield "right answers by how many solutions there are, at numbers for the letters: " + ", ".join(
+        "%s in %d" % (size, sizes[size]) for size in sorted(sizes, key=lambda size: (isinstance(size, str), size)))
     yield "cases of right answers that no numbers tried met: %d" % sum(one[-1].unmet for one in found)
     seconds = sorted(float(one[4]) for one in found)
     yield "seconds: half in %.3f, nine in ten in %.3f, the longest %.3f" % (

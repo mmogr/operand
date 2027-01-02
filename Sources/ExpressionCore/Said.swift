@@ -147,6 +147,8 @@ extension Said {
     public static let noRealSolution = "There is no real solution."
     public static let everyNumber = "Every number is a solution."
     public static let cannotSolve = "No way to solve this was found."
+    public static let noEndOfSolutions =
+        "There is no end of solutions, complex ones included, and they could not be listed."
     public static let noAntiderivative = "No antiderivative was found."
     public static let checkFailed = "The answer could not be confirmed, so it is not shown."
     public static let notDefined = "This is not defined."

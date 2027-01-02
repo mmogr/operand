@@ -143,9 +143,14 @@ def of_several(asked, found, is_whole, checked):
     for where, answer in found:
         case = {"where": where} if where else {}
         case.update({"failed": answer} if isinstance(answer, str) else {
-            "checked": checked, "forms": [{"expression": answer, "approximate": False}]})
+            "checked": checked, "forms": [{"expression": answer, "approximate": _has_a_decimal(answer)}]})
         said.append(case)
     return of_every(asked, said, is_whole)
+
+
+def _has_a_decimal(answer):
+    """Whether a number in it is rounded: one that is exact is written as a fraction."""
+    return any(isinstance(part, list) and part[0] == "decimal" for part in _parts(answer))
 
 
 def of_a_sentence(asked, key):
