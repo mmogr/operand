@@ -46,7 +46,7 @@ struct OperationCaption: View {
     private var text: some View { words(name) }
 
     private func words(_ words: String) -> some View {
-        Text(words).font(.caption).foregroundStyle(Quiet.words)
+        Text(words).font(.caption).foregroundStyle(Quiet.words).accessibilityLabel(Text(Said.spoken(words)))
     }
 
     private func drawn(_ replacement: ExpressionTree) -> some View {

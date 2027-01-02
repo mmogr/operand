@@ -200,6 +200,12 @@ extension Said {
         letters.count == 1
             ? anyWholeNumber(letters[0], butZero: false) : "Here \(listed(letters)) are any whole numbers."
     }
+    /// An unknown matrix, with its size, as "matrix X (3 × 2)".
+    public static func matrix(_ letter: String, rows: String, columns: String) -> String {
+        "matrix \(letter) (\(rows) × \(columns))"
+    }
+    /// Words as VoiceOver is to read them, a size in them as "3 by 2".
+    public static func spoken(_ words: String) -> String { words.replacing(" × ", with: " by ") }
     /// "a", "a and b", or "a, b and c".
     public static func listed(_ letters: [String]) -> String {
         guard let last = letters.last, letters.count > 1 else { return letters.first ?? "" }
@@ -233,6 +239,9 @@ extension Said {
     public static let working = "Being worked out."
     public static let systemWithAnInequalityIsNotSolved = "A brace with an inequality is not solved."
     public static let noLetterToFind = "There is no letter here to solve for."
+    public static func sizeIsNotFixed(_ matrix: Name) -> String {
+        "The other matrices do not say what size \(matrix.text) is."
+    }
     public static let everyLetterHasAValue = "Every letter here has a value above."
     public static let inequalityIsKept = "An inequality is kept as it is typed."
 }

@@ -47,7 +47,7 @@ extension Line {
         let digits = roundedCoordinates.joined().map(\.id)
         guard !digits.isEmpty, let brackets = expression.brackets,
             let selected = expression.slot(level.selection.slot)?.nodes[level.selection.range].map(\.id)
-        else { return OperationTable.offers(for: level, besides: valued) }
+        else { return OperationTable.offers(for: level, besides: valued, read: reading(on: level)) }
         return Set(selected).isDisjoint(with: digits + [brackets.id]) ? OperationTable.offers(for: level) : []
     }
 

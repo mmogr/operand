@@ -94,8 +94,8 @@ extension Session {
         offers.map { offer in
             let example = HelpEntry.all.first { $0.id == offer.operation.rawValue }
             return LineTool(
-                kind: .action, id: "badge \(offer.badge)", text: offer.badge, hold: { example.map(showExample) },
-                action: { run(offer) })
+                kind: .action, id: "badge \(offer.badge)", text: offer.badge, name: Said.spoken(offer.badge),
+                hold: { example.map(showExample) }, action: { run(offer) })
         }
     }
 

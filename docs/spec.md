@@ -124,7 +124,7 @@ keypad view draws that table and holds no key of its own.
 
 - **Select, then act.** With a node selected, the bubble beside the line shows the
   operations that apply to it as badges: "Solve for x" on an equation,
-  "Solve for x and y" on a system,
+  "Solve for x and y" on a system, "Solve for matrix X (2 × 2)" where X stands for a matrix,
   "Determinant" and "Eigenvalues" on a square matrix, "Plot" on a whole line
   in one variable. A tap on a badge adds a new line holding the result; it
   never rewrites the line it acted on. Plot has no result, so it adds no
