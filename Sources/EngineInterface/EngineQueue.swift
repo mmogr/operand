@@ -25,6 +25,9 @@ import Operations
 ///   moving along a curve asks for one after another, and would keep every
 ///   curve waiting. It gives way to one for a result or its other forms as
 ///   slow points do, and heights go before it while it waits for `pause`.
+/// - A request for a result that is for the graph
+///   (`result(of:in:isSlow:within:on:)`) is one for a trace to all of these, or for
+///   slow points where it `isSlow`: so it gives way to every line.
 /// - A request for the points marked on a curve (`PointsRequest`) waits while
 ///   any for a result, a trace or heights does, for as long as they are asked
 ///   for: a finger that keeps moving along a curve keeps it waiting. It is
@@ -115,12 +118,7 @@ public actor EngineQueue {
     /// Puts `request` in line for the engine, after every request submitted
     /// before it but those for other forms, which it supersedes.
     public func submit(_ request: EngineRequest, for owner: RequestOwner) -> Calculation {
-        var refusal: Sentence?
-        if !request.fitsItsOperation {
-            refusal = .argumentsDoNotFit
-        } else if !request.isWithinBounds {
-            refusal = .tooLarge
-        }
+        let refusal = request.refusal
         if refusal == nil {
             for (ticket, fetch) in fetches {
                 superseded.insert(ticket)
@@ -128,12 +126,7 @@ public actor EngineQueue {
             }
         }
         return enqueue(for: owner, refusal: refusal) { engine throws(EngineError) in
-            let result = try await engine.calculate(request)
-            // An answer that could not be confirmed is not given.
-            if result.holdsUnchecked, Self.mustBeChecked.contains(request.operation) {
-                throw .failed(.checkFailed)
-            }
-            return result
+            try await Self.result(of: request, from: engine)
         }
     }
 
@@ -301,6 +294,15 @@ public actor EngineQueue {
         if let line = yielding.inLine.removeValue(forKey: ticket) { wakeWhatPauses(for: line) }
         if superseded.remove(ticket) != nil { return .failure(.superseded) }
         return Task.isCancelled ? .failure(.cancelled) : outcome
+    }
+
+    /// The engine's result, but for one that could not be confirmed, which is not given.
+    static func result(
+        of request: EngineRequest, from engine: any Engine
+    ) async throws(EngineError) -> EngineResult {
+        let result = try await engine.calculate(request)
+        if result.holdsUnchecked, mustBeChecked.contains(request.operation) { throw .failed(.checkFailed) }
+        return result
     }
 
     /// The operations whose results are checked before they are given: a

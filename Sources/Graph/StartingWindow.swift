@@ -4,7 +4,9 @@ import SwiftUI
 /// The window a graph opens on, which a double tap shows again: x from −10 to 10,
 /// and as much of y as the view's shape gives with units as long up as across. 0 is
 /// in the middle, unless higher or lower holds more of the points near it that are
-/// marked, and a low view shows up to twice as much for all of them to be in it.
+/// marked, and a low view shows up to twice as much for all of them to be in it. Where a
+/// crossing of a system's rows is still outside, 0 is in the middle and it shows as much
+/// as has every one of them in it.
 extension GraphModel {
     /// Whether the window is the starting one.
     enum Start: Equatable {
@@ -50,10 +52,29 @@ extension GraphModel {
     /// in it: the least of these that is enough, and 1 where none is.
     static let startingScales = [1, 1.25, 1.5, 1.75, 2]
 
-    /// The starting window of a view of the size `size` that shows `curves`.
-    static func starting(for curves: [Curve], in size: CGSize) -> PlotWindow {
+    /// The starting window of a view of the size `size` that shows `curves`, and systems
+    /// whose rows cross at `crossings`.
+    static func starting(for curves: [Curve], crossing crossings: [Curve.Point] = [], in size: CGSize) -> PlotWindow {
+        let window = holding(pointsNearTheMiddle(of: curves) + crossings.map(\.height), in: size)
+        let edges = CGRect(origin: .zero, size: size).insetBy(dx: startingMargin, dy: startingMargin)
+        let shown = Projection(window: window, size: size)
+        let isInIt = crossings.allSatisfy { edges.contains(shown.place(of: $0)) }
+        guard !isInIt, !edges.isEmpty else { return window }
+        // As far from the middle as each is, over how far it may be, in quarters.
+        let square = Projection(window: fitted(square, from: CGSize(width: 1, height: 1), to: size), size: size)
+        let scale = crossings.reduce(1) { scale, point in
+            let place = square.place(of: point)
+            let (across, down) = (abs(place.x - edges.midX), abs(place.y - edges.midY))
+            return max(scale, across / (edges.width / 2), down / (edges.height / 2))
+        }
+        let shows = (scale * 4).rounded(.up) / 4
+        return square.window.zoomed(across: 1 / shows, upward: 1 / shows, about: .init(across: 0, height: 0))
+    }
+
+    /// The window that holds the most of the points at `heights`.
+    private static func holding(_ heights: [Double], in size: CGSize) -> PlotWindow {
         let square = fitted(square, from: CGSize(width: 1, height: 1), to: size)
-        let heights = pointsNearTheMiddle(of: curves).sorted()
+        let heights = heights.sorted()
         guard let lowest = heights.first, let highest = heights.last else { return square }
         // How far a point of the view is, in units of y, as it is and scaled.
         let least = (square.across.upperBound - square.across.lowerBound) / size.width

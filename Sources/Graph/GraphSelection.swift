@@ -29,11 +29,7 @@ extension GraphModel {
     /// Where the point is, in the view or outside it; `nil` before the view
     /// has a size.
     func place(of point: GraphPoint) -> CGPoint? {
-        guard let size else { return nil }
-        let projection = Projection(window: window, size: size)
-        return CGPoint(
-            x: projection.across(point.place.across) * size.width,
-            y: projection.down(point.place.height) * size.height)
+        size.map { Projection(window: window, size: $0).place(of: point.place) }
     }
 
     /// The point nearest `place` in the view, no further than `reach` points

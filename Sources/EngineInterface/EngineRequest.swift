@@ -16,6 +16,12 @@ public struct EngineRequest: Hashable, Sendable {
         self.arguments = arguments
     }
 
+    /// Why the engine is not given it, if it is not.
+    var refusal: Sentence? {
+        if !fitsItsOperation { return .argumentsDoNotFit }
+        return isWithinBounds ? nil : .tooLarge
+    }
+
     /// Whether it has one argument for each of its operation's parameters, and Solve's
     /// is what it can be asked to find.
     var fitsItsOperation: Bool {

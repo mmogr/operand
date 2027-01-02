@@ -938,7 +938,7 @@ in the README, that names a test that does not exist or a check that
   the bridge refuses one it is sent. A system with an inequality in it is the same, and the
   bubble says "A brace with an inequality is not solved."; a line that is solved, edited
   to hold one, says "This cannot be done to an inequality.", and one any other operation
-  made, edited to a system, "This cannot be done to a system.". A system has no curve. A row
+  made, edited to a system, "This cannot be done to a system.". Neither has a curve. A row
   of one never defines a name, though it starts `f(x) =`.
   <!-- test: WorksheetTests.anInequalityIsShownAsTypedAndAsksNothing -->
   <!-- test: WorksheetTests.aChainAndASystemAreShownAsTypedAndAskNothing -->
@@ -1660,6 +1660,24 @@ window. An equation or an inequality in x and y is drawn from that.
   <!-- test: PlottingTests.aStretchAlongWhichTheyAreTheSameIsSaidOnceItIsShown -->
   <!-- test: PlottingTests.curvesThatAreOnlyNearAreNotSaidToBeTheSame -->
   <!-- test: PlottingTests.aHeightThatIsShownToBeZeroIsGiven -->
+- Where the rows of a system cross is read from the engine's answer to it alone: each
+  solution with a number for x and one for y is a point, with its exact place and its decimals, or
+  the decimals alone where the answer is in them. One that is not real, that other letters
+  are in, or that has no end is none, and is said. The real engine's answers
+  to 240 pairs of lines drawn at random, and the marks made of such answers, are held to
+  Cramer's rule in whole numbers.
+  <!-- test: PlottingTests.aPairIsAPointOfEveryRowWithItsExactPlace -->
+  <!-- test: PlottingTests.anAnswerInDecimalsIsMarkedAtThem -->
+  <!-- test: PlottingTests.aCircleAndALineAreMarkedAtEachPlaceTheyCross -->
+  <!-- test: PlottingTests.whatIsNoPlaceIsNotMarkedAndSaysWhy -->
+  <!-- test: SymPyEngineTests.twoHundredAndFortyPairsOfLinesAreSolvedWhereTheyCross -->
+  <!-- test: SymPyEngineTests.aCrossingAtARootComesWithItsDecimals -->
+  <!-- test: PlottingTests.twoHundredAndFortyPairsOfLinesAreMarkedWhereTheyCross -->
+- A system is asked for ahead of the curves, and gives way to every line. One that
+  takes more than a second lets the curves be drawn and is asked for again after them, for
+  up to ten seconds, and is then said to take too long.
+  <!-- test: PlottingTests.theEngineIsAskedTheRequestItselfAndThenItsDecimals -->
+  <!-- test: PlottingTests.aSystemThatTakesLongLetsTheCurvesInAndIsThenGivenUp -->
 
 - A graph's grid lines are at multiples of 1, 2 or 5 times a power of ten,
   far enough apart for their labels, in windows from the narrowest there is to
@@ -1698,7 +1716,7 @@ the engine's queue over a scripted engine.
   where it holds, shaded under the grid in the line's colour, with its edge
   dashed for < and > and solid for ≤ and ≥ whatever the line's own dash. Its
   line's mark is a small square of the region with the same edge. Neither can be
-  traced, and no point is marked on it.
+  traced, and no point is marked on it but where the rows of a system cross.
   <!-- test: GraphTests.aRegionIsShadedOnItsSideAndItsEdgeIsDashedIfItIsNotInIt -->
   <!-- test: GraphTests.anEquationIsItsCurveWithNothingShadedAndItsStylesDash -->
   <!-- test: GraphTests.aRegionFarWiderThanTheViewFillsItAndNoPointOfItsPathIsFarFromTheView -->
@@ -1748,12 +1766,14 @@ the engine's queue over a scripted engine.
   both: roots, turning points and places where two of the first six curves meet, as
   the samples show them. Where a graph is too low for all of them it shows more
   both ways, by as little as holds them, and up to twice as much; where that is not
-  enough it holds the most it can.
+  enough it holds the most it can. The crossings of a system count with those, and where
+  one is still outside, 0 is in the middle and it shows as much as has every one in it.
   <!-- test: GraphTests.itHoldsTheTurningPointsOfASineLiftedOffTheAxisAndTheAxis -->
   <!-- test: GraphTests.itIsAboutTheAxisUnlessMorePointsAreElsewhere -->
   <!-- test: GraphTests.itHoldsWhereTwoCurvesMeet -->
   <!-- test: GraphTests.aLowGraphShowsMoreWhereThatHoldsThemAll -->
-- It is found once every curve has been sampled, before a lone one is drawn, and
+  <!-- test: GraphTests.theGraphOpensOnTheCrossings -->
+- It is found once every curve has been sampled and every system answered, before a lone one is drawn, and
   again on a double tap and where the graph's size changes much, as when the phone is
   opened. A slider, or a curve added to others, does not move it. A window moved or
   scaled by hand stays.
@@ -1835,6 +1855,10 @@ the engine's queue over a scripted engine.
   <!-- test: GraphTests.exactFormsGivenUpForALineAreAskedForAfterIt -->
   <!-- test: GraphTests.pointsThatAreCutShortAreAskedForAfterTheNextAnswer -->
   <!-- test: GraphTests.aCurveThatCannotBeMarkedIsDrawnWithNoneAndIsNotAskedAboutAgain -->
+- A system's crossings are asked for as soon as the graph shows it, and again once a
+  change of it has rested for 250 ms. They go as soon as it changes, and no move of the
+  window asks for them again.
+  <!-- test: GraphTests.aSystemIsAskedForOnceTheGraphShowsItAndAgainOnlyOnceAChangeRests -->
 - A curve's points, and those where it meets another, go as soon as its height
   changes. Those of a curve that is of an approximate answer are all marked
   approximate, and have no exact form looked for. No other curve uses one: a
@@ -2455,7 +2479,8 @@ the engine's queue over a scripted engine.
   and `d/dx 3x` as the level line 3. `d/dx (3x + c)` is that line too, over x
   whatever c is. A call of a function defined above has the curve of what it
   says, and a definition of a function of one name has its curve over that name.
-  A function of two is not offered Plot.
+  A function of two is not offered Plot. A system of equations has a curve for
+  each row, told of below.
   <!-- test: AppUITests.plotIsOfferedOnTheWholeLineAndDrawsItsCurveInOneStep -->
   <!-- test: AppUITests.aKeyAfterPlotAddsToTheLineAndUndoAfterPlotLeavesTheLine -->
   <!-- test: OperationsTests.anExpressionInOneFreeNameAndAnEquationOfYHaveACurve -->
@@ -2501,10 +2526,29 @@ the engine's queue over a scripted engine.
   <!-- test: WorksheetTests.aNameDefinedInAnotherSectionHasNoValueHereAndIsDefinedHere -->
   <!-- test: WorksheetTests.aNameThatIsAlsoATemplatesVariableIsDefinedForWhereItIsFree -->
   <!-- test: WorksheetTests.tenNamesAreDefinedAtOnceAndNoneWhenThereIsNoRoom -->
+- Plot on a system of equations draws every row that is an equation in x and y once
+  the letters with a value above have it, each where it is true, in one step to undo. Each
+  has a colour and a dash of its own, a mark in front of the line and a place in the legend.
+  The first has the line's own colour and each other the next that no line and no row above
+  it has, which is worked out and not saved. Plot gives no letter of a system a value, as it
+  may be what the system is solved for. A row that is not drawn says so by its number, as
+  "Row 3: z has no value here, so it is not plotted.", and Plot is not offered where none is.
+  <!-- test: AppUITests.eachRowIsDrawnInItsOwnColourInOneStepAndTheLegendSaysWhichIsWhich -->
+  <!-- test: AppUITests.aRowThatCannotBeDrawnSaysSoAndTheOthersAreDrawn -->
+  <!-- test: AppUITests.aPlottedSystemIsAsItWasOnceItIsSavedAndOpened -->
+- Where its rows cross, a system with two or more of them drawn is marked at the solutions
+  Solve gives, which are asked of the engine by the request that Solve makes. None is looked
+  for on the curves. A mark is a point as any other is: it is touched, read and added to the
+  worksheet as one. Where not every solution is a place, or none is, the line says why, as "There is no
+  end of solutions. No crossing is marked.", and what Solve says where it refuses.
+  <!-- test: AppUITests.theMarksAreTheSolutionsSolveGives -->
+  <!-- test: AppUITests.aSystemWithNoCrossingDrawsItsRowsAndSaysWhy -->
+  <!-- test: AppUITests.aChangeOfTheLineTakesTheMarksAwayUntilTheyAreAskedForAgain -->
+  <!-- test: AppUITests.aSliderARowUsesMovesItAndTheMarksAreAskedForOnceItRests -->
 - The graph is in a thin frame with rounded corners, and beneath it a legend
   has each curve once, in the order of their lines: the mark the curve's line
-  has, then the line as it is typed, after the name of the badge that made it
-  if one did. It is one row, which scrolls sideways where the curves do not
+  has, then the line, or the row of a system, as it is typed, after the name of the
+  badge that made it if one did. It is one row, which scrolls sideways where the curves do not
   fit, and they are then as far apart as has one of them cut off at its end, so it
   is seen that there are more; only a first curve that alone ends just there is not
   cut. There is none with no curve, nor where it would leave the graph less
@@ -2838,7 +2882,7 @@ the engine's queue over a scripted engine.
   it first.
   <!-- test: OperationsTests.anOperationWithItsArgumentsIsCalledWhatItsBadgeSays -->
   <!-- test: AppUITests.aLineABadgeMadeSaysItsOperationAndALineTypedSaysNone -->
-- Solve is the first tool of a system, for the whole of it, whether the caret is in it, once the
+- Solve is the first tool of a system, and Plot comes after it, for the whole of it, whether the caret is in it, once the
   button at the line's end is touched, or it is selected. It says what it finds, "Solve for x and y",
   which is also what VoiceOver reads and the name of the line it makes. That line holds the
   system as it was typed and shows what every unknown is, in one step to undo. The tools then go,

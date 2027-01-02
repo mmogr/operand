@@ -58,7 +58,7 @@ public struct SystemLetters: Hashable, Sendable {
 
 extension Structure {
     /// The rows of a system that are each an equation, or `nil` for anything else.
-    var equationsOfASystem: [Structure]? {
+    public var equationsOfASystem: [Structure]? {
         guard case .operation(.system, let rows) = self,
             rows.allSatisfy({ if case .operation(.equation, _) = $0 { true } else { false } })
         else { return nil }

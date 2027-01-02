@@ -43,8 +43,8 @@ extension Worksheet {
         case .waiting: return .refused(nil)
         case .none(.withoutValues(let names, _)): return offer(on: line, defining: names, section, index)
         case .none(let refusal): return .refused(refusal)
-        case .height, .plane:
-            guard line.plot == nil else { return .refused(nil) }
+        case .height, .plane, .rows:
+            guard line.plot == nil, line.curve.isDrawn else { return .refused(nil) }
             var plotted = self
             plotted.sections[section].lines[index].plot = freePlot
             return .offered(plotted)
@@ -143,13 +143,13 @@ private struct Supposed {
     /// would be `now`, if one does.
     private func nameTakingCurve(of line: Line, now: Line) -> Name? {
         switch (line.curve, now.curve) {
-        case (.none, _), (.plane, .plane): return nil
+        case (.none, _), (.plane, .plane), (.rows, .rows): return nil
         // What it will be over is not known, only what it may be.
         case (.waiting, _): return names.first(where: reached(by: line).contains)
         case (.height(let height), .height(let left)) where left.variable == height.variable: return nil
         case (.height(let height), _):
             if let across = height.variable, names.contains(across) { return across }
-        case (.plane, _): break
+        case (.plane, _), (.rows, _): break
         }
         let error: LineError? = if case .refused(let error) = now.state { error } else { nil }
         return name(behind: error, in: line)

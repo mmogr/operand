@@ -186,14 +186,17 @@ struct PlottingSessionTests {
         try Self.plot(session)
         await session.graph.settle()
         let line = session.lines[0]
-        #expect(session.comparison(of: line) == .less && session.isDrawn(line) && session.plotSentence(of: line) == nil)
+        #expect(
+            session.marks(of: line).first?.comparison == .less && session.isDrawn(line)
+                && session.plotSentence(of: line) == nil)
         #expect(session.graph.curves.map(\.plane?.comparison) == [.less] && Self.heights(session) == [nil])
         #expect(session.graph.drawn.isEmpty && session.graph.planes.drawn.count == 1)
         session.unplot(line.id)
         #expect(session.graph.curves.isEmpty)
         let equation = try Self.typed(["x", "equals", "3"])
         try Self.plot(equation)
-        #expect(equation.comparison(of: equation.lines[0]) == nil && equation.graph.curves.first?.plane != nil)
+        #expect(
+            equation.marks(of: equation.lines[0]).first?.comparison == nil && equation.graph.curves.first?.plane != nil)
     }
 
     @Test func aCurveThatIsHeldHoldsUpNoKeyAndALineTypedMeanwhileIsAnswered() async throws {

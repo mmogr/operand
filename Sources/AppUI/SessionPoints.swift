@@ -13,7 +13,7 @@ extension Session {
         guard let curve = point.curves.first, let across = point.across.value.forms.first,
             let height = point.height?.value.forms.first
         else { return nil }
-        let source = LineID(curve)
+        let source = LineID.ofCurve(curve)
         let before = lines.count
         apply(.insertPoint(across: across, height: height, below: source))
         guard lines.count > before, let place = lines.firstIndex(where: { $0.id == source }) else { return nil }

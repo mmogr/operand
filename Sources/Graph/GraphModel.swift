@@ -32,6 +32,10 @@ public final class GraphModel {
     public private(set) var window: PlotWindow
     /// The curves, in the order they are drawn.
     public private(set) var curves: [PlottedCurve] = []
+    /// The systems whose rows are among them.
+    private(set) var systems: [PlottedSystem] = []
+    /// What is asked of those, and what is said of them.
+    let solutions: SystemModel
     /// The latest points there are of each curve that has a height.
     private(set) var drawn: [Int: Drawn] = [:]
     /// The equations and inequalities in x and y among the curves.
@@ -48,7 +52,7 @@ public final class GraphModel {
     public private(set) var points: [GraphPoint] = []
     /// Where they are, each place once.
     private(set) var places: [MarkedPlace] = []
-    /// Those of each curve, and of each two that meet, by their ids.
+    /// Those of each curve, of each two that meet, and of each system, by their ids.
     @ObservationIgnored private var marks: [[Int]: [GraphPoint]] = [:]
     /// Where each two curves are shown to be the same, by their ids: what
     /// `likeness(of:)` says. It is true wherever the window is, so it goes only
@@ -111,7 +115,7 @@ public final class GraphModel {
             try await question.answer(from: queue, on: clock)
         }
         self.init(
-            marker: GraphMarker(queue, clock: clock), tracer: tracer,
+            marker: GraphMarker(queue, clock: clock), solutions: SystemModel(queue, clock: clock), tracer: tracer,
             isBehindALine: { await queue.isWorkingALineOut }, clock: clock,
             plane: { plane, id in
                 await queue.sampler(
@@ -124,7 +128,8 @@ public final class GraphModel {
     }
 
     init(
-        marker: GraphMarker? = nil, tracer: @escaping TraceReader.Source = { _ in .notKnown },
+        marker: GraphMarker? = nil, solutions: SystemModel? = nil,
+        tracer: @escaping TraceReader.Source = { _ in .notKnown },
         isBehindALine: @escaping @Sendable () async -> Bool = { false }, clock: any Clock<Duration> = ContinuousClock(),
         plane: @escaping @Sendable (PlottedCurve.Plane, Int) async -> PlaneSampler = { _, _ in { $0.map { _ in nil } }
         },
@@ -132,6 +137,7 @@ public final class GraphModel {
     ) {
         self.sampler = sampler
         self.marker = marker
+        self.solutions = solutions ?? SystemModel(nil, clock: clock)
         self.clock = clock
         planes = PlaneModel(sampler: plane)
         window = Self.square
@@ -145,28 +151,11 @@ public final class GraphModel {
         reader.delayed = { [weak self] in self?.trace?.delay = $0 }
     }
 
-    /// The name the horizontal axis has when no curve is over another.
-    nonisolated static let usualName = name("x")
-    /// The name the vertical axis has.
-    nonisolated static let upwardName = name("y")
-
-    nonisolated private static func name(_ text: String) -> Name {
-        guard let name = Name(text) else { preconditionFailure("\(text) is a name") }
-        return name
-    }
-
-    /// The names the curves drawn are over, each once, in the curves' order:
-    /// what the horizontal axis is.
-    var namesAcross: [Name] {
-        curves.compactMap { planes.drawn[$0.id] == nil ? drawn[$0.id]?.variable : Self.usualName }.reduce(into: []) {
-            if !$0.contains($1) { $0.append($1) }
-        }
-    }
-
     /// Shows `curves` and no others, each with an id of its own. One that was
     /// there keeps its points, until it is sampled again, if its line is the
-    /// same.
-    public func show(_ curves: [PlottedCurve]) {
+    /// same. `systems` are those whose rows are among them; the marks of one go as soon
+    /// as it changes.
+    public func show(_ curves: [PlottedCurve], systems: [PlottedSystem] = []) {
         for old in self.curves where !curves.contains(where: { $0.id == old.id && $0.line == old.line }) {
             forget(old.id)
             planes.remove(old.id)
@@ -182,7 +171,10 @@ public final class GraphModel {
             unmark(old.id)
         }
         if curves != self.curves { self.curves = curves }
-        if start != .left, drawn.isEmpty { start = .opening }
+        let stands = self.systems.contains { old in systems.contains { $0.id == old.id } }
+        for old in self.systems where !systems.contains(old) { take { $0[[old.id]] = nil } }
+        self.systems = systems
+        if start != .left, drawn.isEmpty, !stands { start = .opening }
         sample()
     }
 
@@ -200,10 +192,12 @@ public final class GraphModel {
 
     /// What is said of each curve that something is said of, by its id: what
     /// `sentence(of:)` says of it, or else that it is the same as one drawn before
-    /// it (`likeness(of:)`). It reads the curves only where two are the same, so
-    /// whoever follows it is told of nothing as a curve nothing is said of moves.
+    /// it (`likeness(of:)`); and by its own, of each system. It reads the curves only
+    /// where two are the same, so whoever follows it is told of nothing as a curve
+    /// nothing is said of moves.
     public var said: [Int: String] {
         var said = planes.said.merging(failures.mapValues(\.text)) { _, failed in failed }
+        said.merge(solutions.said) { row, _ in row }
         for id in Set(alike.keys.joined()) where said[id] == nil { said[id] = likeness(of: id) }
         return said
     }
@@ -273,6 +267,10 @@ public final class GraphModel {
 
     /// Tells the marker how the graph is.
     private func follow() {
+        solutions.follow(systems, isShown: views > 0 && size != nil) { [weak self] system, points in
+            self?.take { $0[[system.id]] = points }
+            self?.open()
+        }
         guard let marker else { return }
         guard views > 0, underway.isEmpty, planes.isIdle else { return marker.follow(nil) { _, _, _ in } }
         let sampled = curves.compactMap { curve -> GraphMarker.Sampled? in
@@ -350,11 +348,20 @@ public final class GraphModel {
             failures[id] = sentence
         case .failure(.cancelled), .failure(.superseded): break
         }
+        // In the same turn, so the curves are first drawn where they stay.
+        open()
+        sample()
+    }
+
+    /// Finds the starting window, if there is none yet, once every curve with a height is
+    /// sampled and every system answered, where there is one of either.
+    private func open() {
         let isSampled = curves.allSatisfy { curve in
             curve.height.map { settled[curve.id] == Request(window: window, height: $0) } ?? true
         }
-        // In the same turn, so the curves are first drawn where they stay.
-        if start == .opening, isSampled, !drawn.isEmpty { restore() }
-        sample()
+        guard start == .opening, isSampled, solutions.isSettled(systems), !drawn.isEmpty || !systems.isEmpty else {
+            return
+        }
+        restore()
     }
 }

@@ -89,7 +89,7 @@ extension Structure {
     }
 
     /// Whether it, or a part of it, `isOne`.
-    fileprivate func holds(_ isOne: (Structure) -> Bool) -> Bool {
+    public func holds(_ isOne: (Structure) -> Bool) -> Bool {
         var pending = [self]
         while let part = pending.popLast() {
             if isOne(part) { return true }
