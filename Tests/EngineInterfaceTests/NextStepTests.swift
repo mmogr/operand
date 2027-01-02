@@ -34,6 +34,17 @@ struct NextStepTests {
         #expect(try Self.said(#"["eq",["sin","x"],2]"#, .noSolution, .solve, [#""x""#]) == "There is no solution.")
     }
 
+    /// Numbers for the other letters would not make a system linear, nor would a plot show it.
+    @Test func ofASystemNotSolvedNothingIsNamedToTry() throws {
+        let system = #"["system",["eq","y",["pow","x",2]],["eq","y","k"]]"#
+        for argument in [#"["list","x","y"]"#, #""x""#] {
+            #expect(try Self.said(system, .cannotSolve, .solve, [argument]) == "No way to solve this was found.")
+        }
+        let equation = #"["eq",["mul","x","y"],"k"]"#
+        let together = #"["list","x","y"]"#
+        #expect(try Self.said(equation, .cannotSolve, .solve, [together]) == "No way to solve this was found.")
+    }
+
     @Test func aDecimalIsNamedOnlyWhereOneIsWorkedOut() throws {
         let decimal = "No exact value was found. Try it as a decimal."
         let ends = #"["integral",\#(Self.sine),"x",0,1]"#

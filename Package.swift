@@ -32,7 +32,9 @@ let package = Package(
         .target(name: "MathLayout", dependencies: ["ExpressionCore"], swiftSettings: strict),
         .testTarget(name: "MathLayoutTests", dependencies: ["MathLayout", "ExpressionCore"], swiftSettings: strict),
         .target(name: "Operations", dependencies: ["ExpressionCore"], swiftSettings: strict),
-        .testTarget(name: "OperationsTests", dependencies: ["Operations", "ExpressionCore"], swiftSettings: strict),
+        .testTarget(
+            name: "OperationsTests", dependencies: ["Operations", "TestSupport", "ExpressionCore"],
+            swiftSettings: strict),
         .target(name: "EngineInterface", dependencies: ["Operations", "ExpressionCore"], swiftSettings: strict),
         .testTarget(
             name: "EngineInterfaceTests",

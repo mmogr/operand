@@ -77,7 +77,7 @@ struct OfferTests {
     /// The whole of each, and a side of a chain is an expression, as an
     /// inequality's is. A row of a system is offered what it would be on a line of
     /// its own: an equation Solve, as an item of a tuple is.
-    @Test func aChainAndASystemAreOfferedNothingAndASentenceSaysSo() throws {
+    @Test func aChainAndASystemWithOneAreOfferedNothingAndASentenceSaysSo() throws {
         let chain = #"["le",["lt",0,"x"],3]"#
         #expect(try offers(chain).isEmpty)
         let ofAChain = "An inequality is kept as it is typed."
@@ -85,7 +85,7 @@ struct OfferTests {
         let system = #"["system",["eq",["add","x","y"],3],\#(chain)]"#
         #expect(try offers(system).isEmpty)
         let line = try #require(try Spelt.line(system))
-        #expect(OperationTable.sentence(for: line) == "A system is kept as it is typed.")
+        #expect(OperationTable.sentence(for: line) == "A brace with an inequality is not solved.")
         let tree = try ExpressionTree(writing: try Spelt.structure(system), ids: IdentitySource())
         let id = tree.root.nodes[0].id
         let rows = try (0..<2).map { row in
@@ -94,7 +94,46 @@ struct OfferTests {
         #expect(rows.map(\.name) == ["row", "row"])
         #expect(OperationTable.offers(for: rows[0]).map(\.badge) == ["Solve for x", "Solve for y"])
         #expect(OperationTable.offers(for: rows[1]).isEmpty)
-        #expect(rows.map(OperationTable.sentence) == [nil, ofAChain])
+        #expect(rows.map { OperationTable.sentence(for: $0) } == [nil, ofAChain])
+    }
+
+    /// Nothing but Solve, once for what the rule picks, and by a list where that is more
+    /// than one name.
+    @Test func aSystemOfEquationsIsOfferedSolveAloneForWhatItIsSolvedFor() throws {
+        let system = #"["system",["eq",["add","x","y"],"s"],["eq",["add","x",["mul",-1,"y"]],"d"]]"#
+        let offer = try #require(try offers(system).first)
+        #expect(try offers(system).count == 1 && offer.badge == "Solve for x and y" && offer.operation == .solve)
+        #expect(offer.arguments == [try Spelt.structure(#"["list","x","y"]"#)])
+        let line = try #require(try Spelt.line(system))
+        #expect(OperationTable.sentence(for: line) == nil)
+        let known = Set(SystemToSolve.names("x s"))
+        #expect(OperationTable.offers(for: line, besides: known).map(\.badge) == ["Solve for y and d"])
+        let one = try offers(#"["system",["eq","x",1],["eq","x",2]]"#)
+        let name = try Spelt.structure(#""x""#)
+        #expect(one.map(\.badge) == ["Solve for x"] && one.first?.arguments == [name])
+    }
+
+    /// A letter that is not in it, or that is a number, is no unknown of it.
+    @Test func aSystemCanBeSolvedForAnyOfItsLetters() throws {
+        let system = try Spelt.structure(#"["system",["eq","y",["add",["mul","m","x"],"c"]],["eq","y",0]]"#)
+        func badge(_ letters: String, above: String = "") -> String? {
+            OperationTable.offer(
+                toSolve: system, for: Set(SystemToSolve.names(letters)), besides: Set(SystemToSolve.names(above)))?
+                .badge
+        }
+        #expect(badge("c") == "Solve for c" && badge("c m y") == "Solve for y, m and c")
+        #expect(badge("") == nil && badge("x w") == nil && badge("x y", above: "x") == nil)
+        #expect(OperationTable.offer(toSolve: try Spelt.structure(#"["eq","x","y"]"#), for: [Name("x")!]) == nil)
+    }
+
+    @Test func aSystemWithNoLetterToFindSaysSo() throws {
+        let numbers = try #require(try Spelt.line(#"["system",["eq",1,1],["eq",2,3]]"#))
+        #expect(OperationTable.offers(for: numbers).isEmpty)
+        #expect(OperationTable.sentence(for: numbers) == "There is no letter here to solve for.")
+        let known = try #require(try Spelt.line(#"["system",["eq","x",1],["eq","x","y"]]"#))
+        #expect(
+            OperationTable.sentence(for: known, besides: Set(SystemToSolve.names("x y")))
+                == "Every letter here has a value above.")
     }
 
     @Test func aQuotientIsOfferedPartialFractionsOnceForEachFreeNameAndNothingElseIs() throws {

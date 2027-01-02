@@ -10,11 +10,9 @@ import SwiftUI
 /// worksheet does, and a key's accessibility label is its name in the table
 /// whatever it shows. A key that offers others while it is held is a
 /// `HoldingKey`. No key is on `fold`, where a phone's fold crosses a wide
-/// keypad from top to bottom. `added` are keys that are on no keypad yet, for a test
-/// of touch to press.
+/// keypad from top to bottom.
 public struct KeypadView: View {
     let face: KeypadFace
-    let added: [Key]
     let isEnabled: (KeyAction) -> Bool
     let drawing: KeyDrawing?
     let fold: ClosedRange<Double>?
@@ -22,12 +20,11 @@ public struct KeypadView: View {
     let send: (KeyAction) -> Void
 
     public init(
-        face: KeypadFace, adding added: [Key] = [], isEnabled: @escaping (KeyAction) -> Bool = { _ in true },
+        face: KeypadFace, isEnabled: @escaping (KeyAction) -> Bool = { _ in true },
         drawing: KeyDrawing? = nil, fold: ClosedRange<Double>? = nil,
         emptyLine: (() -> Void)? = nil, send: @escaping (KeyAction) -> Void
     ) {
         self.face = face
-        self.added = added
         self.isEnabled = isEnabled
         self.drawing = drawing
         self.fold = fold
@@ -55,7 +52,7 @@ public struct KeypadView: View {
         GeometryReader { space in
             let arrangement = KeypadArrangement(width: space.size.width)
             VStack(spacing: Self.spacing) {
-                ForEach(Array(arrangement.rows(face, adding: added).enumerated()), id: \.offset) { _, cells in
+                ForEach(Array(arrangement.rows(face).enumerated()), id: \.offset) { _, cells in
                     row(cells, in: arrangement, columns: arrangement.columns(in: space.size.width, fold: fold))
                 }
             }

@@ -30,22 +30,28 @@ struct LineTool: Identifiable {
 /// when the whole line can be plotted, the operations, or why there are none, the
 /// likeliest first, so Plot is after Solve for an equation that is not `y = …`,
 /// the path of the selection, and Delete when the whole of the line is
-/// selected. With none it is the edits of the matrix the cursor is in and the
-/// whole line, once the button at the line's end has asked for them, and the
-/// suggestions for the cursor's slot.
+/// selected. With none it is what solves the system the cursor is in, the edits of
+/// that or of a matrix and the whole line, once the button at the line's end has asked
+/// for them, and the suggestions for the cursor's slot. A system has "Other letters…"
+/// after Solve, where there are others.
 extension Session {
     /// The tools, in order, and none while there is nothing to offer. A tap on
     /// Plot sends `plot`, and a long press on it or on an operation sends its
     /// entry of Help to `showExample`.
     func tools(plot: @escaping () -> Void, showExample: @escaping (HelpEntry) -> Void) -> [LineTool] {
-        editor.selection == nil ? caretTools : selectionTools(plot: plot, showExample: showExample)
+        if choosing != nil { return [] }
+        return editor.selection == nil
+            ? caretTools(showExample: showExample) : selectionTools(plot: plot, showExample: showExample)
     }
 
-    private var caretTools: [LineTool] {
+    private func caretTools(showExample: @escaping (HelpEntry) -> Void) -> [LineTool] {
         let edits = editor.showsMatrixEdits ? editor.matrixEdits : []
-        return edits.map { edit in
-            LineTool(kind: .action, id: "matrix \(edit.name)", text: edit.name, action: { self.apply(edit) })
-        }
+        let solving = edits.isEmpty ? [] : systemOffers
+        return badges(solving, showExample: showExample) { self.runOnSystem($0) }
+            + (solving.isEmpty ? [] : otherLetters)
+            + edits.map { edit in
+                LineTool(kind: .action, id: "matrix \(edit.name)", text: edit.name, action: { self.apply(edit) })
+            }
             + editor.suggestions.map { suggestion in
                 LineTool(
                     kind: .action, id: "suggestion \(suggestion.text)", text: suggestion.text, name: suggestion.name,
@@ -59,12 +65,7 @@ extension Session {
     private func selectionTools(
         plot: @escaping () -> Void, showExample: @escaping (HelpEntry) -> Void
     ) -> [LineTool] {
-        var tools = offers.map { offer in
-            let example = HelpEntry.all.first { $0.id == offer.operation.rawValue }
-            return LineTool(
-                kind: .action, id: "badge \(offer.badge)", text: offer.badge, hold: { example.map(showExample) },
-                action: { self.run(offer) })
-        }
+        var tools = badges(offers, showExample: showExample) { self.run($0) } + otherLetters
         if offersPlot {
             let name = HelpEntry.plot.name
             // An equation is likelier to be solved, but for `y = …`, which is a function.
@@ -84,5 +85,26 @@ extension Session {
                 LineTool(kind: .delete, id: "delete line", text: "Delete", action: { self.delete(self.editing) }))
         }
         return tools
+    }
+
+    /// The operations offered, which a tap runs and a long press shows the example of.
+    private func badges(
+        _ offers: [Offer], showExample: @escaping (HelpEntry) -> Void, run: @escaping (Offer) -> Void
+    ) -> [LineTool] {
+        offers.map { offer in
+            let example = HelpEntry.all.first { $0.id == offer.operation.rawValue }
+            return LineTool(
+                kind: .action, id: "badge \(offer.badge)", text: offer.badge, hold: { example.map(showExample) },
+                action: { run(offer) })
+        }
+    }
+
+    /// What opens the choice of letters to solve for, where there is one.
+    private var otherLetters: [LineTool] {
+        guard letterChoice != nil else { return [] }
+        let tool = LineTool(
+            kind: .action, id: "other letters", text: "Other letters…", name: "Solve for other letters",
+            action: { self.chooseLetters() })
+        return [tool]
     }
 }

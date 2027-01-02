@@ -72,20 +72,16 @@ struct KeyTableTests {
         #expect(matrix.place.part == .tab(.calculus))
     }
 
-    /// No operation takes a system yet, so its key would lead nowhere.
-    @Test func theBraceIsOnNoKeypadAndItsCellIsEmpty() throws {
-        let brace = KeyTable.system
-        #expect(!KeyTable.keys.contains(brace) && brace.name == "system of equations")
-        #expect(!KeyTable.keys.contains { $0.action == .edit(.insertSystem) })
+    /// It is the last of Calc's, beside `f(x)`, on both keypads.
+    @Test func theBraceIsBesideTheFunctionAndDrawnWithTwoRows() throws {
+        let brace = try #require(KeyTable.keys.first { $0.action == .edit(.insertSystem) })
+        #expect(brace.name == "system of equations")
         for arrangement in KeypadArrangement.allCases {
-            let cell = brace.place.cell(in: arrangement)
-            let taken = KeyTable.keys.filter { $0.place.part == brace.place.part }
-                .contains { $0.place.cell(in: arrangement) == cell }
-            #expect(brace.place.part == .tab(.calculus) && !taken, "\(arrangement)")
+            let row = try #require(
+                arrangement.rows(KeypadFace(tab: .calculus)).first { $0.contains { $0.key == brace } })
+            let place = try #require(row.firstIndex { $0.key == brace })
+            #expect(row[place - 1].key?.label == "f(x)", "\(arrangement)")
         }
-        // A test of touch adds it, and it is then in its cell.
-        let calculus = KeypadArrangement.tall.rows(KeypadFace(tab: .calculus), adding: [brace])
-        #expect(calculus[1].last?.key == brace)
         #expect(brace.template?.root.system?.rows.rows == [Slot(), Slot()])
     }
 

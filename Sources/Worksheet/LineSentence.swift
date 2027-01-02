@@ -2,9 +2,9 @@ import ExpressionCore
 
 extension Line {
     /// What the line says where an answer would be, when it has none: why it has
-    /// none (`LineState.sentence`), or what its `=` means; `nil` when it says
-    /// nothing.
-    public var sentence: String? { state.sentence ?? meaningOfItsSign }
+    /// none (`LineState.sentence`), what its `=` means, or, for a system typed, which of its
+    /// letters are numbers from above; `nil` when it says nothing.
+    public var sentence: String? { state.sentence ?? meaningOfItsSign ?? (origin == nil ? valuesAbove : nil) }
 
     /// "defines f" or "equation", for a line typed as `f(x) = …`, which is drawn
     /// the same for both. Why a line is refused goes before it, and a line that

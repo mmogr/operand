@@ -14,7 +14,7 @@ import Worksheet
 /// edits to a title ends where it began, does nothing, and none undoes
 /// another step than its own.
 ///
-/// While what goes in place of a name is filled in (`Session.replacing`), the
+/// While something is asked for above the keypad (`Session.isAsking`), the
 /// manager holds one action more, on top, which closes that and touches no
 /// step, and nothing to redo. Its actions are then laid out afresh from the
 /// history, and again once it is closed, so the steps to undo and to redo
@@ -29,8 +29,8 @@ final class SystemUndo {
     private weak var manager: UndoManager?
     /// The steps made when the manager was last told of one.
     private var told = 0
-    /// Whether the manager holds the action that closes what is filled in.
-    private var holdsReplacement = false
+    /// Whether the manager holds the action that closes what is asked for.
+    private var holdsWhatIsAsked = false
     /// Whether the manager's undo is only moving actions to its redo.
     private var isLayingOut = false
 
@@ -45,15 +45,15 @@ final class SystemUndo {
         guard manager !== self.manager else { return }
         self.manager = manager
         told = session.history.stepsMade
-        holdsReplacement = false
+        holdsWhatIsAsked = false
         follow()
     }
 
     /// Registers each step the history has made since it was last told, in
     /// order, the latest at the history's depth now; or lays the manager's
-    /// actions out afresh when a replacement is asked for, or was.
+    /// actions out afresh when something is asked for, or was.
     func follow() {
-        if holdsReplacement || session.replacing != nil { return layOut() }
+        if holdsWhatIsAsked || session.isAsking { return layOut() }
         let made = session.history.stepsMade
         for step in told..<max(told, made) {
             register(at: session.history.depth - (made - 1 - step)) { $0.undo(at: $1) }
@@ -62,9 +62,9 @@ final class SystemUndo {
     }
 
     /// Undoes the latest step, through the manager if it holds an action
-    /// for it, or closes what is filled in.
+    /// for it, or closes what is asked for.
     func undo() {
-        if session.replacing != nil {
+        if session.isAsking {
             session.undo()
             return follow()
         }
@@ -82,11 +82,11 @@ final class SystemUndo {
     }
 
     /// Gives the manager one action for each step the history keeps, those
-    /// undone to redo; or, while a replacement is filled in, those to undo
+    /// undone to redo; or, while something is asked for, those to undo
     /// and the action that closes it. Actions of others stay.
     private func layOut() {
         told = session.history.stepsMade
-        holdsReplacement = session.replacing != nil
+        holdsWhatIsAsked = session.isAsking
         guard let manager else { return }
         manager.removeAllActions(withTarget: self)
         // Each action is a group of its own, though all come in one event.
@@ -94,9 +94,9 @@ final class SystemUndo {
         manager.groupsByEvent = false
         defer { manager.groupsByEvent = groupsByEvent }
         let (kept, depth) = (session.history.depthsKept, session.history.depth)
-        for level in kept where level <= depth || !holdsReplacement { register(at: level) { $0.undo(at: $1) } }
-        if holdsReplacement {
-            register(at: depth) { system, _ in system.session.cancelReplacement() }
+        for level in kept where level <= depth || !holdsWhatIsAsked { register(at: level) { $0.undo(at: $1) } }
+        if holdsWhatIsAsked {
+            register(at: depth) { system, _ in system.session.stopAsking() }
         } else {
             isLayingOut = true
             for _ in (depth + 1)..<kept.upperBound { manager.undo() }

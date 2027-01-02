@@ -16,7 +16,8 @@ import ExpressionCore
 /// the selection; the matrix key's template is a 2×2 of empty cells, which the
 /// tools beside the line then grow or shrink. The degree key marks the number
 /// before the cursor as degrees, and `f(x)` types what it says, or puts f around
-/// the selection. A press held on `f(x)` offers g and h, one held on `=` the signs
+/// the selection. The key of the brace puts in a system and adds its rows
+/// (`Edit.insertSystem`). A press held on `f(x)` offers g and h, one held on `=` the signs
 /// of an inequality, and one held on `eˣ` the constant e. No key types `exp`, as
 /// `eˣ` is what it is.
 public enum KeyTable {
@@ -25,12 +26,6 @@ public enum KeyTable {
         + letters("abcdefghijklmnopqrstuvwxyz", theta: "θ", .letters)
         + letters("ABCDEFGHIJKLMNOPQRSTUVWXYZ", theta: "Θ", .capitals, prefix: "capital ") + last + inequalities + calls
         + [euler]
-
-    /// The brace, which puts in a system and adds its rows. No keypad has it until an
-    /// operation takes a system, as it would lead nowhere: its cell, the last of
-    /// Calc's, is empty.
-    public static let system = key(
-        "{", "system of equations", cell(.tab(.calculus), 1, 5), edit(.insertSystem))
 
     /// The keys that offer others while they are held.
     public static let holding = keys.filter { !held(on: $0).isEmpty }
@@ -108,6 +103,7 @@ public enum KeyTable {
         key("i", "the imaginary unit i", cell(.tab(.calculus), 1, 2), edit(.insert(.constant(.imaginaryUnit)))),
         key("!", "factorial", cell(.tab(.calculus), 1, 3), edit(.insert(.factorial))),
         call("f", cell(.tab(.calculus), 1, 4)),
+        key("{", "system of equations", cell(.tab(.calculus), 1, 5), edit(.insertSystem)),
     ]
 
     static let trigonometry: [Key] = [

@@ -7,7 +7,7 @@ public struct Operation: Sendable, Identifiable {
     public let id: OperationID
     /// The name on its badge. For an operation that takes a variable, the
     /// words before the variable's name: "Solve for" is shown as
-    /// "Solve for x".
+    /// "Solve for x", or "Solve for x and y".
     public let name: String
     /// What a selection's meaning must be for the operation to apply to it.
     public let target: Target
@@ -37,8 +37,8 @@ public struct Operation: Sendable, Identifiable {
         case matrix
         /// A matrix with as many rows as columns.
         case squareMatrix
-        /// An equation.
-        case equation
+        /// An equation, or a system whose every row is one.
+        case equations
         /// An expression in which no name is free, other than one whole
         /// number or decimal: one that has a decimal value to give.
         case closedExpression
@@ -49,6 +49,11 @@ public struct Operation: Sendable, Identifiable {
         /// A name free in the selection's meaning. The operation is offered
         /// once for each such name, and not at all when there is none.
         case variable
+        /// What an equation or a system is solved for: a name, or two or more as a list. On
+        /// an equation it is as `variable` is; a system is offered once, for the names
+        /// `SystemLetters` picks, and any others can be chosen
+        /// (`OperationTable.offer(toSolve:for:besides:)`).
+        case unknowns
         /// How many significant digits a decimal result is given to. Its
         /// badge asks for `count`.
         case significantDigits(Int)

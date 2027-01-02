@@ -21,6 +21,9 @@ public struct Line: Hashable, Sendable {
     /// whole of it. It is `nil` when the line does not read or a name it
     /// uses has no value. Found again with its state.
     var reading: Structure?
+    /// The letters of a system that have values above, as `valuesAbove` says them. Found
+    /// again with its state.
+    var given: [ValueAbove] = []
     /// Which of the curves drawn is the line's, counting from 0, which gives
     /// it its colour; `nil` for a line that is not plotted.
     public internal(set) var plot: Int?

@@ -6,15 +6,13 @@ import Testing
 @testable import AppUI
 @testable import Worksheet
 
-/// A system is typed with the key of the brace, which is on no keypad yet, and with
-/// backspace and the tools, each one step to undo.
+/// A system is typed with the key of the brace, and with backspace and the tools, each one
+/// step to undo.
 @MainActor struct SystemSessionTests {
-    private static let brace = KeyTable.system.action
+    private static let brace = KeyAction.edit(.insertSystem)
 
     private static func typed(_ names: [String]) throws -> Session {
-        let session = Session(engine: ScriptedEngine())
-        for name in names { session.press(name == "{" ? brace : try LineTests.key(name)) }
-        return session
+        try SessionTests.typed(names.map { $0 == "{" ? "system of equations" : $0 })
     }
 
     private static func meaning(_ session: Session) throws -> Structure { try session.lines[0].expression.read() }

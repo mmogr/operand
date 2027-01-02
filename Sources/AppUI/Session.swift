@@ -31,6 +31,11 @@ public final class Session {
     /// What is asked for to go in place of a name, while a badge asks for it
     /// (`SessionReplacement.swift`): `editor` then holds that, not the line.
     public internal(set) var replacing: Replacing?
+    /// The letters a system is to be solved for, while they are chosen
+    /// (`SessionLetters.swift`).
+    public internal(set) var choosing: LetterChoice?
+    /// The line that solved a system last, which is shown with its answer (`ShowsSolvedLine`).
+    var solved: LineID?
     /// Which sections are folded away.
     public internal(set) var folding = Folding()
     /// The section whose title is being edited, and the gesture its edits
@@ -141,16 +146,16 @@ public final class Session {
 
     /// The operations the bubble beside the line shows: those it offers on the
     /// selected level (`Line.offers(for:)`), none with nothing selected or
-    /// while a replacement is filled in.
+    /// while something is asked for.
     public var offers: [Offer] {
-        guard replacing == nil, let selection = editor.selection, let line = history.present.line(editing),
+        guard !isAsking, let selection = editor.selection, let line = history.present.line(editing),
             let level = editor.path.first(where: { $0.selection == selection })
         else { return [] }
         return line.offers(for: level)
     }
 
-    public var canUndo: Bool { replacing != nil || history.canUndo }
-    public var canRedo: Bool { replacing == nil && history.canRedo }
+    public var canUndo: Bool { isAsking || history.canUndo }
+    public var canRedo: Bool { !isAsking && history.canRedo }
 
     /// Presses the key with `action`: `EXE` moves on (`execute()`), the
     /// divider key divides the section (`insertDivider()`), backspace on an
@@ -158,7 +163,7 @@ public final class Session {
     /// the editor's line, and the worksheet with it. The section of the line the
     /// keypad then edits is unfolded.
     public func press(_ action: KeyAction) {
-        guard action != .edit(.insertSystem) || carriesOut(action) else { return }
+        guard choosing == nil && action != .edit(.insertSystem) || carriesOut(action) else { return }
         step {
             switch action {
             case .keypad(.execute): execute()
@@ -175,9 +180,10 @@ public final class Session {
     }
 
     /// Whether a press of the key with `action` does anything. A system is a whole
-    /// line, so none goes in place of a name.
+    /// line, so none goes in place of a name, and while letters are chosen only `EXE` does.
     func carriesOut(_ action: KeyAction) -> Bool {
-        editor.takes(action) && (replacing == nil || action != .edit(.insertSystem))
+        if let choosing { return action == .keypad(.execute) && choosing.offer != nil }
+        return editor.takes(action) && (replacing == nil || action != .edit(.insertSystem))
     }
 
     /// Shows `tab` on the keypad.
@@ -189,7 +195,7 @@ public final class Session {
     /// the caret or selects, and on another it makes that the line the
     /// keypad edits, with the caret there.
     public func tap(_ id: LineID, at place: Cursor) {
-        cancelReplacement()
+        stopAsking()
         if id == editing { return editor.tap(place) }
         guard let line = history.present.line(id) else { return }
         editing = id
@@ -198,8 +204,9 @@ public final class Session {
 
     /// `EXE`: the keypad moves to the line after, or on the last line to a
     /// new empty one (`Worksheet.execution(on:)`); while a replacement is
-    /// filled in, the operation is run with it.
+    /// filled in, or letters are chosen, the operation is run with it.
     public func execute() {
+        if choosing != nil { return solveForChosen() }
         if replacing != nil { return fillReplacement() }
         switch history.present.execution(on: editing) {
         case .edit(let next): edit(next)
@@ -212,18 +219,18 @@ public final class Session {
         }
     }
 
-    /// Undoes the latest step, if there is one; while a replacement is filled
-    /// in it closes that and leaves the worksheet and its history as they are.
+    /// Undoes the latest step, if there is one; while something is asked for
+    /// it closes that and leaves the worksheet and its history as they are.
     public func undo() {
-        if replacing != nil { return cancelReplacement() }
+        if isAsking { return stopAsking() }
         guard let undone = history.undone() else { return }
         reopen(undone, at: carets[history.depth]?.before)
     }
 
-    /// Redoes the latest step undone, if there is one; nothing while a
-    /// replacement is filled in.
+    /// Redoes the latest step undone, if there is one; nothing while something is
+    /// asked for.
     public func redo() {
-        guard replacing == nil, let redone = history.redone() else { return }
+        guard !isAsking, let redone = history.redone() else { return }
         reopen(redone, at: carets[redone.depth]?.after)
     }
 
@@ -254,11 +261,18 @@ public final class Session {
     /// operation on the selection, once what it puts in place of a name is
     /// filled in, if it asks for that. The edited line stays as it is.
     public func run(_ offer: Offer) {
-        guard replacing == nil, let selection = editor.selection else { return }
+        if let selection = editor.selection { run(offer, on: selection) }
+    }
+
+    /// The same on `selection` of the edited line.
+    func run(_ offer: Offer, on selection: Selection) {
+        guard !isAsking else { return }
         if let asked = Replacement(offer, on: selection, in: editing) { return ask(for: asked) }
         guard let change = try? history.present.operating(offer, on: selection, in: editing)
         else { return }
+        let isOfASystem = selection == system?.selection
         apply(change)
+        if isOfASystem { showSolved() }
     }
 
     /// Returns once everything the session has started has finished.

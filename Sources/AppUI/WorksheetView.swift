@@ -27,8 +27,8 @@ import Worksheet
 /// mark, which takes the curve away. Beneath the graph is a slider for each
 /// name its curves use that is a plain number (`SliderList`). Help lists every
 /// operation's example, and a long press on an operation shows its own. One
-/// that asks what goes in place of a name opens a row above the keypad to fill
-/// it in (`ReplacementRow`). Undo, its Redo, and the system's undo gestures go
+/// that asks what goes in place of a name, or which letters to solve for, opens a
+/// row above the keypad (`AskedRow`). Undo, its Redo, and the system's undo gestures go
 /// through the window's undo manager, kept to the session's history
 /// (`SystemUndo`). Variables opens the Variables panel, and a tap on a name
 /// there scrolls the worksheet to the line that defines it. What was opened is
@@ -101,8 +101,8 @@ public struct WorksheetView: View {
                     lines(size: size, layout: layout)
                 } keypad: {
                     KeypadView(
-                        face: session.editor.face, adding: KeyTable.addedForATest, isEnabled: session.carriesOut,
-                        drawing: .worksheet, fold: layout == .linesOverKeypad ? fold : nil,
+                        face: session.editor.face, isEnabled: session.carriesOut, drawing: .worksheet,
+                        fold: layout == .linesOverKeypad ? fold : nil,
                         emptyLine: {
                             SystemKeyboard.putAway()
                             session.emptyLine()
@@ -130,7 +130,7 @@ public struct WorksheetView: View {
         .onAppear { systemUndo.use(undoManager) }
         .onChange(of: undoManager.map(ObjectIdentifier.init)) { systemUndo.use(undoManager) }
         .onChange(of: session.history.stepsMade) { systemUndo.follow() }
-        .onChange(of: session.replacing == nil) { systemUndo.follow() }
+        .onChange(of: session.isAsking) { systemUndo.follow() }
         .onChange(of: phase) { _, phase in
             guard phase != .active else { return }
             session.endSliding()
@@ -161,8 +161,8 @@ public struct WorksheetView: View {
         showsGraph = shows
     }
 
-    /// The lines in a list that scrolls, beneath them the row that asks what goes
-    /// in place of a name, when a badge has asked it, and above them what is said
+    /// The lines in a list that scrolls, beneath them the row that asks for what an
+    /// operation takes, while one does, and above them what is said
     /// of a save that failed, which does not scroll.
     private func lines(size: Double, layout: ScreenLayout) -> some View {
         VStack(spacing: 0) {
@@ -188,6 +188,7 @@ public struct WorksheetView: View {
                         .modifier(KeepsPlaces(session: session, edited: edited))
                     }
                     .modifier(ShowsEditedRow(session: session, edited: edited, proxy: proxy, revealed: $revealed))
+                    .modifier(ShowsSolvedLine(session: session, edited: edited, proxy: proxy))
                     .modifier(KeepsItsLines(edited: edited, worksheet: session.history.present))
                     .modifier(LinesFade())
                 }
@@ -198,12 +199,10 @@ public struct WorksheetView: View {
                     revealed = session.drop(points)
                     return revealed != nil
                 }
-                if let asked = session.replacing {
-                    ReplacementRow(session: session, replacement: asked.replacement, pointSize: size)
-                        .simultaneousGesture(TapGesture().onEnded { editing(in: layout) })
-                        .modifier(BesideLine(tools: tools(in: layout)))
-                        // The lines give way to what it says of what is typed there.
-                        .layoutPriority(1)
+                AskedRow(session: session, pointSize: size) {
+                    tools(in: layout)
+                } touched: {
+                    editing(in: layout)
                 }
             }
             .coordinateSpace(.named(BesideLine.Space.lines))
@@ -289,7 +288,7 @@ public struct WorksheetView: View {
         let isEdited = line.id == session.editing
         let held = session.held.shown(line)
         let isMoving = held?.isMoving == true
-        let isTheKeypads = isEdited && session.replacing == nil
+        let isTheKeypads = isEdited && !session.isAsking
         let button = LineToolsButton.width(pointSize: size * textScale)
         return VStack(alignment: .leading, spacing: 2) {
             LineCaption(line: line)

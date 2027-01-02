@@ -56,6 +56,9 @@ import Worksheet
     /// How far the lines beside the row have moved for the bubble of tools, up if it
     /// is less than nothing (`BubblePlace.givenWay`).
     var givenWay = 0.0
+    /// The line that solves the edited one, a system, while it is what is shown and not that
+    /// (`ShowsSolvedLine`).
+    var solved: LineID?
     /// The section whose title is being typed.
     private var titled: SectionID?
     /// The section whose title was typed last, until the edited line is to be
@@ -121,20 +124,20 @@ import Worksheet
     static func isByHand(_ phase: ScrollPhase) -> Bool { phase == .interacting || phase == .decelerating }
 
     /// The lines are scrolled by hand.
-    func scrolledByHand() { isAway = true }
+    func scrolledByHand() { (isAway, solved) = (true, nil) }
 
     /// The lines are sent to `line`, as by a tap on its name in Variables, while `editing`
     /// is the edited one. The row can have another height yet to come, for an answer or
     /// for the reader's text size, and that no longer takes the lines back to it.
     func isSent(to line: LineID, editing: LineID) {
-        isAway = line != editing
+        (isAway, solved) = (line != editing, nil)
         places?.end(isKept: false)
     }
 
     /// A key, a slider or a tap on a line has the edited line shown, so the lines
     /// no longer stay where a title left them.
     func isToBeShown() {
-        (isAway, still) = (false, nil)
+        (isAway, still, solved) = (false, nil, nil)
         places?.end(isKept: false)
     }
 
@@ -183,7 +186,7 @@ import Worksheet
     /// field being typed in; nor as the keypad comes back once it is typed, so
     /// the title that was typed stays in view.
     private func isShownAtAnotherHeight(in worksheet: Worksheet) -> Bool {
-        !isTitleTyped(in: worksheet) && still.map(worksheet.hasDivider) != true
+        !isTitleTyped(in: worksheet) && still.map(worksheet.hasDivider) != true && solved == nil
     }
 
     /// Whether the row is shown again now that its height and place are not `was`:

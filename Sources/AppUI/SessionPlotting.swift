@@ -13,7 +13,7 @@ extension Session {
     /// selected, and it has a curve not drawn yet, or one that needs names
     /// given values (`Worksheet.isOfferedPlot(_:)`).
     public var offersPlot: Bool {
-        guard replacing == nil, let selection = editor.selection, selection == editor.path.last?.selection else {
+        guard !isAsking, let selection = editor.selection, selection == editor.path.last?.selection else {
             return false
         }
         return history.present.isOfferedPlot(editing)

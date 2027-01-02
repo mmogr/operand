@@ -11,7 +11,7 @@ extension EngineRequest {
     public func sentence(after sentence: Sentence) -> String {
         switch sentence {
         case .argumentsDoNotFit: return unfit
-        case .cannotSolve: return Said.cannotSolve + step(toSolve: expression.freeNames)
+        case .cannotSolve: return Said.cannotSolve + stepToSolve
         case .noAntiderivative, .couldNotDoThis:
             if operation == .approximate { return Said.noDecimal }
             return stepToADecimal(after: sentence)
@@ -35,9 +35,12 @@ extension EngineRequest {
         }
     }
 
-    /// After an equation in `names` that was not solved. One with i in it has no
-    /// side to plot.
-    private func step(toSolve names: [Name]) -> String {
+    /// After an equation that was not solved. One with i in it has no side to plot, and of a
+    /// system, or of several unknowns, nothing is known to help.
+    private var stepToSolve: String {
+        if case .operation(.system, _) = expression { return "" }
+        guard unknowns?.names.count == 1 else { return "" }
+        let names = expression.freeNames
         guard arguments.first == names.first.map(Structure.name), names.count == 1 else {
             return names.count > 1 ? " \(Said.tryNumbers)" : ""
         }

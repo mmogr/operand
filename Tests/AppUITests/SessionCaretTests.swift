@@ -143,7 +143,7 @@ import Testing
     /// What can make a step, by name.
     private static let acts: [(name: String, act: Act)] = [
         ("key", { $0.press(try LineTests.key(try #require(keys.randomElement(using: &$1)))) }),
-        ("brace", { session, _ in session.press(KeyTable.system.action) }),
+        ("brace", { session, _ in session.press(.edit(.insertSystem)) }),
         ("execute", { session, _ in session.press(try LineTests.key("execute")) }),
         ("divider", { session, _ in session.press(try LineTests.key("section divider")) }),
         ("delete", { $0.delete(try #require($0.lines.randomElement(using: &$1)).id) }),

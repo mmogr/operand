@@ -24,7 +24,7 @@ extension Session {
     /// is left.
     public func startSliding(_ id: LineID) {
         endSliding()
-        if id == editing { cancelReplacement() }
+        if id == editing { stopAsking() }
         gestures += 1
         sliding = Sliding(line: id, gesture: Gesture(gestures))
     }
@@ -96,7 +96,7 @@ extension Session {
     /// another height, so the change is taken in as an answer is (`takingIn`).
     public func setRange(_ range: SliderRange, of id: LineID) {
         endSliding()
-        if id == editing { cancelReplacement() }
+        if id == editing { stopAsking() }
         guard let changed = try? history.applying(.setRange(id, range)) else { return }
         hold(moving: nil)
         takingIn { take(changed, from: id) }

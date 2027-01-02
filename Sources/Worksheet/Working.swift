@@ -45,6 +45,7 @@ extension Section {
             let state = scope.work(lines[index], above: lines[(index + 1)...])
             lines[index].state = state
             lines[index].reading = scope.reading
+            lines[index].given = scope.given(to: lines[index])
             if case .waitingForInput = state { continue }
             lines[index].saved = nil
         }
@@ -69,7 +70,10 @@ extension Line {
         if let saved, case .answered(_, let asked) = saved, asked == request { return saved }
         // Once no answer is kept, as one an app that solves more has saved is.
         if structure.isInequality { return .refused(.takesNoInequality) }
-        if case .operation(.system, _) = structure { return .refused(.takesNoSystem) }
+        if case .operation(.system, let rows) = structure {
+            guard origin?.operation == .solve else { return .refused(.takesNoSystem) }
+            if rows.contains(where: \.isInequality) { return .refused(.takesNoInequality) }
+        }
         return .waiting(request)
     }
 }

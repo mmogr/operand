@@ -18,8 +18,8 @@ public enum OperationTable {
             id: .partialFractions, name: "Partial fractions in", target: .head(.div), parameters: [.variable],
             examples: [partialFractions]),
         Operation(
-            id: .solve, name: "Solve for", target: .equation, parameters: [.variable],
-            examples: [solved, solvedTwice]),
+            id: .solve, name: "Solve for", target: .equations, parameters: [.unknowns],
+            examples: [solved, solvedTwice, solvedTogether, solvedInLetters]),
         Operation(
             id: .differentiate, name: "Differentiate by", target: .expression, parameters: [.variable],
             examples: [differentiated]),
@@ -91,6 +91,21 @@ public enum OperationTable {
         input: .operation(.equation, [pow(x, number(2)), number(4)]), arguments: [x],
         result: .operation(
             .list, [.operation(.equation, [x, number(-2)]), .operation(.equation, [x, number(2)])]))
+
+    /// Equations in several unknowns that hold together are a system, and so is what they
+    /// come to.
+    private static let solvedTogether = Operation.Example(
+        input: system(add(x, y), number(3), add(x, mul(number(-1), y)), number(1)), arguments: [together],
+        result: system(x, number(2), y, number(1)))
+
+    /// A letter that is not solved for stays in the answer.
+    private static let solvedInLetters = Operation.Example(
+        input: system(add(x, y), name("s"), add(x, mul(number(-1), y)), name("d")), arguments: [together],
+        result: system(
+            x, div(add(name("d"), name("s")), number(2)),
+            y, div(add(name("s"), mul(number(-1), name("d"))), number(2))))
+
+    private static let together = Structure.operation(.list, [x, y])
 
     /// The trial's "differentiate x sin x", its terms in the order SymPy
     /// gives them.
@@ -188,6 +203,7 @@ public enum OperationTable {
     // The spellings the examples are written in. The names are written as
     // the examples write them, though the lint asks for three letters.
     private static let x = Structure.name(Name("x")!)  // swiftlint:disable:this identifier_name
+    private static let y = Structure.name(Name("y")!)  // swiftlint:disable:this identifier_name
     private static let k = Structure.name(Name("k")!)  // swiftlint:disable:this identifier_name
     private static let n = Structure.name(Name("n")!)  // swiftlint:disable:this identifier_name
 
@@ -200,6 +216,12 @@ public enum OperationTable {
     }
 
     private static func name(_ text: String) -> Structure { .name(Name(text)!) }
+    /// Two equations, each by its two sides.
+    private static func system(
+        _ left: Structure, _ right: Structure, _ otherLeft: Structure, _ otherRight: Structure
+    ) -> Structure {
+        .operation(.system, [.operation(.equation, [left, right]), .operation(.equation, [otherLeft, otherRight])])
+    }
     private static func matrix(_ rows: [Structure]...) -> Structure { .matrix(rows) }
     private static func sqrt(_ radicand: Structure) -> Structure { .operation(.sqrt, [radicand]) }
     private static func add(_ terms: Structure...) -> Structure { .operation(.add, terms) }

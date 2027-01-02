@@ -93,6 +93,12 @@ struct Scope {
         return state
     }
 
+    /// The letters of `line` that have a value here, each once, where it is a system.
+    func given(to line: Line) -> [ValueAbove] {
+        guard line.expression.holdsASystem, let system = try? line.expression.read(with: meanings) else { return [] }
+        return system.freeNames.filter { meanings[$0] == .value }.map { ValueAbove($0, values[$0]?.structure) }
+    }
+
     /// Why `line` is refused, where the reading refuses it: for a function
     /// that it starts with and no line above defines, as `f(x) = 4`, where f
     /// is defined or how it could be.
