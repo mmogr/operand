@@ -37,7 +37,7 @@ struct PolynomialSystemTests {
         let rounded = try await queue.submit(nine, for: Self.owner).result
         #expect(rounded.cases.count == 1)
         let refused: [(String, Sentence)] = [
-            (#"["eq",\#(Self.circle),0]"#, .noEndOfSolutions),
+            (#"["eq",\#(Self.circle),4]"#, .noEndOfSolutions),
             (#"["eq",["sin","x"],["mul","x","y"]]"#, .cannotSolve),
             (#"["eq",["mul","a","x","y"],1]"#, .cannotSolve),
         ]
@@ -47,6 +47,35 @@ struct PolynomialSystemTests {
                 try await queue.submit(request, for: Self.owner).result
             }
         }
+    }
+
+    /// X² = I for a 2 by 2 matrix, an equation for each entry, has two solutions
+    /// alone and three families.
+    @Test func equationsWithNoEndOfSolutionsGiveFamiliesOfThem() async throws {
+        let queue = EngineQueue(EngineContractTests.engine)
+        let rows = [("a", "b", "a", "c", 1), ("a", "b", "b", "d", 0), ("c", "d", "a", "c", 0), ("c", "d", "b", "d", 1)]
+            .map { #"["eq",["add",["mul","\#($0.0)","\#($0.2)"],["mul","\#($0.1)","\#($0.3)"]],\#($0.4)]"# }
+        let asked = #""expression":["system",\#(rows.joined(separator: ","))],"arguments":[["list","a","b","c","d"]]"#
+        let square = try EngineRequest(encoded: Array(#"{"version":6,"operation":"solve",\#(asked)}"#.utf8))
+        func solution(_ values: String...) -> String {
+            let each = zip(["a", "b", "c", "d"], values).map { #"["eq","\#($0)",\#($1)]"# }
+            return #"["system",\#(each.joined(separator: ","))]"#
+        }
+        let free = #"["free",1]"#
+        let over = #"["div",["add",1,["mul",-1,["pow",["free",1],2]]],["free",2]]"#
+        let last = solution(#"["mul",-1,["free",1]]"#, over, #"["free",2]"#, free)
+        let each = [
+            solution("-1", "0", "0", "-1"), solution("1", "0", "0", "1"), solution("-1", free, "0", "1"),
+            solution("1", free, "0", "-1"), #"["where",\#(last),["ne",["free",2],0]]"#,
+        ]
+        let form = #"{"expression":["list",\#(each.joined(separator: ","))],"approximate":false}"#
+        let said = #"{"version":6,"cases":[{"checked":"symbolically","forms":[\#(form)]}]}"#
+        let result = try await queue.submit(square, for: Self.owner).result
+        #expect(.result(result) == (try EngineReply(encoded: Array(said.utf8), to: square)))
+        // The one real solution of x² + y² = 0 is before the others.
+        let circle = try Self.request([#"["eq",\#(Self.circle),0]"#, #"["eq",["mul",0,"x"],0]"#])
+        let families = try await queue.submit(circle, for: Self.owner).result
+        #expect(families.cases.count == 1)
     }
 
     /// Two equations with each term up to degree 5 have 25 solutions and take

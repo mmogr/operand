@@ -148,6 +148,11 @@ def of_several(asked, found, is_whole, checked):
     return of_every(asked, said, is_whole)
 
 
+def where(solution, statements):
+    """A solution that is one where some statements of its numbers hold, given in any order."""
+    return ["where", solution, *_in_order(statements)] if statements else solution
+
+
 def _has_a_decimal(answer):
     """Whether a number in it is rounded: one that is exact is written as a fraction."""
     return any(isinstance(part, list) and part[0] == "decimal" for part in _parts(answer))

@@ -33,6 +33,7 @@ from sympy.polys.matrices.exceptions import DMNonInvertibleMatrixError
 from .sentences import Failed
 
 # The most that `basis` is let take: the terms that are added, times how many 64 binary digits their first numbers have.
+# What taking polynomials into factors may cost (endless.py) is taken from the same.
 MOST_WORK = 3_000_000
 # The most products left over where a solution that is one several times over is counted so.
 MOST_LEFT = 100
@@ -48,10 +49,11 @@ QQ = sympy.QQ
 
 class Points:
     """The solutions of some equations: the roots of `polynomial`, and what each unknown is at one, a polynomial in it. `own`
-    is a polynomial of each unknown alone, with no root twice, whose roots are what it is at the solutions."""
+    is a polynomial of each unknown alone, with no root twice, whose roots are what it is at the solutions, and `weights` how
+    many times each unknown there is in the number that is the root."""
 
-    def __init__(self, polynomial, values, own):
-        self.polynomial, self.values, self.own = polynomial, values, own
+    def __init__(self, polynomial, values, own, weights):
+        self.polynomial, self.values, self.own, self.weights = polynomial, values, own, weights
 
 
 def points(equations, most, beside=0):
@@ -69,26 +71,75 @@ def points(equations, most, beside=0):
     apart = [one.sqf_part() for one in own]
     if any(one.degree() < whole.degree() for one, whole in zip(apart, own)):
         ring = found[0].ring
-        found = basis(found + [_in_ring(one, ring, place) for place, one in enumerate(apart)])
+        found = basis(found + [in_ring(one, ring, place) for place, one in enumerate(apart)])
     polynomial, values, weights = _Tables(found, most).told_apart(beside)
     _hold(equations, polynomial, values, weights)
-    return Points(polynomial, values, apart)
+    return Points(polynomial, values, apart, weights)
 
 
-class _Work:
+def of_numbers(polynomial, values):
+    """Some numbers in the field of a root of a polynomial with no factors, each a polynomial in that root, as Points: at the
+    roots of a polynomial of their own, which are as many as there are different ways for all of them to be."""
+    size = polynomial.degree()
+
+    def powers(one):
+        found = [_polynomial([QQ.one])]
+        for _ in range(size):
+            found.append((found[-1] * one).rem(polynomial))
+        return [[QQ.from_sympy(part.nth(power)) for power in range(size)] for part in found]
+
+    def least(rows):
+        degree = _rank(rows)
+        return _polynomial([-times for times in _sums_of(rows[:degree], [rows[degree]])[0]] + [QQ.one])
+    own = [least(powers(one)) for one in values]
+    for k in range(size * size * len(values) + 1):
+        weights = [QQ(k) ** place for place in range(len(values))]
+        rows = powers(sum((one.mul_ground(weight) for one, weight in zip(values, weights)), _polynomial([])))
+        mine = least(rows)
+        if all(one.degree() <= mine.degree() for one in own):
+            try:
+                made = _sums_of(rows[:mine.degree()], [[QQ.from_sympy(one.nth(power)) for power in range(size)] for one in values])
+            except DMNonInvertibleMatrixError:
+                continue
+            return Points(mine, list(map(_polynomial, made)), own, weights)
+    raise Failed("check-failed")
+
+
+def _sums_of(rows, wanted):
+    """How many times each of some independent rows there is in each of those wanted; DMNonInvertibleMatrixError where one is
+    no sum of them."""
+    made = _made_of(rows, wanted)
+    if any(sum((times * row[place] for times, row in zip(its, rows)), QQ.zero) != one[place]
+           for its, one in zip(made, wanted) for place in range(len(one))):
+        raise DMNonInvertibleMatrixError
+    return made
+
+
+class Work:
+    """What the putting together of some equations has left of the most that it may take."""
+
     def __init__(self):
         self.left = MOST_WORK
 
     def take(self, one, other):
-        self.left -= (len(one) + len(other)) * (1 + int(one.LC).bit_length() // 64 + int(other.LC).bit_length() // 64)
+        self._less((len(one) + len(other)) * (1 + int(one.LC).bit_length() // 64 + int(other.LC).bit_length() // 64))
+
+    def take_factors(self, one):
+        """What taking a polynomial into factors may cost, before it is: by how many terms one of its degrees can have, its
+        degree twice and the length of its numbers. That is high for most, and not for those that take long."""
+        terms = sympy.prod([1 + most for most in one.degrees() if most > 0])
+        self._less(int(terms) * (1 + max(map(sum, one))) ** 2 * (1 + max(abs(int(times)).bit_length() for times in one.values())))
+
+    def _less(self, count):
+        self.left -= count
         if self.left < 0:
             raise Failed("too-large")
 
 
-def basis(equations):
+def basis(equations, work=None):
     """Polynomials that are 0 wherever some are, made of them, such that each that is made of them has a first term that
     the first term of one divides; or [1] where that is one."""
-    work, ring = _Work(), equations[0].ring
+    work, ring = work or Work(), equations[0].ring
     order, divides, together = ring.order, ring.monomial_div, ring.monomial_lcm
     every, used, pairs = [], [], []
     waiting = [one.primitive()[1] for one in equations if one]
@@ -103,7 +154,7 @@ def basis(equations):
         else:
             pairs.sort(key=lambda pair: order(pair[2]), reverse=True)
             made = _of_two(*(every[place] for place in pairs.pop()[:2]))
-        made = _reduced(made, [every[place] for place in used], work)
+        made = reduced(made, [every[place] for place in used], work)
         if not made:
             continue
         if made.is_ground:
@@ -119,7 +170,7 @@ def basis(equations):
                   if both != ring.monomial_mul(first(one), own)
                   and not any(divides(both, other) and (other != both or its < at) for its, (_, other) in enumerate(beside))]
         used = [one for one in used if not divides(first(one), own)] + [place]
-    return [_reduced(every[one], [every[other] for other in used if other != one], work) for one in used]
+    return [reduced(every[one], [every[other] for other in used if other != one], work) for one in used]
 
 
 def _of_two(one, other):
@@ -130,9 +181,15 @@ def _of_two(one, other):
         - other.mul_term((ring.monomial_div(both, other.LM), one.LC // shared))
 
 
-def _reduced(one, others, work):
+def reduced(one, others, work):
     """A polynomial times a number, less multiples of others, with no term that the first term of one of those divides."""
-    ring, left = one.ring, one.ring.zero
+    left, _ = divided(one, others, work)
+    return left.primitive()[1] if left else left
+
+
+def divided(one, others, work):
+    """A polynomial times a whole number, less multiples of others, as `reduced` has it, and that number."""
+    ring, left, by_all = one.ring, one.ring.zero, 1
     others = sorted(((other.LM, other) for other in others), key=lambda other: ring.order(other[0]))
     while one:
         own = one.LM
@@ -146,14 +203,15 @@ def _reduced(one, others, work):
         shared = ring.domain.gcd(one[own], other.LC)
         times = other.LC // shared
         one, left = one.mul_ground(times) - other.mul_term((by, one[own] // shared)), left.mul_ground(times)
-    return left.primitive()[1] if left else left
+        by_all *= times
+    return left, by_all
 
 
 def _is_done(found, equations):
     """Whether every two of some polynomials make one that is 0 less multiples of them, and each equation is."""
-    work = _Work()
+    work = Work()
     made = [_of_two(one, other) for place, one in enumerate(found) for other in found[:place]]
-    return not any(_reduced(one, found, work) for one in [*made, *equations] if one)
+    return not any(reduced(one, found, work) for one in [*made, *equations] if one)
 
 
 def _has_an_end(found):
@@ -162,7 +220,7 @@ def _has_an_end(found):
     return len(alone) == found[0].ring.ngens
 
 
-def _in_ring(own, ring, place):
+def in_ring(own, ring, place):
     """A polynomial of one unknown as one of several with whole numbers."""
     whole = own.clear_denoms(convert=True)[1]
     return ring.from_dict({tuple(count if at == place else 0 for at in range(ring.ngens)): times
@@ -230,10 +288,10 @@ class _Tables:
         for table in self.by:
             rows = self._powers(table, size)
             degree = _rank(rows)
-            (last,) = _made_of(rows[:degree], [rows[degree]])
-            if any(sum((times * more for times, more in zip(last, column)), QQ.zero) != column[-1]
-                   for column in zip(*rows[:degree + 1])):
-                raise Failed("check-failed")
+            try:
+                (last,) = _sums_of(rows[:degree], [rows[degree]])
+            except DMNonInvertibleMatrixError:
+                raise Failed("check-failed") from None
             found.append(_polynomial([-times for times in last] + [QQ.one]))
         return found
 

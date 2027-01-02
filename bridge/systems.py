@@ -51,7 +51,7 @@ def solve(expression, names, size, checks):
     except Failed as failed:
         # What is handed on is read as numbers, and a matrix is none.
         if failed.key == "cannot-solve" and not size and not templates.holds(expression, ("matrix",)):
-            return polynomials.solve(those, names, reader.number, checks)
+            return polynomials.solve(those, names, reader.number, checks, _structure)
         raise
     taken = {str(name) for name in cases.free_names(expression)}
     for is_plain in (False, True):

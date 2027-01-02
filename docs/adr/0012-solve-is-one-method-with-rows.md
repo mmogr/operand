@@ -106,13 +106,17 @@ which eliminates; an equation for one unknown alone asks none of them, but one o
 An unknown matrix is its entries, each an unknown: `bridge/systems.py` multiplies the sides out in
 the order typed, each entry is one equation, and there is no list of forms. Polynomial equations
 in several unknowns are another, for the same reason: a list made by solving for one unknown
-and putting it into the rest says nothing of what it lacks. They have two modules, which
+and putting it into the rest says nothing of what it lacks. They have three modules, which
 `systems.py` hands what is not linear to, but for matrices. `bridge/ideals.py` counts the solutions and gives
 them as the roots of one polynomial, by whole numbers and with a proof in each answer, and
 `bridge/polynomials.py` reads the equations and writes the solutions. The solutions are
 counted and found without SymPy's Gröbner basis, its resultant or its solvers. An exact root
 of the polynomial of one unknown is written by its solver, as it is for one unknown, and then
-is proved to be that root, or its decimal is given. What an integral, a
+is proved to be that root, or its decimal is given. Where there is no end of solutions
+`bridge/endless.py` gives them as families, by three rules and none for a shape: a product is
+0 where a factor is, nothing is divided by that is not shown or taken not to be 0, and what
+nothing fixes is any number. A curve that does not factor needs the root of an expression with
+a free number in it, which would be a fourth, and is refused. What an integral, a
 sum, a product, a limit or a derivative comes to is worked out as it is for one unknown
 (`bridge/templates.py`), and as there it is said that others are not given where it has a
 letter in it that it does not run over: no case turns on such a letter. A power to a

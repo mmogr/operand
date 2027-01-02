@@ -1,5 +1,5 @@
-"""The parts of a run that asks for several unknowns together (systems.py and curves.py) or for a matrix (matrices.py), each
-started as run.py's own are:
+"""The parts of a run that asks for several unknowns together (systems.py, curves.py and wide.py) or for a matrix (matrices.py),
+each started as run.py's own are:
 
     draw-systems <set> <seed> <count> <questions>    what is to be asked, a line each
     ask-systems <tree> <questions> <replies> <index>
@@ -15,7 +15,7 @@ import os
 import signal
 from collections import Counter
 
-from . import ask, curves, judge, matrices, meets, ranks, systems, tables, text
+from . import ask, curves, judge, matrices, meets, ranks, systems, tables, text, wide
 
 # The processor's seconds one request is given, and one verdict.
 LIMIT, JUDGED = 10, 60
@@ -52,7 +52,7 @@ def verdict(kind, asked, unknowns, reply):
         return ranks.Verdict("refused" if reply == ask.LATE else "false", reply)
     late = ranks.Verdict("unjudged", "out of time")
     is_of_numbers = "matrix" not in str([asked, unknowns])
-    by = meets if is_of_numbers and (kind == matrices.NOT_LINEAR or kind in dict(curves.KINDS)) else tables
+    by = meets if is_of_numbers and (kind == matrices.NOT_LINEAR or kind in dict(curves.KINDS + wide.KINDS)) else tables
     return judge.within(JUDGED, lambda: by.judged(asked, unknowns, json.loads(reply)), late)
 
 
@@ -73,8 +73,9 @@ def reported(questions, verdicts, of_what, *trees):
                  for (kind, asked, unknowns), reply, told in zip(of, _gathered(path, len(of)), every)]
         print("\n%s" % os.path.basename(name) if len(trees) > 1 else "")
         print("\n".join(table(found)))
+        # That there is no end of them is right, and where they are asked for as families it lists none.
         counts = {of_what + "-refused": sum(one[-1].kind == "refused" and one[-1].why != ask.LATE and not _is_not_to_be(one)
-                                         for one in found),
+                                         or of_what == "families" and "no end" in one[-1].sizes for one in found),
                   of_what + "-false": sum(one[-1].kind == "false" for one in found)}
     return counts
 
@@ -91,7 +92,7 @@ def _is_not_to_be(one):
 def table(found):
     """The figures of one bridge: each a kind, a structure, the unknowns, the reply, its seconds and the verdict."""
     yield "%-24s %6s %6s %6s %6s %8s %6s %8s" % ("kind", "asked", "whole", "others", "refused", "late", "false", "unjudged")
-    for kind in [*dict(systems.KINDS + matrices.KINDS), *systems.PLACES, *dict(curves.KINDS), "all"]:
+    for kind in [*dict(systems.KINDS + matrices.KINDS), *systems.PLACES, *dict(curves.KINDS), *dict(wide.KINDS), "all"]:
         those = [one[-1] for one in found if kind in (one[0], "all")]
         if those:
             told = Counter("late" if one.why == ask.LATE else one.kind for one in those)
