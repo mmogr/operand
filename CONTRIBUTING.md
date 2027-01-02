@@ -60,8 +60,8 @@ that method (`bridge/inner.py`, `rows.py`, `rewrites.py`, `stands.py`,
 `decide.py` and `limits.py`) have more lines than it says. Where a figure
 falls, the change that did it puts the lower one there; a change that raises
 the count of lines says why in its pull request. It asks a short run of linear
-equations in several unknowns, one of polynomial ones, and one of those with an
-unknown matrix, too, each held to that file for how many are refused and how many false.
+equations in several unknowns, one of polynomial ones, one of those with no end of solutions,
+and one of those with an unknown matrix, too, each held to that file for how many are refused and how many false.
 `make build-app`, `make test-engine`, `make test-ui`, `make test-ui-graph` and
 `make unused` run `make app-engine` first, which installs the interpreter,
 SymPy and mpmath the app embeds into `.build/python`, from the same pins, downloading them the first time,
@@ -103,8 +103,8 @@ at random from the class [ADR 0012](docs/adr/0012-solve-is-one-method-with-rows.
 gives and judges the answers, in a minute or two, and prints how many are
 refused and how many false, by kind, why, and the time. `SEED` and `COUNT` say
 which and how many, `SET=written` takes the forms people write, `SET=systems`
-linear equations in several unknowns, `SET=curves` polynomial ones and `SET=matrices`
-those with an unknown matrix, each with a judge of their own, and
+linear equations in several unknowns, `SET=curves` polynomial ones, `SET=families`
+those with no end of solutions and `SET=matrices` those with an unknown matrix, each with a judge of their own, and
 `BESIDE=<checkout>` asks that checkout's bridge for the same equations beside
 this one's, one after the other, so the two times compare. Run it so for a
 change to how solve works, on a seed not used before, and add the seed to

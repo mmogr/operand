@@ -22,7 +22,7 @@ import sys
 root, engine, part, arguments = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
 sys.path[:0] = [root, os.path.join(engine, "sympy"), os.path.join(engine, "mpmath")]
 
-from solving import ask, cases, curves, draws, forms, judge, matrices, report, several, systems, text  # noqa: E402
+from solving import ask, cases, curves, draws, forms, judge, matrices, report, several, systems, text, wide  # noqa: E402
 
 HERE = os.path.join(root, "solving")
 SAVED, SEEDS, HELD, MENDED = (os.path.join(HERE, name + ".txt") for name in ("saved", "seeds", "held", "mended"))
@@ -211,7 +211,7 @@ def draw_systems(chosen, seed, count, out):
     if chosen.endswith("templates"):
         found = systems.in_places()
     else:
-        by = {"curves": curves, "matrices": matrices}.get(chosen.removeprefix("held-"), systems)
+        by = {"curves": curves, "families": wide, "matrices": matrices}.get(chosen.removeprefix("held-"), systems)
         found = by.drawn(*_seed_and_count(chosen, seed, count))
     several.draw([*found, *(curves.DIVIDED if chosen == "held-curves" else ())], out)
 

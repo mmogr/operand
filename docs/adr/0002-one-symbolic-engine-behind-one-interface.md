@@ -188,7 +188,8 @@ holds and what is so there, and says once whether some are left out:
 - **Solve's argument** is a name, a list of names, or `["matrix-of","X",2,3]`. The engine
   solves for several names, or for a matrix, where the equations are linear in them (#601,
   #603), and for several names where they are polynomials or quotients of those with
-  fractions for coefficients (#604), and says of any others that it cannot solve them.
+  fractions for coefficients (#604), with families where they have no end of solutions
+  (#605), and says of any others that it cannot solve them.
 - **Whether an answer is all there is.** An answer to an equation with other letters gives
   every case of them, or says `"others":"not-given"`: where a case is not worked out, and
   where it says that it holds for only some values and not which.

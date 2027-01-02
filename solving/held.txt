@@ -33,3 +33,7 @@ curves-seed 604
 curves-count 60
 curves-refused 0
 curves-false 0
+families-seed 605
+families-count 60
+families-refused 3
+families-false 0

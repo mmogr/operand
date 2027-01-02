@@ -80,7 +80,10 @@ SYSTEMS = (('["eq",["add",["mul","a","x"],["mul","b","y"]],1]', '["eq",["add",["
             '["eq",["add","x",["mul","a","y"]],["limit",["div",1,"k"],"k","b"]]'),
            # And polynomial ones: their factors, and the roots of each.
            ('["eq",["add",["pow","x",3],"y"],2]', '["eq",["add",["pow","y",3],"x"],1]'),
-           ('["eq",["add",["pow","x",2],["pow","y",2]],7]', '["eq",["div",["mul","x","y"],["add","x",1]],["decimal",15,1]]'))
+           ('["eq",["add",["pow","x",2],["pow","y",2]],7]', '["eq",["div",["mul","x","y"],["add","x",1]],["decimal",15,1]]'),
+            # With no end of solutions: the order of the families, and of what they ask.
+            ('["eq",["mul",["add",["pow","x",2],["mul",-2,["pow","y",2]]],["add",["mul","x","y"],-1]],0]',
+             '["eq",["div",["mul",0,"y"],["add","x",3]],0]'))
 # An inverse with a letter in it, and an unknown on both sides, with numbers left free.
 MATRICES = ('["eq",["mul",["pow",["matrix",["a",["sqrt",2]],[1,"b"]],-1],"X"],["matrix",[["constant","pi"],"a"],["b",1]]]',
             '["eq",["mul",["matrix",["a","b"],[1,2]],"X"],["mul","X",["matrix",["a","b"],[1,2]]]]')

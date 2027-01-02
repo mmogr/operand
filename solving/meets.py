@@ -14,6 +14,8 @@ many solutions there are is then told in two ways:
 Each solution that is given is put into the equations as typed (values.py). One given by decimals is to be, digit by digit,
 what Newton's steps from it come to; where they do not settle, as at a solution that is one several times over, each of its
 numbers is held to the roots of a polynomial that is worked out in whole numbers, where there are two unknowns.
+
+Where there is no end of solutions, and families of them are given, spread.py judges those.
 """
 
 import itertools
@@ -22,7 +24,7 @@ from fractions import Fraction
 
 import mpmath as mp
 
-from . import ranks
+from . import ranks, spread
 from .ranks import False_, Verdict
 from .values import NoValue, Unread, names, value
 
@@ -398,6 +400,19 @@ class _Judge:
         if len(said["forms"]) != 1:
             raise False_("more than one form")
         form = said["forms"][0]
+        lines = form["expression"][1:] if form["expression"][0] == "list" else [form["expression"]]
+        if any("['free', " in str(line) for line in lines):
+            if self.count not in (None, "not told"):
+                raise False_("a number is left free, and there are %s" % self.count)
+            if form["approximate"] != ("'decimal'" in str(form)):
+                raise False_("whether it is rounded is not as is said")
+            try:
+                why = spread.wrong(self.rows, self.unknowns, lines, self.draws)
+            except spread.NotTold:
+                raise Unread("a free number that no unknown is") from None
+            if why:
+                raise False_(why)
+            return "families"
         self._holds(form["expression"], form["approximate"])
         return len(self.given)
 

@@ -19,13 +19,17 @@ Each is written as a root of a polynomial in one unknown is (roots.py): all of t
 short enough to read that is shown to be the root, each as a decimal of as many digits as tell the solutions apart, but
 for those that are fractions.
 The real solutions are first, by the first unknown and then by the next, and the others after them.
+
+Where they have no end, endless.py finds them as families, and `_Families` writes those: an unknown that is any number as
+a number left free, the numbers in a family as those above, and what is not to be 0 beside it. A sentence says that there
+is no end of them where it finds none.
 """
 
 import sympy
 from sympy.polys.orderings import grevlex
 from sympy.polys.rings import ring
 
-from . import cases, coding, decimals, ideals, isolate, lengths, roots, write
+from . import cases, coding, decimals, endless, ideals, isolate, lengths, roots, write
 from .sentences import Failed
 
 # The most unknowns there are, and the most solutions, by how many unknowns there are.
@@ -38,18 +42,27 @@ MOST_DEGREES, MOST_DEGREE, MOST_TERMS, MOST_BITS = 300, 100, 400, 2_000
 DIGITS, MOST_DIGITS = roots.DIGITS, 480
 # The most marks a value is drawn with where it is given exactly.
 MOST_MARKS = 40
+# The same of what an unknown is where others are left free, and of what is said not to be 0.
+MOST_IN_A_FAMILY = 100
+NO_END = "no-end-of-solutions"
 
 
-def solve(rows, names, number, checks):
+def solve(rows, names, number, checks, structure):
     """The solutions of some rows for `names`, as cases.of_several takes them, whether they are all there are and how they
-    were checked; or Failed. `number` works out a part with no unknown in it."""
+    were checked; or Failed. `number` works out a part with no unknown in it, and `structure` writes a value with others."""
     letters = [name for row in rows for name in cases.free_names(row) if name not in names]
     if letters or any(not isinstance(row, list) or row[0] != "eq" for row in rows):
         raise Failed("cannot-solve")
-    equations, beside = _Reader(names, number).equations(rows)
+    reader = _Reader(names, number)
+    equations, beside = reader.equations(rows)
     if len(names) > MOST_UNKNOWNS:
         raise Failed("too-large")
-    found = ideals.points(equations, MOST_SOLUTIONS[len(names)], beside)
+    try:
+        found = ideals.points(equations, MOST_SOLUTIONS[len(names)], beside)
+    except Failed as failed:
+        if failed.key != NO_END:
+            raise
+        return _Families(reader, names, checks, structure).cases()
     if found is None:
         return [((), "no-solution")], True, "symbolically"
     written, is_exact = _Solutions(found, beside, checks).written()
@@ -77,7 +90,7 @@ class _Reader:
     def equations(self, rows):
         """The equations as polynomials with whole numbers that are each to be 0, and how many letters there are before
         the unknowns."""
-        found = []
+        found = self.read = []
         for _, left, right in rows:
             over, _ = self._sum([self._read(left), self._negative(self._read(right))])
             found.append(over)
@@ -181,6 +194,139 @@ def _whole(one):
     return one.clear_denoms()[1].set_ring(one.ring.clone(domain=sympy.ZZ)) if one else one.set_ring(one.ring.clone(domain=sympy.ZZ))
 
 
+class _Families:
+    """The solutions where there is no end of them, as endless.py finds them, or the sentence where it does not."""
+
+    def __init__(self, reader, names, checks, structure):
+        self.reader, self.names, self.checks, self.structure, self.is_exact = reader, names, checks, structure, True
+
+    def cases(self):
+        only = self.reader.ring.drop(0)
+        equations, typed = ([only.from_dict({product[1:]: times for product, times in one.items()}) for one in those if one]
+                            for those in (self.reader.read, self.reader.under))
+        try:
+            worked, found = endless.families(equations or [only.zero], typed)
+            solved = self._in_order([one for place, is_of_another in found for one in self._of(worked, place)
+                                     if one[0] or not is_of_another])
+        except endless.Unfinished:
+            raise Failed(NO_END) from None
+        except Failed as failed:
+            # That there is no end of them has been shown, and is what is said of one too large.
+            raise Failed("check-failed" if failed.key == "check-failed" else NO_END) from None
+        if not solved:
+            raise Failed("check-failed")
+        if len(solved) > endless.MOST_FAMILIES:
+            raise Failed(NO_END)
+        self.checks.passed.append("symbolically" if self.is_exact else "numerically")
+        return [((), ["list", *solved] if len(solved) > 1 else solved[0])], True, self.checks.how()
+
+    def _in_order(self, found):
+        """The real ones first, and those with fewer unknowns left free before those with more."""
+        kept = {}
+        for is_real, free, order, written in sorted(found, key=lambda one: (not one[0], *one[1:3])):
+            kept.setdefault(repr(written), written)
+        return list(kept.values())
+
+    def _of(self, worked, place):
+        """The families a place is, one for each value of the numbers in it: whether it is real, how many unknowns are
+        free, what it is put in its order by, and as it is written."""
+        inside = sorted({at for one in place.equations for product in one for at, count in enumerate(product) if count})
+        values = worked.values(place, inside) if inside else None
+        if values and values.polynomial.degree() > endless.MOST_FAMILIES:
+            raise endless.Unfinished
+        field = _Field(values, inside)
+        size = len(self.names)
+        given = {at: field.quotient(*place.given[at]) if at in place.given
+                 else field.quotient(worked.ring.gens[at], worked.ring.one) for at in range(endless.ROOT + 1, size + 1)}
+        count, free = len(field.asked), [at for at in given if at not in place.given and at not in inside]
+        # Of numbers in a field each begins with a whole number, as what is divided by does.
+        asked = [field.quotient(one, one if values else worked.ring.one)[1 if values else 0] for one in worked.asked(place)
+                 if any(product[at] for product in one for at in free)]
+        for numbers, is_real in self._numbers(field, count):
+            letters = dict(zip(free, (sympy.Symbol(one) for one in "abcdefgh" if one not in self.names)))
+            unknowns = [field.written(given[at], numbers, letters) for at in given]
+            sides = [self._asked(field.written((one, None), numbers, letters)) for one in asked]
+            if any((lengths.of(value) or (0, MOST_IN_A_FAMILY + 1))[1] > MOST_IN_A_FAMILY
+                   for value in [*unknowns, *(side for both in sides for side in both)]):
+                raise Failed("too-large")
+            named = {}
+            solved = [["eq", name, self._named(self.structure(value), named)] for name, value in zip(self.names, unknowns)]
+            held = [["ne", *(self._named(self.structure(side), named) for side in both)] for both in sides]
+            order = [(0, *decimals.decimal(value, DIGITS).as_real_imag()) if not value.free_symbols else (1, str(value)) for value in unknowns]
+            yield is_real, len(free), order, cases.where(["system", *solved] if len(solved) > 1 else solved[0], held)
+
+    def _numbers(self, field, count):
+        """The numbers a field has been asked for, at each root there is, and whether the first `count` are real."""
+        if not field.asked:
+            return [({}, True)]
+        found = _Solutions(ideals.of_numbers(field.polynomial, list(field.asked)), 0, self.checks)
+        numbers, is_exact = found.numbers()
+        self.is_exact = self.is_exact and is_exact
+        return [(dict(zip(field.asked, those)), is_real) for those, is_real in zip(numbers, found.are_real(count))]
+
+    def _named(self, part, named):
+        """A structure with a number left free in the place of each letter, counted in the order they are first there."""
+        if isinstance(part, coding.Name):
+            return list(named.setdefault(part, ["free", len(named) + 1]))
+        return [part[0]] + [self._named(item, named) for item in part[1:]] \
+            if isinstance(part, list) and part[0] not in ("constant", "decimal") else part
+
+    @staticmethod
+    def _asked(value):
+        """The two sides of what says that a value is not 0: t is not 2, and t² − s is not 0."""
+        number, rest = sympy.expand(value).as_independent(*value.free_symbols, as_Add=True)
+        if rest.is_Add:
+            return value, sympy.S.Zero
+        times, rest = rest.as_independent(*value.free_symbols, as_Add=False)
+        return rest, sympy.expand(-number / times)
+
+
+class _Field:
+    """The numbers in a family: fractions, or polynomials in a root of one polynomial with no factors. `asked` are those that
+    are no fractions."""
+
+    def __init__(self, values, inside):
+        self.polynomial = values and values.polynomial
+        self.inside, self.values, self.asked = inside, values.values if values else [], {}
+
+    def quotient(self, over, under):
+        """A quotient of polynomials in the unknowns, each as a dictionary of what each product of the free ones is times,
+        with whole numbers in lowest terms."""
+        over, under = self._parted(over), self._parted(under)
+        first = under[max(under, key=lambda product: (sum(count for _, count in product), product))]
+        by = first.invert(self.polynomial) if self.polynomial else 1 / first
+        over, under = ({product: (times * by).rem(self.polynomial) if self.polynomial else times * by for product, times in one.items()}
+                       for one in (over, under))
+        # With whole numbers again, and none that both are times, where what is divided by is no number.
+        whole = sympy.ilcm(1, *(part.q for one in (over, under) for times in one.values()
+                                for part in (times.all_coeffs() if self.polynomial else [times]))) if any(under) else 1
+        over, under = ({product: times * whole for product, times in one.items()} for one in (over, under))
+        for one in (over, under):
+            for times in one.values():
+                if self.polynomial and times.degree() > 0:
+                    self.asked[times] = None
+        return over, under
+
+    def _parted(self, one):
+        found = {}
+        for product, times in one.items():
+            rest = tuple((at, count) for at, count in enumerate(product) if count and at not in self.inside)
+            times = sympy.Rational(int(times))
+            if self.polynomial:
+                times = sympy.Poly(times, self.polynomial.gen, domain=sympy.QQ)
+                for at, value in zip(self.inside, self.values):
+                    times = (times * value ** product[at]).rem(self.polynomial)
+            found[rest] = found.get(rest, 0) + times
+        return {product: times for product, times in found.items() if times != 0} or {(): found[max(found)] if found else sympy.S.Zero}
+
+    def written(self, quotient, numbers, letters):
+        def of(one):
+            return sympy.Add(*((numbers[times] if times in numbers else times.as_expr()) * sympy.Mul(
+                *(letters[at] ** count for at, count in product)) for product, times in one.items()))
+        over, under = quotient
+        return of(over) if under is None else of(over) / of(under)
+
+
 class _Solutions:
     """The solutions as they are given. `own` is for each unknown the roots of its own polynomial, as isolate.placed has
     them, and `places` for each solution which of those each unknown is."""
@@ -231,12 +377,21 @@ class _Solutions:
 
     def written(self):
         """What each unknown is at each solution, written, and whether all of them are exact."""
+        found, is_exact = self.numbers()
+        return [[write.write(value, True) for value in one] for one in found], is_exact
+
+    def are_real(self, count):
+        """Of each solution, whether the first `count` unknowns are real."""
+        return [not self._order(places[:count])[0] for places in self.places]
+
+    def numbers(self):
+        """What each unknown is at each solution, and whether all of them are exact."""
         used = [sorted({one[column] for one in self.places}) for column in range(len(self.own))]
         exact = [self._exact(column, those) for column, those in enumerate(used)]
         if None in exact:
             exact = [{place: self._decimal(column, place) for place in those} for column, those in enumerate(used)]
             return self._each(exact), False
-        return self._each([{place: write.write(value, True) for place, value in those.items()} for those in exact]), True
+        return self._each(exact), True
 
     def _each(self, written):
         return [[those[place] for those, place in zip(written, one)] for one in self.places]
@@ -244,8 +399,8 @@ class _Solutions:
     def _decimal(self, column, place):
         root, decimal, _, shown, _ = self.own[column][place]
         if root is not None and _is_short(root):
-            return write.write(root, True)
-        return write.write(self.checks.decimal_of_a_root(self.polynomials[column], shown, decimal))
+            return root
+        return self.checks.decimal_of_a_root(self.polynomials[column], shown, decimal)
 
     def _exact(self, column, places):
         """The roots at some places, each written exactly, or None where one is not, or is long."""

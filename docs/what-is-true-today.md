@@ -601,13 +601,24 @@ in the README, that names a test that does not exist or a check that
   by the first unknown and then by the next. They are exact where each has a short form, and
   otherwise are decimals of 30 digits, or of more where fewer do not tell two apart, but for
   fractions: those of `(x² − 2)((x − 10⁻⁴⁰)² − 2) = 0, y = x` have 60. Where something typed
-  divides by 0 is no solution. No solution is said where that is proved. Where there is no end of
-  solutions a sentence says so, of complex ones too: `x² + y² = 0` has one real solution, and is
-  said to have no end of them. Equations with another letter in them, a coefficient that is no
-  fraction or an unknown in a function it says it cannot solve, and names nothing to try. More
-  than 25 solutions for two unknowns, or 18 for three or four, or numbers too long, are too large.
+  divides by 0 is no solution. No solution is said where that is proved. Equations with another
+  letter in them, a coefficient that is no fraction or an unknown in a function it says it cannot
+  solve, and names nothing to try. More than 25 solutions for two unknowns, or 18 for three or
+  four, or numbers too long, are too large.
   <!-- test: EngineInterfaceTests.ofASystemNotSolvedNothingIsNamedToTry -->
   <!-- test: SymPyEngineTests.polynomialsInSeveralUnknownsComeBackWithEverySolutionOrASentence -->
+- Where such equations have no end of solutions, those that are not real among them, they are given
+  as families: some unknowns are any number and each other is a quotient of polynomials in those,
+  held to what it divides by not being 0. `X² = I` for a 2 by 2 matrix, asked by its entries, is I,
+  −I and three families, and `X³ = I`, `X² = 0`, `X² = X` and `A·X = X·A` are given too. Each family
+  is shown in fractions to solve the equations, and one that lies in others is left out. The real
+  solutions come first, also where a family with i in it holds them: `x² + y² = 0` is x = y = 0, and
+  then x = −i·t, y = t and x = i·t, y = t. A factor may have the root of one number in it, of up to
+  64 binary digits, and no more than 24 families are given. What does not come apart into factors
+  and equations of the first degree in an unknown is not listed, nor any part of it, and a sentence says that there is no end of solutions,
+  complex ones included, and that they could not be listed. Most often that is one curve that does
+  not factor, as `x² + y² = 4` typed twice is.
+  <!-- test: SymPyEngineTests.equationsWithNoEndOfSolutionsGiveFamiliesOfThem -->
 - Two equations of degree 5 in two unknowns, with 25 solutions, are stopped by a cancel, and the
   engine takes the next request, in less than a second of the processor's time.
   <!-- test: SymPyEngineTests.twoEquationsOfDegreeFiveAreStoppedByACancelWithinASecond -->

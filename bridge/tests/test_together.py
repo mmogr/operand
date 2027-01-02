@@ -135,12 +135,10 @@ class TogetherTests(unittest.TestCase):
         self.assertEqual(found([eq(CIRCLE, 1), eq(CIRCLE, 2)]), "no-solution")
         self.assertEqual(found([eq(XY, 1), eq(X, 0)]), "no-solution")
 
-    def test_that_there_is_no_end_of_them_is_said_of_all_and_not_of_the_real_ones(self):
+    def test_that_there_is_no_end_of_them_is_said_where_no_family_is_given(self):
         self.assertEqual(found([eq(CIRCLE, 5), eq(by(2, CIRCLE), 10)]), NO_END)
-        self.assertEqual(found([eq(XY, 0), eq(by(X, Z), 0)], "xyz"), NO_END)
-        # One solution is real, x = y = 0, and y = ix are others.
-        self.assertEqual(found([eq(CIRCLE, 0)]), NO_END)
-        self.assertEqual(found([eq(CIRCLE, 0), eq(by(X, CIRCLE), 0)]), NO_END)
+        # One solution is real, x = y = z = 0.
+        self.assertEqual(found([eq(total(CIRCLE, power(Z, 2)), 0)], "xyz"), NO_END)
 
     def test_a_number_is_what_it_comes_to(self):
         root = '["sqrt",2]'

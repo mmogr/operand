@@ -11,9 +11,9 @@
 #   a change is steered by; `written`, the forms people write; `saved`,
 #   which lists each saved reply that has changed; `systems`, linear
 #   equations in several unknowns, which a judge of their own is for; `curves`,
-#   polynomial ones, which another is for; `templates`, a list of those with an
-#   integral or a limit in seven places; or `matrices`, equations with an
-#   unknown matrix;
+#   polynomial ones, which another is for; `families`, those of them with no end
+#   of solutions; `templates`, a list of those with an integral or a limit in
+#   seven places; or `matrices`, equations with an unknown matrix;
 # - SEED and COUNT: a seed not used before unless given, and 200 equations;
 # - BESIDE: another checkout, whose bridge is asked for the same beside this;
 # - WRITE: set, puts the replies now in solving/saved.txt.
@@ -26,8 +26,8 @@
 # "no solution", a short run of one seed held to solving/held.txt and the saved
 # replies marked `none`; and for a method that grows, the lines of its modules,
 # held to the same file. So is a short run of systems, of how many are refused
-# and how many false, one of `curves`, those of `templates`, all of them, and a
-# short run of matrices. It fails when any of them does.
+# and how many false, one of `curves`, one of `families`, those of `templates`,
+# all of them, and a short run of matrices. It fails when any of them does.
 #
 # Three processes at a time ask and judge, a third of the equations each.
 set -eu
@@ -47,8 +47,8 @@ if [ "${1:-}" = test ]; then
 	python_run "$tools_root/solving/tests/run.py" "$tools_root" "$engine"
 	chosen=held BESIDE='' WRITE=''
 fi
-case "$chosen" in grammar | written | saved | held | systems | curves | templates | matrices) ;; *)
-	echo "measure_solve: SET is grammar, written, saved, systems, curves, templates or matrices, and not $chosen" >&2
+case "$chosen" in grammar | written | saved | held | systems | curves | families | templates | matrices) ;; *)
+	echo "measure_solve: SET is grammar, written, saved, systems, curves, families, templates or matrices, and not $chosen" >&2
 	exit 1
 	;;
 esac
@@ -62,7 +62,7 @@ fi
 # One set asked of each tree, judged and reported.
 measured() {
 	chosen=$1
-	case "$chosen" in *systems | *curves | *templates | *matrices) part=-systems ;; *) part='' ;; esac
+	case "$chosen" in *systems | *curves | *families | *templates | *matrices) part=-systems ;; *) part='' ;; esac
 	run "draw$part" "$chosen" "${SEED:-}" "${COUNT:-200}" "$scratch/equations"
 	shares=''
 	for index in 0 1 2; do
@@ -92,6 +92,7 @@ measured "$chosen"
 if [ "$chosen" = held ]; then
 	measured held-systems
 	measured held-curves
+	measured held-families
 	measured held-templates
 	measured held-matrices
 fi
