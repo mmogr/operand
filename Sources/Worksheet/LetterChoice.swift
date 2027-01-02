@@ -14,12 +14,14 @@ public struct LetterChoice: Hashable, Sendable {
     private let system: Structure
     private let known: Set<Name>
 
-    /// `nil` where there is nothing to choose: for anything but a system of equations, and
-    /// for one that is solved for all its letters, as many as its rows or fewer.
+    /// `nil` where there is nothing to choose: for anything but a system of equations,
+    /// for one that is solved for all its letters, as many as its rows or fewer, and for one
+    /// with a letter that can only be a matrix.
     public init?(on level: SelectionLevel, in line: Line) {
         guard case .operation(.system, let rows)? = level.meaning,
             let letters = SystemLetters(of: .operation(.system, rows), besides: line.valued),
-            letters.unknowns != letters.all || letters.all.count > rows.count
+            letters.unknowns != letters.all || letters.all.count > rows.count,
+            line.offers(for: level).contains(where: { $0.arguments.allSatisfy(Self.isOfLetters) })
         else { return nil }
         self.letters = letters.all
         chosen = Set(letters.unknowns)
@@ -31,6 +33,10 @@ public struct LetterChoice: Hashable, Sendable {
 
     /// Solve for those chosen, or `nil` while none is.
     public var offer: Offer? { OperationTable.offer(toSolve: system, for: chosen, besides: known) }
+
+    private static func isOfLetters(_ argument: Structure) -> Bool {
+        if case .operation(.matrixOf, _) = argument { false } else { true }
+    }
 
     public mutating func toggle(_ name: Name) {
         guard letters.contains(name) else { return }
@@ -44,7 +50,20 @@ extension Line {
 
     /// What is said of `level` in place of badges, where none is offered for a reason worth
     /// saying (`OperationTable.sentence(for:besides:)`).
-    public func sentence(for level: SelectionLevel) -> String? { OperationTable.sentence(for: level, besides: valued) }
+    public func sentence(for level: SelectionLevel) -> String? {
+        OperationTable.sentence(for: level, besides: valued, read: reading(on: level))
+    }
+
+    /// What `level` says with the values above in it, where it is the whole of the line, or a
+    /// whole row of the brace that is.
+    func reading(on level: SelectionLevel) -> Structure? {
+        if level.selection == Selection(slot: .root, range: 0..<expression.root.nodes.count) { return reading }
+        guard let brace = expression.root.system, case .slot(.row(let row), brace.node.id) = level.selection.slot,
+            case .operation(.system, let rows)? = reading, rows.count == brace.rows.rows.count,
+            level.selection.range == 0..<brace.rows.rows[row].nodes.count
+        else { return nil }
+        return rows[row]
+    }
 
     /// Whether `offer` is among the badges on `level`, or solves the system it is for other
     /// letters than its badge does.

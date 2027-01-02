@@ -604,7 +604,7 @@ in the README, that names a test that does not exist or a check that
   without X is worked out, and where an inverse in it has none for some value of a letter, that case has no
   value. The number 0 beside a matrix is nothing, so A·X = 0 may be typed, and any other number beside one says
   that the sizes do not fit. X⁻¹ or X in a function says that it cannot be solved, and so does X·X, but where it cancels in a
-  matrix of no more than 5 by 5, as in (X + I)² − X². A power of a matrix past 400 it cannot solve either. In the app nothing asks for a matrix yet.
+  matrix of no more than 5 by 5, as in (X + I)² − X². A power of a matrix past 400 it cannot solve either.
   <!-- test: SymPyEngineTests.anUnknownMatrixComesBackAsAMatrixInEachCase -->
 - Ten equations in ten unknowns that take seconds are stopped by a cancel, and the engine takes the
   next request, in less than a second of the processor's time.
@@ -2828,6 +2828,29 @@ the engine's queue over a scripted engine.
   <!-- test: WorksheetTests.aSystemThatCannotBeSolvedIsOfferedNothing -->
   <!-- test: OperationsTests.aSystemWithNoLetterToFindSaysSo -->
   <!-- test: WorksheetTests.aFunctionInARowIsWhatItIsDefinedAs -->
+- Where a capital letter of an equation or of a system fits as a matrix, Solve is for that matrix and names its
+  size, "Solve for matrix X (3 × 2)", which VoiceOver reads as "3 by 2". The size is worked out from the matrices beside
+  it, those on lines above among them, by one rule: the terms of a sum and the two sides are of one size, each
+  matrix of a product has as many columns as the next has rows, and one with a power is square. Where that leaves
+  the size open, as in A·X = 0, Solve is not offered and the line says why. Where a number may be there as well as a
+  matrix, both are offered: for K·[1; 2] = [3; 6] "Solve for K" comes first, as the matrix would have entries left
+  free. A letter that does not fit as a matrix, or that would have one row and one column where a number fits, is
+  solved for as a number, and so is a small letter. Beside a letter that is sooner a matrix, or whose size is open,
+  no other is offered as a number: A·X = a·B is solved for X, and for a where X has a value above. A row of a
+  system selected alone is offered what it would be on a line of its own, with the matrices above in it. Where
+  two capital letters have no value, each is solved for with the other as a number, and among "Other letters…" of a
+  system each letter is one.
+  <!-- test: OperationsTests.aNumberIsNotSolvedForBesideALetterThatIsSoonerAMatrix -->
+  <!-- test: WorksheetTests.aRowOfABraceSeesTheMatricesAbove -->
+  <!-- test: OperationsTests.theSizeIsTheOneThatEachFormOfEquationGives -->
+  <!-- test: OperationsTests.aLetterThatMayBeANumberOrAMatrixIsOfferedAsEach -->
+  <!-- test: OperationsTests.whereTheOthersDoNotFixTheSizeNothingIsOffered -->
+  <!-- test: OperationsTests.whatIsSaidWhereNothingIsOfferedIsWhy -->
+  <!-- test: OperationsTests.aLetterThatIsNoMatrixIsSolvedForAsANumber -->
+  <!-- test: WorksheetTests.theEngineIsAskedForAMatrixOfTheSizeThatThoseAboveFix -->
+- A letter with a value above is not solved for in an equation either. Where every letter has one, nothing is offered
+  and the line says so.
+  <!-- test: OperationsTests.whatIsSaidWhereNothingIsOfferedIsWhy -->
 - "Other letters…", which VoiceOver reads as "Solve for other letters", is after Solve where a
   system has a letter that is not solved for, or more unknowns than rows. It opens a row above
   the keypad with a key for each letter, ringed and in amber while it is on, those Solve picks to
